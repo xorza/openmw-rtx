@@ -120,18 +120,20 @@ TEST_F(RtxSettlingTest, aStillPictureHoldsStillThroughEveryUpscale) {
             sampled.mFrame = at;
             mProbe.traceFrame(sampled, FrameOptions{ .mExposure = FixedExposure{ 1.0f } });
             ASSERT_TRUE(mRenderer.finishFrame().has_value());
-            if (at < frames / 2)
+            if (at < frames / 2) {
                 continue;
+            }
 
             mRenderer.readPixels(pixels);
             double sum = 0.0;
             osg::Vec2d weighted;
-            for (std::uint32_t y = 0; y < size; ++y)
+            for (std::uint32_t y = 0; y < size; ++y) {
                 for (std::uint32_t x = 0; x < size; ++x) {
                     const double lit = pixels[(y * size + x) * 4 + 1];
                     sum += lit;
                     weighted += osg::Vec2d(x, y) * lit;
                 }
+            }
             ASSERT_GT(sum, 0.0) << "a floor that shows nothing proves nothing";
 
             const osg::Vec2d centroid = weighted / sum;
@@ -232,8 +234,9 @@ TEST_F(RtxVisibilityTest, anUpscaledPuffBehindAPostIsHiddenWhereTheTracedCentreM
         sampled.mFrame = at;
         mProbe.traceFrame(sampled, FrameOptions{ .mExposure = FixedExposure{ 1.0f } });
         ASSERT_TRUE(mRenderer.finishFrame().has_value());
-        if (at < frames / 2)
+        if (at < frames / 2) {
             continue;
+        }
 
         mRenderer.readPixels(pixels);
         const float open = green(25);
@@ -267,9 +270,11 @@ TEST_F(RtxVisibilityTest, aUniformFloorReconstructsToItselfInWholeAndPartialGrou
 
         ASSERT_EQ(upscaled.size(), plain.size());
         std::int32_t worst = 0;
-        for (std::size_t at = 0; at < plain.size(); ++at)
-            if (at % 4 != 3)
+        for (std::size_t at = 0; at < plain.size(); ++at) {
+            if (at % 4 != 3) {
                 worst = std::max(worst, std::abs(std::int32_t{ upscaled[at] } - std::int32_t{ plain[at] }));
+            }
+        }
         EXPECT_LE(worst, 1) << "the uniform floor changed at size " << size;
     }
 }
@@ -301,10 +306,11 @@ TEST_F(RtxVisibilityTest, whatEntersAtTheLeftEdgeLeavesTheRightEdgesHistoryAlone
                     osg::Vec3f(left + 50.0f, 2000.0f, 2000.0f), osg::Vec3f(left, 2000.0f, 2000.0f) });
         }
         const float postEdge = -step * static_cast<float>(frames - 1);
-        if (withPost)
+        if (withPost) {
             addQuad(scene,
                 std::array{ osg::Vec3f(-3000.0f, 50.0f, -500.0f), osg::Vec3f(postEdge, 50.0f, -500.0f),
                     osg::Vec3f(postEdge, 50.0f, 500.0f), osg::Vec3f(-3000.0f, 50.0f, 500.0f) });
+        }
         return scene;
     };
 
@@ -337,12 +343,14 @@ TEST_F(RtxVisibilityTest, whatEntersAtTheLeftEdgeLeavesTheRightEdgesHistoryAlone
     const std::vector<std::uint8_t> withPost = run(sceneOf(true));
     ASSERT_EQ(withPost.size(), bare.size());
     std::int32_t worst = 0;
-    for (std::uint32_t y = 0; y < size; ++y)
-        for (std::uint32_t x = size - band; x < size; ++x)
+    for (std::uint32_t y = 0; y < size; ++y) {
+        for (std::uint32_t x = size - band; x < size; ++x) {
             for (std::uint32_t c = 0; c < 3; ++c) {
                 const std::size_t at = (y * size + x) * 4 + c;
                 worst = std::max(worst, std::abs(std::int32_t{ withPost[at] } - std::int32_t{ bare[at] }));
             }
+        }
+    }
     EXPECT_LE(worst, 1) << "the post at the left edge moved the right edge's picture";
 }
 

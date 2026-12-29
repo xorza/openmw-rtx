@@ -25,8 +25,9 @@ NavMeshTilesCache::Value NavMeshTilesCache::get(const ContentStore::Key& key) {
     ++mGetCount;
 
     const auto tile = mValues.find(key);
-    if (tile == mValues.end())
+    if (tile == mValues.end()) {
         return Value();
+    }
 
     acquireItemUnsafe(tile->second);
 
@@ -83,15 +84,17 @@ NavMeshTilesCacheStats NavMeshTilesCache::getStats() const {
 
 std::optional<std::uint64_t> NavMeshTilesCache::oldestUnheld() {
     const std::scoped_lock lock(mMutex);
-    if (mFreeItems.empty())
+    if (mFreeItems.empty()) {
         return std::nullopt;
+    }
     return mFreeItems.back().mUsed;
 }
 
 bool NavMeshTilesCache::evictOldest(const std::uint64_t used) {
     const std::scoped_lock lock(mMutex);
-    if (mFreeItems.empty() || mFreeItems.back().mUsed != used)
+    if (mFreeItems.empty() || mFreeItems.back().mUsed != used) {
         return false;
+    }
 
     const Item& item = mFreeItems.back();
     const auto value = mValues.find(item.mKey);
@@ -111,16 +114,18 @@ std::uint64_t NavMeshTilesCache::destroyEvicted() {
         evicted.swap(mEvictedItems);
     }
     std::uint64_t bytes = 0;
-    for (const Item& item : evicted)
+    for (const Item& item : evicted) {
         bytes += item.mSize;
+    }
     // Here, outside the lock.
     evicted.clear();
     return bytes;
 }
 
 void NavMeshTilesCache::acquireItemUnsafe(ItemIterator iterator) {
-    if (++iterator->mUseCount > 1)
+    if (++iterator->mUseCount > 1) {
         return;
+    }
 
     mBusyItems.splice(mBusyItems.end(), mFreeItems, iterator);
     mFreeNavMeshDataSize -= iterator->mSize;
@@ -132,8 +137,9 @@ void NavMeshTilesCache::releaseItem(ItemIterator iterator) {
     // evicts.
     const std::scoped_lock lock(mMutex);
 
-    if (--iterator->mUseCount > 0)
+    if (--iterator->mUseCount > 0) {
         return;
+    }
 
     iterator->mUsed = mBudget.stamp();
     mFreeItems.splice(mFreeItems.begin(), mBusyItems, iterator);

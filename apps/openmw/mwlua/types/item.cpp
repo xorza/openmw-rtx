@@ -11,10 +11,11 @@ void addItemBindings(sol::table item, const Context& context) {
     // Deprecated. Moved to itemData; should be removed later
     item["getEnchantmentCharge"] = [](const Object& object) -> sol::optional<float> {
         float charge = object.ptr().getCellRef().getEnchantmentCharge();
-        if (charge == -1)
+        if (charge == -1) {
             return sol::nullopt;
-        else
+        } else {
             return charge;
+        }
     };
     item["setEnchantmentCharge"] = [](const GObject& object, sol::optional<float> charge) {
         object.ptr().getCellRef().setEnchantmentCharge(charge.value_or(-1));

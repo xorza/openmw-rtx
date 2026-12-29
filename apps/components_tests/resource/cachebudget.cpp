@@ -58,8 +58,9 @@ public:
     }
 
     bool evictOldest(const std::uint64_t used) override {
-        if (mUnheld.empty() || mUnheld.front() != used)
+        if (mUnheld.empty() || mUnheld.front() != used) {
             return false;
+        }
         mUnheld.pop_front();
         mBudget.remove(10);
         mEvicted += 10;
@@ -88,8 +89,9 @@ TEST(ResourceCacheBudgetTest, aCacheThatYieldsFirstIsEmptiedBeforeTheOthers) {
     CountedCache first(budget, EvictionTurn::First);
     byUse.addUnheld();
     byUse.addUnheld();
-    for (std::uint32_t at = 0; at < 3; ++at)
+    for (std::uint32_t at = 0; at < 3; ++at) {
         first.addUnheld();
+    }
     byUse.addUnheld();
     ASSERT_EQ(byUse.mUnheld, (std::deque<std::uint64_t>{ 1, 2, 6 }));
     ASSERT_EQ(first.mUnheld, (std::deque<std::uint64_t>{ 3, 4, 5 }));
@@ -123,8 +125,9 @@ TEST(ResourceCacheBudgetTest, aLookAsksAgainOnlyTheCacheItEvictedFrom) {
         first.addUnheld();
         second.addUnheld();
     }
-    for (std::uint32_t at = 0; at < 5; ++at)
+    for (std::uint32_t at = 0; at < 5; ++at) {
         held.addHeld();
+    }
     ASSERT_EQ(budget.getHeld(), 110u);
 
     budget.setBytes(70);
@@ -156,8 +159,9 @@ TEST(ResourceCacheBudgetTest, aLookAsksAgainOnlyTheCacheItEvictedFrom) {
 TEST(ResourceCacheBudgetTest, theCachesFlowsAreAnsweredOnce) {
     CacheBudget budget(CacheBudget::sUnbounded);
     CountedCache cache(budget);
-    for (std::uint32_t at = 0; at < 11; ++at)
+    for (std::uint32_t at = 0; at < 11; ++at) {
         cache.addUnheld();
+    }
     budget.setBytes(70);
     const CacheFlows flows = budget.takeFlows();
     EXPECT_EQ(flows.mInsertedBytes, 110u);

@@ -48,17 +48,19 @@ MeshIndex addGrid(SceneDesc& scene, const std::uint32_t side, const float z) {
     std::vector<osg::Vec3f> positions;
     std::vector<osg::Vec3f> normals;
     std::vector<std::uint32_t> indices;
-    for (std::uint32_t y = 0; y <= side; ++y)
+    for (std::uint32_t y = 0; y <= side; ++y) {
         for (std::uint32_t x = 0; x <= side; ++x) {
             positions.emplace_back(static_cast<float>(x), static_cast<float>(y), z);
             normals.emplace_back(0.0f, 0.0f, 1.0f);
         }
-    for (std::uint32_t y = 0; y < side; ++y)
+    }
+    for (std::uint32_t y = 0; y < side; ++y) {
         for (std::uint32_t x = 0; x < side; ++x) {
             const std::uint32_t corner = y * (side + 1) + x;
             indices.insert(
                 indices.end(), { corner, corner + 1, corner + side + 2, corner, corner + side + 2, corner + side + 1 });
         }
+    }
     return Testing::addMesh(scene, MeshArrays{ .mPositions = positions, .mNormals = normals, .mIndices = indices });
 }
 
@@ -97,8 +99,9 @@ struct RtxBottomLevelStoreTest : Testing::DeviceTest
     void TearDown() override {
         getDevice().getPool().waitIdle();
         getDevice().getPool().collectIdle();
-        for (const BlockIndex block : mBlocks)
+        for (const BlockIndex block : mBlocks) {
             mArena->releaseBlock(block);
+        }
         mBlocks.clear();
         Testing::DeviceTest::TearDown();
     }
@@ -110,8 +113,9 @@ struct RtxBottomLevelStoreTest : Testing::DeviceTest
         const Device& device = getDevice();
         const SceneDesc& tables = mScene;
 
-        if (!mStaged.has_value())
+        if (!mStaged.has_value()) {
             mStaged.emplace(device);
+        }
 
         Batch setup(getPool());
         mStaged->mPoses.reserve(setup, tables.deformers().getBindVertexCount());
@@ -121,11 +125,13 @@ struct RtxBottomLevelStoreTest : Testing::DeviceTest
         const auto rows = tables.meshes().getRows();
         for (const MeshIndex at : everyRow<MeshIndex>(rows.size())) {
             const MeshRange& range = rows[at];
-            if (range.mVertices.empty())
+            if (range.mVertices.empty()) {
                 continue;
+            }
             const MeshGeometry geometry = tables.meshes().getArrival(at);
-            if (!range.mDeformed.has_value())
+            if (!range.mDeformed.has_value()) {
                 mStaged->mPositions.writeAt(uploads, range.mVertices.mOffset, geometry.mPositions);
+            }
             mStaged->mIndices.writeAt(uploads, range.mIndices.mOffset, geometry.mIndices);
         }
         uploads.order();
@@ -182,10 +188,11 @@ struct RtxBottomLevelStoreTest : Testing::DeviceTest
     void execute(BottomLevelStore& store, std::span<const ResidencyOp> ops, const bool deferred = false) {
         Batch batch(getPool());
         store.execute(executingInto(batch, nullptr), mScene, ops);
-        if (deferred)
+        if (deferred) {
             batch.defer();
-        else
+        } else {
             batch.flush();
+        }
     }
 
     /// `ops` done into a batch that waits, and the zones they opened in a frame's report, in order: none
@@ -201,8 +208,9 @@ struct RtxBottomLevelStoreTest : Testing::DeviceTest
         GpuZones zones;
         timer.resolve(zones);
         std::vector<FrameZone> opened;
-        for (const GpuSpan& span : zones.spans())
+        for (const GpuSpan& span : zones.spans()) {
             opened.push_back(span.mZone);
+        }
         return opened;
     }
 
@@ -212,8 +220,9 @@ struct RtxBottomLevelStoreTest : Testing::DeviceTest
     /// Each mesh of `meshes` built.
     std::vector<ResidencyOp> builds(std::span<const MeshIndex> meshes) {
         std::vector<ResidencyOp> ops;
-        for (const MeshIndex mesh : meshes)
+        for (const MeshIndex mesh : meshes) {
             ops.emplace_back(buildOf(mesh));
+        }
         return ops;
     }
 
@@ -361,8 +370,9 @@ TEST_F(RtxBottomLevelStoreTest, aQuestionThePoolIsReplacedUnderIsAskedAgain) {
     execute(store, builds(late));
 
     std::vector<MeshIndex> answered;
-    for (const TightSize& size : answers(store))
+    for (const TightSize& size : answers(store)) {
         answered.push_back(size.mMesh);
+    }
     std::ranges::sort(answered);
     std::vector<MeshIndex> built{ first, late[0], late[1], late[2] };
     std::ranges::sort(built);
@@ -419,8 +429,9 @@ TEST_F(RtxBottomLevelStoreTest, aBuildRunsInRunsThatFitItsRoom) {
 
     BottomLevelStore store(getDevice(), 1);
     execute(store, builds(grids));
-    for (const MeshIndex grid : grids)
+    for (const MeshIndex grid : grids) {
         EXPECT_TRUE(store.stands(grid)) << "grid " << grid.at();
+    }
     EXPECT_EQ(store.getScratchBytes(), largest) << "a run held more than one mesh's scratch";
 }
 

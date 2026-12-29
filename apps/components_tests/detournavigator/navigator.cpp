@@ -89,8 +89,9 @@ constexpr std::array<btScalar, 5 * 5> defaultHeightfieldDataScalar{ {
 template <class T, std::size_t size>
 std::pair<T, T> getMinMaxHeight(const std::array<T, size>& values) {
     const auto [min, max] = std::minmax_element(values.begin(), values.end());
-    if (*min == *max)
+    if (*min == *max) {
         return { *min, *min + 1 };
+    }
     return { *min, *max };
 }
 

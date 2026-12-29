@@ -31,11 +31,15 @@ void decompose(T&& v, const auto& f) {
 
 void transposeTextureData(const std::uint16_t* in, std::uint16_t* out) {
     std::size_t readPos = 0; // bit ugly, but it works
-    for (std::size_t y1 = 0; y1 < 4; y1++)
-        for (std::size_t x1 = 0; x1 < 4; x1++)
-            for (std::size_t y2 = 0; y2 < 4; y2++)
-                for (std::size_t x2 = 0; x2 < 4; x2++)
+    for (std::size_t y1 = 0; y1 < 4; y1++) {
+        for (std::size_t x1 = 0; x1 < 4; x1++) {
+            for (std::size_t y2 = 0; y2 < 4; y2++) {
+                for (std::size_t x2 = 0; x2 < 4; x2++) {
                     out[(y1 * 4 + y2) * 16 + (x1 * 4 + x2)] = in[readPos++];
+                }
+            }
+        }
+    }
 }
 
 // Loads data and marks it as loaded. Return true if data is actually loaded from reader, false otherwise
@@ -43,10 +47,11 @@ void transposeTextureData(const std::uint16_t* in, std::uint16_t* out) {
 bool condLoad(
     ESMReader& reader, std::int32_t dataTypes, std::int32_t& targetDataTypes, std::int32_t dataFlag, auto& in) {
     if ((targetDataTypes & dataFlag) == 0 && (dataTypes & dataFlag) != 0) {
-        if constexpr (std::is_same_v<std::remove_cvref_t<decltype(in)>, VHGT>)
+        if constexpr (std::is_same_v<std::remove_cvref_t<decltype(in)>, VHGT>) {
             reader.getSubComposite(in);
-        else
+        } else {
             reader.getHT(in);
+        }
         targetDataTypes |= dataFlag;
         return true;
     }
@@ -81,8 +86,9 @@ void Land::load(ESMReader& esm, bool& isDeleted) {
         }
     }
 
-    if (!hasLocation)
+    if (!hasLocation) {
         esm.fail("Missing INTV subrecord");
+    }
 
     mContext = esm.getContext();
 
@@ -95,28 +101,33 @@ void Land::load(ESMReader& esm, bool& isDeleted) {
         switch (esm.retSubName().toInt()) {
             case fourCC("VNML"):
                 esm.skipHSub();
-                if (mFlags & Flag_HeightsNormals)
+                if (mFlags & Flag_HeightsNormals) {
                     mDataTypes |= DATA_VNML;
+                }
                 break;
             case fourCC("VHGT"):
                 esm.skipHSub();
-                if (mFlags & Flag_HeightsNormals)
+                if (mFlags & Flag_HeightsNormals) {
                     mDataTypes |= DATA_VHGT;
+                }
                 break;
             case fourCC("WNAM"):
                 esm.getHT(mWnam);
-                if (mFlags & Flag_HeightsNormals)
+                if (mFlags & Flag_HeightsNormals) {
                     mDataTypes |= DATA_WNAM;
+                }
                 break;
             case fourCC("VCLR"):
                 esm.skipHSub();
-                if (mFlags & Flag_Colors)
+                if (mFlags & Flag_Colors) {
                     mDataTypes |= DATA_VCLR;
+                }
                 break;
             case fourCC("VTEX"):
                 esm.skipHSub();
-                if (mFlags & Flag_Textures)
+                if (mFlags & Flag_Textures) {
                     mDataTypes |= DATA_VTEX;
+                }
                 break;
             default:
                 esm.fail("Unknown subrecord");
@@ -187,8 +198,9 @@ void Land::blank() {
 
     mWnam.fill(0);
 
-    if (mLandData == nullptr)
+    if (mLandData == nullptr) {
         mLandData = std::make_unique<LandData>();
+    }
 
     mLandData->mHeights.fill(DEFAULT_HEIGHT);
     mLandData->mMinHeight = DEFAULT_HEIGHT;
@@ -208,8 +220,9 @@ void Land::blank() {
 }
 
 void Land::loadData(std::int32_t dataTypes) const {
-    if (mLandData == nullptr)
+    if (mLandData == nullptr) {
         mLandData = std::make_unique<LandData>();
+    }
 
     loadData(dataTypes, *mLandData);
 }
@@ -224,8 +237,9 @@ void Land::loadData(std::int32_t dataTypes, LandData& data) const {
 
     if (mContext.filename.empty()) {
         // Make sure there is data, and that it doesn't point to the same object.
-        if (mLandData != nullptr && mLandData.get() != &data)
+        if (mLandData != nullptr && mLandData.get() != &data) {
             data = *mLandData;
+        }
 
         return;
     }
@@ -260,24 +274,27 @@ Land& Land::operator=(const Land& land) {
 }
 
 const Land::LandData* Land::getLandData(std::int32_t flags) const {
-    if (!(flags & mDataTypes))
+    if (!(flags & mDataTypes)) {
         return nullptr;
+    }
 
     loadData(flags);
     return mLandData.get();
 }
 
 void Land::add(std::int32_t flags) {
-    if (mLandData == nullptr)
+    if (mLandData == nullptr) {
         mLandData = std::make_unique<LandData>();
+    }
 
     mDataTypes |= flags;
     mLandData->mDataLoaded |= flags;
 }
 
 void loadLandRecordData(std::int32_t dataTypes, ESMReader& reader, LandRecordData& data) {
-    if (reader.isNextSub("VNML"))
+    if (reader.isNextSub("VNML")) {
         condLoad(reader, dataTypes, data.mDataLoaded, Land::DATA_VNML, data.mNormals);
+    }
 
     if (reader.isNextSub("VHGT")) {
         VHGT vhgt{};
@@ -305,16 +322,19 @@ void loadLandRecordData(std::int32_t dataTypes, ESMReader& reader, LandRecordDat
         }
     }
 
-    if (reader.isNextSub("WNAM"))
+    if (reader.isNextSub("WNAM")) {
         reader.skipHSub();
+    }
 
-    if (reader.isNextSub("VCLR"))
+    if (reader.isNextSub("VCLR")) {
         condLoad(reader, dataTypes, data.mDataLoaded, Land::DATA_VCLR, data.mColours);
+    }
 
     if (reader.isNextSub("VTEX")) {
         std::uint16_t vtex[LandRecordData::sLandNumTextures];
-        if (condLoad(reader, dataTypes, data.mDataLoaded, Land::DATA_VTEX, vtex))
+        if (condLoad(reader, dataTypes, data.mDataLoaded, Land::DATA_VTEX, vtex)) {
             transposeTextureData(vtex, data.mTextures.data());
+        }
     }
 }
 

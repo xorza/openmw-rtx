@@ -70,10 +70,11 @@ SceneUpload handScene(SceneHolder& scenes, const SceneHanding& handing) {
 
     // **A slot built anew holds nothing residency stood of the scene before**, so nothing rests on it and nothing
     // of it stands; one that stands keeps what rests within its bound.
-    if (!mine)
+    if (!mine) {
         scene.standNothing();
-    else
+    } else {
         scene.boundResting();
+    }
 
     // After the call above, because it rewrites what the spans reach.
     scene.compact();
@@ -90,8 +91,9 @@ SceneUpload handScene(SceneHolder& scenes, const SceneHanding& handing) {
     // **A slot built anew holds nothing residency stood of the scene before**: what stood went with the old build,
     // so residency forgets it, and every texture draws the stand-in until it stands again.
     if (!mine) {
-        if (residency.holds(slot))
+        if (residency.holds(slot)) {
             residency.forgetScene(slot, handing.mFeed, scenes);
+        }
         residency.addScene(slot);
         scenes.standScene(slot, tables);
     }
@@ -101,10 +103,12 @@ SceneUpload handScene(SceneHolder& scenes, const SceneHanding& handing) {
         .mDevice = scenes, .mSlot = slot, .mScene = tables, .mFeed = handing.mFeed, .mShares = handing.mShares });
     done.mLack = handed.mLack;
     scene.refusals().refuse(handed.mRefused);
-    for (const Residency::StandingChange& change : handed.mTextures)
+    for (const Residency::StandingChange& change : handed.mTextures) {
         scene.standTexture(change.mTexture, change.mStands);
-    for (const Residency::StructureStandingChange& change : handed.mMeshes)
+    }
+    for (const Residency::StructureStandingChange& change : handed.mMeshes) {
         scene.standMesh(change.mMesh, change.mStands);
+    }
     timed.at(Timing::Upload) = since(gathered, std::chrono::steady_clock::now());
 
     // **The array's own limit, met where a texture was added and not where one stands**: one refusal for what

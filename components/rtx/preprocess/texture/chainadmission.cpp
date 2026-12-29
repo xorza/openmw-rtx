@@ -25,8 +25,9 @@ ChainAdmission::Ticket::Ticket(Ticket&& other) noexcept
 
 ChainAdmission::Ticket& ChainAdmission::Ticket::operator=(Ticket&& other) noexcept {
     if (this != &other) {
-        if (mOwner != nullptr)
+        if (mOwner != nullptr) {
             mOwner->release(mBytes);
+        }
         mOwner = std::exchange(other.mOwner, nullptr);
         mBytes = std::exchange(other.mBytes, 0);
     }
@@ -34,8 +35,9 @@ ChainAdmission::Ticket& ChainAdmission::Ticket::operator=(Ticket&& other) noexce
 }
 
 ChainAdmission::Ticket::~Ticket() {
-    if (mOwner != nullptr)
+    if (mOwner != nullptr) {
         mOwner->release(mBytes);
+    }
 }
 
 ChainAdmission::ChainAdmission(const Resource::MemoryArbiter* const memory)

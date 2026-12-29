@@ -248,8 +248,9 @@ public:
         const ESM::RefId id = generateId();
 
         Store<T>& store = getWritable<T>();
-        if (store.search(id) != nullptr)
+        if (store.search(id) != nullptr) {
             throw std::runtime_error("Try to override existing record: " + id.toDebugString());
+        }
         T record = x;
 
         record.mId = id;
@@ -276,8 +277,9 @@ public:
     template <class T>
     const T* insertStatic(const T& x) {
         Store<T>& store = getWritable<T>();
-        if (store.search(x.mId) != nullptr)
+        if (store.search(x.mId) != nullptr) {
             throw std::runtime_error("Try to override existing record " + x.mId.toDebugString());
+        }
 
         T* ptr = store.insertStatic(x);
         if constexpr (std::is_convertible_v<Store<T>*, DynamicStore*>) {

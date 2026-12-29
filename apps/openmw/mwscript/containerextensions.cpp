@@ -38,8 +38,9 @@ void addToStore(const MWWorld::Ptr& itemPtr, std::int32_t count, MWWorld::Contai
         store.add(itemPtr, count, true, resolve);
     } else {
         // Adding just one item per time to make sure there isn't a stack of scripted items
-        for (std::int32_t i = 0; i < count; i++)
+        for (std::int32_t i = 0; i < count; i++) {
             store.add(itemPtr, 1, true, resolve);
+        }
     }
 }
 
@@ -49,19 +50,22 @@ void addRandomToStore(
         const ESM::ItemLevList* levItemList = itemPtr.get<ESM::ItemLevList>()->mBase;
 
         if (topLevel && count > 1 && levItemList->mFlags & ESM::ItemLevList::Each) {
-            for (std::int32_t i = 0; i < count; i++)
+            for (std::int32_t i = 0; i < count; i++) {
                 addRandomToStore(itemPtr, 1, store, true);
+            }
         } else {
             auto& prng = MWBase::Environment::get().getWorld()->getPrng();
             const ESM::RefId& itemId
                 = MWMechanics::getLevelledItem(itemPtr.get<ESM::ItemLevList>()->mBase, false, prng);
-            if (itemId.empty())
+            if (itemId.empty()) {
                 return;
+            }
             MWWorld::ManualRef manualRef(*MWBase::Environment::get().getESMStore(), itemId, 1);
             addRandomToStore(manualRef.getPtr(), count, store, false);
         }
-    } else
+    } else {
         addToStore(itemPtr, count, store);
+    }
 }
 } // namespace
 
@@ -89,22 +93,26 @@ public:
             return;
         }
 
-        if (count < 0)
+        if (count < 0) {
             count = static_cast<std::uint16_t>(count);
+        }
 
         // no-op
-        if (count == 0)
+        if (count == 0) {
             return;
+        }
 
-        if (item == "gold_005" || item == "gold_010" || item == "gold_025" || item == "gold_100")
+        if (item == "gold_005" || item == "gold_010" || item == "gold_025" || item == "gold_100") {
             item = MWWorld::ContainerStore::sGoldId;
+        }
 
         // Check if "item" can be placed in a container
         MWWorld::ManualRef manualRef(*MWBase::Environment::get().getESMStore(), item, 1);
         MWWorld::Ptr itemPtr = manualRef.getPtr();
         bool isLevelledList = itemPtr.getClass().getType() == ESM::ItemLevList::sRecordId;
-        if (!isLevelledList)
+        if (!isLevelledList) {
             MWWorld::ContainerStore::getType(itemPtr);
+        }
 
         // Explicit calls to non-unique actors affect the base record
         if (!R::implicit && ptr.getClass().isActor()
@@ -129,17 +137,19 @@ public:
                         if (store.isResolved()) {
                             addRandomToStore(itemPtr, count, store);
                         }
-                    } else
+                    } else {
                         addToStore(itemPtr, count, store, store.isResolved());
+                    }
                 }
             }
             return;
         }
         MWWorld::ContainerStore& store = ptr.getClass().getContainerStore(ptr);
-        if (isLevelledList)
+        if (isLevelledList) {
             addRandomToStore(itemPtr, count, store);
-        else
+        } else {
             addToStore(itemPtr, count, store);
+        }
 
         // Spawn a messagebox (only for items added to player's inventory and if player is talking to
         // someone)
@@ -175,8 +185,9 @@ public:
             return;
         }
 
-        if (item == "gold_005" || item == "gold_010" || item == "gold_025" || item == "gold_100")
+        if (item == "gold_005" || item == "gold_010" || item == "gold_025" || item == "gold_100") {
             item = MWWorld::ContainerStore::sGoldId;
+        }
 
         MWWorld::ContainerStore& store = ptr.getClass().getContainerStore(ptr);
 
@@ -202,15 +213,18 @@ public:
             return;
         }
 
-        if (count < 0)
+        if (count < 0) {
             count = static_cast<std::uint16_t>(count);
+        }
 
         // no-op
-        if (count == 0)
+        if (count == 0) {
             return;
+        }
 
-        if (item == "gold_005" || item == "gold_010" || item == "gold_025" || item == "gold_100")
+        if (item == "gold_005" || item == "gold_010" || item == "gold_025" || item == "gold_100") {
             item = MWWorld::ContainerStore::sGoldId;
+        }
 
         // Explicit calls to non-unique actors affect the base record
         if (!R::implicit && ptr.getClass().isActor()
@@ -230,8 +244,9 @@ public:
                 if (container.getRefData().getCustomData()) {
                     auto& store = container.getClass().getContainerStore(container);
                     // Note that unlike AddItem, RemoveItem only removes from unresolved containers
-                    if (!store.isResolved())
+                    if (!store.isResolved()) {
                         store.remove(item, count, false, false);
+                    }
                 }
             }
             return;
@@ -285,8 +300,9 @@ public:
             if (it->getCellRef().getRefId() == item) {
                 found = it;
                 const ESM::RefId& soul = it->getCellRef().getSoul();
-                if (!it->getClass().isSoulGem(*it) || (!soul.empty() && store.get<ESM::Creature>().search(soul)))
+                if (!it->getClass().isSoulGem(*it) || (!soul.empty() && store.get<ESM::Creature>().search(soul))) {
                     break;
+                }
             }
         }
 
@@ -297,9 +313,9 @@ public:
                                 << ptr.getCellRef().getRefId() << " to fulfill the requirements of Equip instruction";
         }
 
-        if (ptr == MWMechanics::getPlayer())
+        if (ptr == MWMechanics::getPlayer()) {
             MWBase::Environment::get().getWindowManager()->useItem(*found, true);
-        else {
+        } else {
             std::unique_ptr<MWWorld::Action> action = found->getClass().use(*found, true);
             action->execute(ptr, true);
         }
@@ -364,14 +380,15 @@ public:
         }
 
         ESM::RefId skill = it->getClass().getEquipmentSkill(*it);
-        if (skill == ESM::Skill::HeavyArmor)
+        if (skill == ESM::Skill::HeavyArmor) {
             runtime.push(2);
-        else if (skill == ESM::Skill::MediumArmor)
+        } else if (skill == ESM::Skill::MediumArmor) {
             runtime.push(1);
-        else if (skill == ESM::Skill::LightArmor)
+        } else if (skill == ESM::Skill::LightArmor) {
             runtime.push(0);
-        else
+        } else {
             runtime.push(-1);
+        }
     }
 };
 
@@ -411,8 +428,9 @@ public:
         const MWWorld::InventoryStore& invStore = ptr.getClass().getInventoryStore(ptr);
         for (MWWorld::ConstContainerStoreIterator it = invStore.cbegin(MWWorld::ContainerStore::Type_Miscellaneous);
             it != invStore.cend(); ++it) {
-            if (it->getCellRef().getSoul() == name)
+            if (it->getCellRef().getSoul() == name) {
                 count += it->getCellRef().getCount();
+            }
         }
         runtime.push(count);
     }

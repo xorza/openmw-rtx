@@ -19,33 +19,36 @@
 namespace
 {
 std::string getCountString(std::int32_t count) {
-    if (count == 1)
+    if (count == 1) {
         return {};
+    }
 
     // With small text size we can use up to 4 characters, while with large ones - only up to 3.
     if (MWBase::Environment::get().getWindowManager()->getFontSize() > 16) {
-        if (count > 999999999)
+        if (count > 999999999) {
             return MyGUI::utility::toString(count / 1000000000) + "b";
-        else if (count > 99999999)
+        } else if (count > 99999999) {
             return ">9m";
-        else if (count > 999999)
+        } else if (count > 999999) {
             return MyGUI::utility::toString(count / 1000000) + "m";
-        else if (count > 99999)
+        } else if (count > 99999) {
             return ">9k";
-        else if (count > 999)
+        } else if (count > 999) {
             return MyGUI::utility::toString(count / 1000) + "k";
-        else
+        } else {
             return MyGUI::utility::toString(count);
+        }
     }
 
-    if (count > 999999999)
+    if (count > 999999999) {
         return MyGUI::utility::toString(count / 1000000000) + "b";
-    else if (count > 999999)
+    } else if (count > 999999) {
         return MyGUI::utility::toString(count / 1000000) + "m";
-    else if (count > 9999)
+    } else if (count > 9999) {
         return MyGUI::utility::toString(count / 1000) + "k";
-    else
+    } else {
         return MyGUI::utility::toString(count);
+    }
 }
 } // namespace
 
@@ -67,34 +70,41 @@ void ItemWidget::registerComponents() {
 
 void ItemWidget::initialiseOverride() {
     assignWidget(mItem, "Item");
-    if (mItem)
+    if (mItem) {
         mItem->setNeedMouseFocus(false);
+    }
     assignWidget(mItemShadow, "ItemShadow");
-    if (mItemShadow)
+    if (mItemShadow) {
         mItemShadow->setNeedMouseFocus(false);
+    }
     assignWidget(mFrame, "Frame");
-    if (mFrame)
+    if (mFrame) {
         mFrame->setNeedMouseFocus(false);
+    }
     assignWidget(mText, "Text");
-    if (mText)
+    if (mText) {
         mText->setNeedMouseFocus(false);
+    }
     if (Settings::gui().mControllerMenus) {
         assignWidget(mControllerBorder, "ControllerBorder");
-        if (mControllerBorder)
+        if (mControllerBorder) {
             mControllerBorder->setNeedMouseFocus(false);
+        }
     }
 
     Base::initialiseOverride();
 }
 
 void ItemWidget::setControllerFocus(bool focus) {
-    if (mControllerBorder)
+    if (mControllerBorder) {
         mControllerBorder->setVisible(focus);
+    }
 }
 
 void ItemWidget::setCount(std::int32_t count) {
-    if (!mText)
+    if (!mText) {
         return;
+    }
     mText->setCaption(getCountString(count));
 }
 
@@ -102,10 +112,12 @@ void ItemWidget::setIcon(VFS::Path::NormalizedView icon) {
     if (mCurrentIcon != icon) {
         mCurrentIcon = icon;
 
-        if (mItemShadow)
+        if (mItemShadow) {
             mItemShadow->setImageTexture(icon.value());
-        if (mItem)
+        }
+        if (mItem) {
             mItem->setImageTexture(icon.value());
+        }
     }
 }
 
@@ -124,8 +136,9 @@ void ItemWidget::setFrame(const std::string& frame, const MyGUI::IntCoord& coord
 void ItemWidget::setIcon(const MWWorld::Ptr& ptr) {
     constexpr VFS::Path::NormalizedView defaultIcon("default icon.tga");
     VFS::Path::NormalizedView icon = ptr.getClass().getInventoryIcon(ptr);
-    if (icon.empty())
+    if (icon.empty()) {
         icon = defaultIcon;
+    }
     const VFS::Manager* const vfs = MWBase::Environment::get().getResourceSystem()->getVFS();
     VFS::Path::Normalized invIcon = Misc::ResourceHelpers::correctIconPath(icon, *vfs);
     if (!vfs->exists(invIcon)) {
@@ -137,14 +150,17 @@ void ItemWidget::setIcon(const MWWorld::Ptr& ptr) {
 }
 
 void ItemWidget::setItem(const MWWorld::Ptr& ptr, ItemState state) {
-    if (!mItem)
+    if (!mItem) {
         return;
+    }
 
     if (ptr.isEmpty()) {
-        if (mFrame)
+        if (mFrame) {
             mFrame->setImageTexture({});
-        if (mItemShadow)
+        }
+        if (mItemShadow) {
             mItemShadow->setImageTexture({});
+        }
         mItem->setImageTexture({});
         mText->setCaption({});
         mCurrentIcon.clear();
@@ -155,18 +171,22 @@ void ItemWidget::setItem(const MWWorld::Ptr& ptr, ItemState state) {
     bool isMagic = !ptr.getClass().getEnchantment(ptr).empty();
 
     std::string backgroundTex = "textures\\menu_icon";
-    if (isMagic)
+    if (isMagic) {
         backgroundTex += "_magic";
+    }
     if (state == None) {
-        if (!isMagic)
+        if (!isMagic) {
             backgroundTex.clear();
+        }
     } else if (state == Equip) {
         backgroundTex += "_equip";
-    } else if (state == Barter)
+    } else if (state == Barter) {
         backgroundTex += "_barter";
+    }
 
-    if (!backgroundTex.empty())
+    if (!backgroundTex.empty()) {
         backgroundTex += ".dds";
+    }
 
     float scale = 1.f;
     if (!backgroundTex.empty()) {
@@ -176,21 +196,24 @@ void ItemWidget::setItem(const MWWorld::Ptr& ptr, ItemState state) {
             // If the image has a different size, we should use a different chunk size
             // Cache result to do not retrieve background texture every frame.
             MyGUI::ITexture* texture = MyGUI::RenderManager::getInstance().getTexture(backgroundTex);
-            if (texture)
+            if (texture) {
                 scale = static_cast<float>(texture->getHeight()) / 64.f;
+            }
 
             mScales[backgroundTex] = scale;
-        } else
+        } else {
             scale = found->second;
+        }
     }
 
     const auto diameter = static_cast<std::int32_t>(44 * scale);
-    if (state == Barter && !isMagic)
+    if (state == Barter && !isMagic) {
         setFrame(backgroundTex,
             MyGUI::IntCoord(
                 static_cast<std::int32_t>(2 * scale), static_cast<std::int32_t>(2 * scale), diameter, diameter));
-    else
+    } else {
         setFrame(backgroundTex, MyGUI::IntCoord(0, 0, diameter, diameter));
+    }
 
     setIcon(ptr);
 }
@@ -202,10 +225,12 @@ void SpellWidget::setSpellIcon(VFS::Path::NormalizedView icon) {
     }
     if (mCurrentIcon != icon) {
         mCurrentIcon = icon;
-        if (mItemShadow)
+        if (mItemShadow) {
             mItemShadow->setImageTexture(icon.value());
-        if (mItem)
+        }
+        if (mItem) {
             mItem->setImageTexture(icon.value());
+        }
     }
 }
 

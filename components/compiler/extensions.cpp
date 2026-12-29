@@ -14,8 +14,9 @@ Extensions::Extensions()
 
 std::int32_t Extensions::searchKeyword(const std::string& keyword) const {
     auto iter = mKeywords.find(keyword);
-    if (iter == mKeywords.end())
+    if (iter == mKeywords.end()) {
         return 0;
+    }
 
     return iter->second;
 }
@@ -23,11 +24,13 @@ std::int32_t Extensions::searchKeyword(const std::string& keyword) const {
 bool Extensions::isFunction(
     std::int32_t keyword, ScriptReturn& returnType, ScriptArgs& argumentType, bool& explicitReference) const {
     auto iter = mFunctions.find(keyword);
-    if (iter == mFunctions.end())
+    if (iter == mFunctions.end()) {
         return false;
+    }
 
-    if (explicitReference && iter->second.mCodeExplicit == -1)
+    if (explicitReference && iter->second.mCodeExplicit == -1) {
         explicitReference = false;
+    }
 
     returnType = iter->second.mReturn;
     argumentType = iter->second.mArguments;
@@ -36,11 +39,13 @@ bool Extensions::isFunction(
 
 bool Extensions::isInstruction(std::int32_t keyword, ScriptArgs& argumentType, bool& explicitReference) const {
     auto iter = mInstructions.find(keyword);
-    if (iter == mInstructions.end())
+    if (iter == mInstructions.end()) {
         return false;
+    }
 
-    if (explicitReference && iter->second.mCodeExplicit == -1)
+    if (explicitReference && iter->second.mCodeExplicit == -1) {
         explicitReference = false;
+    }
 
     argumentType = iter->second.mArguments;
     return true;
@@ -102,15 +107,18 @@ void Extensions::generateFunctionCode(std::int32_t keyword, std::vector<Interpre
     assert(optionalArguments >= 0);
 
     auto iter = mFunctions.find(keyword);
-    if (iter == mFunctions.end())
+    if (iter == mFunctions.end()) {
         throw std::logic_error("unknown custom function keyword");
+    }
 
-    if (optionalArguments && iter->second.mSegment != 3)
+    if (optionalArguments && iter->second.mSegment != 3) {
         throw std::logic_error("functions with optional arguments must be placed into segment 3");
+    }
 
     if (!id.empty()) {
-        if (iter->second.mCodeExplicit == -1)
+        if (iter->second.mCodeExplicit == -1) {
             throw std::logic_error("explicit references not supported");
+        }
 
         std::int32_t index = literals.addString(id);
         Generator::pushInt(code, literals, index);
@@ -119,8 +127,9 @@ void Extensions::generateFunctionCode(std::int32_t keyword, std::vector<Interpre
     switch (iter->second.mSegment) {
         case 3:
 
-            if (optionalArguments >= 256)
+            if (optionalArguments >= 256) {
                 throw std::logic_error("number of optional arguments is too large for segment 3");
+            }
 
             code.push_back(Generator::segment3(id.empty() ? static_cast<std::uint32_t>(iter->second.mCode)
                                                           : static_cast<std::uint32_t>(iter->second.mCodeExplicit),
@@ -146,15 +155,18 @@ void Extensions::generateInstructionCode(std::int32_t keyword, std::vector<Inter
     assert(optionalArguments >= 0);
 
     auto iter = mInstructions.find(keyword);
-    if (iter == mInstructions.end())
+    if (iter == mInstructions.end()) {
         throw std::logic_error("unknown custom instruction keyword");
+    }
 
-    if (optionalArguments && iter->second.mSegment != 3)
+    if (optionalArguments && iter->second.mSegment != 3) {
         throw std::logic_error("instructions with optional arguments must be placed into segment 3");
+    }
 
     if (!id.empty()) {
-        if (iter->second.mCodeExplicit == -1)
+        if (iter->second.mCodeExplicit == -1) {
             throw std::logic_error("explicit references not supported");
+        }
 
         std::int32_t index = literals.addString(id);
         Generator::pushInt(code, literals, index);
@@ -163,8 +175,9 @@ void Extensions::generateInstructionCode(std::int32_t keyword, std::vector<Inter
     switch (iter->second.mSegment) {
         case 3:
 
-            if (optionalArguments >= 256)
+            if (optionalArguments >= 256) {
                 throw std::logic_error("number of optional arguments is too large for segment 3");
+            }
 
             code.push_back(Generator::segment3(id.empty() ? static_cast<std::uint32_t>(iter->second.mCode)
                                                           : static_cast<std::uint32_t>(iter->second.mCodeExplicit),
@@ -186,7 +199,8 @@ void Extensions::generateInstructionCode(std::int32_t keyword, std::vector<Inter
 }
 
 void Extensions::listKeywords(std::vector<std::string>& keywords) const {
-    for (const auto& mKeyword : mKeywords)
+    for (const auto& mKeyword : mKeywords) {
         keywords.push_back(mKeyword.first);
+    }
 }
 } // namespace Compiler

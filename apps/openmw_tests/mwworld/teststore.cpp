@@ -117,21 +117,24 @@ protected:
 
         Files::PathContainer::value_type local(
             variables["data-local"].as<Files::MaybeQuotedPathContainer::value_type>().u8string());
-        if (!local.empty())
+        if (!local.empty()) {
             dataLocal.push_back(local);
+        }
 
         mConfigurationManager.filterOutNonExistingPaths(dataDirs);
         mConfigurationManager.filterOutNonExistingPaths(dataLocal);
 
-        if (!dataLocal.empty())
+        if (!dataLocal.empty()) {
             dataDirs.insert(dataDirs.end(), dataLocal.begin(), dataLocal.end());
+        }
 
         Files::Collections collections(dataDirs);
 
         std::vector<std::string> contentFiles = variables["content"].as<std::vector<std::string>>();
         for (auto& contentFile : contentFiles) {
-            if (!Misc::StringUtils::ciEndsWith(contentFile, ".omwscripts"))
+            if (!Misc::StringUtils::ciEndsWith(contentFile, ".omwscripts")) {
                 mContentFiles.push_back(collections.getPath(contentFile));
+            }
         }
     }
 
@@ -260,8 +263,9 @@ std::vector<ESM::FormatVersion> getFormats() {
         ESM::MaxStringRefIdFormatVersion,
         ESM::MaxUseEsmCellIdFormatVersion,
     });
-    for (ESM::FormatVersion v = result.back() + 1; v <= ESM::CurrentSaveGameFormatVersion; ++v)
+    for (ESM::FormatVersion v = result.back() + 1; v <= ESM::CurrentSaveGameFormatVersion; ++v) {
         result.push_back(v);
+    }
     return result;
 }
 
@@ -287,8 +291,9 @@ TYPED_TEST_P(StoreTest, delete_test) {
         const ESM::RefId recordId = ESM::RefId::stringRefId("foobar");
 
         RecordType record;
-        if constexpr (hasBlankFunction<RecordType>)
+        if constexpr (hasBlankFunction<RecordType>) {
             record.blank();
+        }
         record.mId = recordId;
 
         ESM::ESMReader reader;
@@ -367,8 +372,9 @@ TYPED_TEST_P(StoreTest, overwrite_test) {
         const ESM::RefId recordIdUpper = ESM::RefId::stringRefId("Foobar");
 
         RecordType record;
-        if constexpr (hasBlankFunction<RecordType>)
+        if constexpr (hasBlankFunction<RecordType>) {
             record.blank();
+        }
         record.mId = recordId;
 
         ESM::ESMReader reader;
@@ -392,10 +398,11 @@ TYPED_TEST_P(StoreTest, overwrite_test) {
 
         ASSERT_NE(overwrittenRec, nullptr);
 
-        if constexpr (std::is_same_v<decltype(overwrittenRec->mModel), ESM::Path>)
+        if constexpr (std::is_same_v<decltype(overwrittenRec->mModel), ESM::Path>) {
             EXPECT_EQ(overwrittenRec->mModel.getOriginal(), "the_new_model");
-        else
+        } else {
             EXPECT_EQ(overwrittenRec->mModel, "the_new_model");
+        }
     }
 }
 
@@ -414,37 +421,42 @@ TYPED_TEST_P(StoreSaveLoadTest, shouldNotChangeRefId) {
     const std::int32_t index = 3;
     const std::string stringId = "foobar";
     decltype(RecordType::mId) refId;
-    if constexpr (ESM::HasIndex<RecordType> && !std::is_same_v<RecordType, ESM::LandTexture>)
+    if constexpr (ESM::HasIndex<RecordType> && !std::is_same_v<RecordType, ESM::LandTexture>) {
         refId = RecordType::indexToRefId(index);
-    else if constexpr (std::is_same_v<RecordType, ESM::Cell>) {
+    } else if constexpr (std::is_same_v<RecordType, ESM::Cell>) {
         refId = ESM::RefId::esm3ExteriorCell(0, 0);
-    } else if constexpr (std::is_same_v<RecordType, ESM::Attribute>)
+    } else if constexpr (std::is_same_v<RecordType, ESM::Attribute>) {
         refId = ESM::Attribute::Strength;
-    else if constexpr (std::is_same_v<RecordType, ESM::Skill>)
+    } else if constexpr (std::is_same_v<RecordType, ESM::Skill>) {
         refId = ESM::Skill::Block;
-    else if constexpr (std::is_same_v<RecordType, ESM::MagicEffect>)
+    } else if constexpr (std::is_same_v<RecordType, ESM::MagicEffect>) {
         refId = ESM::MagicEffect::WaterBreathing;
-    else
+    } else {
         refId = ESM::StringRefId(stringId);
+    }
 
     for (const ESM::FormatVersion formatVersion : getFormats()) {
         SCOPED_TRACE("FormatVersion: " + std::to_string(formatVersion));
 
         RecordType record;
 
-        if constexpr (hasBlankFunction<RecordType>)
+        if constexpr (hasBlankFunction<RecordType>) {
             record.blank();
+        }
 
         record.mId = refId;
 
-        if constexpr (ESM::HasStringId<RecordType>)
+        if constexpr (ESM::HasStringId<RecordType>) {
             record.mStringId = stringId;
+        }
 
-        if constexpr (ESM::HasIndex<RecordType>)
+        if constexpr (ESM::HasIndex<RecordType>) {
             record.mIndex = index;
+        }
 
-        if constexpr (std::is_same_v<RecordType, ESM::Global>)
+        if constexpr (std::is_same_v<RecordType, ESM::Global>) {
             record.mValue = ESM::Variant(42);
+        }
 
         ESM::ESMReader reader;
         ESM::Dialogue* dialogue = nullptr;
@@ -464,10 +476,11 @@ TYPED_TEST_P(StoreSaveLoadTest, shouldNotChangeRefId) {
             const ESM::Path* const texture = esmStore.get<RecordType>().search(index, 0);
             ASSERT_NE(texture, nullptr);
             return;
-        } else if constexpr (ESM::HasIndex<RecordType>)
+        } else if constexpr (ESM::HasIndex<RecordType>) {
             result = esmStore.get<RecordType>().search(index);
-        else
+        } else {
             result = esmStore.get<RecordType>().search(refId);
+        }
 
         ASSERT_NE(result, nullptr);
         EXPECT_EQ(result->mId, refId);
@@ -846,8 +859,9 @@ TEST(MWWorldStoreTest, setUpShouldNotKeepSecondCopyOfDialogueInfos) {
 void saveCell(ESM::ESMWriter& writer, const ESM::Cell& cell, std::span<const ESM::CellRef> refs) {
     writer.startRecord(ESM::REC_CELL);
     cell.save(writer);
-    for (const ESM::CellRef& ref : refs)
+    for (const ESM::CellRef& ref : refs) {
         ref.save(writer);
+    }
     writer.endRecord(ESM::REC_CELL);
 }
 

@@ -17,8 +17,9 @@ void CSVWidget::PushButton::processShortcuts() {
 void CSVWidget::PushButton::setExtendedToolTip() {
     QString tooltip = mProcessedToolTip;
 
-    if (tooltip.isEmpty())
+    if (tooltip.isEmpty()) {
         tooltip = "(Tool tip not implemented yet)";
+    }
 
     switch (mType) {
         case Type_TopMode:
@@ -54,15 +55,17 @@ void CSVWidget::PushButton::setExtendedToolTip() {
 }
 
 void CSVWidget::PushButton::keyPressEvent(QKeyEvent* event) {
-    if (event->key() != Qt::Key_Shift)
+    if (event->key() != Qt::Key_Shift) {
         mKeepOpen = false;
+    }
 
     QPushButton::keyPressEvent(event);
 }
 
 void CSVWidget::PushButton::keyReleaseEvent(QKeyEvent* event) {
-    if (event->key() == Qt::Key_Space)
+    if (event->key() == Qt::Key_Space) {
         mKeepOpen = event->modifiers() & Qt::ShiftModifier;
+    }
 
     QPushButton::keyReleaseEvent(event);
 }

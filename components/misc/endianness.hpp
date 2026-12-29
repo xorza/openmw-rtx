@@ -45,8 +45,9 @@ template <bool C, typename T>
 void swapEndiannessInplaceIf(T& v) {
     static_assert(std::is_arithmetic_v<T>);
     static_assert(sizeof(T) == 1 || sizeof(T) == 2 || sizeof(T) == 4 || sizeof(T) == 8);
-    if constexpr (C)
+    if constexpr (C) {
         swapEndiannessInplace(v);
+    }
 }
 
 template <typename T>

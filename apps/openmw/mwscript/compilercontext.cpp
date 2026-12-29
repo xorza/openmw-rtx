@@ -58,9 +58,10 @@ std::pair<char, bool> CompilerContext::getMemberType(const std::string& name, co
 
     char type = ' ';
 
-    if (!script.empty())
+    if (!script.empty()) {
         type = MWBase::Environment::get().getScriptManager()->getLocals(script).getType(
             Misc::StringUtils::lowerCase(name));
+    }
 
     return std::make_pair(type, reference);
 }

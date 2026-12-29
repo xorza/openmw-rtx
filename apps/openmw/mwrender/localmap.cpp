@@ -71,11 +71,13 @@ DepthRange mapDepthRange(const osg::BoundingSphere& scene, const std::optional<D
     // Upstream's numbers, whatever the sphere is: a scene with nothing in it has no better answer.
     DepthRange range{ scene.center().z() - scene.radius(), scene.center().z() + scene.radius() };
 
-    if (!land.has_value())
+    if (!land.has_value()) {
         return range;
+    }
 
-    if (!scene.valid())
+    if (!scene.valid()) {
         return *land;
+    }
 
     range.mMin = std::min(range.mMin, land->mMin);
     range.mMax = std::max(range.mMax, land->mMax);
@@ -113,8 +115,9 @@ void LocalMap::saveFogOfWar(MWWorld::CellStore* cell) const {
     if (!mInterior) {
         const auto it
             = mExteriorSegments.find(std::make_pair(cell->getCell()->getGridX(), cell->getCell()->getGridY()));
-        if (it == mExteriorSegments.end())
+        if (it == mExteriorSegments.end()) {
             return;
+        }
         const MapSegment& segment = it->second;
 
         if (segment.mFogOfWarImage && segment.mHasFogState) {
@@ -143,11 +146,13 @@ void LocalMap::saveFogOfWar(MWWorld::CellStore* cell) const {
         for (std::int32_t x = 0; x < segments.first; ++x) {
             for (std::int32_t y = 0; y < segments.second; ++y) {
                 const auto it = mInteriorSegments.find(std::make_pair(x, y));
-                if (it == mInteriorSegments.end())
+                if (it == mInteriorSegments.end()) {
                     continue;
+                }
                 const MapSegment& segment = it->second;
-                if (!segment.mHasFogState)
+                if (!segment.mHasFogState) {
                     continue;
+                }
                 ESM::FogTexture& texture = fog->mFogTextures.emplace_back();
                 segment.saveFogOfWar(texture);
                 texture.mX = x;
@@ -167,8 +172,9 @@ void LocalMap::draw(std::int32_t segmentX, std::int32_t segmentY, float left, fl
     // Rebuilt where the depth range or the resolution moved, because both are in the view's
     // description and a view is described once
     const std::int32_t resolution = mapResolution();
-    if (segment.mView && (segment.mRange != range || segment.mResolution != resolution))
+    if (segment.mView && (segment.mRange != range || segment.mResolution != resolution)) {
         segment.mView.reset();
+    }
 
     if (!segment.mView) {
         OffscreenViewSpec spec{ *mSceneRoot };
@@ -212,16 +218,18 @@ void LocalMap::requestMap(const MWWorld::CellStore* cell) {
     const bool abandoned = segment.mView != nullptr && segment.mView->isAbandoned();
     const bool rastered = segment.mView == nullptr || segment.mResolution == mapResolution();
     if (!abandoned && rastered && segment.mLastRenderNeighbourFlags != 0
-        && (segment.mLastRenderNeighbourFlags & neighbourFlags) == neighbourFlags)
+        && (segment.mLastRenderNeighbourFlags & neighbourFlags) == neighbourFlags) {
         return;
+    }
     requestExteriorMap(cell, segment);
     segment.mLastRenderNeighbourFlags = neighbourFlags;
 }
 
 void LocalMap::addCell(MWWorld::CellStore* cell) {
-    if (cell->isExterior())
+    if (cell->isExterior()) {
         mExteriorSegments.emplace(
             std::make_pair(cell->getCell()->getGridX(), cell->getCell()->getGridY()), MapSegment{});
+    }
 }
 
 void LocalMap::removeExteriorCell(std::int32_t x, std::int32_t y) {
@@ -231,15 +239,17 @@ void LocalMap::removeExteriorCell(std::int32_t x, std::int32_t y) {
 void LocalMap::removeCell(MWWorld::CellStore* cell) {
     saveFogOfWar(cell);
 
-    if (!cell->isExterior())
+    if (!cell->isExterior()) {
         mInteriorSegments.clear();
+    }
 }
 
 std::shared_ptr<OffscreenView> LocalMap::getMapView(std::int32_t x, std::int32_t y) {
     auto& segments(mInterior ? mInteriorSegments : mExteriorSegments);
     auto found = segments.find(std::make_pair(x, y));
-    if (found == segments.end())
+    if (found == segments.end()) {
         return nullptr;
+    }
 
     return found->second.mView;
 }
@@ -251,8 +261,9 @@ float LocalMap::getGroundReach() const {
 std::unique_ptr<MyGUI::ITexture> LocalMap::makeFogOfWarGuiTexture(std::int32_t x, std::int32_t y) {
     auto& segments(mInterior ? mInteriorSegments : mExteriorSegments);
     auto found = segments.find(std::make_pair(x, y));
-    if (found == segments.end() || !found->second.mFogOfWarTexture)
+    if (found == segments.end() || !found->second.mFogOfWarTexture) {
         return nullptr;
+    }
     return MyGUIPlatform::shareTexture(*found->second.mFogOfWarTexture);
 }
 
@@ -265,21 +276,24 @@ void LocalMap::requestExteriorMap(const MWWorld::CellStore* cell, MapSegment& se
     std::optional<DepthRange> land;
     DepthRange heights;
     if (mStorage.getMinMaxHeights(1.f, osg::Vec2f(static_cast<float>(x) + 0.5f, static_cast<float>(y) + 0.5f),
-            cell->getCell()->getWorldSpace(), heights.mMin, heights.mMax))
+            cell->getCell()->getWorldSpace(), heights.mMin, heights.mMax)) {
         land = heights;
+    }
 
     const DepthRange range = mapDepthRange(mSceneRoot->getBound(), land);
 
     draw(x, y, static_cast<float>(x * mMapWorldSize) + static_cast<float>(mMapWorldSize) / 2.f,
         static_cast<float>(y * mMapWorldSize) + static_cast<float>(mMapWorldSize) / 2.f, osg::Vec3d(0, 1, 0), range);
 
-    if (segment.mFogOfWarImage != nullptr)
+    if (segment.mFogOfWarImage != nullptr) {
         return;
+    }
 
-    if (cell->getFog() && !cell->getFog()->mFogTextures.empty())
+    if (cell->getFog() && !cell->getFog()->mFogTextures.empty()) {
         segment.loadFogOfWar(cell->getFog()->mFogTextures.back());
-    else
+    } else {
         segment.initFogOfWar();
+    }
 }
 
 namespace
@@ -287,8 +301,9 @@ namespace
 osg::Vec2f getNorthVector(const MWWorld::CellStore* cell) {
     MWWorld::ConstPtr northmarker = cell->searchConst(ESM::RefId::stringRefId("northmarker"));
 
-    if (northmarker.isEmpty())
+    if (northmarker.isEmpty()) {
         return osg::Vec2f(0, 1);
+    }
 
     osg::Quat orient(-northmarker.getRefData().getPosition().rot[2], osg::Vec3f(0, 0, 1));
     osg::Vec3f dir = orient * osg::Vec3f(0, 1, 0);
@@ -306,8 +321,9 @@ void LocalMap::requestInteriorMap(const MWWorld::CellStore* cell) {
 
     // If we're in an empty cell, bail out
     // The operations in this function are only valid for finite bounds
-    if (!bounds.valid() || bounds.radius2() == 0.0f)
+    if (!bounds.valid() || bounds.radius2() == 0.0f) {
         return;
+    }
 
     mInterior = true;
     mExteriorSegments.clear();
@@ -322,8 +338,9 @@ void LocalMap::requestInteriorMap(const MWWorld::CellStore* cell) {
     // Rotate the cell and merge the rotated corners to the bounding box
     osg::Vec2f origCenter(bounds.center().x(), bounds.center().y());
     osg::Vec3f origCorners[8];
-    for (std::int32_t i = 0; i < 8; ++i)
+    for (std::int32_t i = 0; i < 8; ++i) {
         origCorners[i] = mBounds.corner(static_cast<std::uint32_t>(i));
+    }
 
     for (auto corner : origCorners) {
         osg::Vec2f corner2d(corner.x(), corner.y());
@@ -369,8 +386,9 @@ void LocalMap::requestInteriorMap(const MWWorld::CellStore* cell) {
             mBounds.xMax() = std::max(fog->mBounds.mMaxX, mBounds.xMax());
             mBounds.yMax() = std::max(fog->mBounds.mMaxY, mBounds.yMax());
 
-            if (xOffset != 0 || yOffset != 0)
+            if (xOffset != 0 || yOffset != 0) {
                 Log(Debug::Warning) << "Warning: expanding fog by " << xOffset << ", " << yOffset;
+            }
 
             mAngle = fog->mNorthMarkerAngle;
             mCenter.x() = fog->mCenterX;
@@ -411,8 +429,9 @@ void LocalMap::requestInteriorMap(const MWWorld::CellStore* cell) {
                         loaded = true;
                     }
                 }
-                if (!loaded)
+                if (!loaded) {
                     segment.initFogOfWar();
+                }
             }
         }
     }
@@ -443,8 +462,9 @@ osg::Vec2f LocalMap::interiorMapToWorldPosition(float nX, float nY, std::int32_t
 bool LocalMap::isPositionExplored(float nX, float nY, std::int32_t x, std::int32_t y) {
     auto& segments(mInterior ? mInteriorSegments : mExteriorSegments);
     const MapSegment& segment = segments[std::make_pair(x, y)];
-    if (!segment.mFogOfWarImage)
+    if (!segment.mFogOfWarImage) {
         return false;
+    }
 
     nX = std::clamp(nX, 0.f, 1.f);
     nY = std::clamp(nY, 0.f, 1.f);
@@ -489,16 +509,17 @@ void LocalMap::updatePlayer(const osg::Vec3f& position, const osg::Quat& orienta
         for (std::int32_t my = -mCellDistance; my <= mCellDistance; ++my) {
             // is this texture affected at all?
             bool affected = false;
-            if (mx == 0 && my == 0) // the player is always in the center of the 3x3 grid
+            if (mx == 0 && my == 0) { // the player is always in the center of the 3x3 grid
                 affected = true;
-            else {
+            } else {
                 bool affectsX = (mx > 0) ? (u + exploreRadiusUV > 1) : (u - exploreRadiusUV < 0);
                 bool affectsY = (my > 0) ? (v + exploreRadiusUV > 1) : (v - exploreRadiusUV < 0);
                 affected = (affectsX && (my == 0)) || (affectsY && mx == 0) || (affectsX && affectsY);
             }
 
-            if (!affected)
+            if (!affected) {
                 continue;
+            }
 
             std::int32_t texX = x + mx;
             std::int32_t texY = y + my * -1;
@@ -506,8 +527,9 @@ void LocalMap::updatePlayer(const osg::Vec3f& position, const osg::Quat& orienta
             auto& segments(mInterior ? mInteriorSegments : mExteriorSegments);
             MapSegment& segment = segments[std::make_pair(texX, texY)];
 
-            if (!segment.mFogOfWarImage || !segment.mView)
+            if (!segment.mFogOfWarImage || !segment.mView) {
                 continue;
+            }
 
             auto* data = reinterpret_cast<std::uint32_t*>(segment.mFogOfWarImage->data());
 
@@ -554,8 +576,9 @@ std::uint8_t LocalMap::getExteriorNeighbourFlags(std::int32_t cellX, std::int32_
     std::uint8_t result = 0;
     for (const auto& [flag, dx, dy] : flags) {
         auto it = mExteriorSegments.find(std::pair(cellX + dx, cellY + dy));
-        if (it != mExteriorSegments.end() && it->second.mView)
+        if (it != mExteriorSegments.end() && it->second.mView) {
             result |= flag;
+        }
     }
     return result;
 }
@@ -622,8 +645,9 @@ void LocalMap::MapSegment::loadFogOfWar(const ESM::FogTexture& esm) {
 }
 
 void LocalMap::MapSegment::saveFogOfWar(ESM::FogTexture& fog) const {
-    if (!mFogOfWarImage)
+    if (!mFogOfWarImage) {
         return;
+    }
 
     std::ostringstream ostream;
 

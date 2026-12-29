@@ -61,12 +61,14 @@ struct TestFormat : Serialization::Format<mode, TestFormat<mode>>
         visitor(*this, value.mEnumVector);
         visitor(*this, value.mPodVector);
         visitor(*this, value.mPodDataSize);
-        if constexpr (mode == Serialization::Mode::Read)
+        if constexpr (mode == Serialization::Mode::Read) {
             value.mPodBuffer.resize(value.mPodDataSize);
+        }
         visitor(*this, value.mPodBuffer.data(), value.mPodDataSize);
         visitor(*this, value.mCharDataSize);
-        if constexpr (mode == Serialization::Mode::Read)
+        if constexpr (mode == Serialization::Mode::Read) {
             value.mCharBuffer.resize(value.mCharDataSize);
+        }
         visitor(*this, value.mCharBuffer.data(), value.mCharDataSize);
     }
 };

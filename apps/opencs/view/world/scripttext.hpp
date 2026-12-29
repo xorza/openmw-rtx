@@ -5,8 +5,9 @@
 namespace CSVWorld
 {
 inline void toEditorText(QString& text) {
-    if (!text.contains(QLatin1Char('\r')))
+    if (!text.contains(QLatin1Char('\r'))) {
         return;
+    }
 
     // Original scripts may have \r\n endings, while ScriptEdit stores \n.
     // So we should convert a ESM script to ScriptEdit format before working with its text.

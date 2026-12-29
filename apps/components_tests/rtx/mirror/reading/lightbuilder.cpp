@@ -73,8 +73,9 @@ struct Lamp
         std::vector<float> out;
         out.reserve(count);
 
-        for (std::size_t i = 0; i < count; ++i)
+        for (std::size_t i = 0; i < count; ++i) {
             out.push_back(at(static_cast<double>(i) * step));
+        }
 
         return out;
     }
@@ -84,8 +85,9 @@ struct Lamp
 TEST(RtxLightBuilderTest, aSteadyLightIsExactlyOne) {
     const Lamp steady{ SceneUtil::LightController::LT_Normal };
 
-    for (const double seconds : { 0.0, 0.017, 3.5, 1e5 })
+    for (const double seconds : { 0.0, 0.017, 3.5, 1e5 }) {
         EXPECT_EQ(steady.at(seconds), 1.0f);
+    }
 }
 
 /// An animated lamp stays in the game's band and averages its middle, as the game's own walk
@@ -116,8 +118,9 @@ TEST(RtxLightBuilderTest, theSlowFlickerIsTheFlameAtHalfTheSpeed) {
     const Lamp fast{ SceneUtil::LightController::LT_Flicker };
     const Lamp slow{ SceneUtil::LightController::LT_FlickerSlow };
 
-    for (const double seconds : { 0.0, 0.1, 0.37, 2.5, 41.25 })
+    for (const double seconds : { 0.0, 0.1, 0.37, 2.5, 41.25 }) {
         EXPECT_NEAR(slow.at(2.0 * seconds), fast.at(seconds), 1e-5f) << "at " << seconds;
+    }
 }
 
 /// A pulse is the game's own triangle: it walks from a quarter to one and back at the game's
@@ -141,9 +144,11 @@ TEST(RtxLightBuilderTest, aPulseIsTheGamesTriangle) {
     EXPECT_NEAR(*std::min_element(run.begin(), run.end()), 0.25f, 0.0015f);
     EXPECT_NEAR(*std::max_element(run.begin(), run.end()), 1.0f, 0.0015f);
     std::size_t steady = 0;
-    for (std::size_t i = 1; i < run.size(); ++i)
-        if (std::abs(std::abs(run[i] - run[i - 1]) - 0.0015f) < 1e-5f)
+    for (std::size_t i = 1; i < run.size(); ++i) {
+        if (std::abs(std::abs(run[i] - run[i - 1]) - 0.0015f) < 1e-5f) {
             ++steady;
+        }
+    }
     EXPECT_GE(steady, run.size() - 3) << "the pulse did not walk at a steady 1.5 a second";
 }
 
@@ -158,11 +163,13 @@ TEST(RtxLightBuilderTest, theSameInstantAlwaysGivesTheSameBrightness) {
 
     std::vector<float> first;
     first.reserve(scrambled.size());
-    for (const double seconds : scrambled)
+    for (const double seconds : scrambled) {
         first.push_back(lamp.at(seconds));
+    }
 
-    for (std::size_t i = 0; i < scrambled.size(); ++i)
+    for (std::size_t i = 0; i < scrambled.size(); ++i) {
         EXPECT_EQ(lamp.at(scrambled[i]), first[i]) << "at " << scrambled[i];
+    }
 
     EXPECT_EQ(first[0], first[3]);
     EXPECT_EQ(first[2], first[6]);
@@ -175,17 +182,20 @@ TEST(RtxLightBuilderTest, theSameInstantAlwaysGivesTheSameBrightness) {
 TEST(RtxLightBuilderTest, lampsBuiltTogetherStillFlickerApart) {
     std::vector<float> lit;
     lit.reserve(64);
-    for (std::int32_t id = 0; id < 64; ++id)
+    for (std::int32_t id = 0; id < 64; ++id) {
         lit.push_back(Lamp{ SceneUtil::LightController::LT_PulseSlow, id }.at(0.0));
+    }
 
     double total = 0.0;
-    for (const float value : lit)
+    for (const float value : lit) {
         total += static_cast<double>(value);
+    }
 
     const double average = total / static_cast<double>(lit.size());
     double spread = 0.0;
-    for (const float value : lit)
+    for (const float value : lit) {
         spread += (static_cast<double>(value) - average) * (static_cast<double>(value) - average);
+    }
 
     // A triangle read at one instant across uniform phases has a deviation of its swing over
     // root three, 0.375 / sqrt(3) = 0.2165. Half of that is far below anything sixty-four ids reach by chance
@@ -327,10 +337,10 @@ TEST(RtxLightBuilderTest, aGraphLightRadiatesBothItsTermsAndTakesTheRecordsDecod
     // record the two have to be one light, down to the last bit of the intensity, at every hour and
     // under every animation, or a lamp changes as its cell loads. The graph's source is built as the
     // game builds one (`createLightSource`), and both are phased by the id the graph's own node was given.
-    for (const std::uint32_t packed : { 0x00000000u, 0x00808080u, 0x000080FFu, 0x00FFFFFFu })
+    for (const std::uint32_t packed : { 0x00000000u, 0x00808080u, 0x000080FFu, 0x00FFFFFFu }) {
         for (const std::int32_t flags : std::initializer_list<std::int32_t>{
-                 0, ESM::Light::Flicker, ESM::Light::FlickerSlow, ESM::Light::Pulse, ESM::Light::PulseSlow })
-            for (const std::int32_t radius : { 100, 7 })
+                 0, ESM::Light::Flicker, ESM::Light::FlickerSlow, ESM::Light::Pulse, ESM::Light::PulseSlow }) {
+            for (const std::int32_t radius : { 100, 7 }) {
                 for (const double seconds : { 0.0, 0.375, 11.0 }) {
                     const SceneUtil::LightCommon record = describe(radius, packed, flags);
                     const osg::ref_ptr<SceneUtil::LightSource> graph
@@ -351,6 +361,9 @@ TEST(RtxLightBuilderTest, aGraphLightRadiatesBothItsTermsAndTakesTheRecordsDecod
                     EXPECT_EQ(fromRecord->mClearance, fromGraph->mClearance);
                     EXPECT_EQ(fromRecord->mPosition, fromGraph->mPosition);
                 }
+            }
+        }
+    }
 
     // The animation is read off the flags in the order the game reads them, and the last
     // flag set wins there too.

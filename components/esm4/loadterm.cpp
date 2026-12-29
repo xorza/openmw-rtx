@@ -57,11 +57,13 @@ void ESM4::Terminal::load(ESM4::Reader& reader) {
                 reader.getFormId(mPasswordNote);
                 break;
             case ESM::fourCC("SNAM"):
-                if (subHdr.dataSize == 4)
+                if (subHdr.dataSize == 4) {
                     reader.getFormId(mLoopingSound);
+                }
                 // FIXME: FO4 sound marker params
-                else
+                else {
                     reader.skipSubRecordData();
+                }
                 break;
             case ESM::fourCC("MODL"):
                 reader.getZString(mModel);

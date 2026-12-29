@@ -10,11 +10,13 @@ SessionEnd describeSessionEnd(const SessionEndFacts& facts) {
         return { .mLevel = quiet ? Debug::Info : Debug::Warning,
             .mText = "The game reached its end with exit code " + std::to_string(*facts.mReachedEnd) + left };
     }
-    if (facts.mExit.has_value())
+    if (facts.mExit.has_value()) {
         return { .mLevel = Debug::Error,
             .mText = "The game ended with " + *facts.mExit + " before reaching its end" + left };
-    if (facts.mReported)
+    }
+    if (facts.mReported) {
         return { .mLevel = Debug::Error, .mText = "The game ended before reaching its end" + left };
+    }
     // **An end no handler inside the game saw**, which only the missing word says: an out-of-memory kill, or
     // another process's `SIGKILL`.
     return { .mLevel = Debug::Error,

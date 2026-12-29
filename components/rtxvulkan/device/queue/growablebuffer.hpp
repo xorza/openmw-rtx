@@ -18,8 +18,9 @@ class Batch;
 /// session's batches make it again a few times, each a device allocation the kernel clears, rather than once each
 /// time a batch outgrows the last (`docs/research/2026-11-17-longest-frames.md`).
 constexpr VkDeviceSize grownWithin(const VkDeviceSize held, const VkDeviceSize needed, const VkDeviceSize room) {
-    if (held >= needed)
+    if (held >= needed) {
         return held;
+    }
     const VkDeviceSize doubled = 2 * held < room ? 2 * held : room;
     return needed > doubled ? needed : doubled;
 }

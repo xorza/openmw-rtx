@@ -51,8 +51,9 @@ void BA2GNRLFile::loadFiles(std::uint32_t fileCount, std::istream& in) {
 
         std::uint32_t baadfood = 0;
         in.read(reinterpret_cast<char*>(&baadfood), sizeof(std::uint32_t));
-        if (baadfood != 0xBAADF00D)
+        if (baadfood != 0xBAADF00D) {
             fail("Corrupted BSA");
+        }
 
         mFolders[dirHash][{ nameHash, extHash }] = file;
 
@@ -69,8 +70,9 @@ void BA2GNRLFile::readHeader(std::istream& input) {
 
     const std::streamsize fsize = Files::getStreamSizeLeft(input);
 
-    if (fsize < 24) // header is 24 bytes
+    if (fsize < 24) { // header is 24 bytes
         fail("File too small to be a valid BSA archive");
+    }
 
     // Get essential header numbers
     std::uint32_t type = 0, fileCount = 0;
@@ -80,8 +82,9 @@ void BA2GNRLFile::readHeader(std::istream& input) {
         input.read(reinterpret_cast<char*>(header), 16);
         input.read(reinterpret_cast<char*>(&fileTableOffset), 8);
 
-        if (header[0] != ESM::fourCC("BTDX"))
+        if (header[0] != ESM::fourCC("BTDX")) {
             fail("Unrecognized BA2 signature");
+        }
         mVersion = header[1];
         switch (static_cast<BA2Version>(mVersion)) {
             case BA2Version::Fallout4:
@@ -101,10 +104,11 @@ void BA2GNRLFile::readHeader(std::istream& input) {
         fileCount = header[3];
     }
 
-    if (type == ESM::fourCC("GNRL"))
+    if (type == ESM::fourCC("GNRL")) {
         loadFiles(fileCount, input);
-    else
+    } else {
         fail("Unrecognized ba2 version type");
+    }
 
     // Read the string table
     input.seekg(static_cast<std::streamoff>(fileTableOffset));
@@ -135,14 +139,16 @@ BA2GNRLFile::FileRecord BA2GNRLFile::getFileRecord(std::string_view str) const {
 
     std::uint32_t folderHash = generateHash(folder);
     auto it = mFolders.find(folderHash);
-    if (it == mFolders.end())
+    if (it == mFolders.end()) {
         return FileRecord(); // folder not found, return default which has offset of sInvalidOffset
+    }
 
     std::uint32_t fileHash = generateHash(fileName);
     std::uint32_t extHash = generateExtensionHash(path.extension().value());
     auto iter = it->second.find({ fileHash, extHash });
-    if (iter == it->second.end())
+    if (iter == it->second.end()) {
         return FileRecord(); // file not found, return default which has offset of sInvalidOffset
+    }
     return iter->second;
 }
 
@@ -170,8 +176,9 @@ Files::IStreamPtr BA2GNRLFile::getFile(const FileRecord& fileRecord) {
         std::int32_t ec = ::uncompress(reinterpret_cast<Bytef*>(memoryStreamPtr->getRawData()), &destSize,
             reinterpret_cast<Bytef*>(buffer.data()), static_cast<uLong>(buffer.size()));
 
-        if (ec != Z_OK)
+        if (ec != Z_OK) {
             fail("zlib uncompress failed: " + std::string(::zError(ec)));
+        }
     } else {
         streamPtr->read(memoryStreamPtr->getRawData(), fileRecord.mSize);
     }

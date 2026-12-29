@@ -11,8 +11,9 @@
 namespace MWRender
 {
 void WaterWakes::add(const MWWorld::Ptr& actor) {
-    if (std::ranges::find(mActors, MWWorld::ConstPtr(actor)) == mActors.end())
+    if (std::ranges::find(mActors, MWWorld::ConstPtr(actor)) == mActors.end()) {
         mActors.emplace_back(actor);
+    }
 }
 
 void WaterWakes::remove(const MWWorld::Ptr& actor) {
@@ -20,8 +21,9 @@ void WaterWakes::remove(const MWWorld::Ptr& actor) {
 }
 
 void WaterWakes::updatePtr(const MWWorld::Ptr& old, const MWWorld::Ptr& updated) {
-    if (const auto kept = std::ranges::find(mActors, MWWorld::ConstPtr(old)); kept != mActors.end())
+    if (const auto kept = std::ranges::find(mActors, MWWorld::ConstPtr(old)); kept != mActors.end()) {
         *kept = updated;
+    }
 }
 
 void WaterWakes::removeCell(const MWWorld::CellStore& cell, const MWWorld::Ptr& player) {
@@ -36,8 +38,9 @@ void WaterWakes::strike(const Misc::WorldPosition& at) {
 
 bool WaterWakes::beginRings(const WaterState& water, const bool simulated) {
     mRings.clear();
-    if (!simulated)
+    if (!simulated) {
         return false;
+    }
     if (!water.isShown()) {
         mStrikes.clear();
         return false;
@@ -50,9 +53,11 @@ void WaterWakes::press(const Misc::WorldPosition& at) {
 }
 
 void WaterWakes::pressStrikes(const WaterState& water) {
-    for (const Misc::WorldPosition& strike : mStrikes)
-        if (strikesWater(static_cast<float>(strike.z()), water.mHeight))
+    for (const Misc::WorldPosition& strike : mStrikes) {
+        if (strikesWater(static_cast<float>(strike.z()), water.mHeight)) {
             press(strike);
+        }
+    }
     mStrikes.clear();
 }
 } // namespace MWRender

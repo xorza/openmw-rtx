@@ -39,10 +39,12 @@ std::uint32_t generateHash(std::string_view name) {
     std::uint32_t result = 0;
     for (const char character : name) {
         auto c = static_cast<std::uint8_t>(character);
-        if (c > 127)
+        if (c > 127) {
             continue;
-        if (c == '/')
+        }
+        if (c == '/') {
             c = '\\';
+        }
         result = (result >> 8) ^ crc32table[(result ^ c) & 0xFF];
     }
     return result;
@@ -50,8 +52,9 @@ std::uint32_t generateHash(std::string_view name) {
 
 std::uint32_t generateExtensionHash(std::string_view extension) {
     std::uint32_t result = 0;
-    for (std::size_t i = 0; i < 4 && i < extension.size(); i++)
+    for (std::size_t i = 0; i < 4 && i < extension.size(); i++) {
         result |= static_cast<std::uint32_t>(static_cast<std::uint8_t>(extension[i]) << (8 * i));
+    }
     return result;
 }
 

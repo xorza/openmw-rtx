@@ -68,8 +68,9 @@ void ESM4::IdleMarker::load(ESM4::Reader& reader) {
                 }
 
                 mIdleAnim.resize(mIdleCount);
-                for (ESM::FormId& value : mIdleAnim)
+                for (ESM::FormId& value : mIdleAnim) {
                     reader.getFormId(value);
+                }
                 break;
             }
             case ESM::fourCC("MODL"):

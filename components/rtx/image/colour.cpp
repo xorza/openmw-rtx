@@ -14,8 +14,9 @@
 namespace Rtx
 {
 DisplayCurve::DisplayCurve() {
-    for (std::size_t at = 0; at < mLinear.size(); ++at)
+    for (std::size_t at = 0; at < mLinear.size(); ++at) {
         mLinear[at] = Shaders::decodeSrgb(static_cast<float>(at) / 255.0f);
+    }
 
     // **Bisected on the float's bits**, which order the non-negative floats as their values
     // do, so each start is the exact least float whose byte is at least it: the encode is
@@ -30,10 +31,11 @@ DisplayCurve::DisplayCurve() {
         auto high = std::bit_cast<std::uint32_t>(1.0f);
         while (low < high) {
             const std::uint32_t middle = low + (high - low) / 2;
-            if (byteOf(middle) >= byte)
+            if (byteOf(middle) >= byte) {
                 high = middle;
-            else
+            } else {
                 low = middle + 1;
+            }
         }
         mLeast[byte] = std::bit_cast<float>(low);
     }
@@ -41,8 +43,9 @@ DisplayCurve::DisplayCurve() {
     std::uint32_t byte = 0;
     for (std::size_t bucket = 0; bucket < sBuckets; ++bucket) {
         const float start = static_cast<float>(bucket) / sBuckets;
-        while (byte < 255 && start >= mLeast[byte + 1])
+        while (byte < 255 && start >= mLeast[byte + 1]) {
             ++byte;
+        }
         mBucket[bucket] = static_cast<std::uint8_t>(byte);
 
         // What `encodedByte`'s one step rests on: the byte after the next starts past this bucket.
@@ -56,8 +59,9 @@ float toLinear(float encoded) {
     // a NaN never reaches the conversion to an integer.
     if (encoded > 0.0f && encoded <= 1.0f) {
         const auto byte = static_cast<std::uint8_t>(std::lround(encoded * 255.0f));
-        if (static_cast<float>(byte) / 255.0f == encoded)
+        if (static_cast<float>(byte) / 255.0f == encoded) {
             return DisplayCurve::get().toLinear(byte);
+        }
     }
 
     return Shaders::decodeSrgb(encoded);

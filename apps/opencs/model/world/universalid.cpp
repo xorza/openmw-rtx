@@ -193,16 +193,19 @@ std::string toString(CSMWorld::UniversalId::ArgumentType value) {
 CSMWorld::UniversalId::Class getClassByType(CSMWorld::UniversalId::Type type) {
     if (const auto it
         = std::find_if(std::begin(sIdArg), std::end(sIdArg), [&](const TypeData& v) { return v.mType == type; });
-        it != std::end(sIdArg))
+        it != std::end(sIdArg)) {
         return it->mClass;
+    }
     if (const auto it
         = std::find_if(std::begin(sIndexArg), std::end(sIndexArg), [&](const TypeData& v) { return v.mType == type; });
-        it != std::end(sIndexArg))
+        it != std::end(sIndexArg)) {
         return it->mClass;
+    }
     if (const auto it
         = std::find_if(std::begin(sNoArg), std::end(sNoArg), [&](const TypeData& v) { return v.mType == type; });
-        it != std::end(sNoArg))
+        it != std::end(sNoArg)) {
         return it->mClass;
+    }
     throw std::logic_error("invalid UniversalId type: " + std::to_string(type));
 }
 } // namespace
@@ -214,15 +217,16 @@ CSMWorld::UniversalId::UniversalId(const std::string& universalId)
     if (index != std::string::npos) {
         std::string type = universalId.substr(0, index);
 
-        for (const TypeData& value : sIdArg)
+        for (const TypeData& value : sIdArg) {
             if (type == value.mName) {
                 mType = value.mType;
                 mClass = value.mClass;
                 mValue = universalId.substr(index + 2);
                 return;
             }
+        }
 
-        for (const TypeData& value : sIndexArg)
+        for (const TypeData& value : sIndexArg) {
             if (type == value.mName) {
                 mType = value.mType;
                 mClass = value.mClass;
@@ -237,13 +241,15 @@ CSMWorld::UniversalId::UniversalId(const std::string& universalId)
 
                 break;
             }
+        }
     } else {
-        for (const TypeData& value : sIndexArg)
+        for (const TypeData& value : sIndexArg) {
             if (universalId == value.mName) {
                 mType = value.mType;
                 mClass = value.mClass;
                 return;
             }
+        }
     }
 
     throw std::runtime_error("invalid UniversalId: " + universalId);
@@ -252,25 +258,28 @@ CSMWorld::UniversalId::UniversalId(const std::string& universalId)
 CSMWorld::UniversalId::UniversalId(Type type)
     : mType(type)
     , mValue(std::monostate{}) {
-    for (const TypeData& value : sNoArg)
+    for (const TypeData& value : sNoArg) {
         if (type == value.mType) {
             mClass = value.mClass;
             return;
         }
+    }
 
-    for (const TypeData& value : sIdArg)
+    for (const TypeData& value : sIdArg) {
         if (type == value.mType) {
             mValue = std::string();
             mClass = value.mClass;
             return;
         }
+    }
 
-    for (const TypeData& value : sIndexArg)
+    for (const TypeData& value : sIndexArg) {
         if (type == value.mType) {
             mValue = std::int32_t{};
             mClass = value.mClass;
             return;
         }
+    }
 
     throw std::logic_error("invalid argument-less UniversalId type");
 }
@@ -278,22 +287,24 @@ CSMWorld::UniversalId::UniversalId(Type type)
 CSMWorld::UniversalId::UniversalId(Type type, const std::string& id)
     : mType(type)
     , mValue(id) {
-    for (const TypeData& value : sIdArg)
+    for (const TypeData& value : sIdArg) {
         if (type == value.mType) {
             mClass = value.mClass;
             return;
         }
+    }
     throw std::logic_error("invalid ID argument UniversalId type: " + std::to_string(type));
 }
 
 CSMWorld::UniversalId::UniversalId(Type type, ESM::RefId id)
     : mType(type)
     , mValue(id) {
-    for (const TypeData& value : sIdArg)
+    for (const TypeData& value : sIdArg) {
         if (type == value.mType) {
             mClass = value.mClass;
             return;
         }
+    }
     throw std::logic_error("invalid RefId argument UniversalId type: " + std::to_string(type));
 }
 
@@ -305,11 +316,12 @@ CSMWorld::UniversalId::UniversalId(Type type, const UniversalId& id)
 CSMWorld::UniversalId::UniversalId(Type type, std::int32_t index)
     : mType(type)
     , mValue(index) {
-    for (const TypeData& value : sIndexArg)
+    for (const TypeData& value : sIndexArg) {
         if (type == value.mType) {
             mClass = value.mClass;
             return;
         }
+    }
 
     throw std::logic_error("invalid index argument UniversalId type: " + std::to_string(type));
 }
@@ -327,26 +339,31 @@ CSMWorld::UniversalId::Type CSMWorld::UniversalId::getType() const {
 }
 
 const std::string& CSMWorld::UniversalId::getId() const {
-    if (const std::string* result = std::get_if<std::string>(&mValue))
+    if (const std::string* result = std::get_if<std::string>(&mValue)) {
         return *result;
+    }
 
-    if (const ESM::RefId* refId = std::get_if<ESM::RefId>(&mValue))
-        if (const auto* result = refId->getIf<ESM::StringRefId>())
+    if (const ESM::RefId* refId = std::get_if<ESM::RefId>(&mValue)) {
+        if (const auto* result = refId->getIf<ESM::StringRefId>()) {
             return result->getValue();
+        }
+    }
 
     throw std::logic_error("invalid access to ID of " + ::toString(getArgumentType()) + " UniversalId");
 }
 
 std::int32_t CSMWorld::UniversalId::getIndex() const {
-    if (const std::int32_t* result = std::get_if<std::int32_t>(&mValue))
+    if (const std::int32_t* result = std::get_if<std::int32_t>(&mValue)) {
         return *result;
+    }
 
     throw std::logic_error("invalid access to index of " + ::toString(getArgumentType()) + " UniversalId");
 }
 
 ESM::RefId CSMWorld::UniversalId::getRefId() const {
-    if (const ESM::RefId* result = std::get_if<ESM::RefId>(&mValue))
+    if (const ESM::RefId* result = std::get_if<ESM::RefId>(&mValue)) {
         return *result;
+    }
 
     throw std::logic_error("invalid access to RefId of " + ::toString(getArgumentType()) + " UniversalId");
 }
@@ -354,9 +371,11 @@ ESM::RefId CSMWorld::UniversalId::getRefId() const {
 std::string CSMWorld::UniversalId::getTypeName() const {
     const std::span<const TypeData> typeData = std::visit(GetTypeData{}, mValue);
 
-    for (const TypeData& value : typeData)
-        if (value.mType == mType)
+    for (const TypeData& value : typeData) {
+        if (value.mType == mType) {
             return std::string(value.mName);
+        }
+    }
 
     throw std::logic_error("failed to retrieve UniversalId type name");
 }
@@ -374,9 +393,11 @@ std::string CSMWorld::UniversalId::toString() const {
 std::string CSMWorld::UniversalId::getIcon() const {
     const std::span<const TypeData> typeData = std::visit(GetTypeData{}, mValue);
 
-    for (const TypeData& value : typeData)
-        if (value.mType == mType)
+    for (const TypeData& value : typeData) {
+        if (value.mType == mType) {
             return std::string(value.mIcon);
+        }
+    }
 
     throw std::logic_error("failed to retrieve UniversalId type icon");
 }
@@ -384,9 +405,11 @@ std::string CSMWorld::UniversalId::getIcon() const {
 std::vector<CSMWorld::UniversalId::Type> CSMWorld::UniversalId::listReferenceableTypes() {
     std::vector<CSMWorld::UniversalId::Type> list;
 
-    for (const TypeData& value : sIdArg)
-        if (value.mClass == Class_RefRecord)
+    for (const TypeData& value : sIdArg) {
+        if (value.mClass == Class_RefRecord) {
             list.push_back(value.mType);
+        }
+    }
 
     return list;
 }
@@ -394,36 +417,45 @@ std::vector<CSMWorld::UniversalId::Type> CSMWorld::UniversalId::listReferenceabl
 std::vector<CSMWorld::UniversalId::Type> CSMWorld::UniversalId::listTypes(std::int32_t classes) {
     std::vector<CSMWorld::UniversalId::Type> list;
 
-    for (const TypeData& value : sNoArg)
-        if (value.mClass & classes)
+    for (const TypeData& value : sNoArg) {
+        if (value.mClass & classes) {
             list.push_back(value.mType);
+        }
+    }
 
-    for (const TypeData& value : sIdArg)
-        if (value.mClass & classes)
+    for (const TypeData& value : sIdArg) {
+        if (value.mClass & classes) {
             list.push_back(value.mType);
+        }
+    }
 
-    for (const TypeData& value : sIndexArg)
-        if (value.mClass & classes)
+    for (const TypeData& value : sIndexArg) {
+        if (value.mClass & classes) {
             list.push_back(value.mType);
+        }
+    }
 
     return list;
 }
 
 CSMWorld::UniversalId::Type CSMWorld::UniversalId::getParentType(Type type) {
-    for (const TypeData& value : sIdArg)
+    for (const TypeData& value : sIdArg) {
         if (type == value.mType) {
-            if (value.mClass == Class_RefRecord)
+            if (value.mClass == Class_RefRecord) {
                 return Type_Referenceables;
+            }
 
             if (value.mClass == Class_SubRecord || value.mClass == Class_Record || value.mClass == Class_Resource) {
-                if (type == Type_Cell_Missing)
+                if (type == Type_Cell_Missing) {
                     return Type_Cells;
+                }
 
                 return static_cast<Type>(type - 1);
             }
 
             break;
         }
+    }
 
     return Type_None;
 }

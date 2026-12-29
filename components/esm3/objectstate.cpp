@@ -21,8 +21,9 @@ void ObjectState::load(ESMReader& esm) {
     mHasLocals = 0;
     esm.getHNOT(mHasLocals, "HLOC");
 
-    if (mHasLocals)
+    if (mHasLocals) {
         mLocals.load(esm);
+    }
 
     mLuaScripts.load(esm);
 
@@ -32,10 +33,12 @@ void ObjectState::load(ESMReader& esm) {
     if (mVersion <= MaxOldCountFormatVersion) {
         if (mRef.mRefID == "gold_001" || mRef.mRefID == "gold_005" || mRef.mRefID == "gold_010"
             || mRef.mRefID == "gold_025" || mRef.mRefID == "gold_100") {
-            if (mVersion <= MaxOldGoldValueFormatVersion)
+            if (mVersion <= MaxOldGoldValueFormatVersion) {
                 mRef.mCount = std::max(1, mRef.mCount);
-        } else
+            }
+        } else {
             mRef.mCount = 1;
+        }
         esm.getHNOT("COUN", mRef.mCount);
     }
 
@@ -62,20 +65,23 @@ void ObjectState::save(ESMWriter& esm, bool inInventory) const {
 
     mLuaScripts.save(esm);
 
-    if (!mEnabled && !inInventory)
+    if (!mEnabled && !inInventory) {
         esm.writeHNT("ENAB", mEnabled);
+    }
 
     if (!inInventory && mPosition != mRef.mPos) {
         esm.writeNamedComposite("POS_", mPosition);
     }
 
-    if (mFlags != 0)
+    if (mFlags != 0) {
         esm.writeHNT("FLAG", mFlags);
+    }
 
     mAnimationState.save(esm);
 
-    if (!mHasCustomState)
+    if (!mHasCustomState) {
         esm.writeHNT("HCUS", false);
+    }
 }
 
 void ObjectState::blank() {

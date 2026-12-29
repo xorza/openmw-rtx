@@ -76,11 +76,12 @@ constexpr ReferenceState sUnspoken{};
 /// Notes that the placement `held`, a cell or its grass, holds next turns to the eye, where its part does.
 template <class Held>
 void noteTurn(Held& held, const PreparedModel& model, const PreparedPart& part, const PreparedRef& ref) {
-    if (part.mTurns.has_value())
+    if (part.mTurns.has_value()) {
         held.mTurned.push_back(TurnedPlacement{ .mAt = static_cast<std::uint32_t>(held.mPlacements.size()),
             .mModel = &model,
             .mPart = &part,
             .mReference = ref.mTransform });
+    }
 }
 } // namespace
 
@@ -90,8 +91,9 @@ void CellPlacer::setReferenceEnabled(const ESM::RefNum refnum, const bool enable
 }
 
 void CellPlacer::blacklistReference(const ESM::RefNum refnum) {
-    if (mWord.blacklist(refnum))
+    if (mWord.blacklist(refnum)) {
         changeReference(refnum, [](ReferenceState& state) { state.mBlacklisted = true; });
+    }
 }
 
 void CellPlacer::moveReference(const ESM::RefNum refnum, const ReferencePlace& place, const ReferenceStands stands) {
@@ -112,19 +114,23 @@ void CellPlacer::moveReference(const ESM::RefNum refnum, const ReferencePlace& p
     // **The one cell that holds it, once found**: a script swings a lantern on every frame its
     // cell is loaded, and a search of every cell held for each swing was a search of hundreds.
     if (moved.mHome.has_value()) {
-        if (HeldCell* const home = mCells.find(*moved.mHome))
+        if (HeldCell* const home = mCells.find(*moved.mHome)) {
             standAt(*home, refnum, &moved.mTransform, away);
+        }
         return;
     }
 
     // **And no cell, once searched**: a reference no held cell holds — an actor the scene
     // graph mirrors, which the physics moves on every frame — was searched for in every cell
     // held on each move. A cell held after the search looks for it as it is held (`adoptPlacements`).
-    if (entry.mKnown)
+    if (entry.mKnown) {
         return;
-    for (HeldCell& held : mCells)
-        if (standAt(held, refnum, &moved.mTransform, away))
+    }
+    for (HeldCell& held : mCells) {
+        if (standAt(held, refnum, &moved.mTransform, away)) {
             moved.mHome = held.mCell;
+        }
+    }
 }
 
 void CellPlacer::setGate(const std::uint32_t gate, const Terrain::GateState state) {
@@ -134,27 +140,36 @@ void CellPlacer::setGate(const std::uint32_t gate, const Terrain::GateState stat
     for (HeldCell& cell : mCells) {
         const auto gated = std::ranges::equal_range(cell.mByGate, gate, std::less<>{},
             [&](const std::uint32_t reference) { return cell.mReferences[reference].mState.mGate; });
-        for (const std::uint32_t reference : gated)
+        for (const std::uint32_t reference : gated) {
             restand(cell, cell.mReferences[reference]);
+        }
     }
 }
 
 void CellPlacer::setNightDay(const NightDayMode mode) {
-    if (!mWord.setNightDay(mode))
+    if (!mWord.setNightDay(mode)) {
         return;
+    }
 
     // One frame restands every switched placement held, as the game turns every switch of its own cells on that
     // frame. Every cell, because none is indexed by its modes: the mode moves rarely enough that the walk is
     // cheaper than an index kept for it.
-    for (HeldCell& cell : mCells)
-        for (std::size_t at = 0; at < cell.mShown; ++at)
-            if (Placement& placement = cell.mPlacements[at]; !placement.mModes.isEvery())
+    for (HeldCell& cell : mCells) {
+        for (std::size_t at = 0; at < cell.mShown; ++at) {
+            if (Placement& placement = cell.mPlacements[at]; !placement.mModes.isEvery()) {
                 restand(placement.mStood, mWord.stands(placement.mModes, cell.referenceOf(placement).mState), mPlaced);
-    for (HeldGrass& grass : mGrass)
-        if (grass.mShown)
-            for (GrassPlacement& placement : grass.mPlacements)
-                if (!placement.mModes.isEvery())
+            }
+        }
+    }
+    for (HeldGrass& grass : mGrass) {
+        if (grass.mShown) {
+            for (GrassPlacement& placement : grass.mPlacements) {
+                if (!placement.mModes.isEvery()) {
                     restand(placement.mStood, mWord.stands(placement.mModes, sUnspoken), mGrassPlaced);
+                }
+            }
+        }
+    }
 }
 
 std::span<const std::uint32_t> CellPlacer::referencesOf(const HeldCell& cell, const ESM::RefNum refnum) {
@@ -165,29 +180,35 @@ std::span<const std::uint32_t> CellPlacer::referencesOf(const HeldCell& cell, co
 
 template <class Match, class Change>
 void CellPlacer::changeReferencesWhere(Match match, Change change) {
-    for (HeldCell& cell : mCells)
-        for (HeldReference& reference : cell.mReferences)
+    for (HeldCell& cell : mCells) {
+        for (HeldReference& reference : cell.mReferences) {
             if (match(reference.mState)) {
                 change(reference.mState);
                 restand(cell, reference);
             }
+        }
+    }
 }
 
 template <class Change>
 void CellPlacer::changeReference(const ESM::RefNum refnum, Change change) {
-    for (HeldCell& cell : mCells)
+    for (HeldCell& cell : mCells) {
         for (const std::uint32_t at : referencesOf(cell, refnum)) {
             HeldReference& reference = cell.mReferences[at];
             change(reference.mState);
             restand(cell, reference);
         }
+    }
 }
 
 void CellPlacer::forgetReferences() {
-    for (const ReferenceWord::Moved& moved : mWord.getMoved())
-        if (moved.mHome.has_value())
-            if (HeldCell* const home = mCells.find(*moved.mHome))
+    for (const ReferenceWord::Moved& moved : mWord.getMoved()) {
+        if (moved.mHome.has_value()) {
+            if (HeldCell* const home = mCells.find(*moved.mHome)) {
                 standAt(*home, moved.mRefNum, nullptr, false);
+            }
+        }
+    }
     mWord.forget();
 
     changeReferencesWhere([](const ReferenceState& state) { return state.mDisabled || state.mBlacklisted; },
@@ -198,10 +219,11 @@ void CellPlacer::forgetReferences() {
 }
 
 void CellPlacer::restand(Stood& stood, const bool wanted, std::uint32_t& standing) {
-    if (wanted && !stood.isStanding())
+    if (wanted && !stood.isStanding()) {
         stand(stood, standing);
-    else if (!wanted)
+    } else if (!wanted) {
         drop(stood, standing);
+    }
 }
 
 void CellPlacer::restand(HeldCell& cell, const HeldReference& reference) {
@@ -214,30 +236,38 @@ void CellPlacer::restand(HeldCell& cell, const HeldReference& reference) {
 }
 
 void CellPlacer::collectStanding(std::vector<ESM::RefNum>& into) const {
-    for (const HeldCell& cell : mCells)
-        for (std::size_t at = 0; at < cell.mShown; ++at)
-            if (cell.mPlacements[at].mStood.isStanding())
+    for (const HeldCell& cell : mCells) {
+        for (std::size_t at = 0; at < cell.mShown; ++at) {
+            if (cell.mPlacements[at].mStood.isStanding()) {
                 into.push_back(cell.referenceOf(cell.mPlacements[at]).mState.mRefNum);
+            }
+        }
+    }
 }
 
 void CellPlacer::collectGateVerdicts(const osg::Vec4i& activeGrid, std::vector<GateVerdict>& into) const {
-    for (const HeldCell& cell : mCells)
-        if (inActiveGrid(cell.mCell, activeGrid))
+    for (const HeldCell& cell : mCells) {
+        if (inActiveGrid(cell.mCell, activeGrid)) {
             collectGateVerdicts(cell, into);
+        }
+    }
 }
 
 void CellPlacer::collectGateVerdicts(const HeldCell& cell, std::vector<GateVerdict>& into) const {
     const std::size_t first = into.size();
     const auto verdictOn = [&](const ReferenceState& reference) {
-        if (reference.mGate == Terrain::sNoGate)
+        if (reference.mGate == Terrain::sNoGate) {
             return;
+        }
 
         const Terrain::GateState state = mWord.stateOf(reference.mGate);
-        if (state == Terrain::GateState::Open || state == Terrain::GateState::Closed)
+        if (state == Terrain::GateState::Open || state == Terrain::GateState::Closed) {
             into.push_back(GateVerdict{ .mRefNum = reference.mRefNum, .mStands = state == Terrain::GateState::Open });
+        }
     };
-    for (const HeldReference& reference : cell.mReferences)
+    for (const HeldReference& reference : cell.mReferences) {
         verdictOn(reference.mState);
+    }
 
     // By their numbers, where the references stand by the size rule's order.
     std::sort(into.begin() + static_cast<std::ptrdiff_t>(first), into.end(),
@@ -265,8 +295,9 @@ void CellPlacer::forEachPartOf(
         // **A part whose mesh the walk refused stands nowhere** (`MeshResolver::adopt`): it has no row to place,
         // and its hold goes back with its model's (`CellHolds::releaseParts`). Its key is its part's index, so
         // the parts after it keep theirs.
-        if (adopted.mParts[at].mMesh == sNoRow)
+        if (adopted.mParts[at].mMesh == sNoRow) {
             continue;
+        }
 
         const PreparedPart& part = model.mParts[at];
         stand(
@@ -288,8 +319,9 @@ WorldTransform CellPlacer::standingOf(
     const PreparedModel& model, const PreparedPart& part, const osg::Matrixf& reference) const {
     // In doubles, as the frame's walk composes a node's place: a part's offset in its model is not rounded
     // against where a far land stands its reference.
-    if (!part.mTurns.has_value())
+    if (!part.mTurns.has_value()) {
         return WorldTransform(osg::Matrixd(part.mLocal) * osg::Matrixd(reference));
+    }
 
     // Outermost first, each billboard turned in the frame the ones above it left, as the frame's walk turns a
     // path's.
@@ -306,8 +338,9 @@ void CellPlacer::turn(const std::span<Row> placements, const std::span<const Tur
     for (const TurnedPlacement& one : turned) {
         Stood& stood = placements[one.mAt].mStood;
         stood.mTransform = standingOf(*one.mModel, *one.mPart, one.mReference);
-        if (stood.isStanding())
+        if (stood.isStanding()) {
             mScene.placements().move(stood.mSlot, stood.mTransform, Stander::Ring);
+        }
     }
 }
 
@@ -402,21 +435,26 @@ void CellPlacer::adoptPlacements(const PreparedCell& cell, HeldCell& held, CellH
         });
         stood.standAt(lamp.mTransform);
     }
-    if (held.mReferences.size() != modelled)
+    if (held.mReferences.size() != modelled) {
         index();
+    }
 
     held.mByGate.clear();
-    for (std::uint32_t at = 0; at < held.mReferences.size(); ++at)
-        if (held.mReferences[at].mState.mGate != Terrain::sNoGate)
+    for (std::uint32_t at = 0; at < held.mReferences.size(); ++at) {
+        if (held.mReferences[at].mState.mGate != Terrain::sNoGate) {
             held.mByGate.push_back(at);
+        }
+    }
     std::ranges::sort(held.mByGate, std::ranges::less{},
         [&](const std::uint32_t reference) { return held.mReferences[reference].mState.mGate; });
 
     // Where the game moved one before this cell was held. Nothing stands yet, so this only
     // places it.
-    for (ReferenceWord::Moved& moved : mWord.getMoved())
-        if (standAt(held, moved.mRefNum, &moved.mTransform, moved.mAway))
+    for (ReferenceWord::Moved& moved : mWord.getMoved()) {
+        if (standAt(held, moved.mRefNum, &moved.mTransform, moved.mAway)) {
             moved.mHome = held.mCell;
+        }
+    }
 }
 
 bool CellPlacer::standAt(
@@ -440,8 +478,9 @@ bool CellPlacer::standAt(
 
             // And turned where it stands now, on every walk after.
             const auto turned = std::ranges::lower_bound(cell.mTurned, slot, {}, &TurnedPlacement::mAt);
-            if (turned != cell.mTurned.end() && turned->mAt == slot)
+            if (turned != cell.mTurned.end() && turned->mAt == slot) {
                 turned->mReference = place;
+            }
         }
         restand(cell, reference);
     }
@@ -464,8 +503,9 @@ void CellPlacer::stand(Stood& stood, std::uint32_t& standing) {
 }
 
 void CellPlacer::drop(Stood& stood, std::uint32_t& standing) {
-    if (!stood.isStanding())
+    if (!stood.isStanding()) {
         return;
+    }
 
     mScene.dropInstance(stood.mSlot, Stander::Ring);
     stood.mSlot = sNoRow;
@@ -474,8 +514,9 @@ void CellPlacer::drop(Stood& stood, std::uint32_t& standing) {
 
 void CellPlacer::dropGround(HeldCell& cell) {
     HeldGround& ground = cell.mGround;
-    if (!ground.mStands)
+    if (!ground.mStands) {
         return;
+    }
 
     drop(ground.mStood, mGroundPlaced);
     mGrounds.letGo(ground);
@@ -502,18 +543,22 @@ void CellPlacer::holdGrass(const PreparedGrass& grass, CellHolds& holds) {
 }
 
 void CellPlacer::dropSlots() {
-    for (HeldCell& cell : mCells)
+    for (HeldCell& cell : mCells) {
         dropSlots(cell);
-    for (HeldGrass& grass : mGrass)
+    }
+    for (HeldGrass& grass : mGrass) {
         dropSlots(grass);
+    }
 }
 
 void CellPlacer::dropSlots(HeldGrass& grass) {
-    if (!grass.mShown)
+    if (!grass.mShown) {
         return;
+    }
 
-    for (GrassPlacement& placement : grass.mPlacements)
+    for (GrassPlacement& placement : grass.mPlacements) {
         drop(placement.mStood, mGrassPlaced);
+    }
     grass.mShown = false;
 }
 
@@ -523,12 +568,14 @@ bool CellPlacer::showsGrass(const osg::Vec2i& cell, const WorldAround& around) {
 }
 
 void CellPlacer::dropSlots(HeldCell& cell) {
-    for (std::size_t at = 0; at < cell.mShown; ++at)
+    for (std::size_t at = 0; at < cell.mShown; ++at) {
         drop(cell.mPlacements[at].mStood, mPlaced);
+    }
     cell.show(0);
 
-    if (cell.mGround.mStands)
+    if (cell.mGround.mStands) {
         drop(cell.mGround.mStood, mGroundPlaced);
+    }
 }
 
 RingStanding CellPlacer::countStanding(const osg::Vec2i& eye) const {
@@ -556,8 +603,9 @@ RingStanding CellPlacer::countStanding(const osg::Vec2i& eye) const {
     }
 
     for (const MeshIndex mesh : everyRow<MeshIndex>(meshes.size())) {
-        if (nearest[mesh.at()] == sNowhere)
+        if (nearest[mesh.at()] == sNowhere) {
             continue;
+        }
         RingDistance& at = counted.mByDistance[nearest[mesh.at()]];
         const std::uint32_t vertices = meshes[mesh].mVertices.mCount;
         const bool stood = standing[mesh.at()];
@@ -570,25 +618,32 @@ RingStanding CellPlacer::countStanding(const osg::Vec2i& eye) const {
 }
 
 bool CellPlacer::standsAsHeld(const WorldAround& around) const {
-    for (const HeldCell& cell : mCells)
-        if (!standsAsHeld(cell, around))
+    for (const HeldCell& cell : mCells) {
+        if (!standsAsHeld(cell, around)) {
             return false;
-    for (const HeldGrass& grass : mGrass)
-        if (!standsAsHeld(grass, around))
+        }
+    }
+    for (const HeldGrass& grass : mGrass) {
+        if (!standsAsHeld(grass, around)) {
             return false;
+        }
+    }
 
     return standsNoMore();
 }
 
 bool CellPlacer::standsAs(const Stood& stood, const bool wanted) const {
-    if (wanted != stood.isStanding())
+    if (wanted != stood.isStanding()) {
         return false;
-    if (!wanted)
+    }
+    if (!wanted) {
         return true;
+    }
 
     const auto placed = mScene.placements().getRows();
-    if (!placed.holds(stood.mSlot))
+    if (!placed.holds(stood.mSlot)) {
         return false;
+    }
 
     const MeshInstance& standing = placed[stood.mSlot].mInstance;
     return mScene.placements().isPlaced(stood.mSlot) && standing.mStander == Stander::Ring
@@ -598,8 +653,9 @@ bool CellPlacer::standsAs(const Stood& stood, const bool wanted) const {
 
 bool CellPlacer::standsAsHeld(const HeldGrass& grass, const WorldAround& around) const {
     const bool shown = showsGrass(grass.mCell, around);
-    if (shown != grass.mShown)
+    if (shown != grass.mShown) {
         return false;
+    }
 
     return std::ranges::all_of(grass.mPlacements, [&](const GrassPlacement& placement) {
         return standsAs(placement.mStood, shown && mWord.stands(placement.mModes, sUnspoken));
@@ -609,18 +665,21 @@ bool CellPlacer::standsAsHeld(const HeldGrass& grass, const WorldAround& around)
 bool CellPlacer::standsAsHeld(const HeldCell& cell, const WorldAround& around) const {
     const bool inReach = around.mExterior && around.mWorld.mGrid.withinReach(cell.mCell, around.mEye, around.mReach);
     const bool shown = inReach && !inActiveGrid(cell.mCell, around.mActiveGrid);
-    if (!shown && cell.mShown != 0)
+    if (!shown && cell.mShown != 0) {
         return false;
+    }
 
     for (std::size_t at = 0; at < cell.mPlacements.size(); ++at) {
         const Placement& placement = cell.mPlacements[at];
         if (!standsAs(placement.mStood,
-                at < cell.mShown && mWord.stands(placement.mModes, cell.referenceOf(placement).mState)))
+                at < cell.mShown && mWord.stands(placement.mModes, cell.referenceOf(placement).mState))) {
             return false;
+        }
     }
 
-    if (cell.mGround.mStands && !standsAs(cell.mGround.mStood, inReach))
+    if (cell.mGround.mStands && !standsAs(cell.mGround.mStood, inReach)) {
         return false;
+    }
 
     return true;
 }
@@ -656,16 +715,18 @@ std::uint32_t CellPlacer::place(
     for (HeldGrass& grass : mGrass) {
         turn(std::span<GrassPlacement>(grass.mPlacements), grass.mTurned);
         const bool shown = showsGrass(grass.mCell, around);
-        if (shown == grass.mShown)
+        if (shown == grass.mShown) {
             continue;
+        }
 
         if (!shown) {
             dropSlots(grass);
             continue;
         }
 
-        for (GrassPlacement& placement : grass.mPlacements)
+        for (GrassPlacement& placement : grass.mPlacements) {
             restand(placement.mStood, mWord.stands(placement.mModes, sUnspoken), mGrassPlaced);
+        }
         grass.mShown = true;
     }
 
@@ -680,10 +741,11 @@ std::uint32_t CellPlacer::place(HeldCell& cell, const WorldAround& around) {
     if (cell.mGround.mStands) {
         HeldGround& ground = cell.mGround;
 
-        if (inReach && !ground.mStood.isStanding())
+        if (inReach && !ground.mStood.isStanding()) {
             stand(ground.mStood, mGroundPlaced);
-        else if (!inReach)
+        } else if (!inReach) {
             drop(ground.mStood, mGroundPlaced);
+        }
 
         // A cell crossing the grid's edge shades the other way from now on. **The composite it
         // holds stays**: it is the stack's sum on either side of the edge, and only which hits
@@ -720,24 +782,29 @@ std::uint32_t CellPlacer::place(HeldCell& cell, const WorldAround& around) {
     }
 
     if (wanted != cell.mShown) {
-        for (std::size_t at = cell.mShown; at < wanted; ++at)
-            if (mWord.stands(placements[at].mModes, cell.referenceOf(placements[at]).mState))
+        for (std::size_t at = cell.mShown; at < wanted; ++at) {
+            if (mWord.stands(placements[at].mModes, cell.referenceOf(placements[at]).mState)) {
                 stand(placements[at].mStood, mPlaced);
-        for (std::size_t at = wanted; at < cell.mShown; ++at)
+            }
+        }
+        for (std::size_t at = wanted; at < cell.mShown; ++at) {
             drop(placements[at].mStood, mPlaced);
+        }
         cell.show(wanted);
     }
 
     // On every walk rather than kept, because the walk empties the lights and a flame is a
     // function of the hour; what is kept is the record.
-    if (!shown)
+    if (!shown) {
         return 0;
+    }
 
     std::uint32_t lit = 0;
     for (const HeldLight& lamp : cell.mLights) {
         const ReferenceState& state = cell.mReferences[lamp.mReference].mState;
-        if (!mWord.standsBy(state))
+        if (!mWord.standsBy(state)) {
             continue;
+        }
 
         const Result<std::optional<Light>, std::string_view> light
             = makeLight(lamp.mRecord, mScene.getOrigin().about(lamp.mPosition), around.mSimulationTime,
@@ -748,13 +815,15 @@ std::uint32_t CellPlacer::place(HeldCell& cell, const WorldAround& around) {
             mScene.refusals().refuse(Refused::Lamp, RefNumName(state.mRefNum).get(), light.error());
             continue;
         }
-        if (!light.value().has_value())
+        if (!light.value().has_value()) {
             continue;
+        }
 
         // Of every class, as a light made by hand is: the ring stands under no node whose class a view hides.
         Light stood = *light.value();
-        if (lamp.mGlowRadius.has_value())
+        if (lamp.mGlowRadius.has_value()) {
             capShadow(stood, *lamp.mGlowRadius * lamp.mScale);
+        }
         stood.mTraits = Shaders::lightTraits(
             lamp.mBodiless ? Shaders::LIGHT_BODILESS : Shaders::LIGHT_LAMP, Shaders::MASK_EVERY_CLASS);
         mScene.addLight(stood);

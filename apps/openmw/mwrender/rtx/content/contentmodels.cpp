@@ -51,16 +51,18 @@ concept ModelRecord = requires(const Record& record) {
 template <ModelRecord Record>
 void addModels(const MWWorld::ESMStore& store, const VFS::Manager& vfs, std::vector<std::string>& into) {
     for (const Record& record : store.get<Record>()) {
-        if (record.mModel.empty())
+        if (record.mModel.empty()) {
             continue;
+        }
         const VFS::Path::Normalized model = Misc::ResourceHelpers::correctMeshPath(record.mModel.getNormalized());
         into.emplace_back(model.value());
 
         // The model `Objects` loads for an animated object or an actor where its `x` sibling
         // stands, which is another file than the one the record names.
         const VFS::Path::Normalized animated = Misc::ResourceHelpers::correctActorModelPath(model, &vfs);
-        if (animated != model)
+        if (animated != model) {
             into.emplace_back(animated.value());
+        }
     }
 }
 
@@ -70,12 +72,14 @@ void addModels(const MWWorld::ESMStore& store, const VFS::Manager& vfs, std::vec
 template <ModelRecord Record>
 void addSheaths(const MWWorld::ESMStore& store, const VFS::Manager& vfs, std::vector<std::string>& into) {
     for (const Record& record : store.get<Record>()) {
-        if (record.mModel.empty())
+        if (record.mModel.empty()) {
             continue;
+        }
         const VFS::Path::Normalized sheath(
             addSuffixBeforeExtension(Misc::ResourceHelpers::correctMeshPath(record.mModel.getNormalized()), "_sh"));
-        if (vfs.exists(sheath))
+        if (vfs.exists(sheath)) {
             into.emplace_back(sheath.value());
+        }
     }
 }
 } // namespace
@@ -105,8 +109,9 @@ std::vector<std::string> contentModels(const MWWorld::ESMStore& store, Resource:
 
     // Under the settings the game sheathes with, read as `ActorAnimation` reads them: a shield's model
     // is its armour's or one of the armour's body parts' (`ActorAnimation::getShieldMesh`).
-    if (Settings::game().mWeaponSheathing)
+    if (Settings::game().mWeaponSheathing) {
         addSheaths<ESM::Weapon>(store, vfs, models);
+    }
     if (Settings::game().mShieldSheathing) {
         addSheaths<ESM::Armor>(store, vfs, models);
         addSheaths<ESM::BodyPart>(store, vfs, models);
@@ -115,8 +120,9 @@ std::vector<std::string> contentModels(const MWWorld::ESMStore& store, Resource:
     std::vector<VFS::Path::Normalized> sky;
     std::vector<VFS::Path::Normalized> skyTextures;
     SkyReader::listAssets(vfs, sky, skyTextures);
-    for (const VFS::Path::Normalized& model : sky)
+    for (const VFS::Path::Normalized& model : sky) {
         models.emplace_back(model.value());
+    }
 
     std::sort(models.begin(), models.end());
     models.erase(std::unique(models.begin(), models.end()), models.end());
@@ -136,8 +142,9 @@ std::vector<Rtx::PreparationLayer> contentLayers(const MWWorld::ESMStore& store,
             .mDiffuse = std::string(info.mDiffuseMap.value()), .mNormal = std::string(info.mNormalMap.value()) });
     };
     add(ESM::Land::sDefaultTexture);
-    for (const auto& [id, path] : store.get<ESM::LandTexture>())
+    for (const auto& [id, path] : store.get<ESM::LandTexture>()) {
         add(path.getNormalized());
+    }
 
     std::sort(layers.begin(), layers.end(),
         [](const Rtx::PreparationLayer& a, const Rtx::PreparationLayer& b) { return a.mDiffuse < b.mDiffuse; });
@@ -151,12 +158,15 @@ std::vector<Rtx::PreparationLayer> contentLayers(const MWWorld::ESMStore& store,
 std::vector<std::string> contentTextures(const MWWorld::ESMStore& store, Resource::ResourceSystem& resources) {
     const VFS::Manager& vfs = *resources.getVFS();
     std::vector<std::string> textures;
-    for (const ESM::MagicEffect& effect : store.get<ESM::MagicEffect>())
-        if (!effect.mParticle.empty())
+    for (const ESM::MagicEffect& effect : store.get<ESM::MagicEffect>()) {
+        if (!effect.mParticle.empty()) {
             textures.emplace_back(
                 Misc::ResourceHelpers::correctTexturePath(effect.mParticle.getNormalized(), vfs).value());
-    for (const VFS::Path::Normalized& sheet : SceneUtil::getGlowTextureNames())
+        }
+    }
+    for (const VFS::Path::Normalized& sheet : SceneUtil::getGlowTextureNames()) {
         textures.emplace_back(sheet.value());
+    }
 
     std::sort(textures.begin(), textures.end());
     textures.erase(std::unique(textures.begin(), textures.end()), textures.end());

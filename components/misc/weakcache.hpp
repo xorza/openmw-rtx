@@ -57,10 +57,11 @@ WeakCache<Key, T>::iterator::iterator(WeakCache* cache, typename Map::iterator c
     // Move to 1st available valid item
     for (; mCurrent != mEnd; ++mCurrent) {
         mPtr = mCurrent->second.lock();
-        if (mPtr)
+        if (mPtr) {
             break;
-        else
+        } else {
             mCache->mDirty.push_back(mCurrent->first);
+        }
     }
 }
 
@@ -89,17 +90,19 @@ typename WeakCache<Key, T>::StrongPtr WeakCache<Key, T>::iterator::operator*() {
 template <typename Key, typename T>
 void WeakCache<Key, T>::insert(Key key, const StrongPtr& value, bool shouldPrune) {
     mData[key] = WeakPtr(value);
-    if (shouldPrune)
+    if (shouldPrune) {
         prune();
+    }
 }
 
 template <typename Key, typename T>
 typename WeakCache<Key, T>::StrongPtr WeakCache<Key, T>::get(Key key) {
     auto searchIt = mData.find(key);
-    if (searchIt != mData.end())
+    if (searchIt != mData.end()) {
         return searchIt->second.lock();
-    else
+    } else {
         return StrongPtr();
+    }
 }
 
 template <typename Key, typename T>
@@ -117,8 +120,9 @@ void WeakCache<Key, T>::prune() {
     // Remove empty entries
     for (auto& key : mDirty) {
         auto it = mData.find(key);
-        if (it != mData.end() && it->second.use_count() == 0)
+        if (it != mData.end() && it->second.use_count() == 0) {
             mData.erase(it);
+        }
     }
     mDirty.clear();
 }

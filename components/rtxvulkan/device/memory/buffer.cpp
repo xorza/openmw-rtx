@@ -47,15 +47,19 @@ VkMemoryPropertyFlags propertiesOf(const BufferKind kind) {
 /// which covered all three by accident; the library places at what it is asked.
 VkDeviceSize alignmentOwedBy(const LogicalDevice& device, const VkBufferUsageFlags usage) {
     VkDeviceSize owed = 1;
-    if ((usage & sScratchUsage) == sScratchUsage)
+    if ((usage & sScratchUsage) == sScratchUsage) {
         owed = std::max(owed, device.getPhysicalDevice().getStructureScratchAlignment());
-    if ((usage & VK_BUFFER_USAGE_SHADER_BINDING_TABLE_BIT_KHR) != 0)
+    }
+    if ((usage & VK_BUFFER_USAGE_SHADER_BINDING_TABLE_BIT_KHR) != 0) {
         owed = std::max<VkDeviceSize>(
             owed, device.getPhysicalDevice().getProperties().mRayTracingPipeline.shaderGroupBaseAlignment);
-    if ((usage & VK_BUFFER_USAGE_ACCELERATION_STRUCTURE_STORAGE_BIT_KHR) != 0)
+    }
+    if ((usage & VK_BUFFER_USAGE_ACCELERATION_STRUCTURE_STORAGE_BIT_KHR) != 0) {
         owed = std::max(owed, sStructureOffsetAlignment);
-    if ((usage & VK_BUFFER_USAGE_SHADER_DEVICE_ADDRESS_BIT) != 0)
+    }
+    if ((usage & VK_BUFFER_USAGE_SHADER_DEVICE_ADDRESS_BIT) != 0) {
         owed = std::max(owed, sReferenceAlignment);
+    }
 
     return owed;
 }

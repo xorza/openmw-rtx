@@ -106,11 +106,13 @@ void addSwizzleFields(sol::usertype<T>& type) {
             arr[1] = { 'y', get<T, 1> };
         }
 
-        if constexpr (kN > 2)
+        if constexpr (kN > 2) {
             arr[2] = { 'z', get<T, 2> };
+        }
 
-        if constexpr (kN > 3)
+        if constexpr (kN > 3) {
             arr[3] = { 'w', get<T, 3> };
+        }
 
         return arr;
     }();
@@ -160,10 +162,11 @@ void addVectorMethods(sol::usertype<T>& vectorType) {
     vectorType["length2"] = [](const T& v) { return glm::dot(v, v); };
     vectorType["normalize"] = [](const T& v) {
         float len = glm::length(v);
-        if (len == 0)
+        if (len == 0) {
             return std::make_tuple(T(0.0f), 0.f);
-        else
+        } else {
             return std::make_tuple(v * (1.f / len), len);
+        }
     };
     // glm's operator* / operator/ on two vectors is already component-wise.
     vectorType["emul"] = [](const T& a, const T& b) { return a * b; };
@@ -172,8 +175,9 @@ void addVectorMethods(sol::usertype<T>& vectorType) {
         std::stringstream ss;
         ss << std::setprecision(std::numeric_limits<typename T::value_type>::max_exponent10);
         ss << "(" << v[0];
-        for (std::int32_t i = 1; i < kN; ++i)
+        for (std::int32_t i = 1; i < kN; ++i) {
             ss << ", " << v[i];
+        }
         ss << ")";
         return ss.str();
     };
@@ -215,8 +219,9 @@ sol::table initUtilPackage(lua_State* state) {
     boxType["vertices"] = sol::readonly_property([lua](const Box& b) {
         sol::table table(lua, sol::create);
         const auto vertices = b.vertices();
-        for (std::size_t i = 0; i < vertices.size(); ++i)
+        for (std::size_t i = 0; i < vertices.size(); ++i) {
             table[toLuaIndex(static_cast<std::int64_t>(i))] = vertices[i];
+        }
         return table;
     });
     boxType[sol::meta_function::equal_to] = [](const Box& a, const Box& b) { return a == b; };
@@ -259,8 +264,9 @@ sol::table initUtilPackage(lua_State* state) {
             throw std::runtime_error("Invalid comma-separated color: " + std::string(str));
         }
 
-        if (rgba.size() == 3)
+        if (rgba.size() == 3) {
             rgba.push_back("255");
+        }
 
         return Misc::Color(static_cast<float>(MyGUI::utility::parseInt(rgba[0])) / 255.f,
             static_cast<float>(MyGUI::utility::parseInt(rgba[1])) / 255.f,
@@ -288,8 +294,9 @@ sol::table initUtilPackage(lua_State* state) {
     transforms["rotate"] = [](float angle, const Vec3& axis) {
         // Match osg::Quat::makeRotate: a near-zero axis gives the identity, where glm::normalize would give NaN.
         const float length = glm::length(axis);
-        if (length < 1e-7f)
+        if (length < 1e-7f) {
             return TransformQ{ glm::quat(1, 0, 0, 0) };
+        }
         return TransformQ{ glm::angleAxis(angle, axis / length) };
     };
     transforms["rotateX"] = [](float angle) { return TransformQ{ glm::angleAxis(angle, Vec3(-1, 0, 0)) }; };
@@ -311,21 +318,25 @@ sol::table initUtilPackage(lua_State* state) {
         const glm::vec3 rotationAxis = glm::axis(rotation);
         std::stringstream ss;
         ss << "TransformM{ ";
-        if (glm::dot(trans, trans) > 0)
+        if (glm::dot(trans, trans) > 0) {
             ss << "move(" << trans.x << ", " << trans.y << ", " << trans.z << ") ";
-        if (rotationAngle != 0)
+        }
+        if (rotationAngle != 0) {
             ss << "rotation(angle=" << rotationAngle << ", axis=(" << rotationAxis.x << ", " << rotationAxis.y << ", "
                << rotationAxis.z << ")) ";
-        if (scale.x != 1 || scale.y != 1 || scale.z != 1)
+        }
+        if (scale.x != 1 || scale.y != 1 || scale.z != 1) {
             ss << "scale(" << scale.x << ", " << scale.y << ", " << scale.z << ") ";
+        }
         ss << "}";
         return ss.str();
     };
     transMType["apply"] = [](const TransformM& a, const Vec3& b) { return Vec3(a.mM * glm::vec4(b, 1.0f)); };
     transMType["inverse"] = [](const TransformM& m) {
         const float det = glm::determinant(m.mM);
-        if (std::abs(det) <= std::numeric_limits<float>::epsilon())
+        if (std::abs(det) <= std::numeric_limits<float>::epsilon()) {
             throw std::runtime_error("This Transform is not invertible");
+        }
         return TransformM{ glm::inverse(m.mM) };
     };
     transMType["getYaw"] = [](const TransformM& m) {
@@ -378,8 +389,9 @@ sol::table initUtilPackage(lua_State* state) {
 
     sol::function luaUtilLoader = lua["loadInternalLib"]("util");
     sol::table utils = luaUtilLoader();
-    for (const auto& [key, value] : utils)
+    for (const auto& [key, value] : utils) {
         util[key.as<std::string>()] = value;
+    }
 
     // Utility functions
     util["makeReadOnly"] = [](const sol::table& tbl) { return makeReadOnly(tbl, /*strictIndex=*/false); };
@@ -393,18 +405,21 @@ sol::table initUtilPackage(lua_State* state) {
         util["bitNot"] = bit["bnot"];
     } else {
         util["bitOr"] = [](std::uint32_t a, sol::variadic_args va) {
-            for (const auto& v : va)
+            for (const auto& v : va) {
                 a |= cast<std::uint32_t>(v);
+            }
             return a;
         };
         util["bitAnd"] = [](std::uint32_t a, sol::variadic_args va) {
-            for (const auto& v : va)
+            for (const auto& v : va) {
                 a &= cast<std::uint32_t>(v);
+            }
             return a;
         };
         util["bitXor"] = [](std::uint32_t a, sol::variadic_args va) {
-            for (const auto& v : va)
+            for (const auto& v : va) {
                 a ^= cast<std::uint32_t>(v);
+            }
             return a;
         };
         util["bitNot"] = [](std::uint32_t a) { return ~a; };
@@ -413,8 +428,9 @@ sol::table initUtilPackage(lua_State* state) {
     util["loadCode"] = [](const std::string& code, const sol::table& env, sol::this_state s) {
         sol::state_view thisState(s);
         sol::load_result res = thisState.load(code, "", sol::load_mode::text);
-        if (!res.valid())
+        if (!res.valid()) {
             throw std::runtime_error("Lua error: " + res.get<std::string>());
+        }
         sol::function fn = res;
         sol::environment newEnv(thisState, sol::create, env);
         newEnv[sol::metatable_key][sol::meta_function::new_index] = env;

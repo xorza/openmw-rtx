@@ -64,10 +64,11 @@ Parser::~Parser() = default;
 // - Default-implementation: Report an error.
 
 bool Parser::parseInt(std::int32_t value, const TokenLoc& loc, Scanner& scanner) {
-    if (!(mOptional && mEmpty))
+    if (!(mOptional && mEmpty)) {
         reportSeriousError("Unexpected numeric value", loc);
-    else
+    } else {
         scanner.putbackInt(value, loc);
+    }
 
     return false;
 }
@@ -78,10 +79,11 @@ bool Parser::parseInt(std::int32_t value, const TokenLoc& loc, Scanner& scanner)
 // - Default-implementation: Report an error.
 
 bool Parser::parseFloat(float value, const TokenLoc& loc, Scanner& scanner) {
-    if (!(mOptional && mEmpty))
+    if (!(mOptional && mEmpty)) {
         reportSeriousError("Unexpected floating point value", loc);
-    else
+    } else {
         scanner.putbackFloat(value, loc);
+    }
 
     return false;
 }
@@ -92,10 +94,11 @@ bool Parser::parseFloat(float value, const TokenLoc& loc, Scanner& scanner) {
 // - Default-implementation: Report an error.
 
 bool Parser::parseName(const std::string& name, const TokenLoc& loc, Scanner& scanner) {
-    if (!(mOptional && mEmpty))
+    if (!(mOptional && mEmpty)) {
         reportSeriousError("Unexpected name", loc);
-    else
+    } else {
         scanner.putbackName(name, loc);
+    }
 
     return false;
 }
@@ -106,10 +109,11 @@ bool Parser::parseName(const std::string& name, const TokenLoc& loc, Scanner& sc
 // - Default-implementation: Report an error.
 
 bool Parser::parseKeyword(std::int32_t keyword, const TokenLoc& loc, Scanner& scanner) {
-    if (!(mOptional && mEmpty))
+    if (!(mOptional && mEmpty)) {
         reportSeriousError("Unexpected keyword", loc);
-    else
+    } else {
         scanner.putbackKeyword(keyword, loc);
+    }
 
     return false;
 }
@@ -120,10 +124,11 @@ bool Parser::parseKeyword(std::int32_t keyword, const TokenLoc& loc, Scanner& sc
 // - Default-implementation: Report an error.
 
 bool Parser::parseSpecial(std::int32_t code, const TokenLoc& loc, Scanner& scanner) {
-    if (!(mOptional && mEmpty))
+    if (!(mOptional && mEmpty)) {
         reportSeriousError("Unexpected special token", loc);
-    else
+    } else {
         scanner.putbackSpecial(code, loc);
+    }
 
     return false;
 }

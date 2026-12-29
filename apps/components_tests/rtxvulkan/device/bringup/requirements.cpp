@@ -40,8 +40,9 @@ TEST(RtxRequirementsTest, everyFeatureStructIsInTheChain) {
 
     std::set<const void*> linked;
     for (const auto* next = reinterpret_cast<const VkBaseInStructure*>(&features.mFeatures2); next != nullptr;
-        next = next->pNext)
+        next = next->pNext) {
         linked.insert(next);
+    }
 
     EXPECT_EQ(linked.size(), 12u) << "a member was added to DeviceFeatures without chaining it";
     EXPECT_TRUE(linked.contains(&features.mFeatures2));
@@ -65,8 +66,9 @@ TEST(RtxRequirementsTest, everyFeatureStructIsInTheChain) {
 TEST(RtxRequirementsTest, aCandidateIsAskedTheStructuresOfWhatItOffers) {
     const auto count = [](const void* head) {
         std::size_t linked = 0;
-        for (const auto* next = static_cast<const VkBaseInStructure*>(head); next != nullptr; next = next->pNext)
+        for (const auto* next = static_cast<const VkBaseInStructure*>(head); next != nullptr; next = next->pNext) {
             ++linked;
+        }
         return linked;
     };
 
@@ -88,8 +90,9 @@ TEST(RtxRequirementsTest, everyPropertyStructIsInTheChain) {
 
     std::set<const void*> linked;
     for (const auto* next = reinterpret_cast<const VkBaseInStructure*>(&properties.mProperties2); next != nullptr;
-        next = next->pNext)
+        next = next->pNext) {
         linked.insert(next);
+    }
 
     EXPECT_EQ(linked.size(), 6u) << "a member was added to DeviceProperties without chaining it";
     EXPECT_TRUE(linked.contains(&properties.mVulkan11));
@@ -106,8 +109,9 @@ TEST(RtxRequirementsTest, everyRequiredFeatureAddressesADistinctField) {
     DeviceFeatures features;
 
     std::set<const VkBool32*> seen;
-    for (const RequiredFeature& required : getRequiredDeviceFeatures())
+    for (const RequiredFeature& required : getRequiredDeviceFeatures()) {
         EXPECT_TRUE(seen.insert(&required.mField(features)).second) << required.mName;
+    }
 
     EXPECT_EQ(seen.size(), getRequiredDeviceFeatures().size());
 }
@@ -153,17 +157,20 @@ TEST(RtxRequirementsTest, theOptionsAreTheirExtensionsWholeAndStateWhatTheyRestO
 
     for (const DeviceOption alone :
         { DeviceOption::FaultReport, DeviceOption::MemoryBudget, DeviceOption::MemoryPriority,
-            DeviceOption::Checkpoints, DeviceOption::BufferMarkers, DeviceOption::PerformanceQuery })
+            DeviceOption::Checkpoints, DeviceOption::BufferMarkers, DeviceOption::PerformanceQuery }) {
         EXPECT_TRUE(options[static_cast<std::size_t>(alone)].mNeeds.empty())
             << "an option core 1.4 carries alone names a need";
+    }
 
     const std::span<const char* const> required = getRequiredDeviceExtensions();
-    for (const OptionalExtensions& option : options)
-        for (const char* const name : option.mExtensions)
+    for (const OptionalExtensions& option : options) {
+        for (const char* const name : option.mExtensions) {
             EXPECT_EQ(std::find_if(required.begin(), required.end(),
                           [&](const char* held) { return std::string_view(held) == name; }),
                 required.end())
                 << name << " is both required and optional";
+        }
+    }
 
     // **Each option that brings a feature reaches its own**, structure and flag, and the
     // structure is typed for the query: the two chains `Device` builds are this table, so a
@@ -194,8 +201,9 @@ TEST(RtxRequirementsTest, theOptionsAreTheirExtensionsWholeAndStateWhatTheyRestO
         &features.mPerformanceQuery.performanceCounterQueryPools,
         VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_PERFORMANCE_QUERY_FEATURES_KHR);
     for (const DeviceOption bare :
-        { DeviceOption::MemoryBudget, DeviceOption::Checkpoints, DeviceOption::BufferMarkers })
+        { DeviceOption::MemoryBudget, DeviceOption::Checkpoints, DeviceOption::BufferMarkers }) {
         EXPECT_EQ(options[static_cast<std::size_t>(bare)].mFeature, nullptr) << static_cast<std::int32_t>(bare);
+    }
 }
 
 /// **An option falls with what it needs**, whatever order the table lists them in, and stands where what it
@@ -284,10 +292,12 @@ TEST(RtxRequirementsTest, thePresentFencesAreTakenInTheSpellingBothSidesHave) {
         SCOPED_TRACE(at);
         const Row& row = rows[at];
         std::vector<VkExtensionProperties> offered{ offeredAs(VK_KHR_GET_SURFACE_CAPABILITIES_2_EXTENSION_NAME) };
-        if (row.mLoader.mKhr)
+        if (row.mLoader.mKhr) {
             offered.push_back(offeredAs(VK_KHR_SURFACE_MAINTENANCE_1_EXTENSION_NAME));
-        if (row.mLoader.mExt)
+        }
+        if (row.mLoader.mExt) {
             offered.push_back(offeredAs(VK_EXT_SURFACE_MAINTENANCE_1_EXTENSION_NAME));
+        }
         const std::vector<const char*> enabled = surfaceMaintenanceAmong(offered);
         EXPECT_EQ(enabled.size(), offered.size()) << "the query and every spelling the loader has";
 
@@ -305,8 +315,9 @@ TEST(RtxRequirementsTest, thePresentFencesAreTakenInTheSpellingBothSidesHave) {
         EXPECT_EQ(takenKhr, row.mTaken == promoted);
         EXPECT_EQ(takenExt, row.mTaken == before);
 
-        if (!takenKhr)
+        if (!takenKhr) {
             continue;
+        }
         takenKhr = false;
         settle();
         EXPECT_FALSE(takenExt) << "a spelling that yielded came back with the other's feature refused";

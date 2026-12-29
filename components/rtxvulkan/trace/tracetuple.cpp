@@ -16,12 +16,15 @@ TraceTuple TraceTuple::resolve(const TraceSubject& subject) {
 
 std::string TraceTuple::describe(const std::string_view kernel) const {
     std::string name(kernel);
-    if (mSea)
+    if (mSea) {
         name += " sea";
-    if (hasMaps())
+    }
+    if (hasMaps()) {
         name += " maps";
-    if (hasRelief())
+    }
+    if (hasRelief()) {
         name += " relief";
+    }
     return name;
 }
 } // namespace Rtx

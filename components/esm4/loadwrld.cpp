@@ -205,8 +205,9 @@ void ESM4::World::load(ESM4::Reader& reader) {
         }
 
         // TES4 doesn't define PNAM. Exact parent worldspace behavior needs research
-        if (mGameFormat == ESM::GameFormat::TES4)
+        if (mGameFormat == ESM::GameFormat::TES4) {
             mParentUseFlags = 0xFFFF;
+        }
     }
 
     // References overlap into different cells, so we have to dedupe them

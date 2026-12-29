@@ -88,8 +88,9 @@ void fromBinary(const EsmWPDTstruct& src, Weapon::WPDTstruct& dst) {
 
 void toBinary(const Weapon::WPDTstruct& src, EsmWPDTstruct& dst) {
     const std::int32_t index = Weapon::refIdToIndex(src.mType);
-    if (index < 0)
+    if (index < 0) {
         throw std::runtime_error(std::format("Cannot serialize weapon type {}", src.mType.toDebugString()));
+    }
     dst.mWeight = src.mWeight;
     dst.mValue = src.mValue;
     dst.mType = static_cast<std::int16_t>(index);
@@ -110,15 +111,17 @@ void decompose(T&& v, const auto& f) {
 } // namespace
 
 RefId Weapon::indexToRefId(std::int32_t index) {
-    if (index < 0 || std::cmp_greater_equal(index, sWeaponTypeIds.size()))
+    if (index < 0 || std::cmp_greater_equal(index, sWeaponTypeIds.size())) {
         return {};
+    }
     return sWeaponTypeIds[static_cast<std::size_t>(index)];
 }
 
 std::int32_t Weapon::refIdToIndex(RefId id) {
     for (std::size_t i = 0; i < sWeaponTypeIds.size(); ++i) {
-        if (sWeaponTypeIds[i] == id)
+        if (sWeaponTypeIds[i] == id) {
             return static_cast<std::int32_t>(i);
+        }
     }
     return -1;
 }
@@ -167,10 +170,12 @@ void Weapon::load(ESMReader& esm, bool& isDeleted) {
         }
     }
 
-    if (!hasName)
+    if (!hasName) {
         esm.fail("Missing NAME subrecord");
-    if (!hasData && !isDeleted)
+    }
+    if (!hasData && !isDeleted) {
         esm.fail("Missing WPDT subrecord");
+    }
 }
 void Weapon::save(ESMWriter& esm, bool isDeleted) const {
     esm.writeHNCRefId("NAME", mId);

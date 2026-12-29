@@ -87,8 +87,9 @@ public:
 
     template <typename Fn>
     void forEachLoadedCellStore(Fn&& fn) {
-        for (auto& [_, store] : mCells)
+        for (auto& [_, store] : mCells) {
             fn(store);
+        }
     }
 
     /// Get all Ptrs referencing \a name in exterior cells

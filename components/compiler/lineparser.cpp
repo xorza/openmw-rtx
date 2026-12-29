@@ -21,10 +21,11 @@ void LineParser::parseExpression(Scanner& scanner, const TokenLoc& loc) {
 
     if (!mExplicit.empty()) {
         mExprParser.parseName(mExplicit, loc, scanner);
-        if (mState == MemberState)
+        if (mState == MemberState) {
             mExprParser.parseSpecial(Scanner::S_member, loc, scanner);
-        else
+        } else {
             mExprParser.parseSpecial(Scanner::S_ref, loc, scanner);
+        }
     }
 
     scanner.scan(mExprParser);
@@ -152,8 +153,9 @@ bool LineParser::parseName(const std::string& name, const TokenLoc& loc, Scanner
         mPotentialButtons.push_back(name);
         // Replicate the fascinating behavior where, to determine the number of actual buttons,
         // Morrowind counts the number of quoted arguments.
-        if (loc.mLiteral.size() >= 2 && loc.mLiteral.front() == '"' && loc.mLiteral.back() == '"')
+        if (loc.mLiteral.size() >= 2 && loc.mLiteral.front() == '"' && loc.mLiteral.back() == '"') {
             ++mNumButtons;
+        }
         // This might have been a string that started with a . or a -, restore this
         scanner.enableExpectName();
         return true;
@@ -196,8 +198,9 @@ bool LineParser::parseKeyword(std::int32_t keyword, const TokenLoc& loc, Scanner
             if (extensions->isInstruction(keyword, argumentType, hasExplicit)) {
                 // pretend this is not a keyword
                 std::string name = loc.mLiteral;
-                if (name.size() >= 2 && name[0] == '"' && name[name.size() - 1] == '"')
+                if (name.size() >= 2 && name[0] == '"' && name[name.size() - 1] == '"') {
                     name = name.substr(1, name.size() - 2);
+                }
                 return parseName(name, loc, scanner);
             }
         }
@@ -296,8 +299,9 @@ bool LineParser::parseKeyword(std::int32_t keyword, const TokenLoc& loc, Scanner
                 }
 
                 DeclarationParser declaration(getErrorHandler(), getContext(), mLocals);
-                if (declaration.parseKeyword(keyword, loc, scanner))
+                if (declaration.parseKeyword(keyword, loc, scanner)) {
                     scanner.scan(declaration);
+                }
 
                 return false;
             }
@@ -382,8 +386,9 @@ bool LineParser::parseSpecial(std::int32_t code, const TokenLoc& loc, Scanner& s
         return true;
     }
 
-    if (code == Scanner::S_newline && (mState == EndState || mState == BeginState))
+    if (code == Scanner::S_newline && (mState == EndState || mState == BeginState)) {
         return false;
+    }
 
     if (code == Scanner::S_ref && mState == SetPotentialMemberVarState) {
         getErrorHandler().warning("Stray explicit reference", loc);
@@ -408,8 +413,9 @@ bool LineParser::parseSpecial(std::int32_t code, const TokenLoc& loc, Scanner& s
             getErrorHandler().warning("Only 10 message box buttons can be used", loc);
             mNumButtons = 10;
         }
-        for (std::uint32_t i = 0; i < mNumButtons; ++i)
+        for (std::uint32_t i = 0; i < mNumButtons; ++i) {
             Generator::pushString(mCode, mLiterals, mPotentialButtons[i]);
+        }
         Generator::message(mCode, mLiterals, mName, static_cast<std::int32_t>(mNumButtons));
         mPotentialButtons.clear();
         mNumButtons = 0;

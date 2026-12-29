@@ -46,13 +46,15 @@ void ESM4::SigilStone::load(ESM4::Reader& reader) {
                 break;
             case ESM::fourCC("FULL"): {
                 if (mFullName.empty()) {
-                    if (!reader.getZString(mFullName))
+                    if (!reader.getZString(mFullName)) {
                         throw std::runtime_error("SGST FULL data read error");
+                    }
                 } else {
                     // FIXME: should be part of a struct?
                     std::string scriptEffectName;
-                    if (!reader.getZString(scriptEffectName))
+                    if (!reader.getZString(scriptEffectName)) {
                         throw std::runtime_error("SGST FULL data read error");
+                    }
                     mScriptEffect.push_back(std::move(scriptEffectName));
                 }
                 break;

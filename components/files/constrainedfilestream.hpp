@@ -26,8 +26,9 @@ inline IStreamPtr openConstrainedFileStream(SharedFile file, std::size_t start, 
 inline IStreamPtr openConstrainedFileStream(const std::filesystem::path& filename, std::size_t start = 0,
     std::size_t length = std::numeric_limits<std::size_t>::max()) {
     SharedFile file = openSharedFile(filename);
-    if (length == std::numeric_limits<std::size_t>::max())
+    if (length == std::numeric_limits<std::size_t>::max()) {
         length = Platform::File::size(*file) - start;
+    }
     return openConstrainedFileStream(std::move(file), start, length);
 }
 } // namespace Files

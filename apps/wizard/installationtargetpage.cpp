@@ -88,8 +88,9 @@ void Wizard::InstallationTargetPage::browseButtonClicked() {
 
     qDebug() << selectedPath;
     const QFileInfo info(selectedPath);
-    if (info.exists() && info.isWritable())
+    if (info.exists() && info.isWritable()) {
         targetLineEdit->setText(info.absoluteFilePath());
+    }
 }
 
 std::int32_t Wizard::InstallationTargetPage::nextId() const {

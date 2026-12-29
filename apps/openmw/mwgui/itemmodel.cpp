@@ -17,11 +17,13 @@ ItemStack::ItemStack(const MWWorld::Ptr& base, ItemModel* creator, std::size_t c
     , mCreator(creator)
     , mCount(count)
     , mBase(base) {
-    if (!base.getClass().getEnchantment(base).empty())
+    if (!base.getClass().getEnchantment(base).empty()) {
         mFlags |= Flag_Enchanted;
+    }
 
-    if (MWBase::Environment::get().getMechanicsManager()->isBoundItem(base))
+    if (MWBase::Environment::get().getMechanicsManager()->isBoundItem(base)) {
         mFlags |= Flag_Bound;
+    }
 }
 
 ItemStack::ItemStack()
@@ -31,21 +33,26 @@ ItemStack::ItemStack()
     , mCount(0) {}
 
 bool operator==(const ItemStack& left, const ItemStack& right) {
-    if (left.mType != right.mType)
+    if (left.mType != right.mType) {
         return false;
+    }
 
-    if (left.mBase == right.mBase)
+    if (left.mBase == right.mBase) {
         return true;
+    }
 
     // If one of the items is in an inventory and currently equipped, we need to check stacking both ways to be sure
-    if (left.mBase.getContainerStore() && right.mBase.getContainerStore())
+    if (left.mBase.getContainerStore() && right.mBase.getContainerStore()) {
         return left.mBase.getContainerStore()->stacks(left.mBase, right.mBase)
             && right.mBase.getContainerStore()->stacks(left.mBase, right.mBase);
+    }
 
-    if (left.mBase.getContainerStore())
+    if (left.mBase.getContainerStore()) {
         return left.mBase.getContainerStore()->stacks(left.mBase, right.mBase);
-    if (right.mBase.getContainerStore())
+    }
+    if (right.mBase.getContainerStore()) {
         return right.mBase.getContainerStore()->stacks(left.mBase, right.mBase);
+    }
 
     MWWorld::ContainerStore store;
     return store.stacks(left.mBase, right.mBase);
@@ -56,8 +63,9 @@ ItemModel::ItemModel() {}
 MWWorld::Ptr ItemModel::moveItem(const ItemStack& item, std::size_t count, ItemModel* otherModel, bool allowAutoEquip) {
     removeItem(item, count);
     // If we removed the entire stack we can transfer it instead of creating a copy with a different RefNum
-    if (item.mBase.getCellRef().getCount() == 0)
+    if (item.mBase.getCellRef().getCount() == 0) {
         return otherModel->addItem(item, count, allowAutoEquip);
+    }
     return otherModel->copyItem(item, count, allowAutoEquip);
 }
 
@@ -89,8 +97,9 @@ ItemModel::ModelIndex ProxyItemModel::mapToSource(ModelIndex index) {
     const ItemStack& itemToSearch = getItem(index);
     for (std::size_t i = 0; i < mSourceModel->getItemCount(); ++i) {
         const ItemStack& item = mSourceModel->getItem(static_cast<ModelIndex>(i));
-        if (item.mBase == itemToSearch.mBase)
+        if (item.mBase == itemToSearch.mBase) {
             return static_cast<ModelIndex>(i);
+        }
     }
     return -1;
 }
@@ -99,8 +108,9 @@ ItemModel::ModelIndex ProxyItemModel::mapFromSource(ModelIndex index) {
     const ItemStack& itemToSearch = mSourceModel->getItem(index);
     for (std::size_t i = 0; i < getItemCount(); ++i) {
         const ItemStack& item = getItem(static_cast<ModelIndex>(i));
-        if (item.mBase == itemToSearch.mBase)
+        if (item.mBase == itemToSearch.mBase) {
             return static_cast<ModelIndex>(i);
+        }
     }
     return -1;
 }

@@ -57,10 +57,12 @@ void RTTNode::cull(osgUtil::CullVisitor* cv) {
         apply(vdd->mCamera);
         if (Stereo::getStereo()) {
             auto& sm = Stereo::Manager::instance();
-            if (sm.getEye(cv) == Stereo::Eye::Left)
+            if (sm.getEye(cv) == Stereo::Eye::Left) {
                 applyLeft(vdd->mCamera);
-            if (sm.getEye(cv) == Stereo::Eye::Right)
+            }
+            if (sm.getEye(cv) == Stereo::Eye::Right) {
                 applyRight(vdd->mCamera);
+            }
         }
         vdd->mCamera->accept(*cv);
     }
@@ -76,26 +78,32 @@ void RTTNode::setDepthBufferInternalFormat(GLint internalFormat) {
 }
 
 bool RTTNode::shouldDoPerViewMapping() {
-    if (mStereoAwareness != StereoAwareness::Aware)
+    if (mStereoAwareness != StereoAwareness::Aware) {
         return false;
-    if (!Stereo::getMultiview())
+    }
+    if (!Stereo::getMultiview()) {
         return true;
+    }
     return false;
 }
 
 bool RTTNode::shouldDoTextureArray() {
-    if (mStereoAwareness == StereoAwareness::Unaware)
+    if (mStereoAwareness == StereoAwareness::Unaware) {
         return false;
-    if (Stereo::getMultiview())
+    }
+    if (Stereo::getMultiview()) {
         return true;
+    }
     return false;
 }
 
 bool RTTNode::shouldDoTextureView() {
-    if (mStereoAwareness != StereoAwareness::Unaware_MultiViewShaders)
+    if (mStereoAwareness != StereoAwareness::Unaware_MultiViewShaders) {
         return false;
-    if (Stereo::getMultiview())
+    }
+    if (Stereo::getMultiview()) {
         return true;
+    }
     return false;
 }
 
@@ -155,10 +163,11 @@ osg::Camera* RTTNode::getCamera(osgUtil::CullVisitor* cv) {
 }
 
 RTTNode::ViewDependentData* RTTNode::getViewDependentData(osgUtil::CullVisitor* cv) {
-    if (!shouldDoPerViewMapping())
+    if (!shouldDoPerViewMapping()) {
         // Always setting it to null is an easy way to disable per-view mapping when mDoPerViewMapping is false.
         // This is safe since the visitor is never dereferenced.
         cv = nullptr;
+    }
 
     if (!mViewDependentDataMap.contains(cv)) {
         auto camera = new osg::Camera();
@@ -177,10 +186,12 @@ RTTNode::ViewDependentData* RTTNode::getViewDependentData(osgUtil::CullVisitor* 
 
         setDefaults(camera);
 
-        if (camera->getBufferAttachmentMap().contains(osg::Camera::COLOR_BUFFER))
+        if (camera->getBufferAttachmentMap().contains(osg::Camera::COLOR_BUFFER)) {
             vdd->mColorTexture = camera->getBufferAttachmentMap()[osg::Camera::COLOR_BUFFER]._texture;
-        if (camera->getBufferAttachmentMap().contains(osg::Camera::PACKED_DEPTH_STENCIL_BUFFER))
+        }
+        if (camera->getBufferAttachmentMap().contains(osg::Camera::PACKED_DEPTH_STENCIL_BUFFER)) {
             vdd->mDepthTexture = camera->getBufferAttachmentMap()[osg::Camera::PACKED_DEPTH_STENCIL_BUFFER]._texture;
+        }
 
         if (shouldDoTextureArray()) {
             // Create any buffer attachments not added in setDefaults

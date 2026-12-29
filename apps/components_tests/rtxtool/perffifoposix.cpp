@@ -47,8 +47,9 @@ public:
     }
 
     ~Reader() {
-        if (mHandle >= 0)
+        if (mHandle >= 0) {
             ::close(mHandle);
+        }
         std::filesystem::remove(mPath);
     }
     Reader(const Reader&) = delete;

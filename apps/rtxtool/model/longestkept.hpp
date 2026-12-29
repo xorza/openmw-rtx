@@ -24,12 +24,14 @@ public:
 
     /// Keeps `frame` where it is among the longest so far, and lets the shortest kept go once `Most` stand.
     void offer(Frame frame) {
-        if (!keeps(frame.getFrameMs()))
+        if (!keeps(frame.getFrameMs())) {
             return;
+        }
 
         std::size_t at = std::min(mCount, Most - 1);
-        for (; at > 0 && mKept[at - 1].getFrameMs() < frame.getFrameMs(); --at)
+        for (; at > 0 && mKept[at - 1].getFrameMs() < frame.getFrameMs(); --at) {
             mKept[at] = std::move(mKept[at - 1]);
+        }
         mKept[at] = std::move(frame);
         mCount = std::min(mCount + 1, Most);
     }

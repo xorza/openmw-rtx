@@ -65,16 +65,18 @@ TEST(RtxBlockFileTest, aPointAndAnAirAreTheirNumbersAndNothingElse) {
     // **And no further than a float reaches**, 3.4028235e38, where the game's own place of a body ends.
     EXPECT_EQ(parsePosition("0,0,-3.4e38"), Misc::WorldPosition(0.0, 0.0, -3.4e38));
     for (const std::string_view text : { "", "1,2", "1,2,3,", "1,,3", "1,2,3,4", "a,b,c", "1,2,3x", ",,", "inf,0,0",
-             "0,nan,0", "0,0,1e39", "0,0,3.5e38", "-3.5e38,0,0" })
+             "0,nan,0", "0,0,1e39", "0,0,3.5e38", "-3.5e38,0,0" }) {
         EXPECT_FALSE(parsePosition(text).has_value()) << '"' << text << '"';
+    }
 
     // Read straight to a float: 1 + 2^-24 is halfway between 1 and the float after it, and
     // this text lies past it by less than a double's step, so read through a double it
     // would land on the halfway point and round to even, to 1.
     EXPECT_EQ(numberOf<float>("1.00000005960464477550"), 1.00000011920928955078125f);
     EXPECT_EQ(numberOf<float>("1e3"), 1000.0f);
-    for (const std::string_view text : { " 1", "1 ", "+", "1e" })
+    for (const std::string_view text : { " 1", "1 ", "+", "1e" }) {
         EXPECT_FALSE(numberOf<float>(text).has_value()) << '"' << text << '"';
+    }
 
     // An air is four numbers in the ranges its clocks keep, the seconds and the drift read at
     // double precision: 36000.123456789 is no float, whose nearest is 36000.125.
@@ -85,8 +87,9 @@ TEST(RtxBlockFileTest, aPointAndAnAirAreTheirNumbersAndNothingElse) {
     EXPECT_EQ(air->mCarried, osg::Vec2d(-2041.5, 5432.000001));
 
     for (const std::string_view text :
-        { "", "1,2,3", "1,2,3,4,5", "a,0,0,0", "-1,0,0,0", "0,4,0,0", "0,-0.5,0,0", "0,0,,0", "0,0,inf,0" })
+        { "", "1,2,3", "1,2,3,4,5", "a,0,0,0", "-1,0,0,0", "0,4,0,0", "0,-0.5,0,0", "0,0,,0", "0,0,inf,0" }) {
         EXPECT_FALSE(parseAir(text).has_value()) << '"' << text << '"';
+    }
 
     EXPECT_EQ(trimmed(" \tcell = 0,0\r"), "cell = 0,0");
     EXPECT_EQ(trimmed("  "), "");

@@ -16,8 +16,9 @@ public:
     ~GLExtensionsObserver() override {
         for (auto& ptr : sGLExtensions) {
             osg::ref_ptr<osg::GLExtensions> ref;
-            if (ptr.lock(ref))
+            if (ptr.lock(ref)) {
                 ref->removeObserver(this);
+            }
         }
     }
     GLExtensionsObserver() = default;
@@ -36,10 +37,11 @@ bool glExtensionsReady() {
 }
 
 osg::GLExtensions& getGLExtensions() {
-    if (sGLExtensions.empty())
+    if (sGLExtensions.empty()) {
         throw std::runtime_error(
             "GetGLExtensionsOperation was not used when the current context was created or there is no current "
             "context");
+    }
     return **sGLExtensions.begin();
 }
 

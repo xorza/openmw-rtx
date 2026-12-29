@@ -31,10 +31,11 @@ public:
         auto before = mOrderedInfo.begin();
         if (!value.mPrev.empty()) {
             const auto prevIt = mInfoPositions.find(value.mPrev);
-            if (prevIt != mInfoPositions.end())
+            if (prevIt != mInfoPositions.end()) {
                 before = std::next(prevIt->second.mPosition);
-            else
+            } else {
                 before = mOrderedInfo.end();
+            }
         }
 
         if (it == mInfoPositions.end()) {
@@ -54,8 +55,9 @@ public:
     void removeInfo(const RefId& infoRefId) {
         const auto it = mInfoPositions.find(infoRefId);
 
-        if (it == mInfoPositions.end())
+        if (it == mInfoPositions.end()) {
             return;
+        }
 
         mOrderedInfo.erase(it->second.mPosition);
         mInfoPositions.erase(it);

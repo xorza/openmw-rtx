@@ -81,8 +81,9 @@ TEST(MiscWorldPositionTest, positionsDifferByAnOffsetAndMoveByOne) {
 TEST(MiscWorldPositionTest, stepsSmallerThanAFloatsStepAddUp) {
     WorldPosition walked(-966934.375, 0.0, 0.0);
     ASSERT_EQ(walked.narrowed().x() + 1.0f / 64.0f, walked.narrowed().x());
-    for (std::int32_t step = 0; step < 64; ++step)
+    for (std::int32_t step = 0; step < 64; ++step) {
         walked += osg::Vec3d(1.0 / 64.0, 0.0, 0.0);
+    }
     EXPECT_EQ(walked, WorldPosition(-966933.375, 0.0, 0.0));
 }
 

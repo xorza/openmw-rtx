@@ -32,11 +32,14 @@ std::vector<std::uint8_t> makeFrame(std::int32_t width, std::int32_t height, std
     std::vector<std::uint8_t> pixels;
     pixels.reserve(static_cast<std::size_t>(width) * static_cast<std::size_t>(height) * 4);
 
-    for (std::int32_t y = 0; y < height; ++y)
-        for (std::int32_t x = 0; x < width; ++x)
+    for (std::int32_t y = 0; y < height; ++y) {
+        for (std::int32_t x = 0; x < width; ++x) {
             for (const std::uint8_t channel :
-                texel(static_cast<std::uint8_t>(x * step), static_cast<std::uint8_t>(y * step)))
+                texel(static_cast<std::uint8_t>(x * step), static_cast<std::uint8_t>(y * step))) {
                 pixels.push_back(channel);
+            }
+        }
+    }
 
     return pixels;
 }
@@ -145,7 +148,7 @@ TEST(RtxFrameImageTest, aThumbnailAveragesWhatEachPixelCoversAndIsTheSizeItWasAs
         ASSERT_NE(whole, nullptr);
         EXPECT_EQ(whole->getPixelFormat(), GL_RGB);
         EXPECT_EQ(whole->getRowSizeInBytes(), 12u);
-        for (std::int32_t y = 0; y < 4; ++y)
+        for (std::int32_t y = 0; y < 4; ++y) {
             for (std::int32_t x = 0; x < 4; ++x) {
                 const std::int32_t row = order == RowOrder::BottomFirst ? 3 - y : y;
                 EXPECT_EQ(at(*whole, x, y),
@@ -155,6 +158,7 @@ TEST(RtxFrameImageTest, aThumbnailAveragesWhatEachPixelCoversAndIsTheSizeItWasAs
                 EXPECT_EQ(whole->data(0, static_cast<std::uint32_t>(y))[x * 3 + 2], 0)
                     << "blue of texel " << x << ", " << y;
             }
+        }
     }
 
     // **A frame of another aspect is cut to the middle first** (`Misc::cropToAspect`): four
@@ -213,8 +217,9 @@ TEST(RtxFrameImageTest, theSurfaceCodeHoldsANormalWithinTheBoundOfItsSteps) {
 
     for (const osg::Vec3f axis :
         { osg::Vec3f(1.0f, 0.0f, 0.0f), osg::Vec3f(-1.0f, 0.0f, 0.0f), osg::Vec3f(0.0f, 1.0f, 0.0f),
-            osg::Vec3f(0.0f, -1.0f, 0.0f), osg::Vec3f(0.0f, 0.0f, 1.0f), osg::Vec3f(0.0f, 0.0f, -1.0f) })
+            osg::Vec3f(0.0f, -1.0f, 0.0f), osg::Vec3f(0.0f, 0.0f, 1.0f), osg::Vec3f(0.0f, 0.0f, -1.0f) }) {
         EXPECT_EQ(unpackSurfaceNormal(packSurfaceNormal(axis)), axis) << axis.x() << ' ' << axis.y() << ' ' << axis.z();
+    }
 
     EXPECT_EQ(packSurfaceNormal(osg::Vec3f()), Shaders::SURFACE_NO_NORMAL);
     EXPECT_EQ(unpackSurfaceNormal(Shaders::SURFACE_NO_NORMAL), osg::Vec3f());
@@ -227,11 +232,12 @@ TEST(RtxFrameImageTest, theSurfaceCodeHoldsANormalWithinTheBoundOfItsSteps) {
         2u * Shaders::SURFACE_NORMAL_STEPS <= Shaders::SURFACE_NORMAL_AXIS_MASK, "an axis's top step past its field");
 
     const float bound = std::sqrt(4.5f) / 2047.0f + 1e-6f;
-    for (std::int32_t x = -3; x <= 3; ++x)
-        for (std::int32_t y = -3; y <= 3; ++y)
+    for (std::int32_t x = -3; x <= 3; ++x) {
+        for (std::int32_t y = -3; y <= 3; ++y) {
             for (std::int32_t z = -3; z <= 3; ++z) {
-                if (x == 0 && y == 0 && z == 0)
+                if (x == 0 && y == 0 && z == 0) {
                     continue;
+                }
 
                 osg::Vec3f unit(static_cast<float>(x), static_cast<float>(y), static_cast<float>(z));
                 unit.normalize();
@@ -239,6 +245,8 @@ TEST(RtxFrameImageTest, theSurfaceCodeHoldsANormalWithinTheBoundOfItsSteps) {
                 EXPECT_EQ(code, std::floor(code)) << "a whole code: " << x << ' ' << y << ' ' << z;
                 EXPECT_LE((unpackSurfaceNormal(code) - unit).length(), bound) << x << ' ' << y << ' ' << z;
             }
+        }
+    }
 }
 } // namespace
 } // namespace Rtx

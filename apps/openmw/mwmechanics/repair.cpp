@@ -64,8 +64,9 @@ void Repair::repair(const MWWorld::Ptr& itemToRepair) {
 
         // set the OnPCRepair variable on the item's script
         const ESM::RefId& script = stacked->getClass().getScript(itemToRepair);
-        if (!script.empty())
+        if (!script.empty()) {
             stacked->getRefData().getLocals().setVarByInt(script, "onpcrepair", 1);
+        }
 
         // increase skill
         player.getClass().skillUsageSucceeded(player, ESM::Skill::Armorer, ESM::Skill::Armorer_Repair);

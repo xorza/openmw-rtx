@@ -41,8 +41,9 @@ std::shared_ptr<Fx::Technique>& getTechnique(const MyGUI::ListBox& list, std::si
 
 void PostProcessorHud::ListWrapper::onKeyButtonPressed(MyGUI::KeyCode key, MyGUI::Char ch) {
     if (MyGUI::InputManager::getInstance().isShiftPressed()
-        && (key == MyGUI::KeyCode::ArrowUp || key == MyGUI::KeyCode::ArrowDown))
+        && (key == MyGUI::KeyCode::ArrowUp || key == MyGUI::KeyCode::ArrowDown)) {
         return;
+    }
 
     MyGUI::ListBox::onKeyButtonPressed(key, ch);
 }
@@ -102,19 +103,22 @@ void PostProcessorHud::notifyWindowResize(MyGUI::Window* sender) {
 
 void PostProcessorHud::notifyResetButtonClicked(MyGUI::Widget* /*sender*/) {
     for (std::size_t i = 1; i < mConfigArea->getChildCount(); ++i) {
-        if (auto* child = dynamic_cast<Fx::Widgets::UniformBase*>(mConfigArea->getChildAt(i)))
+        if (auto* child = dynamic_cast<Fx::Widgets::UniformBase*>(mConfigArea->getChildAt(i))) {
             child->toDefault();
+        }
     }
 }
 
 void PostProcessorHud::notifyListChangePosition(MyGUI::ListBox* sender, std::size_t index) {
-    if (sender == mActiveList)
+    if (sender == mActiveList) {
         mInactiveList->clearIndexSelected();
-    else if (sender == mInactiveList)
+    } else if (sender == mInactiveList) {
         mActiveList->clearIndexSelected();
+    }
 
-    if (index >= sender->getItemCount())
+    if (index >= sender->getItemCount()) {
         return;
+    }
 
     updateConfigView(getTechnique(*sender, index)->getFileName());
 }
@@ -129,13 +133,15 @@ void PostProcessorHud::toggleTechnique(bool enabled) {
         mOverrideHint = list->getItemNameAt(selected);
 
         auto technique = getTechnique(*list, selected);
-        if (technique->getDynamic())
+        if (technique->getDynamic()) {
             return;
+        }
 
-        if (enabled)
+        if (enabled) {
             processor->enableTechnique(technique);
-        else
+        } else {
             processor->disableTechnique(technique);
+        }
         processor->saveChain();
     }
 }
@@ -153,20 +159,23 @@ void PostProcessorHud::moveShader(Direction direction) {
 
     std::size_t selected = mActiveList->getIndexSelected();
 
-    if (selected == MyGUI::ITEM_NONE)
+    if (selected == MyGUI::ITEM_NONE) {
         return;
+    }
 
     std::size_t index = direction == Direction::Up ? selected - 1 : selected + 1;
     index = std::clamp<std::size_t>(index, 0, mActiveList->getItemCount() - 1);
 
     if (index != selected) {
         auto technique = getTechnique(*mActiveList, selected);
-        if (technique->getDynamic() || technique->getInternal())
+        if (technique->getDynamic() || technique->getInternal()) {
             return;
+        }
 
         if (processor->enableTechnique(technique, static_cast<std::int32_t>(index) - mOffset)
-            != MWRender::PostProcessor::Status_Error)
+            != MWRender::PostProcessor::Status_Error) {
             processor->saveChain();
+        }
     }
 }
 
@@ -181,8 +190,9 @@ void PostProcessorHud::notifyShaderDownPressed(MyGUI::Widget* /*sender*/) {
 void PostProcessorHud::notifyKeyButtonPressed(MyGUI::Widget* sender, MyGUI::KeyCode key, MyGUI::Char ch) {
     auto* list = static_cast<MyGUI::ListBox*>(sender);
 
-    if (list->getIndexSelected() == MyGUI::ITEM_NONE)
+    if (list->getIndexSelected() == MyGUI::ITEM_NONE) {
         return;
+    }
 
     if (key == MyGUI::KeyCode::ArrowLeft && list == mActiveList) {
         if (MyGUI::InputManager::getInstance().isShiftPressed()) {
@@ -248,10 +258,11 @@ void PostProcessorHud::layout() {
 
 void PostProcessorHud::notifyMouseWheel(MyGUI::Widget* /*sender*/, std::int32_t rel) {
     double offset = mConfigLayout->getViewOffset().top + rel * 0.3;
-    if (offset > 0)
+    if (offset > 0) {
         mConfigLayout->setViewOffset(MyGUI::IntPoint(0, 0));
-    else
+    } else {
         mConfigLayout->setViewOffset(MyGUI::IntPoint(0, static_cast<std::int32_t>(offset)));
+    }
 }
 
 void PostProcessorHud::select(ListWrapper* list, std::size_t index) {
@@ -264,13 +275,15 @@ void PostProcessorHud::toggleMode(Settings::ShaderManager::Mode mode) {
 
     MWBase::Environment::get().getWorld()->getPostProcessor()->toggleMode();
 
-    if (!isVisible())
+    if (!isVisible()) {
         return;
+    }
 
-    if (mInactiveList->getIndexSelected() != MyGUI::ITEM_NONE)
+    if (mInactiveList->getIndexSelected() != MyGUI::ITEM_NONE) {
         updateConfigView(getTechnique(*mInactiveList, mInactiveList->getIndexSelected())->getFileName());
-    else if (mActiveList->getIndexSelected() != MyGUI::ITEM_NONE)
+    } else if (mActiveList->getIndexSelected() != MyGUI::ITEM_NONE) {
         updateConfigView(getTechnique(*mActiveList, mActiveList->getIndexSelected())->getFileName());
+    }
 }
 
 void PostProcessorHud::updateConfigView(VFS::Path::NormalizedView path) {
@@ -278,11 +291,13 @@ void PostProcessorHud::updateConfigView(VFS::Path::NormalizedView path) {
 
     auto technique = processor->loadTechnique(path);
 
-    if (technique->getStatus() == Fx::Technique::Status::File_Not_exists)
+    if (technique->getStatus() == Fx::Technique::Status::File_Not_exists) {
         return;
+    }
 
-    while (mConfigArea->getChildCount() > 0)
+    while (mConfigArea->getChildCount() > 0) {
         MyGUI::Gui::getInstance().destroyWidget(mConfigArea->getChildAt(0));
+    }
 
     mShaderInfo->setCaption({});
 
@@ -307,11 +322,12 @@ void PostProcessorHud::updateConfigView(VFS::Path::NormalizedView path) {
     switch (technique->getStatus()) {
         case Fx::Technique::Status::Success:
         case Fx::Technique::Status::Uncompiled: {
-            if (technique->getDynamic())
+            if (technique->getDynamic()) {
                 ss << "#{fontcolourhtml=header}#{OMWShaders:ShaderLocked}:      #{fontcolourhtml=normal} "
                       "#{OMWShaders:ShaderLockedDescription}"
                    << endl
                    << endl;
+            }
             ss << "#{fontcolourhtml=header}#{OMWShaders:Author}:      #{fontcolourhtml=normal} " << author << endl
                << endl
                << "#{fontcolourhtml=header}#{OMWShaders:Version}:     #{fontcolourhtml=normal} " << version << endl
@@ -347,8 +363,9 @@ void PostProcessorHud::updateConfigView(VFS::Path::NormalizedView path) {
         }
 
         for (const auto& uniform : technique->getUniformMap()) {
-            if (!uniform->mStatic || uniform->mSamplerType)
+            if (!uniform->mStatic || uniform->mSamplerType) {
                 continue;
+            }
 
             if (!uniform->mHeader.empty()) {
                 auto* divider = mConfigArea->createWidget<Gui::AutoSizedTextBox>(
@@ -368,8 +385,9 @@ void PostProcessorHud::updateConfigView(VFS::Path::NormalizedView path) {
 }
 
 void PostProcessorHud::updateTechniques() {
-    if (!isVisible())
+    if (!isVisible()) {
         return;
+    }
 
     std::string hint;
     ListWrapper* hintWidget = nullptr;
@@ -387,8 +405,9 @@ void PostProcessorHud::updateTechniques() {
     auto* processor = MWBase::Environment::get().getWorld()->getPostProcessor();
 
     std::vector<VFS::Path::NormalizedView> techniques;
-    for (const auto& vfsPath : processor->getTechniqueFiles())
+    for (const auto& vfsPath : processor->getTechniqueFiles()) {
         techniques.emplace_back(vfsPath);
+    }
     std::sort(techniques.begin(), techniques.end());
 
     for (VFS::Path::NormalizedView path : techniques) {
@@ -398,8 +417,9 @@ void PostProcessorHud::updateTechniques() {
             std::string lowerName = Utf8Stream::lowerCaseUtf8(technique->getName());
             std::string lowerCaption = mFilter->getCaption();
             lowerCaption = Utf8Stream::lowerCaseUtf8(lowerCaption);
-            if (lowerName.find(lowerCaption) != std::string::npos)
+            if (lowerName.find(lowerCaption) != std::string::npos) {
                 mInactiveList->addItem(technique->getName(), technique);
+            }
         }
     }
 
@@ -408,15 +428,17 @@ void PostProcessorHud::updateTechniques() {
         if (!technique->getHidden()) {
             mActiveList->addItem(technique->getName(), technique);
 
-            if (technique->getInternal())
+            if (technique->getInternal()) {
                 mOffset++;
+            }
         }
     }
 
     auto tryFocus = [this](ListWrapper* widget, const std::string& focusHint) {
         MyGUI::Widget* oldFocus = MyGUI::InputManager::getInstance().getKeyFocusWidget();
-        if (oldFocus == mFilter)
+        if (oldFocus == mFilter) {
             return;
+        }
         std::size_t index = widget->findItemIndexWith(focusHint);
 
         if (index != MyGUI::ITEM_NONE) {
@@ -430,8 +452,9 @@ void PostProcessorHud::updateTechniques() {
         tryFocus(mInactiveList, mOverrideHint);
 
         mOverrideHint.clear();
-    } else if (hintWidget && !hint.empty())
+    } else if (hintWidget && !hint.empty()) {
         tryFocus(hintWidget, hint);
+    }
 }
 
 void PostProcessorHud::registerMyGUIComponents() {

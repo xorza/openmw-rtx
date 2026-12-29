@@ -78,10 +78,11 @@ TEST(RtxShaderFolderTest, theGamesSetIsTheStrippedFolderWithoutTheProbes) {
     std::vector<std::string_view> left;
     for (const ShaderModule& module : folder.getSet().mModules) {
         const ShaderModule* const embedded = shipped.find(module.mName);
-        if (embedded == nullptr)
+        if (embedded == nullptr) {
             left.push_back(module.mName);
-        else
+        } else {
             EXPECT_TRUE(std::ranges::equal(embedded->mWords, module.mWords)) << module.mName;
+        }
     }
     EXPECT_EQ(left,
         (std::vector<std::string_view>{ "halfmean.comp.spv", "halfstore.comp.spv", "pinning.comp.spv", "probe.comp.spv",

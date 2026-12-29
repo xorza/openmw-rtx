@@ -68,8 +68,9 @@ TilesPositionsRange makeCellGridRange(
 TilesPositionsRange makeRange(const Settings& settings, ESM::RefId worldspace,
     const std::optional<CellGridBounds>& bounds, std::int32_t radius, const TilePosition& center) {
     TilesPositionsRange result = makeRange(center, radius);
-    if (bounds.has_value())
+    if (bounds.has_value()) {
         result = getIntersection(result, makeCellGridRange(settings.mRecast, worldspace, *bounds));
+    }
     return result;
 }
 
@@ -90,8 +91,9 @@ void NavMeshManager::updateBounds(ESM::RefId worldspace, const std::optional<Cel
     const osg::Vec3f& playerPosition, const UpdateGuard* guard) {
     if (worldspace != mWorldspace) {
         mRecastMeshManager.setWorldspace(worldspace, guard);
-        for (auto& [agent, cache] : mCache)
+        for (auto& [agent, cache] : mCache) {
             cache = std::make_shared<GuardedNavMeshCacheItem>(++mGenerationCounter, mSettings);
+        }
         mWorldspace = worldspace;
     }
 
@@ -141,8 +143,9 @@ void NavMeshManager::removeHeightfield(const osg::Vec2i& cellPosition, const Upd
 
 void NavMeshManager::addAgent(const AgentBounds& agentBounds) {
     auto cached = mCache.find(agentBounds);
-    if (cached != mCache.end())
+    if (cached != mCache.end()) {
         return;
+    }
     mCache.emplace(agentBounds, std::make_shared<GuardedNavMeshCacheItem>(++mGenerationCounter, mSettings));
     mPlayerTile.reset();
     Log(Debug::Debug) << "cache add for agent=" << agentBounds;
@@ -150,10 +153,12 @@ void NavMeshManager::addAgent(const AgentBounds& agentBounds) {
 
 bool NavMeshManager::reset(const AgentBounds& agentBounds) {
     const auto it = mCache.find(agentBounds);
-    if (it == mCache.end())
+    if (it == mCache.end()) {
         return true;
-    if (!resetIfUnique(it->second))
+    }
+    if (!resetIfUnique(it->second)) {
         return false;
+    }
     mCache.erase(agentBounds);
     mPlayerTile.reset();
     return true;
@@ -168,28 +173,32 @@ void NavMeshManager::addOffMeshConnection(
 
     mRecastMeshManager.addChangedTile(startTilePosition);
 
-    if (startTilePosition != endTilePosition)
+    if (startTilePosition != endTilePosition) {
         mRecastMeshManager.addChangedTile(endTilePosition);
+    }
 }
 
 void NavMeshManager::removeOffMeshConnections(const ObjectId id) {
     const auto changedTiles = mOffMeshConnectionsManager.remove(id);
-    for (const auto& tile : changedTiles)
+    for (const auto& tile : changedTiles) {
         mRecastMeshManager.addChangedTile(tile);
+    }
 }
 
 void NavMeshManager::update(const osg::Vec3f& playerPosition, const UpdateGuard* guard) {
     const TilePosition playerTile = toNavMeshTilePosition(mSettings.mRecast, playerPosition);
     if (mLastRecastMeshManagerRevision == mRecastMeshManager.getRevision() && mPlayerTile.has_value()
-        && *mPlayerTile == playerTile)
+        && *mPlayerTile == playerTile) {
         return;
+    }
     mLastRecastMeshManagerRevision = mRecastMeshManager.getRevision();
     mPlayerTile = playerTile;
     mRecastMeshManager.setRange(makeRange(mSettings, mWorldspace, mCellGridBounds, mMaxRadius, playerTile), guard);
     const auto changedTiles = mRecastMeshManager.takeChangedTiles(guard);
     const TilesPositionsRange range = mRecastMeshManager.getLimitedObjectsRange();
-    for (const auto& [agentBounds, cached] : mCache)
+    for (const auto& [agentBounds, cached] : mCache) {
         update(agentBounds, playerTile, range, cached, changedTiles);
+    }
 }
 
 void NavMeshManager::update(const AgentBounds& agentBounds, const TilePosition& playerTile,
@@ -197,25 +206,30 @@ void NavMeshManager::update(const AgentBounds& agentBounds, const TilePosition& 
     const std::map<osg::Vec2i, ChangeType>& changedTiles) {
     std::map<osg::Vec2i, ChangeType> tilesToPost;
     const std::int32_t maxTiles = mSettings.mMaxTilesNumber;
-    for (const auto& [k, v] : changedTiles)
-        if (shouldAddTile(k, playerTile, maxTiles))
+    for (const auto& [k, v] : changedTiles) {
+        if (shouldAddTile(k, playerTile, maxTiles)) {
             tilesToPost.emplace(k, v);
+        }
+    }
     {
         const auto locked = cached->lockConst();
         const auto& navMesh = locked->getImpl();
         getTilesPositions(range, [&](const TilePosition& tile) {
-            if (changedTiles.contains(tile) || locked->isEmptyTile(tile))
+            if (changedTiles.contains(tile) || locked->isEmptyTile(tile)) {
                 return;
+            }
             const bool shouldAdd = shouldAddTile(tile, playerTile, maxTiles);
             const bool presentInNavMesh = navMesh.getTileAt(tile.x(), tile.y(), 0) != nullptr;
-            if (shouldAdd && !presentInNavMesh)
+            if (shouldAdd && !presentInNavMesh) {
                 tilesToPost.emplace(tile, ChangeType::add);
-            else if (!shouldAdd && presentInNavMesh)
+            } else if (!shouldAdd && presentInNavMesh) {
                 tilesToPost.emplace(tile, ChangeType::remove);
+            }
         });
         locked->forEachTilePosition([&](const TilePosition& tile) {
-            if (!shouldAddTile(tile, playerTile, maxTiles))
+            if (!shouldAddTile(tile, playerTile, maxTiles)) {
                 tilesToPost.emplace(tile, ChangeType::remove);
+            }
         });
     }
     mAsyncNavMeshUpdater.post(agentBounds, cached, playerTile, mWorldspace, tilesToPost);
@@ -245,16 +259,18 @@ Stats NavMeshManager::getStats() const {
 RecastMeshTiles NavMeshManager::getRecastMeshTiles() const {
     RecastMeshTiles result;
     getTilesPositions(mRecastMeshManager.getLimitedObjectsRange(), [&](const TilePosition& v) {
-        if (auto mesh = mRecastMeshManager.getCachedMesh(mWorldspace, v))
+        if (auto mesh = mRecastMeshManager.getCachedMesh(mWorldspace, v)) {
             result.emplace(v, std::move(mesh));
+        }
     });
     return result;
 }
 
 SharedNavMeshCacheItem NavMeshManager::getCached(const AgentBounds& agentBounds) const {
     const auto cached = mCache.find(agentBounds);
-    if (cached != mCache.end())
+    if (cached != mCache.end()) {
         return cached->second;
+    }
     return SharedNavMeshCacheItem();
 }
 } // namespace DetourNavigator

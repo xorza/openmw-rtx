@@ -53,14 +53,16 @@ struct FrameSamples
     const std::vector<double>& at(const Rtx::Timing timing) const { return mRows[Rtx::indexOf(timing)]; }
 
     void reserve(std::uint32_t frames) {
-        for (std::vector<double>& row : mRows)
+        for (std::vector<double>& row : mRows) {
             row.reserve(frames);
+        }
     }
 
     /// Cleared and refilled per place, never freed.
     void clear() {
-        for (std::vector<double>& row : mRows)
+        for (std::vector<double>& row : mRows) {
             row.clear();
+        }
     }
 
     /// What one measured frame cost, and the shares of it this fork itself owns.
@@ -68,8 +70,9 @@ struct FrameSamples
     /// **A loop over the rows and not a line per figure**, so every row is one sample longer
     /// for it: the rows are read across each other, a frame at a time.
     void add(const Rtx::FrameSpend& spend) {
-        for (const Rtx::Timing timing : Rtx::sTimings.values())
+        for (const Rtx::Timing timing : Rtx::sTimings.values()) {
             at(timing).push_back(spend.at(timing));
+        }
     }
 
     bool empty() const { return at(Rtx::Timing::Frame).empty(); }

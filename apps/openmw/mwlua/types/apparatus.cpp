@@ -20,8 +20,9 @@ namespace MWLua
 namespace
 {
 void validateApparatusType(std::int32_t value) {
-    if (value < ESM::Apparatus::MortarPestle || value > ESM::Apparatus::Retort)
+    if (value < ESM::Apparatus::MortarPestle || value > ESM::Apparatus::Retort) {
         throw std::runtime_error("Invalid apparatus type");
+    }
 }
 
 template <class T>
@@ -32,8 +33,9 @@ void addTypeProperty(sol::usertype<T>& record) {
             validateApparatusType(value);
             rec.find().mData.mType = value;
         });
-    } else
+    } else {
         record["type"] = sol::readonly_property(std::move(getter));
+    }
 }
 
 template <class T>
@@ -66,23 +68,31 @@ sol::table makeApparatusTypeTable(const sol::state_view& lua) {
 
 ESM::Apparatus tableToApparatus(const sol::table& rec) {
     auto apparatus = Types::initFromTemplate<ESM::Apparatus>(rec);
-    if (rec["name"] != sol::nil)
+    if (rec["name"] != sol::nil) {
         apparatus.mName = rec["name"];
-    if (rec["model"] != sol::nil)
+    }
+    if (rec["model"] != sol::nil) {
         apparatus.mModel = Misc::ResourceHelpers::meshPathForESM3(rec["model"].get<std::string_view>());
-    if (rec["icon"] != sol::nil)
+    }
+    if (rec["icon"] != sol::nil) {
         apparatus.mIcon = rec["icon"].get<std::string_view>();
-    if (rec["mwscript"] != sol::nil)
+    }
+    if (rec["mwscript"] != sol::nil) {
         apparatus.mScript = ESM::RefId::deserializeText(rec["mwscript"].get<std::string_view>());
-    if (rec["type"] != sol::nil)
+    }
+    if (rec["type"] != sol::nil) {
         apparatus.mData.mType = rec["type"];
+    }
     validateApparatusType(apparatus.mData.mType);
-    if (rec["quality"] != sol::nil)
+    if (rec["quality"] != sol::nil) {
         apparatus.mData.mQuality = rec["quality"].get<Misc::FiniteFloat>();
-    if (rec["weight"] != sol::nil)
+    }
+    if (rec["weight"] != sol::nil) {
         apparatus.mData.mWeight = rec["weight"].get<Misc::FiniteFloat>();
-    if (rec["value"] != sol::nil)
+    }
+    if (rec["value"] != sol::nil) {
         apparatus.mData.mValue = rec["value"];
+    }
     return apparatus;
 }
 

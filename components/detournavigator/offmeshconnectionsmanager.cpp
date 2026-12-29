@@ -25,8 +25,9 @@ void OffMeshConnectionsManager::add(const ObjectId id, const OffMeshConnection& 
 
     values->mByTilePosition[startTilePosition].insert(id);
 
-    if (startTilePosition != endTilePosition)
+    if (startTilePosition != endTilePosition) {
         values->mByTilePosition[endTilePosition].insert(id);
+    }
 }
 
 std::set<TilePosition> OffMeshConnectionsManager::remove(const ObjectId id) {
@@ -34,8 +35,9 @@ std::set<TilePosition> OffMeshConnectionsManager::remove(const ObjectId id) {
 
     const auto byId = values->mById.equal_range(id);
 
-    if (byId.first == byId.second)
+    if (byId.first == byId.second) {
         return {};
+    }
 
     std::set<TilePosition> removed;
 
@@ -44,17 +46,20 @@ std::set<TilePosition> OffMeshConnectionsManager::remove(const ObjectId id) {
         const auto endTilePosition = getTilePosition(mSettings, v.second.mEnd);
 
         removed.emplace(startTilePosition);
-        if (startTilePosition != endTilePosition)
+        if (startTilePosition != endTilePosition) {
             removed.emplace(endTilePosition);
+        }
     });
 
     for (const TilePosition& tilePosition : removed) {
         const auto it = values->mByTilePosition.find(tilePosition);
-        if (it == values->mByTilePosition.end())
+        if (it == values->mByTilePosition.end()) {
             continue;
+        }
         it->second.erase(id);
-        if (it->second.empty())
+        if (it->second.empty()) {
             values->mByTilePosition.erase(it);
+        }
     }
 
     values->mById.erase(byId.first, byId.second);
@@ -69,15 +74,17 @@ std::vector<OffMeshConnection> OffMeshConnectionsManager::get(const TilePosition
 
     const auto itByTilePosition = values->mByTilePosition.find(tilePosition);
 
-    if (itByTilePosition == values->mByTilePosition.end())
+    if (itByTilePosition == values->mByTilePosition.end()) {
         return result;
+    }
 
     std::for_each(itByTilePosition->second.begin(), itByTilePosition->second.end(), [&](const ObjectId id) {
         const auto byId = values->mById.equal_range(id);
         std::for_each(byId.first, byId.second, [&](const auto& v) {
             if (getTilePosition(mSettings, v.second.mStart) == tilePosition
-                || getTilePosition(mSettings, v.second.mEnd) == tilePosition)
+                || getTilePosition(mSettings, v.second.mEnd) == tilePosition) {
                 result.push_back(v.second);
+            }
         });
     });
 

@@ -49,8 +49,9 @@ constexpr std::array<VerbRow, static_cast<std::size_t>(Verb::Count)> sRows{ {
 /// The names, checked where they are declared: each command once, in enum order, no spelling shared.
 constexpr Rtx::NamedEnum sNames{ [] {
     std::array<std::pair<Verb, std::string_view>, sRows.size()> names{};
-    for (std::size_t at = 0; at < sRows.size(); ++at)
+    for (std::size_t at = 0; at < sRows.size(); ++at) {
         names[at] = { sRows[at].mVerb, sRows[at].mName };
+    }
     return names;
 }() };
 
@@ -77,13 +78,15 @@ std::string describeVerbs(const VerbSet set) {
 
     std::string result;
     for (const VerbRow& row : sRows) {
-        if (!set.contains(row.mVerb))
+        if (!set.contains(row.mVerb)) {
             continue;
+        }
 
         // The last of several is joined with "and", so a help line reads as a sentence rather
         // than as a list of flags.
-        if (!result.empty())
+        if (!result.empty()) {
             result += left == 1 ? " and " : ", ";
+        }
 
         result += '`';
         result += row.mName;

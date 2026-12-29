@@ -140,18 +140,24 @@ bool isNamedAs(ChainKind kind, const std::filesystem::path& path) {
 /// make in its own format is not encoded to be left out of the corpus.
 bool isColourBuiltInBc7(const TextureData& file) {
     const MipLevel& finest = file.mLevels.front();
-    if (file.mLevels.size() != 1)
+    if (file.mLevels.size() != 1) {
         return false;
-    if (!layoutOf(file.mFormat).isBlocked() || std::max(finest.mWidth, finest.mHeight) <= sLargestBc7ChainSide)
+    }
+    if (!layoutOf(file.mFormat).isBlocked() || std::max(finest.mWidth, finest.mHeight) <= sLargestBc7ChainSide) {
         return true;
-    if (!isBc1(file.mFormat))
+    }
+    if (!isBc1(file.mFormat)) {
         return false;
+    }
 
     const AlphaImage alpha(file);
-    for (std::uint32_t y = 0; y < finest.mHeight; ++y)
-        for (std::uint32_t x = 0; x < finest.mWidth; ++x)
-            if (alpha.at(0, x, y) == 0)
+    for (std::uint32_t y = 0; y < finest.mHeight; ++y) {
+        for (std::uint32_t x = 0; x < finest.mWidth; ++x) {
+            if (alpha.at(0, x, y) == 0) {
                 return true;
+            }
+        }
+    }
     return false;
 }
 
@@ -168,8 +174,9 @@ public:
         , mImage(std::move(image)) {
         const Result<TextureData, std::string> described = describeImage(*mImage, encodingOf(mKind), mLevels, mTexels);
         if (!described.isOk() || (mKind == ChainKind::DataBc1 && !isBc1(described.value().mFormat))
-            || (mKind == ChainKind::ColourBc7 && !isColourBuiltInBc7(described.value())))
+            || (mKind == ChainKind::ColourBc7 && !isColourBuiltInBc7(described.value()))) {
             return;
+        }
 
         mFile = described.value();
         TexelScratch scratch;
@@ -181,9 +188,11 @@ public:
 
         if (isMadeAsItsKind()) {
             const std::span<const std::byte> finest = mBuilt.getTexels(0);
-            for (std::size_t texel = 0; texel < finest.size() / 4 && mChannels == 3; ++texel)
-                if (finest[texel * 4 + 3] != std::byte{ 255 })
+            for (std::size_t texel = 0; texel < finest.size() / 4 && mChannels == 3; ++texel) {
+                if (finest[texel * 4 + 3] != std::byte{ 255 }) {
                     mChannels = 4;
+                }
+            }
         }
     }
 
@@ -203,8 +212,9 @@ public:
     /// The texels of the levels from `first` down.
     std::size_t countTexels(std::uint32_t first = 0) const {
         std::size_t texels = 0;
-        for (std::uint32_t level = first; level < mBuilt.getLevelCount(); ++level)
+        for (std::uint32_t level = first; level < mBuilt.getLevelCount(); ++level) {
             texels += std::size_t{ mBuilt.getLevel(level).mWidth } * mBuilt.getLevel(level).mHeight;
+        }
         return texels;
     }
 
@@ -230,12 +240,13 @@ public:
             at += bytes;
 
             const std::span<const std::byte> built = mBuilt.getTexels(level);
-            for (std::size_t texel = 0; texel < decoded.size() / 4; ++texel)
+            for (std::size_t texel = 0; texel < decoded.size() / 4; ++texel) {
                 for (std::size_t channel = 0; channel < mChannels; ++channel) {
                     const std::int32_t lost = std::int32_t{ decoded[texel * 4 + channel] }
                         - std::to_integer<std::int32_t>(built[texel * 4 + channel]);
                     squares += static_cast<std::uint64_t>(lost * lost);
                 }
+            }
         }
         assert(at == getMade().size() && "a made chain laid as the built levels are not");
         return squares;
@@ -256,8 +267,9 @@ public:
             const std::span<const std::byte> held = mFile->bytesOf(0);
             into.insert(into.end(), held.begin(), held.end());
             mBuilt.encode(*mFile, 1, into);
-        } else
+        } else {
             mBuilt.encodeBc7(encodingOf(mKind), into);
+        }
     }
 
 private:
@@ -276,10 +288,12 @@ private:
             assert(read && "a made block that is no BC7 block");
             const auto bx = static_cast<std::uint32_t>(block % across) * 4;
             const auto by = static_cast<std::uint32_t>(block / across) * 4;
-            for (std::uint32_t y = by; y < std::min(by + 4, laid.mHeight); ++y)
-                for (std::uint32_t x = bx; x < std::min(bx + 4, laid.mWidth); ++x)
+            for (std::uint32_t y = by; y < std::min(by + 4, laid.mHeight); ++y) {
+                for (std::uint32_t x = bx; x < std::min(bx + 4, laid.mWidth); ++x) {
                     std::memcpy(into.data() + (std::size_t{ y } * laid.mWidth + x) * 4,
                         &sixteen[std::size_t{ y - by } * 4 + (x - bx)], 4);
+                }
+            }
         }
     }
 
@@ -314,8 +328,9 @@ struct Corpus
     /// Adds `image` where the pass makes its whole chain the corpus's way, and leaves it out where not.
     void add(osg::ref_ptr<const osg::Image> image) {
         auto chain = std::make_unique<CorpusChain>(std::move(image), mKind);
-        if (!chain->isMadeAsItsKind())
+        if (!chain->isMadeAsItsKind()) {
             return;
+        }
 
         mTexels += chain->countTexels();
         mFinestTexels += chain->countTexels() - chain->countTexels(1);
@@ -346,10 +361,12 @@ struct Corpus
 std::vector<std::filesystem::path> listTextures(const std::filesystem::path& folder) {
     std::vector<std::filesystem::path> paths;
     for (const std::filesystem::directory_entry& entry : std::filesystem::recursive_directory_iterator(
-             folder, std::filesystem::directory_options::skip_permission_denied))
+             folder, std::filesystem::directory_options::skip_permission_denied)) {
         if (entry.is_regular_file()
-            && Misc::StringUtils::lowerCase(Files::pathToUnicodeString(entry.path().extension())) == ".dds")
+            && Misc::StringUtils::lowerCase(Files::pathToUnicodeString(entry.path().extension())) == ".dds") {
             paths.push_back(entry.path());
+        }
+    }
     std::ranges::sort(paths);
     return paths;
 }
@@ -359,9 +376,11 @@ std::vector<std::filesystem::path> listTextures(const std::filesystem::path& fol
 /// texels.
 Corpus readCorpus(std::span<const std::filesystem::path> paths, ChainKind kind) {
     std::vector<const std::filesystem::path*> named;
-    for (const std::filesystem::path& path : paths)
-        if (isNamedAs(kind, path))
+    for (const std::filesystem::path& path : paths) {
+        if (isNamedAs(kind, path)) {
             named.push_back(&path);
+        }
+    }
 
     osgDB::ReaderWriter* const reader = osgDB::Registry::instance()->getReaderWriterForExtension("dds");
     assert(reader != nullptr && "the build links the reader of .dds files into every program");
@@ -375,14 +394,16 @@ Corpus readCorpus(std::span<const std::filesystem::path> paths, ChainKind kind) 
     Corpus corpus{ .mKind = kind };
     const std::size_t sampled = std::min(named.size(), sMostFiles);
     auto step = std::max<std::size_t>(static_cast<std::size_t>(static_cast<double>(sampled) * 0.6180339887), 1);
-    while (std::gcd(step, sampled) != 1)
+    while (std::gcd(step, sampled) != 1) {
         ++step;
+    }
     for (std::size_t visit = 0; visit < sampled && corpus.mFinestTexels < traitsOf(kind).mMostTexels; ++visit) {
         std::ifstream stream(*named[visit * step % sampled * named.size() / sampled], std::ios::binary);
         // Not `const`: OpenSceneGraph hands a result's image out through a member that is not.
         osgDB::ReaderWriter::ReadResult read = reader->readImage(stream, options.get());
-        if (read.validImage())
+        if (read.validImage()) {
             corpus.add(read.getImage());
+        }
     }
     return corpus;
 }
@@ -439,7 +460,7 @@ struct Palette
 osg::ref_ptr<const osg::Image> makePicture(
     std::uint32_t width, std::uint32_t height, const Palette& palette, std::uint32_t seed) {
     std::vector<std::uint8_t> texels(std::size_t{ width } * height * 4);
-    for (std::uint32_t y = 0; y < height; ++y)
+    for (std::uint32_t y = 0; y < height; ++y) {
         for (std::uint32_t x = 0; x < width; ++x) {
             const float u = static_cast<float>(x) / 256.0f;
             const float v = static_cast<float>(y) / 256.0f;
@@ -454,30 +475,35 @@ osg::ref_ptr<const osg::Image> makePicture(
             }
             texels[(std::size_t{ y } * width + x) * 4 + 3] = 255;
         }
+    }
 
     std::vector<std::uint8_t> file;
     osg::Image::MipmapDataType offsets;
     for (std::uint32_t across = width, down = height;; across /= 2, down /= 2) {
-        if (!file.empty())
+        if (!file.empty()) {
             offsets.push_back(static_cast<std::uint32_t>(file.size()));
-        for (std::uint32_t by = 0; by < down / 4; ++by)
+        }
+        for (std::uint32_t by = 0; by < down / 4; ++by) {
             for (std::uint32_t bx = 0; bx < across / 4; ++bx) {
                 std::array<std::uint8_t, 64> block{};
-                for (std::uint32_t y = 0; y < 4; ++y)
+                for (std::uint32_t y = 0; y < 4; ++y) {
                     std::memcpy(block.data() + std::size_t{ y } * 16,
                         texels.data() + (std::size_t{ by * 4 + y } * across + static_cast<std::size_t>(bx) * 4) * 4,
                         16);
+                }
                 std::array<std::uint8_t, 8> encoded{};
                 rgbcx::encode_bc1(rgbcx::MIN_LEVEL, encoded.data(), block.data(), false, false);
                 file.insert(file.end(), encoded.begin(), encoded.end());
             }
-        if (std::min(across, down) <= 4)
+        }
+        if (std::min(across, down) <= 4) {
             break;
+        }
 
         // The level under it, each texel the mean of the four above, in place: a texel is written
         // after the four it reads.
-        for (std::uint32_t y = 0; y < down / 2; ++y)
-            for (std::uint32_t x = 0; x < across / 2; ++x)
+        for (std::uint32_t y = 0; y < down / 2; ++y) {
+            for (std::uint32_t x = 0; x < across / 2; ++x) {
                 for (std::size_t channel = 0; channel < 4; ++channel) {
                     const auto above = [&](std::uint32_t dx, std::uint32_t dy) {
                         return std::uint32_t{
@@ -487,6 +513,8 @@ osg::ref_ptr<const osg::Image> makePicture(
                     texels[(std::size_t{ y } * (across / 2) + x) * 4 + channel]
                         = static_cast<std::uint8_t>((above(0, 0) + above(1, 0) + above(0, 1) + above(1, 1) + 2) / 4);
                 }
+            }
+        }
     }
 
     osg::ref_ptr<osg::Image> image = new osg::Image;
@@ -504,13 +532,15 @@ osg::ref_ptr<const osg::Image> makePicture(
 template <class TexelAt>
 osg::ref_ptr<const osg::Image> makeLoose(std::uint32_t side, const TexelAt& texelAt) {
     auto* const data = new std::uint8_t[std::size_t{ side } * side * 4];
-    for (std::uint32_t y = 0; y < side; ++y)
+    for (std::uint32_t y = 0; y < side; ++y) {
         for (std::uint32_t x = 0; x < side; ++x) {
             const std::array<float, 4> texel = texelAt(x, y);
-            for (std::size_t channel = 0; channel < 4; ++channel)
+            for (std::size_t channel = 0; channel < 4; ++channel) {
                 data[(std::size_t{ y } * side + x) * 4 + channel]
                     = static_cast<std::uint8_t>(std::lround(std::clamp(texel[channel], 0.0f, 1.0f) * 255.0f));
+            }
         }
+    }
 
     osg::ref_ptr<osg::Image> image = new osg::Image;
     image->setImage(static_cast<std::int32_t>(side), static_cast<std::int32_t>(side), 1, GL_RGBA8, GL_RGBA,
@@ -576,11 +606,12 @@ Corpus makeCorpus(ChainKind kind) {
 /// The build alone: every file's finest read and its levels boxed, with no block encoded.
 void buildChains(benchmark::State& state, const Corpus& corpus) {
     ChainBuild build;
-    for ([[maybe_unused]] auto _ : state)
+    for ([[maybe_unused]] auto _ : state) {
         for (const std::unique_ptr<CorpusChain>& chain : corpus.mChains) {
             chain->build(build);
             benchmark::DoNotOptimize(build.getTexels(0).data());
         }
+    }
     corpus.report(state);
 }
 
@@ -588,13 +619,14 @@ void buildChains(benchmark::State& state, const Corpus& corpus) {
 /// byte for byte.
 void encodeChains(benchmark::State& state, const Corpus& corpus) {
     Misc::ByteBuffer made;
-    for ([[maybe_unused]] auto _ : state)
+    for ([[maybe_unused]] auto _ : state) {
         for (const std::unique_ptr<CorpusChain>& chain : corpus.mChains) {
             made.clear();
             chain->encode(made);
             benchmark::DoNotOptimize(made.data());
             assert(std::ranges::equal(made, chain->getMade()) && "the encoder alone made another chain");
         }
+    }
     corpus.report(state);
 }
 
@@ -607,11 +639,12 @@ void makeChains(benchmark::State& state, const Corpus& corpus) {
     TexelReads reads;
     ChainPass pass(build, keys, reads);
     MadeChain made;
-    for ([[maybe_unused]] auto _ : state)
+    for ([[maybe_unused]] auto _ : state) {
         for (const std::unique_ptr<CorpusChain>& chain : corpus.mChains) {
             pass.run(ChainPass::Input{ .mImage = chain->getImage(), .mEncoding = encodingOf(corpus.mKind) }, made);
             benchmark::DoNotOptimize(made.mBytes.data());
         }
+    }
     corpus.report(state);
 }
 
@@ -641,13 +674,15 @@ bool runChains() {
         stand(ChainKind::ColourBc7) };
 
     bool any = false;
-    for (const Corpus& corpus : corpora)
+    for (const Corpus& corpus : corpora) {
         if (!corpus.mChains.empty()) {
             registerChains(corpus);
             any = true;
         }
-    if (any)
+    }
+    if (any) {
         benchmark::RunSpecifiedBenchmarks();
+    }
     return any;
 }
 } // namespace
@@ -657,8 +692,9 @@ bool runChains() {
 // NOLINTNEXTLINE(bugprone-exception-escape)
 int main(std::int32_t argc, char** argv) {
     benchmark::Initialize(&argc, argv);
-    if (benchmark::ReportUnrecognizedArguments(argc, argv))
+    if (benchmark::ReportUnrecognizedArguments(argc, argv)) {
         return 1;
+    }
 
     try {
         if (!Rtx::runChains()) {

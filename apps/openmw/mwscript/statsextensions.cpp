@@ -29,8 +29,9 @@ namespace
 {
 ESM::RefId getDialogueActorFaction(const MWWorld::ConstPtr& actor) {
     ESM::RefId factionId = actor.getClass().getPrimaryFaction(actor);
-    if (factionId.empty())
+    if (factionId.empty()) {
         throw std::runtime_error("failed to determine dialogue actors faction (because actor is factionless)");
+    }
 
     return factionId;
 }
@@ -40,15 +41,17 @@ void modStat(MWMechanics::AttributeValue& stat, float amount) {
     const float modifier = stat.getModifier() - stat.getDamage();
     const float modified = base + modifier;
     // Clamp to 100 unless base < 100 and we have a fortification going
-    if ((modifier <= 0.f || base >= 100.f) && amount > 0.f)
+    if ((modifier <= 0.f || base >= 100.f) && amount > 0.f) {
         amount = std::clamp(100.f - modified, 0.f, amount);
+    }
     // Clamp the modified value in a way that doesn't properly account for negative numbers
     float newModified = modified + amount;
     if (newModified < 0.f) {
-        if (modified >= 0.f)
+        if (modified >= 0.f) {
             newModified = 0.f;
-        else if (newModified < modified)
+        } else if (newModified < modified) {
             newModified = modified;
+        }
     }
     // Calculate damage/fortification based on the clamped base value
     stat.setBase(std::clamp(base + amount, 0.f, 100.f), true);
@@ -77,8 +80,9 @@ public:
         MWWorld::Ptr ptr = R()(runtime);
 
         Interpreter::Type_Integer value = -1;
-        if (ptr.getClass().isActor())
+        if (ptr.getClass().isActor()) {
             value = ptr.getClass().getCreatureStats(ptr).getLevel();
+        }
 
         runtime.push(value);
     }
@@ -94,8 +98,9 @@ public:
         Interpreter::Type_Integer value = runtime[0].mInteger;
         runtime.pop();
 
-        if (ptr.getClass().isActor())
+        if (ptr.getClass().isActor()) {
             ptr.getClass().getCreatureStats(ptr).setLevel(value);
+        }
     }
 };
 
@@ -112,8 +117,9 @@ public:
         MWWorld::Ptr ptr = R()(runtime);
 
         Interpreter::Type_Float value = 0.f;
-        if (ptr.getClass().isActor())
+        if (ptr.getClass().isActor()) {
             value = ptr.getClass().getCreatureStats(ptr).getAttribute(mIndex).getModified();
+        }
 
         runtime.push(value);
     }
@@ -134,8 +140,9 @@ public:
         Interpreter::Type_Float value = runtime[0].mFloat;
         runtime.pop();
 
-        if (!ptr.getClass().isActor())
+        if (!ptr.getClass().isActor()) {
             return;
+        }
 
         MWMechanics::AttributeValue attribute = ptr.getClass().getCreatureStats(ptr).getAttribute(mIndex);
         attribute.setBase(value, true);
@@ -158,8 +165,9 @@ public:
         Interpreter::Type_Float value = runtime[0].mFloat;
         runtime.pop();
 
-        if (!ptr.getClass().isActor())
+        if (!ptr.getClass().isActor()) {
             return;
+        }
 
         MWMechanics::AttributeValue attribute = ptr.getClass().getCreatureStats(ptr).getAttribute(mIndex);
         modStat(attribute, value);
@@ -186,8 +194,9 @@ public:
         } else if (ptr.getClass().isActor()) {
             value = ptr.getClass().getCreatureStats(ptr).getDynamic(mIndex).getCurrent();
             // GetMagicka shouldn't return negative values
-            if (mIndex == 1 && value < 0)
+            if (mIndex == 1 && value < 0) {
                 value = 0;
+            }
         }
         runtime.push(value);
     }
@@ -208,8 +217,9 @@ public:
         Interpreter::Type_Float value = runtime[0].mFloat;
         runtime.pop();
 
-        if (!ptr.getClass().isActor())
+        if (!ptr.getClass().isActor()) {
             return;
+        }
 
         MWMechanics::DynamicStat<float> stat(ptr.getClass().getCreatureStats(ptr).getDynamic(mIndex));
 
@@ -237,8 +247,9 @@ public:
         Interpreter::Type_Float diff = runtime[0].mFloat;
         runtime.pop();
 
-        if (!ptr.getClass().isActor())
+        if (!ptr.getClass().isActor()) {
             return;
+        }
 
         // workaround broken endgame scripts that kill dagoth ur
         if (!R::implicit && ptr.getCellRef().getRefId() == "dagoth_ur_1") {
@@ -258,8 +269,9 @@ public:
 
         float current = stat.getCurrent();
         float base = diff + stat.getBase();
-        if (mIndex != 2)
+        if (mIndex != 2) {
             base = std::max(base, 0.f);
+        }
         stat.setBase(base);
         stat.setCurrent(diff + current, true, true);
 
@@ -282,8 +294,9 @@ public:
         Interpreter::Type_Float diff = runtime[0].mFloat;
         runtime.pop();
 
-        if (!ptr.getClass().isActor())
+        if (!ptr.getClass().isActor()) {
             return;
+        }
 
         MWMechanics::CreatureStats& stats = ptr.getClass().getCreatureStats(ptr);
 
@@ -297,8 +310,9 @@ public:
             // For fatigue, a negative current value is allowed and means the actor will be knocked down
             allowDecreaseBelowZero = true;
             // Knock down the actor immediately if a non-positive new value is the case
-            if (diff + current <= 0.f)
+            if (diff + current <= 0.f) {
                 ptr.getClass().getCreatureStats(ptr).setKnockedDown(true);
+            }
         }
         stat.setCurrent(diff + current, allowDecreaseBelowZero);
 
@@ -367,8 +381,9 @@ public:
         Interpreter::Type_Float value = runtime[0].mFloat;
         runtime.pop();
 
-        if (!ptr.getClass().isNpc())
+        if (!ptr.getClass().isNpc()) {
             return;
+        }
 
         MWMechanics::NpcStats& stats = ptr.getClass().getNpcStats(ptr);
 
@@ -391,8 +406,9 @@ public:
         Interpreter::Type_Float value = runtime[0].mFloat;
         runtime.pop();
 
-        if (!ptr.getClass().isNpc())
+        if (!ptr.getClass().isNpc()) {
             return;
+        }
 
         MWMechanics::SkillValue& skill = ptr.getClass().getNpcStats(ptr).getSkill(mId);
         modStat(skill, value);
@@ -420,8 +436,9 @@ public:
         runtime.pop();
         player.getClass().getNpcStats(player).setBounty(bounty);
 
-        if (bounty == 0)
+        if (bounty == 0) {
             MWBase::Environment::get().getWorld()->getPlayer().recordCrimeId();
+        }
     }
 };
 
@@ -435,8 +452,9 @@ public:
             0, static_cast<std::int32_t>(runtime[0].mFloat) + player.getClass().getNpcStats(player).getBounty());
         player.getClass().getNpcStats(player).setBounty(bounty);
         runtime.pop();
-        if (bounty == 0)
+        if (bounty == 0) {
             MWBase::Environment::get().getWorld()->getPlayer().recordCrimeId();
+        }
     }
 };
 
@@ -450,8 +468,9 @@ public:
         ESM::RefId id = ESM::RefId::stringRefId(runtime.getStringLiteral(runtime[0].mInteger));
         runtime.pop();
 
-        if (!ptr.getClass().isActor())
+        if (!ptr.getClass().isActor()) {
             return;
+        }
 
         const ESM::Spell* spell = MWBase::Environment::get().getESMStore()->get<ESM::Spell>().find(id);
 
@@ -477,15 +496,17 @@ public:
         ESM::RefId id = ESM::RefId::stringRefId(runtime.getStringLiteral(runtime[0].mInteger));
         runtime.pop();
 
-        if (!ptr.getClass().isActor())
+        if (!ptr.getClass().isActor()) {
             return;
+        }
 
         MWMechanics::CreatureStats& creatureStats = ptr.getClass().getCreatureStats(ptr);
         const ESM::Spell* spell = MWBase::Environment::get().getESMStore()->get<ESM::Spell>().find(id);
         creatureStats.getSpells().remove(spell);
         if (spell->mData.mType == ESM::Spell::ST_Ability || spell->mData.mType == ESM::Spell::ST_Blight
-            || spell->mData.mType == ESM::Spell::ST_Curse || spell->mData.mType == ESM::Spell::ST_Disease)
+            || spell->mData.mType == ESM::Spell::ST_Curse || spell->mData.mType == ESM::Spell::ST_Disease) {
             creatureStats.getActiveSpells().removeEffectsBySourceSpellId(ptr, id);
+        }
 
         MWBase::WindowManager* wm = MWBase::Environment::get().getWindowManager();
 
@@ -505,8 +526,9 @@ public:
         ESM::RefId spellid = ESM::RefId::stringRefId(runtime.getStringLiteral(runtime[0].mInteger));
         runtime.pop();
 
-        if (ptr.getClass().isActor())
+        if (ptr.getClass().isActor()) {
             ptr.getClass().getCreatureStats(ptr).getActiveSpells().removeEffectsBySourceSpellId(ptr, spellid);
+        }
     }
 };
 
@@ -520,9 +542,10 @@ public:
         Interpreter::Type_Integer effectId = runtime[0].mInteger;
         runtime.pop();
 
-        if (ptr.getClass().isActor())
+        if (ptr.getClass().isActor()) {
             ptr.getClass().getCreatureStats(ptr).getActiveSpells().purgeEffect(
                 ptr, ESM::MagicEffect::indexToRefId(static_cast<std::int32_t>(effectId)));
+        }
     }
 };
 
@@ -539,8 +562,9 @@ public:
 
         Interpreter::Type_Integer value = 0;
 
-        if (ptr.getClass().isActor() && ptr.getClass().getCreatureStats(ptr).getSpells().hasSpell(id))
+        if (ptr.getClass().isActor() && ptr.getClass().getCreatureStats(ptr).getSpells().hasSpell(id)) {
             value = 1;
+        }
 
         runtime.push(value);
     }
@@ -663,9 +687,10 @@ public:
         Interpreter::Type_Integer value = runtime[0].mInteger;
         runtime.pop();
 
-        if (ptr.getClass().isNpc())
+        if (ptr.getClass().isNpc()) {
             ptr.getClass().getNpcStats(ptr).setBaseDisposition(
                 ptr.getClass().getNpcStats(ptr).getBaseDisposition() + value);
+        }
 
         // else: must not throw exception (used by an Almalexia dialogue script)
     }
@@ -681,8 +706,9 @@ public:
         Interpreter::Type_Integer value = runtime[0].mInteger;
         runtime.pop();
 
-        if (ptr.getClass().isNpc())
+        if (ptr.getClass().isNpc()) {
             ptr.getClass().getNpcStats(ptr).setBaseDisposition(value);
+        }
     }
 };
 
@@ -693,10 +719,11 @@ public:
     void execute(Interpreter::Runtime& runtime) override {
         MWWorld::Ptr ptr = R()(runtime);
 
-        if (!ptr.getClass().isNpc())
+        if (!ptr.getClass().isNpc()) {
             runtime.push(0);
-        else
+        } else {
             runtime.push(MWBase::Environment::get().getMechanicsManager()->getDerivedDisposition(ptr));
+        }
     }
 };
 
@@ -725,8 +752,9 @@ public:
             factionId = getDialogueActorFaction(ptr);
         }
 
-        if (factionId.empty())
+        if (factionId.empty()) {
             throw std::runtime_error("failed to determine faction");
+        }
 
         MWWorld::Ptr player = MWMechanics::getPlayer();
         runtime.push(player.getClass().getNpcStats(player).getFactionReputation(factionId));
@@ -752,8 +780,9 @@ public:
             factionId = getDialogueActorFaction(ptr);
         }
 
-        if (factionId.empty())
+        if (factionId.empty()) {
             throw std::runtime_error("failed to determine faction");
+        }
 
         MWWorld::Ptr player = MWMechanics::getPlayer();
         player.getClass().getNpcStats(player).setFactionReputation(factionId, value);
@@ -779,8 +808,9 @@ public:
             factionId = getDialogueActorFaction(ptr);
         }
 
-        if (factionId.empty())
+        if (factionId.empty()) {
             throw std::runtime_error("failed to determine faction");
+        }
 
         MWWorld::Ptr player = MWMechanics::getPlayer();
         player.getClass().getNpcStats(player).setFactionReputation(
@@ -795,10 +825,11 @@ public:
     void execute(Interpreter::Runtime& runtime) override {
         MWWorld::Ptr ptr = R()(runtime);
 
-        if (ptr.getClass().isActor())
+        if (ptr.getClass().isActor()) {
             runtime.push(ptr.getClass().getCreatureStats(ptr).hasCommonDisease());
-        else
+        } else {
             runtime.push(0);
+        }
     }
 };
 
@@ -809,10 +840,11 @@ public:
     void execute(Interpreter::Runtime& runtime) override {
         MWWorld::Ptr ptr = R()(runtime);
 
-        if (ptr.getClass().isActor())
+        if (ptr.getClass().isActor()) {
             runtime.push(ptr.getClass().getCreatureStats(ptr).hasBlightDisease());
-        else
+        } else {
             runtime.push(0);
+        }
     }
 };
 
@@ -905,8 +937,9 @@ public:
             factionID = ptr.getClass().getPrimaryFaction(ptr);
         }
         MWWorld::Ptr player = MWMechanics::getPlayer();
-        if (!factionID.empty())
+        if (!factionID.empty()) {
             player.getClass().getNpcStats(player).clearExpelled(factionID);
+        }
     }
 };
 
@@ -918,21 +951,23 @@ public:
         MWWorld::Ptr ptr = R()(runtime);
 
         const ESM::RefId& factionID = ptr.getClass().getPrimaryFaction(ptr);
-        if (factionID.empty())
+        if (factionID.empty()) {
             return;
+        }
 
         MWWorld::Ptr player = MWMechanics::getPlayer();
 
         // no-op when executed on the player
-        if (ptr == player)
+        if (ptr == player) {
             return;
+        }
 
         // If we already changed rank for this NPC, modify current rank in the NPC stats.
         // Otherwise take rank from base NPC record, increase it and put it to NPC data.
         std::int32_t currentRank = ptr.getClass().getNpcStats(ptr).getFactionRank(factionID);
-        if (currentRank >= 0)
+        if (currentRank >= 0) {
             ptr.getClass().getNpcStats(ptr).setFactionRank(factionID, currentRank + 1);
-        else {
+        } else {
             std::int32_t rank = ptr.getClass().getPrimaryFactionRank(ptr);
             ptr.getClass().getNpcStats(ptr).joinFaction(factionID);
             ptr.getClass().getNpcStats(ptr).setFactionRank(factionID, rank + 1);
@@ -948,23 +983,25 @@ public:
         MWWorld::Ptr ptr = R()(runtime);
 
         const ESM::RefId& factionID = ptr.getClass().getPrimaryFaction(ptr);
-        if (factionID.empty())
+        if (factionID.empty()) {
             return;
+        }
 
         MWWorld::Ptr player = MWMechanics::getPlayer();
 
         // no-op when executed on the player
-        if (ptr == player)
+        if (ptr == player) {
             return;
+        }
 
         // If we already changed rank for this NPC, modify current rank in the NPC stats.
         // Otherwise take rank from base NPC record, decrease it and put it to NPC data.
         std::int32_t currentRank = ptr.getClass().getNpcStats(ptr).getFactionRank(factionID);
-        if (currentRank == 0)
+        if (currentRank == 0) {
             return;
-        else if (currentRank > 0)
+        } else if (currentRank > 0) {
             ptr.getClass().getNpcStats(ptr).setFactionRank(factionID, currentRank - 1);
-        else {
+        } else {
             std::int32_t rank = ptr.getClass().getPrimaryFactionRank(ptr);
             ptr.getClass().getNpcStats(ptr).joinFaction(factionID);
             ptr.getClass().getNpcStats(ptr).setFactionRank(factionID, std::max(0, rank - 1));
@@ -984,8 +1021,9 @@ public:
             auto& stats = ptr.getClass().getCreatureStats(ptr);
             value = stats.hasDied();
 
-            if (value)
+            if (value) {
                 stats.clearHasDied();
+            }
         }
 
         runtime.push(value);
@@ -1004,8 +1042,9 @@ public:
             auto& stats = ptr.getClass().getCreatureStats(ptr);
             value = stats.hasBeenMurdered();
 
-            if (value)
+            if (value) {
                 stats.clearHasBeenMurdered();
+            }
         }
 
         runtime.push(value);
@@ -1020,8 +1059,9 @@ public:
         MWWorld::Ptr ptr = R()(runtime);
 
         Interpreter::Type_Integer value = 0;
-        if (ptr.getClass().isActor())
+        if (ptr.getClass().isActor()) {
             value = ptr.getClass().getCreatureStats(ptr).getKnockedDownOneFrame();
+        }
 
         runtime.push(value);
     }
@@ -1033,10 +1073,11 @@ class OpIsWerewolf : public Interpreter::Opcode0
 public:
     void execute(Interpreter::Runtime& runtime) override {
         MWWorld::Ptr ptr = R()(runtime);
-        if (ptr.getClass().isNpc())
+        if (ptr.getClass().isNpc()) {
             runtime.push(ptr.getClass().getNpcStats(ptr).isWerewolf());
-        else
+        } else {
             runtime.push(0);
+        }
     }
 };
 
@@ -1046,8 +1087,9 @@ class OpSetWerewolf : public Interpreter::Opcode0
 public:
     void execute(Interpreter::Runtime& runtime) override {
         MWWorld::Ptr ptr = R()(runtime);
-        if (ptr.getClass().isNpc())
+        if (ptr.getClass().isNpc()) {
             MWBase::Environment::get().getMechanicsManager()->setWerewolf(ptr, set);
+        }
     }
 };
 
@@ -1057,8 +1099,9 @@ class OpSetWerewolfAcrobatics : public Interpreter::Opcode0
 public:
     void execute(Interpreter::Runtime& runtime) override {
         MWWorld::Ptr ptr = R()(runtime);
-        if (ptr.getClass().isNpc())
+        if (ptr.getClass().isNpc()) {
             MWBase::Environment::get().getMechanicsManager()->applyWerewolfAcrobatics(ptr);
+        }
     }
 };
 
@@ -1069,13 +1112,15 @@ public:
     void execute(Interpreter::Runtime& runtime) override {
         MWWorld::Ptr ptr = R()(runtime);
 
-        if (!ptr.getClass().isActor())
+        if (!ptr.getClass().isActor()) {
             return;
+        }
 
         if (ptr == MWMechanics::getPlayer()) {
             MWBase::Environment::get().getMechanicsManager()->resurrect(ptr);
-            if (MWBase::Environment::get().getStateManager()->getState() == MWBase::StateManager::State_Ended)
+            if (MWBase::Environment::get().getStateManager()->getState() == MWBase::StateManager::State_Ended) {
                 MWBase::Environment::get().getStateManager()->resumeGame();
+            }
         } else if (ptr.getClass().getCreatureStats(ptr).isDead()) {
             bool wasEnabled = ptr.getRefData().isEnabled();
             MWBase::Environment::get().getWorld()->undeleteObject(ptr);
@@ -1086,10 +1131,11 @@ public:
             MWBase::Environment::get().getWorld()->disable(ptr);
             // The actor's base record may have changed after this specific reference was created.
             // So we need to update to the current version
-            if (ptr.getClass().isNpc())
+            if (ptr.getClass().isNpc()) {
                 updateBaseRecord<ESM::NPC>(ptr);
-            else
+            } else {
                 updateBaseRecord<ESM::Creature>(ptr);
+            }
             if (wasOpen && !windowManager->containsMode(MWGui::GM_Container)) {
                 // Reopen the loot GUI if it was closed because we resurrected the actor we were looting
                 MWBase::Environment::get().getMechanicsManager()->resurrect(ptr);
@@ -1100,8 +1146,9 @@ public:
                 // world
                 ptr.getRefData().setCustomData(nullptr);
             }
-            if (wasEnabled)
+            if (wasEnabled) {
                 MWBase::Environment::get().getWorld()->enable(ptr);
+            }
         }
     }
 };
@@ -1138,18 +1185,23 @@ public:
 
         const MWMechanics::MagicEffects& effects = ptr.getClass().getCreatureStats(ptr).getMagicEffects();
         float currentValue = 0.f;
-        if (!mPositiveEffect.empty())
+        if (!mPositiveEffect.empty()) {
             currentValue += effects.getOrDefault(mPositiveEffect).getMagnitude();
-        if (!mNegativeEffect.empty())
+        }
+        if (!mNegativeEffect.empty()) {
             currentValue -= effects.getOrDefault(mNegativeEffect).getMagnitude();
+        }
 
         // GetResist* should take in account elemental shields
-        if (mPositiveEffect == ESM::MagicEffect::ResistFire)
+        if (mPositiveEffect == ESM::MagicEffect::ResistFire) {
             currentValue += effects.getOrDefault(ESM::MagicEffect::FireShield).getMagnitude();
-        if (mPositiveEffect == ESM::MagicEffect::ResistShock)
+        }
+        if (mPositiveEffect == ESM::MagicEffect::ResistShock) {
             currentValue += effects.getOrDefault(ESM::MagicEffect::LightningShield).getMagnitude();
-        if (mPositiveEffect == ESM::MagicEffect::ResistFrost)
+        }
+        if (mPositiveEffect == ESM::MagicEffect::ResistFrost) {
             currentValue += effects.getOrDefault(ESM::MagicEffect::FrostShield).getMagnitude();
+        }
 
         auto ret = static_cast<std::int32_t>(currentValue);
         runtime.push(ret);
@@ -1173,30 +1225,37 @@ public:
         std::int32_t arg = runtime[0].mInteger;
         runtime.pop();
 
-        if (!ptr.getClass().isActor())
+        if (!ptr.getClass().isActor()) {
             return;
+        }
 
         MWMechanics::MagicEffects& effects = ptr.getClass().getCreatureStats(ptr).getMagicEffects();
         float currentValue = 0.f;
-        if (!mPositiveEffect.empty())
+        if (!mPositiveEffect.empty()) {
             currentValue += effects.getOrDefault(mPositiveEffect).getMagnitude();
-        if (!mNegativeEffect.empty())
+        }
+        if (!mNegativeEffect.empty()) {
             currentValue -= effects.getOrDefault(mNegativeEffect).getMagnitude();
+        }
 
         // SetResist* should take in account elemental shields
-        if (mPositiveEffect == ESM::MagicEffect::ResistFire)
+        if (mPositiveEffect == ESM::MagicEffect::ResistFire) {
             currentValue += effects.getOrDefault(ESM::MagicEffect::FireShield).getMagnitude();
-        if (mPositiveEffect == ESM::MagicEffect::ResistShock)
+        }
+        if (mPositiveEffect == ESM::MagicEffect::ResistShock) {
             currentValue += effects.getOrDefault(ESM::MagicEffect::LightningShield).getMagnitude();
-        if (mPositiveEffect == ESM::MagicEffect::ResistFrost)
+        }
+        if (mPositiveEffect == ESM::MagicEffect::ResistFrost) {
             currentValue += effects.getOrDefault(ESM::MagicEffect::FrostShield).getMagnitude();
+        }
 
         arg -= static_cast<std::int32_t>(currentValue);
 
-        if (!mPositiveEffect.empty())
+        if (!mPositiveEffect.empty()) {
             effects.modifyBase(mPositiveEffect, arg);
-        else
+        } else {
             effects.modifyBase(mNegativeEffect, -arg);
+        }
     }
 };
 
@@ -1217,14 +1276,16 @@ public:
         std::int32_t arg = runtime[0].mInteger;
         runtime.pop();
 
-        if (!ptr.getClass().isActor())
+        if (!ptr.getClass().isActor()) {
             return;
+        }
 
         MWMechanics::CreatureStats& stats = ptr.getClass().getCreatureStats(ptr);
-        if (!mPositiveEffect.empty())
+        if (!mPositiveEffect.empty()) {
             stats.getMagicEffects().modifyBase(mPositiveEffect, arg);
-        else
+        } else {
             stats.getMagicEffects().modifyBase(mNegativeEffect, -arg);
+        }
     }
 };
 

@@ -29,17 +29,20 @@ NitScale scaleInUse() {
 } // namespace
 
 std::optional<HdrDisplay> hdrDisplayOf(const HdrReport& report, const NitScale scale) {
-    if (!report.mEnabled)
+    if (!report.mEnabled) {
         return std::nullopt;
+    }
 
     const float white = scale == NitScale::Relative ? sReferenceWhiteNits : report.mWhiteLevel * sScRgbWhiteNits;
-    if (!std::isfinite(white) || !std::isfinite(report.mHeadroom) || !(white > 0.0f))
+    if (!std::isfinite(white) || !std::isfinite(report.mHeadroom) || !(white > 0.0f)) {
         return std::nullopt;
+    }
 
     // Past what PQ can say there is nothing to encode.
     const float headroom = std::min(report.mHeadroom, Shaders::PQ_PEAK_NITS / white);
-    if (!(headroom > 1.0f))
+    if (!(headroom > 1.0f)) {
         return std::nullopt;
+    }
 
     return HdrDisplay{ .mWhiteNits = white, .mHeadroom = headroom };
 }

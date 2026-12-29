@@ -249,26 +249,32 @@ constexpr std::array<PassSpec, FsrUpscaler::sPasses> sPassSpecs{ {
 } };
 
 constexpr bool everyPassInBindingOrder() {
-    for (const PassSpec& pass : sPassSpecs)
-        for (std::size_t at = 1; at < pass.mBinds.size(); ++at)
-            if (pass.mBinds[at - 1].mBinding >= pass.mBinds[at].mBinding)
+    for (const PassSpec& pass : sPassSpecs) {
+        for (std::size_t at = 1; at < pass.mBinds.size(); ++at) {
+            if (pass.mBinds[at - 1].mBinding >= pass.mBinds[at].mBinding) {
                 return false;
+            }
+        }
+    }
     return true;
 }
 static_assert(everyPassInBindingOrder(), "a pass's bindings out of binding order");
 
 constexpr bool everyPassHasAModule() {
-    for (const PassSpec& pass : sPassSpecs)
-        if (pass.mModule.empty())
+    for (const PassSpec& pass : sPassSpecs) {
+        if (pass.mModule.empty()) {
             return false;
+        }
+    }
     return true;
 }
 static_assert(everyPassHasAModule(), "a pass `Pass` names and `sPassSpecs` leaves out");
 
 PipelineLayout makeLayout(const Device& device, const PassSpec& pass) {
     std::array<VkDescriptorSetLayoutBinding, sMostBindings> bindings{};
-    for (std::size_t at = 0; at < pass.mBinds.size(); ++at)
+    for (std::size_t at = 0; at < pass.mBinds.size(); ++at) {
         bindings[at] = computeBinding(pass.mBinds[at].mBinding, typeOf(pass.mBinds[at].mAccess));
+    }
 
     return computeLayout<NoConstants>(device, std::span(bindings.data(), pass.mBinds.size()));
 }
@@ -366,9 +372,11 @@ constexpr std::array<SharedDeclared, sSharedCount> sShared{ {
 } };
 
 constexpr bool sharedInOrder() {
-    for (std::size_t at = 0; at < sShared.size(); ++at)
-        if (static_cast<std::size_t>(sShared[at].mImage) != at)
+    for (std::size_t at = 0; at < sShared.size(); ++at) {
+        if (static_cast<std::size_t>(sShared[at].mImage) != at) {
             return false;
+        }
+    }
     return true;
 }
 
@@ -471,11 +479,12 @@ FsrUpscaler::FsrUpscaler(const Device& device)
 FsrUpscaler::~FsrUpscaler() = default;
 
 void FsrUpscaler::declareShared(const VkExtent2D render, const VkExtent2D output, std::vector<ArenaImage>& into) {
-    for (const SharedDeclared& declared : sShared)
+    for (const SharedDeclared& declared : sShared) {
         into.push_back(ArenaImage{ .mDescription = descriptionOf(declared, render, output),
             .mSpan = declared.mImage == Shared::Output ? spanOf(FrameStep::Upscale, FrameStep::Display)
                                                        : spanOf(FrameStep::Upscale, FrameStep::Upscale),
             .mName = declared.mName });
+    }
 }
 
 std::size_t FsrUpscaler::getSharedCount() {
@@ -680,16 +689,20 @@ HandedImage FsrUpscaler::record(const VkCommandBuffer commands, const UpscaleInp
     // `repeat` reads as a hazard. The first frame is a reset, whose clears follow behind one barrier more.
     const bool unlaid = !std::exchange(targets.mLaidOut, true);
     Barriers laid(commands);
-    if (unlaid)
-        for (const Image* image : targets.every())
+    if (unlaid) {
+        for (const Image* image : targets.every()) {
             image->addTransition(laid, Use::sUndefined, sPassImage);
-    for (std::size_t at = 0; at < sSharedCount; ++at)
+        }
+    }
+    for (std::size_t at = 0; at < sSharedCount; ++at) {
         targets.mShared[at].addTransition(laid, targets.mShared.firstUseOf(at), sPassImage);
+    }
     laid.flush();
     if (unlaid) {
         assert(reset && "the first frame of new targets reads a history");
-        for (const Image* image : targets.every())
+        for (const Image* image : targets.every()) {
             image->clearInGeneral(commands, sNought);
+        }
         between();
     }
 

@@ -132,13 +132,15 @@ constexpr std::uint32_t cellsWithin(const float reach) {
 
     std::uint32_t count = 0;
     const std::int32_t span = static_cast<std::int32_t>(reach) + 1;
-    for (std::int32_t dx = -span; dx <= span; ++dx)
+    for (std::int32_t dx = -span; dx <= span; ++dx) {
         for (std::int32_t dy = -span; dy <= span; ++dy) {
             const float ax = nearest(dx);
             const float ay = nearest(dy);
-            if (ax * ax + ay * ay < reach * reach)
+            if (ax * ax + ay * ay < reach * reach) {
                 ++count;
+            }
         }
+    }
 
     return count;
 }
@@ -156,9 +158,11 @@ class RtxCellStreamerTest : public ::testing::Test
 {
 protected:
     RtxCellStreamerTest() {
-        for (std::int32_t x = -8; x <= 30; ++x)
-            for (std::int32_t y = -8; y <= 30; ++y)
+        for (std::int32_t x = -8; x <= 30; ++x) {
+            for (std::int32_t y = -8; y <= 30; ++y) {
                 mLand.mWithData.emplace_back(x, y);
+            }
+        }
 
         mRing.setMinSize(0.0f);
         mRing.setSettled(true);
@@ -236,8 +240,9 @@ protected:
                 break;
             }
             last = walk(mWalked++);
-            if (arrivals == Arrivals::Forgotten)
+            if (arrivals == Arrivals::Forgotten) {
                 mScene.clearArrivals();
+            }
             total += last;
         } while (last.mMeshesAdded > 0);
 
@@ -257,8 +262,9 @@ protected:
         std::vector<float> heights;
         mScene.placements().forEachPlaced([&](PlacementIndex, const PlacementRow& row) {
             const auto height = static_cast<float>(row.mInstance.mTransform.getTrans().z());
-            if (height > 50.0f)
+            if (height > 50.0f) {
                 heights.push_back(height);
+            }
         });
         std::sort(heights.begin(), heights.end());
         return heights;
@@ -272,8 +278,9 @@ protected:
 
         std::optional<MeshInstance> found;
         mScene.placements().forEachPlaced([&](PlacementIndex, const PlacementRow& row) {
-            if (!found.has_value() && row.mInstance.mTransform.getTrans() == Misc::WorldPosition(centre))
+            if (!found.has_value() && row.mInstance.mTransform.getTrans() == Misc::WorldPosition(centre)) {
                 found = row.mInstance;
+            }
         });
         return found;
     }
@@ -300,8 +307,9 @@ protected:
         fill();
         const std::optional<MeshInstance> far = groundOf(osg::Vec2i(3, 0));
         EXPECT_TRUE(far.has_value());
-        if (!far.has_value())
+        if (!far.has_value()) {
             return 0;
+        }
         const Material& material = mScene.materials().getRows()[far->mMaterial];
         return material.mLayers.in(mScene.materials().getLayers())[1].mFlags;
     }
@@ -520,8 +528,9 @@ TEST_F(RtxCellStreamerTest, referencesStandWhereTheGameWouldStandThemOnOneMeshEa
     std::size_t standing = 0;
     for (const PlacementRow& row : mScene.placements().getRows()) {
         const osg::Vec3f stood = row.mInstance.mTransform.getTrans().narrowed();
-        if ((stood - expected).length() < 0.01f)
+        if ((stood - expected).length() < 0.01f) {
             ++standing;
+        }
     }
     EXPECT_EQ(standing, 1u) << "one placement stands where the game would stand the scaled, turned tree";
 
@@ -531,19 +540,23 @@ TEST_F(RtxCellStreamerTest, referencesStandWhereTheGameWouldStandThemOnOneMeshEa
     EXPECT_NEAR(untilted.z(), 55.0f, 0.001f);
     EXPECT_NEAR(untilted.x(), 3.2f * sCellSize, 0.01f);
     standing = 0;
-    for (const PlacementRow& row : mScene.placements().getRows())
-        if ((row.mInstance.mTransform.getTrans().narrowed() - untilted).length() < 0.01f)
+    for (const PlacementRow& row : mScene.placements().getRows()) {
+        if ((row.mInstance.mTransform.getTrans().narrowed() - untilted).length() < 0.01f) {
             ++standing;
+        }
+    }
     EXPECT_EQ(standing, 1u);
 
     // **Each stands under the key its reference and part name in every run**, and a ground under its cell's:
     // the slots follow the order the cells were adopted in, which the reader's thread decides.
     for (const PlacementRow& row : mScene.placements().getRows()) {
         const osg::Vec3f stood = row.mInstance.mTransform.getTrans().narrowed();
-        if ((stood - expected).length() < 0.01f)
+        if ((stood - expected).length() < 0.01f) {
             EXPECT_EQ(row.mInstance.mKey, placementKeyOf(PlacementKeyKind::Referenced, { 1u, 0u, 0u }));
-        if ((stood - untilted).length() < 0.01f)
+        }
+        if ((stood - untilted).length() < 0.01f) {
             EXPECT_EQ(row.mInstance.mKey, placementKeyOf(PlacementKeyKind::Referenced, { 2u, 0u, 0u }));
+        }
     }
     EXPECT_EQ(far->mKey, placementKeyOf(PlacementKeyKind::Ground, { 3u, 0u }));
     EXPECT_EQ(home->mKey, placementKeyOf(PlacementKeyKind::Ground, { 0u, 0u }));
@@ -651,8 +664,9 @@ TEST_F(RtxCellStreamerTest, aModelTheRingStandsAndTheWalkMeetsWearsOneMaterial) 
         MaterialIndex worn = sNoRow;
         mScene.placements().forEachPlaced([&](PlacementIndex, const PlacementRow& row) {
             if (row.mInstance.mStander == stander
-                && mScene.materials().getRows()[row.mInstance.mMaterial].mKind != MaterialKind::Terrain)
+                && mScene.materials().getRows()[row.mInstance.mMaterial].mKind != MaterialKind::Terrain) {
                 worn = row.mInstance.mMaterial;
+            }
         });
         return worn;
     };
@@ -746,11 +760,12 @@ TEST_F(RtxCellStreamerTest, theWalkAndTheReaderStandEachModelOfAFixedSetAlike) {
         std::vector<Standing> stood;
         mScene.placements().forEachPlaced([&](PlacementIndex, const PlacementRow& row) {
             if (row.mInstance.mStander == stander
-                && mScene.materials().getRows()[row.mInstance.mMaterial].mKind != MaterialKind::Terrain)
+                && mScene.materials().getRows()[row.mInstance.mMaterial].mKind != MaterialKind::Terrain) {
                 stood.push_back(Standing{ .mMesh = row.mInstance.mMesh,
                     .mMaterial = row.mInstance.mMaterial,
                     .mClockwise = row.mInstance.mClockwise,
                     .mAt = row.mInstance.mTransform.getTrans().narrowed() });
+            }
         });
         // West to east, as the references were placed, 800 units apart: two sheets of one shape are one mesh,
         // so the mesh alone orders nothing.
@@ -824,8 +839,9 @@ TEST_F(RtxCellStreamerTest, aBillboardTheRingStandsFacesTheEyeTheWalkTurnsTheGra
         std::optional<osg::Matrixf> found;
         mScene.placements().forEachPlaced([&](PlacementIndex, const PlacementRow& row) {
             if (row.mInstance.mStander == stander
-                && mScene.materials().getRows()[row.mInstance.mMaterial].mKind != MaterialKind::Terrain)
+                && mScene.materials().getRows()[row.mInstance.mMaterial].mKind != MaterialKind::Terrain) {
                 found = SceneOrigin().about(row.mInstance.mTransform);
+            }
         });
         return found;
     };
@@ -833,8 +849,9 @@ TEST_F(RtxCellStreamerTest, aBillboardTheRingStandsFacesTheEyeTheWalkTurnsTheGra
     // stands it.
     const auto apart = [](const osg::Matrixf& one, const osg::Matrixf& other) {
         float most = 0.0f;
-        for (const osg::Vec3f point : { osg::Vec3f(), osg::Vec3f(40.0f, 0.0f, 0.0f), osg::Vec3f(0.0f, 40.0f, 0.0f) })
+        for (const osg::Vec3f point : { osg::Vec3f(), osg::Vec3f(40.0f, 0.0f, 0.0f), osg::Vec3f(0.0f, 40.0f, 0.0f) }) {
             most = std::max(most, (point * one - point * other).length());
+        }
         return most;
     };
 
@@ -905,9 +922,11 @@ TEST_F(RtxCellStreamerTest, aLampTheRingStandsHasNoBodyWhereItsModelHoldsNothing
     fill();
 
     const auto kindAt = [this](const osg::Vec3f& position) -> std::optional<std::uint32_t> {
-        for (const Light& lamp : mScene.lights())
-            if (lamp.mPosition == position)
+        for (const Light& lamp : mScene.lights()) {
+            if (lamp.mPosition == position) {
                 return lamp.mTraits;
+            }
+        }
         return std::nullopt;
     };
     ASSERT_EQ(mScene.lights().size(), std::size_t{ 3 });
@@ -1198,8 +1217,9 @@ TEST_F(RtxCellStreamerTest, aHeldCellAsksItsMaterialsAtTheFootprintItsDistanceMa
         std::optional<std::uint8_t> asked;
         mScene.placements().forEachPlaced([&](PlacementIndex, const PlacementRow& row) {
             if (row.mInstance.mStander == Stander::Ring
-                && mScene.meshes().getRows()[row.mInstance.mMesh].mVertices.mCount == 4)
+                && mScene.meshes().getRows()[row.mInstance.mMesh].mVertices.mCount == 4) {
                 asked = mScene.materials().getAsks(row.mInstance.mMaterial).finest();
+            }
         });
         return asked;
     };
@@ -1266,8 +1286,9 @@ TEST_F(RtxCellStreamerTest, aReferenceScaledPerAxisStandsSoAndIsSizedByItsLarges
 
     std::vector<osg::Matrixf> lifted;
     mScene.placements().forEachPlaced([&](PlacementIndex, const PlacementRow& row) {
-        if (row.mInstance.mTransform.getTrans().z() > 50.0f)
+        if (row.mInstance.mTransform.getTrans().z() > 50.0f) {
             lifted.push_back(SceneOrigin().about(row.mInstance.mTransform));
+        }
     });
     ASSERT_EQ(lifted.size(), 1u);
     EXPECT_LT((lifted[0].getTrans() - osg::Vec3f(3.5f * sCellSize, 0.5f * sCellSize, 1020.0f)).length(), 0.01f);
@@ -1288,12 +1309,13 @@ TEST_F(RtxCellStreamerTest, aReferenceScaledPerAxisStandsSoAndIsSizedByItsLarges
 TEST_F(RtxCellStreamerTest, theSizeRuleAdmitsAPrefixAndAToggleLandsAtOnce) {
     constexpr float sDistance = 2.5f * sCellSize;
 
-    for (std::uint32_t scale = 5; scale >= 1; --scale)
+    for (std::uint32_t scale = 5; scale >= 1; --scale) {
         mStorage.mPlaced.push_back(Placed{ .mCell = osg::Vec2i(3, 0),
             .mModel = "tree.nif",
             .mRefNum = ESM::RefNum{ scale, 0 },
             .mPosition = osg::Vec3f(3.5f * sCellSize, 0.5f * sCellSize, 100.0f * static_cast<float>(scale)),
             .mScale = static_cast<float>(scale) });
+    }
     const Placed elsewhere{ .mCell = osg::Vec2i(3, 1),
         .mModel = "tree.nif",
         .mRefNum = ESM::RefNum{ 6, 0 },
@@ -1312,16 +1334,19 @@ TEST_F(RtxCellStreamerTest, theSizeRuleAdmitsAPrefixAndAToggleLandsAtOnce) {
     };
     const auto heights = [](const std::vector<std::pair<std::size_t, float>>& slots) {
         std::vector<float> lifted;
-        for (const auto& [slot, height] : slots)
-            if (height > 50.0f)
+        for (const auto& [slot, height] : slots) {
+            if (height > 50.0f) {
                 lifted.push_back(height);
+            }
+        }
         std::sort(lifted.begin(), lifted.end());
         return lifted;
     };
     const auto trees = [](std::initializer_list<std::int32_t> scales) {
         std::vector<float> lifted;
-        for (const std::int32_t scale : scales)
+        for (const std::int32_t scale : scales) {
             lifted.push_back(105.0f * static_cast<float>(scale));
+        }
         return lifted;
     };
     // Whether every slot of `before` still stands with the same tree in it.
@@ -1349,9 +1374,11 @@ TEST_F(RtxCellStreamerTest, theSizeRuleAdmitsAPrefixAndAToggleLandsAtOnce) {
     EXPECT_EQ(third.mMeshesStanding, 1u);
     EXPECT_GT(third.mVertices, 0u);
     EXPECT_EQ(third.mVerticesStanding, third.mVertices);
-    for (std::size_t distance = 0; distance < sRingDistances; ++distance)
-        if (distance != 3)
+    for (std::size_t distance = 0; distance < sRingDistances; ++distance) {
+        if (distance != 3) {
             EXPECT_EQ(held.mByDistance[distance].mPlacements, 0u) << distance;
+        }
+    }
 
     // **A threshold that stays between the third tree's radius and the fourth's moves nothing**, at either
     // end of the two: 1272.8 clears 1200, and 848.5 does not clear 900. One past either end is searched for:
@@ -1452,13 +1479,14 @@ TEST_F(RtxCellStreamerTest, theSizeRuleAdmitsAPrefixAndAToggleLandsAtOnce) {
 /// anyway. Once the grid covers both cells, every reference behind a gate that decided has
 /// its verdict, the lamp's among them.
 TEST_F(RtxCellStreamerTest, aGateDecidesItsReferencesInTheDistanceOverAScriptsWord) {
-    for (std::uint32_t scale = 3; scale >= 1; --scale)
+    for (std::uint32_t scale = 3; scale >= 1; --scale) {
         mStorage.mPlaced.push_back(Placed{ .mCell = osg::Vec2i(3, 0),
             .mModel = "tree.nif",
             .mRefNum = ESM::RefNum{ scale, 0 },
             .mPosition = osg::Vec3f(3.5f * sCellSize, 0.5f * sCellSize, 100.0f * static_cast<float>(scale)),
             .mScale = static_cast<float>(scale),
             .mGate = scale >= 2 ? 0u : Terrain::sNoGate });
+    }
     mStorage.mPlaced.push_back(Placed{ .mCell = osg::Vec2i(3, 1),
         .mModel = "tree.nif",
         .mRefNum = ESM::RefNum{ 4, 0 },
@@ -1622,8 +1650,9 @@ TEST_F(RtxCellStreamerTest, unsettledTheRingAdoptsOneCellAFrame) {
         statics = walk(frame).mDistantStatics;
         walk(frame);
         const std::size_t wanted = std::min<std::size_t>(frame + 1, sPreparedCells - 1);
-        for (std::size_t begun = mStorage.mCollected.load(); begun <= wanted; begun = mStorage.mCollected.load())
+        for (std::size_t begun = mStorage.mCollected.load(); begun <= wanted; begun = mStorage.mCollected.load()) {
             mStorage.mCollected.wait(begun);
+        }
     }
 
     EXPECT_EQ(statics, 1u);
@@ -1637,22 +1666,26 @@ TEST_F(RtxCellStreamerTest, unsettledTheRingAdoptsOneCellAFrame) {
 /// that cell's ground, which stands rows it no longer holds.
 TEST_F(RtxCellStreamerTest, aRecycledCellWhoseLandStandsNothingStandsNoGround) {
     mLand.mWithData.clear();
-    for (std::int32_t x = -6; x <= 6; ++x)
-        for (std::int32_t y = -6; y <= 6; ++y)
+    for (std::int32_t x = -6; x <= 6; ++x) {
+        for (std::int32_t y = -6; y <= 6; ++y) {
             mLand.mWithData.emplace_back(x, y);
+        }
+    }
     start(ESM::RefId::stringRefId("tamriel"));
 
     ExtractionStats stood;
-    for (std::size_t walks = 0; walks < std::size_t{ 2 } * sPreparedCells; ++walks)
+    for (std::size_t walks = 0; walks < std::size_t{ 2 } * sPreparedCells; ++walks) {
         stood = walk(mWalked++);
+    }
     ASSERT_GT(stood.mGroundCells, 0u);
 
     // Far from every cell with land: every cell dropped, and every cell adopted in their
     // place stands nothing.
     around(osg::Vec3f(60.5f * sCellSize, 60.5f * sCellSize, 0.0f), osg::Vec4i(59, 59, 62, 62));
     ExtractionStats away;
-    for (std::size_t walks = 0; walks < std::size_t{ 2 } * sPreparedCells; ++walks)
+    for (std::size_t walks = 0; walks < std::size_t{ 2 } * sPreparedCells; ++walks) {
         away = walk(mWalked++);
+    }
 
     EXPECT_EQ(away.mGroundCells, 0u) << "a recycled cell stood the ground of the cell it replaced";
     EXPECT_EQ(placed(), 0u);
@@ -1713,16 +1746,20 @@ TEST_F(RtxCellStreamerTest, settledAWalkAdoptsTheNearestCellItWantsWhateverTheRe
     };
     const auto waiting = [&] {
         std::vector<osg::Vec2i> found;
-        for (std::int32_t x = -8; x <= 14; ++x)
-            for (std::int32_t y = -8; y <= 8; ++y)
-                if (waits(osg::Vec2i(x, y)))
+        for (std::int32_t x = -8; x <= 14; ++x) {
+            for (std::int32_t y = -8; y <= 8; ++y) {
+                if (waits(osg::Vec2i(x, y))) {
                     found.emplace_back(x, y);
+                }
+            }
+        }
         return found;
     };
 
     start();
-    for (std::int32_t walked = 0; walked < 3; ++walked)
+    for (std::int32_t walked = 0; walked < 3; ++walked) {
         walk(mWalked++);
+    }
 
     around(osg::Vec3f(2.5f * sCellSize, 0.5f * sCellSize, 0.0f), osg::Vec4i(1, -1, 4, 2));
     walk(mWalked++);
@@ -1890,19 +1927,24 @@ TEST_F(RtxCellStreamerTest, aCellIsReadAtTheBandAndLetGoACellPastIt) {
     };
     const auto band = [&](const std::int32_t eye) {
         Cells cells;
-        for (std::int32_t x = -12; x <= 12; ++x)
-            for (std::int32_t y = -12; y <= 12; ++y)
-                if (within(x, y, eye, 5.0f))
+        for (std::int32_t x = -12; x <= 12; ++x) {
+            for (std::int32_t y = -12; y <= 12; ++y) {
+                if (within(x, y, eye, 5.0f)) {
                     cells.emplace(x, y);
+                }
+            }
+        }
         return cells;
     };
     // What the ring holds once settled at `eye`, having held `held`: the band, and what it
     // held that is still within six.
     const auto settled = [&](const Cells& held, const std::int32_t eye) {
         Cells cells = band(eye);
-        for (const auto& [x, y] : held)
-            if (within(x, y, eye, 6.0f))
+        for (const auto& [x, y] : held) {
+            if (within(x, y, eye, 6.0f)) {
                 cells.emplace(x, y);
+            }
+        }
         return cells;
     };
     const auto standAt = [&](const std::int32_t eye) {
@@ -1967,8 +2009,9 @@ TEST_F(RtxCellStreamerTest, theBandsFollowTheEyeOnceItMovedAnEighthOfACell) {
     const osg::Vec3f sixteenth = asked + osg::Vec3f(sCellSize / 16.0f, 0.0f, 500.0f);
     const osg::Vec3f eighth = asked + osg::Vec3f(sCellSize / 8.0f, 0.0f, 0.0f);
     std::size_t gained = 0;
-    for (const std::pair<std::int32_t, std::int32_t>& cell : bandAt(eighth))
+    for (const std::pair<std::int32_t, std::int32_t>& cell : bandAt(eighth)) {
         gained += bandAt(asked).contains(cell) ? 0u : 1u;
+    }
     ASSERT_GT(gained, 0u) << "the move brings no cell within the band";
     ASSERT_NE(bandAt(sixteenth), bandAt(asked)) << "the smaller move brings none either";
 
@@ -2091,8 +2134,9 @@ TEST_F(RtxCellStreamerTest, groundcoverStandsWithinItsReachAndGoesWholePastIt) {
     const auto materialAt = [&](const float height) {
         MaterialIndex worn = sNoRow;
         mScene.placements().forEachPlaced([&](PlacementIndex, const PlacementRow& row) {
-            if (worn == sNoRow && static_cast<float>(row.mInstance.mTransform.getTrans().z()) == height)
+            if (worn == sNoRow && static_cast<float>(row.mInstance.mTransform.getTrans().z()) == height) {
                 worn = row.mInstance.mMaterial;
+            }
         });
         return worn;
     };
@@ -2167,10 +2211,11 @@ TEST_F(RtxCellStreamerTest, groundcoverWithoutPointLightingIsAMaterialNoLampLigh
     mScene.placements().forEachPlaced([&](PlacementIndex, const PlacementRow& row) {
         const bool lit = mScene.materials().getRows()[row.mInstance.mMaterial].mLampLit;
         const auto height = static_cast<float>(row.mInstance.mTransform.getTrans().z());
-        if (height == 105.0f)
+        if (height == 105.0f) {
             grass = lit;
-        else if (height == 405.0f)
+        } else if (height == 405.0f) {
             fern = lit;
+        }
     });
     EXPECT_EQ(grass, std::optional(false));
     EXPECT_EQ(fern, std::optional(true));

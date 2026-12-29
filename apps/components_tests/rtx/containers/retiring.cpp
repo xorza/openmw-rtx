@@ -38,15 +38,17 @@ TEST(RtxRetiringTest, orderHoldsAcrossTheRingsWrapAndItsGrowth) {
     std::vector<std::int32_t> let;
     for (std::int32_t each = 0; each < 100; ++each) {
         held.hold(static_cast<std::uint64_t>(each / 3), each);
-        if (each % 3 == 2 && each / 3 >= 2)
+        if (each % 3 == 2 && each / 3 >= 2) {
             held.releaseThrough(
                 static_cast<std::uint64_t>(each / 3 - 2), [&](std::int32_t one) { let.push_back(one); });
+        }
     }
     held.releaseThrough(100, [&](std::int32_t one) { let.push_back(one); });
 
     ASSERT_EQ(let.size(), 100u);
-    for (std::int32_t each = 0; each < 100; ++each)
+    for (std::int32_t each = 0; each < 100; ++each) {
         EXPECT_EQ(let[static_cast<std::size_t>(each)], each);
+    }
 }
 
 /// A stamp under one held before it would stand behind an entry a wait has not reached.

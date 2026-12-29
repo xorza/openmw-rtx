@@ -34,8 +34,9 @@ class Interpreter
 
     template <typename T, typename... Args>
     void installSegment(auto& segment, std::string_view name, std::int32_t code, Args&&... args) {
-        if (segment.find(code) != segment.end())
+        if (segment.find(code) != segment.end()) {
             abortDuplicateInstruction(name, code);
+        }
         segment.emplace(code, std::make_unique<T>(std::forward<Args>(args)...));
     }
 

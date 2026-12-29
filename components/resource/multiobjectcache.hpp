@@ -81,8 +81,9 @@ public:
         requires ReleasesGLObjects<ValueType>
     {
         std::scoped_lock lock(mObjectCacheMutex);
-        for (const auto& [key, value] : mObjectCache)
+        for (const auto& [key, value] : mObjectCache) {
             value->releaseGLObjects(state);
+        }
     }
 
     CacheStats getStats() const {

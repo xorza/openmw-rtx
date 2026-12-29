@@ -33,8 +33,9 @@ constexpr std::uint64_t sPreparationReserve = std::uint64_t{ 1 } << 30;
 /// figure, or nothing where the system states no memory.
 std::optional<std::uint64_t> preparationBudget(const Resource::MemoryArbiter& memory) {
     const std::optional<std::uint64_t> available = memory.getAvailable();
-    if (!available.has_value())
+    if (!available.has_value()) {
         return std::nullopt;
+    }
     return *available - std::min(*available, sPreparationReserve);
 }
 } // namespace
@@ -73,23 +74,26 @@ Rtx::ContentStats StorePreparation::finish() {
         "stood as the last preparation found them",
         mRun.getWalked(), mRun.awaitProgress(std::chrono::milliseconds::zero()).mCount, Seconds(times.mWall).count(),
         Seconds(times.mThreadsCpu).count(), times.mThreads);
-    if (times.mBudget.has_value())
+    if (times.mBudget.has_value()) {
         Log(Debug::Info) << std::format("  its jobs held at most {:.0f} MiB of a budget of {:.0f} MiB",
             Rtx::mebibytes(times.mHeldMost), Rtx::mebibytes(*times.mBudget));
-    else
+    } else {
         Log(Debug::Info) << std::format(
             "  its jobs held at most {:.0f} MiB, with no budget the system states", Rtx::mebibytes(times.mHeldMost));
+    }
     for (const auto& [pass, name] : Rtx::sContentPasses.mNames) {
         const Rtx::PassStats& counted = stats.at(pass);
-        if (counted.mAsked > 0)
+        if (counted.mAsked > 0) {
             Log(Debug::Info) << std::format(
                 "  {:<12} {:>7} asked, {:>7} found, {:>10.1f} ms keying, {:>10.1f} ms reading found, "
                 "{:>10.1f} ms running",
                 name, counted.mAsked, counted.mHits, counted.mKeyMs, counted.mFoundMs, counted.mRunMs);
+        }
     }
-    if (stats.mFileKeys.mAsked > 0)
+    if (stats.mFileKeys.mAsked > 0) {
         Log(Debug::Info) << std::format("  {:<12} {:>7} keyed by their texels, {:.1f} MiB read", "files",
             stats.mFileKeys.mAsked, Rtx::mebibytes(stats.mFileKeys.mKeyBytes));
+    }
     return stats;
 }
 } // namespace MWRender

@@ -20,8 +20,9 @@ FrameLedger::Arrival FrameLedger::arrive(
 
     const Clock::duration presents = std::exchange(mPresents, Clock::duration::zero());
     const Clock::duration interfacePresents = std::exchange(mInterfacePresents, Clock::duration::zero());
-    if (!mBehind.has_value())
+    if (!mBehind.has_value()) {
         return {};
+    }
 
     // In the clock's own ticks, so the three parts sum to the gap exactly. Both spans lie between the world's
     // frame leaving and the next arriving, and the interface's presents inside its own span (`AsideSpan`).

@@ -29,10 +29,12 @@ public:
         if (cullingSet.getCullingMask() & osg::CullingSet::SMALL_FEATURE_CULLING) {
             // Distance along the view of the nearest corner, scaled to pixels
             float nearest = std::numeric_limits<float>::max();
-            for (std::uint32_t i = 0; i < 8; ++i)
+            for (std::uint32_t i = 0; i < 8; ++i) {
                 nearest = std::min(nearest, mBox.corner(i) * cullingSet.getPixelSizeVector());
-            if (nearest > 0.f && mRadius < nearest * cv->getLODScale() * cullingSet.getSmallFeatureCullingPixelSize())
+            }
+            if (nearest > 0.f && mRadius < nearest * cv->getLODScale() * cullingSet.getSmallFeatureCullingPixelSize()) {
                 return;
+            }
         }
         traverse(node, cv);
     }
@@ -102,8 +104,9 @@ osg::ref_ptr<osg::Node> BillboardGeometry::createInstances(const std::vector<Ins
     }
     geometry->setVertexAttribArray(sOriginAttribute, origins, osg::Array::BIND_PER_VERTEX);
     geometry->setVertexAttribArray(sUpAttribute, ups, osg::Array::BIND_PER_VERTEX);
-    for (std::uint32_t i = 0; i < geometry->getNumPrimitiveSets(); ++i)
+    for (std::uint32_t i = 0; i < geometry->getNumPrimitiveSets(); ++i) {
         geometry->getPrimitiveSet(i)->setNumInstances(static_cast<std::int32_t>(instances.size()));
+    }
     geometry->setInitialBound(box);
     // Display lists do not support instancing
     geometry->setUseDisplayList(false);

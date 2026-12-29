@@ -49,8 +49,9 @@ template <std::invocable<const std::string&, const std::vector<std::uint32_t>&> 
 void forEachShippedModule(Visit&& visit) {
     std::size_t modules = 0;
     for (const std::filesystem::directory_entry& entry : std::filesystem::directory_iterator(OPENMW_RTX_SHADER_DIR)) {
-        if (entry.path().extension() != ".spv")
+        if (entry.path().extension() != ".spv") {
             continue;
+        }
         ++modules;
         visit(Files::pathToUnicodeString(entry.path().filename()), readSpirv(entry.path()));
     }
@@ -62,17 +63,20 @@ void forEachShippedModule(Visit&& visit) {
 /// but the census, where the build counts.
 TEST(RtxSpirvInterfaceTest, thePaneFiltersSevenStorageImagesAreReadOffItsModule) {
     std::vector<ModuleBinding> pass;
-    for (const ModuleBinding& bound : bindingsOf("pane.comp.spv"))
-        if (bound.mSet == Shaders::SET_PASS && bound.mBinding != Shaders::BIND_CENSUS)
+    for (const ModuleBinding& bound : bindingsOf("pane.comp.spv")) {
+        if (bound.mSet == Shaders::SET_PASS && bound.mBinding != Shaders::BIND_CENSUS) {
             pass.push_back(bound);
+        }
+    }
     std::ranges::sort(pass, {}, &ModuleBinding::mBinding);
 
     ASSERT_EQ(pass.size(), std::size_t{ Shaders::TEMPORAL_LAYER_BINDINGS });
-    for (std::uint32_t at = 0; at < Shaders::TEMPORAL_LAYER_BINDINGS; ++at)
+    for (std::uint32_t at = 0; at < Shaders::TEMPORAL_LAYER_BINDINGS; ++at) {
         EXPECT_EQ(pass[at],
             (ModuleBinding{
                 .mSet = Shaders::SET_PASS, .mBinding = at, .mKind = DescriptorKind::StorageImage, .mCount = 1 }))
             << "binding " << at;
+    }
 }
 
 /// **No module starts a ray query at more places than its ceiling**, counted in every module the build ships
@@ -101,20 +105,25 @@ TEST(RtxSpirvInterfaceTest, noModuleStartsARayQueryAtMorePlacesThanItsCeiling) {
         std::size_t sites = 0;
         for (std::size_t at = 5; at < words.size(); at += words[at] >> 16) {
             ASSERT_GT(words[at] >> 16, 0u) << "an instruction of no length";
-            if ((words[at] & 0xffffu) == spv::OpRayQueryInitializeKHR)
+            if ((words[at] & 0xffffu) == spv::OpRayQueryInitializeKHR) {
                 ++sites;
+            }
         }
 
         std::size_t ceiling = 1;
-        for (const auto& [module, held] : sHeld)
-            if (name == module)
+        for (const auto& [module, held] : sHeld) {
+            if (name == module) {
                 ceiling = held;
-        if (sites > ceiling)
+            }
+        }
+        if (sites > ceiling) {
             found.push_back(name + ": " + std::to_string(sites) + " over " + std::to_string(ceiling));
+        }
     });
 
-    for (const std::string& module : found)
+    for (const std::string& module : found) {
         ADD_FAILURE() << module << " places that start a ray query";
+    }
 }
 
 /// The words of one instruction, `op` over `operands`, for a module written by hand.
@@ -132,14 +141,17 @@ std::optional<std::uint32_t> workedOut(
     const Instruction& read, const std::span<const std::optional<std::uint32_t>> values) {
     const auto op = static_cast<spv::Op>(read.operand(2));
     const std::optional<std::uint32_t> first = values[read.operand(3)];
-    if (!first.has_value() || read.getOperandCount() < 5)
+    if (!first.has_value() || read.getOperandCount() < 5) {
         return std::nullopt;
-    if (op == spv::OpSelect)
+    }
+    if (op == spv::OpSelect) {
         return values[read.operand(*first != 0 ? 4 : 5)];
+    }
 
     const std::optional<std::uint32_t> second = values[read.operand(4)];
-    if (!second.has_value())
+    if (!second.has_value()) {
         return std::nullopt;
+    }
     switch (op) {
         case spv::OpIAdd:
             return *first + *second;
@@ -178,16 +190,18 @@ std::optional<std::uint64_t> sharedBytesOf(const std::span<const std::uint32_t> 
         const auto operand = [&](const std::size_t index) { return read.operand(index); };
         switch (read.getOp()) {
             case spv::OpDecorate:
-                if (operand(1) == spv::DecorationSpecId)
+                if (operand(1) == spv::DecorationSpecId) {
                     specIds[operand(0)] = operand(2);
+                }
                 break;
             case spv::OpTypeBool:
                 bytes[operand(0)] = 4;
                 break;
             case spv::OpTypeInt:
             case spv::OpTypeFloat:
-                if (operand(1) == 32)
+                if (operand(1) == 32) {
                     bytes[operand(0)] = 4;
+                }
                 break;
             case spv::OpTypeVector:
             case spv::OpTypeMatrix:
@@ -241,23 +255,27 @@ std::uint64_t sharedBytesMost(const std::string& name, const std::vector<std::ui
     std::vector<Specialization> every{ {} };
     for (const ModuleSpecConstant& constant : readInterface(words).mSpecConstants) {
         std::vector<std::uint32_t> taken;
-        if (constant.mKind == SpecKind::Bool)
+        if (constant.mKind == SpecKind::Bool) {
             taken = { 0, 1 };
-        else if (name == "shadowfilter.comp.spv" && constant.mId == Shaders::SHADOW_SPEC_LEVEL)
-            for (std::uint32_t level = 0; level < Shaders::SHADOW_FILTER_LEVELS; ++level)
+        } else if (name == "shadowfilter.comp.spv" && constant.mId == Shaders::SHADOW_SPEC_LEVEL) {
+            for (std::uint32_t level = 0; level < Shaders::SHADOW_FILTER_LEVELS; ++level) {
                 taken.push_back(level);
-        else if (name == "shadowfilter.comp.spv" && constant.mId == Shaders::SHADOW_SPEC_FIELDS)
-            for (std::uint32_t fields = 1; fields < 1u << Shaders::SHADOW_FIELD_COUNT; ++fields)
+            }
+        } else if (name == "shadowfilter.comp.spv" && constant.mId == Shaders::SHADOW_SPEC_FIELDS) {
+            for (std::uint32_t fields = 1; fields < 1u << Shaders::SHADOW_FIELD_COUNT; ++fields) {
                 taken.push_back(fields);
-        else
+            }
+        } else {
             ADD_FAILURE() << name << ": no values for its specialization constant " << constant.mId;
+        }
 
         std::vector<Specialization> wider;
-        for (const Specialization& set : every)
+        for (const Specialization& set : every) {
             for (const std::uint32_t value : taken) {
                 wider.push_back(set);
                 wider.back()[constant.mId] = value;
             }
+        }
         every = std::move(wider);
     }
 
@@ -309,8 +327,9 @@ TEST(RtxSpirvInterfaceTest, sharedMemoryIsCountedAtEverySpecialization) {
              // The wide level's tile is 8 + 2·2 = 12, of 16 + 3·12 = 52 bytes a pixel.
              Most{ "atrous.comp.spv", 7488 },
              Most{ "atrouscompose.comp.spv", 7488 },
-         })
+         }) {
         EXPECT_EQ(sharedBytesMost(held.mModule, readShipped(held.mModule)), held.mBytes) << held.mModule;
+    }
 }
 
 /// **A length nothing here can work out leaves no count, and never one short of it**: an array of words as
@@ -333,8 +352,9 @@ TEST(RtxSpirvInterfaceTest, sharedMemoryOfALengthNotKnownHasNoCount) {
                 instruction(spv::OpSpecConstantOp, { Uint, Length, static_cast<std::uint32_t>(op), Three, Three }),
                 instruction(spv::OpTypeArray, { Array, Uint, Length }),
                 instruction(spv::OpTypePointer, { Pointer, spv::StorageClassWorkgroup, Array }),
-                instruction(spv::OpVariable, { Pointer, Variable, spv::StorageClassWorkgroup }) })
+                instruction(spv::OpVariable, { Pointer, Variable, spv::StorageClassWorkgroup }) }) {
             words.insert(words.end(), each.begin(), each.end());
+        }
         return sharedBytesOf(words, {});
     };
     EXPECT_EQ(bytesBy(spv::OpIAdd), std::optional<std::uint64_t>(24));
@@ -352,8 +372,9 @@ TEST(RtxSpirvInterfaceTest, theWidestWorkgroupAndTheMostSharedMemoryAreTheDevice
     std::uint64_t sharedMost = 0;
     forEachShippedModule([&](const std::string& name, const std::vector<std::uint32_t>& words) {
         forEachDeclaration(words, [&](const Instruction& read) {
-            if (read.getOp() == spv::OpExecutionMode && read.operand(1) == spv::ExecutionModeLocalSize)
+            if (read.getOp() == spv::OpExecutionMode && read.operand(1) == spv::ExecutionModeLocalSize) {
                 lanesMost = std::max(lanesMost, read.operand(2) * read.operand(3) * read.operand(4));
+            }
         });
         sharedMost = std::max(sharedMost, sharedBytesMost(name, words));
     });
@@ -403,14 +424,16 @@ TEST(RtxSpirvInterfaceTest, aRowADeviceMayLackIsStoredInByAModule) {
             // After the result and the sampled type: `Dim`, depth, arrayed, multisampled, `Sampled`
             // and the format.
             if (read.getOp() != spv::OpTypeImage || read.operand(6) != 2 || read.operand(2) == spv::DimBuffer
-                || read.operand(7) == spv::ImageFormatUnknown)
+                || read.operand(7) == spv::ImageFormatUnknown) {
                 return;
+            }
             const auto spelled
                 = std::ranges::find(sSpelled, static_cast<spv::ImageFormat>(read.operand(7)), &Spelled::mSpirv);
-            if (spelled == sSpelled.end())
+            if (spelled == sSpelled.end()) {
                 ADD_FAILURE() << name << " stores an image in SPIR-V format " << read.operand(7) << ", which is no row";
-            else
+            } else {
                 stored[static_cast<std::size_t>(spelled->mStorage)] = true;
+            }
         });
     });
 
@@ -419,10 +442,12 @@ TEST(RtxSpirvInterfaceTest, aRowADeviceMayLackIsStoredInByAModule) {
             << rowOf(undeclared).mQualifier << " is declared by a module, and named here for nothing";
         stored[static_cast<std::size_t>(undeclared)] = true;
     }
-    for (const StorageFormatRow& row : sStorageFormats)
-        if (row.mSupport == StorageSupport::Optional)
+    for (const StorageFormatRow& row : sStorageFormats) {
+        if (row.mSupport == StorageSupport::Optional) {
             EXPECT_TRUE(stored[static_cast<std::size_t>(row.mStorage)])
                 << row.mQualifier << " is asked of every device and stored in by no module";
+        }
+    }
 }
 
 /// **No access a module makes by address claims more alignment than a buffer's memory starts on**
@@ -442,8 +467,9 @@ TEST(RtxSpirvInterfaceTest, noAccessByAddressClaimsMoreThanABufferStartsOn) {
             const spv::Op op = read.getOp();
             const std::size_t mask = op == spv::OpLoad ? 3 : (op == spv::OpStore || op == spv::OpCopyMemory) ? 2 : 0;
             if (mask == 0 || read.getOperandCount() <= mask + 1
-                || (read.operand(mask) & spv::MemoryAccessAlignedMask) == 0)
+                || (read.operand(mask) & spv::MemoryAccessAlignedMask) == 0) {
                 return;
+            }
             ++accesses;
             most = std::max(most, read.operand(mask + 1));
             EXPECT_LE(read.operand(mask + 1), sReferenceAlignment) << name;
@@ -464,8 +490,9 @@ TEST(RtxSpirvInterfaceTest, onlyTheTracesStagesBindItsStageImages) {
         const ModuleInterface read = readInterface(words);
         if (std::ranges::any_of(read.mBindings, [](const ModuleBinding& bound) {
                 return bound.mSet == Shaders::SET_CHANNELS && Shaders::isStageImage(bound.mBinding);
-            }))
+            })) {
             binding.push_back(name);
+        }
     });
     std::ranges::sort(binding);
 
@@ -497,8 +524,9 @@ TEST(RtxSpirvInterfaceTest, aStructureAndAnArrayOfNoLengthAreReadAsWhatTheyAre) 
     // then runs past the end.
     std::vector<std::uint32_t> cut = readSpirv(std::filesystem::path(OPENMW_RTX_SHADER_DIR) / "pane.comp.spv");
     std::size_t at = 5;
-    while ((cut[at] >> 16) < 2)
+    while ((cut[at] >> 16) < 2) {
         at += cut[at] >> 16;
+    }
     cut.resize(at + 1);
     EXPECT_THROW(readInterface(cut), InputError);
 
@@ -600,8 +628,9 @@ TEST(RtxSpirvInterfaceTest, aPushBlocksEndIsItsLastByteThroughStructuresArraysAn
                 instruction(spv::OpTypeStruct, { Inner, Array, Mat2x3 }),
                 instruction(spv::OpTypeStruct, { Block, Float, Inner }),
                 instruction(spv::OpTypePointer, { Pointer, spv::StorageClassPushConstant, Block }),
-                instruction(spv::OpVariable, { Pointer, Variable, spv::StorageClassPushConstant }) })
+                instruction(spv::OpVariable, { Pointer, Variable, spv::StorageClassPushConstant }) }) {
             words.insert(words.end(), each.begin(), each.end());
+        }
         return words;
     };
 
@@ -627,11 +656,13 @@ TEST(RtxSpirvInterfaceTest, aBlockNestedPastItsDeepestOrRoundACycleIsRefused) {
         std::vector<std::uint32_t> words{ spv::MagicNumber, 0x00010600u, 0u, variable + 1, 0u };
         const auto add
             = [&](const std::vector<std::uint32_t>& each) { words.insert(words.end(), each.begin(), each.end()); };
-        for (std::uint32_t structure = sFloat + 1; structure <= block; ++structure)
+        for (std::uint32_t structure = sFloat + 1; structure <= block; ++structure) {
             add(instruction(spv::OpMemberDecorate, { structure, 0, spv::DecorationOffset, 0 }));
+        }
         add(instruction(spv::OpTypeFloat, { sFloat, 32 }));
-        for (std::uint32_t structure = sFloat + 1; structure <= block; ++structure)
+        for (std::uint32_t structure = sFloat + 1; structure <= block; ++structure) {
             add(instruction(spv::OpTypeStruct, { structure, cycle ? structure : structure - 1 }));
+        }
         add(instruction(spv::OpTypePointer, { pointer, spv::StorageClassPushConstant, block }));
         add(instruction(spv::OpVariable, { pointer, variable, spv::StorageClassPushConstant }));
         return words;
@@ -675,8 +706,9 @@ TEST(RtxSpirvInterfaceTest, aLayoutCppCannotMirrorIsRefused) {
                 instruction(spv::OpTypeArray, { Array, Inner, Two }),
                 instruction(spv::OpTypeStruct, { Block, Inner, Float, Array }),
                 instruction(spv::OpTypePointer, { Pointer, spv::StorageClassPushConstant, Block }),
-                instruction(spv::OpVariable, { Pointer, Variable, spv::StorageClassPushConstant }) })
+                instruction(spv::OpVariable, { Pointer, Variable, spv::StorageClassPushConstant }) }) {
             words.insert(words.end(), each.begin(), each.end());
+        }
         return words;
     };
 
@@ -706,8 +738,9 @@ TEST(RtxSpirvInterfaceTest, anInstructionCutShortAndAMemberTheStructureLacksAreR
             = [&](const std::vector<std::uint32_t>& each) { words.insert(words.end(), each.begin(), each.end()); };
         add(instruction(spv::OpMemberDecorate, { Block, 0, spv::DecorationOffset, 0 }));
         add(instruction(spv::OpMemberDecorate, { Block, 1, spv::DecorationOffset, 4 }));
-        for (const std::vector<std::uint32_t>& each : decorations)
+        for (const std::vector<std::uint32_t>& each : decorations) {
             add(each);
+        }
         add(instruction(spv::OpTypeFloat, { Float, 32 }));
         add(instruction(spv::OpTypeInt, { Uint, 32, 0 }));
         add(instruction(spv::OpTypeStruct, { Block, Float, Uint }));

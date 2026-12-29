@@ -80,8 +80,9 @@ struct ExposureConstants
 /// Which bin a luminance lands in. NaN is black: past this test it reaches a conversion whose
 /// answer neither language defines, and an index into the histogram's shared bins.
 RTX_SHADER uint luminanceBin(float luminance) {
-    if (!(luminance >= EXPOSURE_BLACK))
+    if (!(luminance >= EXPOSURE_BLACK)) {
         return 0u;
+    }
 
     const float span = MAX_LOG_LUMINANCE - MIN_LOG_LUMINANCE;
     const float normalised = (log2(luminance) - MIN_LOG_LUMINANCE) / span;

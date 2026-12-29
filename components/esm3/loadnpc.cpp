@@ -30,10 +30,12 @@ struct NPDTstruct12
 
 void toBinary(const NPC::NPDTstruct52& src, EsmNPDTstruct52& dst) {
     dst.mLevel = src.mLevel;
-    for (std::int32_t i = 0; i < Attribute::Length; ++i)
+    for (std::int32_t i = 0; i < Attribute::Length; ++i) {
         dst.mAttributes[static_cast<std::size_t>(i)] = src.getAttribute(ESM::Attribute::indexToRefId(i));
-    for (std::int32_t i = 0; i < Skill::Length; ++i)
+    }
+    for (std::int32_t i = 0; i < Skill::Length; ++i) {
         dst.mSkills[static_cast<std::size_t>(i)] = src.getSkill(ESM::Skill::indexToRefId(i));
+    }
     dst.mHealth = src.mHealth;
     dst.mMana = src.mMana;
     dst.mFatigue = src.mFatigue;
@@ -46,10 +48,12 @@ void toBinary(const NPC::NPDTstruct52& src, EsmNPDTstruct52& dst) {
 void fromBinary(const EsmNPDTstruct52& src, NPC::NPDTstruct52& dst) {
     dst.mLevel = src.mLevel;
     dst.mAttributes.clear();
-    for (std::int32_t i = 0; i < Attribute::Length; ++i)
+    for (std::int32_t i = 0; i < Attribute::Length; ++i) {
         dst.mAttributes.emplace(ESM::Attribute::indexToRefId(i), src.mAttributes[static_cast<std::size_t>(i)]);
-    for (std::int32_t i = 0; i < Skill::Length; ++i)
+    }
+    for (std::int32_t i = 0; i < Skill::Length; ++i) {
         dst.mSkills.emplace(ESM::Skill::indexToRefId(i), src.mSkills[static_cast<std::size_t>(i)]);
+    }
     dst.mHealth = src.mHealth;
     dst.mMana = src.mMana;
     dst.mFatigue = src.mFatigue;
@@ -61,8 +65,9 @@ void fromBinary(const EsmNPDTstruct52& src, NPC::NPDTstruct52& dst) {
 
 void writeBaseStats(ESMWriter& esm, NAME name, const std::map<ESM::RefId, std::uint8_t>& stats) {
     for (const auto& [stat, value] : stats) {
-        if (stat.empty() || value == 0)
+        if (stat.empty() || value == 0) {
             continue;
+        }
         esm.startSubRecord(name);
         esm.writeT(value);
         esm.writeHRefId(stat);
@@ -164,8 +169,9 @@ void NPC::load(ESMReader& esm, bool& isDeleted) {
                             // Clearing the mNdpt struct to initialize all values
                             blankNpdt();
                             esm.getComposite(data);
-                        } else
+                        } else {
                             esm.fail("NPC_NPDT must be 12 or 52 bytes long");
+                        }
                     }
                     fromBinary(esmData, mNpdt);
                 } else {
@@ -214,12 +220,15 @@ void NPC::load(ESMReader& esm, bool& isDeleted) {
         }
     }
 
-    if (!hasName)
+    if (!hasName) {
         esm.fail("Missing NAME subrecord");
-    if (!hasNpdt && !isDeleted)
+    }
+    if (!hasNpdt && !isDeleted) {
         esm.fail("Missing NPDT subrecord");
-    if (!hasFlags && !isDeleted)
+    }
+    if (!hasFlags && !isDeleted) {
         esm.fail("Missing FLAG subrecord");
+    }
 }
 void NPC::save(ESMWriter& esm, bool isDeleted) const {
     esm.writeHNCRefId("NAME", mId);
@@ -308,10 +317,11 @@ void NPC::blankNpdt() {
 }
 
 std::int32_t NPC::getFactionRank() const {
-    if (mFaction.empty())
+    if (mFaction.empty()) {
         return -1;
-    else
+    } else {
         return mNpdt.mRank;
+    }
 }
 
 const std::vector<Transport::Dest>& NPC::getTransport() const {
@@ -320,15 +330,17 @@ const std::vector<Transport::Dest>& NPC::getTransport() const {
 
 std::uint8_t NPC::NPDTstruct52::getAttribute(ESM::RefId id) const {
     const auto it = mAttributes.find(id);
-    if (it == mAttributes.end())
+    if (it == mAttributes.end()) {
         return 0;
+    }
     return it->second;
 }
 
 std::uint8_t NPC::NPDTstruct52::getSkill(ESM::RefId id) const {
     const auto it = mSkills.find(id);
-    if (it == mSkills.end())
+    if (it == mSkills.end()) {
         return 0;
+    }
     return it->second;
 }
 } // namespace ESM

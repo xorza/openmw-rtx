@@ -31,8 +31,9 @@ using LoadedString = Loaded<std::shared_ptr<const std::string>>;
 template <class Ready>
 bool awaitWithin(Ready ready) {
     for (const Rtx::Testing::WaitBound bound(std::chrono::seconds(2)); !ready();) {
-        if (bound.passed())
+        if (bound.passed()) {
             return false;
+        }
         std::this_thread::yield();
     }
     return true;
@@ -53,13 +54,15 @@ TEST(ResourceBudgetedObjectCacheTest, getOrLoadLoadsAKeyOnceForEveryThreadAsking
     std::vector<std::shared_ptr<const std::string>> got(8);
     std::vector<std::jthread> threads;
     threads.reserve(got.size());
-    for (std::shared_ptr<const std::string>& slot : got)
+    for (std::shared_ptr<const std::string>& slot : got) {
         threads.emplace_back([&, &slot = slot] { slot = cache.getOrLoad(42, load); });
+    }
     threads.clear();
 
     EXPECT_EQ(loads, 1);
-    for (const auto& value : got)
+    for (const auto& value : got) {
         EXPECT_EQ(value, got.front());
+    }
     EXPECT_EQ(*got.front(), "loaded");
     EXPECT_EQ(cache.getRefFromObjectCache(42), got.front());
     const CacheStats stats = cache.getStats();
@@ -242,8 +245,9 @@ TEST(ResourceBudgetedObjectCacheTest, pastItsBudgetTheLeastRecentlyUsedUnheldEnt
     // The same three under a budget of 120 keep all three: the budget is what decides.
     CacheBudget roomy(120);
     SharedCache kept(roomy);
-    for (const std::int32_t key : { 1, 2, 3 })
+    for (const std::int32_t key : { 1, 2, 3 }) {
         kept.getOrLoad(key, loadOf(40));
+    }
     EXPECT_EQ(kept.getStats().mSize, 3);
     EXPECT_EQ(kept.getStats().mExpired, 0);
 }
@@ -259,15 +263,17 @@ TEST(ResourceBudgetedObjectCacheTest, anUpdateStampsEveryHeldEntryAcrossItsRuns)
     std::vector<std::shared_ptr<const std::string>> held;
     for (std::int32_t key = 0; key < sEntries; ++key) {
         std::shared_ptr<const std::string> value = cache.getOrLoad(key, loadOf(1));
-        if (key < sHeld)
+        if (key < sHeld) {
             held.push_back(std::move(value));
+        }
     }
     cache.update(1.0, 0.0);
     held.clear();
 
     budget.limit(sHeld);
-    for (std::int32_t key = 0; key < sEntries; ++key)
+    for (std::int32_t key = 0; key < sEntries; ++key) {
         EXPECT_EQ(cache.getRefFromObjectCacheOrNone(key).has_value(), key < sHeld) << key;
+    }
 }
 
 /// **An insertion evicts as many bytes as it added, and the look the rest**: four entries of 30 under a budget
@@ -276,8 +282,9 @@ TEST(ResourceBudgetedObjectCacheTest, anUpdateStampsEveryHeldEntryAcrossItsRuns)
 TEST(ResourceBudgetedObjectCacheTest, anInsertionEvictsAsManyBytesAsItAdded) {
     CacheBudget budget(200);
     SharedCache cache(budget);
-    for (std::int32_t key = 1; key <= 4; ++key)
+    for (std::int32_t key = 1; key <= 4; ++key) {
         cache.getOrLoad(key, loadOf(30));
+    }
     budget.yieldTo(140);
     EXPECT_EQ(budget.getHeld(), 120) << "the claim makes no room on its own";
 
@@ -440,8 +447,9 @@ TEST(ResourceBudgetedObjectCacheTest, aClearBesideALoadNeverTakesFromTheBudgetWh
     SharedCache cache(budget);
     std::atomic<bool> loaded = false;
     std::jthread loader([&] {
-        for (std::int32_t key = 0; key < sLoads; ++key)
+        for (std::int32_t key = 0; key < sLoads; ++key) {
             cache.getOrLoad(key, loadOf(1));
+        }
         loaded = true;
     });
 

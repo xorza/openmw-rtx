@@ -39,8 +39,9 @@ public:
     void apply(osg::Geometry& geometry) override {
         const auto* coords = dynamic_cast<const osg::Vec2Array*>(geometry.getTexCoordArray(0));
         const std::size_t first = mPlaced.size();
-        if (coords == nullptr || !placedVertices(geometry, getNodePath(), mPlaced))
+        if (coords == nullptr || !placedVertices(geometry, getNodePath(), mPlaced)) {
             return;
+        }
         if (mPlaced.size() - first != coords->size()) {
             mPlaced.resize(first);
             return;
@@ -102,8 +103,9 @@ std::optional<Sagitta> fitSurface(const std::vector<osg::Vec3f>& placed) {
     // away. Cauchy-Schwarz puts this ratio in `[0, 1]`, and a thousandth of a radius,
     // squared, is where rounding stops being distinguishable from a ring.
     const double spread = count * quartic - squared * squared;
-    if (!(spread > 1.0e-6 * count * quartic))
+    if (!(spread > 1.0e-6 * count * quartic)) {
         return std::nullopt;
+    }
 
     const Sagitta fitted{
         .mHeight = (raised * quartic - squared * weighted) / spread,
@@ -113,8 +115,9 @@ std::optional<Sagitta> fitSurface(const std::vector<osg::Vec3f>& placed) {
         .mCurvature = std::max((squared * raised - count * weighted) / spread, 0.0),
     };
 
-    if (!(fitted.mHeight > 0.0))
+    if (!(fitted.mHeight > 0.0)) {
         return std::nullopt;
+    }
 
     return fitted;
 }
@@ -125,17 +128,20 @@ std::optional<Sagitta> fitSurface(const std::vector<osg::Vec3f>& placed) {
 std::optional<double> sheetRate(const std::vector<osg::Vec3f>& placed, const std::vector<osg::Vec2f>& coords) {
     std::vector<osg::Vec2f> ground;
     ground.reserve(placed.size());
-    for (const osg::Vec3f& vertex : placed)
+    for (const osg::Vec3f& vertex : placed) {
         ground.emplace_back(vertex.x(), vertex.y());
+    }
 
     const std::optional<SheetFit> fit = fitSheet(ground, coords);
-    if (!fit.has_value())
+    if (!fit.has_value()) {
         return std::nullopt;
+    }
 
     const double area = fit->mAlongU.x() * fit->mAlongV.y() - fit->mAlongU.y() * fit->mAlongV.x();
     const double rate = std::sqrt(std::abs(area));
-    if (!(rate > 0.0))
+    if (!(rate > 0.0)) {
         return std::nullopt;
+    }
 
     return area < 0.0 ? -rate : rate;
 }
@@ -166,16 +172,19 @@ CloudShell readCloudShell(const osg::Node& mesh) {
     const_cast<osg::Node&>(mesh).accept(read);
 
     // Three vertices is the least a surface can be fitted to.
-    if (read.mPlaced.size() < 3)
+    if (read.mPlaced.size() < 3) {
         return CloudShell{};
+    }
 
     const std::optional<Sagitta> surface = fitSurface(read.mPlaced);
-    if (!surface.has_value())
+    if (!surface.has_value()) {
         return CloudShell{};
+    }
 
     const std::optional<double> rate = sheetRate(read.mPlaced, read.mCoords);
-    if (!rate.has_value())
+    if (!rate.has_value()) {
         return CloudShell{};
+    }
 
     return CloudShell{
         .mTiles = osg::Vec2f(
@@ -188,8 +197,9 @@ CloudShell readCloudShell(const osg::Node& mesh) {
 Result<CloudShell, std::string> readCloudShell(Resource::SceneManager& scenes, VFS::Path::NormalizedView mesh) {
     // A gap in the content is refused rather than read as a mesh that hangs no layer, as
     // `readNightSky` refuses its.
-    if (!scenes.getVFS()->exists(mesh))
+    if (!scenes.getVFS()->exists(mesh)) {
         return Err{ "the archives hold no such file" };
+    }
 
     return readCloudShell(*scenes.getTemplate(mesh, false));
 }

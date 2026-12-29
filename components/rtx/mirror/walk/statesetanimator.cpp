@@ -25,11 +25,14 @@ namespace
 /// `AnimFlag_AutoPlay` from a cull callback and everything else from an update callback.
 std::size_t findUpdaters(osg::Node& node, std::span<SceneUtil::StateSetUpdater*> into) {
     std::size_t count = 0;
-    for (osg::Callback* chain : { node.getUpdateCallback(), node.getCullCallback() })
-        for (osg::Callback* callback = chain; callback != nullptr; callback = callback->getNestedCallback())
+    for (osg::Callback* chain : { node.getUpdateCallback(), node.getCullCallback() }) {
+        for (osg::Callback* callback = chain; callback != nullptr; callback = callback->getNestedCallback()) {
             if (auto* updater = dynamic_cast<SceneUtil::StateSetUpdater*>(callback);
-                updater != nullptr && count < into.size())
+                updater != nullptr && count < into.size()) {
                 into[count++] = updater;
+            }
+        }
+    }
 
     return count;
 }
@@ -49,19 +52,22 @@ StateSetAnimator::ChainShape StateSetAnimator::ChainShape::of(const osg::Node& n
             }
             shape.mCallbacks[shape.mCount++] = callback;
         }
-        if (at == 0)
+        if (at == 0) {
             shape.mUpdates = shape.mCount;
+        }
     }
     return shape;
 }
 
 bool StateSetAnimator::carriesUpdater(const osg::Node& node) {
-    for (const osg::Callback* chain : { node.getUpdateCallback(), node.getCullCallback() })
+    for (const osg::Callback* chain : { node.getUpdateCallback(), node.getCullCallback() }) {
         for (const osg::Callback* callback = chain; callback != nullptr; callback = callback->getNestedCallback()) {
             if (mUpdaterClasses.of(typeid(*callback),
-                    [&] { return dynamic_cast<const SceneUtil::StateSetUpdater*>(callback) != nullptr; }))
+                    [&] { return dynamic_cast<const SceneUtil::StateSetUpdater*>(callback) != nullptr; })) {
                 return true;
+            }
         }
+    }
     return false;
 }
 
@@ -71,8 +77,9 @@ StateSetAnimator::Animation StateSetAnimator::animate(
     // sets**: upstream hangs a light list callback on every object root (`Animation`), so a test for any callback
     // at all made an entry for every reference. A chain is read by the classes of its callbacks, each class asked
     // once.
-    if (!carriesUpdater(node))
+    if (!carriesUpdater(node)) {
         return Animation{};
+    }
 
     // The casts are taken when the chains change, not per frame. The entry remembers what it
     // found and what the chains looked like when it found it; a controller swapped, appended or
@@ -91,26 +98,30 @@ StateSetAnimator::Animation StateSetAnimator::animate(
                 [](const SceneUtil::StateSetUpdater* probed, const osg::ref_ptr<SceneUtil::StateSetUpdater>& kept) {
                     return probed == kept.get();
                 })) {
-            for (std::size_t at = 0; at < held.mUpdaters.size(); ++at)
+            for (std::size_t at = 0; at < held.mUpdaters.size(); ++at) {
                 held.mUpdaters[at] = at < count ? found[at] : nullptr;
+            }
             held.mUpdaterCount = count;
             held.mSetUp = false;
 
             // The flipbooks they turn, each a controller's own list, which the entry's hold on the chains keeps
             // standing: read here, where the casts are, and never per frame.
-            if (!held.mFlipbooks.empty())
+            if (!held.mFlipbooks.empty()) {
                 mFlipbooks.release(std::exchange(held.mFlipbooks, Run{}));
+            }
             std::array<Flipbook, sFlipbooksMost> flipbooks;
-            if (const std::size_t turned = mFlipbookFinder.find(node, flipbooks); turned != 0)
+            if (const std::size_t turned = mFlipbookFinder.find(node, flipbooks); turned != 0) {
                 held.mFlipbooks = mFlipbooks.allocate(std::span<const Flipbook>(flipbooks.data(), turned));
+            }
         }
     }
 
     const std::span<const osg::ref_ptr<SceneUtil::StateSetUpdater>> updaters(held.mUpdaters.data(), held.mUpdaterCount);
     assert(!updaters.empty() && "a chain that carries an updater, and none of it found");
 
-    for (std::size_t at = 0; at < updaters.size(); ++at)
+    for (std::size_t at = 0; at < updaters.size(); ++at) {
         held.mSetUp = held.mSetUp && updaters[at]->getGeneration() == held.mGenerations[at];
+    }
 
     // **Set up again whenever the controllers that apply to it change, or one asks to be**, so none applies to a
     // state set it did not set up: a fade after a glow would read the uniforms the glow's defaults never made, a
@@ -119,8 +130,9 @@ StateSetAnimator::Animation StateSetAnimator::animate(
     if (!held.mSetUp) {
         held.mSetUp = true;
 
-        if (held.mStateSet == nullptr)
+        if (held.mStateSet == nullptr) {
             held.mStateSet = new osg::StateSet;
+        }
         held.mStateSet->clear();
 
         // A shallow copy of what the node already wears: `applyCull` starts from an empty state set and lets the
@@ -135,8 +147,9 @@ StateSetAnimator::Animation StateSetAnimator::animate(
             held.mStateSet->setRenderBinDetails(base->getBinNumber(), base->getBinName(), base->getRenderBinMode());
             held.mStateSet->setNestRenderBins(base->getNestRenderBins());
         }
-        for (const osg::ref_ptr<SceneUtil::StateSetUpdater>& updater : updaters)
+        for (const osg::ref_ptr<SceneUtil::StateSetUpdater>& updater : updaters) {
             updater->setDefaults(held.mStateSet);
+        }
     }
 
     for (std::size_t at = 0; at < updaters.size(); ++at) {
@@ -149,12 +162,15 @@ StateSetAnimator::Animation StateSetAnimator::animate(
 void StateSetAnimator::retire(Released& released) {
     mAnimated.retire(released, [&](const Animated& gone) {
         released.keep(gone.mStateSet);
-        if (!gone.mFlipbooks.empty())
+        if (!gone.mFlipbooks.empty()) {
             mFlipbooks.release(gone.mFlipbooks);
-        for (const osg::ref_ptr<SceneUtil::StateSetUpdater>& updater : gone.mUpdaters)
+        }
+        for (const osg::ref_ptr<SceneUtil::StateSetUpdater>& updater : gone.mUpdaters) {
             released.keep(updater);
-        for (const osg::ref_ptr<const osg::Callback>& callback : gone.mChains.mCallbacks)
+        }
+        for (const osg::ref_ptr<const osg::Callback>& callback : gone.mChains.mCallbacks) {
             released.keep(callback);
+        }
     });
 }
 } // namespace Rtx

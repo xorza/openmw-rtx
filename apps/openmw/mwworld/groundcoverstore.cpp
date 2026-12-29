@@ -26,21 +26,24 @@ void GroundcoverStore::init(const Store<ESM::Static>& statics, const Files::Coll
     static constexpr std::string_view prefix = "grass/";
     for (const ESM::Static& stat : statics) {
         const VFS::Path::NormalizedView model = stat.mModel.getNormalized();
-        if (!model.value().starts_with(prefix))
+        if (!model.value().starts_with(prefix)) {
             continue;
+        }
         mMeshCache[stat.mId] = Misc::ResourceHelpers::correctMeshPath(model);
     }
 
     for (const ESM::Static& stat : content.mStatics) {
         const VFS::Path::NormalizedView model = stat.mModel.getNormalized();
-        if (!model.value().starts_with(prefix))
+        if (!model.value().starts_with(prefix)) {
             continue;
+        }
         mMeshCache[stat.mId] = Misc::ResourceHelpers::correctMeshPath(model);
     }
 
     for (ESM::Cell& cell : content.mCells) {
-        if (!cell.isExterior())
+        if (!cell.isExterior()) {
             continue;
+        }
         auto cellIndex = std::make_pair(cell.getGridX(), cell.getGridY());
         mCellContexts[cellIndex] = std::move(cell.mContextList);
     }
@@ -50,7 +53,8 @@ void GroundcoverStore::initCell(ESM::Cell& cell, std::int32_t cellX, std::int32_
     cell.blank();
 
     auto searchCell = mCellContexts.find(std::make_pair(cellX, cellY));
-    if (searchCell != mCellContexts.end())
+    if (searchCell != mCellContexts.end()) {
         cell.mContextList = searchCell->second;
+    }
 }
 } // namespace MWWorld

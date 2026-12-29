@@ -59,8 +59,9 @@ std::pair<CSMWorld::CellCoordinates, bool> CSMWorld::CellCoordinates::fromId(con
         char ignore = 0;
 
         std::istringstream stream(id);
-        if (stream >> ignore >> x >> y)
+        if (stream >> ignore >> x >> y) {
             return std::make_pair(CellCoordinates(x, y), true);
+        }
     }
 
     return std::make_pair(CellCoordinates(), false);
@@ -132,11 +133,13 @@ bool CSMWorld::operator!=(const CellCoordinates& left, const CellCoordinates& ri
 }
 
 bool CSMWorld::operator<(const CellCoordinates& left, const CellCoordinates& right) {
-    if (left.getX() < right.getX())
+    if (left.getX() < right.getX()) {
         return true;
+    }
 
-    if (left.getX() > right.getX())
+    if (left.getX() > right.getX()) {
         return false;
+    }
 
     return left.getY() < right.getY();
 }

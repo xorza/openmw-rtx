@@ -35,9 +35,9 @@ DigestImages::DigestImages(const std::array<const Image*, Shaders::DIGEST_IMAGES
         assert((held == nullptr || reaches(*held, true)) && "a read past an image's edge");
         assert((held == nullptr || holdsWords(held->getFormat()) == slot.mWords)
             && "a denoiser image bound as the kind of texel it does not hold");
-        if (slot.mWords)
+        if (slot.mWords) {
             mWords[slot.mAt] = held;
-        else {
+        } else {
             mFloats[slot.mAt] = held;
             mFloatsInFields |= held != nullptr ? 1u << slot.mAt : 0u;
         }

@@ -343,13 +343,15 @@ TEST_F(RtxVisibilityKernelsTest, noKernelSpillsPastItsCeiling) {
 
     // Each tuple by its index, which a listed kernel carries.
     std::array<TraceTuple, TraceTuple::sCount> tuples{};
-    for (std::uint32_t at = 0; at < TraceTuple::sCount; ++at)
+    for (std::uint32_t at = 0; at < TraceTuple::sCount; ++at) {
         tuples[at] = TraceTuple::at(at);
+    }
     std::array<bool, TraceTuple::sCount> listed{};
     std::uint32_t held = 0;
     for (const NamedKernel& kernel : kernels) {
-        if (!std::exchange(listed[kernel.mTuple], true))
+        if (!std::exchange(listed[kernel.mTuple], true)) {
             ++held;
+        }
     }
     ASSERT_EQ(held, TraceTuple::sCount) << "the tuples held";
     ASSERT_EQ(std::ranges::count(kernels, TraceTuple{}.index(), &NamedKernel::mTuple), 10 + 1 + 5);
@@ -373,12 +375,14 @@ TEST_F(RtxVisibilityKernelsTest, noKernelSpillsPastItsCeiling) {
             std::int32_t alike = 0;
             for (std::size_t row = 0; row < stated.mRows.size(); ++row) {
                 const Row& candidate = stated.mRows[row];
-                if (kernels[at].mName != candidate.mName || !candidate.mTuples.holds(tuples[kernels[at].mTuple]))
+                if (kernels[at].mName != candidate.mName || !candidate.mTuples.holds(tuples[kernels[at].mTuple])) {
                     continue;
+                }
 
                 const std::ptrdiff_t count = candidate.mTuples.named();
-                if (count == named)
+                if (count == named) {
                     ++alike;
+                }
                 if (count > named) {
                     ceiling = row;
                     named = count;
@@ -387,12 +391,14 @@ TEST_F(RtxVisibilityKernelsTest, noKernelSpillsPastItsCeiling) {
             }
             EXPECT_LE(alike, 1) << "driver " << stated.mDriver << "'s rows that hold `" << names[at]
                                 << "` and name as many constants";
-            if (!ceiling.has_value())
+            if (!ceiling.has_value()) {
                 continue;
+            }
 
             used[*ceiling] = true;
-            if (stated.mDriver == driver)
+            if (stated.mDriver == driver) {
                 ceilings[at] = stated.mRows[*ceiling].mCeiling;
+            }
         }
 
         for (std::size_t row = 0; row < used.size(); ++row) {
@@ -425,8 +431,9 @@ TEST_F(RtxVisibilityKernelsTest, noKernelSpillsPastItsCeiling) {
         if (use.mStackBytes.has_value()) {
             std::uint64_t stack = 0;
             for (const auto& [launch, most] : sStacks) {
-                if (kernel.mName == launch)
+                if (kernel.mName == launch) {
                     stack = most;
+                }
             }
             EXPECT_LE(*use.mStackBytes, stack) << "the stack of `" << name << "`";
         } else if (use.mRegisters.has_value()) {
@@ -475,8 +482,9 @@ TEST_F(RtxVisibilityKernelsTest, tuplesAStageReadsAlikeShareItsPipeline) {
 
     std::vector<const Pipeline*> distinct;
     distinct.reserve(kernels.size());
-    for (const NamedKernel& kernel : kernels)
+    for (const NamedKernel& kernel : kernels) {
         distinct.push_back(kernel.mPipeline);
+    }
     std::ranges::sort(distinct);
     const auto [first, last] = std::ranges::unique(distinct);
     distinct.erase(first, last);

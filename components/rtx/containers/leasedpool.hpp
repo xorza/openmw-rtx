@@ -40,8 +40,9 @@ public:
         Lease& operator=(Lease&&) = delete;
 
         ~Lease() {
-            if (mPool != nullptr)
+            if (mPool != nullptr) {
                 mPool->giveBack(std::move(mHeld), std::uncaught_exceptions() > mUnwindingAtTake);
+            }
         }
 
         T& operator*() const { return *mHeld; }
@@ -107,8 +108,9 @@ private:
             assert(mOut > 0 && "a place given back that was not out");
             --mOut;
             // Room reserved for every one the pool lends, so this allocates nothing.
-            if (!unwinding)
+            if (!unwinding) {
                 mFree.push_back(std::move(held));
+            }
         }
         mFreed.notify_one();
     }

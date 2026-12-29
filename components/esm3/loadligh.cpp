@@ -57,10 +57,12 @@ void Light::load(ESMReader& esm, bool& isDeleted) {
         }
     }
 
-    if (!hasName)
+    if (!hasName) {
         esm.fail("Missing NAME subrecord");
-    if (!hasData && !isDeleted)
+    }
+    if (!hasData && !isDeleted) {
         esm.fail("Missing LHDT subrecord");
+    }
 }
 void Light::save(ESMWriter& esm, bool isDeleted) const {
     esm.writeHNCRefId("NAME", mId);

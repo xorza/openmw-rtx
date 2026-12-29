@@ -24,22 +24,25 @@ RecastMesh::RecastMesh(const osg::ref_ptr<osg::Group>& root, bool enabled)
     , mDebugDrawStateSet(new osg::StateSet) {}
 
 RecastMesh::~RecastMesh() {
-    if (mEnabled)
+    if (mEnabled) {
         disable();
+    }
 }
 
 bool RecastMesh::toggle() {
-    if (mEnabled)
+    if (mEnabled) {
         disable();
-    else
+    } else {
         enable();
+    }
 
     return mEnabled;
 }
 
 void RecastMesh::update(const DetourNavigator::RecastMeshTiles& tiles, const DetourNavigator::Settings& settings) {
-    if (!mEnabled)
+    if (!mEnabled) {
         return;
+    }
 
     for (auto it = mGroups.begin(); it != mGroups.end();) {
         const auto tile = tiles.find(it->first);
@@ -71,8 +74,9 @@ void RecastMesh::update(const DetourNavigator::RecastMeshTiles& tiles, const Det
         const auto it = mGroups.find(position);
 
         if (it != mGroups.end()) {
-            if (it->second.mVersion == mesh->getVersion())
+            if (it->second.mVersion == mesh->getVersion()) {
                 continue;
+            }
 
             mRootNode->removeChild(it->second.mValue);
         }

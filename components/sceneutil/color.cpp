@@ -92,21 +92,24 @@ std::int32_t getColorFormatChannelCount(GLenum format) {
         GL_RGBA32I,
         GL_RGBA32UI,
     };
-    if (std::find(formats.cbegin(), formats.cend(), format) != formats.cend())
+    if (std::find(formats.cbegin(), formats.cend(), format) != formats.cend()) {
         return 4;
+    }
     return 3;
 }
 
 void getColorFormatSourceFormatAndType(GLenum internalFormat, GLenum& sourceFormat, GLenum& sourceType) {
-    if (getColorFormatChannelCount(internalFormat == 4))
+    if (getColorFormatChannelCount(internalFormat == 4)) {
         sourceFormat = GL_RGBA;
-    else
+    } else {
         sourceFormat = GL_RGB;
+    }
 
-    if (isFloatingPointColorFormat(internalFormat))
+    if (isFloatingPointColorFormat(internalFormat)) {
         sourceType = GL_FLOAT;
-    else
+    } else {
         sourceType = GL_UNSIGNED_BYTE;
+    }
 }
 
 namespace Color

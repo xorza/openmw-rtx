@@ -90,12 +90,15 @@ public:
 
     void doWork() override {
         try {
-            for (const VFS::Path::Normalized& v : mModels)
+            for (const VFS::Path::Normalized& v : mModels) {
                 mResourceSystem->getSceneManager()->getTemplate(v);
-            for (const VFS::Path::Normalized& v : mTextures)
+            }
+            for (const VFS::Path::Normalized& v : mTextures) {
                 mResourceSystem->getImageManager()->getImage(v);
-            for (const VFS::Path::Normalized& v : mKeyframes)
+            }
+            for (const VFS::Path::Normalized& v : mKeyframes) {
                 mResourceSystem->getKeyframeManager()->get(v);
+            }
         } catch (const std::exception& e) {
             Log(Debug::Warning) << "Failed to preload common assets: " << e.what();
         }
@@ -224,8 +227,9 @@ Terrain::World* RenderingManager::getTerrain() {
 void RenderingManager::preloadCommonAssets(const MWWorld::WeatherStore& weathers) {
     auto workItem = std::make_shared<PreloadCommonAssetsWorkItem>(mResourceSystem);
     for (const MWWorld::Weather* weather : weathers) {
-        if (!weather->mParticleEffect.empty())
+        if (!weather->mParticleEffect.empty()) {
             workItem->mModels.push_back(weather->mParticleEffect);
+        }
     }
     mPrecipitation->listAssetsToPreload(workItem->mModels, workItem->mTextures);
     mRenderer.listAssetsToPreload(workItem->mModels, workItem->mTextures);
@@ -293,11 +297,12 @@ void RenderingManager::configureAmbient(const MWWorld::Cell& cell) {
         if (relativeLuminance < minimumAmbientLuminance) {
             // brighten ambient so it reaches the minimum threshold but no more, we want to mess with content data
             // as least we can
-            if (ambient.r() == 0.f && ambient.g() == 0.f && ambient.b() == 0.f)
+            if (ambient.r() == 0.f && ambient.g() == 0.f && ambient.b() == 0.f) {
                 ambient
                     = osg::Vec4(minimumAmbientLuminance, minimumAmbientLuminance, minimumAmbientLuminance, ambient.a());
-            else
+            } else {
                 ambient *= minimumAmbientLuminance / relativeLuminance;
+            }
         }
     }
 
@@ -382,15 +387,16 @@ bool RenderingManager::toggleBorders() {
 }
 
 bool RenderingManager::toggleRenderMode(RenderMode mode) {
-    if (mode == Render_CollisionDebug || mode == Render_Pathgrid)
+    if (mode == Render_CollisionDebug || mode == Render_Pathgrid) {
         return mPathgrid->toggleRenderMode(mode);
+    }
     // Each branch states its own case, kept apart to be read and changed as its own.
     // NOLINTBEGIN(bugprone-branch-clone)
-    else if (mode == Render_Wireframe)
+    else if (mode == Render_Wireframe) {
         return mRenderer.toggleRenderMode(mode);
-    else if (mode == Render_Water)
+    } else if (mode == Render_Water) {
         return mFrame.getWater().mToggled = !mFrame.getWater().mToggled;
-    else if (mode == Render_Scene) {
+    } else if (mode == Render_Scene) {
         // Asked of the renderer, because a cull mask is only the rasterizer's way of saying it
         return mRenderer.toggleRenderMode(mode);
     }
@@ -420,8 +426,9 @@ void RenderingManager::update(float dt, bool paused) {
     // Fed the weather where the sky manager was fed it upstream: every update the weather ran,
     // paused or not, and before the particles step.
     const SkyState& sky = MWBase::Environment::get().getWorld()->getSkyState();
-    if (sky.mWeatherRan)
+    if (sky.mWeatherRan) {
         mPrecipitation->setWeather(sky);
+    }
 
     if (!paused) {
         mEffectManager->update(dt);
@@ -469,8 +476,9 @@ FrameSources RenderingManager::frameSources() {
 
 void RenderingManager::describeFrame() {
     // A strike on a world nothing shows rings no water once it is shown again.
-    if (!mRenderer.isWorldShown())
+    if (!mRenderer.isWorldShown()) {
         mFrame.getWakes().dropStrikes();
+    }
     const MWBase::World& world = *MWBase::Environment::get().getWorld();
     mRenderer.describeFrame(
         mFrame.describe(frameSources(), [&](const MWWorld::ConstPtr& actor) { return isWading(world, actor); }));
@@ -498,8 +506,9 @@ void RenderingManager::renderFrame() {
 }
 
 void RenderingManager::notifyJumped(const MWWorld::Ptr& ptr) {
-    if (const osg::Node* node = ptr.getRefData().getBaseNode())
+    if (const osg::Node* node = ptr.getRefData().getBaseNode()) {
         mFrame.noteJumped(*node);
+    }
 }
 
 void RenderingManager::updatePlayerPtr(const MWWorld::Ptr& ptr) {
@@ -529,8 +538,9 @@ void RenderingManager::moveObject(const MWWorld::Ptr& ptr, const Misc::WorldPosi
 void RenderingManager::scaleObject(const MWWorld::Ptr& ptr, const osg::Vec3f& scale) {
     ptr.getRefData().getBaseNode()->setScale(scale);
 
-    if (ptr == mCamera->getTrackingPtr()) // update height of camera
+    if (ptr == mCamera->getTrackingPtr()) { // update height of camera
         mCamera->processViewChange();
+    }
 }
 
 void RenderingManager::removeObject(const MWWorld::Ptr& ptr) {
@@ -554,8 +564,9 @@ std::vector<char> RenderingManager::screenshot(std::int32_t w, std::int32_t h) {
     mRenderer.capture(*image, w, h);
     // A renderer with no frame to read hands back the image untouched, which the writer below
     // would meet with no pixels at all.
-    if (!image->valid())
+    if (!image->valid()) {
         return {};
+    }
 
     osgDB::ReaderWriter* readerwriter = osgDB::Registry::instance()->getReaderWriterForExtension("jpg");
     if (!readerwriter) {
@@ -576,8 +587,9 @@ std::vector<char> RenderingManager::screenshot(std::int32_t w, std::int32_t h) {
 
 osg::BoundingBox RenderingManager::getObjectBounds(const MWWorld::Ptr& ptr, std::uint32_t ignoreMask) const {
     SceneUtil::PositionAttitudeTransform* baseNode = ptr.getRefData().getBaseNode();
-    if (baseNode == nullptr)
+    if (baseNode == nullptr) {
         return {};
+    }
     osg::ComputeBoundsVisitor computeBounds;
     computeBounds.setTraversalMask(~ignoreMask);
     baseNode->accept(computeBounds);
@@ -593,8 +605,9 @@ osg::Vec2f RenderingManager::getScreenCoords(const osg::BoundingBox& bb) {
         if (clipPoint.w() > 0.f) {
             const float screenPointX = (clipPoint.x() / clipPoint.w() + 1.f) * 0.5f;
             const float screenPointY = (clipPoint.y() / clipPoint.w() - 1.f) * (-0.5f);
-            if (screenPointX >= 0.f && screenPointX <= 1.f && screenPointY >= 0.f && screenPointY <= 1.f)
+            if (screenPointX >= 0.f && screenPointX <= 1.f && screenPointY >= 0.f && screenPointY <= 1.f) {
                 return osg::Vec2f(screenPointX, screenPointY);
+            }
         }
     }
 
@@ -610,8 +623,9 @@ RenderingManager::RayResult getIntersectionResult(osgUtil::LineSegmentIntersecto
     result.mHit = false;
     result.mRatio = 0;
 
-    if (!intersector->containsIntersections())
+    if (!intersector->containsIntersections()) {
         return result;
+    }
 
     auto test = [&](const osgUtil::LineSegmentIntersector::Intersection& intersection) {
         const MWWorld::Ptr* hitPtr = nullptr;
@@ -619,19 +633,22 @@ RenderingManager::RayResult getIntersectionResult(osgUtil::LineSegmentIntersecto
         bool hitNonObjectWorld = false;
         for (osg::Node* node : intersection.nodePath) {
             const auto& nodeMask = node->getNodeMask();
-            if (!hitNonObjectWorld)
+            if (!hitNonObjectWorld) {
                 hitNonObjectWorld = nodeMask & nonObjectWorldMask;
+            }
 
             SceneUtil::forEachUserData<MWWorld::Ptr>(*node, [&](const MWWorld::Ptr& ptr) {
-                if (std::find(ignoreList.begin(), ignoreList.end(), ptr) == ignoreList.end())
+                if (std::find(ignoreList.begin(), ignoreList.end(), ptr) == ignoreList.end()) {
                     hitPtr = &ptr;
+                }
             });
             SceneUtil::forEachUserData<RefnumMarker>(
                 *node, [&](const RefnumMarker& marker) { refnumMarkers.push_back(&marker); });
         }
 
-        if (hitPtr)
+        if (hitPtr) {
             result.mHitObject = *hitPtr;
+        }
 
         std::uint32_t vertexCounter = 0;
         for (auto& refnumMarker : refnumMarkers) {
@@ -684,11 +701,13 @@ public:
         : mRenderer(renderer) {}
 
     bool skipTransform(osg::Transform& transform) {
-        if (mContainsPagedRefs)
+        if (mContainsPagedRefs) {
             return false;
+        }
 
-        if (const MWWorld::Ptr* p = SceneUtil::findUserData<MWWorld::Ptr>(transform))
+        if (const MWWorld::Ptr* p = SceneUtil::findUserData<MWWorld::Ptr>(transform)) {
             return std::find(mIgnoreList.begin(), mIgnoreList.end(), *p) != mIgnoreList.end();
+        }
 
         return false;
     }
@@ -718,8 +737,9 @@ private:
 
 osg::ref_ptr<osgUtil::IntersectionVisitor> RenderingManager::getIntersectionVisitor(osgUtil::Intersector* intersector,
     bool ignorePlayer, bool ignoreActors, bool ignoreTerrain, std::span<const MWWorld::Ptr> ignoreList) {
-    if (!mIntersectionVisitor)
+    if (!mIntersectionVisitor) {
         mIntersectionVisitor = new IntersectionVisitorWithIgnoreList(mRenderer);
+    }
 
     mIntersectionVisitor->setIgnoreList(ignoreList);
     mIntersectionVisitor->setContainsPagedRefs(false);
@@ -745,12 +765,15 @@ osg::ref_ptr<osgUtil::IntersectionVisitor> RenderingManager::getIntersectionVisi
     std::uint32_t mask = ~0u;
     mask &= ~(Mask_GUI | Mask_RenderToTexture | Mask_Sky | Mask_Debug | Mask_Effect | Mask_Water | Mask_SimpleWater
         | Mask_Groundcover);
-    if (ignorePlayer)
+    if (ignorePlayer) {
         mask &= ~(Mask_Player);
-    if (ignoreActors)
+    }
+    if (ignoreActors) {
         mask &= ~(Mask_Actor | Mask_Player);
-    if (ignoreTerrain)
+    }
+    if (ignoreTerrain) {
         mask &= ~(Mask_Terrain);
+    }
 
     mIntersectionVisitor->setTraversalMask(mask);
     return mIntersectionVisitor;
@@ -827,20 +850,23 @@ void RenderingManager::clear() {
     notifyWorldSpaceChanged();
     // Every worldspace's ground and not the current one's: what a script said in another
     // worldspace holds no more than what it said in this one.
-    for (const auto& [worldspace, ground] : mGrounds)
+    for (const auto& [worldspace, ground] : mGrounds) {
         ground->clear();
+    }
 }
 
 MWRender::Animation* RenderingManager::getAnimation(const MWWorld::Ptr& ptr) {
-    if (mPlayerAnimation.get() && ptr == mPlayerAnimation->getPtr())
+    if (mPlayerAnimation.get() && ptr == mPlayerAnimation->getPtr()) {
         return mPlayerAnimation.get();
+    }
 
     return mObjects->getAnimation(ptr);
 }
 
 const MWRender::Animation* RenderingManager::getAnimation(const MWWorld::ConstPtr& ptr) const {
-    if (mPlayerAnimation.get() && ptr == mPlayerAnimation->getPtr())
+    if (mPlayerAnimation.get() && ptr == mPlayerAnimation->getPtr()) {
         return mPlayerAnimation.get();
+    }
 
     return mObjects->getAnimation(ptr);
 }
@@ -864,10 +890,11 @@ void RenderingManager::setupPlayer(const MWWorld::Ptr& player) {
     // The container is kept and the Ptr written in place, because the node's user data slot is
     // the SceneUtil::StableIdentity a mirror knows the body by, and a container made afresh took
     // the stamp with it.
-    if (auto* held = SceneUtil::findUserData<MWWorld::Ptr>(*mPlayerNode))
+    if (auto* held = SceneUtil::findUserData<MWWorld::Ptr>(*mPlayerNode)) {
         *held = player;
-    else
+    } else {
         SceneUtil::addUserData(*mPlayerNode, player);
+    }
 
     player.getRefData().setBaseNode(mPlayerNode);
 
@@ -885,10 +912,11 @@ void RenderingManager::renderPlayer(const MWWorld::Ptr& player) {
 
 void RenderingManager::rebuildPtr(const MWWorld::Ptr& ptr) {
     NpcAnimation* anim = nullptr;
-    if (ptr == mPlayerAnimation->getPtr())
+    if (ptr == mPlayerAnimation->getPtr()) {
         anim = mPlayerAnimation.get();
-    else
+    } else {
         anim = dynamic_cast<NpcAnimation*>(mObjects->getAnimation(ptr));
+    }
     if (anim) {
         anim->rebuild();
         if (mCamera->getTrackingPtr() == ptr) {
@@ -911,10 +939,12 @@ void RenderingManager::emitWaterRipple(const Misc::WorldPosition& pos) {
 }
 
 void RenderingManager::updateProjectionMatrix() {
-    if (mNearClip < 0.0f)
+    if (mNearClip < 0.0f) {
         throw std::runtime_error("Near clip is less than zero");
-    if (mViewDistance < mNearClip)
+    }
+    if (mViewDistance < mNearClip) {
         throw std::runtime_error("Viewing distance is less than near clip");
+    }
 
     const osg::Vec2i frame = mRenderer.getPresentation().mFrame;
     mProjectedFrame = frame;
@@ -964,16 +994,18 @@ void RenderingManager::updateTextureFiltering() {
 void RenderingManager::updateAmbient() {
     osg::Vec4f color = mAmbientColor;
 
-    if (mNightEyeFactor > 0.f)
+    if (mNightEyeFactor > 0.f) {
         color += osg::Vec4f(0.7f, 0.7f, 0.7f, 0.0f) * mNightEyeFactor;
+    }
 
     mSunLight->setAmbient(color);
 }
 
 Ground& RenderingManager::getGround(ESM::RefId worldspace) {
     auto existingGround = mGrounds.find(worldspace);
-    if (existingGround != mGrounds.end())
+    if (existingGround != mGrounds.end()) {
         return *existingGround->second;
+    }
     std::unique_ptr<Ground> newGround = mRenderer.createGround(GroundSpec{
         .mSceneRoot = *mSceneRoot,
         .mWorldRoot = *mRootNode,
@@ -1016,15 +1048,17 @@ void RenderingManager::processChangedSettings(const Settings::CategorySettingVec
         // Each branch states its own case, kept apart to be read and changed as its own.
         // NOLINTBEGIN(bugprone-branch-clone)
         else if (entry.first == "Shaders" && entry.second == "minimum interior brightness") {
-            if (MWMechanics::getPlayer().isInCell())
+            if (MWMechanics::getPlayer().isInCell()) {
                 configureAmbient(*MWMechanics::getPlayer().getCell()->getCell());
+            }
         } else if (entry.first == "Shaders"
             && (entry.second == "classic falloff" || entry.second == "light radius multiplier"
                 || entry.second == "maximum light distance" || entry.second == "light fade start"
                 || entry.second == "max lights" || entry.second == "clustered lighting"
                 || entry.second == "particle point lighting")) {
-            if (MWMechanics::getPlayer().isInCell())
+            if (MWMechanics::getPlayer().isInCell()) {
                 configureAmbient(*MWMechanics::getPlayer().getCell()->getCell());
+            }
         }
         // NOLINTEND(bugprone-branch-clone)
     }
@@ -1071,8 +1105,9 @@ float RenderingManager::getFieldOfView() const {
 osg::Vec3f RenderingManager::getHalfExtents(const MWWorld::ConstPtr& object) const {
     osg::Vec3f halfExtents(0, 0, 0);
     VFS::Path::Normalized modelName(object.getClass().getCorrectedModel(object));
-    if (modelName.empty())
+    if (modelName.empty()) {
         return halfExtents;
+    }
 
     osg::ref_ptr<const osg::Node> node = mResourceSystem->getSceneManager()->getTemplate(modelName);
     osg::ComputeBoundsVisitor computeBoundsVisitor;
@@ -1090,8 +1125,9 @@ osg::Vec3f RenderingManager::getHalfExtents(const MWWorld::ConstPtr& object) con
 }
 
 osg::BoundingBox RenderingManager::getCullSafeBoundingBox(const MWWorld::Ptr& ptr) const {
-    if (ptr.isEmpty())
+    if (ptr.isEmpty()) {
         return {};
+    }
 
     osg::ref_ptr<SceneUtil::PositionAttitudeTransform> rootNode = ptr.getRefData().getBaseNode();
 
@@ -1100,8 +1136,9 @@ osg::BoundingBox RenderingManager::getCullSafeBoundingBox(const MWWorld::Ptr& pt
     if (!rootNode || worldScene->isPagedRef(ptr)) {
         const VFS::Path::Normalized model(ptr.getClass().getCorrectedModel(ptr));
 
-        if (model.empty())
+        if (model.empty()) {
             return {};
+        }
 
         rootNode = new SceneUtil::PositionAttitudeTransform;
         // Hack even used by osg internally, osg's NodeVisitor won't accept const qualified nodes
@@ -1110,9 +1147,10 @@ osg::BoundingBox RenderingManager::getCullSafeBoundingBox(const MWWorld::Ptr& pt
         const float refScale = ptr.getCellRef().getScale();
         rootNode->setScale({ refScale, refScale, refScale });
         const auto& rotation = ptr.getCellRef().getPosition().rot;
-        if (!ptr.getClass().isActor())
+        if (!ptr.getClass().isActor()) {
             rootNode->setAttitude(osg::Quat(rotation[0], osg::Vec3(-1, 0, 0))
                 * osg::Quat(rotation[1], osg::Vec3(0, -1, 0)) * osg::Quat(rotation[2], osg::Vec3(0, 0, -1)));
+        }
         rootNode->setPosition(ptr.getCellRef().getPosition().asVec3());
 
         std::unique_ptr<Animation> animation;
@@ -1140,8 +1178,9 @@ void RenderingManager::resetFieldOfView() {
 void RenderingManager::exportSceneGraph(
     const MWWorld::Ptr& ptr, const std::filesystem::path& filename, const std::string& format) {
     osg::Node* node = &mRenderer.getTraversalRoot();
-    if (!ptr.isEmpty())
+    if (!ptr.isEmpty()) {
         node = ptr.getRefData().getBaseNode();
+    }
 
     SceneUtil::writeScene(node, filename, format);
 }
@@ -1164,14 +1203,16 @@ void RenderingManager::setNavMeshNumber(const std::size_t value) {
 }
 
 void RenderingManager::updateNavMesh() {
-    if (!mNavMesh->isEnabled())
+    if (!mNavMesh->isEnabled()) {
         return;
+    }
 
     const auto navMeshes = mNavigator.getNavMeshes();
 
     auto it = navMeshes.begin();
-    for (std::size_t i = 0; it != navMeshes.end() && i < mNavMeshNumber; ++i)
+    for (std::size_t i = 0; it != navMeshes.end() && i < mNavMeshNumber; ++i) {
         ++it;
+    }
     if (it == navMeshes.end()) {
         mNavMesh->reset();
     } else {
@@ -1184,8 +1225,9 @@ void RenderingManager::updateNavMesh() {
 }
 
 void RenderingManager::updateRecastMesh() {
-    if (!mRecastMesh->isEnabled())
+    if (!mRecastMesh->isEnabled()) {
         return;
+    }
 
     mRecastMesh->update(mNavigator.getRecastMeshTiles(), mNavigator.getSettings());
 }
@@ -1194,8 +1236,9 @@ void RenderingManager::setActiveGrid(const osg::Vec4i& grid) {
     mTerrain->setActiveGrid(grid);
 }
 bool RenderingManager::pagingEnableObject(std::int32_t type, const MWWorld::ConstPtr& ptr, bool enabled) {
-    if (!ptr.isInCell() || !ptr.getCell()->isExterior())
+    if (!ptr.isInCell() || !ptr.getCell()->isExterior()) {
         return false;
+    }
     // The reference's own worldspace's ground, which is not the current one's after a switch of
     // exterior worldspaces.
     return getGround(ptr.getCell()->getCell()->getWorldSpace()).enableReference(type, ptr, enabled);
@@ -1205,10 +1248,12 @@ void RenderingManager::pagingBlacklistObject(std::int32_t type, const MWWorld::C
 }
 void RenderingManager::pagingMovedObject(
     std::int32_t type, const MWWorld::ConstPtr& from, const MWWorld::ConstPtr& to) {
-    if (!from.isInCell() || !from.getCell()->isExterior())
+    if (!from.isInCell() || !from.getCell()->isExterior()) {
         return;
-    if (!from.getCellRef().getRefNum().hasContentFile())
+    }
+    if (!from.getCellRef().getRefNum().hasContentFile()) {
         return;
+    }
     // The worldspace the distance found the reference in, as for `pagingEnableObject`.
     getGround(from.getCell()->getCell()->getWorldSpace()).blacklistReference(type, from, to);
 }

@@ -126,10 +126,11 @@ TEST_F(RtxWavePassTest, aLevelOfTheChainIsTheMeanOfWhatItCovers) {
     // How large the numbers being averaged are, so the tolerance below is a share of the
     // field rather than a number of world units.
     float scale = 0.0f;
-    for (std::size_t at = 0; at < fine.size(); at += 4)
+    for (std::size_t at = 0; at < fine.size(); at += 4) {
         scale = std::max(scale, std::abs(fine[at]));
+    }
 
-    for (std::uint32_t y = 0; y < width / 2; ++y)
+    for (std::uint32_t y = 0; y < width / 2; ++y) {
         for (std::uint32_t x = 0; x < width / 2; ++x) {
             const auto height = [&](std::uint32_t column, std::uint32_t row) {
                 return fine[(std::size_t{ row } * width + column) * 4];
@@ -142,6 +143,7 @@ TEST_F(RtxWavePassTest, aLevelOfTheChainIsTheMeanOfWhatItCovers) {
             ASSERT_NEAR(coarse[(std::size_t{ y } * (width / 2) + x) * 4], box, 0.005f * scale)
                 << "at " << x << ", " << y;
         }
+    }
 
     // **And what that box took out of the slope is what the spectrum says it would.** A
     // level is a box filter, so it passes a wavevector at `sinc(kx w / 2) sinc(ky w / 2)`
@@ -154,8 +156,9 @@ TEST_F(RtxWavePassTest, aLevelOfTheChainIsTheMeanOfWhatItCovers) {
     const std::vector<float> slopes = Testing::readHalves(getDevice(), surface, 1);
 
     float lost = 0.0f;
-    for (std::size_t at = 0; at < slopes.size(); at += 4)
+    for (std::size_t at = 0; at < slopes.size(); at += 4) {
         lost += slopes[at + 2] - slopes[at] * slopes[at] - slopes[at + 1] * slopes[at + 1];
+    }
 
     // A whole-number division on purpose.
     // NOLINTNEXTLINE(bugprone-integer-division)
@@ -209,9 +212,9 @@ TEST_F(RtxWavePassTest, theResolvedCurvatureTableIsWhatASamplerFinds) {
             };
 
             double squares = 0.0;
-            for (std::uint32_t y = 0; y < width; ++y)
-                for (std::uint32_t x = 0; x < width; ++x)
-                    for (std::uint32_t down = 0; down < inside; ++down)
+            for (std::uint32_t y = 0; y < width; ++y) {
+                for (std::uint32_t x = 0; x < width; ++x) {
+                    for (std::uint32_t down = 0; down < inside; ++down) {
                         for (std::uint32_t across = 0; across < inside; ++across) {
                             const double u = (across + 0.5) / inside;
                             const double v = (down + 0.5) / inside;
@@ -221,6 +224,9 @@ TEST_F(RtxWavePassTest, theResolvedCurvatureTableIsWhatASamplerFinds) {
 
                             squares += tapped * tapped;
                         }
+                    }
+                }
+            }
 
             const double taps = static_cast<double>(width) * width * inside * inside;
             const auto measured = static_cast<float>(squares / taps);

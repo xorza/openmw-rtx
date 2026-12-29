@@ -60,25 +60,28 @@ namespace
 {
 void setFromTable(ESM::Class& cls, std::size_t size, ClassStatMapper mapper, const sol::object& value) {
     if (value == sol::nil) {
-        for (std::size_t i = 0; i < size; ++i)
+        for (std::size_t i = 0; i < size; ++i) {
             mapper(cls, i) = {};
+        }
     } else if (value.is<ClassStatArray>()) {
         const ClassStatArray& other = value.as<ClassStatArray>();
         for (std::size_t i = 0; i < size; ++i) {
-            if (i < other.mSize)
+            if (i < other.mSize) {
                 mapper(cls, i) = other.find(i);
-            else
+            } else {
                 mapper(cls, i) = {};
+            }
         }
     } else {
         auto table = value.as<sol::lua_table>();
         const std::size_t length = table.size();
         for (std::size_t i = 0; i < size; ++i) {
-            if (i < length)
+            if (i < length) {
                 mapper(cls, i) = ESM::RefId::deserializeText(
                     table.get<std::string_view>(LuaUtil::toLuaIndex(static_cast<std::int64_t>(i))));
-            else
+            } else {
                 mapper(cls, i) = {};
+            }
         }
     }
 }
@@ -93,8 +96,9 @@ auto addStatArray(std::size_t size, ClassStatMapper mapper) {
 
 std::int32_t getSpecialization(std::string_view id) {
     for (std::int32_t i = ESM::Class::Combat; i <= ESM::Class::Stealth; ++i) {
-        if (ESM::Class::specializationIndexToLuaId[static_cast<std::size_t>(i)] == id)
+        if (ESM::Class::specializationIndexToLuaId[static_cast<std::size_t>(i)] == id) {
             return i;
+        }
     }
     throw std::runtime_error("invalid specialization");
 }
@@ -104,13 +108,15 @@ void addClassStatArrayType(sol::state_view& lua) {
     arrayT[sol::meta_function::length] = [](const ClassStatArray& array) { return array.mSize; };
     arrayT[sol::meta_function::index]
         = [](const ClassStatArray& array, std::uint32_t index) -> std::optional<ESM::RefId> {
-        if (index == 0 || index > array.mSize)
+        if (index == 0 || index > array.mSize) {
             return {};
+        }
         return array.find(index - 1);
     };
     arrayT[sol::meta_function::new_index] = [](ClassStatArray& array, std::uint32_t index, std::string_view value) {
-        if (index == 0 || index > array.mSize)
+        if (index == 0 || index > array.mSize) {
             throw std::runtime_error("index out of range");
+        }
         array.find(index - 1) = ESM::RefId::deserializeText(value);
     };
     arrayT[sol::meta_function::ipairs] = lua["ipairsForArray"].template get<sol::function>();
@@ -158,20 +164,27 @@ void addUserType(sol::state_view& lua, std::string_view name) {
 
 ESM::Class tableToClass(const sol::table& rec) {
     auto cls = Types::initFromTemplate<ESM::Class>(rec);
-    if (rec["name"] != sol::nil)
+    if (rec["name"] != sol::nil) {
         cls.mName = rec["name"];
-    if (rec["description"] != sol::nil)
+    }
+    if (rec["description"] != sol::nil) {
         cls.mDescription = rec["description"];
-    if (rec["isPlayable"] != sol::nil)
+    }
+    if (rec["isPlayable"] != sol::nil) {
         cls.mData.mIsPlayable = rec["isPlayable"].get<bool>();
-    if (rec["specialization"] != sol::nil)
+    }
+    if (rec["specialization"] != sol::nil) {
         cls.mData.mSpecialization = getSpecialization(rec["specialization"].get<std::string_view>());
-    if (rec["attributes"] != sol::nil)
+    }
+    if (rec["attributes"] != sol::nil) {
         setFromTable(cls, sAttributeCount, getAttribute, rec["attributes"]);
-    if (rec["minorSkills"] != sol::nil)
+    }
+    if (rec["minorSkills"] != sol::nil) {
         setFromTable(cls, sMinorSkillCount, getMinorSkill, rec["minorSkills"]);
-    if (rec["majorSkills"] != sol::nil)
+    }
+    if (rec["majorSkills"] != sol::nil) {
         setFromTable(cls, sMajorSkillCount, getMajorSkill, rec["majorSkills"]);
+    }
     return cls;
 }
 

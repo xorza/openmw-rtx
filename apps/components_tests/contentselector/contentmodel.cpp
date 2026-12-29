@@ -19,8 +19,9 @@ namespace
 {
 QStringList checkedNames(const ContentModel& model) {
     QStringList names;
-    for (const EsmFile* file : model.checkedItems())
+    for (const EsmFile* file : model.checkedItems()) {
         names << file->fileName() + (file->isMissing() ? " missing" : "");
+    }
     return names;
 }
 

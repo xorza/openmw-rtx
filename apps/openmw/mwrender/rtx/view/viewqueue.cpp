@@ -41,7 +41,8 @@ TracedView* ViewQueue::findWorldView(const osg::Vec2f& over) const {
 }
 
 void ViewQueue::finishOverlays() {
-    for (TracedOverlay* const overlay : mRegister.getOverlays())
+    for (TracedOverlay* const overlay : mRegister.getOverlays()) {
         overlay->finish();
+    }
 }
 } // namespace MWRender

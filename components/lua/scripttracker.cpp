@@ -27,12 +27,13 @@ void ScriptTracker::unloadInactiveScripts(LuaView& lua) {
         mLoadedScripts.pop();
         ScriptsContainer* container = *ptr;
         // Object no longer exists, cease tracking
-        if (!container)
+        if (!container) {
             continue;
+        }
         // Ignore activity of local scripts in the active grid
-        if (container->isActive())
+        if (container->isActive()) {
             ttl = std::max(ttl, mFrame + sMinLoadedFrames);
-        else {
+        } else {
             bool activeSinceLastPop = container->mRequiredLoading;
             if (activeSinceLastPop) {
                 container->mRequiredLoading = false;

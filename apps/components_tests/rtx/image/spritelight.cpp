@@ -107,8 +107,9 @@ TEST(RtxSpriteLightBakeTest, levelsAreBakedApartAndDescribedBackToBack) {
     EXPECT_EQ(map.at(0, 1, 0, 1), 255) << "-u from the blank side";
     EXPECT_EQ(map.at(0, 1, 1, 3), 180) << "-v up through the 128";
 
-    for (std::uint32_t channel = 0; channel < 4; ++channel)
+    for (std::uint32_t channel = 0; channel < 4; ++channel) {
         EXPECT_EQ(map.at(1, 0, 0, channel), 255) << "the one-texel level, channel " << channel;
+    }
 
     // The description's bytes are the map's own, in the layout `at` reads.
     EXPECT_EQ(static_cast<std::uint8_t>(described.mBytes[0]), 180);

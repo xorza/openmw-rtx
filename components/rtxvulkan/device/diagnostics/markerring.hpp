@@ -36,8 +36,9 @@ public:
     /// out. Never nought, which is what a marker nothing wrote reads.
     std::uint32_t mark(const Checkpoint& checkpoint) {
         ++mCount;
-        if (mCount == 0)
+        if (mCount == 0) {
             ++mCount;
+        }
 
         mCheckpoints[mCount % sKept] = checkpoint;
         return mCount;
@@ -46,8 +47,9 @@ public:
     /// The checkpoint `marker` names, or null where it names none: nought, and a number handed
     /// out so long ago that its place was taken again. Stands until the next `mark`.
     const Checkpoint* find(std::uint32_t marker) const {
-        if (marker == 0 || mCount - marker >= sKept)
+        if (marker == 0 || mCount - marker >= sKept) {
             return nullptr;
+        }
 
         return &mCheckpoints[marker % sKept];
     }

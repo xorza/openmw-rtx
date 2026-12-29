@@ -40,8 +40,9 @@ Testing::TestTexture oneBlock(const TextureFormat format, std::initializer_list<
 /// The same, of a block already in bytes.
 Testing::TestTexture oneBlock(const TextureFormat format, std::span<const std::byte> bytes) {
     Testing::TestTexture texture;
-    for (const std::byte byte : bytes)
+    for (const std::byte byte : bytes) {
         texture.mBytes.push_back(std::to_integer<std::uint8_t>(byte));
+    }
     texture.mLevels.assign(1, MipLevel{ 0, 4, 4 });
     texture.describe(4, 4, "one block", format);
     return texture;
@@ -133,8 +134,9 @@ TEST(RtxAlphaImageTest, bc3InterpolatesEightWaysDescendingAndSixWithTheEndsAscen
 TEST(RtxAlphaImageTest, bc7StatesItsAlphaInTheBlockItDecodesWhole) {
     const std::array<std::byte, 16> shared = Testing::sharedBc7Block();
     const AlphaImage mode6(oneBlock(TextureFormat::Bc7Srgb, std::span(shared)).mData);
-    for (std::uint32_t texel = 0; texel < 16; ++texel)
+    for (std::uint32_t texel = 0; texel < 16; ++texel) {
         EXPECT_EQ(mode6.at(0, texel % 4, texel / 4), texel == 5 ? 120 : (texel == 15 ? 1 : 254)) << "texel " << texel;
+    }
 
     std::array<std::uint32_t, 16> colourIndices{};
     std::array<std::uint32_t, 16> alphaIndices{};
@@ -166,8 +168,9 @@ TEST(RtxAlphaImageTest, bc1IsCutoutOrNothingAndOnlyWhenItsEndpointsAscend) {
     EXPECT_EQ(cut.at(0, 2, 0), 255);
     EXPECT_EQ(cut.at(0, 3, 0), 0) << "index three is the hole, and only in the ascending spelling";
 
-    for (std::uint32_t x = 0; x < 4; ++x)
+    for (std::uint32_t x = 0; x < 4; ++x) {
         EXPECT_EQ(solid.at(0, x, 0), 255) << "descending endpoints spend index three on a colour";
+    }
 }
 
 /// Uncompressed textures state alpha as the fourth byte whichever order the three colours are in.
@@ -175,8 +178,9 @@ TEST(RtxAlphaImageTest, theUncompressedSpellingsTakeAlphaFromTheFourthByte) {
     for (const TextureFormat format :
         { TextureFormat::Rgba8Unorm, TextureFormat::Rgba8Srgb, TextureFormat::Bgra8Srgb }) {
         std::vector<std::byte> bytes(4 * 4 * 4, std::byte{ 0 });
-        for (std::uint32_t texel = 0; texel < 16; ++texel)
+        for (std::uint32_t texel = 0; texel < 16; ++texel) {
             bytes[texel * 4 + 3] = std::byte{ static_cast<std::uint8_t>(texel * 16) };
+        }
 
         const MipLevel level{ 0, 4, 4 };
         const TextureData texture{
@@ -188,9 +192,10 @@ TEST(RtxAlphaImageTest, theUncompressedSpellingsTakeAlphaFromTheFourthByte) {
         };
 
         const AlphaImage alpha(texture);
-        for (std::uint32_t texel = 0; texel < 16; ++texel)
+        for (std::uint32_t texel = 0; texel < 16; ++texel) {
             EXPECT_EQ(alpha.at(0, texel % 4, texel / 4), static_cast<std::uint8_t>(texel * 16))
                 << "texel " << texel << " of format " << static_cast<std::int32_t>(format);
+        }
     }
 }
 
@@ -201,10 +206,12 @@ TEST(RtxAlphaImageTest, everyLevelTheFileCarriesIsDecodedAndNotOnlyTheLargest) {
     // Four by four at 40, then two by two at 200. A real chain averages; these do not, so that
     // reading the wrong level is a failure rather than a rounding difference.
     std::vector<std::byte> bytes(4 * 4 * 4 + 2 * 2 * 4, std::byte{ 0 });
-    for (std::size_t texel = 0; texel < 16; ++texel)
+    for (std::size_t texel = 0; texel < 16; ++texel) {
         bytes[texel * 4 + 3] = std::byte{ 40 };
-    for (std::size_t texel = 0; texel < 4; ++texel)
+    }
+    for (std::size_t texel = 0; texel < 4; ++texel) {
         bytes[4 * 4 * 4 + texel * 4 + 3] = std::byte{ 200 };
+    }
 
     const std::array<MipLevel, 2> levels{ MipLevel{ 0, 4, 4 }, MipLevel{ 4 * 4 * 4, 2, 2 } };
     const TextureData texture{
@@ -223,10 +230,12 @@ TEST(RtxAlphaImageTest, everyLevelTheFileCarriesIsDecodedAndNotOnlyTheLargest) {
     EXPECT_EQ(alpha.getLevel(1).mWidth, 2u);
     EXPECT_EQ(alpha.getLevel(1).mHeight, 2u);
 
-    for (std::uint32_t texel = 0; texel < 16; ++texel)
+    for (std::uint32_t texel = 0; texel < 16; ++texel) {
         EXPECT_EQ(alpha.at(0, texel % 4, texel / 4), 40) << "texel " << texel << " of the largest level";
-    for (std::uint32_t texel = 0; texel < 4; ++texel)
+    }
+    for (std::uint32_t texel = 0; texel < 4; ++texel) {
         EXPECT_EQ(alpha.at(1, texel % 2, texel / 2), 200) << "texel " << texel << " of the level below it";
+    }
 
     // The levels take 4 × 4 × 4 + 2 × 2 × 4 = 80 bytes, every one there is: a byte fewer leaves
     // the second level 15 of its 16, and a reader asserts rather than reading it as opaque.
@@ -258,8 +267,9 @@ TEST(RtxAlphaImageTest, aTextureWithNothingInItDecodesToNothingAtAll) {
 /// another's alpha, and one that gave its room back would go to the heap once a texture.
 TEST(RtxAlphaImageTest, anImageReadAgainIsTheNewTextureAndKeepsTheRoomOfTheLast) {
     std::vector<std::byte> bytes(2 * 2 * 4, std::byte{ 0 });
-    for (std::size_t texel = 0; texel < 4; ++texel)
+    for (std::size_t texel = 0; texel < 4; ++texel) {
         bytes[texel * 4 + 3] = std::byte{ 77 };
+    }
 
     const std::array<MipLevel, 1> levels{ MipLevel{ 0, 2, 2 } };
     const TextureData texture{
@@ -289,8 +299,9 @@ osg::ref_ptr<osg::Image> makeAlphaImage(std::array<std::uint8_t, 4> alphas) {
     osg::ref_ptr<osg::Image> image = Testing::makeImage("paint.dds", 2, 2);
 
     for (std::size_t texel = 0; texel < alphas.size(); ++texel) {
-        for (std::size_t channel = 0; channel < 3; ++channel)
+        for (std::size_t channel = 0; channel < 3; ++channel) {
             image->data()[texel * 4 + channel] = 255;
+        }
         image->data()[texel * 4 + 3] = alphas[texel];
     }
 

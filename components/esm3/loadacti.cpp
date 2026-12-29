@@ -36,8 +36,9 @@ void Activator::load(ESMReader& esm, bool& isDeleted) {
         }
     }
 
-    if (!hasName)
+    if (!hasName) {
         esm.fail("Missing NAME subrecord");
+    }
 }
 void Activator::save(ESMWriter& esm, bool isDeleted) const {
     esm.writeHNCRefId("NAME", mId);

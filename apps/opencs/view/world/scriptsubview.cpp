@@ -34,8 +34,9 @@
 #include "tablebottombox.hpp"
 
 void CSVWorld::ScriptSubView::addButtonBar() {
-    if (mButtons)
+    if (mButtons) {
         return;
+    }
 
     QMargins margins = mLayout.contentsMargins();
     margins.setTop(mLayout.spacing() - 1);
@@ -51,8 +52,9 @@ void CSVWorld::ScriptSubView::addButtonBar() {
 }
 
 void CSVWorld::ScriptSubView::recompile() {
-    if (!mCompileDelay->isActive() && !isDeleted())
+    if (!mCompileDelay->isActive() && !isDeleted()) {
         mCompileDelay->start(CSMPrefs::get()["Scripts"]["compile-delay"].toInt());
+    }
 }
 
 bool CSVWorld::ScriptSubView::isDeleted() const {
@@ -75,13 +77,15 @@ void CSVWorld::ScriptSubView::adjustSplitter() {
     QList<std::int32_t> sizes;
 
     if (mErrors->rowCount()) {
-        if (mErrors->height())
+        if (mErrors->height()) {
             return; // keep old height if the error panel was already open
+        }
 
         sizes << (mMain->height() - mErrorHeight - mMain->handleWidth()) << mErrorHeight;
     } else {
-        if (mErrors->height())
+        if (mErrors->height()) {
             mErrorHeight = mErrors->height();
+        }
 
         sizes << 1 << 0;
     }
@@ -173,8 +177,9 @@ void CSVWorld::ScriptSubView::settingChanged(const CSMPrefs::Setting* setting) {
         }
     } else if (*setting == "Scripts/compile-delay") {
         mCompileDelay->setInterval(setting->toInt());
-    } else if (*setting == "Scripts/warnings")
+    } else if (*setting == "Scripts/warnings") {
         recompile();
+    }
 }
 
 void CSVWorld::ScriptSubView::updateStatusBar() {
@@ -184,15 +189,17 @@ void CSVWorld::ScriptSubView::updateStatusBar() {
 void CSVWorld::ScriptSubView::setEditLock(bool locked) {
     mEditor->setReadOnly(locked);
 
-    if (mButtons)
+    if (mButtons) {
         mButtons->setEditLock(locked);
+    }
 
     mCommandDispatcher.setEditLock(locked);
 }
 
 void CSVWorld::ScriptSubView::useHint(const std::string& hint) {
-    if (hint.empty())
+    if (hint.empty()) {
         return;
+    }
 
     std::int32_t line = 0, column = 0;
     char c = 0;
@@ -204,8 +211,9 @@ void CSVWorld::ScriptSubView::useHint(const std::string& hint) {
             QString source = mModel->data(index).toString();
             auto stringSize = static_cast<std::int32_t>(source.length());
             std::int32_t pos = 0, dummy = 0;
-            if (!(stream >> c >> dummy >> pos))
+            if (!(stream >> c >> dummy >> pos)) {
                 return;
+            }
 
             if (pos > stringSize) {
                 Log(Debug::Warning)
@@ -224,8 +232,9 @@ void CSVWorld::ScriptSubView::useHint(const std::string& hint) {
             break;
         }
         case 'l':
-            if (!(stream >> c >> line >> column))
+            if (!(stream >> c >> line >> column)) {
                 return;
+            }
             break;
         default:
             break;
@@ -234,16 +243,18 @@ void CSVWorld::ScriptSubView::useHint(const std::string& hint) {
     QTextCursor cursor = mEditor->textCursor();
 
     cursor.movePosition(QTextCursor::Start);
-    if (cursor.movePosition(QTextCursor::Down, QTextCursor::MoveAnchor, line))
+    if (cursor.movePosition(QTextCursor::Down, QTextCursor::MoveAnchor, line)) {
         cursor.movePosition(QTextCursor::Right, QTextCursor::MoveAnchor, column);
+    }
 
     mEditor->setFocus();
     mEditor->setTextCursor(cursor);
 }
 
 void CSVWorld::ScriptSubView::textChanged() {
-    if (mEditor->isChangeLocked())
+    if (mEditor->isChangeLocked()) {
         return;
+    }
 
     ScriptEdit::ChangeLock lock(*mEditor);
 
@@ -255,8 +266,9 @@ void CSVWorld::ScriptSubView::textChanged() {
     // So there is no real edit command, and nothing to recompile.
     QString modelText = mModel->data(index).toString();
     toEditorText(modelText);
-    if (modelText == source)
+    if (modelText == source) {
         return;
+    }
 
     mDocument.getUndoStack().push(new CSMWorld::ModifyCommand(*mModel, index, source));
 
@@ -264,8 +276,9 @@ void CSVWorld::ScriptSubView::textChanged() {
 }
 
 void CSVWorld::ScriptSubView::dataChanged(const QModelIndex& topLeft, const QModelIndex& bottomRight) {
-    if (mEditor->isChangeLocked())
+    if (mEditor->isChangeLocked()) {
         return;
+    }
 
     ScriptEdit::ChangeLock lock(*mEditor);
 
@@ -273,15 +286,17 @@ void CSVWorld::ScriptSubView::dataChanged(const QModelIndex& topLeft, const QMod
 
     for (std::int32_t i = topLeft.row(); i <= bottomRight.row(); ++i) {
         std::string id = CSMWorld::getString(mModel->getData(i, mIdColumn));
-        if (mErrors->clearLocals(id))
+        if (mErrors->clearLocals(id)) {
             updateRequired = true;
+        }
     }
 
     QModelIndex index = mModel->getModelIndex(getUniversalId().getId(), mColumn);
 
     if (index.row() >= topLeft.row() && index.row() <= bottomRight.row()) {
-        if (mStateColumn >= topLeft.column() && mStateColumn <= bottomRight.column())
+        if (mStateColumn >= topLeft.column() && mStateColumn <= bottomRight.column()) {
             updateDeletedState();
+        }
 
         if (mColumn >= topLeft.column() && mColumn <= bottomRight.column()) {
             QString modelText = mModel->data(index).toString();
@@ -295,8 +310,9 @@ void CSVWorld::ScriptSubView::dataChanged(const QModelIndex& topLeft, const QMod
 
                 // Calculate position of the first changed character
                 qsizetype prefix = 0;
-                while (prefix < maxLength && modelText[prefix] == editorText[prefix])
+                while (prefix < maxLength && modelText[prefix] == editorText[prefix]) {
                     ++prefix;
+                }
 
                 // Calculate positions of the first character after changed block in both texts
                 qsizetype modelEnd = modelText.size();
@@ -321,8 +337,9 @@ void CSVWorld::ScriptSubView::dataChanged(const QModelIndex& topLeft, const QMod
         }
     }
 
-    if (updateRequired)
+    if (updateRequired) {
         recompile();
+    }
 }
 
 void CSVWorld::ScriptSubView::rowsAboutToBeRemoved(const QModelIndex& parent, std::int32_t start, std::int32_t end) {
@@ -330,17 +347,20 @@ void CSVWorld::ScriptSubView::rowsAboutToBeRemoved(const QModelIndex& parent, st
 
     for (std::int32_t i = start; i <= end; ++i) {
         std::string id = CSMWorld::getString(mModel->getData(i, mIdColumn));
-        if (mErrors->clearLocals(id))
+        if (mErrors->clearLocals(id)) {
             updateRequired = true;
+        }
     }
 
-    if (updateRequired)
+    if (updateRequired) {
         recompile();
+    }
 
     QModelIndex index = mModel->getModelIndex(getUniversalId().getId(), mColumn);
 
-    if (!parent.isValid() && index.row() >= start && index.row() <= end)
+    if (!parent.isValid() && index.row() >= start && index.row() <= end) {
         emit closeRequest();
+    }
 }
 
 void CSVWorld::ScriptSubView::switchToRow(std::int32_t row) {
@@ -365,8 +385,9 @@ void CSVWorld::ScriptSubView::highlightError(std::int32_t line, std::int32_t col
     QTextCursor cursor = mEditor->textCursor();
 
     cursor.movePosition(QTextCursor::Start);
-    if (cursor.movePosition(QTextCursor::NextBlock, QTextCursor::MoveAnchor, line))
+    if (cursor.movePosition(QTextCursor::NextBlock, QTextCursor::MoveAnchor, line)) {
         cursor.movePosition(QTextCursor::Right, QTextCursor::MoveAnchor, column);
+    }
 
     mEditor->setFocus();
     mEditor->setTextCursor(cursor);

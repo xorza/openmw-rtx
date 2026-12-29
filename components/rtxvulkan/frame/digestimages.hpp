@@ -33,8 +33,9 @@ public:
         for (const DenoiserImage image : { DenoiserImage::AccumulateFast, DenoiserImage::SkyShadowMoments,
                  DenoiserImage::LampShadowMoments, DenoiserImage::PaneFast, DenoiserImage::SpecularFast,
                  DenoiserImage::SkyShadowLevel0, DenoiserImage::LampShadowLevel0, DenoiserImage::SkyShadowLevel1,
-                 DenoiserImage::LampShadowLevel1, DenoiserImage::SkyShadowLevel2, DenoiserImage::LampShadowLevel2 })
+                 DenoiserImage::LampShadowLevel1, DenoiserImage::SkyShadowLevel2, DenoiserImage::LampShadowLevel2 }) {
             words[static_cast<std::size_t>(image)] = true;
+        }
         return words;
     }();
 
@@ -50,8 +51,9 @@ public:
             return at >= Shaders::DIGEST_IMAGES && sDenoiserWords[at - Shaders::DIGEST_IMAGES];
         };
         std::uint32_t before = 0;
-        for (std::size_t other = 0; other < image; ++other)
+        for (std::size_t other = 0; other < image; ++other) {
             before += words(other) == words(image) ? 1u : 0u;
+        }
         return Slot{ .mWords = words(image), .mAt = before };
     }
 

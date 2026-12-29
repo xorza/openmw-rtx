@@ -44,8 +44,9 @@ public:
             MYGUI_EXCEPT("Error cast : dest type = '" << T::getClassTypeName() << "' source name = '" << w->getName()
                                                       << "' source type = '" << w->getTypeName() << "' in layout '"
                                                       << mLayoutName << "'");
-        } else
+        } else {
             widget = cast;
+        }
     }
 
 private:

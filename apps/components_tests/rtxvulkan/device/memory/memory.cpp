@@ -100,8 +100,9 @@ TEST_F(RtxMemoryTest, aThousandSmallResourcesComeOutOfOneAllocation) {
 
     std::vector<Bound> held;
     held.reserve(1000);
-    for (std::int32_t at = 0; at < 1000; ++at)
+    for (std::int32_t at = 0; at < 1000; ++at) {
         held.push_back(bind(getDevice(), 2048, VK_MEMORY_PROPERTY_DEVICE_LOCAL_BIT));
+    }
 
     // At most one, and not exactly one: a test that ran before this may have left a block
     // with room in it, and taking that room is the allocator working.
@@ -112,13 +113,15 @@ TEST_F(RtxMemoryTest, aThousandSmallResourcesComeOutOfOneAllocation) {
     // filled from its holes, wherever they are, and not in the order the ranges were asked.
     std::vector<std::pair<VkDeviceMemory, VkDeviceSize>> places;
     places.reserve(held.size());
-    for (const Bound& bound : held)
+    for (const Bound& bound : held) {
         places.emplace_back(bound.mMemory.getHandle(), bound.mMemory.getOffset());
+    }
     std::sort(places.begin(), places.end());
 
     for (std::size_t at = 1; at < places.size(); ++at) {
-        if (places[at].first != places[at - 1].first)
+        if (places[at].first != places[at - 1].first) {
             continue;
+        }
 
         EXPECT_GE(places[at].second, places[at - 1].second + 2048) << "two ranges overlap at " << places[at].second;
     }
@@ -183,19 +186,23 @@ TEST_F(RtxMemoryTest, aBufferStartsWhereItsUseOwesAndBuffersPackPastTheGranulari
         = device.getLogical().getPhysicalDevice().getProperties().mProperties2.properties.limits.bufferImageGranularity;
     std::vector<Bound> packed;
     packed.reserve(64);
-    for (std::int32_t at = 0; at < 64; ++at)
+    for (std::int32_t at = 0; at < 64; ++at) {
         packed.push_back(bind(device, sSmall, VK_MEMORY_PROPERTY_DEVICE_LOCAL_BIT));
+    }
 
     std::vector<std::pair<VkDeviceMemory, VkDeviceSize>> places;
     places.reserve(packed.size());
-    for (const Bound& bound : packed)
+    for (const Bound& bound : packed) {
         places.emplace_back(bound.mMemory.getHandle(), bound.mMemory.getOffset());
+    }
     std::sort(places.begin(), places.end());
 
     VkDeviceSize closest = ~VkDeviceSize{ 0 };
-    for (std::size_t at = 1; at < places.size(); ++at)
-        if (places[at].first == places[at - 1].first)
+    for (std::size_t at = 1; at < places.size(); ++at) {
+        if (places[at].first == places[at - 1].first) {
             closest = std::min(closest, places[at].second - places[at - 1].second);
+        }
+    }
 
     if (granularity > sSmall) {
         EXPECT_LT(closest, granularity) << "buffers alone were kept a granularity apart";
@@ -251,8 +258,9 @@ TEST_F(RtxMemoryTest, theReportCountsWhatWasReservedAndWhatIsLive) {
 
     const auto live = [](const MemoryReport& report) {
         std::uint64_t total = 0;
-        for (std::uint32_t heap = 0; heap < report.mHeapCount; ++heap)
+        for (std::uint32_t heap = 0; heap < report.mHeapCount; ++heap) {
             total += report.mHeaps[heap].mLive;
+        }
 
         return total;
     };
@@ -275,8 +283,9 @@ TEST_F(RtxMemoryTest, theReportCountsWhatWasReservedAndWhatIsLive) {
     }
 
     std::uint32_t blocks = 0;
-    for (std::uint32_t heap = 0; heap < during.mHeapCount; ++heap)
+    for (std::uint32_t heap = 0; heap < during.mHeapCount; ++heap) {
         blocks += during.mHeaps[heap].mBlocks;
+    }
     EXPECT_EQ(blocks, memory.getBlockCount()) << "the report left a block out";
 }
 
@@ -315,8 +324,9 @@ TEST_F(RtxMemoryTest, blocksThatEmptyGoBackToTheDevice) {
 
     std::vector<Bound> held;
     held.reserve(3);
-    for (std::int32_t at = 0; at < 3; ++at)
+    for (std::int32_t at = 0; at < 3; ++at) {
         held.push_back(bind(getDevice(), alone, staging));
+    }
 
     const std::size_t grown = memory.getBlockCount();
     ASSERT_EQ(grown, before + 3) << "three ranges too large to share did not make three blocks";
@@ -426,8 +436,9 @@ TEST_F(RtxMemoryTest, aSupplyThatEndsGivesBackEveryBlockItMade) {
     const auto type = static_cast<std::uint32_t>(std::countr_zero(memory.getContentTypes()));
     {
         ChunkSupply supply(memory);
-        for (std::uint32_t block = 0; block < 3; ++block)
+        for (std::uint32_t block = 0; block < 3; ++block) {
             supply.ask(BlockIndex(block), type, megabyte);
+        }
         supply.awaitIdle();
         EXPECT_TRUE(supply.isIdle());
         EXPECT_EQ(memory.getHeld(heap, MemoryUse::Content) - before, 3 * megabyte);
@@ -447,8 +458,9 @@ TEST_F(RtxMemoryTest, aSupplyThatEndsGivesBackEveryBlockItMade) {
         }
         EXPECT_EQ(memory.getHeld(heap, MemoryUse::Content), before);
 
-        for (std::uint32_t block = 3; block < 8; ++block)
+        for (std::uint32_t block = 3; block < 8; ++block) {
             supply.ask(BlockIndex(block), type, megabyte);
+        }
     }
     EXPECT_EQ(memory.getHeld(heap, MemoryUse::Content), before) << "a block made and left with the supply";
 }

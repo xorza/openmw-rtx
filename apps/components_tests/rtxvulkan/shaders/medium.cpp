@@ -19,8 +19,9 @@ double integral(const std::function<double(double)>& integrand, double length) {
     constexpr std::int32_t intervals = 20000;
     const double step = length / intervals;
     double sum = integrand(0.0) + integrand(length);
-    for (std::int32_t at = 1; at < intervals; ++at)
+    for (std::int32_t at = 1; at < intervals; ++at) {
         sum += (at % 2 == 1 ? 4.0 : 2.0) * integrand(at * step);
+    }
     return sum * step / 3.0;
 }
 
@@ -101,8 +102,9 @@ TEST(RtxMediumTest, aStretchIntegratesTheProductItsFroxelsHold) {
         for (std::int32_t piece = 0; piece < pieces; ++piece) {
             const float middle = (static_cast<float>(piece) + 0.5f) / static_cast<float>(pieces);
             Shaders::FogSlice slice = Shaders::fogSliceBetween(dense, thin, middle);
-            if (factors)
+            if (factors) {
                 slice.mSunSource = slice.mDensity * Shaders::mix(light[0], light[1], middle);
+            }
             column = Shaders::fogThrough(column, slice, length / static_cast<float>(pieces), extinction);
         }
         return column;
@@ -115,12 +117,13 @@ TEST(RtxMediumTest, aStretchIntegratesTheProductItsFroxelsHold) {
         EXPECT_FLOAT_EQ(column.mScattered[0], column.mSunward) << pieces << " pieces";
 
         const double error = std::abs(static_cast<double>(column.mSunward) - scattered) / scattered;
-        if (pieces == 1)
+        if (pieces == 1) {
             EXPECT_NEAR(error, 0.2466, 1e-4);
-        else if (pieces < 64)
+        } else if (pieces < 64) {
             EXPECT_NEAR(before / error, 4.0, 0.05) << "the midpoint rule's order at " << pieces;
-        else
+        } else {
             EXPECT_LT(error, 1e-4);
+        }
         before = error;
     }
 
@@ -137,9 +140,9 @@ TEST(RtxMediumTest, aStretchIntegratesTheProductItsFroxelsHold) {
 /// million and a float's rounding.
 TEST(RtxMediumTest, theWatersColumnGathersItsClosedForm) {
     const float level = std::sqrt(0.5f);
-    for (const float path : { 500.0f, 1e-3f })
+    for (const float path : { 500.0f, 1e-3f }) {
         for (const Shaders::vec3 direction : { Shaders::vec3(0.0f, 0.0f, -1.0f), Shaders::vec3(level, 0.0f, -level),
-                 Shaders::vec3(1.0f, 0.0f, 0.0f), Shaders::vec3(0.0f, 0.0f, 1.0f) })
+                 Shaders::vec3(1.0f, 0.0f, 0.0f), Shaders::vec3(0.0f, 0.0f, 1.0f) }) {
             for (const float slant : { 1.0f, 1.3f }) {
                 const Shaders::vec3 gathered = Shaders::gatheredAlong(direction, slant, path);
                 for (std::size_t channel = 0; channel < 3; ++channel) {
@@ -154,6 +157,8 @@ TEST(RtxMediumTest, theWatersColumnGathersItsClosedForm) {
                         << channel;
                 }
             }
+        }
+    }
 }
 
 /// **What the surface lets in of a light, and what the beam it lets in carries across its own line.**

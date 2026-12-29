@@ -12,12 +12,14 @@ public:
         : mDensity(density) {}
 
     bool isInstanceEnabled() {
-        if (mDensity >= 1.f)
+        if (mDensity >= 1.f) {
             return true;
+        }
 
         mCurrentGroundcover += mDensity;
-        if (mCurrentGroundcover < 1.f)
+        if (mCurrentGroundcover < 1.f) {
             return false;
+        }
 
         mCurrentGroundcover -= 1.f;
 

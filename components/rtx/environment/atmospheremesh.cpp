@@ -44,11 +44,13 @@ public:
 
     void apply(osg::Geometry& geometry) override {
         mPlaced.clear();
-        if (!placedVertices(geometry, getNodePath(), mPlaced))
+        if (!placedVertices(geometry, getNodePath(), mPlaced)) {
             return;
+        }
 
-        for (std::size_t i = 0; i < mPlaced.size(); ++i)
+        for (std::size_t i = 0; i < mPlaced.size(); ++i) {
             (Sky::atmosphereAlphaOf(i) > 0.0f ? mUpper : mLower).add(mPlaced[i]);
+        }
     }
 
     RingSum mUpper;
@@ -64,8 +66,9 @@ Atmosphere readAtmosphere(const osg::Node& mesh) {
     RingReader read;
     const_cast<osg::Node&>(mesh).accept(read);
 
-    if (read.mUpper.mCount == 0 || read.mLower.mCount == 0)
+    if (read.mUpper.mCount == 0 || read.mLower.mCount == 0) {
         return Atmosphere{};
+    }
 
     const double lowRadius = read.mLower.mRadius / static_cast<double>(read.mLower.mCount);
     const double lowHeight = read.mLower.mHeight / static_cast<double>(read.mLower.mCount);
@@ -76,8 +79,9 @@ Atmosphere readAtmosphere(const osg::Node& mesh) {
     // Anything else is not the cylinder the engine's rule is written for.
     const double bottom = lowHeight / std::hypot(lowRadius, lowHeight);
     const double top = highHeight / std::hypot(highRadius, highHeight);
-    if (!(lowRadius > 0.0) || !(highRadius > 0.0) || !(top > bottom))
+    if (!(lowRadius > 0.0) || !(highRadius > 0.0) || !(top > bottom)) {
         return Atmosphere{};
+    }
 
     const Shaders::SkyRamp ramp{
         .mBottom = static_cast<float>(bottom),
@@ -89,8 +93,9 @@ Atmosphere readAtmosphere(const osg::Node& mesh) {
 }
 
 Result<Atmosphere, std::string> readAtmosphere(Resource::SceneManager& scenes, VFS::Path::NormalizedView mesh) {
-    if (!scenes.getVFS()->exists(mesh))
+    if (!scenes.getVFS()->exists(mesh)) {
         return Err{ "the archives hold no such file" };
+    }
 
     return readAtmosphere(*scenes.getTemplate(mesh, false));
 }

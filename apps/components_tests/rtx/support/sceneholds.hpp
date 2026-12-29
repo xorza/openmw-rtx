@@ -30,12 +30,15 @@ public:
         : mScene(scene) {}
 
     ~SceneHolds() {
-        for (MeshHold& hold : mMeshes)
+        for (MeshHold& hold : mMeshes) {
             mScene.drop(std::move(hold));
-        for (MaterialHold& hold : mMaterials)
+        }
+        for (MaterialHold& hold : mMaterials) {
             mScene.drop(std::move(hold));
-        for (TextureHold& hold : mTextures)
+        }
+        for (TextureHold& hold : mTextures) {
             mScene.drop(std::move(hold));
+        }
     }
 
     SceneHolds(const SceneHolds&) = delete;
@@ -65,8 +68,9 @@ private:
     void give(std::vector<Hold<Row, I>>& holds, I row) {
         const auto held
             = std::find_if(holds.begin(), holds.end(), [row](const Hold<Row, I>& hold) { return hold.get() == row; });
-        if (held != holds.end())
+        if (held != holds.end()) {
             mScene.drop(std::move(*held));
+        }
     }
 
     SceneDesc& mScene;

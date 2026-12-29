@@ -24,14 +24,17 @@ public:
         const bool shouldReport = [&] {
             const std::scoped_lock lock(mMutex);
             const auto now = std::chrono::steady_clock::now();
-            if (mNextReport > now || provided == expected)
+            if (mNextReport > now || provided == expected) {
                 return false;
-            if (mInterval.count() > 0)
+            }
+            if (mInterval.count() > 0) {
                 mNextReport = mNextReport + mInterval * ((now - mNextReport + mInterval).count() / mInterval.count());
+            }
             return true;
         }();
-        if (shouldReport)
+        if (shouldReport) {
             mReport(provided, expected);
+        }
     }
 
 private:

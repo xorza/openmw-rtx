@@ -27,30 +27,35 @@ void CSMTools::RegionCheckStage::perform(std::int32_t stage, CSMDoc::Messages& m
     const CSMWorld::Record<ESM::Region>& record = mRegions.getRecord(stage);
 
     // Skip "Base" records (setting!) and "Deleted" records
-    if ((mIgnoreBaseRecords && record.mState == CSMWorld::RecordBase::State_BaseOnly) || record.isDeleted())
+    if ((mIgnoreBaseRecords && record.mState == CSMWorld::RecordBase::State_BaseOnly) || record.isDeleted()) {
         return;
+    }
 
     const ESM::Region& region = record.get();
 
     CSMWorld::UniversalId id(CSMWorld::UniversalId::Type_Region, region.mId);
 
     // test for empty name
-    if (region.mName.empty())
+    if (region.mName.empty()) {
         messages.add(id, "Name is missing", "", CSMDoc::Message::Severity_Error);
+    }
 
     /// \todo test that the ID in mSleeplist exists
 
     // test that chances add up to 100
     std::uint32_t chances = 0;
-    for (const auto& [_, chance] : region.mData.mProbabilities)
+    for (const auto& [_, chance] : region.mData.mProbabilities) {
         chances += chance;
-    if (chances != 100)
+    }
+    if (chances != 100) {
         messages.add(id, "Weather chances do not add up to 100", "", CSMDoc::Message::Severity_Error);
+    }
 
     for (const ESM::Region::SoundRef& sound : region.mSoundList) {
-        if (sound.mChance > 100)
+        if (sound.mChance > 100) {
             messages.add(id, "Chance of '" + sound.mSound.getRefIdString() + "' sound to play is over 100 percent", "",
                 CSMDoc::Message::Severity_Warning);
+        }
     }
 
     /// \todo check data members that can't be edited in the table view

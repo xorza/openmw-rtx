@@ -24,8 +24,9 @@ Writer makeCtlHeader() {
     w.mData.append("FRCTL001");
     w.write<std::uint32_t>(11);
     w.write<std::uint32_t>(12);
-    for (const std::uint32_t numModes : std::array<std::uint32_t, 4>{ 2, 1, 1, 0 })
+    for (const std::uint32_t numModes : std::array<std::uint32_t, 4>{ 2, 1, 1, 0 }) {
         w.write(numModes);
+    }
 
     w.write<std::uint32_t>(2);
     w.write(1.f);
@@ -48,8 +49,9 @@ Writer makeCtl() {
     Writer w = makeCtlHeader();
     for (std::int32_t group = 0; group < 5; ++group) {
         const float base = 100.f * static_cast<float>(group);
-        for (std::int32_t i = 1; i <= 10; ++i)
+        for (std::int32_t i = 1; i <= 10; ++i) {
             w.write(base + static_cast<float>(i));
+        }
     }
     return w;
 }
@@ -104,8 +106,9 @@ TEST(FgCtlTest, shouldRejectLabelPastEndOfFile) {
     w.mData.append("FRCTL001");
     w.write<std::uint32_t>(11);
     w.write<std::uint32_t>(12);
-    for (const std::uint32_t numModes : std::array<std::uint32_t, 4>{ 0, 0, 0, 0 })
+    for (const std::uint32_t numModes : std::array<std::uint32_t, 4>{ 0, 0, 0, 0 }) {
         w.write(numModes);
+    }
     w.write<std::uint32_t>(1);
     w.write<std::uint32_t>(0xffffffff);
     w.mData.append("Brow Ridge");

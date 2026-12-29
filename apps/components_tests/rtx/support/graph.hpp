@@ -25,15 +25,17 @@ namespace Rtx::Testing
 {
 inline osg::ref_ptr<osg::Vec3Array> makePositions(std::initializer_list<osg::Vec3f> values) {
     osg::ref_ptr<osg::Vec3Array> positions = new osg::Vec3Array;
-    for (const osg::Vec3f& value : values)
+    for (const osg::Vec3f& value : values) {
         positions->push_back(value);
+    }
     return positions;
 }
 
 inline osg::ref_ptr<osg::DrawElementsUInt> makeTriangles(std::initializer_list<std::uint32_t> indices) {
     osg::ref_ptr<osg::DrawElementsUInt> triangles = new osg::DrawElementsUInt(osg::PrimitiveSet::TRIANGLES);
-    for (const std::uint32_t index : indices)
+    for (const std::uint32_t index : indices) {
         triangles->push_back(index);
+    }
     return triangles;
 }
 

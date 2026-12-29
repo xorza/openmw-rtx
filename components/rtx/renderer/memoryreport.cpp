@@ -11,8 +11,9 @@ namespace
 /// What compaction has left to give back, or nothing where there is none or the device would not say: left
 /// out rather than printed as nought, which would read as a saving of everything.
 std::string describeCompaction(const SceneStats& scene) {
-    if (scene.mCompactableBytes == 0 || scene.mCompactableNowBytes <= scene.mCompactableBytes)
+    if (scene.mCompactableBytes == 0 || scene.mCompactableNowBytes <= scene.mCompactableBytes) {
         return {};
+    }
 
     return std::format(" ({:.1f} of them would compact to {:.1f})", mebibytes(scene.mCompactableNowBytes),
         mebibytes(scene.mCompactableBytes));
@@ -21,8 +22,9 @@ std::string describeCompaction(const SceneStats& scene) {
 /// How many textures stand smaller than their files, and nothing where none does: a place
 /// drawn as its files are says nothing about it.
 std::string describeReduced(const SceneStats& scene) {
-    if (scene.mReducedTextureCount == 0)
+    if (scene.mReducedTextureCount == 0) {
         return {};
+    }
 
     return std::format(", {} of them held smaller", scene.mReducedTextureCount);
 }
@@ -42,16 +44,18 @@ std::string describeMemory(const MemoryReport& report) {
 
         // Nought from a driver that would not say, which is not the same answer as a budget of
         // none — so the columns are left off rather than printed as zeroes.
-        if (use.mBudget > 0)
+        if (use.mBudget > 0) {
             out += std::format("   budget {:7.1f}   held {:7.1f}", mebibytes(use.mBudget), mebibytes(use.mHeld));
+        }
 
         out += std::format("   {} blocks\n", use.mBlocks);
     }
 
     // What the video heap's `live` is made of, and why content stops where it does.
     const MemoryUses& uses = report.mUses;
-    if (uses.mFrame + uses.mFrameReserve + uses.mEssential + uses.mContent > 0)
+    if (uses.mFrame + uses.mFrameReserve + uses.mEssential + uses.mContent > 0) {
         out += "  uses  " + describeUses(uses) + "\n";
+    }
 
     return out;
 }

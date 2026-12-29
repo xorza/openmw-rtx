@@ -30,8 +30,9 @@ void CSMTools::SoundCheckStage::perform(std::int32_t stage, CSMDoc::Messages& me
     const CSMWorld::Record<ESM::Sound>& record = mSounds.getRecord(stage);
 
     // Skip "Base" records (setting!) and "Deleted" records
-    if ((mIgnoreBaseRecords && record.mState == CSMWorld::RecordBase::State_BaseOnly) || record.isDeleted())
+    if ((mIgnoreBaseRecords && record.mState == CSMWorld::RecordBase::State_BaseOnly) || record.isDeleted()) {
         return;
+    }
 
     const ESM::Sound& sound = record.get();
 

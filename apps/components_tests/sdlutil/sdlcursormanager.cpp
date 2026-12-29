@@ -12,8 +12,9 @@ namespace
 /// scale of 1.5, and the whole size goes beside it as the alternate SDL picks.
 TEST(SDLUtilCursorManagerTest, aCursorsImageIsDividedByWhatTheDriverScalesItBy) {
     EXPECT_EQ(SDLCursorManager::scalingOf("x11"), CursorScaling::AsPixels);
-    for (const char* scaled : { "wayland", "windows", "" })
+    for (const char* scaled : { "wayland", "windows", "" }) {
         EXPECT_EQ(SDLCursorManager::scalingOf(scaled), CursorScaling::ByDisplay) << scaled;
+    }
 
     EXPECT_EQ(SDLCursorManager::baseDivisor(CursorScaling::AsPixels, 1.5f), 1.f);
     EXPECT_EQ(SDLCursorManager::baseDivisor(CursorScaling::ByDisplay, 1.5f), 1.5f);

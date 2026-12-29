@@ -13,8 +13,9 @@ namespace Rtx
 UpscalerHost::UpscalerHost(const UpscalerChoice choice, const HostFolders& folders)
     : mChoice(choice)
     , mFolders(DlssLibrary::foldersIn(folders.mUserLocalData, folders.mGame)) {
-    if (choice == UpscalerChoice::Dlss)
+    if (choice == UpscalerChoice::Dlss) {
         mDlss.emplace(mFolders);
+    }
 }
 
 std::vector<std::string> UpscalerHost::instanceExtensions() const {

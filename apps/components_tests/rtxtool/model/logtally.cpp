@@ -47,8 +47,9 @@ TEST(RtxLogTallyTest, theLogsLinesAreCountedOnceWithWhereTheyWereFirstSaid) {
 TEST(RtxLogTallyTest, pastItsBoundALineIsCounted) {
     LogTally tally;
     tally.at("leg-4", 7);
-    for (std::uint32_t at = 0; at < LogTally::sMost + 1; ++at)
+    for (std::uint32_t at = 0; at < LogTally::sMost + 1; ++at) {
         tally.hear(Debug::Warning, std::to_string(at));
+    }
     tally.at("leg-5", 9);
     tally.hear(Debug::Warning, "said later");
     FindingTable table;
@@ -65,8 +66,9 @@ TEST(RtxLogTallyTest, pastItsBoundALineIsCounted) {
 /// **An error past the bound stays an error**, and fails the tour as one held does.
 TEST(RtxLogTallyTest, anErrorPastItsBoundStaysAnError) {
     LogTally tally;
-    for (std::uint32_t at = 0; at < LogTally::sMost; ++at)
+    for (std::uint32_t at = 0; at < LogTally::sMost; ++at) {
         tally.hear(Debug::Warning, std::to_string(at));
+    }
     tally.hear(Debug::Error, "Failed to load a model");
     tally.hear(Debug::Warning, "past");
     FindingTable table;

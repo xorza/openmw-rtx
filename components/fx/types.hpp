@@ -28,15 +28,17 @@ struct SizeProxy
         std::int32_t scaledWidth = width;
         std::int32_t scaledHeight = height;
 
-        if (mWidthRatio)
+        if (mWidthRatio) {
             scaledWidth = static_cast<std::int32_t>(static_cast<float>(width) * mWidthRatio.value());
-        else if (mWidth)
+        } else if (mWidth) {
             scaledWidth = mWidth.value();
+        }
 
-        if (mHeightRatio > 0.f)
+        if (mHeightRatio > 0.f) {
             scaledHeight = static_cast<std::int32_t>(static_cast<float>(height) * mHeightRatio.value());
-        else if (mHeight)
+        } else if (mHeight) {
             scaledHeight = mHeight.value();
+        }
 
         return std::make_tuple(scaledWidth, scaledHeight);
     }
@@ -160,25 +162,29 @@ struct UniformBase
                 if constexpr (std::is_same_v<T, U>) {
                     arg.mArray = value;
                     Settings::ShaderManager::get().setValue(mTechniqueName, mName, value);
-                } else
+                } else {
                     Log(Debug::Warning) << "Attempting to set uniform array '" << mName << "' with wrong type";
+                }
             },
             mData);
     }
 
     void setUniform(osg::Uniform* uniform) {
         auto type = getType();
-        if (!type || type.value() != uniform->getType())
+        if (!type || type.value() != uniform->getType()) {
             return;
+        }
 
         std::visit(
             [&](auto&& arg) {
                 if (arg.isArray()) {
-                    for (std::size_t i = 0; i < arg.getArray().size(); ++i)
+                    for (std::size_t i = 0; i < arg.getArray().size(); ++i) {
                         uniform->setElement(static_cast<std::uint32_t>(i), arg.getArray()[i]);
+                    }
                     uniform->dirty();
-                } else
+                } else {
                     uniform->set(arg.getValue());
+                }
             },
             mData);
     }
@@ -188,17 +194,17 @@ struct UniformBase
             [](auto&& arg) -> std::optional<osg::Uniform::Type> {
                 using T = typename std::decay_t<decltype(arg)>::value_type;
 
-                if constexpr (std::is_same_v<T, osg::Vec2f>)
+                if constexpr (std::is_same_v<T, osg::Vec2f>) {
                     return osg::Uniform::FLOAT_VEC2;
-                else if constexpr (std::is_same_v<T, osg::Vec3f>)
+                } else if constexpr (std::is_same_v<T, osg::Vec3f>) {
                     return osg::Uniform::FLOAT_VEC3;
-                else if constexpr (std::is_same_v<T, osg::Vec4f>)
+                } else if constexpr (std::is_same_v<T, osg::Vec4f>) {
                     return osg::Uniform::FLOAT_VEC4;
-                else if constexpr (std::is_same_v<T, float>)
+                } else if constexpr (std::is_same_v<T, float>) {
                     return osg::Uniform::FLOAT;
-                else if constexpr (std::is_same_v<T, std::int32_t>)
+                } else if constexpr (std::is_same_v<T, std::int32_t>) {
                     return osg::Uniform::INT;
-                else {
+                } else {
                     static_assert(std::is_same_v<T, bool>, "Non-exhaustive visitor");
                     return osg::Uniform::BOOL;
                 }
@@ -230,35 +236,41 @@ struct UniformBase
                 const std::string uname = arg.isArray() ? std::format("{}[{}]", mName, arg.getArray().size()) : mName;
 
                 if constexpr (std::is_same_v<T, osg::Vec2f>) {
-                    if (useUniform)
+                    if (useUniform) {
                         return std::format("uniform vec2 {};", uname);
+                    }
 
                     return std::format("const vec2 {}=vec2({:f},{:f});", mName, value[0], value[1]);
                 } else if constexpr (std::is_same_v<T, osg::Vec3f>) {
-                    if (useUniform)
+                    if (useUniform) {
                         return std::format("uniform vec3 {};", uname);
+                    }
 
                     return std::format("const vec3 {}=vec3({:f},{:f},{:f});", mName, value[0], value[1], value[2]);
                 } else if constexpr (std::is_same_v<T, osg::Vec4f>) {
-                    if (useUniform)
+                    if (useUniform) {
                         return std::format("uniform vec4 {};", uname);
+                    }
 
                     return std::format(
                         "const vec4 {}=vec4({:f},{:f},{:f},{:f});", mName, value[0], value[1], value[2], value[3]);
                 } else if constexpr (std::is_same_v<T, float>) {
-                    if (useUniform)
+                    if (useUniform) {
                         return std::format("uniform float {};", uname);
+                    }
 
                     return std::format("const float {}={:f};", mName, value);
                 } else if constexpr (std::is_same_v<T, std::int32_t>) {
-                    if (useUniform)
+                    if (useUniform) {
                         return std::format("uniform int {};", uname);
+                    }
 
                     return std::format("const int {}={};", mName, value);
                 } else {
                     static_assert(std::is_same_v<T, bool>, "Non-exhaustive visitor");
-                    if (useUniform)
+                    if (useUniform) {
                         return std::format("uniform bool {};", uname);
+                    }
 
                     return std::format("const bool {}={};", mName, value);
                 }

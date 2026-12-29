@@ -25,55 +25,74 @@ std::optional<Rtx::LandReach> FrameSettings::take(
     const bool gamma = changed.contains({ "Video", "gamma" });
     const bool hdr = changed.contains({ "RTX", "hdr" });
 
-    if (changed.contains({ "RTX", "upscale" }) && standing != Rtx::UpscalerChoice::Off)
+    if (changed.contains({ "RTX", "upscale" }) && standing != Rtx::UpscalerChoice::Off) {
         mUpscale = settings.mUpscale;
-    if (anisotropy)
+    }
+    if (anisotropy) {
         mPending.mAnisotropy = settings.mAnisotropy;
-    if (gamma)
+    }
+    if (gamma) {
         mPending.mGamma = settings.mGamma;
-    if (hdr)
+    }
+    if (hdr) {
         mPending.mHdr = settings.mHdr;
-    if (indirect)
+    }
+    if (indirect) {
         mPending.mIndirectLighting = settings.mIndirectLighting;
-    if (bounceRays)
+    }
+    if (bounceRays) {
         mPending.mBounceRays = settings.mBounceRays;
+    }
 
     // **Said as the run line says them**, so the frame times after it read against what drew them. The light
     // whole where either of its settings moved: a count of bounce rays traces nothing with the light off.
     std::string changes;
     const auto add = [&changes](const std::string& change) { changes += (changes.empty() ? "" : ", ") + change; };
-    if (indirect || bounceRays)
+    if (indirect || bounceRays) {
         add(describeIndirectLight(settings.mIndirectLighting, settings.mBounceRays));
-    if (reach)
+    }
+    if (reach) {
         add(describeReach(settings.mMirror.mReach));
-    if (anisotropy)
+    }
+    if (anisotropy) {
         add(describeAnisotropy(settings.mAnisotropy));
-    if (gamma)
+    }
+    if (gamma) {
         add(describeGamma(settings.mGamma));
-    if (hdr)
+    }
+    if (hdr) {
         add(describeHdr(settings.mHdr));
-    if (!changes.empty())
+    }
+    if (!changes.empty()) {
         Log(Debug::Info) << "Ray tracing settings changed: " << changes;
+    }
 
     return reach ? std::optional(settings.mMirror.mReach) : std::nullopt;
 }
 
 void FrameSettings::apply(Rtx::Renderer& renderer, const std::optional<Rtx::Upscale> stopUpscale) {
-    if (const Rtx::Upscale wanted = stopUpscale.value_or(mUpscale); wanted != renderer.getProfile().mUpscale)
+    if (const Rtx::Upscale wanted = stopUpscale.value_or(mUpscale); wanted != renderer.getProfile().mUpscale) {
         renderer.setUpscale(wanted);
+    }
 
     const Pending pending = std::exchange(mPending, Pending{});
-    if (pending.mVerticalSync.has_value())
+    if (pending.mVerticalSync.has_value()) {
         renderer.setVerticalSync(*pending.mVerticalSync);
-    if (pending.mAnisotropy.has_value())
+    }
+    if (pending.mAnisotropy.has_value()) {
         renderer.setAnisotropy(*pending.mAnisotropy);
-    if (pending.mGamma.has_value())
+    }
+    if (pending.mGamma.has_value()) {
         renderer.setGamma(*pending.mGamma);
-    if (pending.mHdr.has_value())
+    }
+    if (pending.mHdr.has_value()) {
         renderer.setHdr(*pending.mHdr);
-    if (pending.mIndirectLighting.has_value())
+    }
+    if (pending.mIndirectLighting.has_value()) {
         renderer.setIndirectLighting(*pending.mIndirectLighting);
-    if (pending.mBounceRays.has_value())
+    }
+    if (pending.mBounceRays.has_value()) {
         renderer.setBounceRays(*pending.mBounceRays);
+    }
 }
 } // namespace MWRender

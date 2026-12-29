@@ -26,8 +26,9 @@ Result<std::uint64_t, MemoryUnread> availableMemory() {
         return Err{ std::filesystem::exists(meminfoPath, failed) ? MemoryUnread::Failed : MemoryUnread::Unstated };
     }
     const std::optional<std::uint64_t> stated = LinuxText::availableMemory(*meminfo);
-    if (!stated.has_value())
+    if (!stated.has_value()) {
         return Err{ MemoryUnread::Unstated };
+    }
     std::uint64_t least = *stated;
 
     // **Every cgroup from the process's own up to the root, the root among them**, as each caps what the groups

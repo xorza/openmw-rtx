@@ -14,8 +14,9 @@ void CreatureLevListState::load(ESMReader& esm) {
     if (esm.getFormatVersion() <= MaxActorIdSaveGameFormatVersion) {
         mSpawnedActor.mIndex = static_cast<std::uint32_t>(-1);
         esm.getHNOT(mSpawnedActor.mIndex, "SPAW");
-    } else if (esm.peekNextSub("SPAW"))
+    } else if (esm.peekNextSub("SPAW")) {
         mSpawnedActor = esm.getFormId(true, "SPAW");
+    }
 
     mSpawn = false;
     esm.getHNOT(mSpawn, "RESP");
@@ -24,11 +25,13 @@ void CreatureLevListState::load(ESMReader& esm) {
 void CreatureLevListState::save(ESMWriter& esm, bool inInventory) const {
     ObjectState::save(esm, inInventory);
 
-    if (mSpawnedActor.isSet())
+    if (mSpawnedActor.isSet()) {
         esm.writeFormId(mSpawnedActor, true, "SPAW");
+    }
 
-    if (mSpawn)
+    if (mSpawn) {
         esm.writeHNT("RESP", mSpawn);
+    }
 }
 
 } // namespace ESM

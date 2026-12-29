@@ -53,15 +53,17 @@ Actor::Actor(const MWWorld::Ptr& ptr, const Resource::BulletShape& shape, Physic
             mMeshTranslation = osg::Vec3f(0.f, 0.f, mOriginalHalfExtents.z());
         }
 
-        if (mOriginalHalfExtents.length2() == 0.f)
+        if (mOriginalHalfExtents.length2() == 0.f) {
             Log(Debug::Error) << "Error: Failed to calculate bounding box for actor \"" << ptr.getCellRef().getRefId()
                               << "\".";
+        }
     }
 
     const btVector3 halfExtents = Misc::Convert::toBullet(mOriginalHalfExtents);
     float extRatio = 0.f;
-    if (mOriginalHalfExtents.y() != 0.f)
+    if (mOriginalHalfExtents.y() != 0.f) {
         extRatio = mOriginalHalfExtents.x() / mOriginalHalfExtents.y();
+    }
 
     if (mMeshTranslation.x() == 0.0 && mMeshTranslation.y() == 0.0 && extRatio >= 1.f / 1.1f && extRatio <= 1.1f) {
         switch (collisionShapeType) {
@@ -98,8 +100,9 @@ Actor::Actor(const MWWorld::Ptr& ptr, const Resource::BulletShape& shape, Physic
 
     if (!mRotationallyInvariant) {
         const SceneUtil::PositionAttitudeTransform* baseNode = mPtr.getRefData().getBaseNode();
-        if (baseNode)
+        if (baseNode) {
             mRotation = baseNode->getAttitude();
+        }
     }
 
     addCollisionMask(getCollisionMask());
@@ -131,10 +134,12 @@ void Actor::updateCollisionMask() {
 
 std::int32_t Actor::getCollisionMask() const {
     std::int32_t collisionMask = CollisionType_World | CollisionType_HeightMap;
-    if (mExternalCollisionMode)
+    if (mExternalCollisionMode) {
         collisionMask |= CollisionType_Actor | CollisionType_Projectile | CollisionType_Door;
-    if (mCanWaterWalk)
+    }
+    if (mCanWaterWalk) {
         collisionMask |= CollisionType_Water;
+    }
     return collisionMask;
 }
 
@@ -150,8 +155,9 @@ void Actor::updatePosition() {
 }
 
 void Actor::setSimulationPosition(const Misc::WorldPosition& position) {
-    if (!std::exchange(mSkipSimulation, false))
+    if (!std::exchange(mSkipSimulation, false)) {
         mSimulationPosition = position;
+    }
 }
 
 osg::Vec3f Actor::getScaledMeshTranslation() const {
@@ -182,8 +188,9 @@ bool Actor::setPosition(const osg::Vec3d& position) {
     std::scoped_lock lock(mPositionMutex);
     const bool worldPositionChanged = mPositionOffset.length2() != 0;
     applyOffsetChange();
-    if (worldPositionChanged || mSkipSimulation)
+    if (worldPositionChanged || mSkipSimulation) {
         return true;
+    }
     mPreviousPosition = mPosition;
     mPosition = position;
     return mPreviousPosition != mPosition;

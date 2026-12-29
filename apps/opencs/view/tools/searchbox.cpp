@@ -27,8 +27,9 @@ void CSVTools::SearchBox::updateSearchButtons() {
         canSearch = true;
         if (type == CSMTools::Search::Type_TextRegEx || type == CSMTools::Search::Type_IdRegEx) {
             canSearch = QRegularExpression(mText.text()).isValid();
-            if (!canSearch)
+            if (!canSearch) {
                 style = "QLineEdit { color: red; }";
+            }
         }
     }
 
@@ -51,8 +52,9 @@ CSVTools::SearchBox::SearchBox(QWidget* parent)
         = CSMWorld::Columns::getEnums(CSMWorld::Columns::ColumnId_Modification);
     states.resize(states.size() - 1); // ignore erased state
 
-    for (const auto& [_, stateId] : states)
+    for (const auto& [_, stateId] : states) {
         mRecordState.addItem(QString::fromUtf8(stateId.c_str()));
+    }
 
     mMode.addItem(tr("Text"));
     mMode.addItem(tr("Text (RegEx)"));
@@ -113,8 +115,9 @@ void CSVTools::SearchBox::setSearchResultCount(std::int32_t resultCount) {
     mSearchResultCount = resultCount;
 
     // Update search buttons only if we're changing between zero and non-zero
-    if ((priorResultCount == 0) != (mSearchResultCount == 0))
+    if ((priorResultCount == 0) != (mSearchResultCount == 0)) {
         updateSearchButtons();
+    }
 }
 
 CSMTools::Search CSVTools::SearchBox::getSearch() const {
@@ -195,8 +198,9 @@ void CSVTools::SearchBox::textChanged(const QString& text) {
 }
 
 void CSVTools::SearchBox::startSearch(bool checked) {
-    if (mSearch.isEnabled())
+    if (mSearch.isEnabled()) {
         emit startSearch(getSearch());
+    }
 }
 
 void CSVTools::SearchBox::replaceAll(bool checked) {

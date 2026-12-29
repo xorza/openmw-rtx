@@ -110,10 +110,12 @@ void SelectDepthFormatOperation::operator()(osg::GraphicsContext* graphicsContex
         if (SceneUtil::getGLExtensions().isClipControlSupported) {
             enableReverseZ = true;
             Log(Debug::Info) << "Using reverse-z depth buffer";
-        } else
+        } else {
             Log(Debug::Warning) << "GL_ARB_clip_control not supported: disabling reverse-z depth buffer";
-    } else
+        }
+    } else {
         Log(Debug::Info) << "Using standard depth buffer";
+    }
 
     SceneUtil::AutoDepth::setReversed(enableReverseZ);
 

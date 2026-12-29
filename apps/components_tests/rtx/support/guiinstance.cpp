@@ -62,10 +62,12 @@ public:
     void listResources(VFS::FileMap& out) override {
         VFS::FileMap listed;
         mArchive.listResources(listed);
-        for (const auto& [path, file] : listed)
+        for (const auto& [path, file] : listed) {
             out[path] = &mFiles.try_emplace(path, *file, mReads).first->second;
-        for (const auto& [path, file] : mOverrides)
+        }
+        for (const auto& [path, file] : mOverrides) {
             out[path] = file;
+        }
     }
 
     bool contains(VFS::Path::NormalizedView file) const override {
@@ -114,8 +116,9 @@ GuiInstance::GuiInstance(GuiSetup setup)
 
     // The default font's name, the layers and the text skins: what a text needs, and none of
     // the game's own resource types, which this binary does not have.
-    for (const char* const file : { "openmw_settings.xml", "openmw_layers.xml", "openmw_text.skin.xml" })
+    for (const char* const file : { "openmw_settings.xml", "openmw_layers.xml", "openmw_text.skin.xml" }) {
         MyGUI::ResourceManager::getInstance().load(file);
+    }
 }
 
 GuiInstance::~GuiInstance() {

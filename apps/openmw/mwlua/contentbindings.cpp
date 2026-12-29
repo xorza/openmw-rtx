@@ -56,14 +56,17 @@ template <class T>
 using TableToRecord = T (*)(const sol::table&);
 
 ESM::RefId validateId(std::string_view value) {
-    if (value.empty())
+    if (value.empty()) {
         throw std::runtime_error("ID cannot be empty");
-    if (auto id = ESM::StringRefId::deserializeExisting(value))
+    }
+    if (auto id = ESM::StringRefId::deserializeExisting(value)) {
         return *id;
+    }
     // Check if this ID would be interpreted as something other than a StringRefId
     ESM::RefId id = ESM::RefId::deserializeText(value);
-    if (!id.empty())
+    if (!id.empty()) {
         throw std::runtime_error("Non-string ID not allowed");
+    }
     return ESM::RefId::stringRefId(value);
 }
 } // namespace
@@ -93,8 +96,9 @@ void addESMVariantStore(
     storeT[sol::meta_function::length] = [](const Store& self) { return self.mStore.getSize(); };
     storeT[sol::meta_function::index] = sol::overload(
         [=](const Store& self, std::size_t index, sol::this_state state) -> LuaType {
-            if (index == 0 || index > self.mStore.getSize())
+            if (index == 0 || index > self.mStore.getSize()) {
                 return mapper(nullptr, state);
+            }
             const Record* rec
                 = self.mStore.at(static_cast<std::size_t>(LuaUtil::fromLuaIndex(static_cast<std::int64_t>(index))));
             return mapper(rec, state);
@@ -108,8 +112,9 @@ void addESMVariantStore(
     storeT[sol::meta_function::pairs] = [=](const Store& self) {
         return sol::as_function([&, index = static_cast<std::size_t>(0)](
                                     sol::this_state state) mutable -> std::pair<std::optional<ESM::RefId>, LuaType> {
-            if (index >= self.mStore.getSize())
+            if (index >= self.mStore.getSize()) {
                 return { {}, mapper(nullptr, state) };
+            }
             const Record* rec = self.mStore.at(index++);
             return { rec->mId, mapper(rec, state) };
         });
@@ -120,14 +125,16 @@ sol::table initGameSettingBindings(sol::state_view& lua, MWWorld::Store<ESM::Gam
     addESMVariantStore<sol::object>(
         lua, store, "GameSettingsContentStore",
         [](const ESM::GameSetting* gmst, sol::this_state state) -> sol::object {
-            if (gmst == nullptr)
+            if (gmst == nullptr) {
                 return sol::nil;
-            if (gmst->mValue.getType() == ESM::VT_String)
+            }
+            if (gmst->mValue.getType() == ESM::VT_String) {
                 return sol::make_object(state, gmst->mValue.getString());
-            else if (gmst->mValue.getType() == ESM::VT_None)
+            } else if (gmst->mValue.getType() == ESM::VT_None) {
                 return sol::make_object(state, std::string_view{});
-            else if (gmst->mValue.getType() == ESM::VT_Int)
+            } else if (gmst->mValue.getType() == ESM::VT_Int) {
                 return sol::make_object(state, gmst->mValue.getInteger());
+            }
             return sol::make_object(state, gmst->mValue.getFloat());
         },
         [](MutableStore<ESM::GameSetting>& self, std::string_view idString, const sol::object& obj) {
@@ -167,12 +174,15 @@ sol::table initGameSettingBindings(sol::state_view& lua, MWWorld::Store<ESM::Gam
     api["records"] = MutableStore<ESM::GameSetting>{ store };
     api["getFallbacks"] = [](sol::this_state state) {
         sol::table out(state, sol::create);
-        for (auto& [key, value] : Fallback::Map::getIntFallbackMap())
+        for (auto& [key, value] : Fallback::Map::getIntFallbackMap()) {
             out[key] = sol::make_object(state, value);
-        for (auto& [key, value] : Fallback::Map::getFloatFallbackMap())
+        }
+        for (auto& [key, value] : Fallback::Map::getFloatFallbackMap()) {
             out[key] = sol::make_object(state, value);
-        for (auto& [key, value] : Fallback::Map::getNonNumericFallbackMap())
+        }
+        for (auto& [key, value] : Fallback::Map::getNonNumericFallbackMap()) {
             out[key] = sol::make_object(state, value);
+        }
         return out;
     };
     return LuaUtil::makeReadOnly(api);
@@ -182,8 +192,9 @@ sol::table initGlobalVariableBindings(sol::state_view& lua, MWWorld::Store<ESM::
     addESMVariantStore<std::optional<float>>(
         lua, store, "GlobalsContentStore",
         [](const ESM::Global* global, sol::this_state) -> std::optional<float> {
-            if (global == nullptr)
+            if (global == nullptr) {
                 return {};
+            }
             return global->mValue.getFloat();
         },
         [](MutableStore<ESM::Global>& self, std::string_view idString, const sol::object& obj) {
@@ -226,8 +237,9 @@ void addRecordStoreBindings(sol::state_view& lua, TableToRecord<T> parseRecord) 
     storeT[sol::meta_function::pairs] = lua["ipairsForArray"].template get<sol::function>();
     storeT[sol::meta_function::index] = sol::overload(
         [](const Store& self, std::size_t index) -> std::optional<MutableRecord<T>> {
-            if (index == 0 || index > self.mStore.getSize())
+            if (index == 0 || index > self.mStore.getSize()) {
                 return {};
+            }
             return MutableRecord<T>{
                 self.mStore,
                 self.mStore.at(static_cast<std::size_t>(LuaUtil::fromLuaIndex(static_cast<std::int64_t>(index))))->mId
@@ -235,8 +247,9 @@ void addRecordStoreBindings(sol::state_view& lua, TableToRecord<T> parseRecord) 
         },
         [](const Store& self, std::string_view id) -> std::optional<MutableRecord<T>> {
             const auto* record = self.mStore.search(ESM::RefId::deserializeText(id));
-            if (record == nullptr)
+            if (record == nullptr) {
                 return {};
+            }
             return MutableRecord<T>{ self.mStore, record->mId };
         });
     storeT[sol::meta_function::new_index] = sol::overload(

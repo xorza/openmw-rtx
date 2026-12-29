@@ -40,8 +40,9 @@ Crash::ProcessStat readText(const std::string_view text) {
 TEST(CrashImageLinuxTest, aProcessReapedAfterItsStatOpenedIsGone) {
     const pid_t child = fork();
     ASSERT_NE(child, -1);
-    if (child == 0)
+    if (child == 0) {
         _exit(0);
+    }
 
     siginfo_t ended{};
     ASSERT_EQ(waitid(P_PID, static_cast<id_t>(child), &ended, WEXITED | WNOWAIT), 0);

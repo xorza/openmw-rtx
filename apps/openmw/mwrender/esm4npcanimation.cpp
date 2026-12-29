@@ -40,19 +40,22 @@ constexpr std::array<VFS::Path::NormalizedView, 2> sTES4BodyMeshes[] = {
 
 template <class Record>
 VFS::Path::NormalizedView chooseModel(const Record& rec, bool isFemale) {
-    if (isFemale && !rec.mModelFemale.empty())
+    if (isFemale && !rec.mModelFemale.empty()) {
         return rec.mModelFemale.getNormalized();
+    }
     return rec.mModelMale.getNormalized();
 }
 
 osg::Group* makeUnrotatedHead(osg::Group& objectRoot, const SceneUtil::NodeMap& nodeMap, std::string_view headNode) {
     const auto head = nodeMap.find(headNode);
-    if (head == nodeMap.end())
+    if (head == nodeMap.end()) {
         return nullptr;
+    }
 
     const osg::NodePathList paths = head->second->getParentalNodePaths(&objectRoot);
-    if (paths.empty())
+    if (paths.empty()) {
         return nullptr;
+    }
 
     const osg::Quat rest = osg::computeLocalToWorld(paths[0]).getRotate();
     osg::ref_ptr<osg::MatrixTransform> resHead = new osg::MatrixTransform(osg::Matrix::rotate(rest.inverse()));
@@ -66,11 +69,13 @@ std::vector<const ESM4::HeadPart*> resolveHeadParts(const std::vector<ESM::FormI
     std::vector<const ESM4::HeadPart*> foundParts;
 
     for (std::size_t i = 0; i < searchList.size(); ++i) {
-        if (searchList[i].isZeroOrUnset())
+        if (searchList[i].isZeroOrUnset()) {
             continue;
+        }
         const auto seen = searchList.begin() + static_cast<std::ptrdiff_t>(i);
-        if (std::find(searchList.begin(), seen, searchList[i]) != seen)
+        if (std::find(searchList.begin(), seen, searchList[i]) != seen) {
             continue;
+        }
         const ESM4::HeadPart* part = store.search(searchList[i]);
         if (part == nullptr) {
             Log(Debug::Error) << "Head part not found: " << ESM::RefId(searchList[i]);
@@ -92,8 +97,9 @@ Fg::FaceBlueprint makeFaceBlueprint(const ESM4::Npc& traits, const ESM4::Race& r
             traits.mAsymShapeModeCoefficients);
 
     const auto addPart = [&](VFS::Path::NormalizedView model) {
-        if (!model.empty())
+        if (!model.empty()) {
             blueprint.mParts.push_back({ Misc::ResourceHelpers::correctMeshPath(model) });
+        }
     };
 
     // Oblivion genders share head parts, but later games have female-specific
@@ -101,35 +107,41 @@ Fg::FaceBlueprint makeFaceBlueprint(const ESM4::Npc& traits, const ESM4::Race& r
     const std::vector<ESM4::Race::BodyPart>& raceHeadParts = femaleHead ? race.mHeadPartsFemale : race.mHeadParts;
 
     if (traits.mGameFormat != ESM::GameFormat::TES4) {
-        for (const ESM4::Race::BodyPart& raceHeadPart : raceHeadParts)
+        for (const ESM4::Race::BodyPart& raceHeadPart : raceHeadParts) {
             addPart(VFS::Path::Normalized(raceHeadPart.mMesh));
+        }
     } else {
         for (std::size_t i = 0; i < raceHeadParts.size(); ++i) {
-            if (isFemale && i == ESM4::Race::TES4_EarMale)
+            if (isFemale && i == ESM4::Race::TES4_EarMale) {
                 continue;
-            if (!isFemale && i == ESM4::Race::TES4_EarFemale)
+            }
+            if (!isFemale && i == ESM4::Race::TES4_EarFemale) {
                 continue;
+            }
             addPart(VFS::Path::Normalized(raceHeadParts[i].mMesh));
         }
     }
 
-    for (const ESM4::HeadPart* npcHeadPart : resolveHeadParts(traits.mHeadParts))
+    for (const ESM4::HeadPart* npcHeadPart : resolveHeadParts(traits.mHeadParts)) {
         addPart(npcHeadPart->mModel.getNormalized());
+    }
 
     ESM::FormId hairId = traits.mHair;
     if (hairId.isZeroOrUnset()) {
         // Oddly, TES4 skips the default hair even though it has the subrecord
-        if (traits.mGameFormat == ESM::GameFormat::FO3 || traits.mGameFormat == ESM::GameFormat::FNV)
+        if (traits.mGameFormat == ESM::GameFormat::FO3 || traits.mGameFormat == ESM::GameFormat::FNV) {
             hairId = race.mDefaultHair[isFemale];
-        else if (!race.mHairChoices.empty())
+        } else if (!race.mHairChoices.empty()) {
             hairId = race.mHairChoices.front();
+        }
     }
     if (!hairId.isZeroOrUnset()) {
         const MWWorld::ESMStore* store = MWBase::Environment::get().getESMStore();
-        if (const ESM4::Hair* hair = store->get<ESM4::Hair>().search(hairId))
+        if (const ESM4::Hair* hair = store->get<ESM4::Hair>().search(hairId)) {
             addPart(hair->mModel.getNormalized());
-        else
+        } else {
             Log(Debug::Error) << "Hair not found: " << ESM::RefId(hairId);
+        }
     }
     return blueprint;
 }
@@ -144,22 +156,29 @@ std::unordered_set<VFS::Path::Normalized, VFS::Path::Hash, std::equal_to<>> getE
         = [](const auto& path) { return Misc::ResourceHelpers::correctMeshPath(VFS::Path::Normalized(path)); };
 
     const auto addModel = [&](const ESM::Path& model) {
-        if (!model.empty())
+        if (!model.empty()) {
             modelPaths.insert(getMeshPath(model.getNormalized()));
+        }
     };
     const auto addParts = [&](const std::vector<ESM4::Race::BodyPart>& parts) {
-        for (const ESM4::Race::BodyPart& part : parts)
-            if (!part.mMesh.empty())
+        for (const ESM4::Race::BodyPart& part : parts) {
+            if (!part.mMesh.empty()) {
                 modelPaths.insert(getMeshPath(part.mMesh));
+            }
+        }
     };
 
-    for (const auto& meshes : sTES4BodyMeshes)
-        for (const auto& mesh : meshes)
+    for (const auto& meshes : sTES4BodyMeshes) {
+        for (const auto& mesh : meshes) {
             modelPaths.insert(Misc::ResourceHelpers::correctMeshPath(mesh));
-    for (const ESM4::Npc& npc : store.get<ESM4::Npc>())
+        }
+    }
+    for (const ESM4::Npc& npc : store.get<ESM4::Npc>()) {
         addModel(npc.mModel);
-    for (const ESM4::Creature& creature : store.get<ESM4::Creature>())
+    }
+    for (const ESM4::Creature& creature : store.get<ESM4::Creature>()) {
         addModel(creature.mModel);
+    }
     for (const ESM4::Race& race : store.get<ESM4::Race>()) {
         addModel(race.mModelMale);
         addModel(race.mModelFemale);
@@ -168,10 +187,12 @@ std::unordered_set<VFS::Path::Normalized, VFS::Path::Hash, std::equal_to<>> getE
         addParts(race.mBodyPartsMale);
         addParts(race.mBodyPartsFemale);
     }
-    for (const ESM4::Hair& hair : store.get<ESM4::Hair>())
+    for (const ESM4::Hair& hair : store.get<ESM4::Hair>()) {
         addModel(hair.mModel);
-    for (const ESM4::HeadPart& headPart : store.get<ESM4::HeadPart>())
+    }
+    for (const ESM4::HeadPart& headPart : store.get<ESM4::HeadPart>()) {
         addModel(headPart.mModel);
+    }
 
     return modelPaths;
 }
@@ -184,11 +205,13 @@ ESM4NpcAnimation::ESM4NpcAnimation(
 }
 
 void ESM4NpcAnimation::updateParts() {
-    if (mObjectRoot == nullptr)
+    if (mObjectRoot == nullptr) {
         return;
+    }
     const ESM4::Npc* traits = MWClass::ESM4Npc::getTraitsRecord(mPtr);
-    if (traits == nullptr)
+    if (traits == nullptr) {
         return;
+    }
     switch (traits->mGameFormat) {
         case ESM::GameFormat::TES4:
         case ESM::GameFormat::FO3:
@@ -205,8 +228,9 @@ void ESM4NpcAnimation::updateParts() {
 }
 
 void ESM4NpcAnimation::insertPart(VFS::Path::NormalizedView model) {
-    if (model.empty())
+    if (model.empty()) {
         return;
+    }
     mResourceSystem->getSceneManager()->getInstance(Misc::ResourceHelpers::correctMeshPath(model), mObjectRoot.get());
 }
 
@@ -219,43 +243,50 @@ void ESM4NpcAnimation::updatePartsTES4(const ESM4::Npc& traits) {
     const std::vector<ESM4::Race::BodyPart>& bodyParts = isFemale ? race->mBodyPartsFemale : race->mBodyPartsMale;
     if (traits.mGameFormat != ESM::GameFormat::TES4) {
         for (std::size_t i = 0; i < bodyParts.size(); ++i) {
-            if (i == ESM4::Race::FO3_UpperBodyTexture)
+            if (i == ESM4::Race::FO3_UpperBodyTexture) {
                 continue;
+            }
             insertPart(VFS::Path::Normalized(bodyParts[i].mMesh));
         }
     } else {
         for (std::size_t i = 0; i < bodyParts.size(); ++i) {
             // TES4-specific fallback meshes
             VFS::Path::Normalized mesh(bodyParts[i].mMesh);
-            if (mesh.empty() && i < std::size(sTES4BodyMeshes))
+            if (mesh.empty() && i < std::size(sTES4BodyMeshes)) {
                 insertPart(sTES4BodyMeshes[i][isFemale]);
-            else
+            } else {
                 insertPart(mesh);
+            }
         }
     }
 
     const ESM4::Npc* modelData = MWClass::ESM4Npc::getModelDataRecord(mPtr);
     Fg::FaceBlueprint blueprint;
-    if (modelData != nullptr)
+    if (modelData != nullptr) {
         blueprint = makeFaceBlueprint(*modelData, *race, isFemale);
-    else
+    } else {
         blueprint = makeFaceBlueprint(traits, *race, isFemale);
+    }
     const Fg::Face face = Fg::buildFace(blueprint, *mResourceSystem);
 
     if (mHeadSpace == nullptr) {
         constexpr std::string_view headNode = "Bip01 Head"; // TES4,FO3,FNV
         mHeadSpace = makeUnrotatedHead(*mObjectRoot, getNodeMap(), headNode);
-        if (mHeadSpace == nullptr)
+        if (mHeadSpace == nullptr) {
             Log(Debug::Warning) << "ESM4 NPC " << mPtr.getCellRef().getRefId() << " couldn't find a head bone";
+        }
     }
     osg::Group* headSpace = mHeadSpace != nullptr ? mHeadSpace.get() : mObjectRoot.get();
-    for (const Fg::Face::Part& part : face.mParts)
+    for (const Fg::Face::Part& part : face.mParts) {
         (part.mSkinned ? mObjectRoot.get() : headSpace)->addChild(part.mNode);
+    }
 
-    for (const ESM4::Armor* armor : MWClass::ESM4Npc::getEquippedArmor(mPtr))
+    for (const ESM4::Armor* armor : MWClass::ESM4Npc::getEquippedArmor(mPtr)) {
         insertPart(chooseModel(*armor, isFemale));
-    for (const ESM4::Clothing* clothing : MWClass::ESM4Npc::getEquippedClothing(mPtr))
+    }
+    for (const ESM4::Clothing* clothing : MWClass::ESM4Npc::getEquippedClothing(mPtr)) {
         insertPart(chooseModel(*clothing, isFemale));
+    }
 }
 
 void ESM4NpcAnimation::insertHeadParts(
@@ -263,18 +294,21 @@ void ESM4NpcAnimation::insertHeadParts(
     const MWWorld::ESMStore* store = MWBase::Environment::get().getESMStore();
     std::vector<ESM::FormId> chosenIds;
     for (ESM::FormId partId : partIds) {
-        if (partId.isZeroOrUnset())
+        if (partId.isZeroOrUnset()) {
             continue;
+        }
         const ESM4::HeadPart* part = store->get<ESM4::HeadPart>().search(partId);
         if (!part) {
             Log(Debug::Error) << "Head part not found: " << ESM::RefId(partId);
             continue;
         }
-        if (usedHeadPartTypes.emplace(part->mType).second)
+        if (usedHeadPartTypes.emplace(part->mType).second) {
             chosenIds.push_back(partId);
+        }
     }
-    for (const ESM4::HeadPart* part : resolveHeadParts(chosenIds))
+    for (const ESM4::HeadPart* part : resolveHeadParts(chosenIds)) {
         insertPart(part->mModel.getNormalized());
+    }
 }
 
 void ESM4NpcAnimation::updatePartsTES5(const ESM4::Npc& traits) {
@@ -291,19 +325,23 @@ void ESM4NpcAnimation::updatePartsTES5(const ESM4::Npc& traits) {
         // Reduce to the subset of compatible addons
         for (const ESM4::Armor::AddonRef& ref : armor->mAddonRefs) {
             const ESM::FormId armaId = ref.mId;
-            if (armaId.isZeroOrUnset())
+            if (armaId.isZeroOrUnset()) {
                 continue;
+            }
             const ESM4::ArmorAddon* arma = store->get<ESM4::ArmorAddon>().search(armaId);
             if (!arma) {
                 Log(Debug::Error) << "ArmorAddon not found: " << ESM::RefId(armaId);
                 continue;
             }
             bool compatibleRace = arma->mRacePrimary == traits.mRace;
-            for (auto r : arma->mRaces)
-                if (r == traits.mRace)
+            for (auto r : arma->mRaces) {
+                if (r == traits.mRace) {
                     compatibleRace = true;
-            if (compatibleRace)
+                }
+            }
+            if (compatibleRace) {
                 compatibleAddons.emplace_back(&ref, arma);
+            }
         }
 
         // FIXME: If the armor has an object mod, use its addon index instead of the
@@ -317,38 +355,45 @@ void ESM4NpcAnimation::updatePartsTES5(const ESM4::Npc& traits) {
                     activeGroup = targetIndex;
                     break;
                 }
-                if (ref->mIndex < targetIndex && ref->mIndex > activeGroup)
+                if (ref->mIndex < targetIndex && ref->mIndex > activeGroup) {
                     activeGroup = ref->mIndex;
+                }
             }
         }
 
         // Find addons for group 0 and the active group, if any
-        for (const auto& [ref, arma] : compatibleAddons)
-            if (ref->mIndex == 0 || ref->mIndex == activeGroup)
+        for (const auto& [ref, arma] : compatibleAddons) {
+            if (ref->mIndex == 0 || ref->mIndex == activeGroup) {
                 armorAddons.push_back(arma);
+            }
+        }
     };
 
-    for (const ESM4::Armor* armor : MWClass::ESM4Npc::getEquippedArmor(mPtr))
+    for (const ESM4::Armor* armor : MWClass::ESM4Npc::getEquippedArmor(mPtr)) {
         findArmorAddons(armor);
+    }
     if (!traits.mWornArmor.isZeroOrUnset()) {
-        if (const ESM4::Armor* armor = store->get<ESM4::Armor>().search(traits.mWornArmor))
+        if (const ESM4::Armor* armor = store->get<ESM4::Armor>().search(traits.mWornArmor)) {
             findArmorAddons(armor);
-        else
+        } else {
             Log(Debug::Error) << "Worn armor not found: " << ESM::RefId(traits.mWornArmor);
+        }
     }
     if (!race->mSkin.isZeroOrUnset()) {
-        if (const ESM4::Armor* armor = store->get<ESM4::Armor>().search(race->mSkin))
+        if (const ESM4::Armor* armor = store->get<ESM4::Armor>().search(race->mSkin)) {
             findArmorAddons(armor);
-        else
+        } else {
             Log(Debug::Error) << "Skin not found: " << ESM::RefId(race->mSkin);
+        }
     }
 
-    if (isFemale)
+    if (isFemale) {
         std::sort(armorAddons.begin(), armorAddons.end(),
             [](auto x, auto y) { return x->mFemalePriority > y->mFemalePriority; });
-    else
+    } else {
         std::sort(
             armorAddons.begin(), armorAddons.end(), [](auto x, auto y) { return x->mMalePriority > y->mMalePriority; });
+    }
 
     std::uint32_t bodySlots = 0;
     std::uint32_t hairSlots = 0;
@@ -364,8 +409,9 @@ void ESM4NpcAnimation::updatePartsTES5(const ESM4::Npc& traits) {
     for (const ESM4::ArmorAddon* arma : armorAddons) {
         const std::uint32_t covers = arma->mBodyTemplate.bodyPart;
         // if body is already covered, skip to avoid clipping
-        if (covers & usedParts & bodySlots)
+        if (covers & usedParts & bodySlots) {
             continue;
+        }
         // if covers at least something that wasn't covered before - add model
         if (covers & ~usedParts) {
             usedParts |= covers;
@@ -374,8 +420,9 @@ void ESM4NpcAnimation::updatePartsTES5(const ESM4::Npc& traits) {
     }
 
     std::set<std::uint32_t> usedHeadPartTypes;
-    if (usedParts & hairSlots)
+    if (usedParts & hairSlots) {
         usedHeadPartTypes.insert(ESM4::HeadPart::Type_Hair);
+    }
     insertHeadParts(traits.mHeadParts, usedHeadPartTypes);
     insertHeadParts(isFemale ? race->mHeadPartIdsFemale : race->mHeadPartIdsMale, usedHeadPartTypes);
 }

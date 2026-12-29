@@ -16,8 +16,9 @@ bool ControlParser::parseIfBody(std::int32_t keyword, const TokenLoc& loc, Scann
     if (keyword == Scanner::K_endif || keyword == Scanner::K_elseif || keyword == Scanner::K_else) {
         std::pair<Codes, Codes> entry;
 
-        if (mState != IfElseBodyState)
+        if (mState != IfElseBodyState) {
             mExprParser.append(entry.first);
+        }
 
         std::copy(mCodeBlock.begin(), mCodeBlock.end(), std::back_inserter(entry.second));
 
@@ -32,8 +33,9 @@ bool ControlParser::parseIfBody(std::int32_t keyword, const TokenLoc& loc, Scann
             for (auto iter(mIfCode.rbegin()); iter != mIfCode.rend(); ++iter) {
                 Codes block;
 
-                if (iter != mIfCode.rbegin())
+                if (iter != mIfCode.rbegin()) {
                     Generator::jump(iter->second, static_cast<std::int32_t>(codes.size() + 1));
+                }
 
                 if (!iter->first.empty()) {
                     // if or elseif
@@ -66,16 +68,18 @@ bool ControlParser::parseIfBody(std::int32_t keyword, const TokenLoc& loc, Scann
         // nested
         ControlParser parser(getErrorHandler(), getContext(), mLocals, mLiterals);
 
-        if (parser.parseKeyword(keyword, loc, scanner))
+        if (parser.parseKeyword(keyword, loc, scanner)) {
             scanner.scan(parser);
+        }
 
         parser.appendCode(mCodeBlock);
 
         return true;
     } else {
         mLineParser.reset();
-        if (mLineParser.parseKeyword(keyword, loc, scanner))
+        if (mLineParser.parseKeyword(keyword, loc, scanner)) {
             scanner.scan(mLineParser);
+        }
 
         return true;
     }
@@ -104,8 +108,9 @@ bool ControlParser::parseWhileBody(std::int32_t keyword, const TokenLoc& loc, Sc
 
         Generator::jump(loop2, -static_cast<std::int32_t>(mCodeBlock.size() + expr.size() + skip.size()));
 
-        if (loop.size() != loop2.size())
+        if (loop.size() != loop2.size()) {
             throw std::logic_error("Internal compiler error: failed to generate a while loop");
+        }
 
         std::copy(loop2.begin(), loop2.end(), std::back_inserter(mCode));
 
@@ -115,16 +120,18 @@ bool ControlParser::parseWhileBody(std::int32_t keyword, const TokenLoc& loc, Sc
         // nested
         ControlParser parser(getErrorHandler(), getContext(), mLocals, mLiterals);
 
-        if (parser.parseKeyword(keyword, loc, scanner))
+        if (parser.parseKeyword(keyword, loc, scanner)) {
             scanner.scan(parser);
+        }
 
         parser.appendCode(mCodeBlock);
 
         return true;
     } else {
         mLineParser.reset();
-        if (mLineParser.parseKeyword(keyword, loc, scanner))
+        if (mLineParser.parseKeyword(keyword, loc, scanner)) {
             scanner.scan(mLineParser);
+        }
 
         return true;
     }
@@ -162,8 +169,9 @@ bool ControlParser::parseName(const std::string& name, const TokenLoc& loc, Scan
 bool ControlParser::parseKeyword(std::int32_t keyword, const TokenLoc& loc, Scanner& scanner) {
     if (mState == StartState) {
         if (keyword == Scanner::K_if || keyword == Scanner::K_elseif) {
-            if (keyword == Scanner::K_elseif)
+            if (keyword == Scanner::K_elseif) {
                 getErrorHandler().warning("elseif without matching if", loc);
+            }
 
             mExprParser.reset();
             scanner.scan(mExprParser);
@@ -178,11 +186,13 @@ bool ControlParser::parseKeyword(std::int32_t keyword, const TokenLoc& loc, Scan
             return true;
         }
     } else if (mState == IfBodyState || mState == IfElseifBodyState || mState == IfElseBodyState) {
-        if (parseIfBody(keyword, loc, scanner))
+        if (parseIfBody(keyword, loc, scanner)) {
             return true;
+        }
     } else if (mState == WhileBodyState) {
-        if (parseWhileBody(keyword, loc, scanner))
+        if (parseWhileBody(keyword, loc, scanner)) {
             return true;
+        }
     } else if (mState == IfElseJunkState) {
         getErrorHandler().warning("Extra text after else", loc);
         SkipParser skip(getErrorHandler(), getContext());

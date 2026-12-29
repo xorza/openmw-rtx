@@ -41,11 +41,13 @@ std::shared_ptr<Resource::BulletShape> BulletNifLoader::load(Nif::FileView nif) 
     std::vector<const Nif::NiAVObject*> roots;
     for (std::size_t i = 0; i < numRoots; ++i) {
         const Nif::Record* r = nif.getRoot(i);
-        if (!r)
+        if (!r) {
             continue;
+        }
         const auto* node = dynamic_cast<const Nif::NiAVObject*>(r);
-        if (node)
+        if (node) {
             roots.emplace_back(node);
+        }
     }
     mShape->mFileName = nif.getFilename();
     if (roots.empty()) {
@@ -53,9 +55,11 @@ std::shared_ptr<Resource::BulletShape> BulletNifLoader::load(Nif::FileView nif) 
         return mShape;
     }
 
-    for (const Nif::NiAVObject* node : roots)
-        if (findBoundingBox(*node))
+    for (const Nif::NiAVObject* node : roots) {
+        if (findBoundingBox(*node)) {
             break;
+        }
+    }
 
     HandleNodeArgs args;
 
@@ -64,14 +68,17 @@ std::shared_ptr<Resource::BulletShape> BulletNifLoader::load(Nif::FileView nif) 
     // TODO: investigate whether this should and could be optimized.
     args.mAnimated = pathFileNameStartsWithX(mShape->mFileName);
 
-    for (const Nif::NiAVObject* node : roots)
+    for (const Nif::NiAVObject* node : roots) {
         handleRoot(nif, *node, args);
+    }
 
-    if (mCompoundShape)
+    if (mCompoundShape) {
         mShape->mCollisionShape = std::move(mCompoundShape);
+    }
 
-    if (mAvoidCompoundShape)
+    if (mAvoidCompoundShape) {
         mShape->mAvoidCollisionShape = std::move(mAvoidCompoundShape);
+    }
 
     return mShape;
 }
@@ -89,10 +96,13 @@ bool BulletNifLoader::findBoundingBox(const Nif::NiAVObject& node) {
         return true;
     }
 
-    if (auto ninode = dynamic_cast<const Nif::NiNode*>(&node))
-        for (const auto& child : ninode->mChildren)
-            if (!child.empty() && findBoundingBox(child.get()))
+    if (auto ninode = dynamic_cast<const Nif::NiNode*>(&node)) {
+        for (const auto& child : ninode->mChildren) {
+            if (!child.empty() && findBoundingBox(child.get())) {
                 return true;
+            }
+        }
+    }
 
     return false;
 }
@@ -110,12 +120,14 @@ void BulletNifLoader::handleRoot(Nif::FileView nif, const Nif::NiAVObject& node,
         }
 
         // Collision flag
-        if (!bsxFlags || !(bsxFlags->mData & Nif::BSXFlag_Havok))
+        if (!bsxFlags || !(bsxFlags->mData & Nif::BSXFlag_Havok)) {
             return;
+        }
 
         // Editor marker flag
-        if (bsxFlags->mData & Nif::BSXFlag_EditorMarker)
+        if (bsxFlags->mData & Nif::BSXFlag_EditorMarker) {
             args.mHasMarkers = true;
+        }
 
         // FIXME: hack, using rendered geometry instead of Bethesda Havok data
         args.mGenerateCollision = true;
@@ -131,28 +143,32 @@ void BulletNifLoader::handleRoot(Nif::FileView nif, const Nif::NiAVObject& node,
                 auto sd = static_cast<const Nif::NiStringExtraData*>(e.getPtr());
 
                 // Editor marker flag
-                if (sd->mData == "MRK")
+                if (sd->mData == "MRK") {
                     args.mHasTriMarkers = true;
-                else if (Misc::StringUtils::ciStartsWith(sd->mData, "NC")) {
+                } else if (Misc::StringUtils::ciStartsWith(sd->mData, "NC")) {
                     // NC prefix is case-insensitive but the second C in NCC flag needs be uppercase.
 
                     // Collide only with camera.
-                    if (sd->mData.length() > 2 && sd->mData[2] == 'C')
+                    if (sd->mData.length() > 2 && sd->mData[2] == 'C') {
                         mShape->mVisualCollisionType = Resource::VisualCollisionType::Camera;
+                    }
                     // No collision.
-                    else
+                    else {
                         mShape->mVisualCollisionType = Resource::VisualCollisionType::Default;
-                } else if (sd->mData == "RCN")
+                    }
+                } else if (sd->mData == "RCN") {
                     recursiveRcn = true;
+                }
             }
         }
 
         const auto* ninode = dynamic_cast<const Nif::NiNode*>(&node);
-        if (ninode)
+        if (ninode) {
             args.mCollisionNode = ninode->findRootCollisionNode(recursiveRcn);
-        if (!args.mCollisionNode)
+        }
+        if (!args.mCollisionNode) {
             args.mGenerateCollision = true;
-        else if (args.mCollisionNode->mChildren.empty()) {
+        } else if (args.mCollisionNode->mChildren.empty()) {
             // FIXME: BulletNifLoader should never have to provide rendered geometry for camera collision
             args.mGenerateCollision = true;
             mShape->mVisualCollisionType = Resource::VisualCollisionType::Camera;
@@ -164,14 +180,17 @@ void BulletNifLoader::handleRoot(Nif::FileView nif, const Nif::NiAVObject& node,
 
 void BulletNifLoader::handleNode(const Nif::NiAVObject& node, const Nif::Parent* parent, HandleNodeArgs args) {
     // TODO: allow on-the fly collision switching via toggling this flag
-    if (node.mRecordType == Nif::RC_NiCollisionSwitch && !node.collisionActive())
+    if (node.mRecordType == Nif::RC_NiCollisionSwitch && !node.collisionActive()) {
         return;
+    }
 
     for (Nif::NiTimeControllerPtr ctrl = node.mController; !ctrl.empty(); ctrl = ctrl->mNext) {
-        if (args.mAnimated)
+        if (args.mAnimated) {
             break;
-        if (!ctrl->isActive())
+        }
+        if (!ctrl->isActive()) {
             continue;
+        }
         switch (ctrl->mRecordType) {
             case Nif::RC_NiKeyframeController:
             case Nif::RC_NiPathController:
@@ -188,8 +207,9 @@ void BulletNifLoader::handleNode(const Nif::NiAVObject& node, const Nif::Parent*
         // We treat empty RootCollisionNodes as NCC flag (set collisionType to `Camera`)
         // and generate the camera collision shape based on rendered geometry.
         if (args.mCollisionNode == &node && args.mGenerateCollision
-            && mShape->mVisualCollisionType == Resource::VisualCollisionType::Camera)
+            && mShape->mVisualCollisionType == Resource::VisualCollisionType::Camera) {
             return;
+        }
 
         // Standard handling
         if (!args.mCollisionNode) {
@@ -204,11 +224,13 @@ void BulletNifLoader::handleNode(const Nif::NiAVObject& node, const Nif::Parent*
     }
 
     // Don't collide with AvoidNode shapes
-    if (node.mRecordType == Nif::RC_AvoidNode)
+    if (node.mRecordType == Nif::RC_AvoidNode) {
         args.mAvoid = true;
+    }
 
-    if (args.mGenerateCollision)
+    if (args.mGenerateCollision) {
         handleGeometry(node, parent, args);
+    }
 
     // For NiNodes, loop through children
     if (const auto* ninode = dynamic_cast<const Nif::NiNode*>(&node)) {
@@ -221,8 +243,9 @@ void BulletNifLoader::handleNode(const Nif::NiAVObject& node, const Nif::Parent*
             // For NiSwitchNodes and NiFltAnimationNodes, only use the first child
             // TODO: must synchronize with the rendering scene graph somehow
             // Doing this for NiLODNodes is unsafe (the first level might not be the closest)
-            if (node.mRecordType == Nif::RC_NiSwitchNode || node.mRecordType == Nif::RC_NiFltAnimationNode)
+            if (node.mRecordType == Nif::RC_NiSwitchNode || node.mRecordType == Nif::RC_NiFltAnimationNode) {
                 break;
+            }
         }
     }
 }
@@ -230,33 +253,40 @@ void BulletNifLoader::handleNode(const Nif::NiAVObject& node, const Nif::Parent*
 void BulletNifLoader::handleGeometry(
     const Nif::NiAVObject& geometry, const Nif::Parent* nodeParent, HandleNodeArgs args) {
     // This flag comes from BSXFlags
-    if (args.mHasMarkers && Misc::StringUtils::ciStartsWith(geometry.mName, "EditorMarker"))
+    if (args.mHasMarkers && Misc::StringUtils::ciStartsWith(geometry.mName, "EditorMarker")) {
         return;
+    }
 
     // This flag comes from Morrowind
-    if (args.mHasTriMarkers && Misc::StringUtils::ciStartsWith(geometry.mName, "Tri EditorMarker"))
+    if (args.mHasTriMarkers && Misc::StringUtils::ciStartsWith(geometry.mName, "Tri EditorMarker")) {
         return;
+    }
 
     std::unique_ptr<btCollisionShape> childShape;
     if (Nif::isTypeNiGeometry(geometry.mRecordType)) {
         const auto& niGeometry = static_cast<const Nif::NiGeometry&>(geometry);
-        if (!niGeometry.mSkin.empty())
+        if (!niGeometry.mSkin.empty()) {
             args.mAnimated = false;
+        }
         childShape = niGeometry.getCollisionShape();
     } else if (Nif::isTypeBSGeometry(geometry.mRecordType)) {
         const auto& bsTriShape = static_cast<const Nif::BSTriShape&>(geometry);
-        if (!bsTriShape.mSkin.empty())
+        if (!bsTriShape.mSkin.empty()) {
             args.mAnimated = false;
+        }
         childShape = bsTriShape.getCollisionShape();
-    } else
+    } else {
         return;
+    }
 
-    if (childShape == nullptr)
+    if (childShape == nullptr) {
         return;
+    }
 
     osg::Matrixf transform = geometry.mTransform.toMatrix();
-    for (const Nif::Parent* parent = nodeParent; parent != nullptr; parent = parent->mParent)
+    for (const Nif::Parent* parent = nodeParent; parent != nullptr; parent = parent->mParent) {
         transform *= parent->mNiNode.mTransform.toMatrix();
+    }
 
     if (childShape->getShapeType() == TRIANGLE_MESH_SHAPE_PROXYTYPE) {
         auto scaledShape = std::make_unique<Resource::ScaledTriangleMeshShape>(
@@ -272,20 +302,25 @@ void BulletNifLoader::handleGeometry(
 
     btTransform trans;
     trans.setOrigin(Misc::Convert::toBullet(transform.getTrans()));
-    for (std::int32_t i = 0; i < 3; ++i)
-        for (std::int32_t j = 0; j < 3; ++j)
+    for (std::int32_t i = 0; i < 3; ++i) {
+        for (std::int32_t j = 0; j < 3; ++j) {
             trans.getBasis()[i][j] = transform(j, i);
+        }
+    }
 
     if (!args.mAvoid) {
-        if (!mCompoundShape)
+        if (!mCompoundShape) {
             mCompoundShape.reset(new btCompoundShape);
+        }
 
-        if (args.mAnimated)
+        if (args.mAnimated) {
             mShape->mAnimatedShapes.emplace(geometry.mRecordIndex, mCompoundShape->getNumChildShapes());
+        }
         mCompoundShape->addChildShape(trans, childShape.get());
     } else {
-        if (!mAvoidCompoundShape)
+        if (!mAvoidCompoundShape) {
             mAvoidCompoundShape.reset(new btCompoundShape);
+        }
         mAvoidCompoundShape->addChildShape(trans, childShape.get());
     }
 

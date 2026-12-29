@@ -53,8 +53,9 @@ public:
     Row& write(const I at) {
         assert(at.at() < mRows.size() && "a row past the end of the table; grow it first");
 
-        for (RowDebt<I>& owed : mOwed.live())
+        for (RowDebt<I>& owed : mOwed.live()) {
             owed.owe(std::span<const I>(&at, 1));
+        }
 
         ++mWrites;
         return mRows[at.at()];
@@ -68,8 +69,9 @@ public:
 
         // A row is written again only where its bytes, which the upload copies, moved.
         // NOLINTNEXTLINE(bugprone-suspicious-memory-comparison)
-        if (std::memcmp(&mRows[at.at()], &row, sizeof(Row)) != 0)
+        if (std::memcmp(&mRows[at.at()], &row, sizeof(Row)) != 0) {
             write(at) = row;
+        }
     }
 
     /// How many times the rows were written or grown: a count that moves whenever the host rows do, for
@@ -83,18 +85,21 @@ public:
     void grow(std::size_t rows) {
         const std::size_t had = mRows.size();
         assert(rows >= had && "a table shrank, and a copy owing a row past the new end would read past it");
-        if (rows == had)
+        if (rows == had) {
             return;
+        }
 
         mRows.resize(rows);
 
         mAppended.clear();
         mAppended.reserve(rows - had);
-        for (std::size_t at = had; at < rows; ++at)
+        for (std::size_t at = had; at < rows; ++at) {
             mAppended.push_back(I(static_cast<std::uint32_t>(at)));
+        }
 
-        for (RowDebt<I>& owed : mOwed.live())
+        for (RowDebt<I>& owed : mOwed.live()) {
             owed.owe(mAppended);
+        }
         ++mWrites;
     }
 
@@ -103,9 +108,11 @@ public:
     /// opened. Adds no row; a copy made here is empty and owes everything.
     void reserve(std::size_t rows) {
         mRows.reserve(rows);
-        for (std::uint32_t slot = 0; slot < mCopies.count(); ++slot)
-            if (mCopies.at(FrameSlot{ slot }).ensure(std::max(rows * sizeof(Row), sizeof(Row))))
+        for (std::uint32_t slot = 0; slot < mCopies.count(); ++slot) {
+            if (mCopies.at(FrameSlot{ slot }).ensure(std::max(rows * sizeof(Row), sizeof(Row)))) {
                 mOwed.at(FrameSlot{ slot }).oweEverything();
+            }
+        }
     }
 
     /// Whether `slot`'s copy would change if it were synced now — what an early return asks,
@@ -125,16 +132,18 @@ public:
 
         // A copy made again is empty whatever the debt says. A byte where the table is empty, because a
         // descriptor with nothing bound is undefined rather than blank.
-        if (copy.ensure(std::max(needed, VkDeviceSize{ 1 })))
+        if (copy.ensure(std::max(needed, VkDeviceSize{ 1 }))) {
             owed.oweEverything();
+        }
 
         mRuns.clear();
-        if (owed.owesEverything())
+        if (owed.owesEverything()) {
             appendRun(mRuns, CopyRun{ .mFrom = 0, .mTo = 0, .mSize = needed });
-        else {
+        } else {
             mOrder.clear();
-            for (const I row : owed.getRows())
+            for (const I row : owed.getRows()) {
                 mOrder.push_back(row.at());
+            }
             std::sort(mOrder.begin(), mOrder.end());
             assert((mOrder.empty() || mOrder.back() < mRows.size()) && "a debt naming a row the table no longer has");
             appendRowRuns(mOrder, sizeof(Row), mRuns);
@@ -154,8 +163,9 @@ public:
 
     VkDeviceSize getBytes() const {
         VkDeviceSize total = 0;
-        for (const GrowableBuffer& copy : mCopies.live())
+        for (const GrowableBuffer& copy : mCopies.live()) {
             total += copy.get().getSize();
+        }
 
         return total;
     }
@@ -211,20 +221,23 @@ public:
     /// Makes room in every copy for `elements`. Nothing already written moves, which is what a
     /// block table is for, so this owes nothing on its own.
     void reserve(Batch& batch, std::uint32_t elements) {
-        for (Blocks& copy : mCopies.live())
+        for (Blocks& copy : mCopies.live()) {
             copy.reserve(batch, elements);
+        }
     }
 
     /// Says that `at`'s run has changed, so every copy owes it — once, however often it is
     /// named before that copy is filled.
     void write(I at) {
-        for (SlotSet<I>& owed : mOwed.live())
+        for (SlotSet<I>& owed : mOwed.live()) {
             owed.addMakingRoom(at);
+        }
     }
 
     void write(std::span<const I> runs) {
-        for (const I at : runs)
+        for (const I at : runs) {
             write(at);
+        }
     }
 
     /// Says that `slot`'s copy holds everything there is to hold, which is what a load ends
@@ -238,8 +251,9 @@ public:
     template <class Fill>
     void sync(FrameSlot slot, Fill&& fill) {
         SlotSet<I>& owed = mOwed.at(slot);
-        for (const I at : owed.getSlots())
+        for (const I at : owed.getSlots()) {
             fill(at, mCopies.at(slot));
+        }
 
         owed.clear();
     }
@@ -252,8 +266,9 @@ public:
 
     VkDeviceSize getBytes() const {
         VkDeviceSize total = 0;
-        for (const Blocks& copy : mCopies.live())
+        for (const Blocks& copy : mCopies.live()) {
             total += copy.getBytes();
+        }
 
         return total;
     }

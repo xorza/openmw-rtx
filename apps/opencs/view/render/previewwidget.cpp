@@ -39,8 +39,9 @@ CSVRender::PreviewWidget::PreviewWidget(
 }
 
 void CSVRender::PreviewWidget::referenceableDataChanged(const QModelIndex& topLeft, const QModelIndex& bottomRight) {
-    if (mObject.referenceableDataChanged(topLeft, bottomRight))
+    if (mObject.referenceableDataChanged(topLeft, bottomRight)) {
         flagAsModified();
+    }
 
     if (mObject.getReferenceId().empty()) {
         auto& referenceables = mData.getTableModel<CSMWorld::IdTable>(CSMWorld::UniversalId::Type_Referenceables);
@@ -48,18 +49,21 @@ void CSVRender::PreviewWidget::referenceableDataChanged(const QModelIndex& topLe
         QModelIndex index = referenceables.getModelIndex(
             mObject.getReferenceableId(), referenceables.findColumnIndex(CSMWorld::Columns::ColumnId_Modification));
 
-        if (referenceables.data(index).toInt() == CSMWorld::RecordBase::State_Deleted)
+        if (referenceables.data(index).toInt() == CSMWorld::RecordBase::State_Deleted) {
             emit closeRequest();
+        }
     }
 }
 
 void CSVRender::PreviewWidget::referenceableAboutToBeRemoved(
     const QModelIndex& parent, std::int32_t start, std::int32_t end) {
-    if (mObject.referenceableAboutToBeRemoved(parent, start, end))
+    if (mObject.referenceableAboutToBeRemoved(parent, start, end)) {
         flagAsModified();
+    }
 
-    if (mObject.getReferenceableId().empty())
+    if (mObject.getReferenceableId().empty()) {
         return;
+    }
 
     auto& referenceables = mData.getTableModel<CSMWorld::IdTable>(CSMWorld::UniversalId::Type_Referenceables);
 
@@ -74,11 +78,13 @@ void CSVRender::PreviewWidget::referenceableAboutToBeRemoved(
 }
 
 void CSVRender::PreviewWidget::referenceDataChanged(const QModelIndex& topLeft, const QModelIndex& bottomRight) {
-    if (mObject.referenceDataChanged(topLeft, bottomRight))
+    if (mObject.referenceDataChanged(topLeft, bottomRight)) {
         flagAsModified();
+    }
 
-    if (mObject.getReferenceId().empty())
+    if (mObject.getReferenceId().empty()) {
         return;
+    }
 
     auto& references = mData.getTableModel<CSMWorld::IdTable>(CSMWorld::UniversalId::Type_References);
 
@@ -97,22 +103,26 @@ void CSVRender::PreviewWidget::referenceDataChanged(const QModelIndex& topLeft, 
 
     QModelIndex index = references.getModelIndex(mObject.getReferenceId(), columnIndex);
 
-    if (index.row() >= topLeft.row() && index.row() <= bottomRight.row())
-        if (index.column() >= topLeft.column() && index.column() <= bottomRight.row())
+    if (index.row() >= topLeft.row() && index.row() <= bottomRight.row()) {
+        if (index.column() >= topLeft.column() && index.column() <= bottomRight.row()) {
             emit referenceableIdChanged(mObject.getReferenceableId());
+        }
+    }
 }
 
 void CSVRender::PreviewWidget::referenceAboutToBeRemoved(
     const QModelIndex& parent, std::int32_t start, std::int32_t end) {
-    if (mObject.getReferenceId().empty())
+    if (mObject.getReferenceId().empty()) {
         return;
+    }
 
     auto& references = mData.getTableModel<CSMWorld::IdTable>(CSMWorld::UniversalId::Type_References);
 
     QModelIndex index = references.getModelIndex(mObject.getReferenceId(), 0);
 
-    if (index.row() >= start && index.row() <= end)
+    if (index.row() >= start && index.row() <= end) {
         emit closeRequest();
+    }
 }
 
 void CSVRender::PreviewWidget::assetTablesChanged() {

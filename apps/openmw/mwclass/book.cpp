@@ -51,8 +51,9 @@ std::string_view Book::getName(const MWWorld::ConstPtr& ptr) const {
 
 std::unique_ptr<MWWorld::Action> Book::activate(const MWWorld::Ptr& ptr, const MWWorld::Ptr& actor) const {
     std::unique_ptr<MWWorld::Action> werewolfAction = getWerewolfRefusalAction(actor);
-    if (werewolfAction)
+    if (werewolfAction) {
         return werewolfAction;
+    }
 
     return std::make_unique<MWWorld::ActionRead>(ptr);
 }

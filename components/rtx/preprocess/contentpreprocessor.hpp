@@ -51,8 +51,9 @@ struct ContentPassVersions
         std::array<std::uint32_t, (entryVersionsOf<Pass>().size() + ...)> versions{};
         std::size_t at = 0;
         const auto add = [&](const auto& ofPass) {
-            for (const std::uint32_t version : ofPass)
+            for (const std::uint32_t version : ofPass) {
                 versions[at++] = version;
+            }
         };
         (add(entryVersionsOf<Pass>()), ...);
         return versions;
@@ -73,8 +74,9 @@ inline constexpr auto sContentEntryVersions = AllContentPassVersions::sOfEntries
 /// which no entry is written at.
 inline constexpr std::array<std::uint32_t, sStoreKindCount> sStoreKindVersions = [] {
     std::array<std::uint32_t, sStoreKindCount> versions{};
-    for (std::size_t pass = 0; pass < sContentPassCount; ++pass)
+    for (std::size_t pass = 0; pass < sContentPassCount; ++pass) {
         versions[sStoreKinds[pass]] = AllContentPassVersions::sOfPasses[pass];
+    }
     return versions;
 }();
 

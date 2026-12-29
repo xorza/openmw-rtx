@@ -148,8 +148,9 @@ struct JournalWindowImpl : MWGui::JournalBooks, MWGui::JournalWindow
 
         const auto retypesetter = std::make_shared<MWGui::Retypesetter>([this] { retypeset(); });
         for (const std::string_view page :
-            { LeftBookPage, RightBookPage, LeftTopicIndex, CenterTopicIndex, RightTopicIndex })
+            { LeftBookPage, RightBookPage, LeftTopicIndex, CenterTopicIndex, RightTopicIndex }) {
             getPage(page)->adviseRetypeset(retypesetter);
+        }
 
         adjustButton(PrevPageBTN);
         float nextButtonScale = adjustButton(NextPageBTN);
@@ -222,8 +223,9 @@ struct JournalWindowImpl : MWGui::JournalBooks, MWGui::JournalWindow
         // Latin = 26 (13 + 13)
         mIndexRowCount = 13;
         bool isRussian = (mEncoding == ToUTF8::WINDOWS_1251);
-        if (isRussian) // Cyrillic is either (10 + 10 + 10) or (15 + 15)
+        if (isRussian) { // Cyrillic is either (10 + 10 + 10) or (15 + 15)
             mIndexRowCount = static_cast<std::size_t>(MWGui::getCyrillicIndexPageCount());
+        }
 
         mControllerButtons.mA = "#{Interface:Select}";
         mControllerButtons.mX = "#{OMWEngine:JournalQuests}";
@@ -246,13 +248,15 @@ struct JournalWindowImpl : MWGui::JournalBooks, MWGui::JournalWindow
         if (!mStates.empty()) {
             std::size_t& page = mStates.top().mPage;
             page = mStates.top().mBook->pageCount() - 1;
-            if (page % 2)
+            if (page % 2) {
                 --page;
+            }
         }
         updateShowingPages();
 
-        if (Settings::gui().mControllerMenus)
+        if (Settings::gui().mControllerMenus) {
             setControllerFocusedQuest(0);
+        }
 
         MWBase::Environment::get().getWindowManager()->setKeyFocusWidget(getWidget<MyGUI::Widget>(CloseBTN));
     }
@@ -263,8 +267,9 @@ struct JournalWindowImpl : MWGui::JournalBooks, MWGui::JournalWindow
         getPage(LeftBookPage)->showPage({}, 0);
         getPage(RightBookPage)->showPage({}, 0);
 
-        while (!mStates.empty())
+        while (!mStates.empty()) {
             mStates.pop();
+        }
 
         mTopicIndexBook.reset();
     }
@@ -310,10 +315,11 @@ struct JournalWindowImpl : MWGui::JournalBooks, MWGui::JournalWindow
         getPage(RightBookPage)->showPage({}, 0);
 
         // If in quest mode, ensure the quest list is updated
-        if (mQuestMode)
+        if (mQuestMode) {
             notifyQuests(getWidget<MyGUI::Widget>(QuestsList));
-        else
+        } else {
             notifyTopics(getWidget<MyGUI::Widget>(TopicsList));
+        }
 
         MWBase::Environment::get().getWindowManager()->updateControllerButtonsOverlay();
     }
@@ -339,17 +345,20 @@ struct JournalWindowImpl : MWGui::JournalBooks, MWGui::JournalWindow
         // A closed journal shows nothing, and its model is unloaded: the topic index pages, which
         // closing leaves holding their book, were emptied by the refit and stay so.
         mTopicIndexBook.reset();
-        if (mStates.empty())
+        if (mStates.empty()) {
             return;
+        }
 
         std::vector<DisplayState> states;
-        for (; !mStates.empty(); mStates.pop())
+        for (; !mStates.empty(); mStates.pop()) {
             states.push_back(std::move(mStates.top()));
+        }
         for (auto& state : std::views::reverse(states)) {
             state.mBook = state.mTypeset();
             const std::size_t pages = state.mBook->pageCount();
-            if (state.mPage >= pages)
+            if (state.mPage >= pages) {
                 state.mPage = pages == 0 ? 0 : (pages - 1) & ~std::size_t{ 1 };
+            }
             mStates.push(std::move(state));
         }
 
@@ -395,10 +404,11 @@ struct JournalWindowImpl : MWGui::JournalBooks, MWGui::JournalWindow
         bool prevPageVisible = page > 0;
         prevPageBtn->setVisible(prevPageVisible);
 
-        if (focus == nextPageBtn && !nextPageVisible && prevPageVisible)
+        if (focus == nextPageBtn && !nextPageVisible && prevPageVisible) {
             MWBase::Environment::get().getWindowManager()->setKeyFocusWidget(prevPageBtn);
-        else if (focus == prevPageBtn && !prevPageVisible && nextPageVisible)
+        } else if (focus == prevPageBtn && !prevPageVisible && nextPageVisible) {
             MWBase::Environment::get().getWindowManager()->setKeyFocusWidget(nextPageBtn);
+        }
 
         setVisible(PageOneNum, relPages > 0);
         setVisible(PageTwoNum, relPages > 1);
@@ -418,20 +428,22 @@ struct JournalWindowImpl : MWGui::JournalBooks, MWGui::JournalWindow
     }
 
     void notifyKeyPress(MyGUI::Widget* sender, MyGUI::KeyCode key, MyGUI::Char character) {
-        if (key == MyGUI::KeyCode::ArrowUp)
+        if (key == MyGUI::KeyCode::ArrowUp) {
             notifyPrevPage(sender);
-        else if (key == MyGUI::KeyCode::ArrowDown)
+        } else if (key == MyGUI::KeyCode::ArrowDown) {
             notifyNextPage(sender);
+        }
     }
 
     void notifyTopicClicked(const MWDialogue::Topic& topic) {
         // The journal's topic, which stands as long as the journal does, and the stack is
         // emptied when the window closes.
         auto typeset = [this, topic = &topic] { return createTopicBook(*topic); };
-        if (mStates.size() > 1)
+        if (mStates.size() > 1) {
             replaceBook(std::move(typeset));
-        else
+        } else {
             pushBook(std::move(typeset));
+        }
 
         setVisible(OptionsOverlay, false);
         setVisible(OptionsBTN, true);
@@ -448,16 +460,18 @@ struct JournalWindowImpl : MWGui::JournalBooks, MWGui::JournalWindow
         ESM::RefId topic = ESM::RefId::stringRefId(topicIdString);
         const MWBase::Journal* journal = MWBase::Environment::get().getJournal();
         const auto it = journal->getTopics().find(topic);
-        if (it != journal->getTopics().end())
+        if (it != journal->getTopics().end()) {
             notifyTopicClicked(it->second);
+        }
     }
 
     void notifyQuestClicked(const std::string& name) {
         auto typeset = [this, name = std::string(name)] { return createQuestBook(name); };
-        if (mStates.size() > 1)
+        if (mStates.size() > 1) {
             replaceBook(std::move(typeset));
-        else
+        } else {
             pushBook(std::move(typeset));
+        }
 
         setVisible(OptionsOverlay, false);
         setVisible(OptionsBTN, true);
@@ -470,8 +484,9 @@ struct JournalWindowImpl : MWGui::JournalBooks, MWGui::JournalWindow
     }
 
     void showTopicIndex() {
-        if (!mTopicIndexBook)
+        if (!mTopicIndexBook) {
             mTopicIndexBook = createTopicIndexBook();
+        }
 
         if (mIndexPagesCount == 3) {
             getPage(LeftTopicIndex)->showPage(mTopicIndexBook, 0);
@@ -487,8 +502,9 @@ struct JournalWindowImpl : MWGui::JournalBooks, MWGui::JournalWindow
         setOptionsMode();
         showTopicIndex();
 
-        if (Settings::gui().mControllerMenus)
+        if (Settings::gui().mControllerMenus) {
             setIndexControllerFocus(true);
+        }
     }
 
     void notifyJournal(MyGUI::Widget* /*sender*/) {
@@ -634,15 +650,17 @@ struct JournalWindowImpl : MWGui::JournalBooks, MWGui::JournalWindow
     }
 
     void notifyMouseWheel(MyGUI::Widget* sender, std::int32_t rel) {
-        if (rel < 0)
+        if (rel < 0) {
             notifyNextPage(sender);
-        else
+        } else {
             notifyPrevPage(sender);
+        }
     }
 
     void notifyNextPage(MyGUI::Widget* /*sender*/) {
-        if (mOptionsMode)
+        if (mOptionsMode) {
             return;
+        }
         if (!mStates.empty()) {
             std::size_t& page = mStates.top().mPage;
             std::shared_ptr<MWGui::TypesetBook> book = mStates.top().mBook;
@@ -657,8 +675,9 @@ struct JournalWindowImpl : MWGui::JournalBooks, MWGui::JournalWindow
     }
 
     void notifyPrevPage(MyGUI::Widget* /*sender*/) {
-        if (mOptionsMode)
+        if (mOptionsMode) {
             return;
+        }
         if (!mStates.empty()) {
             std::size_t& page = mStates.top().mPage;
 
@@ -672,10 +691,11 @@ struct JournalWindowImpl : MWGui::JournalBooks, MWGui::JournalWindow
     }
 
     MWGui::ControllerButtons* getControllerButtons() override {
-        if (mOptionsMode || mStates.size() > 1)
+        if (mOptionsMode || mStates.size() > 1) {
             mControllerButtons.mB = "#{Interface:Back}";
-        else
+        } else {
             mControllerButtons.mB = "#{Interface:Close}";
+        }
 
         mControllerButtons.mL1.clear();
         mControllerButtons.mR1.clear();
@@ -703,20 +723,23 @@ struct JournalWindowImpl : MWGui::JournalBooks, MWGui::JournalWindow
 
         if (offset == -1) // Up
         {
-            if (mSelectedIndex % mIndexRowCount == 0)
+            if (mSelectedIndex % mIndexRowCount == 0) {
                 mSelectedIndex = (col * mIndexRowCount) + mIndexRowCount - 1;
-            else
+            } else {
                 mSelectedIndex--;
+            }
         } else if (offset == 1) // Down
         {
-            if (mSelectedIndex % mIndexRowCount == mIndexRowCount - 1)
+            if (mSelectedIndex % mIndexRowCount == mIndexRowCount - 1) {
                 mSelectedIndex = col * mIndexRowCount;
-            else
+            } else {
                 mSelectedIndex++;
+            }
         } else {
             // mSelectedIndex is unsigned, so we have to be careful with our math.
-            if (offset < 0)
+            if (offset < 0) {
                 offset += numChars;
+            }
 
             mSelectedIndex = (mSelectedIndex + static_cast<std::size_t>(offset)) % static_cast<std::size_t>(numChars);
         }
@@ -731,21 +754,25 @@ struct JournalWindowImpl : MWGui::JournalBooks, MWGui::JournalWindow
             if (mQuestMode) {
                 // Choose a quest
                 auto* list = getWidget<Gui::MWList>(QuestsList);
-                if (mSelectedQuest < list->getItemCount())
+                if (mSelectedQuest < list->getItemCount()) {
                     notifyQuestClicked(list->getItemNameAt(mSelectedQuest));
+                }
             } else if (mTopicsMode) {
                 // Choose a topic
                 auto* list = getWidget<Gui::MWList>(TopicsList);
-                if (mSelectedQuest < list->getItemCount())
+                if (mSelectedQuest < list->getItemCount()) {
                     notifyTopicSelected(list->getItemNameAt(mSelectedQuest));
+                }
             } else {
                 // Choose an index. Cyrillic capital A is a 0xd090 in UTF-8.
                 // Words can not be started with characters 26 or 28.
                 std::int32_t russianOffset = 0xd090;
-                if (mSelectedIndex >= 26)
+                if (mSelectedIndex >= 26) {
                     russianOffset++;
-                if (mSelectedIndex >= 27)
+                }
+                if (mSelectedIndex >= 27) {
                     russianOffset++; // 27, not 28, because of skipping char 26
+                }
                 bool isRussian = (mEncoding == ToUTF8::WINDOWS_1251);
                 std::size_t ch
                     = isRussian ? mSelectedIndex + static_cast<std::size_t>(russianOffset) : mSelectedIndex + 'A';
@@ -777,33 +804,38 @@ struct JournalWindowImpl : MWGui::JournalBooks, MWGui::JournalWindow
             }
         } else if (arg.button == SDL_GAMEPAD_BUTTON_RIGHT_STICK && mQuestMode) // R3: Show All/Some
         {
-            if (mAllQuests)
+            if (mAllQuests) {
                 notifyShowActive(getWidget<MyGUI::Widget>(ShowActiveBTN));
-            else
+            } else {
                 notifyShowAll(getWidget<MyGUI::Widget>(ShowAllBTN));
+            }
         } else if (arg.button == SDL_GAMEPAD_BUTTON_DPAD_UP) {
             if (mQuestMode || mTopicsMode) {
-                if (mButtons.size() <= 1)
+                if (mButtons.size() <= 1) {
                     return true;
+                }
 
                 // Scroll through the list of quests or topics
                 setControllerFocusedQuest(MWGui::wrap(mSelectedQuest, mButtons.size(), -1));
-            } else
+            } else {
                 moveSelectedIndex(-1);
+            }
         } else if (arg.button == SDL_GAMEPAD_BUTTON_DPAD_DOWN) {
             if (mQuestMode || mTopicsMode) {
-                if (mButtons.size() <= 1)
+                if (mButtons.size() <= 1) {
                     return true;
+                }
 
                 // Scroll through the list of quests or topics
                 setControllerFocusedQuest(MWGui::wrap(mSelectedQuest, mButtons.size(), 1));
-            } else
+            } else {
                 moveSelectedIndex(1);
-        } else if (arg.button == SDL_GAMEPAD_BUTTON_DPAD_LEFT && !mQuestMode && !mTopicsMode)
+            }
+        } else if (arg.button == SDL_GAMEPAD_BUTTON_DPAD_LEFT && !mQuestMode && !mTopicsMode) {
             moveSelectedIndex(-static_cast<std::int32_t>(mIndexRowCount));
-        else if (arg.button == SDL_GAMEPAD_BUTTON_DPAD_RIGHT && !mQuestMode && !mTopicsMode)
+        } else if (arg.button == SDL_GAMEPAD_BUTTON_DPAD_RIGHT && !mQuestMode && !mTopicsMode) {
             moveSelectedIndex(static_cast<std::int32_t>(mIndexRowCount));
-        else if (arg.button == SDL_GAMEPAD_BUTTON_LEFT_SHOULDER && (mQuestMode || mTopicsMode)) {
+        } else if (arg.button == SDL_GAMEPAD_BUTTON_LEFT_SHOULDER && (mQuestMode || mTopicsMode)) {
             // Scroll up 5 items in the list of quests or topics
             setControllerFocusedQuest(mSelectedQuest >= 5 ? mSelectedQuest - 5 : 0);
         } else if (arg.button == SDL_GAMEPAD_BUTTON_RIGHT_SHOULDER && (mQuestMode || mTopicsMode)) {
@@ -816,12 +848,13 @@ struct JournalWindowImpl : MWGui::JournalBooks, MWGui::JournalWindow
 
     bool onControllerButtonEvent(const SDL_GamepadButtonEvent& arg) override {
         // If the topics or quest list is open, it should handle the buttons.
-        if (mOptionsMode)
+        if (mOptionsMode) {
             return optionsModeButtonHandler(arg);
+        }
 
-        if (arg.button == SDL_GAMEPAD_BUTTON_SOUTH)
+        if (arg.button == SDL_GAMEPAD_BUTTON_SOUTH) {
             return false;
-        else if (arg.button == SDL_GAMEPAD_BUTTON_EAST) // B: Back
+        } else if (arg.button == SDL_GAMEPAD_BUTTON_EAST) // B: Back
         {
             if (mStates.size() > 1) {
                 // Pop the current book. If in quest mode, reopen the quest list.
@@ -838,26 +871,30 @@ struct JournalWindowImpl : MWGui::JournalBooks, MWGui::JournalWindow
         {
             // Show the quest overlay
             notifyOptions(getWidget<MyGUI::Widget>(OptionsBTN));
-            if (!mQuestMode)
+            if (!mQuestMode) {
                 notifyQuests(getWidget<MyGUI::Widget>(QuestsBTN));
+            }
         } else if (arg.button == SDL_GAMEPAD_BUTTON_NORTH) // Y: Topics
         {
             // Show the topics overlay
             notifyOptions(getWidget<MyGUI::Widget>(OptionsBTN));
-            if (mQuestMode)
+            if (mQuestMode) {
                 notifyTopics(getWidget<MyGUI::Widget>(TopicsBTN));
-        } else if (arg.button == SDL_GAMEPAD_BUTTON_DPAD_LEFT || arg.button == SDL_GAMEPAD_BUTTON_LEFT_SHOULDER)
+            }
+        } else if (arg.button == SDL_GAMEPAD_BUTTON_DPAD_LEFT || arg.button == SDL_GAMEPAD_BUTTON_LEFT_SHOULDER) {
             notifyPrevPage(getWidget<MyGUI::Widget>(PrevPageBTN));
-        else if (arg.button == SDL_GAMEPAD_BUTTON_DPAD_RIGHT || arg.button == SDL_GAMEPAD_BUTTON_RIGHT_SHOULDER)
+        } else if (arg.button == SDL_GAMEPAD_BUTTON_DPAD_RIGHT || arg.button == SDL_GAMEPAD_BUTTON_RIGHT_SHOULDER) {
             notifyNextPage(getWidget<MyGUI::Widget>(NextPageBTN));
+        }
 
         return true;
     }
 
     void setControllerFocusedQuest(std::size_t index) {
         std::size_t listSize = mButtons.size();
-        if (mSelectedQuest < listSize)
+        if (mSelectedQuest < listSize) {
             mButtons[mSelectedQuest]->setTextColour(MyGUI::Colour::Black);
+        }
 
         mSelectedQuest = index;
         if (mSelectedQuest < listSize) {
@@ -866,8 +903,9 @@ struct JournalWindowImpl : MWGui::JournalBooks, MWGui::JournalWindow
             // Scroll the list to keep the active item in view
             auto* list = getWidget<Gui::MWList>(mQuestMode ? QuestsList : TopicsList);
             std::int32_t offset = 0;
-            for (std::int32_t i = 4; std::cmp_less(i, mSelectedQuest); i++)
+            for (std::int32_t i = 4; std::cmp_less(i, mSelectedQuest); i++) {
                 offset += mButtons[static_cast<std::size_t>(i)]->getHeight();
+            }
             list->setViewOffset(-offset);
         }
     }

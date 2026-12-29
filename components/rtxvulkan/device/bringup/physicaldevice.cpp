@@ -39,16 +39,19 @@ std::vector<std::string> getDeviceExtensions(VkPhysicalDevice device) {
 
     std::vector<std::string> names;
     names.reserve(properties.size());
-    for (const VkExtensionProperties& extension : properties)
+    for (const VkExtensionProperties& extension : properties) {
         names.emplace_back(extension.extensionName);
+    }
     return names;
 }
 
 VkDeviceSize sumDeviceLocalHeaps(const VkPhysicalDeviceMemoryProperties& memory) {
     VkDeviceSize total = 0;
-    for (std::uint32_t i = 0; i < memory.memoryHeapCount; ++i)
-        if (memory.memoryHeaps[i].flags & VK_MEMORY_HEAP_DEVICE_LOCAL_BIT)
+    for (std::uint32_t i = 0; i < memory.memoryHeapCount; ++i) {
+        if (memory.memoryHeaps[i].flags & VK_MEMORY_HEAP_DEVICE_LOCAL_BIT) {
             total += memory.memoryHeaps[i].size;
+        }
+    }
     return total;
 }
 
@@ -78,10 +81,12 @@ std::string identityOf(const VkPhysicalDeviceProperties& base) {
 std::string detailsOf(const VkPhysicalDeviceProperties& base, const VkPhysicalDeviceVulkan12Properties* driver,
     const VkPhysicalDeviceMemoryProperties* memory) {
     std::string details = std::format("{}, Vulkan {}", identityOf(base), versionString(base.apiVersion));
-    if (driver != nullptr && driver->driverName[0] != '\0')
+    if (driver != nullptr && driver->driverName[0] != '\0') {
         details += std::format(", {} {}", driver->driverName, driver->driverInfo);
-    if (memory != nullptr && memory->memoryHeapCount > 0)
+    }
+    if (memory != nullptr && memory->memoryHeapCount > 0) {
         details += std::format(", {:.1f} MiB video memory", mebibytes(sumDeviceLocalHeaps(*memory)));
+    }
     return details;
 }
 
@@ -90,16 +95,19 @@ bool has(std::span<const std::string> names, std::string_view name) {
 }
 
 void appendListed(std::string& list, std::string_view item) {
-    if (!list.empty())
+    if (!list.empty()) {
         list += ", ";
+    }
     list += item;
 }
 
 std::string listMissingExtensions(std::span<const std::string> offered) {
     std::string missing;
-    for (const char* const required : getRequiredDeviceExtensions())
-        if (!has(offered, required))
+    for (const char* const required : getRequiredDeviceExtensions()) {
+        if (!has(offered, required)) {
             appendListed(missing, required);
+        }
+    }
 
     return missing;
 }
@@ -109,8 +117,9 @@ std::string listMissingFeatures(DeviceFeatures& supported) {
     findMissingFeatures(supported, lacking);
 
     std::string missing;
-    for (const std::string_view feature : lacking)
+    for (const std::string_view feature : lacking) {
         appendListed(missing, feature);
+    }
 
     return missing;
 }
@@ -121,9 +130,11 @@ std::string listMissingFormats(std::span<const VkFormatProperties> offered) {
     assert(offered.size() == required.size() && "the format answers are read in the table's order");
 
     std::string missing;
-    for (std::size_t at = 0; at < required.size(); ++at)
-        if ((offered[at].optimalTilingFeatures & required[at].mFeatures) != required[at].mFeatures)
+    for (std::size_t at = 0; at < required.size(); ++at) {
+        if ((offered[at].optimalTilingFeatures & required[at].mFeatures) != required[at].mFeatures) {
             appendListed(missing, required[at].mFor);
+        }
+    }
 
     return missing;
 }
@@ -134,9 +145,11 @@ std::string listMissingImages(std::span<const std::optional<VkImageFormatPropert
     assert(taken.size() == required.size() && "the image answers are read in the table's order");
 
     std::string missing;
-    for (std::size_t at = 0; at < required.size(); ++at)
-        if (!taken[at].has_value())
+    for (std::size_t at = 0; at < required.size(); ++at) {
+        if (!taken[at].has_value()) {
             appendListed(missing, required[at].mFor);
+        }
+    }
 
     return missing;
 }
@@ -148,9 +161,11 @@ std::string listMissingImages(std::span<const std::optional<VkImageFormatPropert
 std::optional<std::uint32_t> findQueueFamily(
     std::span<const VkQueueFamilyProperties> queues, std::span<const VkBool32> presents) {
     constexpr VkQueueFlags wanted = VK_QUEUE_GRAPHICS_BIT | VK_QUEUE_COMPUTE_BIT;
-    for (std::uint32_t at = 0; at < queues.size(); ++at)
-        if ((queues[at].queueFlags & wanted) == wanted && (presents.empty() || presents[at] == VK_TRUE))
+    for (std::uint32_t at = 0; at < queues.size(); ++at) {
+        if ((queues[at].queueFlags & wanted) == wanted && (presents.empty() || presents[at] == VK_TRUE)) {
             return at;
+        }
+    }
 
     return std::nullopt;
 }
@@ -203,8 +218,9 @@ Candidate examine(VkPhysicalDevice handle, const PhysicalDevice::PresentQuery& p
         });
 
     std::vector<VkFormatProperties> formats;
-    for (const RequiredFormat& required : getRequiredFormats())
+    for (const RequiredFormat& required : getRequiredFormats()) {
         vkGetPhysicalDeviceFormatProperties(handle, required.mFormat, &formats.emplace_back());
+    }
 
     // A combination the device does not take is an answer, and every other failure is the
     // driver's.
@@ -213,18 +229,20 @@ Candidate examine(VkPhysicalDevice handle, const PhysicalDevice::PresentQuery& p
         VkImageFormatProperties properties{};
         const VkResult asked = vkGetPhysicalDeviceImageFormatProperties(handle, required.mFormat, VK_IMAGE_TYPE_2D,
             VK_IMAGE_TILING_OPTIMAL, required.mUsage, required.mFlags, &properties);
-        if (asked == VK_ERROR_FORMAT_NOT_SUPPORTED)
+        if (asked == VK_ERROR_FORMAT_NOT_SUPPORTED) {
             images.emplace_back();
-        else {
+        } else {
             checkVkWithoutDevice(asked, "vkGetPhysicalDeviceImageFormatProperties");
             images.emplace_back(properties);
         }
     }
 
     std::vector<VkBool32> presents;
-    if (presentsTo)
-        for (std::uint32_t family = 0; family < queues.size(); ++family)
+    if (presentsTo) {
+        for (std::uint32_t family = 0; family < queues.size(); ++family) {
             presents.push_back(presentsTo(handle, family) ? VK_TRUE : VK_FALSE);
+        }
+    }
 
     if (std::find(extensions.begin(), extensions.end(), VK_EXT_PCI_BUS_INFO_EXTENSION_NAME) != extensions.end()) {
         VkPhysicalDevicePCIBusInfoPropertiesEXT bus{};
@@ -251,9 +269,11 @@ PhysicalDevice::Profile PhysicalDevice::profileOf(const DeviceProperties& proper
     profile.mDriver = DriverProfile::of(properties.mProperties2.properties.vendorID, properties.mVulkan12.driverID);
 
     profile.mTextureSide = properties.mProperties2.properties.limits.maxImageDimension2D;
-    for (const std::optional<VkImageFormatProperties>& taken : images)
-        if (taken.has_value())
+    for (const std::optional<VkImageFormatProperties>& taken : images) {
+        if (taken.has_value()) {
             profile.mTextureSide = std::min({ profile.mTextureSide, taken->maxExtent.width, taken->maxExtent.height });
+        }
+    }
 
     assert((presents.empty() || presents.size() == queues.size()) && "an answer for every family or for none");
     const std::optional<std::uint32_t> family = findQueueFamily(queues, presents);
@@ -262,10 +282,13 @@ PhysicalDevice::Profile PhysicalDevice::profileOf(const DeviceProperties& proper
         profile.mTimestampBits = queues[*family].timestampValidBits;
     }
 
-    for (const OptionalExtensions& option : getOptionalExtensions())
-        for (const char* const name : option.mExtensions)
-            if (has(extensions, name))
+    for (const OptionalExtensions& option : getOptionalExtensions()) {
+        for (const char* const name : option.mExtensions) {
+            if (has(extensions, name)) {
                 profile.mOptionalExtensions.push_back(name);
+            }
+        }
+    }
 
     // In the order a reader would want to be told. A device short of the version cannot be
     // asked the rest of these questions meaningfully, and naming one missing feature of a card
@@ -311,12 +334,13 @@ PhysicalDevice::Profile PhysicalDevice::profileOf(const DeviceProperties& proper
         { VK_SUBGROUP_FEATURE_ARITHMETIC_BIT, "arithmetic" },
     } };
     const VkPhysicalDeviceVulkan11Properties& subgroups = properties.mVulkan11;
-    for (const auto& [operation, kind] : sOperations)
+    for (const auto& [operation, kind] : sOperations) {
         if ((subgroups.subgroupSupportedOperations & operation) == 0
             || (subgroups.subgroupSupportedStages & VK_SHADER_STAGE_COMPUTE_BIT) == 0) {
             profile.mObstacle = "no " + std::string(kind) + " subgroup operations in compute shaders";
             return profile;
         }
+    }
 
     // The trace's kernels run at 32 lanes (`SubgroupSize::ThirtyTwo`), which a device has to let a
     // compute stage ask for: Vulkan 1.3 requires the stage, and not the width.
@@ -386,9 +410,10 @@ PhysicalDevice::Profile PhysicalDevice::profileOf(const DeviceProperties& proper
         return profile;
     }
 
-    if (!family.has_value())
+    if (!family.has_value()) {
         profile.mObstacle = presents.empty() ? "no queue family with graphics and compute"
                                              : "no queue family with graphics and compute that presents to the window";
+    }
 
     return profile;
 }
@@ -404,12 +429,15 @@ std::optional<std::size_t> chooseDevice(const std::span<const SurveyedDevice> de
     std::optional<std::size_t> chosen;
     for (std::size_t at = 0; at < devices.size(); ++at) {
         const SurveyedDevice& device = devices[at];
-        if (!device.mObstacle.empty())
+        if (!device.mObstacle.empty()) {
             continue;
-        if (device.mDiscrete)
+        }
+        if (device.mDiscrete) {
             return at;
-        if (!chosen.has_value())
+        }
+        if (!chosen.has_value()) {
             chosen = at;
+        }
     }
     return chosen;
 }
@@ -424,18 +452,21 @@ std::string describeSurvey(const std::span<const SurveyedDevice> devices, const 
     for (std::size_t at = 0; at < devices.size(); ++at) {
         const SurveyedDevice& device = devices[at];
         const std::string verdict = [&]() -> std::string {
-            if (!device.mObstacle.empty())
+            if (!device.mObstacle.empty()) {
                 return "refused, " + device.mObstacle;
+            }
             assert(chosen.has_value() && "a device nothing stops beside no choice");
-            if (*chosen == at)
+            if (*chosen == at) {
                 return "chosen";
+            }
             return devices[*chosen].mDiscrete && !device.mDiscrete ? "passed over for a discrete device"
                                                                    : "passed over for one listed before it";
         }();
         out += std::format("{}  {}: {}", at == 0 ? "" : "\n", device.mName, verdict);
         // The chosen device's details are its description's, which a renderer made on it logs whole.
-        if (chosen != at)
+        if (chosen != at) {
             out += std::format(" ({})", device.mDetails);
+        }
     }
     return out;
 }
@@ -445,15 +476,17 @@ PhysicalDevice PhysicalDevice::select(VkInstance instance, const PresentQuery& p
     // device** (`setup_loader_term_phys_devs`), as with a driver installed for a card the
     // machine lacks: a machine to skip, as an empty list is, and no fault.
     std::uint32_t counted = 0;
-    if (vkEnumeratePhysicalDevices(instance, &counted, nullptr) == VK_ERROR_INITIALIZATION_FAILED)
+    if (vkEnumeratePhysicalDevices(instance, &counted, nullptr) == VK_ERROR_INITIALIZATION_FAILED) {
         throw Unsupported("no Vulkan device is installed");
+    }
 
     const std::vector<VkPhysicalDevice> handles = enumerateVk<VkPhysicalDevice>(
         "vkEnumeratePhysicalDevices", [&](std::uint32_t* count, VkPhysicalDevice* into) {
             return vkEnumeratePhysicalDevices(instance, count, into);
         });
-    if (handles.empty())
+    if (handles.empty()) {
         throw Unsupported("no Vulkan device is installed");
+    }
 
     std::vector<Candidate> candidates(handles.size());
     std::vector<SurveyedDevice> surveyed(handles.size());
@@ -483,8 +516,9 @@ PhysicalDevice PhysicalDevice::select(VkInstance instance, const PresentQuery& p
 
     const std::optional<std::size_t> chosen = chooseDevice(surveyed);
     const std::string survey = describeSurvey(surveyed, chosen);
-    if (!chosen.has_value())
+    if (!chosen.has_value()) {
         throw Unsupported("no Vulkan device meets this renderer's requirements:\n" + survey);
+    }
     Log(Debug::Info) << "Vulkan devices\n" << survey;
 
     PhysicalDevice best;
@@ -509,10 +543,11 @@ double PhysicalDevice::timestampMs(const std::uint64_t ticks) const {
 
 CardAddress PhysicalDevice::getAddress() const {
     CardAddress address{ .mVendor = mProperties->mProperties2.properties.vendorID, .mPci = std::nullopt };
-    if (const std::optional<VkPhysicalDevicePCIBusInfoPropertiesEXT>& bus = mProperties->mPciBus)
+    if (const std::optional<VkPhysicalDevicePCIBusInfoPropertiesEXT>& bus = mProperties->mPciBus) {
         address.mPci = PciAddress{
             .mDomain = bus->pciDomain, .mBus = bus->pciBus, .mDevice = bus->pciDevice, .mFunction = bus->pciFunction
         };
+    }
     return address;
 }
 
@@ -527,9 +562,10 @@ std::string PhysicalDevice::describe() const {
 
     std::ostringstream out;
     out << "device:            " << base.deviceName << " (" << identityOf(base);
-    if (const std::optional<VkPhysicalDevicePCIBusInfoPropertiesEXT>& bus = mProperties->mPciBus)
+    if (const std::optional<VkPhysicalDevicePCIBusInfoPropertiesEXT>& bus = mProperties->mPciBus) {
         out << std::format(
             ", PCI {:04x}:{:02x}:{:02x}.{:x}", bus->pciDomain, bus->pciBus, bus->pciDevice, bus->pciFunction);
+    }
     out << ")\n"
         << "driver:            " << mProperties->mVulkan12.driverName << ' ' << mProperties->mVulkan12.driverInfo
         << '\n'
@@ -540,10 +576,11 @@ std::string PhysicalDevice::describe() const {
         << "subgroup size:     " << mProperties->mVulkan11.subgroupSize << '\n';
 
     out << "timestamps:        ";
-    if (mProfile.mTimestampBits == 0)
+    if (mProfile.mTimestampBits == 0) {
         out << "not on this queue\n";
-    else
+    } else {
         out << mProfile.mTimestampBits << " bits at " << base.limits.timestampPeriod << " ns a tick\n";
+    }
 
     const VkPhysicalDeviceRayTracingPipelinePropertiesKHR& pipeline = mProperties->mRayTracingPipeline;
 
@@ -556,10 +593,12 @@ std::string PhysicalDevice::describe() const {
         << "  max ray dispatch:             " << pipeline.maxRayDispatchInvocationCount << '\n';
 
     out << "\noptional extensions present\n";
-    if (mProfile.mOptionalExtensions.empty())
+    if (mProfile.mOptionalExtensions.empty()) {
         out << "  (none)\n";
-    for (const char* const name : mProfile.mOptionalExtensions)
+    }
+    for (const char* const name : mProfile.mOptionalExtensions) {
         out << "  " << name << '\n';
+    }
 
     return out.str();
 }

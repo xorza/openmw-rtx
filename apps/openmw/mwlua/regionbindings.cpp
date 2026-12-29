@@ -55,10 +55,11 @@ sol::table initCoreRegionBindings(const Context& context) {
         const auto& chances = world->getRegionWeatherChances(rec.mId);
         for (const MWWorld::Weather* weather : world->getAllWeather()) {
             const auto found = chances.find(weather->mId);
-            if (found == chances.end())
+            if (found == chances.end()) {
                 res[weather->mId] = 0;
-            else
+            } else {
                 res[weather->mId] = found->second;
+            }
         }
         return LuaUtil::makeReadOnly(res);
     });
@@ -76,8 +77,9 @@ sol::table initCoreRegionBindings(const Context& context) {
     regionT["resetProbability"] = resetProbability;
     regionT["sounds"] = sol::readonly_property([lua = lua.lua_state()](const ESM::Region& rec) {
         sol::table res(lua, sol::create);
-        for (const auto& soundRef : rec.mSoundList)
+        for (const auto& soundRef : rec.mSoundList) {
             res.add(soundRef);
+        }
         return LuaUtil::makeReadOnly(res);
     });
     return LuaUtil::makeReadOnly(regions);

@@ -30,8 +30,9 @@ GuiDrawer::GuiDrawer(const Device& device)
     }) {}
 
 void GuiDrawer::drawInto(const VkFormat format) {
-    if (!mPass.has_value() || mPass->getTargetFormat() != format)
+    if (!mPass.has_value() || mPass->getTargetFormat() != format) {
         mPass.emplace(mDevice, format);
+    }
 }
 
 void GuiDrawer::prepare(std::span<const GuiVertex> vertices, std::span<const GuiBatch> batches) {
@@ -112,8 +113,9 @@ void GuiDrawer::present(Presenter& presenter, const Image& picture, const Image&
     const ImageUse& read = presenter.getFrameUse();
     const bool presented = presenter.present(
         shown, read, [&](const VkCommandBuffer commands) { record(commands, picture, shown, read); });
-    if (!presented)
+    if (!presented) {
         submit(picture, shown);
+    }
 }
 
 void GuiDrawer::submit(const Image& picture, const Image& shown) {

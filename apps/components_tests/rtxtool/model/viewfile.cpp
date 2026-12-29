@@ -113,8 +113,9 @@ TEST(RtxBenchSuiteTest, everySuiteNamesViewsThatExist) {
         { Verb::Noise, true },
         { Verb::Tour, true },
     } };
-    for (std::size_t at = 0; at < counts.size(); ++at)
+    for (std::size_t at = 0; at < counts.size(); ++at) {
         EXPECT_EQ(static_cast<std::size_t>(counts[at].first), at) << "a verb this table has no row for";
+    }
     for (const auto& [verb, census] : counts) {
         for (const bool source : { false, true }) {
             const HarnessShaders shaders(verb, source, {});
@@ -135,10 +136,12 @@ TEST(RtxBenchSuiteTest, everySuiteNamesViewsThatExist) {
 
     EXPECT_NE(findSuite(suites, "default"), nullptr) << "`bench` with no arguments runs [default]";
 
-    for (const BenchSuite& suite : suites)
-        for (const std::string& name : suite.mViews)
+    for (const BenchSuite& suite : suites) {
+        for (const std::string& name : suite.mViews) {
             EXPECT_NE(findView(views, name), nullptr)
                 << "suite \"" << suite.mName << "\" names \"" << name << "\", which views.cfg has not got";
+        }
+    }
 
     // And what each mod list's tour names as known (`--expected`), read whole: the repack's four, and
     // none the PBR profile's, whose file its tour's task still names.
@@ -429,9 +432,10 @@ TEST(RtxViewsTest, aConditionOrALikenessThatCannotBeMeantIsRefused) {
         << "a list that names nothing";
     const std::vector<RtxTool::View> every = RtxTool::chooseViews(two, { "all" }).value();
     ASSERT_EQ(every.size(), 2u);
-    for (const RtxTool::View& view : every)
+    for (const RtxTool::View& view : every) {
         EXPECT_EQ(view.mWhenAbsent, RtxTool::WhenAbsent::Skips)
             << view.mPlace.mName << ": every view the content can show";
+    }
     const std::vector<RtxTool::View> named = RtxTool::chooseViews(two, { "dawn" }).value();
     ASSERT_EQ(named.size(), 1u);
     EXPECT_EQ(named[0].mWhenAbsent, RtxTool::WhenAbsent::Fails) << "a view somebody named";

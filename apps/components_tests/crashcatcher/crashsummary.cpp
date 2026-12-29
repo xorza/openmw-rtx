@@ -66,8 +66,9 @@ TEST(CrashSummaryTest, aFaultIsSummarisedLineByLine) {
     std::vector<std::string> sharedExpected = expected;
     sharedExpected.back() = "Crash: dump 1.dmp";
     EXPECT_EQ(shared, sharedExpected);
-    for (const std::string& line : shared)
+    for (const std::string& line : shared) {
         EXPECT_EQ(line.find("Users/x"), std::string::npos) << line;
+    }
 
     // **And the home folder as `~` wherever a line or the title spells it**, however it is
     // spelt: the message names it with the other separator and in capitals, and a note names it

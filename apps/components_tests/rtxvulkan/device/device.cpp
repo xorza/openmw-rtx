@@ -86,9 +86,10 @@ TEST_F(RtxDeviceTest, aWaitOnADeviceThatNeverAnswersEndsAndNamesItself) {
     // A picture's checkpoint names the picture, and not a frame.
     const Checkpoint picture{ "probe", sPictureCheckpoint | 4 };
     getPool().submitAndWait([&](VkCommandBuffer commands) { device.getFaults().checkpoint(commands, picture); });
-    if (marks)
+    if (marks) {
         Testing::expectDies([&] { awaitVk(device.getLogical(), fence, "a submit nobody made", 1'000'000ull); },
             "the top of the pipe last passed `probe` of picture 4");
+    }
 
     vkDestroyFence(device.getLogical().getHandle(), fence, nullptr);
 }
@@ -134,8 +135,9 @@ TEST_F(RtxDeviceTest, theDeviceHasAQueueAndEveryExtensionEntryPoint) {
     // already proves it; asserting names the contract for anyone reading the failure. The
     // calls go through volk's pointers, which the device answered as well.
     for (const char* const name : { "vkCmdBuildAccelerationStructuresKHR", "vkGetAccelerationStructureDeviceAddressKHR",
-             "vkGetAccelerationStructureBuildSizesKHR" })
+             "vkGetAccelerationStructureBuildSizesKHR" }) {
         EXPECT_NE(vkGetDeviceProcAddr(mHarness.mDevice->getLogical().getHandle(), name), nullptr) << name;
+    }
     EXPECT_NE(vkCmdBuildAccelerationStructuresKHR, nullptr);
     EXPECT_NE(vkGetAccelerationStructureDeviceAddressKHR, nullptr);
     EXPECT_NE(vkGetAccelerationStructureBuildSizesKHR, nullptr);
@@ -165,12 +167,14 @@ TEST_F(RtxDeviceTest, theDeviceHasAQueueAndEveryExtensionEntryPoint) {
 /// while either is made reaches no test's own drain, which takes whatever is on the log for
 /// a previous test's and drops it.
 TEST_F(RtxDeviceTest, theDeviceAndTheRendererAreMadeWithoutAValidationError) {
-    for (const std::string& error : mHarness.mMadeWith)
+    for (const std::string& error : mHarness.mMadeWith) {
         ADD_FAILURE() << "making the device: " << error;
+    }
 
     // Made before any test ran, by `DeviceEnvironment`.
-    for (const std::string& error : Testing::getRendererMadeWith())
+    for (const std::string& error : Testing::getRendererMadeWith()) {
         ADD_FAILURE() << "making the renderer: " << error;
+    }
 }
 
 /// A device with no window takes no option that rests on a swapchain, whatever the driver
@@ -194,14 +198,17 @@ TEST_F(RtxDeviceTest, aModulesCensusWordIsItsPlaceInTheSortedSet) {
 
     std::vector<std::string> modules;
     for (const std::filesystem::directory_entry& entry :
-        std::filesystem::directory_iterator(std::filesystem::path(OPENMW_RTX_CENSUS_SHADER_DIR)))
-        if (entry.path().extension() == ".spv")
+        std::filesystem::directory_iterator(std::filesystem::path(OPENMW_RTX_CENSUS_SHADER_DIR))) {
+        if (entry.path().extension() == ".spv") {
             modules.push_back(Files::pathToUnicodeString(entry.path().filename()));
+        }
+    }
     std::sort(modules.begin(), modules.end());
     ASSERT_FALSE(modules.empty());
 
-    for (std::uint32_t at = 0; at < modules.size(); ++at)
+    for (std::uint32_t at = 0; at < modules.size(); ++at) {
         EXPECT_EQ(census->kernelOf(modules[at]), at) << modules[at];
+    }
 
     EXPECT_EQ(census->kernelOf("accumulate.comp.spv") + 1, census->kernelOf("accumulateclamp.comp.spv"));
     EXPECT_EQ(census->kernelOf("accumulate.comp"), census->kernelOf("accumulate.comp.spv"));
@@ -217,13 +224,14 @@ TEST_F(RtxDeviceTest, aShaderSetOutOfNameOrderOrNamingAModuleTwiceIsRefused) {
         { { { "a.spv", words }, { "a.spv", words } } },
     } };
     const Instance& instance = *mHarness.mInstance;
-    for (const std::array<ShaderModule, 2>& modules : refused)
+    for (const std::array<ShaderModule, 2>& modules : refused) {
         Testing::expectDies(
             [&] {
                 const Device device(instance, PhysicalDevice::select(instance.getHandle(), {}),
                     ShaderSet{ .mModules = modules }, PipelineCacheSpec{}, DeviceReport{});
             },
             "a shader set out of name order, or naming a module twice");
+    }
 }
 
 TEST_F(RtxDeviceTest, everyRequiredFeatureIsActuallySupported) {

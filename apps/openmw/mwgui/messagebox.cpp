@@ -62,8 +62,9 @@ void MessageBoxManager::onFrame(float frameDuration) {
         (*it)->mCurrentTime += frameDuration;
         if ((*it)->mCurrentTime >= (*it)->mMaxTime && it->get() != mStaticMessageBox) {
             it = mMessageBoxes.erase(it);
-        } else
+        } else {
             ++it;
+        }
     }
 
     float height = 0;
@@ -89,8 +90,9 @@ void MessageBoxManager::createMessageBox(std::string_view message, bool stat) {
     auto realMessage = MyGUI::LanguageManager::getInstance().replaceTags({ message.data(), message.size() });
     box->mMaxTime = static_cast<float>(realMessage.length()) * mMessageBoxSpeed;
 
-    if (stat)
+    if (stat) {
         mStaticMessageBox = box.get();
+    }
 
     box->setVisible(mVisible);
 
@@ -146,15 +148,17 @@ const std::vector<std::unique_ptr<MessageBox>>& MessageBoxManager::getActiveMess
 
 std::int32_t MessageBoxManager::readPressedButton(bool reset) {
     std::int32_t pressed = mLastButtonPressed;
-    if (reset)
+    if (reset) {
         mLastButtonPressed = -1;
+    }
     return pressed;
 }
 
 void MessageBoxManager::setVisible(bool value) {
     mVisible = value;
-    for (const auto& messageBox : mMessageBoxes)
+    for (const auto& messageBox : mMessageBoxes) {
         messageBox->setVisible(value);
+    }
 }
 
 MessageBox::MessageBox(MessageBoxManager& parMessageBoxManager, std::string_view message)
@@ -234,16 +238,18 @@ InteractiveMessageBox::InteractiveMessageBox(MessageBoxManager& parMessageBoxMan
 
         mButtons.push_back(button);
 
-        if (buttonsWidth != 0)
+        if (buttonsWidth != 0) {
             buttonsWidth += buttonLeftPadding;
+        }
 
         std::int32_t buttonWidth = button->getTextSize().width + 2 * buttonLabelLeftPadding;
         buttonsWidth += buttonWidth;
 
         buttonHeight = button->getTextSize().height + 2 * buttonLabelTopPadding;
 
-        if (buttonsHeight != 0)
+        if (buttonsHeight != 0) {
             buttonsHeight += buttonTopPadding;
+        }
         buttonsHeight += buttonHeight;
 
         biggestButtonWidth = std::max(buttonWidth, biggestButtonWidth);
@@ -256,10 +262,12 @@ InteractiveMessageBox::InteractiveMessageBox(MessageBoxManager& parMessageBoxMan
         // If we have more than one button, we need to set the focus to the first one.
         if (mButtons.size() > 1) {
             mControllerFocus = 0;
-            if (mDefaultFocus < mButtons.size())
+            if (mDefaultFocus < mButtons.size()) {
                 mControllerFocus = mDefaultFocus;
-            for (std::size_t i = 0; i < mButtons.size(); ++i)
+            }
+            for (std::size_t i = 0; i < mButtons.size(); ++i) {
                 mButtons[i]->setStateSelected(i == mControllerFocus);
+            }
         }
     }
 
@@ -352,8 +360,9 @@ InteractiveMessageBox::InteractiveMessageBox(MessageBoxManager& parMessageBoxMan
 }
 
 MyGUI::Widget* InteractiveMessageBox::getDefaultKeyFocus() {
-    if (mDefaultFocus < mButtons.size())
+    if (mDefaultFocus < mButtons.size()) {
         return mButtons[mDefaultFocus];
+    }
     auto& languageManager = MyGUI::LanguageManager::getInstance();
     std::vector<MyGUI::UString> keywords{ languageManager.replaceTags("#{sOk}"),
         languageManager.replaceTags("#{sYes}") };
@@ -379,8 +388,9 @@ void InteractiveMessageBox::buttonActivated(MyGUI::Widget* widget) {
         if (button == widget) {
             mButtonPressed = index;
             mMessageBoxManager.onButtonPressed(mButtonPressed);
-            if (!mImmediate)
+            if (!mImmediate) {
                 return;
+            }
 
             mMessageBoxManager.setLastButtonPressed(mButtonPressed);
             MWBase::Environment::get().getInputManager()->changeInputMode(
@@ -398,27 +408,33 @@ std::int32_t InteractiveMessageBox::readPressedButton() {
 bool InteractiveMessageBox::onControllerButtonEvent(const SDL_GamepadButtonEvent& arg) {
     if (arg.button == SDL_GAMEPAD_BUTTON_SOUTH) {
         if (!mButtons.empty()) {
-            if (mControllerFocus >= mButtons.size())
+            if (mControllerFocus >= mButtons.size()) {
                 mControllerFocus = mButtons.size() - 1;
+            }
             buttonActivated(mButtons[mControllerFocus]);
         }
     } else if (arg.button == SDL_GAMEPAD_BUTTON_EAST) {
-        if (mButtons.size() == 1)
+        if (mButtons.size() == 1) {
             buttonActivated(mButtons[0]);
+        }
     } else if (arg.button == SDL_GAMEPAD_BUTTON_DPAD_UP || arg.button == SDL_GAMEPAD_BUTTON_DPAD_LEFT) {
-        if (mButtons.size() <= 1)
+        if (mButtons.size() <= 1) {
             return true;
-        if (mButtons.size() == 2 && mControllerFocus == 0)
+        }
+        if (mButtons.size() == 2 && mControllerFocus == 0) {
             return true;
+        }
 
         setControllerFocus(mButtons, mControllerFocus, false);
         mControllerFocus = wrap(mControllerFocus, mButtons.size(), -1);
         setControllerFocus(mButtons, mControllerFocus, true);
     } else if (arg.button == SDL_GAMEPAD_BUTTON_DPAD_DOWN || arg.button == SDL_GAMEPAD_BUTTON_DPAD_RIGHT) {
-        if (mButtons.size() <= 1)
+        if (mButtons.size() <= 1) {
             return true;
-        if (mButtons.size() == 2 && mControllerFocus == 1)
+        }
+        if (mButtons.size() == 2 && mControllerFocus == 1) {
             return true;
+        }
 
         setControllerFocus(mButtons, mControllerFocus, false);
         mControllerFocus = wrap(mControllerFocus, mButtons.size(), 1);

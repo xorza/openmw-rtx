@@ -22,10 +22,12 @@ void LuaWindow::updateTemplate() {
     WidgetExtension* captionWidget = findDeepInTemplates("caption");
     mCaption = dynamic_cast<LuaText*>(captionWidget);
 
-    if (mCaption)
+    if (mCaption) {
         mActionWidgets.emplace(mCaption->widget(), mCaption);
-    for (WidgetExtension* ext : findAllInTemplates("action"))
+    }
+    for (WidgetExtension* ext : findAllInTemplates("action")) {
         mActionWidgets.emplace(ext->widget(), ext);
+    }
 
     for (auto& [w, _] : mActionWidgets) {
         w->eventMouseButtonPressed += MyGUI::newDelegate(this, &LuaWindow::notifyMousePress);
@@ -36,8 +38,9 @@ void LuaWindow::updateTemplate() {
 }
 
 void LuaWindow::updateProperties() {
-    if (mCaption)
+    if (mCaption) {
         mCaption->setCaption(propertyValue("caption", std::string()));
+    }
     mMoveResize = MyGUI::IntCoord();
     clearForced();
     WidgetExtension::updateProperties();
@@ -54,8 +57,9 @@ const std::vector<std::string_view>& LuaWindow::allUsedProperties() const {
 }
 
 void LuaWindow::notifyMousePress(MyGUI::Widget* sender, std::int32_t left, std::int32_t top, MyGUI::MouseButton id) {
-    if (id != MyGUI::MouseButton::Left)
+    if (id != MyGUI::MouseButton::Left) {
         return;
+    }
 
     mPreviousMouse.left = left;
     mPreviousMouse.top = top;
@@ -67,8 +71,9 @@ void LuaWindow::notifyMousePress(MyGUI::Widget* sender, std::int32_t left, std::
 }
 
 void LuaWindow::notifyMouseDrag(MyGUI::Widget* /*sender*/, std::int32_t left, std::int32_t top, MyGUI::MouseButton id) {
-    if (id != MyGUI::MouseButton::Left)
+    if (id != MyGUI::MouseButton::Left) {
         return;
+    }
 
     MyGUI::IntCoord change = mChangeScale;
     change.left *= (left - mPreviousMouse.left);

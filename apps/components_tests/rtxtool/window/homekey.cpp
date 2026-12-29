@@ -49,8 +49,9 @@ MWRender::FrameReport frameOf(
     if (answered.has_value()) {
         report.mResult.emplace();
         report.mResult->mFrame = *answered;
-        if (copied)
+        if (copied) {
             report.mResult->mPixels = sPixels;
+        }
     }
     return report;
 }
@@ -84,8 +85,9 @@ TEST(RtxToolKeyEdgeTest, aKeyHeldAcrossFramesIsOnePress) {
     KeyEdge key;
     const std::array<bool, 7> down{ false, true, true, true, false, true, false };
     const std::array<bool, 7> pressed{ false, true, false, false, false, true, false };
-    for (std::size_t frame = 0; frame < down.size(); ++frame)
+    for (std::size_t frame = 0; frame < down.size(); ++frame) {
         EXPECT_EQ(key.wentDown(down[frame]), pressed[frame]) << "frame " << frame;
+    }
 }
 
 TEST(RtxToolHomeKeyTest, aPressKeepsTheFrameItAskedForAndAPressInFlightWaitsForIt) {
@@ -129,8 +131,9 @@ TEST(RtxToolHomeKeyTest, aPressKeepsTheFrameItAskedForAndAPressInFlightWaitsForI
     ASSERT_TRUE(first.isOk()) << first.error();
     std::vector<std::uint16_t> widened;
     widened.reserve(sPixels.size());
-    for (const std::uint8_t level : sPixels)
+    for (const std::uint8_t level : sPixels) {
         widened.push_back(static_cast<std::uint16_t>(level * sSamplesPerLevel));
+    }
     EXPECT_TRUE(std::ranges::equal(first.value().getSamples(), widened));
     EXPECT_EQ(readText(keys), "\n" + describeKey(noteOf(10)) + "\n" + describeKey(noteOf(13)));
 }

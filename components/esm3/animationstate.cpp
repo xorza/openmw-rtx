@@ -27,10 +27,12 @@ void AnimationState::load(ESMReader& esm) {
 void AnimationState::save(ESMWriter& esm) const {
     for (const auto& scriptedAnim : mScriptedAnims) {
         esm.writeHNString("ANIS", scriptedAnim.mGroup);
-        if (scriptedAnim.mTime > 0)
+        if (scriptedAnim.mTime > 0) {
             esm.writeHNT("TIME", scriptedAnim.mTime);
-        if (scriptedAnim.mAbsolute)
+        }
+        if (scriptedAnim.mAbsolute) {
             esm.writeHNT("ABST", scriptedAnim.mAbsolute);
+        }
         esm.writeHNT("COUN", scriptedAnim.mLoopCount);
     }
 }

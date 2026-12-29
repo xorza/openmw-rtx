@@ -147,8 +147,9 @@ public:
         constexpr std::size_t size = (0 + ... + sizeof(Args));
         getSubNameIs(name);
         getSubHeader();
-        if (mCtx.leftSub != size)
+        if (mCtx.leftSub != size) {
             reportSubSizeMismatch(size, mCtx.leftSub);
+        }
         (getT(args), ...);
     }
 
@@ -172,8 +173,9 @@ public:
     void getHT(Args&... args) {
         constexpr std::size_t size = (0 + ... + sizeof(Args));
         getSubHeader();
-        if (mCtx.leftSub != size)
+        if (mCtx.leftSub != size) {
             reportSubSizeMismatch(size, mCtx.leftSub);
+        }
         (getT(args), ...);
     }
 
@@ -203,8 +205,9 @@ public:
     {
         constexpr std::size_t size = sizeof(T);
         getSubHeader();
-        if (mCtx.leftSub != size)
+        if (mCtx.leftSub != size) {
             reportSubSizeMismatch(size, mCtx.leftSub);
+        }
         skip(size);
     }
 
@@ -333,10 +336,11 @@ public:
 
     void skip(std::size_t bytes) {
         char buffer[4096];
-        if (bytes > std::size(buffer))
+        if (bytes > std::size(buffer)) {
             mEsm->seekg(static_cast<std::streamoff>(getFileOffset() + bytes));
-        else
+        } else {
             mEsm->read(buffer, static_cast<std::streamsize>(bytes));
+        }
     }
 
     /// Used for error handling

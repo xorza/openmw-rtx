@@ -50,8 +50,9 @@ void CSMDoc::OpenSaveStage::perform(std::int32_t stage, Messages& messages) {
 
     mState.getStream().open(mProjectFile ? mState.getPath() : mState.getTmpPath(), std::ios::binary);
 
-    if (!mState.getStream().is_open())
+    if (!mState.getStream().is_open()) {
         throw std::runtime_error("failed to open stream for saving");
+    }
 }
 
 CSMDoc::WriteHeaderStage::WriteHeaderStage(Document& document, SavingState& state, bool simple)
@@ -157,17 +158,19 @@ void CSMDoc::WriteDialogueCollectionStage::perform(std::int32_t stage, Messages&
                     info.mId = record.get().mOriginalId;
                     info.mData.mType = topic.get().mType;
 
-                    if (iter == infos.begin())
+                    if (iter == infos.begin()) {
                         info.mPrev = ESM::RefId();
-                    else
+                    } else {
                         info.mPrev = (*std::prev(iter))->get().mOriginalId;
+                    }
 
                     const auto next = std::next(iter);
 
-                    if (next == infos.end())
+                    if (next == infos.end()) {
                         info.mNext = ESM::RefId();
-                    else
+                    } else {
                         info.mNext = (*next)->get().mOriginalId;
+                    }
 
                     writer.startRecord(info.sRecordId);
                     info.save(writer, record.mState == CSMWorld::RecordBase::State_Deleted);
@@ -200,8 +203,9 @@ std::int32_t CSMDoc::CollectionReferencesStage::setup() {
     std::int32_t size = mDocument.getData().getReferences().getSize();
 
     std::int32_t steps = size / 100;
-    if (size % 100)
+    if (size % 100) {
         ++steps;
+    }
 
     return steps;
 }
@@ -230,10 +234,11 @@ void CSMDoc::CollectionReferencesStage::perform(std::int32_t stage, Messages& me
             // An empty mOriginalCell is meant to indicate that it is the same as
             // the current cell.  It is possible that a moved ref is moved again.
             if ((record.get().mOriginalCell.empty() ? record.get().mCell : record.get().mOriginalCell) != cellId
-                && !interior && record.mState != CSMWorld::RecordBase::State_ModifiedOnly && !record.get().mNew)
+                && !interior && record.mState != CSMWorld::RecordBase::State_ModifiedOnly && !record.get().mNew) {
                 indices.push_back(i);
-            else
+            } else {
                 indices.push_front(i);
+            }
         }
     }
 }
@@ -319,26 +324,28 @@ void CSMDoc::WriteCellCollectionStage::perform(std::int32_t stage, Messages& mes
                     || localIndex.second == CSMWorld::UniversalId::Type_Creature
                     || localIndex.second == CSMWorld::UniversalId::Type_Npc;
 
-                if (isPersistent)
+                if (isPersistent) {
                     persistentRefs.push_back(refIndex);
-                else
+                } else {
                     tempRefs.push_back(refIndex);
+                }
 
                 if (refRecord.mNew
                     || (!interior && ref.mState == CSMWorld::RecordBase::State_ModifiedOnly &&
                         /// \todo consider worldspace
                         ESM::RefId::stringRefId(CSMWorld::CellCoordinates(refRecord.getCellIndex()).getId(""))
-                            != refRecord.mCell))
+                            != refRecord.mCell)) {
                     ++cellRecord.mRefNumCounter;
+                }
             }
         }
 
         // write cell data
         writer.startRecord(cellRecord.sRecordId);
 
-        if (interior)
+        if (interior) {
             cellRecord.mData.mFlags |= ESM::Cell::Interior;
-        else {
+        } else {
             cellRecord.mData.mFlags &= ~ESM::Cell::Interior;
 
             std::istringstream stream(cellRecord.mId.getRefIdString().c_str());
@@ -377,8 +384,9 @@ void CSMDoc::WritePathgridCollectionStage::perform(std::int32_t stage, Messages&
             std::istringstream stream(record.mId.getRefIdString());
             char ignore = 0;
             stream >> ignore >> record.mData.mX >> record.mData.mY;
-        } else
+        } else {
             record.mCell = record.mId;
+        }
 
         writer.startRecord(record.sRecordId);
         record.save(writer, pathgrid.mState == CSMWorld::RecordBase::State_Deleted);
@@ -436,8 +444,9 @@ std::int32_t CSMDoc::CloseSaveStage::setup() {
 void CSMDoc::CloseSaveStage::perform(std::int32_t stage, Messages& messages) {
     mState.getStream().close();
 
-    if (!mState.getStream())
+    if (!mState.getStream()) {
         throw std::runtime_error("saving failed");
+    }
 }
 
 CSMDoc::FinalSavingStage::FinalSavingStage(Document& document, SavingState& state)
@@ -453,11 +462,13 @@ void CSMDoc::FinalSavingStage::perform(std::int32_t stage, Messages& messages) {
         mState.getWriter().close();
         mState.getStream().close();
 
-        if (std::filesystem::exists(mState.getTmpPath()))
+        if (std::filesystem::exists(mState.getTmpPath())) {
             std::filesystem::remove(mState.getTmpPath());
+        }
     } else if (!mState.isProjectFile()) {
-        if (std::filesystem::exists(mState.getPath()))
+        if (std::filesystem::exists(mState.getPath())) {
             std::filesystem::remove(mState.getPath());
+        }
 
         std::filesystem::rename(mState.getTmpPath(), mState.getPath());
 

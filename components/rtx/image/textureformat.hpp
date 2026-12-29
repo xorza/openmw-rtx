@@ -130,8 +130,9 @@ struct TexelLayout
     /// How many bytes the first `count` levels of a `width` by `height` chain take, back to back.
     std::size_t chainBytes(std::uint32_t width, std::uint32_t height, std::uint32_t count) const {
         std::size_t bytes = 0;
-        for (std::uint32_t level = 0; level < count; ++level)
+        for (std::uint32_t level = 0; level < count; ++level) {
             bytes += levelBytes(std::max(width >> level, 1u), std::max(height >> level, 1u));
+        }
         return bytes;
     }
 };
@@ -267,8 +268,9 @@ constexpr std::uint32_t channelBytes(ChannelType type) {
 constexpr FormatTraits loose(TextureFormat format, std::string_view name, ChannelType type,
     std::array<std::int8_t, 4> from, std::uint8_t spare = 0) {
     std::uint8_t count = 0;
-    for (const std::int8_t channel : from)
+    for (const std::int8_t channel : from) {
         count = std::max<std::uint8_t>(count, static_cast<std::uint8_t>(channel + 1));
+    }
     count = static_cast<std::uint8_t>(count + spare);
     return FormatTraits{ .mFormat = format,
         .mName = name,
@@ -333,9 +335,11 @@ inline constexpr std::array<FormatTraits, sTextureFormatCount> sFormatTraits{ {
 } };
 
 constexpr bool sFormatTraitsInOrder = [] {
-    for (std::size_t at = 0; at < sFormatTraits.size(); ++at)
-        if (static_cast<std::size_t>(sFormatTraits[at].mFormat) != at)
+    for (std::size_t at = 0; at < sFormatTraits.size(); ++at) {
+        if (static_cast<std::size_t>(sFormatTraits[at].mFormat) != at) {
             return false;
+        }
+    }
     return true;
 }();
 static_assert(sFormatTraitsInOrder, "a row of sFormatTraits stands where another format's belongs");
@@ -357,8 +361,9 @@ inline bool isWidened(const TextureFormat format) {
 /// `FormatTraits::mLayout`. `Unnamed` has none: nothing knows it.
 inline TexelLayout layoutOf(TextureFormat format) {
     const TexelLayout layout = traitsOf(format).mLayout;
-    if (layout.mBytes == 0)
+    if (layout.mBytes == 0) {
         Crash::fatal("a texture format with no layout");
+    }
     return layout;
 }
 

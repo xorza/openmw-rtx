@@ -85,8 +85,9 @@ void CompanionWindow::onItemSelected(std::int32_t index) {
     MWWorld::Ptr object = item.mBase;
     std::size_t count = item.mCount;
     bool shift = MyGUI::InputManager::getInstance().isShiftPressed();
-    if (MyGUI::InputManager::getInstance().isControlPressed())
+    if (MyGUI::InputManager::getInstance().isControlPressed()) {
         count = 1;
+    }
 
     mSelectedItem = mSortModel->mapToSource(index);
 
@@ -96,14 +97,16 @@ void CompanionWindow::onItemSelected(std::int32_t index) {
         name += MWGui::ToolTips::getSoulString(object.getCellRef());
         dialog->openCountDialog(name, "#{sTake}", static_cast<std::int32_t>(count));
         dialog->eventOkClicked.clear();
-        if (Settings::gui().mControllerMenus || MyGUI::InputManager::getInstance().isAltPressed())
+        if (Settings::gui().mControllerMenus || MyGUI::InputManager::getInstance().isAltPressed()) {
             dialog->eventOkClicked += MyGUI::newDelegate(this, &CompanionWindow::transferItem);
-        else
+        } else {
             dialog->eventOkClicked += MyGUI::newDelegate(this, &CompanionWindow::dragItem);
-    } else if (Settings::gui().mControllerMenus || MyGUI::InputManager::getInstance().isAltPressed())
+        }
+    } else if (Settings::gui().mControllerMenus || MyGUI::InputManager::getInstance().isAltPressed()) {
         transferItem(nullptr, count);
-    else
+    } else {
         dragItem(nullptr, count);
+    }
 }
 
 void CompanionWindow::onNameFilterChanged(MyGUI::EditBox* sender) {
@@ -127,8 +130,9 @@ void CompanionWindow::onBackgroundSelected() {
 }
 
 void CompanionWindow::setPtr(const MWWorld::Ptr& actor) {
-    if (actor.isEmpty() || !actor.getClass().isActor())
+    if (actor.isEmpty() || !actor.getClass().isActor()) {
         throw std::runtime_error("Invalid argument in CompanionWindow::setPtr");
+    }
     mPtr = actor;
     updateEncumbranceBar();
     auto model = std::make_unique<CompanionItemModel>(actor);
@@ -153,21 +157,24 @@ void CompanionWindow::onFrame(float dt) {
 }
 
 void CompanionWindow::updateEncumbranceBar() {
-    if (mPtr.isEmpty())
+    if (mPtr.isEmpty()) {
         return;
+    }
     auto capacity = static_cast<std::int32_t>(mPtr.getClass().getCapacity(mPtr));
     float encumbrance = std::ceil(mPtr.getClass().getEncumbrance(mPtr));
     mEncumbranceBar->setValue(static_cast<std::int32_t>(encumbrance), capacity);
 
     if (mModel && mModel->hasProfit(mPtr)) {
         mProfitLabel->setCaptionWithReplacing("#{sProfitValue} " + MyGUI::utility::toString(getProfit(mPtr)));
-    } else
+    } else {
         mProfitLabel->setCaption({});
+    }
 }
 
 void CompanionWindow::onCloseButtonClicked(MyGUI::Widget* /*sender*/) {
-    if (exit())
+    if (exit()) {
         MWBase::Environment::get().getWindowManager()->removeGuiMode(GM_Companion);
+    }
 }
 
 bool CompanionWindow::exit() {
@@ -202,8 +209,9 @@ void CompanionWindow::resetReference() {
 }
 
 void CompanionWindow::onInventoryUpdate(const MWWorld::Ptr& ptr) {
-    if (ptr == mPtr)
+    if (ptr == mPtr) {
         mUpdateNextFrame = true;
+    }
 }
 
 void CompanionWindow::onOpen() {
@@ -217,8 +225,9 @@ void CompanionWindow::onClose() {
 bool CompanionWindow::onControllerButtonEvent(const SDL_GamepadButtonEvent& arg) {
     if (arg.button == SDL_GAMEPAD_BUTTON_SOUTH) {
         std::int32_t index = mItemView->getControllerFocus();
-        if (index >= 0 && index < mItemView->getItemCount())
+        if (index >= 0 && index < mItemView->getItemCount()) {
             onItemSelected(index);
+        }
     } else if (arg.button == SDL_GAMEPAD_BUTTON_EAST) {
         onCloseButtonClicked(mCloseButton);
     } else if (arg.button == SDL_GAMEPAD_BUTTON_RIGHT_STICK || arg.button == SDL_GAMEPAD_BUTTON_DPAD_UP

@@ -45,16 +45,18 @@ void Light::insertObject(const MWWorld::Ptr& ptr, const std::string& model, cons
 
     insertObjectPhysics(ptr, model, rotation, physics);
 
-    if (!ref->mBase->mSound.empty() && !(ref->mBase->mData.mFlags & ESM::Light::OffDefault))
+    if (!ref->mBase->mSound.empty() && !(ref->mBase->mData.mFlags & ESM::Light::OffDefault)) {
         MWBase::Environment::get().getSoundManager()->playSound3D(
             ptr, ref->mBase->mSound, 1.0, 1.0, MWSound::Type::Sfx, MWSound::PlayMode::Loop);
+    }
 }
 
 void Light::insertObjectPhysics(const MWWorld::Ptr& ptr, const std::string& model, const osg::Quat& rotation,
     MWPhysics::PhysicsSystem& physics) const {
     // TODO: add option somewhere to enable collision for placeable objects
-    if ((ptr.get<ESM::Light>()->mBase->mData.mFlags & ESM::Light::Carry) == 0)
+    if ((ptr.get<ESM::Light>()->mBase->mData.mFlags & ESM::Light::Carry) == 0) {
         physics.addObject(ptr, VFS::Path::toNormalized(model), rotation, MWPhysics::CollisionType_World);
+    }
 }
 
 bool Light::useAnim() const {
@@ -68,8 +70,9 @@ VFS::Path::NormalizedView Light::getModel(const MWWorld::ConstPtr& ptr) const {
 std::string_view Light::getName(const MWWorld::ConstPtr& ptr) const {
     const MWWorld::LiveCellRef<ESM::Light>* ref = ptr.get<ESM::Light>();
 
-    if (ref->mBase->mModel.empty())
+    if (ref->mBase->mModel.empty()) {
         return {};
+    }
     return getNameOrId<ESM::Light>(ptr);
 }
 
@@ -78,12 +81,14 @@ bool Light::isItem(const MWWorld::ConstPtr& ptr) const {
 }
 
 std::unique_ptr<MWWorld::Action> Light::activate(const MWWorld::Ptr& ptr, const MWWorld::Ptr& actor) const {
-    if (!MWBase::Environment::get().getWindowManager()->isAllowed(MWGui::GW_Inventory))
+    if (!MWBase::Environment::get().getWindowManager()->isAllowed(MWGui::GW_Inventory)) {
         return std::make_unique<MWWorld::NullAction>();
+    }
 
     MWWorld::LiveCellRef<ESM::Light>* ref = ptr.get<ESM::Light>();
-    if (!(ref->mBase->mData.mFlags & ESM::Light::Carry))
+    if (!(ref->mBase->mData.mFlags & ESM::Light::Carry)) {
         return std::make_unique<MWWorld::FailedAction>();
+    }
 
     return defaultItemActivate(ptr, actor);
 }
@@ -99,8 +104,9 @@ std::pair<std::vector<std::int32_t>, bool> Light::getEquipmentSlots(const MWWorl
 
     std::vector<std::int32_t> slots;
 
-    if (ref->mBase->mData.mFlags & ESM::Light::Carry)
+    if (ref->mBase->mData.mFlags & ESM::Light::Carry) {
         slots.push_back((MWWorld::InventoryStore::Slot_CarriedLeft));
+    }
 
     return std::make_pair(slots, false);
 }
@@ -142,8 +148,9 @@ MWGui::ToolTipInfo Light::getToolTipInfo(const MWWorld::ConstPtr& ptr, std::int3
     std::string text;
 
     // Don't show duration for infinite light sources.
-    if (Settings::game().mShowEffectDuration && ptr.getClass().getRemainingUsageTime(ptr) != -1)
+    if (Settings::game().mShowEffectDuration && ptr.getClass().getRemainingUsageTime(ptr) != -1) {
         text += MWGui::ToolTips::getDurationString(ptr.getClass().getRemainingUsageTime(ptr), "\n#{sDuration}");
+    }
 
     text += MWGui::ToolTips::getWeightString(ref->mBase->mData.mWeight, "#{sWeight}");
     text += MWGui::ToolTips::getValueString(ref->mBase->mData.mValue, "#{sValue}");
@@ -161,8 +168,9 @@ MWGui::ToolTipInfo Light::getToolTipInfo(const MWWorld::ConstPtr& ptr, std::int3
 bool Light::showsInInventory(const MWWorld::ConstPtr& ptr) const {
     const ESM::Light* light = ptr.get<ESM::Light>()->mBase;
 
-    if (!(light->mData.mFlags & ESM::Light::Carry))
+    if (!(light->mData.mFlags & ESM::Light::Carry)) {
         return false;
+    }
 
     return Class::showsInInventory(ptr);
 }
@@ -181,10 +189,11 @@ void Light::setRemainingUsageTime(const MWWorld::Ptr& ptr, float duration) const
 
 float Light::getRemainingUsageTime(const MWWorld::ConstPtr& ptr) const {
     const MWWorld::LiveCellRef<ESM::Light>* ref = ptr.get<ESM::Light>();
-    if (ptr.getCellRef().getCharge() == -1)
+    if (ptr.getCellRef().getCharge() == -1) {
         return static_cast<float>(ref->mBase->mData.mTime);
-    else
+    } else {
         return ptr.getCellRef().getChargeFloat();
+    }
 }
 
 MWWorld::Ptr Light::copyToCellImpl(const MWWorld::ConstPtr& ptr, MWWorld::CellStore& cell) const {
@@ -205,8 +214,9 @@ float Light::getWeight(const MWWorld::ConstPtr& ptr) const {
 std::pair<std::int32_t, std::string_view> Light::canBeEquipped(
     const MWWorld::ConstPtr& ptr, const MWWorld::Ptr& npc) const {
     const MWWorld::LiveCellRef<ESM::Light>* ref = ptr.get<ESM::Light>();
-    if (!(ref->mBase->mData.mFlags & ESM::Light::Carry))
+    if (!(ref->mBase->mData.mFlags & ESM::Light::Carry)) {
         return { 0, {} };
+    }
 
     return { 1, {} };
 }

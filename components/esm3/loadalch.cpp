@@ -59,10 +59,12 @@ void Potion::load(ESMReader& esm, bool& isDeleted) {
         }
     }
 
-    if (!hasName)
+    if (!hasName) {
         esm.fail("Missing NAME subrecord");
-    if (!hasData && !isDeleted)
+    }
+    if (!hasData && !isDeleted) {
         esm.fail("Missing ALDT subrecord");
+    }
 }
 void Potion::save(ESMWriter& esm, bool isDeleted) const {
     esm.writeHNCRefId("NAME", mId);

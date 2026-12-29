@@ -40,9 +40,10 @@ constexpr std::uint32_t sInfinity = 0x7f800000u;
 /// which image, so no two texels of the test share one.
 std::array<std::uint32_t, 4> texelAt(std::uint32_t x, std::uint32_t y, std::uint32_t image) {
     std::array<std::uint32_t, 4> texel{};
-    for (std::uint32_t component = 0; component < 4; ++component)
+    for (std::uint32_t component = 0; component < 4; ++component) {
         texel[component] = std::bit_cast<std::uint32_t>(static_cast<float>(x) + 100.0f * static_cast<float>(y)
             + 0.25f * static_cast<float>(component) + 10000.0f * static_cast<float>(image));
+    }
     return texel;
 }
 
@@ -72,12 +73,16 @@ struct RtxNotFiniteKeepTest : Testing::DeviceTest
                 : Shaders::uvec2(x, y);
             return (std::size_t{ at.y() } * width + at.x()) * 4;
         };
-        for (std::uint32_t y = 0; y < sHeight; ++y)
-            for (std::uint32_t x = 0; x < sWidth; ++x)
-                for (std::uint32_t component = 0; component < 4; ++component)
+        for (std::uint32_t y = 0; y < sHeight; ++y) {
+            for (std::uint32_t x = 0; x < sWidth; ++x) {
+                for (std::uint32_t component = 0; component < 4; ++component) {
                     words[texelOf(x, y) + component] = texelAt(x, y, image)[component];
-        for (const auto& [x, y, bits] : poisoned)
+                }
+            }
+        }
+        for (const auto& [x, y, bits] : poisoned) {
             words[texelOf(x, y) + 1] = bits;
+        }
         return upload(width, VK_FORMAT_R32G32B32A32_SFLOAT, words, "keep test floats");
     }
 
@@ -86,11 +91,12 @@ struct RtxNotFiniteKeepTest : Testing::DeviceTest
     Image words() {
         const std::uint32_t stored = Shaders::storedWidth(sWidth);
         std::vector<std::uint32_t> values(std::size_t{ stored } * sHeight);
-        for (std::uint32_t y = 0; y < sHeight; ++y)
+        for (std::uint32_t y = 0; y < sHeight; ++y) {
             for (std::uint32_t x = 0; x < sWidth; ++x) {
                 const Shaders::uvec2 at = Shaders::storedOf(Shaders::uvec2(x, y), Shaders::fieldSwapOf(0), sWidth);
                 values[std::size_t{ at.y() } * stored + at.x()] = sNaN + x + 100 * y;
             }
+        }
         return upload(stored, VK_FORMAT_R32_UINT, values, "keep test words");
     }
 

@@ -56,12 +56,14 @@ void CSVFilter::EditWidget::textChanged(const QString& text) {
     // no need to parse and apply filter if it was empty and now is empty too.
     // e.g. - we modifiing content of filter with already opened some other (big) tables.
     if (text.length() == 0) {
-        if (mIsEmpty)
+        if (mIsEmpty) {
             return;
-        else
+        } else {
             mIsEmpty = true;
-    } else
+        }
+    } else {
         mIsEmpty = false;
+    }
 
     if (mParser.parse(text.toUtf8().constData())) {
         setPalette(mPalette);
@@ -76,9 +78,11 @@ void CSVFilter::EditWidget::textChanged(const QString& text) {
 }
 
 void CSVFilter::EditWidget::filterDataChanged(const QModelIndex& topLeft, const QModelIndex& bottomRight) {
-    for (std::int32_t i = topLeft.column(); i <= bottomRight.column(); ++i)
-        if (i != mStateColumnIndex && i != mDescColumnIndex)
+    for (std::int32_t i = topLeft.column(); i <= bottomRight.column(); ++i) {
+        if (i != mStateColumnIndex && i != mDescColumnIndex) {
             textChanged(text());
+        }
+    }
 }
 
 void CSVFilter::EditWidget::filterRowsRemoved(const QModelIndex& parent, std::int32_t start, std::int32_t end) {
@@ -211,14 +215,15 @@ std::string CSVFilter::EditWidget::generateFilter(const FilterData& filterData, 
     }
 
     std::string quotesResolved;
-    if (std::get_if<std::string>(&filterData.searchData))
+    if (std::get_if<std::string>(&filterData.searchData)) {
         quotesResolved = std::get<std::string>(filterData.searchData);
-    else {
+    } else {
         Log(Debug::Warning) << "Generating record filter failed.";
         return {};
     }
-    if (filterType == FilterType::String)
+    if (filterType == FilterType::String) {
         quotesResolved = '"' + quotesResolved + '"';
+    }
 
     std::stringstream ss;
 
@@ -227,8 +232,9 @@ std::string CSVFilter::EditWidget::generateFilter(const FilterData& filterData, 
         for (std::size_t i = 0; i < columns; ++i) {
             ss << filterTypeName(filterType) << "(" << '"' << filterData.columns[i] << '"' << ',' << quotesResolved
                << ')';
-            if (i + 1 != columns)
+            if (i + 1 != columns) {
                 ss << ',';
+            }
         }
         ss << ')';
     } else {

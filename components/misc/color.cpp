@@ -21,16 +21,18 @@ std::string Color::toString() const {
 }
 
 Color Color::fromHex(std::string_view hex) {
-    if (hex.size() != 6)
+    if (hex.size() != 6) {
         throw std::logic_error(std::string("Invalid hex color: ") += hex);
+    }
     Color col;
     col.mValue.a() = 1;
     for (std::uint32_t i = 0; i < 3; i++) {
         auto sub = hex.substr(static_cast<std::size_t>(i) * 2, 2);
         std::uint8_t v = 0;
         auto [_, ec] = std::from_chars(sub.data(), sub.data() + sub.size(), v, 16);
-        if (ec != std::errc())
+        if (ec != std::errc()) {
             throw std::logic_error(std::string("Invalid hex color: ") += hex);
+        }
         col.mValue[i] = static_cast<float>(v) / 255.0f;
     }
     return col;
@@ -49,11 +51,13 @@ std::string Color::toHex() const {
     for (std::uint32_t i = 0; i < 3; i++) {
         auto b = static_cast<std::int32_t>(mValue[i] * 255.0f);
         char* start = result.data() + static_cast<std::size_t>(i * 2);
-        if (b < 16)
+        if (b < 16) {
             start++;
+        }
         auto [_, ec] = std::to_chars(start, result.data() + (static_cast<std::size_t>(i + 1) * 2), b, 16);
-        if (ec != std::errc())
+        if (ec != std::errc()) {
             throw std::logic_error("Error when converting number to base 16");
+        }
     }
     return result;
 }

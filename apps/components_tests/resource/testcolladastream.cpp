@@ -61,9 +61,11 @@ std::size_t vertexCount(const osg::Node& root) {
             : osg::NodeVisitor(TRAVERSE_ALL_CHILDREN) {}
 
         void apply(osg::Drawable& drawable) override {
-            if (const osg::Geometry* geometry = drawable.asGeometry())
-                if (const osg::Array* vertices = geometry->getVertexArray())
+            if (const osg::Geometry* geometry = drawable.asGeometry()) {
+                if (const osg::Array* vertices = geometry->getVertexArray()) {
                     mCount += vertices->getNumElements();
+                }
+            }
         }
 
         std::size_t mCount = 0;

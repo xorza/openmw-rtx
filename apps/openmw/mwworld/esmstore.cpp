@@ -71,22 +71,25 @@ void readRefs(const ESM::Cell& cell, std::size_t cellIndex, std::vector<Ref>& re
         ESM::CellRef ref;
         bool deleted = false;
         while (cell.getNextRef(*reader, ref, deleted)) {
-            if (deleted)
+            if (deleted) {
                 refs.emplace_back(ref.mRefNum, deletedRefID, cellIndex);
-            else if (std::find(cell.mMovedRefs.begin(), cell.mMovedRefs.end(), ref.mRefNum) == cell.mMovedRefs.end()) {
-                if (!ref.mKey.empty())
+            } else if (std::find(cell.mMovedRefs.begin(), cell.mMovedRefs.end(), ref.mRefNum)
+                == cell.mMovedRefs.end()) {
+                if (!ref.mKey.empty()) {
                     keyIDs.insert(ref.mKey);
+                }
                 refs.emplace_back(ref.mRefNum, refIDs.size(), cellIndex);
                 refIDs.push_back(ref.mRefID);
             }
         }
     }
     for (const auto& [value, deleted] : cell.mLeasedRefs) {
-        if (deleted)
+        if (deleted) {
             refs.emplace_back(value.mRefNum, deletedRefID, cellIndex);
-        else {
-            if (!value.mKey.empty())
+        } else {
+            if (!value.mKey.empty()) {
                 keyIDs.insert(value.mKey);
+            }
             refs.emplace_back(value.mRefNum, refIDs.size(), cellIndex);
             refIDs.push_back(value.mRefID);
         }
@@ -95,15 +98,17 @@ void readRefs(const ESM::Cell& cell, std::size_t cellIndex, std::vector<Ref>& re
 
 const ESM::RefId& getDefaultClass(const MWWorld::Store<ESM::Class>& classes) {
     auto it = classes.begin();
-    if (it != classes.end())
+    if (it != classes.end()) {
         return it->mId;
+    }
     throw std::runtime_error("List of NPC classes is empty!");
 }
 
 const ESM::RefId& getDefaultRace(const MWWorld::Store<ESM::Race>& races) {
     auto it = races.begin();
-    if (it != races.end())
+    if (it != races.end()) {
         return it->mId;
+    }
     throw std::runtime_error("List of NPC races is empty!");
 }
 
@@ -158,8 +163,9 @@ std::vector<ESM::NPC> getNPCsToReplace(const MWWorld::Store<ESM::Faction>& facti
             changed = true;
         }
 
-        if (changed)
+        if (changed) {
             npcsToReplace.push_back(std::move(npc));
+        }
     }
 
     return npcsToReplace;
@@ -171,8 +177,9 @@ std::vector<RecordType> getSpellsToReplace(
     std::vector<RecordType> spellsToReplace;
 
     for (RecordType spell : spells) {
-        if (spell.mEffects.mList.empty())
+        if (spell.mEffects.mList.empty()) {
             continue;
+        }
 
         bool changed = false;
         auto iter = spell.mEffects.mList.begin();
@@ -204,8 +211,9 @@ std::vector<RecordType> getSpellsToReplace(
             ++iter;
         }
 
-        if (changed)
+        if (changed) {
             spellsToReplace.emplace_back(spell);
+        }
     }
 
     return spellsToReplace;
@@ -243,8 +251,9 @@ struct ESMStoreImp
     template <typename T>
     static void assignStoreToIndex(ESMStore& stores, Store<T>& store) {
         const std::size_t storeIndex = ESMStore::getTypeIndex<T>();
-        if (stores.mStores.size() <= storeIndex)
+        if (stores.mStores.size() <= storeIndex) {
             stores.mStores.resize(storeIndex + 1);
+        }
 
         assert(&store == &std::get<Store<T>>(stores.mStoreImp->mStores));
 
@@ -319,8 +328,9 @@ ESMStore::ESMStore() {
 ESMStore::~ESMStore() = default;
 
 void ESMStore::clearDynamic() {
-    for (const auto& store : mDynamicStores)
+    for (const auto& store : mDynamicStores) {
         store->clearDynamic();
+    }
     mStoreImp->mIds = mStoreImp->mStaticIds;
 
     movePlayerRecord();
@@ -435,16 +445,18 @@ void ESMStore::load(ESM::ESMReader& esm, Loading::Listener* listener, ESM::Dialo
                 dialogue = nullptr;
             }
         }
-        if (listener != nullptr)
+        if (listener != nullptr) {
             listener->setProgress(::EsmLoader::fileProgress * esm.getFileOffset() / esm.getFileSize());
+        }
     }
 }
 
 void ESMStore::loadESM4(ESM4::Reader& reader, Loading::Listener* listener) {
     auto visitorRec = [this, listener](ESM4::Reader& r) {
         bool result = ESMStoreImp::readRecord(r, *this);
-        if (listener != nullptr)
+        if (listener != nullptr) {
             listener->setProgress(::EsmLoader::fileProgress * r.getFileOffset() / r.getFileSize());
+        }
         return result;
     };
     ESM4::ReaderUtils::readAll(reader, visitorRec, [](ESM4::Reader&) {});
@@ -476,12 +488,14 @@ ESM::LuaScriptsCfg ESMStore::getLuaScriptsCfg() const {
 }
 
 void ESMStore::setUp() {
-    if (mIsSetUpDone)
+    if (mIsSetUpDone) {
         throw std::logic_error("ESMStore::setUp() is called twice");
+    }
     mIsSetUpDone = true;
 
-    for (const auto& [_, store] : mStoreImp->mRecNameToStore)
+    for (const auto& [_, store] : mStoreImp->mRecNameToStore) {
         store->setUp();
+    }
 
     getWritable<ESM4::Land>().updateLandPositions(get<ESM4::Cell>());
     getWritable<ESM4::Reference>().preprocessReferences(get<ESM4::Cell>());
@@ -498,8 +512,9 @@ void ESMStore::rebuildIdsIndex() {
         if (isCacheableRecord(static_cast<std::int32_t>(recordType))) {
             std::vector<ESM::RefId> identifiers;
             store->listIdentifier(identifiers);
-            for (auto& record : identifiers)
+            for (auto& record : identifiers) {
                 mStoreImp->mIds[record] = static_cast<std::int32_t>(recordType);
+            }
         }
     }
 }
@@ -512,8 +527,9 @@ void ESMStore::validateRecords(ESM::ReadersCache& readers, Loading::Listener* li
 void ESMStore::countAllCellRefsAndMarkKeys(ESM::ReadersCache& readers, Loading::Listener* listener) {
     // TODO: We currently need to read entire files here again.
     // We should consider consolidating or deferring this reading.
-    if (!mRefInfo.empty())
+    if (!mRefInfo.empty()) {
         return;
+    }
     std::vector<Ref> refs;
     std::set<ESM::RefId> keyIDs;
     std::vector<ESM::RefId> refIDs;
@@ -521,20 +537,23 @@ void ESMStore::countAllCellRefsAndMarkKeys(ESM::ReadersCache& readers, Loading::
     const std::size_t cellCount = cells.getSize();
     const std::size_t interiorCellCount = cells.getIntSize();
     const std::size_t exteriorCellCount = cells.getExtSize();
-    if (listener != nullptr)
+    if (listener != nullptr) {
         listener->setProgressRange(cellCount);
+    }
     for (std::size_t i = 0; i < cellCount; ++i) {
         readRefs(*cells.at(i), i, refs, refIDs, keyIDs, readers);
-        if (listener != nullptr)
+        if (listener != nullptr) {
             listener->setProgress(i + 1);
+        }
     }
     const auto lessByRefNum = [](const Ref& l, const Ref& r) { return l.mRefNum < r.mRefNum; };
     std::stable_sort(refs.begin(), refs.end(), lessByRefNum);
     const auto equalByRefNum = [](const Ref& l, const Ref& r) { return l.mRefNum == r.mRefNum; };
     const auto forEachEffectiveRef = [&](auto&& fn) {
         Misc::forEachUnique(refs.rbegin(), refs.rend(), equalByRefNum, [&](const Ref& value) {
-            if (value.mRefID != deletedRefID)
+            if (value.mRefID != deletedRefID) {
                 fn(value, refIDs[value.mRefID]);
+            }
         });
     };
 
@@ -548,29 +567,34 @@ void ESMStore::countAllCellRefsAndMarkKeys(ESM::ReadersCache& readers, Loading::
     for (std::size_t i = 0; i < cellCount; ++i) {
         const std::size_t cellIndex = i < exteriorCellCount ? interiorCellCount + i : i - exteriorCellCount;
         const ESM::Cell* const cell = cells.at(cellIndex);
-        for (RefInfo* info : refsPerCell[cellIndex])
-            if (info->mCells.empty() || info->mCells.back() != cell)
+        for (RefInfo* info : refsPerCell[cellIndex]) {
+            if (info->mCells.empty() || info->mCells.back() != cell) {
                 info->mCells.push_back(cell);
+            }
+        }
     }
     auto& store = getWritable<ESM::Miscellaneous>().mStatic;
     for (const auto& id : keyIDs) {
         auto it = store.find(id);
-        if (it != store.end())
+        if (it != store.end()) {
             it->second.mData.mFlags |= ESM::Miscellaneous::Key;
+        }
     }
 }
 
 std::int32_t ESMStore::getRefCount(const ESM::RefId& id) const {
     auto it = mRefInfo.find(id);
-    if (it == mRefInfo.end())
+    if (it == mRefInfo.end()) {
         return 0;
+    }
     return it->second.mCount;
 }
 
 std::span<const ESM::Cell* const> ESMStore::getRefCells(const ESM::RefId& id) const {
     const auto it = mRefInfo.find(id);
-    if (it == mRefInfo.end())
+    if (it == mRefInfo.end()) {
         return {};
+    }
     return it->second.mCells;
 }
 
@@ -617,8 +641,9 @@ void ESMStore::validateDynamic() {
     std::vector<ESM::NPC> npcsToReplace = getNPCsToReplace(getWritable<ESM::Faction>(), getWritable<ESM::Class>(),
         getWritable<ESM::Race>(), getWritable<ESM::Script>(), npcs.mDynamic);
 
-    for (const ESM::NPC& npc : npcsToReplace)
+    for (const ESM::NPC& npc : npcsToReplace) {
         npcs.insert(npc);
+    }
 
     removeMissingScripts(scripts, getWritable<ESM::Armor>().mDynamic);
     removeMissingScripts(scripts, getWritable<ESM::Book>().mDynamic);
@@ -737,22 +762,25 @@ bool ESMStore::readRecord(ESM::ESMReader& reader, std::uint32_t typeId) {
 void ESMStore::checkPlayer() {
     const ESM::NPC* player = get<ESM::NPC>().find(ESM::RefId::stringRefId("Player"));
 
-    if (!get<ESM::Race>().find(player->mRace) || !get<ESM::Class>().find(player->mClass))
+    if (!get<ESM::Race>().find(player->mRace) || !get<ESM::Class>().find(player->mClass)) {
         throw std::runtime_error("Invalid player record (race or class unavailable");
+    }
 }
 
 std::pair<std::shared_ptr<MWMechanics::SpellList>, bool> ESMStore::getSpellList(ESM::RefId id, bool autoCalc) const {
     auto result = mSpellListCache.find(id);
     std::shared_ptr<MWMechanics::SpellList> ptr;
-    if (result != mSpellListCache.end())
+    if (result != mSpellListCache.end()) {
         ptr = result->second.lock();
+    }
     if (!ptr) {
         std::int32_t type = find(id);
         ptr = std::make_shared<MWMechanics::SpellList>(id, type, autoCalc);
-        if (result != mSpellListCache.end())
+        if (result != mSpellListCache.end()) {
             result->second = ptr;
-        else
+        } else {
             mSpellListCache.insert({ id, ptr });
+        }
         return { ptr, false };
     }
     return { ptr, true };
@@ -771,8 +799,9 @@ const ESM::NPC* ESMStore::insert<ESM::NPC>(const ESM::NPC& x) {
         return npcs.insert(x);
     }
     const ESM::RefId id = ESM::RefId::generated(mDynamicCount++);
-    if (npcs.search(id) != nullptr)
+    if (npcs.search(id) != nullptr) {
         throw std::runtime_error("Try to override existing record: " + id.toDebugString());
+    }
     ESM::NPC record = x;
 
     record.mId = id;

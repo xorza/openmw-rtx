@@ -51,8 +51,9 @@ private:
 
 void addTexture(Misc::HashState& digest, const Rtx::SceneDesc& scene, const Rtx::TextureIndex texture) {
     digest.add(texture == Rtx::sNoRow);
-    if (texture == Rtx::sNoRow)
+    if (texture == Rtx::sNoRow) {
         return;
+    }
 
     const Rtx::TextureRow& row = scene.textures().getRows()[texture];
     const std::string_view path = Rtx::pathOf(row);
@@ -60,8 +61,9 @@ void addTexture(Misc::HashState& digest, const Rtx::SceneDesc& scene, const Rtx:
     digest.add(row.mWrap);
 
     // Only where it is not a colour, so a scene of colours digests as on record.
-    if (row.mEncoding != Rtx::TextureEncoding::Colour)
+    if (row.mEncoding != Rtx::TextureEncoding::Colour) {
         digest.add(row.mEncoding);
+    }
 }
 
 /// Hands every field of `material` to one of three callables. One list serves both digests, which spell a
@@ -92,8 +94,9 @@ void forEachMaterialField(const Rtx::Material& material, Texture texture, Layers
         value(std::uint8_t{ 2 });
         texture(specular);
     }
-    if (layersMapped)
+    if (layersMapped) {
         value(std::uint8_t{ 3 });
+    }
     if (relief.has_value()) {
         value(std::uint8_t{ 4 });
         value(relief->mLow);
@@ -103,10 +106,12 @@ void forEachMaterialField(const Rtx::Material& material, Texture texture, Layers
         value(std::uint8_t{ 5 });
         value(emissiveUnit);
     }
-    if (!lampLit)
+    if (!lampLit) {
         value(std::uint8_t{ 7 });
-    if (groundcover)
+    }
+    if (groundcover) {
         value(std::uint8_t{ 13 });
+    }
 
     // The maps a mod's surfaces lay in beside the diffuse, each behind its own tag, as the companions are.
     if (detail != Rtx::sNoRow) {
@@ -156,8 +161,9 @@ void forEachMaterialField(const Rtx::Material& material, Texture texture, Layers
     }
     if (material.readsUnitTransforms()) {
         value(std::uint8_t{ 15 });
-        for (const osg::Vec4f& transform : unitTransforms)
+        for (const osg::Vec4f& transform : unitTransforms) {
             value(transform);
+        }
     }
     value(flatten);
     value(animated);
@@ -167,8 +173,9 @@ void forEachMaterialField(const Rtx::Material& material, Texture texture, Layers
 
 void addMaterial(Misc::HashState& digest, const Rtx::SceneDesc& scene, const Rtx::MaterialIndex index) {
     digest.add(index == Rtx::sNoRow);
-    if (index == Rtx::sNoRow)
+    if (index == Rtx::sNoRow) {
         return;
+    }
 
     const Rtx::Material& material = scene.materials().getRows()[index];
     forEachMaterialField(
@@ -230,12 +237,13 @@ struct FlatDeformer
 FlatDeformer flatten(const Rtx::Deformer& deformer) {
     return std::visit(
         [&]<class By>(const By& by) {
-            if constexpr (std::is_same_v<By, Rtx::Rig>)
+            if constexpr (std::is_same_v<By, Rtx::Rig>) {
                 return FlatDeformer{
                     .mKind = Rtx::Deform::Rig, .mRuns = by.mRuns, .mInfluences = by.mInfluences, .mRows = by.mBones
                 };
-            else
+            } else {
                 return FlatDeformer{ .mKind = Rtx::Deform::Morph, .mOffsets = by.mOffsets, .mRows = by.mTargets };
+            }
         },
         deformer.mBy);
 }
@@ -308,8 +316,9 @@ void SceneDigester::digestContent(const Rtx::SceneDesc& scene) {
     const auto meshes = scene.meshes().getRows();
     if (mShapesRevision != scene.meshes().getRevision() || mShapes.size() != meshes.size()) {
         mShapes.resize(meshes.size());
-        for (const Rtx::MeshIndex mesh : Rtx::everyRow<Rtx::MeshIndex>(meshes.size()))
+        for (const Rtx::MeshIndex mesh : Rtx::everyRow<Rtx::MeshIndex>(meshes.size())) {
             mShapes[mesh] = shapeOf(scene, mesh);
+        }
         mShapesRevision = scene.meshes().getRevision();
     }
 
@@ -324,8 +333,9 @@ void SceneDigester::digestContent(const Rtx::SceneDesc& scene) {
         // Who stood it and the tier it holds at say what may move it and what keeps it, which no frame draws.
         const auto& [transform, mesh, material, tier, opacity, instanceClass, clockwise, lampBody, stander, key]
             = instance;
-        if (mesh == Rtx::sNoRow)
+        if (mesh == Rtx::sNoRow) {
             continue;
+        }
 
         Misc::HashState placement;
         placement.add(transform);
@@ -338,8 +348,9 @@ void SceneDigester::digestContent(const Rtx::SceneDesc& scene) {
         addMaterial(placement, scene, material);
         placement.add(mShapes[mesh]);
         const Rtx::MeshRange& range = meshes[mesh];
-        if (range.mDeformed.has_value())
+        if (range.mDeformed.has_value()) {
             placement.add(scene.deformers().getMeshPose(*range.mDeformed));
+        }
         whole.add(placement);
     }
 
@@ -406,9 +417,11 @@ void SceneDigester::digestVertices(const Rtx::SceneDesc& scene) {
     const auto rows = meshes.getRows();
     const auto column = [&](const ScenePart part, Misc::DigestWords Rtx::MeshDigest::* const stream) {
         Column digests(mScratch);
-        for (const Rtx::MeshIndex at : Rtx::everyRow<Rtx::MeshIndex>(rows.size()))
-            if (!rows[at].mVertices.empty())
+        for (const Rtx::MeshIndex at : Rtx::everyRow<Rtx::MeshIndex>(rows.size())) {
+            if (!rows[at].mVertices.empty()) {
                 digests.addFields(std::tuple(at.at(), meshes.getDigest(at).*stream));
+            }
+        }
         take(part, digests.take());
     };
     column(ScenePart::Positions, &Rtx::MeshDigest::mPositions);
@@ -427,28 +440,32 @@ const ScenePartDigests& SceneDigester::digest(
     Column meshes(mScratch);
     for (const Rtx::MeshRange& mesh : scene.meshes().getRows()) {
         meshes.addFields(fieldsOf(mesh));
-        if (mesh.mTangents)
+        if (mesh.mTangents) {
             meshes.add(mesh.mTangents);
+        }
     }
     take(ScenePart::Meshes, meshes.take());
 
     Column instances(mScratch);
-    for (const Rtx::PlacementRow& row : scene.placements().getRows())
+    for (const Rtx::PlacementRow& row : scene.placements().getRows()) {
         instances.addFields(fieldsOf(row.mInstance));
+    }
     take(ScenePart::Instances, instances.take());
 
     Column previous(mScratch);
-    for (const Rtx::PlacementRow& row : scene.placements().getRows())
+    for (const Rtx::PlacementRow& row : scene.placements().getRows()) {
         previous.add(row.mPrevious);
+    }
     take(ScenePart::Previous, previous.take());
 
     // The slot a texture landed in and the offset a layer run was placed at, because that is
     // what this digest is for: which table a material points into is what a layout is.
     Column materials(mScratch);
-    for (const Rtx::Material& material : scene.materials().getRows())
+    for (const Rtx::Material& material : scene.materials().getRows()) {
         forEachMaterialField(
             material, [&](const Rtx::TextureIndex slot) { materials.add(slot.at()); },
             [&](const Rtx::Run& layers) { materials.add(layers); }, [&](const auto& field) { materials.add(field); });
+    }
     take(ScenePart::Materials, materials.take());
 
     // Each row as its first 48 bytes, and the normal and flags only where a layer sets them, so a scene with no
@@ -458,21 +475,25 @@ const ScenePartDigests& SceneDigester::digest(
         const auto& [diffuse, maskOffset, maskWidth, maskHeight, diffuseTransform, maskTransform, normal, flags,
             padding] = layer;
         layers.addFields(std::tie(diffuse, maskOffset, maskWidth, maskHeight, diffuseTransform, maskTransform));
-        if (normal != Rtx::Shaders::NO_TEXTURE)
+        if (normal != Rtx::Shaders::NO_TEXTURE) {
             layers.addFields(std::tuple(std::uint8_t{ 1 }, normal));
-        if (flags != 0)
+        }
+        if (flags != 0) {
             layers.addFields(std::tuple(std::uint8_t{ 2 }, flags));
+        }
     }
     take(ScenePart::Layers, layers.take());
     // Each standing mask's digest from its arrival, by where it stands, since the host keeps no weights past a
     // hand-over.
     mMaskOffsets.clear();
-    for (const auto& [offset, words] : scene.materials().getMaskDigests())
+    for (const auto& [offset, words] : scene.materials().getMaskDigests()) {
         mMaskOffsets.push_back(offset);
+    }
     std::ranges::sort(mMaskOffsets);
     Column masks(mScratch);
-    for (const std::uint32_t offset : mMaskOffsets)
+    for (const std::uint32_t offset : mMaskOffsets) {
         masks.addFields(std::tuple(offset, scene.materials().getMaskDigests().at(offset)));
+    }
     take(ScenePart::Masks, masks.take());
 
     // By names and slots both, unlike the content: which slot a texture landed in is what a material's index
@@ -577,9 +598,11 @@ Misc::DigestWords digestScene(const ScenePartDigests& parts) {
 
 Misc::DigestWords digestLayout(const ScenePartDigests& parts) {
     Misc::HashState whole;
-    for (std::size_t part = 0; part < parts.size(); ++part)
-        if (part != static_cast<std::size_t>(ScenePart::Content))
+    for (std::size_t part = 0; part < parts.size(); ++part) {
+        if (part != static_cast<std::size_t>(ScenePart::Content)) {
             whole.add(parts[part]);
+        }
+    }
 
     return whole.getWords();
 }

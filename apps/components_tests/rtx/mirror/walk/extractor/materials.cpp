@@ -149,8 +149,9 @@ TEST_F(RtxSceneExtractorTest, aMaterialKeepsItsSlotWhileTheNodesOwnStateSetAlter
 
         // The first pass is where everything arrives; what is asserted is that no later one
         // is, and the parity has turned over twice by the last.
-        if (pass == 1)
+        if (pass == 1) {
             continue;
+        }
 
         EXPECT_EQ(found.mMaterialsAdded, 0u) << "pass " << pass;
         EXPECT_EQ(found.mMaterialsReused, 1u) << "pass " << pass;
@@ -184,8 +185,9 @@ TEST_F(RtxSceneExtractorTest, aSweepThatFreedAMaterialCostsTheAlternatingNodeNot
         return std::pair{ spent, mExtractor.retire() };
     };
 
-    for (std::uint32_t pass = 1; pass <= 3; ++pass)
+    for (std::uint32_t pass = 1; pass <= 3; ++pass) {
         frame(pass);
+    }
     root->removeChild(plain);
     const auto [gone, swept] = frame(4);
     ASSERT_EQ(swept.mMaterials, 1u) << "the plain quad's material went";
@@ -304,22 +306,26 @@ TEST_F(RtxSceneExtractorTest, aBlendIsACutWhereItsTextureIsAMaskAndAPaneWhereItN
     Rtx::SceneIdentities identities;
     const auto imageOf = [](std::array<std::uint8_t, 4> alphas) {
         osg::ref_ptr<osg::Image> image = Testing::makeImage("textures/tx_window_pane.dds", 2, 2);
-        for (std::size_t texel = 0; texel < alphas.size(); ++texel)
+        for (std::size_t texel = 0; texel < alphas.size(); ++texel) {
             image->data()[texel * 4 + 3] = alphas[texel];
+        }
         return image;
     };
 
     const auto extractOne = [&identities](bool blend, osg::Image* image, std::optional<float> test = std::nullopt) {
         osg::ref_ptr<osg::Geometry> quad = makeQuad();
         osg::StateSet& state = *quad->getOrCreateStateSet();
-        if (image != nullptr)
+        if (image != nullptr) {
             paint(state, *image);
-        else
+        } else {
             paint(state, "textures/tx_leaves.dds");
-        if (blend)
+        }
+        if (blend) {
             state.setAttributeAndModes(new osg::BlendFunc, osg::StateAttribute::ON);
-        if (test.has_value())
+        }
+        if (test.has_value()) {
             state.setAttributeAndModes(new osg::AlphaFunc(osg::AlphaFunc::GREATER, *test));
+        }
 
         Rtx::SceneDesc scene(identities);
         WalkContext context{};
@@ -397,8 +403,9 @@ TEST_F(RtxSceneExtractorTest, aPanesDarkMapTellsTraversalNothingWhateverItsAlpha
     Rtx::SceneIdentities identities;
     const auto imageOf = [](std::string_view file, std::array<std::uint8_t, 4> alphas) {
         osg::ref_ptr<osg::Image> image = Testing::makeImage(file, 2, 2);
-        for (std::size_t texel = 0; texel < alphas.size(); ++texel)
+        for (std::size_t texel = 0; texel < alphas.size(); ++texel) {
             image->data()[texel * 4 + 3] = alphas[texel];
+        }
         return image;
     };
     osg::ref_ptr<osg::Image> glass = imageOf("textures/tx_glass.dds", { 119, 102, 119, 0 });
@@ -408,8 +415,9 @@ TEST_F(RtxSceneExtractorTest, aPanesDarkMapTellsTraversalNothingWhateverItsAlpha
         osg::StateSet& state = *quad->getOrCreateStateSet();
         paint(state, *glass);
         paint(state, dark, TextureRole::Dark);
-        if (blend)
+        if (blend) {
             state.setAttributeAndModes(new osg::BlendFunc, osg::StateAttribute::ON);
+        }
         return quad;
     };
     const auto extractOne = [&](osg::Image& dark, bool blend) {
@@ -508,8 +516,9 @@ TEST_F(RtxSceneExtractorTest, theAmbientTheGameOverridesJoinsTheGlowByTheMateria
         colours->setEmission(osg::Vec4f(0.25f, 0.25f, 0.25f, 1.0f));
         colours->setEmissiveMultiplier(2.0f);
         state.setAttribute(colours);
-        if (overridden)
+        if (overridden) {
             state.addUniform(new osg::Uniform("sun.ambient", osg::Vec4f(1.0f, 1.0f, 1.0f, 1.0f)));
+        }
 
         Rtx::SceneDesc scene(identities);
         WalkContext context{};
@@ -596,8 +605,9 @@ TEST_F(RtxSceneExtractorTest, aModsDetailDecalBumpAndGlossMapsReachTheMaterial) 
         paint(state, "textures/tx_decal.dds", TextureRole::Decal);
         paint(state, "textures/tx_bump.dds", TextureRole::Bump);
         paint(state, "textures/tx_gloss.dds", TextureRole::Gloss);
-        if (environment)
+        if (environment) {
             paint(state, "textures/vfx_alt_envir.dds", TextureRole::Environment);
+        }
         state.addUniform(new osg::Uniform("bumpMapMatrix", osg::Matrix2(0.5f, 0.0f, 0.0f, 0.5f)));
         state.addUniform(new osg::Uniform("envMapLumaBias", osg::Vec2f(1.0f, 0.0f)));
         return quad;
@@ -658,8 +668,9 @@ TEST_F(RtxSceneExtractorTest, aModelsOwnImageIsTracedUnderItsStampAndANamelessOn
     walk(*root);
 
     std::vector<TextureIndex> diffuse;
-    for (const Rtx::Material& material : mScene.materials().getRows())
+    for (const Rtx::Material& material : mScene.materials().getRows()) {
         diffuse.push_back(material.mDiffuse);
+    }
     std::sort(diffuse.begin(), diffuse.end());
     ASSERT_EQ(diffuse.size(), 3u);
     EXPECT_NE(diffuse[0], sNoRow);
@@ -704,13 +715,15 @@ TEST_F(RtxSceneExtractorTest, theCompanionMapsReachTheMaterialAsDataAndTheSpecul
         paint(state, *normalMap, normalRole);
         if (specularTexel.has_value()) {
             osg::ref_ptr<osg::Image> specularMap = Testing::makeImage("", 2, 2);
-            for (std::size_t texel = 0; texel < 4; ++texel)
+            for (std::size_t texel = 0; texel < 4; ++texel) {
                 std::copy(specularTexel->begin(), specularTexel->end(), specularMap->data() + texel * 4);
+            }
             specularMap->setFileName("textures/tx_a_steel_spec.dds");
             paint(state, *specularMap, TextureRole::Specular);
         }
-        if (cutout)
+        if (cutout) {
             state.setAttributeAndModes(new osg::AlphaFunc(osg::AlphaFunc::GEQUAL, 0.5f));
+        }
 
         Rtx::SceneDesc scene(identities);
         WalkContext context{};
@@ -721,8 +734,9 @@ TEST_F(RtxSceneExtractorTest, theCompanionMapsReachTheMaterialAsDataAndTheSpecul
         Extracted extracted{ .mMaterial = scene.materials().getRows().items().front(),
             .mRows{ scene.textures().getRows().begin(), scene.textures().getRows().end() },
             .mPaths{} };
-        for (const TextureRow& row : extracted.mRows)
+        for (const TextureRow& row : extracted.mRows) {
             extracted.mPaths.emplace_back(pathOf(row));
+        }
         return extracted;
     };
 
@@ -772,8 +786,9 @@ TEST_F(RtxSceneExtractorTest, theCompanionMapsReachTheMaterialAsDataAndTheSpecul
         paint(state, "textures/tx_a_steel.dds");
         if (texel.has_value()) {
             osg::ref_ptr<osg::Image> specularMap = Testing::makeImage("", 2, 2);
-            for (std::size_t at = 0; at < 4; ++at)
+            for (std::size_t at = 0; at < 4; ++at) {
                 std::copy(texel->begin(), texel->end(), specularMap->data() + at * 4);
+            }
             specularMap->setFileName("textures/tx_a_steel_spec.dds");
             paint(state, *specularMap, TextureRole::Specular);
         }
@@ -886,10 +901,11 @@ void updateAt(osg::Node& node, const std::uint32_t number, const double seconds)
 osg::ref_ptr<osg::Group> makeShape(osg::StateSet* state, const bool onDrawable = false) {
     osg::ref_ptr<osg::Geometry> quad = makeQuad();
     osg::ref_ptr<osg::Group> shape = new osg::Group;
-    if (onDrawable)
+    if (onDrawable) {
         quad->setStateSet(state);
-    else
+    } else {
         shape->setStateSet(state);
+    }
     shape->addChild(quad);
     return shape;
 }
@@ -945,8 +961,9 @@ TEST_F(RtxSceneExtractorTest, anAnimatedMaterialKeepsEveryTextureItHasWorn) {
     walk(*node, 0, 73);
     mExtractor.retire();
 
-    for (const TextureIndex slot : everyRow<TextureIndex>(33))
+    for (const TextureIndex slot : everyRow<TextureIndex>(33)) {
         EXPECT_FALSE(mScene.textures().isLive(slot)) << "slot " << slot.at() << " outlived the material";
+    }
 }
 
 /// A flipbook as `NifOsg` builds one from a `NiFlipController`: `count` frames, each a file `name` numbers,
@@ -971,8 +988,9 @@ struct Flipbook
         // Each frame bound once already, as a played flipbook's are after its first lap: OpenSceneGraph grows
         // a texture's list of the state sets it is bound in at its first binding, off the heap.
         const osg::ref_ptr<osg::StateSet> bound = new osg::StateSet;
-        for (const osg::ref_ptr<osg::Texture2D>& frame : mFrames)
+        for (const osg::ref_ptr<osg::Texture2D>& frame : mFrames) {
             bound->setTextureAttribute(0, frame);
+        }
     }
 };
 
@@ -1048,11 +1066,13 @@ TEST_F(RtxSceneExtractorTest, aFlipbooksEveryFrameIsHeldFromItsMaterialsFirstFra
     EXPECT_EQ(mScene.materials().getRows()[material].mDiffuse, TextureIndex(count + 1));
     const std::span<const MaterialFrame> swapped = mScene.materials().getFrames(material);
     ASSERT_EQ(swapped.size(), 3u);
-    for (std::uint32_t at = 0; at < 3; ++at)
+    for (std::uint32_t at = 0; at < 3; ++at) {
         EXPECT_EQ(swapped[at], (MaterialFrame{ .mTexture = TextureIndex(count + at), .mUnit = std::uint8_t{ 0 } }));
+    }
     EXPECT_EQ(textures.getLiveCount(), 3u);
-    for (const TextureIndex slot : everyRow<TextureIndex>(count))
+    for (const TextureIndex slot : everyRow<TextureIndex>(count)) {
         EXPECT_FALSE(textures.isLive(slot)) << "slot " << slot.at() << " outlived its flipbook";
+    }
 
     // The material goes, and every frame with it.
     node->removeChild(0, 1);
@@ -1271,9 +1291,10 @@ TEST_F(RtxSceneExtractorTest, aFlipbookIsFoundInACompositeAndTurnsOnlyWhatItsOwn
 
     const std::span<const MaterialFrame> held = mScene.materials().getFrames(MaterialIndex(0));
     ASSERT_EQ(held.size(), 4u);
-    for (std::uint32_t at = 0; at < 4; ++at)
+    for (std::uint32_t at = 0; at < 4; ++at) {
         EXPECT_EQ(held[at], (MaterialFrame{ .mTexture = TextureIndex(at), .mUnit = std::uint8_t{ 0 } }))
             << "frame " << at;
+    }
     EXPECT_TRUE(mScene.materials().getFrames(MaterialIndex(1)).empty())
         << "frames held for a map the flipbook's link does not state";
     EXPECT_EQ(mScene.textures().getLiveCount(), 5u);
@@ -1318,10 +1339,11 @@ TEST_F(RtxSceneExtractorTest, aMaterialHoldsFourFlipbooksAndAFifthsFramesArriveA
 
         const std::span<const MaterialFrame> held = mScene.materials().getFrames(material);
         ASSERT_EQ(held.size(), 8u);
-        for (std::uint32_t at = 0; at < 8; ++at)
+        for (std::uint32_t at = 0; at < 8; ++at) {
             EXPECT_EQ(
                 held[at], (MaterialFrame{ .mTexture = TextureIndex(at), .mUnit = static_cast<std::uint8_t>(at / 2) }))
                 << "frame " << at;
+        }
         EXPECT_EQ(mScene.textures().getLiveCount(), 9u + frame);
         runWorld(1.0);
     }
@@ -1538,8 +1560,9 @@ TEST_F(RtxSceneExtractorTest, aShapeUnderAGlowWearsTheStateSetTheGameReplacedItW
 
     osgUtil::UpdateVisitor update;
     for (std::uint32_t frame = 1; frame <= 6; ++frame) {
-        if (frame == 4)
+        if (frame == 4) {
             shape->setStateSet(replaced);
+        }
 
         controller->mShown = frame - 1;
         update.setTraversalNumber(frame);
@@ -1629,8 +1652,9 @@ TEST_F(RtxSceneExtractorTest, anActorsFadeRidesItsPlacementAndAModelsOwnAlphaDoe
         osg::ref_ptr<osg::Group> parent = new osg::Group;
         osg::StateSet& above = *parent->getOrCreateStateSet();
         above.addUniform(new osg::Uniform("alpha", alpha));
-        if (actorFade.has_value())
+        if (actorFade.has_value()) {
             above.addUniform(new osg::Uniform("actorFade", *actorFade));
+        }
 
         osg::ref_ptr<osg::Geometry> quad = makeQuad();
         osg::StateSet& own = *quad->getOrCreateStateSet();
@@ -1763,8 +1787,9 @@ TEST_F(RtxSceneExtractorTest, aGlowingSurfaceEarnsNoLampAndARecordDoesTheLightin
         osg::ref_ptr<osg::Geometry> quad = makeQuad();
         colours(*quad->getOrCreateStateSet()).setEmission(osg::Vec4f(0.5f, 0.25f, 0.0f, 1.0f));
         root->addChild(quad);
-        if (torch)
+        if (torch) {
             root->addChild(makeLightSource(100.0f, osg::Vec4f(1.0f, 1.0f, 1.0f, 1.0f)));
+        }
 
         Rtx::SceneDesc scene(identities);
         WalkContext context{};
@@ -1791,8 +1816,9 @@ TEST_F(RtxSceneExtractorTest, aSurfaceIsTwoSidedWhenTheContentSaidSo) {
     const auto extractOne = [&identities](bool twoSided) {
         osg::ref_ptr<osg::Geometry> quad = makeQuad();
         colours(*quad->getOrCreateStateSet());
-        if (twoSided)
+        if (twoSided) {
             quad->getOrCreateStateSet()->setMode(GL_CULL_FACE, osg::StateAttribute::OFF);
+        }
 
         Rtx::SceneDesc scene(identities);
         WalkContext context{};
@@ -1878,8 +1904,9 @@ TEST_F(RtxSceneExtractorTest, aDrawableTheCallerCallsWaterIsShadedAsWaterAndTheR
         silent.extract(*root, osg::Matrixd::identity(), 0);
 
         ASSERT_EQ(scene.materials().getRows().size(), 3u);
-        for (const Rtx::Material& material : scene.materials().getRows())
+        for (const Rtx::Material& material : scene.materials().getRows()) {
             EXPECT_EQ(material.mKind, Rtx::MaterialKind::Surface);
+        }
     }
 
     mExtractor.setWaterMask(sWater);
@@ -2062,8 +2089,9 @@ TEST_F(RtxSceneExtractorTest, aSharedStateSetUnderTwoParentsWearsEachParentsText
     walk(*empty, 0, 3);
     EXPECT_EQ(mExtractor.retire().mMaterials, 2u);
     mExtractor.getReleased().clear();
-    for (const osg::ref_ptr<const osg::StateSet>& parent : painted)
+    for (const osg::ref_ptr<const osg::StateSet>& parent : painted) {
         EXPECT_EQ(parent->referenceCount(), 1) << "a key outlived its material";
+    }
 }
 
 /// A material a controller rewrites resolves its texture out of the image, not its name.

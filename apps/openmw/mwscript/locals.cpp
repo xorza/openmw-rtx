@@ -29,8 +29,9 @@ Locals::Locals()
     : mInitialised(false) {}
 
 bool Locals::configure(const ESM::Script& script) {
-    if (mInitialised)
+    if (mInitialised) {
         return false;
+    }
 
     const GlobalScriptDesc* global
         = MWBase::Environment::get().getScriptManager()->getGlobalScripts().getScriptIfPresent(script.mId);
@@ -71,8 +72,9 @@ double Locals::getVarAsDouble(const ESM::RefId& script, std::string_view var) {
 
     const Compiler::Locals& locals = MWBase::Environment::get().getScriptManager()->getLocals(script);
     std::int32_t index = locals.getIndex(var);
-    if (index == -1)
+    if (index == -1) {
         return 0;
+    }
     switch (locals.getType(var)) {
         case 's':
             return mShorts.at(static_cast<std::size_t>(index));
@@ -92,8 +94,9 @@ bool Locals::setVar(const ESM::RefId& script, std::string_view var, double val) 
 
     const Compiler::Locals& locals = MWBase::Environment::get().getScriptManager()->getLocals(script);
     std::int32_t index = locals.getIndex(var);
-    if (index == -1)
+    if (index == -1) {
         return false;
+    }
     switch (locals.getType(var)) {
         case 's':
             mShorts.at(static_cast<std::size_t>(index)) = static_cast<Interpreter::Type_Short>(val);
@@ -118,8 +121,9 @@ std::size_t Locals::getSize(const ESM::RefId& script) {
 }
 
 bool Locals::write(ESM::Locals& locals, const ESM::RefId& script) const {
-    if (!mInitialised)
+    if (!mInitialised) {
         return false;
+    }
 
     const Compiler::Locals& declarations = MWBase::Environment::get().getScriptManager()->getLocals(script);
 
@@ -177,23 +181,25 @@ void Locals::read(const ESM::Locals& locals, const ESM::RefId& script) {
     std::int32_t index = 0, numshorts = 0, numlongs = 0;
     for (const auto& [_, value] : locals.mVariables) {
         ESM::VarType type = value.getType();
-        if (type == ESM::VT_Short)
+        if (type == ESM::VT_Short) {
             ++numshorts;
-        else if (type == ESM::VT_Int)
+        } else if (type == ESM::VT_Int) {
             ++numlongs;
+        }
     }
 
     for (const auto& [name, value] : locals.mVariables) {
         if (name.empty()) {
             // no variable names available (this will happen for legacy, i.e. ESS-imported savegames only)
             try {
-                if (index >= numshorts + numlongs)
+                if (index >= numshorts + numlongs) {
                     mFloats.at(static_cast<std::size_t>(index - (numshorts + numlongs))) = value.getFloat();
-                else if (index >= numshorts)
+                } else if (index >= numshorts) {
                     mLongs.at(static_cast<std::size_t>(index - numshorts)) = value.getInteger();
-                else
+                } else {
                     mShorts.at(static_cast<std::size_t>(index))
                         = static_cast<Interpreter::Type_Short>(value.getInteger());
+                }
             } catch (std::exception& e) {
                 Log(Debug::Error) << "Failed to read local variable state for script '" << script
                                   << "' (legacy format): " << e.what() << "\nNum shorts: " << numshorts << " / "
@@ -204,8 +210,9 @@ void Locals::read(const ESM::Locals& locals, const ESM::RefId& script) {
             std::int32_t index2 = declarations.getIndex(name);
 
             // silently ignore locals that don't exist anymore
-            if (type == ' ' || index2 == -1)
+            if (type == ' ' || index2 == -1) {
                 continue;
+            }
 
             try {
                 switch (type) {

@@ -28,10 +28,11 @@ std::istream& operator>>(std::istream& stream, GameFormat& format) {
     stream >> name;
     const auto it = std::ranges::find_if(
         gameFormatNames, [&](const auto& entry) { return Misc::StringUtils::ciEqual(entry.first, name); });
-    if (it == std::end(gameFormatNames))
+    if (it == std::end(gameFormatNames)) {
         stream.setstate(std::ios::failbit);
-    else
+    } else {
         format = it->second;
+    }
     return stream;
 }
 
@@ -48,15 +49,20 @@ std::optional<GameFormat> getGameFormatFromMasters(
     };
 
     // Search through previously-loaded masters
-    for (GameFormat format : masterFormats)
-        if (format != GameFormat::Unknown)
+    for (GameFormat format : masterFormats) {
+        if (format != GameFormat::Unknown) {
             return format;
+        }
+    }
 
     // Otherwise, find a matching name. Still useful for the ESM tool, which doesn't load masters.
-    for (const MasterData& master : masters)
-        for (const auto& [name, format] : ambiguousMainFiles)
-            if (Misc::StringUtils::ciEqual(master.name, name))
+    for (const MasterData& master : masters) {
+        for (const auto& [name, format] : ambiguousMainFiles) {
+            if (Misc::StringUtils::ciEqual(master.name, name)) {
                 return format;
+            }
+        }
+    }
     return std::nullopt;
 }
 
@@ -71,8 +77,9 @@ GameFormat getGameFormat(std::uint32_t version, std::optional<std::uint16_t> hea
         case VER_100:
             return headerFormVersion.has_value() ? GameFormat::FO4 : GameFormat::TES4;
         case VER_094:
-            if (const std::optional<GameFormat> format = getGameFormatFromMasters(masters, masterFormats))
+            if (const std::optional<GameFormat> format = getGameFormatFromMasters(masters, masterFormats)) {
                 return *format;
+            }
             return headerFormVersion.value_or(0) <= 15 ? GameFormat::FO3 : GameFormat::TES5;
         case VER_132:
         case VER_133:

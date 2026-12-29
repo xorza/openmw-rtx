@@ -45,8 +45,9 @@ std::shared_ptr<AnimBlendRules> AnimBlendRules::fromFile(
     const VFS::Manager* vfs, VFS::Path::NormalizedView configPath) {
     Log(Debug::Debug) << "Attempting to load animation blending config '" << configPath << "'";
 
-    if (!vfs->exists(configPath))
+    if (!vfs->exists(configPath)) {
         return nullptr;
+    }
 
     // Retrieving and parsing animation rules
     std::string rawYaml(std::istreambuf_iterator<char>(*vfs->get(configPath)), {});
@@ -88,8 +89,9 @@ std::shared_ptr<AnimBlendRules> AnimBlendRules::fromFile(
     }
 
     // If no rules then dont allocate any instance
-    if (rules.empty())
+    if (rules.empty()) {
         return nullptr;
+    }
 
     return std::make_shared<AnimBlendRules>(std::move(rules));
 }
@@ -130,8 +132,9 @@ std::optional<BlendRule> AnimBlendRules::findBlendingRule(
             toMatch = true;
         }
 
-        if (fromMatch && toMatch)
+        if (fromMatch && toMatch) {
             return std::make_optional<BlendRule>(rule);
+        }
     }
 
     return std::nullopt;

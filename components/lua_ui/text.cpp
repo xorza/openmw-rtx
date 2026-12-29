@@ -39,8 +39,9 @@ void LuaText::setCaption(const MyGUI::UString& caption) {
     // Calls past its parent's override on purpose.
     // NOLINTNEXTLINE(bugprone-parent-virtual-call)
     MyGUI::TextBox::setCaption(caption);
-    if (mAutoSized)
+    if (mAutoSized) {
         updateCoord();
+    }
 }
 
 const std::vector<std::string_view>& LuaText::allUsedProperties() const {
@@ -55,10 +56,11 @@ const std::vector<std::string_view>& LuaText::allUsedProperties() const {
 }
 
 MyGUI::IntSize LuaText::calculateSize() const {
-    if (mAutoSized)
+    if (mAutoSized) {
         return getTextSize();
-    else
+    } else {
         return WidgetExtension::calculateSize();
+    }
 }
 
 MyGUI::IntCoord LuaText::getTextRegion() const {

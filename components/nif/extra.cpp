@@ -57,10 +57,11 @@ void BSFurnitureMarker::FurniturePosition::read(NIFStream* nif) {
 void BSFurnitureMarker::read(NIFStream* nif) {
     Extra::read(nif);
 
-    if (nif->getBethVersion() <= NIFFile::BethVersion::BETHVER_FO3)
+    if (nif->getBethVersion() <= NIFFile::BethVersion::BETHVER_FO3) {
         nif->readVectorOfRecords<std::uint32_t>(mLegacyMarkers);
-    else
+    } else {
         nif->readVectorOfRecords<std::uint32_t>(mMarkers);
+    }
 }
 
 void BSInvMarker::read(NIFStream* nif) {

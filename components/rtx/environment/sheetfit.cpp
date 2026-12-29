@@ -13,8 +13,9 @@ osg::Vec2d SheetFit::at(const osg::Vec2d& point) const {
 
 std::optional<SheetFit> fitSheet(const std::span<const osg::Vec2f> points, const std::span<const osg::Vec2f> coords) {
     assert(points.size() == coords.size() && "a point with no coordinate of its own");
-    if (points.empty())
+    if (points.empty()) {
         return std::nullopt;
+    }
 
     SheetFit fit;
     for (std::size_t i = 0; i < points.size(); ++i) {
@@ -43,8 +44,9 @@ std::optional<SheetFit> fitSheet(const std::span<const osg::Vec2f> points, const
     // Cauchy-Schwarz puts this over `xx * yy` in `[0, 1]`, and nought is a line. A thousandth of a
     // radius, squared, is where rounding stops being distinguishable from one.
     const double spread = xx * yy - xy * xy;
-    if (!(spread > 1.0e-6 * xx * yy))
+    if (!(spread > 1.0e-6 * xx * yy)) {
         return std::nullopt;
+    }
 
     const auto solve = [&](const osg::Vec2d& along) {
         return osg::Vec2d(yy * along.x() - xy * along.y(), xx * along.y() - xy * along.x()) / spread;
@@ -52,8 +54,9 @@ std::optional<SheetFit> fitSheet(const std::span<const osg::Vec2f> points, const
     fit.mAlongU = solve(alongU);
     fit.mAlongV = solve(alongV);
 
-    for (std::size_t i = 0; i < points.size(); ++i)
+    for (std::size_t i = 0; i < points.size(); ++i) {
         fit.mWorst = std::max(fit.mWorst, (fit.at(osg::Vec2d(points[i])) - osg::Vec2d(coords[i])).length());
+    }
 
     return fit;
 }

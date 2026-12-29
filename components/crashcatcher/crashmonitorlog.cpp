@@ -64,8 +64,9 @@ MonitorLog::~MonitorLog() {
 void MonitorLog::write(Debug::Level level, const std::vector<std::string>& lines) {
     const std::string at = stamp(level);
     std::string block;
-    for (const std::string& line : lines)
+    for (const std::string& line : lines) {
         block += at + line + '\n';
+    }
 
     {
         const std::scoped_lock lock(mMutex);
@@ -83,8 +84,9 @@ std::size_t MonitorLog::finish(const std::filesystem::path& fallback) {
     if (pathOf(mPage.getLogPath()).empty() && !mWaiting.empty()) {
         // A file of this session's alone, as the game's own log is; one that cannot be opened leaves
         // nowhere to write what waits, and nothing to wait for.
-        if (!Platform::AppendFile::open(fallback, Platform::AppendStart::Emptied).isOpen())
+        if (!Platform::AppendFile::open(fallback, Platform::AppendStart::Emptied).isOpen()) {
             return mUnwritten + mWaiting.size() + mInFlight;
+        }
         mFallback = fallback;
     }
     mWake.notify_one();
@@ -95,8 +97,9 @@ std::size_t MonitorLog::finish(const std::filesystem::path& fallback) {
 
 std::filesystem::path MonitorLog::path() const {
     std::filesystem::path named = pathOf(mPage.getLogPath());
-    if (!named.empty())
+    if (!named.empty()) {
         return named;
+    }
     const std::scoped_lock lock(mMutex);
     return mFallback;
 }
@@ -122,12 +125,14 @@ void MonitorLog::run() {
         mWake.wait_for(lock, std::chrono::milliseconds(200),
             [&] { return mEnds || (!mWaiting.empty() && !destination().empty()); });
         const std::filesystem::path log = destination();
-        if (mWaiting.empty() && mEnds)
+        if (mWaiting.empty() && mEnds) {
             return;
+        }
         if (mWaiting.empty() || log.empty()) {
             // Nowhere to write it at the end, and nothing to wait for.
-            if (mEnds)
+            if (mEnds) {
                 return;
+            }
             continue;
         }
 
@@ -137,15 +142,18 @@ void MonitorLog::run() {
         lock.unlock();
 
         std::size_t refused = 0;
-        for (const std::string& block : blocks)
-            if (!Platform::AppendFile::open(log, Platform::AppendStart::Kept).write(block))
+        for (const std::string& block : blocks) {
+            if (!Platform::AppendFile::open(log, Platform::AppendStart::Kept).write(block)) {
                 ++refused;
+            }
+        }
 
         lock.lock();
         mUnwritten += refused;
         mInFlight = 0;
-        if (mWaiting.empty())
+        if (mWaiting.empty()) {
             mEmptied.notify_all();
+        }
     }
 }
 } // namespace Crash

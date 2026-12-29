@@ -25,10 +25,11 @@ public:
 
     template <typename VT>
     void traverse(NodeType object, VT data) {
-        if (_nestedCallback.valid())
+        if (_nestedCallback.valid()) {
             _nestedCallback->run(object, data);
-        else
+        } else {
             data->traverse(*object);
+        }
     }
 };
 

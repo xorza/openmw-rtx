@@ -449,13 +449,14 @@ TEST_F(GraphiteStyleTest, aButtonAndTheFieldsBesideItAreOneRowsHeight) {
         { QStyle::CT_PushButton, QStyle::CT_LineEdit, QStyle::CT_ComboBox, QStyle::CT_SpinBox }) {
         const QSize contents(40, option.fontMetrics.height());
         EXPECT_EQ(mStyle.sizeFromContents(type, &option, contents, nullptr).height(), row) << type;
-        if (type != QStyle::CT_SpinBox)
+        if (type != QStyle::CT_SpinBox) {
             EXPECT_EQ(mStyle.sizeFromContents(type, &option, QSize(40, 3 * row), nullptr).height(),
                 mStyle.baseStyle()->sizeFromContents(type, &option, QSize(40, 3 * row), nullptr).height())
                 << type << ": a content taller than the row kept";
-        else
+        } else {
             EXPECT_EQ(mStyle.sizeFromContents(type, &option, QSize(40, row), nullptr).height(), row)
                 << "a spin box's line edit, already a row, taken past one by Fusion's frame";
+        }
     }
     // A push button pads its text 12 either side and the hairline, never narrower than Fusion's.
     EXPECT_EQ(mStyle.sizeFromContents(QStyle::CT_PushButton, &option, QSize(200, 10), nullptr).width(), 226);
@@ -611,8 +612,9 @@ TEST_F(GraphiteStyleTest, aComboAndASpinBoxGrowByWhatTheirInsetTakes) {
 /// edge**, one pixel across its frame's middle, either way round.
 TEST_F(GraphiteStyleTest, layoutsSitOnTheGridAndARuleIsTheSoftEdge) {
     for (const QStyle::PixelMetric margin : { QStyle::PM_LayoutLeftMargin, QStyle::PM_LayoutTopMargin,
-             QStyle::PM_LayoutRightMargin, QStyle::PM_LayoutBottomMargin })
+             QStyle::PM_LayoutRightMargin, QStyle::PM_LayoutBottomMargin }) {
         EXPECT_EQ(mStyle.pixelMetric(margin, nullptr, nullptr), 12) << margin;
+    }
     EXPECT_EQ(mStyle.pixelMetric(QStyle::PM_LayoutHorizontalSpacing, nullptr, nullptr), 8);
     EXPECT_EQ(mStyle.pixelMetric(QStyle::PM_LayoutVerticalSpacing, nullptr, nullptr), 8);
 
@@ -642,11 +644,14 @@ TEST_F(GraphiteStyleTest, aMessageBoxsIconIsAGlyphInTheInkOfWhatItSays) {
                                  .toImage()
                                  .convertToFormat(QImage::Format_ARGB32);
         std::vector<QRgb> inks;
-        for (std::int32_t y = 0; y < drawn.height(); ++y)
-            for (std::int32_t x = 0; x < drawn.width(); ++x)
+        for (std::int32_t y = 0; y < drawn.height(); ++y) {
+            for (std::int32_t x = 0; x < drawn.width(); ++x) {
                 if (qAlpha(drawn.pixel(x, y)) == 255
-                    && std::find(inks.begin(), inks.end(), drawn.pixel(x, y)) == inks.end())
+                    && std::find(inks.begin(), inks.end(), drawn.pixel(x, y)) == inks.end()) {
                     inks.push_back(drawn.pixel(x, y));
+                }
+            }
+        }
         return inks;
     };
     EXPECT_EQ(inkOf(QStyle::SP_MessageBoxQuestion, QIcon::Normal), std::vector<QRgb>{ sDark.mText });

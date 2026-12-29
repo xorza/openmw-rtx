@@ -91,14 +91,15 @@ TEST(RtxTexelTest, aBandIsEveryTexelTexelAtReadsInRowOrder) {
         const std::array levels{ MipLevel{ 0, 10, 7 }, MipLevel{ static_cast<std::uint32_t>(first), 5, 3 } };
 
         std::vector<std::byte> bytes(first + layout.levelBytes(5, 3));
-        for (std::byte& byte : bytes)
+        for (std::byte& byte : bytes) {
             byte = static_cast<std::byte>(random() & 0xffu);
+        }
 
         const TextureData texture{ .mFormat = format, .mWidth = 10, .mHeight = 7, .mBytes = bytes, .mLevels = levels };
 
         std::vector<osg::Vec3f> band;
         std::vector<osg::Vec3f> light;
-        for (const MipLevel& level : levels)
+        for (const MipLevel& level : levels) {
             for (std::uint32_t firstRow = 0; firstRow < level.mHeight; firstRow += 4) {
                 readTexelBand(texture, level, firstRow / 4, band);
                 readLightBand(texture, level, firstRow / 4, light);
@@ -115,9 +116,11 @@ TEST(RtxTexelTest, aBandIsEveryTexelTexelAtReadsInRowOrder) {
                         // A loose row's groups come along the row, and a BC7 block's rows a block at a time.
                         const bool lastGroup
                             = read == ColourRead::Texel ? turns % groups == groups - 1 : turns / rows == groups - 1;
-                        if (read != ColourRead::Palette && lastGroup)
-                            for (std::size_t past = level.mWidth % 4; past < 4 && level.mWidth % 4 != 0; ++past)
+                        if (read != ColourRead::Palette && lastGroup) {
+                            for (std::size_t past = level.mWidth % 4; past < 4 && level.mWidth % 4 != 0; ++past) {
                                 EXPECT_EQ(stored[past], osg::Vec3f()) << nameOf(format) << " past a row";
+                            }
+                        }
                         ++turns;
                         return stored;
                     },
@@ -127,7 +130,7 @@ TEST(RtxTexelTest, aBandIsEveryTexelTexelAtReadsInRowOrder) {
                 EXPECT_EQ(turns, std::size_t{ read == ColourRead::Palette ? 1u : rows } * groups)
                     << nameOf(format) << ", a level " << level.mWidth << " wide";
                 EXPECT_EQ(std::ranges::count(placed, 1u), std::ssize(placed)) << nameOf(format);
-                for (std::uint32_t row = 0; row < rows; ++row)
+                for (std::uint32_t row = 0; row < rows; ++row) {
                     for (std::uint32_t x = 0; x < level.mWidth; ++x) {
                         const osg::Vec3f texel = texelAt(texture, level, x, firstRow + row);
                         const std::size_t at = std::size_t{ row } * level.mWidth + x;
@@ -136,7 +139,9 @@ TEST(RtxTexelTest, aBandIsEveryTexelTexelAtReadsInRowOrder) {
                         ASSERT_EQ(light[at], toLinear(texel))
                             << nameOf(format) << " in light at " << x << ", " << firstRow + row;
                     }
+                }
             }
+        }
     }
 }
 
@@ -258,8 +263,8 @@ TEST(RtxTextureFormatTest, aDx10Bc7FileReadsAsBc7InTheEncodingItsSlotReads) {
         ASSERT_TRUE(described.isOk()) << "DXGI " << dxgi << ": " << described.error();
         const TextureData& texture = described.value();
         ASSERT_EQ(texture.mLevels.size(), 4u) << "DXGI " << dxgi;
-        for (const MipLevel& level : texture.mLevels)
-            for (std::uint32_t y = 0; y < level.mHeight; ++y)
+        for (const MipLevel& level : texture.mLevels) {
+            for (std::uint32_t y = 0; y < level.mHeight; ++y) {
                 for (std::uint32_t x = 0; x < level.mWidth; ++x) {
                     const std::size_t texel = std::size_t{ y % 4 } * 4 + x % 4;
                     EXPECT_EQ(texelAt(texture, level, x, y),
@@ -267,6 +272,8 @@ TEST(RtxTextureFormatTest, aDx10Bc7FileReadsAsBc7InTheEncodingItsSlotReads) {
                             expected[texel * 4 + 2] / 255.0f))
                         << "DXGI " << dxgi << ", a level " << level.mWidth << " wide, at " << x << ", " << y;
                 }
+            }
+        }
     }
 }
 } // namespace
@@ -277,8 +284,9 @@ namespace
 /// not nought, which is all the format reader looks at.
 osg::ref_ptr<osg::Image> makeImage(GLenum spelling, GLenum type = GL_UNSIGNED_BYTE, GLint internal = 0) {
     osg::ref_ptr<osg::Image> image = Testing::makeImage("", 4, 4, spelling, type);
-    if (internal != 0)
+    if (internal != 0) {
         image->setInternalTextureFormat(internal);
+    }
     return image;
 }
 
@@ -413,8 +421,9 @@ TEST(RtxTextureFormatTest, everySpellingReadsAsItsFormatAndNamesItself) {
 
     // A format added to the enum and left out of the table above is a failure here rather
     // than a count nothing can name.
-    for (std::size_t at = 0; at < met.size(); ++at)
+    for (std::size_t at = 0; at < met.size(); ++at) {
         EXPECT_TRUE(met[at]) << "format " << at << " is in no case above";
+    }
 }
 
 /// **A chain is its levels back to back, each in whole blocks**: BC1 of 10 by 6 is 3 by 2 blocks of 8 bytes,

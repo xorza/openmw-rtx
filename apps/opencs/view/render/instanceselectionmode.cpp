@@ -54,8 +54,9 @@ InstanceSelectionMode::InstanceSelectionMode(
 }
 
 InstanceSelectionMode::~InstanceSelectionMode() {
-    if (mBaseNode)
+    if (mBaseNode) {
         mParentNode->removeChild(mBaseNode);
+    }
 }
 
 void InstanceSelectionMode::setDragStart(const osg::Vec3d& dragStart) {
@@ -68,8 +69,9 @@ const osg::Vec3d& InstanceSelectionMode::getDragStart() {
 
 void InstanceSelectionMode::dragEnded(const osg::Vec3d& dragEndPoint, DragMode dragMode) {
     float dragDistance = static_cast<float>((mDragStart - dragEndPoint).length());
-    if (mBaseNode)
+    if (mBaseNode) {
         mParentNode->removeChild(mBaseNode);
+    }
     if (getCurrentId() == "cube-centre") {
         const osg::Vec3d reach(dragDistance, dragDistance, dragDistance);
         osg::Vec3d pointA(mDragStart - reach);
@@ -92,8 +94,9 @@ void InstanceSelectionMode::drawSelectionCubeCorner(const osg::Vec3f& mousePlane
 }
 
 void InstanceSelectionMode::drawSelectionBox(const osg::Vec3d& pointA, const osg::Vec3d& pointB) {
-    if (mBaseNode)
+    if (mBaseNode) {
         mParentNode->removeChild(mBaseNode);
+    }
     mBaseNode = new osg::PositionAttitudeTransform;
     mBaseNode->setPosition(pointA);
 
@@ -193,8 +196,9 @@ void InstanceSelectionMode::drawSelectionBox(const osg::Vec3d& pointA, const osg
 }
 
 void InstanceSelectionMode::drawSelectionCube(const osg::Vec3d& point, float radius) {
-    if (mBaseNode)
+    if (mBaseNode) {
         mParentNode->removeChild(mBaseNode);
+    }
     mBaseNode = new osg::PositionAttitudeTransform;
     mBaseNode->setPosition(point);
 
@@ -293,8 +297,9 @@ void InstanceSelectionMode::drawSelectionSphere(const osg::Vec3f& mousePlanePoin
 }
 
 void InstanceSelectionMode::drawSelectionSphere(const osg::Vec3d& point, float radius) {
-    if (mBaseNode)
+    if (mBaseNode) {
         mParentNode->removeChild(mBaseNode);
+    }
     mBaseNode = new osg::PositionAttitudeTransform;
     mBaseNode->setPosition(point);
 
@@ -349,24 +354,28 @@ void InstanceSelectionMode::drawSelectionSphere(const osg::Vec3d& point, float r
     for (std::int32_t i = 0; i < resolution; ++i) {
         // Even
         for (std::int32_t j = 0; j < resolution * 2; ++j) {
-            if (i * resolution * 2 + j > static_cast<std::int32_t>(vertices->size()) - 1)
+            if (i * resolution * 2 + j > static_cast<std::int32_t>(vertices->size()) - 1) {
                 continue;
+            }
             primitives->push_back(static_cast<std::uint16_t>(i * resolution * 2 + j));
         }
-        if (i * resolution * 2 > static_cast<std::int32_t>(vertices->size()) - 1)
+        if (i * resolution * 2 > static_cast<std::int32_t>(vertices->size()) - 1) {
             continue;
+        }
         primitives->push_back(static_cast<std::uint16_t>(i * resolution * 2));
         primitives->push_back(static_cast<std::uint16_t>(i * resolution * 2 + 1));
 
         // Odd
         for (std::int32_t j = 1; j < resolution * 2 - 2; j += 2) {
-            if ((i + 1) * resolution * 2 + j - 1 > static_cast<std::int32_t>(vertices->size()) - 1)
+            if ((i + 1) * resolution * 2 + j - 1 > static_cast<std::int32_t>(vertices->size()) - 1) {
                 continue;
+            }
             primitives->push_back(static_cast<std::uint16_t>((i + 1) * resolution * 2 + j - 1));
             primitives->push_back(static_cast<std::uint16_t>(i * resolution * 2 + j + 2));
         }
-        if ((i + 2) * resolution * 2 - 2 > static_cast<std::int32_t>(vertices->size()) - 1)
+        if ((i + 2) * resolution * 2 - 2 > static_cast<std::int32_t>(vertices->size()) - 1) {
             continue;
+        }
         primitives->push_back(static_cast<std::uint16_t>((i + 2) * resolution * 2 - 2));
         primitives->push_back(static_cast<std::uint16_t>(i * resolution * 2 + 1));
         primitives->push_back(static_cast<std::uint16_t>((i + 1) * resolution * 2));

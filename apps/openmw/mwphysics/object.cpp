@@ -95,11 +95,13 @@ bool Object::isAnimated() const {
 }
 
 bool Object::animateCollisionShapes(const GetNodeTransformRelativeToBase& getNodeTransform) {
-    if (mShapeInstance->mAnimatedShapes.empty())
+    if (mShapeInstance->mAnimatedShapes.empty()) {
         return false;
+    }
 
-    if (!mPtr.getRefData().getBaseNode())
+    if (!mPtr.getRefData().getBaseNode()) {
         return false;
+    }
 
     assert(mShapeInstance->mCollisionShape->isCompound());
 
@@ -122,9 +124,11 @@ bool Object::animateCollisionShapes(const GetNodeTransformRelativeToBase& getNod
 
         btTransform transform;
         transform.setOrigin(Misc::Convert::toBullet(matrix.getTrans()) * compound->getLocalScaling());
-        for (std::int32_t i = 0; i < 3; ++i)
-            for (std::int32_t j = 0; j < 3; ++j)
+        for (std::int32_t i = 0; i < 3; ++i) {
+            for (std::int32_t j = 0; j < 3; ++j) {
                 transform.getBasis()[i][j] = matrix(j, i); // NB column/row major difference
+            }
+        }
 
         btCollisionShape* childShape = compound->getChildShape(shapeIndex);
         btVector3 newScale = compound->getLocalScaling() * scale;
@@ -155,12 +159,14 @@ void Object::addCollision(ScriptedCollisionType type) {
     for (;;) {
         const auto frame = mTaskScheduler->getCollisionFrame();
         const std::uint32_t flags = (state.mFrame == frame ? state.mFlags : 0u) | flag;
-        if (state.mFrame == frame && state.mFlags == flags)
+        if (state.mFrame == frame && state.mFlags == flags) {
             return;
+        }
         const ScriptedCollisionState next{ frame, flags };
         if (mScriptedCollisions.compare_exchange_weak(
-                state, next, std::memory_order_release, std::memory_order_acquire))
+                state, next, std::memory_order_release, std::memory_order_acquire)) {
             return;
+        }
     }
 }
 } // namespace MWPhysics

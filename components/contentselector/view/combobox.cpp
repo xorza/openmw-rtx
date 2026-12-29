@@ -26,8 +26,9 @@ void ContentSelectorView::ComboBox::paintEvent(QPaintEvent*) {
     painter.drawComplexControl(QStyle::CC_ComboBox, opt);
 
     // draw the icon and text
-    if (!opt.editable && currentIndex() == -1) // <<< we adjust the text displayed when nothing is selected
+    if (!opt.editable && currentIndex() == -1) { // <<< we adjust the text displayed when nothing is selected
         opt.currentText = mPlaceholderText;
+    }
     painter.drawControl(QStyle::CE_ComboBoxLabel, opt);
 }
 

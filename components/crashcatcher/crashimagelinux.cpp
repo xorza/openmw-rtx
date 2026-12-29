@@ -57,8 +57,9 @@ constexpr const char* sKeptVariable = "OPENMW_IMAGE_KEPT";
 /// The application's end as the keeper's own, so whoever started the image reads a crash as
 /// a crash. `_exit`, because the keeper's statics are the application's, copied by the fork.
 [[noreturn]] void endAs(std::int32_t status) {
-    if (WIFEXITED(status))
+    if (WIFEXITED(status)) {
         _exit(WEXITSTATUS(status));
+    }
     endBy(WTERMSIG(status));
 }
 
@@ -77,47 +78,57 @@ struct Parented
 /// out of. A process that ended since the listing is no longer the image's.
 bool imageRuns(pid_t keeper, const std::string& appDir) {
     const std::optional<std::vector<std::filesystem::directory_entry>> listed = Platform::listFolder("/proc");
-    if (!listed.has_value())
+    if (!listed.has_value()) {
         return true;
+    }
 
     std::vector<Parented> processes;
     for (const std::filesystem::directory_entry& entry : *listed) {
         const std::string name = Files::pathToUnicodeString(entry.path().filename());
         pid_t id = 0;
-        if (std::from_chars(name.data(), name.data() + name.size(), id).ptr != name.data() + name.size())
+        if (std::from_chars(name.data(), name.data() + name.size(), id).ptr != name.data() + name.size()) {
             continue;
+        }
 
         // NOLINTNEXTLINE(cppcoreguidelines-pro-type-vararg): POSIX's open
         const std::int32_t descriptor = open((entry.path() / "stat").c_str(), O_RDONLY | O_CLOEXEC);
         if (descriptor == -1) {
-            if (errno == ENOENT || errno == ESRCH)
+            if (errno == ENOENT || errno == ESRCH) {
                 continue;
+            }
             return true;
         }
         const ProcessStat stat = readProcessStat(descriptor);
         close(descriptor);
-        if (stat.mOutcome == ProcessStat::Outcome::Gone)
+        if (stat.mOutcome == ProcessStat::Outcome::Gone) {
             continue;
-        if (stat.mOutcome == ProcessStat::Outcome::Unknown)
+        }
+        if (stat.mOutcome == ProcessStat::Outcome::Unknown) {
             return true;
+        }
         processes.push_back(Parented{ .mId = id, .mParent = stat.mParent });
     }
 
     std::vector<pid_t> descendants{ keeper };
-    for (std::size_t at = 0; at < descendants.size(); ++at)
-        for (const Parented& process : processes)
-            if (process.mParent == descendants[at])
+    for (std::size_t at = 0; at < descendants.size(); ++at) {
+        for (const Parented& process : processes) {
+            if (process.mParent == descendants[at]) {
                 descendants.push_back(process.mId);
+            }
+        }
+    }
 
     for (std::size_t at = 1; at < descendants.size(); ++at) {
         std::error_code unknown;
         const std::filesystem::path program
             = std::filesystem::read_symlink("/proc/" + std::to_string(descendants[at]) + "/exe", unknown);
         // Gone since the listing, or a zombie, which has no program.
-        if (unknown == std::errc::no_such_file_or_directory)
+        if (unknown == std::errc::no_such_file_or_directory) {
             continue;
-        if (unknown || Files::pathToUnicodeString(program).starts_with(appDir))
+        }
+        if (unknown || Files::pathToUnicodeString(program).starts_with(appDir)) {
             return true;
+        }
     }
     return false;
 }
@@ -131,8 +142,9 @@ bool imageRuns(pid_t keeper, const std::string& appDir) {
     if (const char* const variable = std::getenv("APPDIR")) {
         std::error_code unresolved;
         const std::filesystem::path resolved = std::filesystem::canonical(variable, unresolved);
-        if (!unresolved)
+        if (!unresolved) {
             appDir = Files::pathToUnicodeString(resolved) + "/";
+        }
     }
     const pid_t keeper = getpid();
     bool applicationEnded = false;
@@ -140,16 +152,19 @@ bool imageRuns(pid_t keeper, const std::string& appDir) {
     for (;;) {
         siginfo_t info{};
         const std::int32_t signal = sigwaitinfo(&waited, &info);
-        if (signal == -1)
+        if (signal == -1) {
             continue;
+        }
 
         if (signal != SIGCHLD) {
             // One the kernel sent the process group, a terminal's among them, reached the
             // application too. What comes once it ended is for the keeper itself.
-            if (applicationEnded)
+            if (applicationEnded) {
                 endBy(signal);
-            if (info.si_code != SI_KERNEL)
+            }
+            if (info.si_code != SI_KERNEL) {
                 kill(application, signal);
+            }
             continue;
         }
 
@@ -160,12 +175,13 @@ bool imageRuns(pid_t keeper, const std::string& appDir) {
                 applicationEnded = true;
                 applicationEnd = status;
             } else if (ended == 0) {
-                if (applicationEnded && !appDir.empty() && !imageRuns(keeper, appDir))
+                if (applicationEnded && !appDir.empty() && !imageRuns(keeper, appDir)) {
                     endAs(applicationEnd);
+                }
                 break;
-            } else if (ended == -1 && errno == ECHILD)
+            } else if (ended == -1 && errno == ECHILD) {
                 endAs(applicationEnd);
-            else if (ended == -1) {
+            } else if (ended == -1) {
                 // No other failure is known to `waitpid` with `WNOHANG`; the next `SIGCHLD`
                 // asks again rather than this loop spinning on it.
                 break;
@@ -179,33 +195,38 @@ ProcessStat readProcessStat(const std::int32_t descriptor) noexcept {
     // The kernel writes a few hundred bytes, so a text that fills the buffer is not one it wrote.
     std::array<char, 4096> buffer{};
     const Platform::KernelFile::Read read = Platform::KernelFile::readOpened(descriptor, buffer);
-    if (read.mError != 0)
+    if (read.mError != 0) {
         return ProcessStat{ .mOutcome
             = read.mError == ESRCH ? ProcessStat::Outcome::Gone : ProcessStat::Outcome::Unknown };
+    }
 
     const std::optional<Platform::LinuxText::ProcessStat> stat = Platform::LinuxText::processStat(read.mText);
-    if (!stat.has_value())
+    if (!stat.has_value()) {
         return ProcessStat{};
+    }
     return ProcessStat{ .mOutcome = ProcessStat::Outcome::Parented, .mParent = static_cast<pid_t>(stat->mParent) };
 }
 
 std::string_view keepImageMounted() {
-    if (std::getenv("APPIMAGE") == nullptr || std::getenv(sKeptVariable) != nullptr)
+    if (std::getenv("APPIMAGE") == nullptr || std::getenv(sKeptVariable) != nullptr) {
         return {};
+    }
     Platform::Process::setEnvironment(sKeptVariable, "1");
 
     // An orphan goes to the nearest subreaper among its ancestors, and a monitor is one from its
     // start: the double fork that spawns it leaves it no parent.
     // NOLINTNEXTLINE(cppcoreguidelines-pro-type-vararg): Linux's prctl
-    if (prctl(PR_SET_CHILD_SUBREAPER, 1) != 0)
+    if (prctl(PR_SET_CHILD_SUBREAPER, 1) != 0) {
         return "the system refused a subreaper";
+    }
 
     // Blocked before the fork, so an end or a termination that comes before the keeper waits is
     // held for it; the application takes its own mask back.
     sigset_t waited;
     sigemptyset(&waited);
-    for (const std::int32_t signal : { SIGCHLD, SIGTERM, SIGINT, SIGHUP, SIGQUIT })
+    for (const std::int32_t signal : { SIGCHLD, SIGTERM, SIGINT, SIGHUP, SIGQUIT }) {
         sigaddset(&waited, signal);
+    }
     sigset_t previous;
     static_cast<void>(pthread_sigmask(SIG_BLOCK, &waited, &previous));
 
@@ -219,8 +240,9 @@ std::string_view keepImageMounted() {
     sigaction(SIGCHLD, &reaped, &inherited);
 
     const pid_t application = fork();
-    if (application > 0)
+    if (application > 0) {
         keep(application, waited);
+    }
 
     sigaction(SIGCHLD, &inherited, nullptr);
     static_cast<void>(pthread_sigmask(SIG_SETMASK, &previous, nullptr));

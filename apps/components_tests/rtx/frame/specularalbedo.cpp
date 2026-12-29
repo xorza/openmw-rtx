@@ -48,7 +48,7 @@ osg::Vec2f splitSumFit(float alpha, float cosine) {
 /// are 2.3e-4 off the integral and the rule 1.3e-4 off it the other way; elsewhere the two are within
 /// 1.6e-4 and 2e-5. A table drawn from the distribution alone is 4.1e-3 off there, and fails.
 TEST(RtxSpecularAlbedoTest, theTableIsTheIntegralOfTheLobe) {
-    for (const std::uint32_t row : { 32u, 48u, 63u })
+    for (const std::uint32_t row : { 32u, 48u, 63u }) {
         for (const std::uint32_t column : { 4u, 21u, 42u, 63u }) {
             const float roughness = Shaders::specularTableRoughness(row);
             const float cosine = Shaders::specularTableCosine(column);
@@ -58,6 +58,7 @@ TEST(RtxSpecularAlbedoTest, theTableIsTheIntegralOfTheLobe) {
             EXPECT_NEAR(read.x(), expected.x(), 5e-4) << "climbing at " << cosine << ' ' << roughness;
             EXPECT_NEAR(read.y(), expected.y(), 5e-4) << "whole at " << cosine << ' ' << roughness;
         }
+    }
 }
 
 /// **The smoothest lobe is a mirror.** At the roughness floor, `alpha = 0.002`, a lobe
@@ -81,7 +82,7 @@ TEST(RtxSpecularAlbedoTest, theSmoothestLobeIsAMirror) {
 /// roughness of one. What this catches is a channel swapped or a factor lost, which moves
 /// them by far more; toward grazing the lobes part by up to 0.31.
 TEST(RtxSpecularAlbedoTest, theRayTracingGemsFitLandsNearTheTableAwayFromGrazing) {
-    for (std::uint32_t row = 0; row < Shaders::SPECULAR_TABLE_SIZE; ++row)
+    for (std::uint32_t row = 0; row < Shaders::SPECULAR_TABLE_SIZE; ++row) {
         for (std::uint32_t column = firstColumnFrom(0.5f); column < Shaders::SPECULAR_TABLE_SIZE; ++column) {
             const float roughness = Shaders::specularTableRoughness(row);
             const float cosine = Shaders::specularTableCosine(column);
@@ -91,6 +92,7 @@ TEST(RtxSpecularAlbedoTest, theRayTracingGemsFitLandsNearTheTableAwayFromGrazing
             EXPECT_NEAR(fitted.x(), read.y() - read.x(), 0.06) << "scale at " << cosine << ' ' << roughness;
             EXPECT_NEAR(fitted.y(), read.x(), 0.06) << "bias at " << cosine << ' ' << roughness;
         }
+    }
 }
 
 /// The compiled table is the one its maker makes, to the bit: what the build wrote, against a

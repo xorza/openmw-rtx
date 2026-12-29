@@ -99,14 +99,16 @@ std::int32_t (*volatile sRecurse)(std::int32_t) = recurse;
 
 std::int32_t recurse(std::int32_t depth) {
     // A way out no call takes, so the compiler does not call the recursion endless and fold it.
-    if (depth < 0)
+    if (depth < 0) {
         return 0;
+    }
     // Every byte written, top down, so the frame is the whole page and each page under it is touched
     // in turn: Clang kept the one byte a single write reached, the frames were 48 bytes, and under
     // ThreadSanitizer the 65 536 calls its shadow stack holds were spent before the stack was.
     volatile char frame[4096];
-    for (std::size_t i = sizeof(frame); i-- > 0;)
+    for (std::size_t i = sizeof(frame); i-- > 0;) {
         frame[i] = static_cast<char>(depth);
+    }
     return sRecurse(depth + 1) + frame[0];
 }
 
@@ -133,10 +135,12 @@ constexpr std::chrono::milliseconds sLateEnd{ 5000 };
 /// When a mode's monitor answers End, or nothing for one nobody answers: late for the modes
 /// that recover or end before it, and at once for the one the monitor ends.
 std::optional<Crash::EndAfter> endAfterOf(std::string_view mode) {
-    if (mode == "recovers-before-end" || mode == "ends-before-end")
+    if (mode == "recovers-before-end" || mode == "ends-before-end") {
         return Crash::EndAfter{ sLateEnd };
-    if (mode == "ended-at-once")
+    }
+    if (mode == "ended-at-once") {
         return Crash::EndAfter{ std::chrono::milliseconds(1) };
+    }
     return std::nullopt;
 }
 
@@ -148,12 +152,15 @@ bool follows(const std::filesystem::path& folder, std::string_view text,
     const auto deadline = std::chrono::steady_clock::now() + within;
     for (;;) {
         std::ifstream log(folder / "crash-tests.log");
-        for (std::string line; std::getline(log, line);)
-            if (line.find(text) != std::string::npos)
+        for (std::string line; std::getline(log, line);) {
+            if (line.find(text) != std::string::npos) {
                 return true;
+            }
+        }
 
-        if (std::chrono::steady_clock::now() >= deadline)
+        if (std::chrono::steady_clock::now() >= deadline) {
             return false;
+        }
         std::this_thread::sleep_for(std::chrono::milliseconds(100));
     }
 }
@@ -185,8 +192,9 @@ std::int32_t run(std::string_view mode, const std::filesystem::path& folder) {
         (void)onTheStack;
         return sReadAt(reinterpret_cast<const volatile std::int32_t*>(static_cast<std::uintptr_t>(0x10)));
     }
-    if (mode == "stack-overflow")
+    if (mode == "stack-overflow") {
         return sRecurse(0);
+    }
     if (mode == "stack-overflow-worker") {
         std::thread([] { sRecurse(0); }).join();
         return 0;
@@ -195,10 +203,12 @@ std::int32_t run(std::string_view mode, const std::filesystem::path& folder) {
         illegalInstruction();
         return 0;
     }
-    if (mode == "terminate")
+    if (mode == "terminate") {
         std::thread([] { throw std::runtime_error("crash-tests threw"); }).join();
-    if (mode == "abort")
+    }
+    if (mode == "abort") {
         std::abort();
+    }
     if (mode == "fatal") {
         // Logged first, as a caller logs what is too long for a reason: it must be on disk
         // before the process ends.
@@ -218,13 +228,15 @@ std::int32_t run(std::string_view mode, const std::filesystem::path& folder) {
         std::latch crowded(sCrowd);
         std::vector<std::jthread> crowd;
         crowd.reserve(sCrowd);
-        for (std::int32_t i = 0; i < sCrowd; ++i)
+        for (std::int32_t i = 0; i < sCrowd; ++i) {
             crowd.push_back(Platform::startThread("crash-tests", [&crowded, i] {
                 const Crash::NoteScope note("crowding the table as thread {}", i);
                 crowded.count_down();
-                for (;;)
+                for (;;) {
                     std::this_thread::sleep_for(std::chrono::seconds(1));
+                }
             }));
+        }
         crowded.wait();
         return sReadAt(reinterpret_cast<const volatile std::int32_t*>(static_cast<std::uintptr_t>(0x10)));
     }
@@ -285,8 +297,9 @@ std::int32_t run(std::string_view mode, const std::filesystem::path& folder) {
         stopUntilHangLogged(folder);
         return livedOn();
     }
-    if (const std::optional<std::int32_t> ended = runModeOfThisSystem(mode))
+    if (const std::optional<std::int32_t> ended = runModeOfThisSystem(mode)) {
         return *ended;
+    }
     std::cerr << "crash-tests: no mode " << mode << '\n';
     return 2;
 }
@@ -294,25 +307,29 @@ std::int32_t run(std::string_view mode, const std::filesystem::path& folder) {
 /// The summary stream of a minidump, or nothing where it has none.
 std::optional<std::string> summaryOf(const std::filesystem::path& dump) {
     const std::optional<std::string> read = contentsOf(dump);
-    if (!read.has_value())
+    if (!read.has_value()) {
         return std::nullopt;
+    }
     const std::string& bytes = *read;
     const auto word = [&](std::size_t at) {
         std::uint32_t value = 0;
-        if (at + 4 <= bytes.size())
+        if (at + 4 <= bytes.size()) {
             std::memcpy(&value, bytes.data() + at, 4);
+        }
         return value;
     };
 
-    if (bytes.size() < 32 || !bytes.starts_with("MDMP"))
+    if (bytes.size() < 32 || !bytes.starts_with("MDMP")) {
         return std::nullopt;
+    }
 
     const std::uint32_t streams = word(8);
     const std::uint32_t directory = word(12);
     for (std::uint32_t i = 0; i < streams; ++i) {
         const std::size_t entry = directory + i * 12;
-        if (word(entry) == Crash::sSummaryStream && word(entry + 8) + std::size_t{ word(entry + 4) } <= bytes.size())
+        if (word(entry) == Crash::sSummaryStream && word(entry + 8) + std::size_t{ word(entry + 4) } <= bytes.size()) {
             return bytes.substr(word(entry + 8), word(entry + 4));
+        }
     }
     return std::nullopt;
 }
@@ -323,11 +340,14 @@ std::vector<std::filesystem::path> filesIn(
     std::vector<std::filesystem::path> found;
     std::error_code unread;
     // In the system's own separator, as the monitor writes the paths the log names.
-    for (const char* place : places)
+    for (const char* place : places) {
         for (const auto& entry :
-            std::filesystem::directory_iterator(folder / std::filesystem::path(place).make_preferred(), unread))
-            if (entry.path().extension() == extension)
+            std::filesystem::directory_iterator(folder / std::filesystem::path(place).make_preferred(), unread)) {
+            if (entry.path().extension() == extension) {
                 found.push_back(entry.path());
+            }
+        }
+    }
     return found;
 }
 
@@ -342,34 +362,42 @@ std::optional<std::string> checkPackage(
     const std::filesystem::path& folder, const std::vector<std::filesystem::path>& dumps, const std::string& headline) {
     // Written once the game is gone, which the monitor outlives: the line that names the
     // package follows the package.
-    if (!follows(folder, sPackaged))
+    if (!follows(folder, sPackaged)) {
         return "no package was written";
+    }
 
     const std::vector<std::filesystem::path> packages = filesIn(folder, { "user data/crashes" }, ".zip");
-    if (packages.size() != 1)
+    if (packages.size() != 1) {
         return std::to_string(packages.size()) + " packages where one was due";
+    }
 
     std::vector<CrashTests::ZipEntry> entries;
-    if (const std::optional<std::string> why = CrashTests::readZip(packages.front(), entries))
+    if (const std::optional<std::string> why = CrashTests::readZip(packages.front(), entries)) {
         return "the package does not read: " + *why;
-    if (entries.size() != 1 + dumps.size() || entries[0].mName != "crash-tests.log")
+    }
+    if (entries.size() != 1 + dumps.size() || entries[0].mName != "crash-tests.log") {
         return "the package does not hold the log and the dumps alone";
-    if (entries[0].mContent.find(headline) == std::string::npos)
+    }
+    if (entries[0].mContent.find(headline) == std::string::npos) {
         return "the package's log does not carry the summary";
+    }
 
     for (const std::filesystem::path& dump : dumps) {
         const std::string name = Files::pathToUnicodeString(dump.filename());
         const auto packed = std::find_if(
             entries.begin() + 1, entries.end(), [&](const CrashTests::ZipEntry& entry) { return entry.mName == name; });
-        if (packed == entries.end())
+        if (packed == entries.end()) {
             return "the package does not hold the dump " + name;
-        if (packed->mContent != contentsOf(dump))
+        }
+        if (packed->mContent != contentsOf(dump)) {
             return "the package's " + name + " is not the dump";
+        }
     }
 
     const std::string named = std::string(sPackaged) + Files::pathToUnicodeString(packages.front());
-    if (!follows(folder, named))
+    if (!follows(folder, named)) {
         return "the log does not name the package";
+    }
     return std::nullopt;
 }
 
@@ -377,37 +405,45 @@ std::optional<std::string> checkPackage(
 std::optional<std::string> check(
     const Mode& mode, const std::filesystem::path& folder, const Platform::Process::CommandEnd& ended) {
     if (mode.mEndsBy != 0) {
-        if (ended.mSignal != mode.mEndsBy && ended.mExitCode != 128u + static_cast<std::uint32_t>(mode.mEndsBy))
+        if (ended.mSignal != mode.mEndsBy && ended.mExitCode != 128u + static_cast<std::uint32_t>(mode.mEndsBy)) {
             return "it ended with " + ended.describe() + ", not signal " + std::to_string(mode.mEndsBy);
+        }
     } else if (mode.mThrows) {
-        if (ended.mSignal != 0 || ended.mExitCode != 1)
+        if (ended.mSignal != 0 || ended.mExitCode != 1) {
             return "it ended with " + ended.describe() + ", not one";
-    } else if (ended.succeeded() == mode.mHeadline.starts_with("Crash: "))
+        }
+    } else if (ended.succeeded() == mode.mHeadline.starts_with("Crash: ")) {
         return "it ended with " + ended.describe();
+    }
     // Read before anything that waits for the monitor.
-    if (mode.mKept && mode.mReports && filesIn(folder, { "user data/crashes" }, ".zip").empty())
+    if (mode.mKept && mode.mReports && filesIn(folder, { "user data/crashes" }, ".zip").empty()) {
         return "the run ended before its monitor packaged the session";
+    }
     // **Read once the monitor is done with it**: it outlives the game and writes on a thread of
     // its own, so a game ended the moment its report returned, as `ended-at-once` is, is gone
     // with the summary still queued, and a log read then has none. A mode that leaves no
     // package fails below, after the wait, on whatever it lacks.
-    if (mode.mReports)
+    if (mode.mReports) {
         follows(folder, sPackaged);
+    }
 
     std::vector<std::string> lines;
     {
         std::ifstream log(folder / "crash-tests.log");
-        for (std::string line; std::getline(log, line);)
+        for (std::string line; std::getline(log, line);) {
             lines.push_back(line);
+        }
     }
 
     // A summary line is stamped as the log's are; the part after the stamp is what it says.
     std::vector<std::string> said;
-    for (const std::string& line : lines)
-        if (const std::size_t at = line.find("] "); line.starts_with('[') && at != std::string::npos)
+    for (const std::string& line : lines) {
+        if (const std::size_t at = line.find("] "); line.starts_with('[') && at != std::string::npos) {
             said.push_back(line.substr(at + 2));
-        else
+        } else {
             said.push_back(line);
+        }
+    }
 
     const auto headed
         = [](const std::string& line) { return line.starts_with("Crash: ") || line.starts_with("Hang: "); };
@@ -419,15 +455,18 @@ std::optional<std::string> check(
         said.begin(), said.end(), [](const std::string& line) { return line.starts_with("No crash catcher"); });
     if (!mode.mRefusal.empty()) {
         const std::string refused = "No crash catcher: " + std::string(mode.mRefusal);
-        if (missing == said.end() || *missing != refused)
+        if (missing == said.end() || *missing != refused) {
             return "the log does not say \"" + refused + "\"";
+        }
         if (const auto claimed = std::find_if(said.begin(), said.end(),
                 [](const std::string& line) { return line.starts_with("Crash reports go to"); });
-            claimed != said.end())
+            claimed != said.end()) {
             return "the log says a catcher works: " + *claimed;
+        }
     } else {
-        if (missing != said.end())
+        if (missing != said.end()) {
             return *missing;
+        }
         // A catcher that started says where its reports go once the log is open: the folder
         // `OPENMW_CRASH_REPORTS` names, which stands over the configured one `run` hands `setupLogging`.
         const bool started = std::ranges::any_of(
@@ -435,38 +474,48 @@ std::optional<std::string> check(
         const std::string reports = "Crash reports go to "
             + Files::pathToUnicodeString(
                 std::filesystem::absolute(folder) / (mode.mConfigured ? "configured" : "user data") / "crashes");
-        if (started && std::ranges::find(said, reports) == said.end())
+        if (started && std::ranges::find(said, reports) == said.end()) {
             return "the log does not say \"" + reports + "\"";
+        }
     }
 
     if (!mode.mReports) {
         // A summary has a thread; the lines the monitor writes of a crash it has no dump of
         // name none.
-        if (first != said.end() && first->find(" in thread ") != std::string::npos)
+        if (first != said.end() && first->find(" in thread ") != std::string::npos) {
             return "reported what it should not: " + *first;
-        if (!mode.mLogAlone && !filesIn(folder, { "user data/crashes" }, ".zip").empty())
+        }
+        if (!mode.mLogAlone && !filesIn(folder, { "user data/crashes" }, ".zip").empty()) {
             return "packaged a session that reported nothing";
-        if (mode.mLogAlone)
-            if (const std::optional<std::string> wrong = checkPackage(folder, {}, {}))
+        }
+        if (mode.mLogAlone) {
+            if (const std::optional<std::string> wrong = checkPackage(folder, {}, {})) {
                 return wrong;
+            }
+        }
     } else {
-        if (first == said.end())
+        if (first == said.end()) {
             return "no summary in the log";
-        if (!first->starts_with(mode.mHeadline))
+        }
+        if (!first->starts_with(mode.mHeadline)) {
             return "the summary begins \"" + *first + "\", not \"" + std::string(mode.mHeadline) + "\"";
+        }
         // An error in the log, as the game's own are, where a hang the game recovers from is a warning.
         if (const std::string& stamped = lines[static_cast<std::size_t>(first - said.begin())];
-            stamped.find(" E] ") == std::string::npos)
+            stamped.find(" E] ") == std::string::npos) {
             return "the summary is not logged as an error: " + stamped;
+        }
         if (!mode.mRaised.empty()
             && std::none_of(mode.mRaised.begin(), mode.mRaised.end(),
-                [&](std::string_view raised) { return first->find(raised) != std::string::npos; }))
+                [&](std::string_view raised) { return first->find(raised) != std::string::npos; })) {
             return "the summary names none of the exceptions this mode raises: " + *first;
+        }
         const std::size_t due = 1;
         if (std::count_if(said.begin(), said.end(),
                 [&](const std::string& line) { return headed(line) && line.find("in thread") != std::string::npos; })
-            != static_cast<std::ptrdiff_t>(due))
+            != static_cast<std::ptrdiff_t>(due)) {
             return "not one summary but several";
+        }
 
         // The headline up to its thread, which a dump's own summary carries.
         const auto threadAt = [](const std::string& line) { return std::min(line.find(" in thread"), line.size()); };
@@ -474,39 +523,49 @@ std::optional<std::string> check(
         const std::string note = "running the mode \"" + std::string(mode.mName) + "\"";
         const auto noted = std::find_if(
             said.begin(), said.end(), [&](const std::string& line) { return line.find(note) != std::string::npos; });
-        if (noted == said.end())
+        if (noted == said.end()) {
             return "no note of the thread's in the summary";
-        if (!mode.mMarked.empty() && noted->find(std::string(mode.mMarked) + ": ") == std::string::npos)
+        }
+        if (!mode.mMarked.empty() && noted->find(std::string(mode.mMarked) + ": ") == std::string::npos) {
             return "the note of the thread that raised it is not marked: " + *noted;
+        }
 
         const std::string annotated = "mode: " + std::string(mode.mName);
-        for (const std::string& annotation : { std::string("product: crash-tests"), annotated })
+        for (const std::string& annotation : { std::string("product: crash-tests"), annotated }) {
             if (std::none_of(said.begin(), said.end(),
-                    [&](const std::string& line) { return line.find(annotation) != std::string::npos; }))
+                    [&](const std::string& line) { return line.find(annotation) != std::string::npos; })) {
                 return "no annotation \"" + annotation + "\" in the summary";
+            }
+        }
 
         const std::vector<std::filesystem::path> dumps = dumpsIn(folder);
-        if (dumps.size() != due)
+        if (dumps.size() != due) {
             return std::to_string(dumps.size()) + " dumps where " + std::to_string(due) + " were due";
-        for (const std::string& headline : headlines)
+        }
+        for (const std::string& headline : headlines) {
             if (std::none_of(dumps.begin(), dumps.end(), [&](const std::filesystem::path& dump) {
                     const std::optional<std::string> summary = summaryOf(dump);
                     return summary.has_value() && summary->find(headline) != std::string::npos;
-                }))
+                })) {
                 return "no dump carries the summary " + headline;
+            }
+        }
 
         if (mode.mHeap) {
             const std::optional<std::string> dumped = contentsOf(dumps.front());
-            if (!dumped.has_value() || dumped->find(sHeapMarker) == std::string::npos)
+            if (!dumped.has_value() || dumped->find(sHeapMarker) == std::string::npos) {
                 return "the heap the crashing stack points at is not in the dump";
+            }
         }
 
-        if (const std::optional<std::string> wrong = checkPackage(folder, dumps, *first))
+        if (const std::optional<std::string> wrong = checkPackage(folder, dumps, *first)) {
             return wrong;
+        }
     }
 
-    if (!mode.mFollows.empty() && !follows(folder, mode.mFollows))
+    if (!mode.mFollows.empty() && !follows(folder, mode.mFollows)) {
         return "nothing says \"" + std::string(mode.mFollows) + "\"";
+    }
 
     return checkModeOfThisSystem(mode.mName, folder);
 }
@@ -554,7 +613,7 @@ std::int32_t matrix(const std::filesystem::path& self, const std::filesystem::pa
     {
         std::vector<std::jthread> running;
         running.reserve(modes.size());
-        for (std::size_t at = 0; at < modes.size(); ++at)
+        for (std::size_t at = 0; at < modes.size(); ++at) {
             running.push_back(Platform::startThread("crash mode", [&, at] {
                 // **A check that throws fails its mode, and says what threw**: on a thread of
                 // its own it would end the matrix with an abort that names nothing, which a
@@ -567,6 +626,7 @@ std::int32_t matrix(const std::filesystem::path& self, const std::filesystem::pa
                         .mTook = {} };
                 }
             }));
+        }
     }
 
     std::int32_t failed = 0;
@@ -579,12 +639,14 @@ std::int32_t matrix(const std::filesystem::path& self, const std::filesystem::pa
 
         // Where a harness keeps nothing but this output, as CI does, it is all there is to read.
         const std::filesystem::path& folder = outcomes[at].mFolder;
-        if (wrong)
+        if (wrong) {
             for (const std::filesystem::path& file : { folder / "crash-tests.log", errorsIn(folder) }) {
                 std::ifstream text(file);
-                for (std::string line; std::getline(text, line);)
+                for (std::string line; std::getline(text, line);) {
                     std::cout << "     " << Files::pathToUnicodeString(file.filename()) << ": " << line << '\n';
+                }
             }
+        }
     }
 
     std::cout << "crash-tests: " << failed << " of " << modes.size() << " modes failed\n";
@@ -599,18 +661,21 @@ std::int32_t livedOn() {
 
 std::optional<std::string> contentsOf(const std::filesystem::path& path) {
     std::string contents;
-    if (!Platform::readWhole(path, contents, Platform::sUnbounded).isOk())
+    if (!Platform::readWhole(path, contents, Platform::sUnbounded).isOk()) {
         return std::nullopt;
+    }
     return contents;
 }
 } // namespace CrashTests
 
 int main(std::int32_t argc, char* argv[]) {
-    if (const std::optional<std::int32_t> monitored = Crash::runMonitorIfAsked(argc, argv))
+    if (const std::optional<std::int32_t> monitored = Crash::runMonitorIfAsked(argc, argv)) {
         return *monitored;
+    }
 
-    if (argc == 3 && std::string_view(argv[1]) == "--matrix")
+    if (argc == 3 && std::string_view(argv[1]) == "--matrix") {
         return CrashTests::matrix(std::filesystem::absolute(argv[0]), std::filesystem::absolute(argv[2]));
+    }
     if (argc == 3) {
         // Before `wrapApplication`, which starts the catcher from them: the reports beside the log,
         // no box, and for the modes that answer one, End after a while.
@@ -620,8 +685,9 @@ int main(std::int32_t argc, char* argv[]) {
         // every mode then also proves the catcher makes the whole path before its monitor needs it.
         Platform::Process::setEnvironmentPath("OPENMW_CRASH_REPORTS", folder / "user data" / "crashes");
         Platform::Process::setEnvironment("OPENMW_CRASH_DIALOG", "0");
-        if (const std::optional<Crash::EndAfter> after = CrashTests::endAfterOf(mode))
+        if (const std::optional<Crash::EndAfter> after = CrashTests::endAfterOf(mode)) {
             Platform::Process::setEnvironment("OPENMW_CRASH_END", after->spell().c_str());
+        }
         CrashTests::prepareModeOfThisSystem(mode);
 
         const std::int32_t ended = Debug::wrapApplication(
@@ -629,8 +695,9 @@ int main(std::int32_t argc, char* argv[]) {
                 return CrashTests::run(arguments[1], std::filesystem::absolute(arguments[2]));
             },
             argc, argv, "crash-tests");
-        if (mode == "slow-end")
+        if (mode == "slow-end") {
             std::this_thread::sleep_for(std::chrono::milliseconds(3500));
+        }
         return ended;
     }
 

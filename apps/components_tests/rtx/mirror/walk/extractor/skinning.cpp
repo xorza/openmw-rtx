@@ -183,8 +183,9 @@ TEST_F(RtxSceneExtractorTest, aBoneThatMovesMovesTheRowsWithoutAddingAMesh) {
     mScene.clearPlacement();
     walk(*unposed.mSkeleton, 0, 5);
     ASSERT_EQ(mScene.meshes().getRows().size(), 2u);
-    for (const osg::Vec4f& row : Rtx::boneAt(mScene.getMeshPose(MeshIndex(1)), 0).mRows)
+    for (const osg::Vec4f& row : Rtx::boneAt(mScene.getMeshPose(MeshIndex(1)), 0).mRows) {
         EXPECT_EQ(row, osg::Vec4f());
+    }
     EXPECT_TRUE(mScene.meshes().getRows()[MeshIndex(1)].mDeformed.value().mPosed);
     EXPECT_EQ(mScene.meshes().getRows()[MeshIndex(1)].mBounds, osg::BoundingBoxf(osg::Vec3f(), osg::Vec3f()));
     EXPECT_EQ(mScene.meshes().getDeformed().size(), 1u) << "a first pose reaches the device whatever it is";

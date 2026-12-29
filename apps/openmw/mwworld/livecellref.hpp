@@ -99,15 +99,17 @@ std::string makeDynamicCastErrorMessage(const LiveCellRefBase* value, std::strin
 
 template <class T>
 const LiveCellRef<T>* LiveCellRefBase::dynamicCast(const LiveCellRefBase* value) {
-    if (const auto* ref = dynamic_cast<const LiveCellRef<T>*>(value))
+    if (const auto* ref = dynamic_cast<const LiveCellRef<T>*>(value)) {
         return ref;
+    }
     throw std::runtime_error(makeDynamicCastErrorMessage(value, ESM::getRecNameString(T::sRecordId).toStringView()));
 }
 
 template <class T>
 LiveCellRef<T>* LiveCellRefBase::dynamicCast(LiveCellRefBase* value) {
-    if (auto* ref = dynamic_cast<LiveCellRef<T>*>(value))
+    if (auto* ref = dynamic_cast<LiveCellRef<T>*>(value)) {
         return ref;
+    }
     throw std::runtime_error(makeDynamicCastErrorMessage(value, ESM::getRecNameString(T::sRecordId).toStringView()));
 }
 
@@ -147,8 +149,9 @@ struct LiveCellRef : public LiveCellRefBase
         if constexpr (ESM::isESM4Rec(X::sRecordId)) {
             static constexpr ESM::FixedString<6> name = ESM::getRecNameString(X::sRecordId);
             return name.toStringView();
-        } else
+        } else {
             return X::getRecordType();
+        }
     }
 
     static bool checkState(const ESM::ObjectState& state);

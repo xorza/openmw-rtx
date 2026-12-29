@@ -23,9 +23,11 @@ ChunkSupply::~ChunkSupply() {
     mThread = std::jthread();
     // The thread ends with nothing queued, every block given freed and no ask made past the stop: what is left
     // is what it made and nobody took.
-    for (BlockMade& made : mMade)
-        if (made.mMemory.has_value())
+    for (BlockMade& made : mMade) {
+        if (made.mMemory.has_value()) {
             mAllocator.giveBlock(std::move(*made.mMemory));
+        }
+    }
 }
 
 void ChunkSupply::ask(const BlockIndex block, const std::uint32_t type, const VkDeviceSize bytes) {
@@ -48,8 +50,9 @@ void ChunkSupply::give(DeviceMemory&& block) {
 
 void ChunkSupply::take(std::vector<BlockMade>& into) {
     const std::scoped_lock lock(mMutex);
-    for (BlockMade& made : mMade)
+    for (BlockMade& made : mMade) {
         into.push_back(std::move(made));
+    }
     mMade.clear();
 }
 
@@ -80,19 +83,22 @@ void ChunkSupply::serve(const std::stop_token& stop) {
             if (auto* asked = std::get_if<Ask>(&request)) {
                 // Asked and not yet made as the supply goes: never made, where a wait that answers its
                 // predicate under a stop went on to allocate every one and free it again.
-                if (stop.stop_requested())
+                if (stop.stop_requested()) {
                     continue;
+                }
                 made.push_back(
                     BlockMade{ .mBlock = asked->mBlock, .mMemory = mAllocator.takeBlock(asked->mType, asked->mBytes) });
-            } else
+            } else {
                 mAllocator.giveBlock(std::move(std::get<DeviceMemory>(request)));
+            }
         }
         working.clear();
 
         lock.lock();
         mBusy = false;
-        for (BlockMade& each : made)
+        for (BlockMade& each : made) {
             mMade.push_back(std::move(each));
+        }
         made.clear();
         mIdle.notify_all();
     }

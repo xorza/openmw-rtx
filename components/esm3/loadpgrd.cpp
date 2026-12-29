@@ -69,9 +69,9 @@ void Pathgrid::load(ESMReader& esm, bool& isDeleted) {
             case fourCC("PGRP"): {
                 esm.getSubHeader();
                 std::uint32_t size = esm.getSubSize();
-                if (size != getCompositeSize(Point{}) * mData.mPoints)
+                if (size != getCompositeSize(Point{}) * mData.mPoints) {
                     esm.fail("Path point subrecord size mismatch");
-                else {
+                } else {
                     mPoints.reserve(mData.mPoints);
                     for (std::uint16_t i = 0; i < mData.mPoints; ++i) {
                         Point p;
@@ -85,9 +85,9 @@ void Pathgrid::load(ESMReader& esm, bool& isDeleted) {
             case fourCC("PGRC"): {
                 esm.getSubHeader();
                 std::uint32_t size = esm.getSubSize();
-                if (size % sizeof(std::uint32_t) != 0)
+                if (size % sizeof(std::uint32_t) != 0) {
                     esm.fail("PGRC size not a multiple of 4");
-                else {
+                } else {
                     std::size_t rawConnNum = size / sizeof(std::uint32_t);
                     std::vector<std::size_t> rawConnections;
                     rawConnections.reserve(rawConnNum);
@@ -102,8 +102,9 @@ void Pathgrid::load(ESMReader& esm, bool& isDeleted) {
                     mEdges.reserve(edgeCount);
                     for (const auto& point : mPoints) {
                         std::uint8_t connectionNum = point.mConnectionNum;
-                        if (rawConnections.end() - rawIt < connectionNum)
+                        if (rawConnections.end() - rawIt < connectionNum) {
                             esm.fail("Not enough connections");
+                        }
                         for (std::int32_t i = 0; std::cmp_less(i, connectionNum); ++i) {
                             Edge edge{};
                             edge.mV0 = pointIndex;
@@ -126,8 +127,9 @@ void Pathgrid::load(ESMReader& esm, bool& isDeleted) {
         }
     }
 
-    if (!hasData)
+    if (!hasData) {
         esm.fail("Missing DATA subrecord");
+    }
 }
 
 void Pathgrid::save(ESMWriter& esm, bool isDeleted) const {

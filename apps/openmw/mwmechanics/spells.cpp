@@ -29,8 +29,9 @@ Spells::Spells(const Spells& spells)
     , mSpells(spells.mSpells)
     , mSelectedSpell(spells.mSelectedSpell)
     , mUsedPowers(spells.mUsedPowers) {
-    if (mSpellList)
+    if (mSpellList) {
         mSpellList->addListener(this);
+    }
 }
 
 Spells::Spells(Spells&& spells) noexcept
@@ -38,8 +39,9 @@ Spells::Spells(Spells&& spells) noexcept
     , mSpells(std::move(spells.mSpells))
     , mSelectedSpell(spells.mSelectedSpell)
     , mUsedPowers(std::move(spells.mUsedPowers)) {
-    if (mSpellList)
+    if (mSpellList) {
         mSpellList->updateListener(&spells, this);
+    }
 }
 
 std::vector<const ESM::Spell*>::const_iterator Spells::begin() const {
@@ -60,8 +62,9 @@ bool Spells::hasSpell(const ESM::Spell* spell) const {
 
 void Spells::add(const ESM::Spell* spell, bool modifyBase) {
     addSpell(spell);
-    if (modifyBase)
+    if (modifyBase) {
         mSpellList->add(spell);
+    }
 }
 
 void Spells::add(const ESM::RefId& spellId, bool modifyBase) {
@@ -69,8 +72,9 @@ void Spells::add(const ESM::RefId& spellId, bool modifyBase) {
 }
 
 void Spells::addSpell(const ESM::Spell* spell) {
-    if (!hasSpell(spell))
+    if (!hasSpell(spell)) {
         mSpells.emplace_back(spell);
+    }
 }
 
 void Spells::remove(const ESM::RefId& spellId, bool modifyBase) {
@@ -79,16 +83,19 @@ void Spells::remove(const ESM::RefId& spellId, bool modifyBase) {
 
 void Spells::remove(const ESM::Spell* spell, bool modifyBase) {
     removeSpell(spell);
-    if (modifyBase)
+    if (modifyBase) {
         mSpellList->remove(spell);
-    if (spell->mId == mSelectedSpell)
+    }
+    if (spell->mId == mSelectedSpell) {
         mSelectedSpell = ESM::RefId();
+    }
 }
 
 void Spells::removeSpell(const ESM::Spell* spell) {
     const auto it = std::find(mSpells.begin(), mSpells.end(), spell);
-    if (it != mSpells.end())
+    if (it != mSpells.end()) {
         mSpells.erase(it);
+    }
 }
 
 void Spells::removeAllSpells() {
@@ -97,8 +104,9 @@ void Spells::removeAllSpells() {
 
 void Spells::clear(bool modifyBase) {
     removeAllSpells();
-    if (modifyBase)
+    if (modifyBase) {
         mSpellList->clear();
+    }
 }
 
 void Spells::setSelectedSpell(const ESM::RefId& spellId) {
@@ -130,11 +138,13 @@ void Spells::purge(const SpellFilter& filter) {
         if (filter(spell)) {
             iter = mSpells.erase(iter);
             purged.push_back(spell->mId);
-        } else
+        } else {
             ++iter;
+        }
     }
-    if (!purged.empty())
+    if (!purged.empty()) {
         mSpellList->removeAll(purged);
+    }
 }
 
 void Spells::purgeCommonDisease() {
@@ -173,10 +183,11 @@ void Spells::usePower(const ESM::Spell* spell) {
     const auto it
         = std::find_if(std::begin(mUsedPowers), std::end(mUsedPowers), [&](auto& pair) { return pair.first == spell; });
     const auto timestamp = MWBase::Environment::get().getWorld()->getTimeStamp();
-    if (it == mUsedPowers.end())
+    if (it == mUsedPowers.end()) {
         mUsedPowers.emplace_back(spell, timestamp);
-    else
+    } else {
         it->second = timestamp;
+    }
 }
 
 void Spells::readState(const ESM::SpellState& state, CreatureStats* creatureStats) {
@@ -188,24 +199,28 @@ void Spells::readState(const ESM::SpellState& state, CreatureStats* creatureStat
         if (spell) {
             addSpell(spell);
 
-            if (id == state.mSelectedSpell)
+            if (id == state.mSelectedSpell) {
                 mSelectedSpell = id;
+            }
         }
     }
     // Add spells from the base record, except those removed from this actor
     for (const ESM::RefId& id : baseSpells) {
         if (std::find(state.mRemovedBaseSpells.begin(), state.mRemovedBaseSpells.end(), id)
-            != state.mRemovedBaseSpells.end())
+            != state.mRemovedBaseSpells.end()) {
             continue;
+        }
         const ESM::Spell* spell = MWBase::Environment::get().getESMStore()->get<ESM::Spell>().search(id);
-        if (spell)
+        if (spell) {
             addSpell(spell);
+        }
     }
 
     for (const auto& usedPower : state.mUsedPowers) {
         const ESM::Spell* spell = MWBase::Environment::get().getESMStore()->get<ESM::Spell>().search(usedPower.first);
-        if (!spell)
+        if (!spell) {
             continue;
+        }
         mUsedPowers.emplace_back(spell, MWWorld::TimeStamp(usedPower.second));
     }
 
@@ -214,13 +229,15 @@ void Spells::readState(const ESM::SpellState& state, CreatureStats* creatureStat
     for (const auto& permanentSpellEffect : state.mPermanentSpellEffects) {
         const ESM::Spell* spell
             = MWBase::Environment::get().getESMStore()->get<ESM::Spell>().search(permanentSpellEffect.first);
-        if (!spell)
+        if (!spell) {
             continue;
+        }
 
         // Import data only for player, other actors should not suffer from corprus worsening.
         MWWorld::Ptr player = getPlayer();
-        if (creatureStats != &player.getClass().getCreatureStats(player))
+        if (creatureStats != &player.getClass().getCreatureStats(player)) {
             return;
+        }
 
         // Note: if target actor has the Restore attribute effects, stats will be restored.
         for (const ESM::SpellState::PermanentSpellEffectInfo& info : permanentSpellEffect.second) {
@@ -254,14 +271,16 @@ void Spells::writeState(ESM::SpellState& state) const {
 
     for (const ESM::RefId& id : baseSpells) {
         const ESM::Spell* spell = MWBase::Environment::get().getESMStore()->get<ESM::Spell>().search(id);
-        if (spell && !hasSpell(spell))
+        if (spell && !hasSpell(spell)) {
             state.mRemovedBaseSpells.emplace_back(id);
+        }
     }
 
     state.mSelectedSpell = mSelectedSpell;
 
-    for (const auto& it : mUsedPowers)
+    for (const auto& it : mUsedPowers) {
         state.mUsedPowers[it.first->mId] = it.second.toEsm();
+    }
 }
 
 bool Spells::setSpells(ESM::RefId actorId, bool autoCalc) {
@@ -275,10 +294,11 @@ bool Spells::setSpells(ESM::RefId actorId, bool autoCalc) {
 void Spells::addAllToInstance(const std::vector<ESM::RefId>& spells) {
     for (const ESM::RefId& id : spells) {
         const ESM::Spell* spell = MWBase::Environment::get().getESMStore()->get<ESM::Spell>().search(id);
-        if (spell)
+        if (spell) {
             addSpell(spell);
-        else
+        } else {
             Log(Debug::Warning) << "Warning: ignoring nonexistent spell " << id;
+        }
     }
 }
 
@@ -288,7 +308,8 @@ void Spells::addAutoCalc(const std::vector<const ESM::Spell*>& spells) {
 }
 
 Spells::~Spells() {
-    if (mSpellList)
+    if (mSpellList) {
         mSpellList->removeListener(this);
+    }
 }
 } // namespace MWMechanics

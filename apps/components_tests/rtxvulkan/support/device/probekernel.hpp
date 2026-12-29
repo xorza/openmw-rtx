@@ -31,15 +31,17 @@ template <class Constants>
 void runProbe(const Device& device, std::string_view module, std::span<const ProbeBuffer> buffers,
     const Constants& constants, std::uint32_t count, std::uint32_t workgroup) {
     std::vector<VkDescriptorSetLayoutBinding> bindings;
-    for (const ProbeBuffer& buffer : buffers)
+    for (const ProbeBuffer& buffer : buffers) {
         bindings.push_back(VkDescriptorSetLayoutBinding{
             buffer.mBinding, VK_DESCRIPTOR_TYPE_STORAGE_BUFFER, 1, VK_SHADER_STAGE_COMPUTE_BIT, nullptr });
+    }
     const PipelineLayout layout = computeLayout<Constants>(device, bindings);
     const ComputePipeline<Constants> pipeline(device, { .mLayout = layout, .mModule = module, .mName = module });
 
     DescriptorWrites writes(pipeline);
-    for (const ProbeBuffer& buffer : buffers)
+    for (const ProbeBuffer& buffer : buffers) {
         writes.buffer(buffer.mBinding, VkDescriptorBufferInfo{ buffer.mBuffer->getHandle(), 0, VK_WHOLE_SIZE });
+    }
 
     device.getPool().submitAndWait([&](VkCommandBuffer commands) {
         dispatch(commands, pipeline, writes, constants, Groups::along(count, workgroup));

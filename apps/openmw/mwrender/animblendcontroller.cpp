@@ -165,37 +165,42 @@ void AnimBlendController::setKeyframeTrack(const osg::ref_ptr<SceneUtil::Keyfram
 }
 
 void AnimBlendController::calculateInterpFactor(float time) {
-    if (mBlendDuration != 0)
+    if (mBlendDuration != 0) {
         mTimeFactor = std::min((time - mBlendStartTime) / mBlendDuration, 1.0f);
-    else
+    } else {
         mTimeFactor = 1;
+    }
 
     mInterpActive = mTimeFactor < 1.0;
 
-    if (mInterpActive)
+    if (mInterpActive) {
         mInterpFactor = mEasingFn(mTimeFactor);
-    else
+    } else {
         mInterpFactor = 1.0f;
+    }
 }
 
 void BoneAnimBlendController::gatherRecursiveBoneTransforms(osgAnimation::Bone* bone, bool isRoot) {
     // Incase group traversal encountered something that isnt a bone
-    if (!bone)
+    if (!bone) {
         return;
+    }
 
     mBlendBoneTransforms[bone] = bone->getMatrix();
 
     osg::Group* group = bone->asGroup();
     if (group) {
-        for (std::uint32_t i = 0; i < group->getNumChildren(); ++i)
+        for (std::uint32_t i = 0; i < group->getNumChildren(); ++i) {
             gatherRecursiveBoneTransforms(dynamic_cast<osgAnimation::Bone*>(group->getChild(i)), false);
+        }
     }
 }
 
 void BoneAnimBlendController::applyBoneBlend(osgAnimation::Bone* bone) {
     // If we are done with interpolation then we can safely skip this as the bones are correct
-    if (!mInterpActive)
+    if (!mInterpActive) {
         return;
+    }
 
     // Shouldn't happen, but potentially an edge case where a new bone was added
     // between gatherRecursiveBoneTransforms and this update
@@ -228,10 +233,11 @@ void BoneAnimBlendController::applyBoneBlend(osgAnimation::Bone* bone) {
     // Apply new blended matrix
     osgAnimation::Bone* boneParent = bone->getBoneParent();
     bone->setMatrix(lerpedMatrix);
-    if (boneParent)
+    if (boneParent) {
         bone->setMatrixInSkeletonSpace(lerpedMatrix * boneParent->getMatrixInSkeletonSpace());
-    else
+    } else {
         bone->setMatrixInSkeletonSpace(lerpedMatrix);
+    }
 }
 
 void BoneAnimBlendController::operator()(osgAnimation::Bone* node, osg::NodeVisitor* nv) {
@@ -249,8 +255,9 @@ void BoneAnimBlendController::operator()(osgAnimation::Bone* node, osg::NodeVisi
 
     calculateInterpFactor(time);
 
-    if (mInterpActive)
+    if (mInterpActive) {
         applyBoneBlend(node);
+    }
 
     SceneUtil::NodeCallback<BoneAnimBlendController, osgAnimation::Bone*>::traverse(node, nv);
 }
@@ -321,19 +328,22 @@ void NifAnimBlendController::operator()(NifOsg::MatrixTransform* node, osg::Node
             node->setTranslation(lerpedTrans);
         }
     } else {
-        if (translation)
+        if (translation) {
             node->setTranslation(*translation);
+        }
 
-        if (rotation)
+        if (rotation) {
             node->setRotation(*rotation);
-        else
+        } else {
             node->setRotation(node->mRotationScale);
+        }
     }
 
-    if (scale)
+    if (scale) {
         // Scale is not lerped based on the idea that it is much more likely that scale animation will be used to
         // instantly hide/show objects in which case the scale interpolation is undesirable.
         node->setScale(*scale);
+    }
 
     SceneUtil::NodeCallback<NifAnimBlendController, NifOsg::MatrixTransform*>::traverse(node, nv);
 }

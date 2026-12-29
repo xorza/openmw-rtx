@@ -39,8 +39,9 @@ namespace
 std::string ddsFile() {
     std::string bytes = "DDS ";
     const auto word = [&](std::uint32_t value) {
-        for (std::int32_t shift = 0; shift < 32; shift += 8)
+        for (std::int32_t shift = 0; shift < 32; shift += 8) {
             bytes.push_back(static_cast<char>((value >> shift) & 0xFFu));
+        }
     };
 
     // Caps, height, width, pixel format and linear size; four by four; one block of eight.
@@ -51,20 +52,23 @@ std::string ddsFile() {
     word(8);
     word(0);
     word(0);
-    for (std::int32_t reserved = 0; reserved < 11; ++reserved)
+    for (std::int32_t reserved = 0; reserved < 11; ++reserved) {
         word(0);
+    }
 
     // The pixel format: a four-character code, and that code.
     word(32);
     word(0x4u);
     bytes += "DXT1";
-    for (std::int32_t mask = 0; mask < 5; ++mask)
+    for (std::int32_t mask = 0; mask < 5; ++mask) {
         word(0);
+    }
 
     // A texture, and nothing past it.
     word(0x1000u);
-    for (std::int32_t caps = 0; caps < 4; ++caps)
+    for (std::int32_t caps = 0; caps < 4; ++caps) {
         word(0);
+    }
 
     bytes.append(8, '\0');
     return bytes;
@@ -110,8 +114,9 @@ struct Bound
 Bound boundAt(const osg::StateSet& stateSet, std::uint32_t unit) {
     const auto* texture
         = static_cast<const osg::Texture*>(stateSet.getTextureAttribute(unit, osg::StateAttribute::TEXTURE));
-    if (texture == nullptr || texture->getImage(0) == nullptr)
+    if (texture == nullptr || texture->getImage(0) == nullptr) {
         return Bound{};
+    }
     return Bound{ texture->getImage(0)->getFileName(), SceneUtil::getTextureType(stateSet, *texture, unit) };
 }
 
@@ -214,8 +219,9 @@ osg::ref_ptr<osg::Geometry> makeSquare() {
     positions->push_back(osg::Vec3f(0.0f, 1.0f, 0.0f));
 
     osg::ref_ptr<osg::DrawElementsUShort> triangles = new osg::DrawElementsUShort(GL_TRIANGLES);
-    for (const std::uint16_t index : std::array<std::uint16_t, 6>{ 0, 1, 2, 0, 2, 3 })
+    for (const std::uint16_t index : std::array<std::uint16_t, 6>{ 0, 1, 2, 0, 2, 3 }) {
         triangles->push_back(index);
+    }
 
     osg::ref_ptr<osg::Vec3Array> normals = new osg::Vec3Array;
     normals->resize(4, osg::Vec3f(0.0f, 0.0f, 1.0f));
@@ -231,8 +237,9 @@ osg::ref_ptr<osg::Geometry> makeSquare() {
 /// which is a texture flipped across the face.
 osg::ref_ptr<osg::Vec2Array> squareCoordinates(bool mirrored) {
     osg::ref_ptr<osg::Vec2Array> coordinates = new osg::Vec2Array;
-    for (const osg::Vec2f corner : { osg::Vec2f(0, 0), osg::Vec2f(1, 0), osg::Vec2f(1, 1), osg::Vec2f(0, 1) })
+    for (const osg::Vec2f corner : { osg::Vec2f(0, 0), osg::Vec2f(1, 0), osg::Vec2f(1, 1), osg::Vec2f(0, 1) }) {
         coordinates->push_back(mirrored ? osg::Vec2f(1.0f - corner.x(), corner.y()) : corner);
+    }
     return coordinates;
 }
 
@@ -240,15 +247,17 @@ osg::ref_ptr<osg::Vec2Array> squareCoordinates(bool mirrored) {
 /// `none`.
 std::string tangentsOf(const osg::Geometry& geometry) {
     const auto* tangents = dynamic_cast<const osg::Vec4Array*>(geometry.getTexCoordArray(sTangentUnit));
-    if (tangents == nullptr)
+    if (tangents == nullptr) {
         return "none";
+    }
 
     std::string text;
-    for (const osg::Vec4f& tangent : *tangents)
+    for (const osg::Vec4f& tangent : *tangents) {
         text += "(" + std::to_string(static_cast<std::int32_t>(tangent.x())) + " "
             + std::to_string(static_cast<std::int32_t>(tangent.y())) + " "
             + std::to_string(static_cast<std::int32_t>(tangent.z())) + " "
             + std::to_string(static_cast<std::int32_t>(tangent.w())) + ")";
+    }
     return text;
 }
 
@@ -284,8 +293,9 @@ TEST(ShaderAutoMapsTest, aNormalMapBringsTheTangentsItIsReadThrough) {
 
         osg::ref_ptr<osg::Geometry> square = makeSquare();
         square->setTexCoordArray(0, squareCoordinates(mirrored));
-        if (atOne != nullptr)
+        if (atOne != nullptr) {
             square->setTexCoordArray(1, atOne);
+        }
         geode->addDrawable(square);
 
         MapVisitor visitor(rules, content.mImages);
@@ -344,8 +354,9 @@ TEST(ShaderAutoMapsTest, aNormalMapBringsTheTangentsItIsReadThrough) {
     {
         const auto coordinatesAt = [](std::initializer_list<std::uint32_t> units, std::uint32_t unit) {
             osg::ref_ptr<osg::Geometry> square = makeSquare();
-            for (const std::uint32_t at : units)
+            for (const std::uint32_t at : units) {
                 square->setTexCoordArray(at, squareCoordinates(false));
+            }
             return coordinatesFor(*square, unit);
         };
         EXPECT_EQ(coordinatesAt({ 0, 1 }, 1), 1u);

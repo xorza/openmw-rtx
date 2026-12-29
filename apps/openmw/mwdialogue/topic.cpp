@@ -12,13 +12,15 @@ Topic::Topic(const ESM::RefId& topic)
     , mName(MWBase::Environment::get().getESMStore()->get<ESM::Dialogue>().find(topic)->mStringId) {}
 
 bool Topic::addEntry(const JournalEntry& entry) {
-    if (entry.mTopic != mTopic)
+    if (entry.mTopic != mTopic) {
         throw std::runtime_error("topic does not match: " + mTopic.toDebugString());
+    }
 
     // bail out if we already have heard this
     for (auto& eachEntry : mEntries) {
-        if (eachEntry.mInfoId == entry.mInfoId)
+        if (eachEntry.mInfoId == entry.mInfoId) {
             return false;
+        }
     }
 
     mEntries.push_back(entry); // we want slicing here

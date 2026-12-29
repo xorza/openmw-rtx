@@ -15,9 +15,11 @@ public:
     Bc7Writer& put(std::uint32_t value, std::uint32_t bits) {
         assert(bits <= 32 && mAt + bits <= 128 && "a field past the block");
         assert((bits == 32 || value < (1u << bits)) && "a value wider than its field");
-        for (std::uint32_t bit = 0; bit < bits; ++bit, ++mAt)
-            if ((value >> bit) & 1u)
+        for (std::uint32_t bit = 0; bit < bits; ++bit, ++mAt) {
+            if ((value >> bit) & 1u) {
                 mBytes[mAt / 8] |= static_cast<std::byte>(1u << (mAt % 8));
+            }
+        }
         return *this;
     }
 
@@ -38,11 +40,13 @@ inline std::array<std::byte, 16> bc7Mode6(const std::array<std::uint32_t, 4>& fi
     const std::array<std::uint32_t, 16>& indices) {
     Bc7Writer writer;
     writer.put(1u << 6, 7);
-    for (std::size_t channel = 0; channel < 4; ++channel)
+    for (std::size_t channel = 0; channel < 4; ++channel) {
         writer.put(first[channel], 7).put(second[channel], 7);
+    }
     writer.put(firstBit, 1).put(secondBit, 1);
-    for (std::size_t texel = 0; texel < 16; ++texel)
+    for (std::size_t texel = 0; texel < 16; ++texel) {
         writer.put(indices[texel], texel == 0 ? 3 : 4);
+    }
     return writer.block();
 }
 
@@ -54,13 +58,16 @@ inline std::array<std::byte, 16> bc7Mode5(std::uint32_t rotation, const std::arr
     const std::array<std::uint32_t, 16>& colourIndices, const std::array<std::uint32_t, 16>& alphaIndices) {
     Bc7Writer writer;
     writer.put(1u << 5, 6).put(rotation, 2);
-    for (std::size_t channel = 0; channel < 3; ++channel)
+    for (std::size_t channel = 0; channel < 3; ++channel) {
         writer.put(firstColour[channel], 7).put(secondColour[channel], 7);
+    }
     writer.put(firstAlpha, 8).put(secondAlpha, 8);
-    for (std::size_t texel = 0; texel < 16; ++texel)
+    for (std::size_t texel = 0; texel < 16; ++texel) {
         writer.put(colourIndices[texel], texel == 0 ? 1 : 2);
-    for (std::size_t texel = 0; texel < 16; ++texel)
+    }
+    for (std::size_t texel = 0; texel < 16; ++texel) {
         writer.put(alphaIndices[texel], texel == 0 ? 1 : 2);
+    }
     return writer.block();
 }
 
@@ -85,8 +92,9 @@ inline std::array<std::uint8_t, 64> sharedBc7Texels() {
         const std::array<std::uint8_t, 4> rgba = texel == 5 ? std::array<std::uint8_t, 4>{ 143, 99, 135, 120 }
             : texel == 15                                   ? std::array<std::uint8_t, 4>{ 241, 9, 255, 1 }
                                                             : std::array<std::uint8_t, 4>{ 32, 200, 0, 254 };
-        for (std::size_t channel = 0; channel < 4; ++channel)
+        for (std::size_t channel = 0; channel < 4; ++channel) {
             texels[texel * 4 + channel] = rgba[channel];
+        }
     }
     return texels;
 }

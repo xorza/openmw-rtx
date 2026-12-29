@@ -393,8 +393,9 @@ TEST_F(RtxSceneExtractorTest, aLightIsMirroredForWhatItRadiatesRatherThanForWhat
 TEST_F(RtxSceneExtractorTest, aLampWhoseModelHoldsNothingDrawnIsALampWithNoBody) {
     const auto modelOf = [](const osg::ref_ptr<osg::Node>& drawn) {
         osg::ref_ptr<osg::Group> group = new osg::Group;
-        if (drawn != nullptr)
+        if (drawn != nullptr) {
             group->addChild(drawn);
+        }
         osg::ref_ptr<osg::MatrixTransform> attach = new osg::MatrixTransform(osg::Matrix::translate(0, 0, 30));
         attach->setName("AttachLight");
         group->addChild(attach);
@@ -432,13 +433,16 @@ TEST_F(RtxSceneExtractorTest, aLampWhoseModelHoldsNothingDrawnIsALampWithNoBody)
 TEST_F(RtxSceneExtractorTest, aLampsShadowsOpenToWhatGlowsInItsModel) {
     const auto box = [](const osg::Vec3f& middle, const osg::Vec3f& size, osg::StateAttribute* material) {
         osg::ref_ptr<osg::Vec3Array> corners = new osg::Vec3Array;
-        for (const float z : { -0.5f, 0.5f })
-            for (const float side : { -0.5f, 0.5f })
+        for (const float z : { -0.5f, 0.5f }) {
+            for (const float side : { -0.5f, 0.5f }) {
                 corners->push_back(middle + osg::componentMultiply(size, osg::Vec3f(side, side, z)));
+            }
+        }
         osg::ref_ptr<osg::Geometry> made = makeQuad();
         made->setVertexArray(corners);
-        if (material != nullptr)
+        if (material != nullptr) {
             made->getOrCreateStateSet()->setAttribute(material);
+        }
         return made;
     };
     const auto painted = [](const float emission, const float multiplier) {
@@ -515,8 +519,9 @@ TEST_F(RtxSceneExtractorTest, aLampsShadowsOpenToWhatGlowsInItsModel) {
         osg::ref_ptr<osg::MatrixTransform> lantern = new osg::MatrixTransform(osg::Matrix::scale(own));
         lantern->addChild(box(osg::Vec3f(40.0f, 0.0f, 50.0f), osg::Vec3f(8.0f, 8.0f, 100.0f), nullptr));
         lantern->addChild(box(middle, row.mGlass, nullptr));
-        if (row.mBeside != nullptr)
+        if (row.mBeside != nullptr) {
             lantern->addChild(row.mBeside);
+        }
         osg::ref_ptr<osg::MatrixTransform> attach
             = new osg::MatrixTransform(osg::Matrix::translate(0.0f, 0.0f, row.mHangs));
         attach->setName("AttachLight");
@@ -645,8 +650,9 @@ TEST_F(RtxSceneExtractorTest, creatureFlamesShareOneLightUnlessTheCreatureAlread
     mExtractor.setClassMask(Rtx::InstanceClass::Actor, sActor);
 
     osg::ref_ptr<osg::Image> map = Testing::makeImage("textures/creature_flame.tga", 1, 1);
-    for (std::size_t channel = 0; channel < 4; ++channel)
+    for (std::size_t channel = 0; channel < 4; ++channel) {
         map->data()[channel] = 255;
+    }
 
     const Plume first = makePlume(osg::Matrix::translate(0.0, 0.0, 0.0), true, map);
     const Plume second = makePlume(osg::Matrix::translate(0.0, 0.0, 10.0), true, map);

@@ -53,17 +53,19 @@ void ESM4::Pathgrid::load(ESM4::Reader& reader) {
                 break;
             case ESM::fourCC("PGRP"): {
                 std::size_t numNodes = subHdr.dataSize / sizeof(PGRP);
-                if (std::cmp_not_equal(numNodes, mData)) // keep gcc quiet
+                if (std::cmp_not_equal(numNodes, mData)) { // keep gcc quiet
                     throw std::runtime_error("ESM4::PGRD::load numNodes mismatch");
+                }
 
                 mNodes.resize(numNodes);
                 for (std::size_t i = 0; i < numNodes; ++i) {
                     reader.get(mNodes.at(i));
 
-                    if (static_cast<std::int32_t>(mNodes.at(i).z) % 2 == 0)
+                    if (static_cast<std::int32_t>(mNodes.at(i).z) % 2 == 0) {
                         mNodes.at(i).priority = 0;
-                    else
+                    } else {
                         mNodes.at(i).priority = 1;
+                    }
                 }
 
                 break;
@@ -77,8 +79,9 @@ void ESM4::Pathgrid::load(ESM4::Reader& reader) {
                         link.startNode = static_cast<std::int16_t>(i);
 
                         reader.get(link.endNode);
-                        if (link.endNode == -1)
+                        if (link.endNode == -1) {
                             continue;
+                        }
 
                         // ICMarketDistrictTheBestDefenseBasement doesn't have a PGRR sub-record
                         // CELL formId 00049E2A
@@ -108,8 +111,9 @@ void ESM4::Pathgrid::load(ESM4::Reader& reader) {
                 std::size_t numNodes = (subHdr.dataSize - sizeof(std::int32_t)) / sizeof(std::int32_t);
 
                 objLink.linkedNodes.resize(numNodes);
-                for (std::size_t i = 0; i < numNodes; ++i)
+                for (std::size_t i = 0; i < numNodes; ++i) {
                     reader.get(objLink.linkedNodes.at(i));
+                }
 
                 mObjects.push_back(std::move(objLink));
 

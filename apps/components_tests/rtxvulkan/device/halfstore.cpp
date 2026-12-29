@@ -132,13 +132,15 @@ struct BetweenHalves
 
 BetweenHalves betweenHalves() {
     BetweenHalves between;
-    for (const float base : { 1.0f, 1024.0f, 0.25f, 0x1p-23f })
-        for (const float fraction : { 0.25f, 0.5f, 0.75f })
+    for (const float base : { 1.0f, 1024.0f, 0.25f, 0x1p-23f }) {
+        for (const float fraction : { 0.25f, 0.5f, 0.75f }) {
             for (const float sign : { 1.0f, -1.0f }) {
                 between.mValues.push_back(sign * (base + fraction * Testing::halfStepAt(base)));
                 between.mBases.push_back(sign * base);
                 between.mFractions.push_back(fraction);
             }
+        }
+    }
     return between;
 }
 
@@ -153,9 +155,10 @@ TEST_F(RtxHalfStoreTest, aHalfStoreRoundsTowardNought) {
     const BetweenHalves between = betweenHalves();
     const Converted converted = convert(between.mValues);
     ASSERT_EQ(converted.mStored.size(), between.mValues.size());
-    for (std::size_t at = 0; at < between.mValues.size(); ++at)
+    for (std::size_t at = 0; at < between.mValues.size(); ++at) {
         EXPECT_EQ(converted.mStored[at], between.mBases[at])
             << between.mValues[at] << " was stored as " << converted.mStored[at];
+    }
 }
 
 /// **Every value a half holds is stored as itself, the subnormals with the rest**, which a
@@ -169,9 +172,11 @@ TEST_F(RtxHalfStoreTest, aHalfStoreRoundsTowardNought) {
 TEST_F(RtxHalfStoreTest, everyHalfIsStoredAsItselfTheSubnormalsWithTheRest) {
     std::vector<float> values;
     for (const float magnitude :
-        { 0.0f, 0x1p-24f, 3.0f * 0x1p-24f, 1023.0f * 0x1p-24f, 0x1p-14f, 1.0f, 1.0f + 0x1p-10f, 65504.0f })
-        for (const float sign : { 1.0f, -1.0f })
+        { 0.0f, 0x1p-24f, 3.0f * 0x1p-24f, 1023.0f * 0x1p-24f, 0x1p-14f, 1.0f, 1.0f + 0x1p-10f, 65504.0f }) {
+        for (const float sign : { 1.0f, -1.0f }) {
             values.push_back(sign * magnitude);
+        }
+    }
 
     const Converted converted = convert(values);
     ASSERT_EQ(converted.mStored.size(), values.size());
@@ -199,14 +204,15 @@ TEST_F(RtxHalfStoreTest, aPackedHalfLandsBesideItsValueAndNearestHalfOnTheNeares
         const float base = between.mBases[at];
         const float above = base + std::copysign(Testing::halfStepAt(std::abs(base)), base);
         const float nearest = between.mFractions[at] > 0.5f ? above : base;
-        if (driver == VK_DRIVER_ID_NVIDIA_PROPRIETARY)
+        if (driver == VK_DRIVER_ID_NVIDIA_PROPRIETARY) {
             EXPECT_EQ(converted.mPacked[at], nearest)
                 << between.mValues[at] << " was packed as " << converted.mPacked[at];
-        else if (driver == VK_DRIVER_ID_AMD_PROPRIETARY)
+        } else if (driver == VK_DRIVER_ID_AMD_PROPRIETARY) {
             EXPECT_EQ(converted.mPacked[at], base) << between.mValues[at] << " was packed as " << converted.mPacked[at];
-        else
+        } else {
             EXPECT_TRUE(converted.mPacked[at] == base || converted.mPacked[at] == above)
                 << between.mValues[at] << " was packed as " << converted.mPacked[at];
+        }
         EXPECT_EQ(converted.mNearest[at], nearest)
             << between.mValues[at] << " was rounded by the shader to " << converted.mNearest[at];
     }
@@ -220,17 +226,19 @@ TEST_F(RtxHalfStoreTest, aPackedHalfLandsBesideItsValueAndNearestHalfOnTheNeares
 TEST_F(RtxHalfStoreTest, aByteStoreRoundsToNearestOnThisCard) {
     std::vector<float> values;
     std::vector<std::uint8_t> nearest;
-    for (const std::int32_t step : { 1, 100, 254 })
+    for (const std::int32_t step : { 1, 100, 254 }) {
         for (const float fraction : { 0.25f, 0.75f }) {
             values.push_back((static_cast<float>(step) + fraction) / 255.0f);
             nearest.push_back(static_cast<std::uint8_t>(fraction < 0.5f ? step : step + 1));
         }
+    }
 
     const Converted converted = convert(values);
     ASSERT_EQ(converted.mBytes.size(), values.size());
-    for (std::size_t at = 0; at < values.size(); ++at)
+    for (std::size_t at = 0; at < values.size(); ++at) {
         EXPECT_EQ(converted.mBytes[at], nearest[at])
             << values[at] * 255.0f << " of 255 was stored as " << static_cast<std::int32_t>(converted.mBytes[at]);
+    }
 }
 
 /// **A running mean kept in halves keeps its target where the shader rounds it at random, and
@@ -288,8 +296,9 @@ TEST_F(RtxHalfStoreTest, aRunningMeanRoundedAtRandomKeepsItsTargetWhereAStoreRou
         std::vector<float> texels;
         readImageFloats(getDevice().getPool(), history, VK_IMAGE_LAYOUT_GENERAL, texels);
         double sum = 0.0;
-        for (std::uint32_t at = 0; at < count; ++at)
+        for (std::uint32_t at = 0; at < count; ++at) {
             sum += static_cast<double>(texels[static_cast<std::size_t>(at) * 4]);
+        }
         return sum / count;
     };
 

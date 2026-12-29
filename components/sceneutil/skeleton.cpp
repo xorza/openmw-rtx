@@ -57,8 +57,9 @@ Bone* Skeleton::getBone(const std::string& name) {
     }
 
     auto found = mBoneCache.find(Misc::StringUtils::lowerCase(name));
-    if (found == mBoneCache.end())
+    if (found == mBoneCache.end()) {
         return nullptr;
+    }
 
     // find or insert in the bone hierarchy
 
@@ -74,8 +75,9 @@ Bone* Skeleton::getBone(const std::string& name) {
         if (it == bone->mChildren.end()) {
             bone = bone->mChildren.emplace_back(std::make_unique<Bone>()).get();
             mNeedToUpdateBoneMatrices = true;
-        } else
+        } else {
             bone = it->get();
+        }
 
         bone->mNode = matrixTransform;
     }
@@ -84,15 +86,17 @@ Bone* Skeleton::getBone(const std::string& name) {
 }
 
 void Skeleton::updateBoneMatrices(std::uint32_t traversalNumber) {
-    if (traversalNumber != mLastFrameNumber)
+    if (traversalNumber != mLastFrameNumber) {
         mNeedToUpdateBoneMatrices = true;
+    }
 
     mLastFrameNumber = traversalNumber;
 
     if (mNeedToUpdateBoneMatrices) {
         if (mRootBone.get()) {
-            for (const auto& child : mRootBone->mChildren)
+            for (const auto& child : mRootBone->mChildren) {
                 child->update(nullptr);
+            }
         }
 
         mNeedToUpdateBoneMatrices = false;
@@ -115,12 +119,15 @@ void Skeleton::markDirty() {
 
 void Skeleton::traverse(osg::NodeVisitor& nv) {
     if (nv.getVisitorType() == osg::NodeVisitor::UPDATE_VISITOR) {
-        if (mActive == Inactive && mLastFrameNumber != 0)
+        if (mActive == Inactive && mLastFrameNumber != 0) {
             return;
-        if (mActive == SemiActive && mLastFrameNumber != 0 && mLastCullFrameNumber + 3 <= nv.getTraversalNumber())
+        }
+        if (mActive == SemiActive && mLastFrameNumber != 0 && mLastCullFrameNumber + 3 <= nv.getTraversalNumber()) {
             return;
-    } else if (nv.getVisitorType() == osg::NodeVisitor::CULL_VISITOR)
+        }
+    } else if (nv.getVisitorType() == osg::NodeVisitor::CULL_VISITOR) {
         mLastCullFrameNumber = nv.getTraversalNumber();
+    }
 
     osg::Group::traverse(nv);
 }
@@ -141,13 +148,15 @@ void Bone::update(const osg::Matrixf* parentMatrixInSkeletonSpace) {
         Log(Debug::Error) << "Error: Bone without node";
         return;
     }
-    if (parentMatrixInSkeletonSpace)
+    if (parentMatrixInSkeletonSpace) {
         mMatrixInSkeletonSpace = mNode->getMatrix() * (*parentMatrixInSkeletonSpace);
-    else
+    } else {
         mMatrixInSkeletonSpace = mNode->getMatrix();
+    }
 
-    for (const auto& child : mChildren)
+    for (const auto& child : mChildren) {
         child->update(&mMatrixInSkeletonSpace);
+    }
 }
 
 } // namespace SceneUtil

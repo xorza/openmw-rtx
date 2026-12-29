@@ -135,8 +135,9 @@ std::unique_ptr<MWWorld::Action> Door::activate(const MWWorld::Ptr& ptr, const M
     }
 
     if (isLocked && hasKey) {
-        if (actor == MWMechanics::getPlayer())
+        if (actor == MWMechanics::getPlayer()) {
             MWBase::Environment::get().getWindowManager()->messageBox(std::string{ keyName } + " #{sKeyUsed}");
+        }
         ptr.getCellRef().unlock(); // Call the function here. because that makes sense.
         // using a key disarms the trap
         if (isTrapped) {
@@ -174,10 +175,12 @@ std::unique_ptr<MWWorld::Action> Door::activate(const MWWorld::Ptr& ptr, const M
             const auto doorState = getDoorState(ptr);
             bool opening = true;
             float doorRot = ptr.getRefData().getPosition().rot[2] - ptr.getCellRef().getPosition().rot[2];
-            if (doorState == MWWorld::DoorState::Opening)
+            if (doorState == MWWorld::DoorState::Opening) {
                 opening = false;
-            if (doorState == MWWorld::DoorState::Idle && doorRot != 0)
+            }
+            if (doorState == MWWorld::DoorState::Idle && doorRot != 0) {
                 opening = false;
+            }
 
             if (opening) {
                 MWBase::Environment::get().getSoundManager()->fadeOutSound3D(ptr, closeSound, 0.5f);
@@ -208,10 +211,11 @@ bool Door::canLock(const MWWorld::ConstPtr& ptr) const {
 }
 
 bool Door::allowTelekinesis(const MWWorld::ConstPtr& ptr) const {
-    if (ptr.getCellRef().getTeleport() && !ptr.getCellRef().isLocked() && ptr.getCellRef().getTrap().empty())
+    if (ptr.getCellRef().getTeleport() && !ptr.getCellRef().isLocked() && ptr.getCellRef().getTrap().empty()) {
         return false;
-    else
+    } else {
         return true;
+    }
 }
 
 ESM::RefId Door::getScript(const MWWorld::ConstPtr& ptr) const {
@@ -239,13 +243,15 @@ MWGui::ToolTipInfo Door::getToolTipInfo(const MWWorld::ConstPtr& ptr, std::int32
 
     std::int32_t lockLevel = ptr.getCellRef().getLockLevel();
     if (lockLevel) {
-        if (ptr.getCellRef().isLocked())
+        if (ptr.getCellRef().isLocked()) {
             text += "\n#{sLockLevel}: " + MWGui::ToolTips::toString(lockLevel);
-        else
+        } else {
             text += "\n#{sUnlocked}";
+        }
     }
-    if (!ptr.getCellRef().getTrap().empty())
+    if (!ptr.getCellRef().getTrap().empty()) {
         text += "\n#{sTrapped}";
+    }
 
     if (MWBase::Environment::get().getWindowManager()->getFullHelp()) {
         info.extra += MWGui::ToolTips::getCellRefString(ptr.getCellRef());
@@ -258,8 +264,9 @@ MWGui::ToolTipInfo Door::getToolTipInfo(const MWWorld::ConstPtr& ptr, std::int32
 
 std::string Door::getDestination(const MWWorld::LiveCellRef<ESM::Door>& door) {
     const MWWorld::CellStore* cell = MWBase::Environment::get().getWorldModel()->findCell(door.mRef.getDestCell());
-    if (cell == nullptr)
+    if (cell == nullptr) {
         return {};
+    }
     std::string_view dest = MWBase::Environment::get().getWorld()->getCellName(cell);
     return "#{sCell=" + std::string{ dest } + "}";
 }
@@ -277,15 +284,17 @@ void Door::ensureCustomData(const MWWorld::Ptr& ptr) const {
 }
 
 MWWorld::DoorState Door::getDoorState(const MWWorld::ConstPtr& ptr) const {
-    if (!ptr.getRefData().getCustomData())
+    if (!ptr.getRefData().getCustomData()) {
         return MWWorld::DoorState::Idle;
+    }
     const DoorCustomData& customData = ptr.getRefData().getCustomData()->asDoorCustomData();
     return customData.mDoorState;
 }
 
 void Door::setDoorState(const MWWorld::Ptr& ptr, MWWorld::DoorState state) const {
-    if (ptr.getCellRef().getTeleport())
+    if (ptr.getCellRef().getTeleport()) {
         throw std::runtime_error("load doors can't be moved");
+    }
 
     ensureCustomData(ptr);
     DoorCustomData& customData = ptr.getRefData().getCustomData()->asDoorCustomData();
@@ -293,8 +302,9 @@ void Door::setDoorState(const MWWorld::Ptr& ptr, MWWorld::DoorState state) const
 }
 
 void Door::readAdditionalState(const MWWorld::Ptr& ptr, const ESM::ObjectState& state) const {
-    if (!state.mHasCustomState)
+    if (!state.mHasCustomState) {
         return;
+    }
 
     ensureCustomData(ptr);
     DoorCustomData& customData = ptr.getRefData().getCustomData()->asDoorCustomData();

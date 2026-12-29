@@ -42,12 +42,14 @@ RtxSettingValues RtxSettingValues::fromRegistry() {
 RtxSettings RtxSettings::derive(const RtxSettingValues& values) {
     // The registry holds the setting to a finite number over nought; a harness's line holds
     // nothing, and past either end the picture is all black, all white or no number at all.
-    if (!(values.mGamma > 0.0f && std::isfinite(values.mGamma)))
+    if (!(values.mGamma > 0.0f && std::isfinite(values.mGamma))) {
         throw Rtx::InputError(std::format("a gamma of {} is not a finite number greater than nought", values.mGamma));
+    }
 
-    if (values.mBounceRays < 1 || std::cmp_greater(values.mBounceRays, Rtx::Shaders::MAX_BOUNCE_RAYS))
+    if (values.mBounceRays < 1 || std::cmp_greater(values.mBounceRays, Rtx::Shaders::MAX_BOUNCE_RAYS)) {
         throw Rtx::InputError(
             std::format("{} bounce rays is outside one to {}", values.mBounceRays, Rtx::Shaders::MAX_BOUNCE_RAYS));
+    }
     assert(values.mUpscale != Rtx::Upscale::Off && "no upscaler named as a mode");
 
     return RtxSettings{

@@ -43,9 +43,9 @@ void CSVWorld::DragRecordTable::setEditLock(bool locked) {
 }
 
 void CSVWorld::DragRecordTable::setColumnAvailable(std::int32_t column, bool available) {
-    if (available)
+    if (available) {
         mUnavailableColumns.erase(column);
-    else {
+    } else {
         mUnavailableColumns.insert(column);
         setColumnHidden(column, true);
     }

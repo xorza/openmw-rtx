@@ -82,8 +82,9 @@ void LinePass::record(const VkCommandBuffer commands, const Lines& what, GpuTime
     assert(channelWidth(Channel::Surface, constants.mTraced.x()) == surface.getWidth()
         && constants.mTraced.y() == surface.getHeight() && "a traced extent other than the surface channel's");
 
-    if (lineCount == 0 && triangleCount == 0)
+    if (lineCount == 0 && triangleCount == 0) {
         return;
+    }
 
     const GpuZone timed(timer, commands, FrameZone::Lines);
 
@@ -99,8 +100,9 @@ void LinePass::record(const VkCommandBuffer commands, const Lines& what, GpuTime
     // the layout in force, and the two layouts are the same in everything but the handle.
     const auto draw
         = [&](const GraphicsPipeline<Shaders::LineConstants>& pipeline, std::uint32_t first, std::uint32_t count) {
-              if (count == 0)
+              if (count == 0) {
                   return;
+              }
 
               DescriptorWrites traced(pipeline);
               traced.image(Shaders::LINE_BIND_SURFACE, surface.describeStorage());

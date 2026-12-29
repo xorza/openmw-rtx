@@ -31,8 +31,9 @@ void TimeAdvancer::stop() {
 }
 
 void TimeAdvancer::onFrame(float dt) {
-    if (!mRunning)
+    if (!mRunning) {
         return;
+    }
 
     if (mCurHour == mInterruptAt) {
         stop();
@@ -46,9 +47,9 @@ void TimeAdvancer::onFrame(float dt) {
         mRemainingTime += kProgressStepDelay;
         ++mCurHour;
 
-        if (mCurHour <= mHours)
+        if (mCurHour <= mHours) {
             eventProgressChanged(mCurHour, mHours);
-        else {
+        } else {
             stop();
             eventFinished();
             return;

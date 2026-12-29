@@ -55,33 +55,39 @@ void applyOnStrikeEnchantment(const MWWorld::Ptr& attacker, const MWWorld::Ptr& 
             cast.mHitPosition = hitPosition;
             cast.cast(object, false);
             // Apply magic effects directly instead of waiting a frame to allow soul trap to work on one-hit kills
-            if (!victim.isEmpty() && victim.getClass().isActor())
+            if (!victim.isEmpty() && victim.getClass().isActor()) {
                 MWBase::Environment::get().getMechanicsManager()->updateMagicEffects(victim);
+            }
         }
     }
 }
 
 bool blockMeleeAttack(const MWWorld::Ptr& attacker, const MWWorld::Ptr& blocker, const MWWorld::Ptr& weapon,
     float damage, float attackStrength) {
-    if (!blocker.getClass().hasInventoryStore(blocker))
+    if (!blocker.getClass().hasInventoryStore(blocker)) {
         return false;
+    }
 
     MWMechanics::CreatureStats& blockerStats = blocker.getClass().getCreatureStats(blocker);
 
     if (blockerStats.getKnockedDown() // Used for both knockout or knockdown
-        || blockerStats.getHitRecovery() || blockerStats.isParalyzed())
+        || blockerStats.getHitRecovery() || blockerStats.isParalyzed()) {
         return false;
+    }
 
-    if (!MWBase::Environment::get().getMechanicsManager()->isReadyToBlock(blocker))
+    if (!MWBase::Environment::get().getMechanicsManager()->isReadyToBlock(blocker)) {
         return false;
+    }
 
     MWWorld::InventoryStore& inv = blocker.getClass().getInventoryStore(blocker);
     MWWorld::ContainerStoreIterator shield = inv.getSlot(MWWorld::InventoryStore::Slot_CarriedLeft);
-    if (shield == inv.end() || shield->getType() != ESM::Armor::sRecordId)
+    if (shield == inv.end() || shield->getType() != ESM::Armor::sRecordId) {
         return false;
+    }
 
-    if (!blocker.getRefData().getBaseNode())
+    if (!blocker.getRefData().getBaseNode()) {
         return false; // shouldn't happen
+    }
 
     float angleDegrees = osg::RadiansToDegrees(
         signedAngleRadians((attacker.getRefData().getPosition().asVec3() - blocker.getRefData().getPosition().asVec3()),
@@ -89,11 +95,13 @@ bool blockMeleeAttack(const MWWorld::Ptr& attacker, const MWWorld::Ptr& blocker,
 
     const MWWorld::Store<ESM::GameSetting>& gmst = MWBase::Environment::get().getESMStore()->get<ESM::GameSetting>();
     static const float fCombatBlockLeftAngle = gmst.find("fCombatBlockLeftAngle")->mValue.getFloat();
-    if (angleDegrees < fCombatBlockLeftAngle)
+    if (angleDegrees < fCombatBlockLeftAngle) {
         return false;
+    }
     static const float fCombatBlockRightAngle = gmst.find("fCombatBlockRightAngle")->mValue.getFloat();
-    if (angleDegrees > fCombatBlockRightAngle)
+    if (angleDegrees > fCombatBlockRightAngle) {
         return false;
+    }
 
     MWMechanics::CreatureStats& attackerStats = attacker.getClass().getCreatureStats(attacker);
 
@@ -113,12 +121,13 @@ bool blockMeleeAttack(const MWWorld::Ptr& attacker, const MWWorld::Ptr& blocker,
     blockerTerm *= blockerStats.getFatigueTerm();
 
     float attackerSkill = 0;
-    if (!attacker.getClass().isNpc())
+    if (!attacker.getClass().isNpc()) {
         attackerSkill = static_cast<float>(attacker.get<ESM::Creature>()->mBase->mData.mCombat);
-    else if (weapon.isEmpty())
+    } else if (weapon.isEmpty()) {
         attackerSkill = attacker.getClass().getSkill(attacker, ESM::Skill::HandToHand);
-    else
+    } else {
         attackerSkill = attacker.getClass().getSkill(attacker, weapon.getClass().getEquipmentSkill(weapon));
+    }
     float attackerTerm = attackerSkill + 0.2f * attackerStats.getAttribute(ESM::Attribute::Agility).getModified()
         + 0.1f * attackerStats.getAttribute(ESM::Attribute::Luck).getModified();
     attackerTerm *= attackerStats.getFatigueTerm();
@@ -132,20 +141,22 @@ bool blockMeleeAttack(const MWWorld::Ptr& attacker, const MWWorld::Ptr& blocker,
     if (Misc::Rng::roll0to99(prng) < x) {
         MWBase::SoundManager* sndMgr = MWBase::Environment::get().getSoundManager();
         const ESM::RefId skill = shield->getClass().getEquipmentSkill(*shield);
-        if (skill == ESM::Skill::LightArmor)
+        if (skill == ESM::Skill::LightArmor) {
             sndMgr->playSound3D(blocker, ESM::RefId::stringRefId("Light Armor Hit"), 1.0f, 1.0f);
-        else if (skill == ESM::Skill::MediumArmor)
+        } else if (skill == ESM::Skill::MediumArmor) {
             sndMgr->playSound3D(blocker, ESM::RefId::stringRefId("Medium Armor Hit"), 1.0f, 1.0f);
-        else if (skill == ESM::Skill::HeavyArmor)
+        } else if (skill == ESM::Skill::HeavyArmor) {
             sndMgr->playSound3D(blocker, ESM::RefId::stringRefId("Heavy Armor Hit"), 1.0f, 1.0f);
+        }
 
         // Reduce shield durability by incoming damage
         std::int32_t shieldhealth = shield->getClass().getItemHealth(*shield);
 
         shieldhealth -= std::min(shieldhealth, static_cast<std::int32_t>(damage));
         shield->getCellRef().setCharge(shieldhealth);
-        if (shieldhealth == 0)
+        if (shieldhealth == 0) {
             inv.unequipItem(*shield);
+        }
         // Reduce blocker fatigue
         static const float fFatigueBlockBase = gmst.find("fFatigueBlockBase")->mValue.getFloat();
         static const float fFatigueBlockMult = gmst.find("fFatigueBlockMult")->mValue.getFloat();
@@ -154,15 +165,17 @@ bool blockMeleeAttack(const MWWorld::Ptr& attacker, const MWWorld::Ptr& blocker,
         float normalizedEncumbrance = blocker.getClass().getNormalizedEncumbrance(blocker);
         normalizedEncumbrance = std::min(1.f, normalizedEncumbrance);
         float fatigueLoss = fFatigueBlockBase + normalizedEncumbrance * fFatigueBlockMult;
-        if (!weapon.isEmpty())
+        if (!weapon.isEmpty()) {
             fatigueLoss += weapon.getClass().getWeight(weapon) * attackStrength * fWeaponFatigueBlockMult;
+        }
         fatigue.setCurrent(fatigue.getCurrent() - fatigueLoss);
         blockerStats.setFatigue(fatigue);
 
         blockerStats.setBlock(true);
 
-        if (blocker == getPlayer())
+        if (blocker == getPlayer()) {
             blocker.getClass().skillUsageSucceeded(blocker, ESM::Skill::Block, ESM::Skill::Block_Success);
+        }
 
         return true;
     }
@@ -170,8 +183,9 @@ bool blockMeleeAttack(const MWWorld::Ptr& attacker, const MWWorld::Ptr& blocker,
 }
 
 bool isNormalWeapon(const MWWorld::Ptr& weapon) {
-    if (weapon.isEmpty())
+    if (weapon.isEmpty()) {
         return false;
+    }
 
     const std::int32_t flags = weapon.get<ESM::Weapon>()->mBase->mData.mFlags;
     bool isSilver = flags & ESM::Weapon::Silver;
@@ -183,8 +197,9 @@ bool isNormalWeapon(const MWWorld::Ptr& weapon) {
 
 void resistNormalWeapon(
     const MWWorld::Ptr& actor, const MWWorld::Ptr& attacker, const MWWorld::Ptr& weapon, float& damage) {
-    if (weapon.isEmpty() || !isNormalWeapon(weapon))
+    if (weapon.isEmpty() || !isNormalWeapon(weapon)) {
         return;
+    }
 
     const MWMechanics::MagicEffects& effects = actor.getClass().getCreatureStats(actor).getMagicEffects();
     const float resistance = effects.getOrDefault(ESM::MagicEffect::ResistNormalWeapons).getMagnitude() / 100.f;
@@ -192,13 +207,15 @@ void resistNormalWeapon(
 
     damage *= 1.f - std::min(1.f, resistance - weakness);
 
-    if (resistance - weakness >= 1.f && attacker == getPlayer())
+    if (resistance - weakness >= 1.f && attacker == getPlayer()) {
         MWBase::Environment::get().getWindowManager()->messageBox("#{sMagicTargetResistsWeapons}");
+    }
 }
 
 void applyWerewolfDamageMult(const MWWorld::Ptr& actor, const MWWorld::Ptr& weapon, float& damage) {
-    if (damage == 0 || weapon.isEmpty() || !actor.getClass().isNpc())
+    if (damage == 0 || weapon.isEmpty() || !actor.getClass().isNpc()) {
         return;
+    }
 
     const std::int32_t flags = weapon.get<ESM::Weapon>()->mBase->mData.mFlags;
     bool isSilver = flags & ESM::Weapon::Silver;
@@ -217,13 +234,15 @@ void projectileHit(const MWWorld::Ptr& attacker, const MWWorld::Ptr& victim, MWW
     bool validVictim = !victim.isEmpty() && victim.getClass().isActor();
 
     ESM::RefId weaponSkill = ESM::Skill::Marksman;
-    if (!weapon.isEmpty())
+    if (!weapon.isEmpty()) {
         weaponSkill = weapon.getClass().getEquipmentSkill(weapon);
+    }
 
     float damage = 0.f;
     if (validVictim) {
-        if (attacker == getPlayer())
+        if (attacker == getPlayer()) {
             MWBase::Environment::get().getWindowManager()->setEnemy(victim);
+        }
 
         auto skillValue = static_cast<std::int32_t>(attacker.getClass().getSkill(attacker, weaponSkill));
 
@@ -252,12 +271,14 @@ void projectileHit(const MWWorld::Ptr& attacker, const MWWorld::Ptr& victim, MWW
 
     if (validVictim) {
         if (weapon == projectile || Settings::game().mOnlyAppropriateAmmunitionBypassesResistance
-            || isNormalWeapon(weapon))
+            || isNormalWeapon(weapon)) {
             resistNormalWeapon(victim, attacker, projectile, damage);
+        }
         applyWerewolfDamageMult(victim, projectile, damage);
 
-        if (attacker == getPlayer())
+        if (attacker == getPlayer()) {
             attacker.getClass().skillUsageSucceeded(attacker, weaponSkill, ESM::Skill::Weapon_SuccessfulHit);
+        }
 
         const MWMechanics::AiSequence& sequence = victim.getClass().getCreatureStats(victim).getAiSequence();
         bool unaware = attacker == getPlayer() && !sequence.isInCombat()
@@ -266,9 +287,10 @@ void projectileHit(const MWWorld::Ptr& attacker, const MWWorld::Ptr& victim, MWW
         if (knockedDown || unaware) {
             static const float fCombatKODamageMult = gmst.find("fCombatKODamageMult")->mValue.getFloat();
             damage *= fCombatKODamageMult;
-            if (!knockedDown)
+            if (!knockedDown) {
                 MWBase::Environment::get().getSoundManager()->playSound3D(
                     victim, ESM::RefId::stringRefId("critical damage"), 1.0f, 1.0f);
+            }
         }
     }
 
@@ -319,8 +341,9 @@ float getHitChance(const MWWorld::Ptr& attacker, const MWWorld::Ptr& victim, std
 void applyElementalShields(const MWWorld::Ptr& attacker, const MWWorld::Ptr& victim) {
     // Don't let elemental shields harm the player in god mode.
     bool godmode = attacker == getPlayer() && MWBase::Environment::get().getWorld()->getGodModeState();
-    if (godmode)
+    if (godmode) {
         return;
+    }
     auto& prng = MWBase::Environment::get().getWorld()->getPrng();
     static const std::array<ESM::RefId, 3> elementalShieldEffects{ ESM::MagicEffect::FireShield,
         ESM::MagicEffect::LightningShield, ESM::MagicEffect::FrostShield };
@@ -331,8 +354,9 @@ void applyElementalShields(const MWWorld::Ptr& attacker, const MWWorld::Ptr& vic
                               .getOrDefault(elementalShieldEffect)
                               .getMagnitude();
 
-        if (!static_cast<bool>(magnitude))
+        if (!static_cast<bool>(magnitude)) {
             continue;
+        }
 
         CreatureStats& attackerStats = attacker.getClass().getCreatureStats(attacker);
         float saveTerm = attacker.getClass().getSkill(attacker, ESM::Skill::Destruction)
@@ -349,10 +373,12 @@ void applyElementalShields(const MWWorld::Ptr& attacker, const MWWorld::Ptr& vic
         float x = std::max(0.f, saveTerm - static_cast<float>(Misc::Rng::roll0to99(prng)));
 
         ESM::RefId element = ESM::MagicEffect::FireDamage;
-        if (elementalShieldEffect == ESM::MagicEffect::LightningShield)
+        if (elementalShieldEffect == ESM::MagicEffect::LightningShield) {
             element = ESM::MagicEffect::ShockDamage;
-        if (elementalShieldEffect == ESM::MagicEffect::FrostShield)
+        }
+        if (elementalShieldEffect == ESM::MagicEffect::FrostShield) {
             element = ESM::MagicEffect::FrostDamage;
+        }
 
         float elementResistance = MWMechanics::getEffectResistanceAttribute(element, &attackerStats.getMagicEffects());
 
@@ -378,11 +404,13 @@ void applyElementalShields(const MWWorld::Ptr& attacker, const MWWorld::Ptr& vic
 }
 
 void reduceWeaponCondition(float damage, bool hit, MWWorld::Ptr& weapon, const MWWorld::Ptr& attacker) {
-    if (weapon.isEmpty())
+    if (weapon.isEmpty()) {
         return;
+    }
 
-    if (!hit)
+    if (!hit) {
         damage = 0.f;
+    }
 
     const bool weaphashealth = weapon.getClass().hasItemHealth(weapon);
     if (weaphashealth) {
@@ -404,14 +432,16 @@ void reduceWeaponCondition(float damage, bool hit, MWWorld::Ptr& weapon, const M
         }
 
         // Weapon broken? unequip it
-        if (weaphealth == 0)
+        if (weaphealth == 0) {
             weapon = *attacker.getClass().getInventoryStore(attacker).unequipItem(weapon);
+        }
     }
 }
 
 void adjustWeaponDamage(float& damage, const MWWorld::Ptr& weapon, const MWWorld::Ptr& attacker) {
-    if (weapon.isEmpty())
+    if (weapon.isEmpty()) {
         return;
+    }
 
     const bool weaphashealth = weapon.getClass().hasItemHealth(weapon);
     if (weaphashealth) {
@@ -470,8 +500,9 @@ void getHandToHandDamage(
     auto& prng = MWBase::Environment::get().getWorld()->getPrng();
     if (isWerewolf) {
         const ESM::Sound* sound = store.get<ESM::Sound>().searchRandom("WolfHit", prng);
-        if (sound)
+        if (sound) {
             sndMgr->playSound3D(victim, sound->mId, 1.0f, 1.0f);
+        }
     } else if (!healthdmg) {
         static const std::array<ESM::RefId, 2> sounds
             = { ESM::RefId::stringRefId("Hand To Hand Hit"), ESM::RefId::stringRefId("Hand To Hand Hit 2") };
@@ -493,8 +524,9 @@ void applyFatigueLoss(const MWWorld::Ptr& attacker, const MWWorld::Ptr& weapon, 
 
     if (!godmode) {
         float fatigueLoss = fFatigueAttackBase + normalizedEncumbrance * fFatigueAttackMult;
-        if (!weapon.isEmpty())
+        if (!weapon.isEmpty()) {
             fatigueLoss += weapon.getClass().getWeight(weapon) * attackStrength * fWeaponFatigueMult;
+        }
         fatigue.setCurrent(fatigue.getCurrent() - fatigueLoss);
         stats.setFatigue(fatigue);
     }
@@ -537,15 +569,17 @@ float getFightDistanceBias(const MWWorld::Ptr& actor1, const MWWorld::Ptr& actor
 }
 
 float getAggroDistance(const MWWorld::Ptr& actor, const osg::Vec3f& lhs, const osg::Vec3f& rhs) {
-    if (canActorMoveByZAxis(actor))
+    if (canActorMoveByZAxis(actor)) {
         return distanceIgnoreZ(lhs, rhs);
+    }
     return distance(lhs, rhs);
 }
 
 bool isAggressionCapable(const MWWorld::Ptr& actor) {
     // Immobile creatures can enter combat, but are never aggressive
-    if (!actor.getClass().isMobile(actor))
+    if (!actor.getClass().isMobile(actor)) {
         return false;
+    }
 
     const MWWorld::Class& actorClass = actor.getClass();
     MagicEffects magEffects = actorClass.getCreatureStats(actor).getMagicEffects();
@@ -553,19 +587,22 @@ bool isAggressionCapable(const MWWorld::Ptr& actor) {
     // Actor isn't aggressive if a calm effect is active, as it would cause combat to cycle on/off
     // when combat is activated here and then canceled by the calm effect
     if ((actorClass.isNpc() && magEffects.getOrDefault(ESM::MagicEffect::CalmHumanoid).getMagnitude() > 0)
-        || (!actorClass.isNpc() && magEffects.getOrDefault(ESM::MagicEffect::CalmCreature).getMagnitude() > 0))
+        || (!actorClass.isNpc() && magEffects.getOrDefault(ESM::MagicEffect::CalmCreature).getMagnitude() > 0)) {
         return false;
+    }
 
     return true;
 }
 
 bool isAggressive(const MWWorld::Ptr& actor, const MWWorld::Ptr& target) {
     // If already in combat with target, consider aggressive
-    if (actor.getClass().getCreatureStats(actor).getAiSequence().isInCombat(target))
+    if (actor.getClass().getCreatureStats(actor).getAiSequence().isInCombat(target)) {
         return true;
+    }
 
-    if (!isAggressionCapable(actor))
+    if (!isAggressionCapable(actor)) {
         return false;
+    }
 
     // Aggression is easier if the target is a werewolf
     std::int32_t fight = getFightTerm(actor, target);
@@ -597,10 +634,12 @@ float getMeleeWeaponReach(const MWWorld::Ptr& actor, const MWWorld::Ptr& weapon)
     MWBase::World* world = MWBase::Environment::get().getWorld();
     const MWWorld::Store<ESM::GameSetting>& store = world->getStore().get<ESM::GameSetting>();
     const float fCombatDistance = store.find("fCombatDistance")->mValue.getFloat();
-    if (!weapon.isEmpty())
+    if (!weapon.isEmpty()) {
         return fCombatDistance * weapon.get<ESM::Weapon>()->mBase->mData.mReach;
-    if (actor.getClass().isNpc())
+    }
+    if (actor.getClass().isNpc()) {
         return fCombatDistance * store.find("fHandToHandReach")->mValue.getFloat();
+    }
     return fCombatDistance;
 }
 
@@ -634,19 +673,22 @@ std::pair<MWWorld::Ptr, osg::Vec3f> getHitContact(const MWWorld::Ptr& actor, flo
 
     // The player can target any active actor, non-playable actors only target their targets
     std::vector<MWWorld::Ptr> targets;
-    if (actor != getPlayer())
+    if (actor != getPlayer()) {
         actor.getClass().getCreatureStats(actor).getAiSequence().getCombatTargets(targets);
-    else
+    } else {
         MWBase::Environment::get().getMechanicsManager()->getActorsInRange(
             actorPos, static_cast<float>(Settings::game().mActorsProcessingRange), targets);
+    }
 
     for (MWWorld::Ptr& target : targets) {
-        if (actor == target || target.getClass().getCreatureStats(target).isDead())
+        if (actor == target || target.getClass().getCreatureStats(target).isDead()) {
             continue;
+        }
 
         const float dist = getDistanceToBounds(actor, target);
-        if (dist >= minDist || !isInMeleeReach(actor, target, reach))
+        if (dist >= minDist || !isInMeleeReach(actor, target, reach)) {
             continue;
+        }
 
         const osg::Vec3f targetPos(target.getRefData().getPosition().asVec3());
 
@@ -655,13 +697,15 @@ std::pair<MWWorld::Ptr, osg::Vec3f> getHitContact(const MWWorld::Ptr& actor, flo
         actorToTargetXY.normalize();
 
         // Use dot product to check if the target is behind first...
-        if (actorToTargetXY.x() * actorDirXY.x() + actorToTargetXY.y() * actorDirXY.y() <= 0.f)
+        if (actorToTargetXY.x() * actorDirXY.x() + actorToTargetXY.y() * actorDirXY.y() <= 0.f) {
             continue;
+        }
 
         // And then perp dot product to calculate the hit angle sine.
         // This gives us a horizontal hit range of [-asin(fCombatAngleXY / 90); asin(fCombatAngleXY / 90)]
-        if (std::abs(actorToTargetXY.x() * actorDirXY.y() - actorToTargetXY.y() * actorDirXY.x()) > fCombatAngleXY)
+        if (std::abs(actorToTargetXY.x() * actorDirXY.y() - actorToTargetXY.y() * actorDirXY.x()) > fCombatAngleXY) {
             continue;
+        }
 
         // Vertical angle checks. Nice cliff racer hack, Todd.
         if (!canMoveByZ) {
@@ -674,13 +718,15 @@ std::pair<MWWorld::Ptr, osg::Vec3f> getHitContact(const MWWorld::Ptr& actor, flo
             actorToTargetHead.normalize();
 
             if (actorVerticalAngle - actorToTargetHead.z() > fCombatAngleZ
-                || actorVerticalAngle - actorToTargetFeet.z() < -fCombatAngleZ)
+                || actorVerticalAngle - actorToTargetFeet.z() < -fCombatAngleZ) {
                 continue;
+            }
         }
 
         // Gotta use physics somehow!
-        if (!world->getLOS(actor, target))
+        if (!world->getLOS(actor, target)) {
             continue;
+        }
 
         minDist = dist;
         result = target;
@@ -711,23 +757,28 @@ std::pair<MWWorld::Ptr, osg::Vec3f> getHitContact(const MWWorld::Ptr& actor, flo
 
 bool friendlyHit(const MWWorld::Ptr& attacker, const MWWorld::Ptr& target, bool complain) {
     const MWWorld::Ptr& player = getPlayer();
-    if (attacker != player)
+    if (attacker != player) {
         return false;
+    }
 
     std::set<MWWorld::Ptr> followersAttacker;
     MWBase::Environment::get().getMechanicsManager()->getActorsSidingWith(attacker, followersAttacker);
-    if (!followersAttacker.contains(target))
+    if (!followersAttacker.contains(target)) {
         return false;
+    }
 
     MWMechanics::CreatureStats& statsTarget = target.getClass().getCreatureStats(target);
-    if (statsTarget.getAiSequence().isInCombat())
+    if (statsTarget.getAiSequence().isInCombat()) {
         return true;
+    }
     statsTarget.friendlyHit();
-    if (statsTarget.getFriendlyHits() >= 4)
+    if (statsTarget.getFriendlyHits() >= 4) {
         return false;
+    }
 
-    if (complain)
+    if (complain) {
         MWBase::Environment::get().getDialogueManager()->say(target, ESM::RefId::stringRefId("hit"));
+    }
     return true;
 }
 

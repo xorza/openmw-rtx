@@ -5,10 +5,12 @@
 namespace RtxTool
 {
 std::optional<std::size_t> RunSequence::standing() const {
-    if (const auto* running = std::get_if<Running>(&mPhase))
+    if (const auto* running = std::get_if<Running>(&mPhase)) {
         return running->mStop;
-    if (const auto* probing = std::get_if<Probing>(&mPhase))
+    }
+    if (const auto* probing = std::get_if<Probing>(&mPhase)) {
         return probing->mStop;
+    }
     return std::nullopt;
 }
 
@@ -18,10 +20,12 @@ std::optional<std::uint32_t> RunSequence::probeSample() const {
 }
 
 std::size_t RunSequence::getAt() const {
-    if (const std::optional<std::size_t> stop = standing(); stop.has_value())
+    if (const std::optional<std::size_t> stop = standing(); stop.has_value()) {
         return *stop;
-    if (const auto* awaiting = std::get_if<AwaitingStop>(&mPhase))
+    }
+    if (const auto* awaiting = std::get_if<AwaitingStop>(&mPhase)) {
         return awaiting->mNext;
+    }
     return getCount();
 }
 
@@ -34,8 +38,9 @@ void RunSequence::adopted(const std::size_t stops) {
     assert(!mCount.has_value() && "a run's stops adopted twice");
     assert(mPhase == RunPhase(AwaitingStop{}) && "a run's stops adopted after its first began");
     mCount = stops;
-    if (stops == 0)
+    if (stops == 0) {
         mPhase = Done{};
+    }
 }
 
 void RunSequence::passedOver() {
@@ -55,10 +60,11 @@ void RunSequence::began() {
 void RunSequence::measured(const std::optional<std::uint32_t> probe) {
     const auto* running = std::get_if<Running>(&mPhase);
     assert(running != nullptr && "a stop measured that was not running");
-    if (probe.has_value())
+    if (probe.has_value()) {
         mPhase = Probing{ .mStop = running->mStop, .mSample = *probe };
-    else
+    } else {
         advancePast(running->mStop, true);
+    }
 }
 
 void RunSequence::failed() {
@@ -74,9 +80,10 @@ void RunSequence::probed() {
 }
 
 void RunSequence::advancePast(const std::size_t stop, const bool measured) {
-    if (stop + 1 < getCount())
+    if (stop + 1 < getCount()) {
         mPhase = AwaitingStop{ .mNext = stop + 1, .mAfterMeasured = measured };
-    else
+    } else {
         mPhase = Done{};
+    }
 }
 } // namespace RtxTool

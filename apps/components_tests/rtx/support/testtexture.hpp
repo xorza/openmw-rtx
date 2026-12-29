@@ -29,12 +29,14 @@ inline TextureIndex findFile(const TextureTable& table, const VFS::Path::Normali
     const auto rows = table.getRows();
     for (std::uint32_t at = 0; at < rows.size(); ++at) {
         const TextureIndex slot(at);
-        if (!table.isLive(slot))
+        if (!table.isLive(slot)) {
             continue;
+        }
         const TextureRow& row = rows[slot];
         if (std::holds_alternative<FileTexture>(row.mSource) && row.mEncoding == TextureEncoding::Colour
-            && !row.mRest.mResting && pathOf(row) == path.value())
+            && !row.mRest.mResting && pathOf(row) == path.value()) {
             return slot;
+        }
     }
     return sNoRow;
 }

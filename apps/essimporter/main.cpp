@@ -54,9 +54,9 @@ Allowed options)");
 
         ESSImport::Importer importer(essFile, outputFile, encoding);
 
-        if (variables.contains("compare"))
+        if (variables.contains("compare")) {
             importer.compare();
-        else {
+        } else {
             static constexpr std::u8string_view ext{ u8".omwsave" };
             const auto length = outputFile.native().size();
             if (std::filesystem::exists(outputFile)

@@ -25,8 +25,9 @@ TEST(RtxFrameTimeHistogramTest, aSessionIsSummarisedToATenthOfAMillisecond) {
     FrameTimeHistogram times;
     EXPECT_EQ(describe(times.summarise()), "no frames");
 
-    for (std::int32_t frame = 0; frame < 49; ++frame)
+    for (std::int32_t frame = 0; frame < 49; ++frame) {
         times.add(frameOf(16.66));
+    }
     FrameSpend worst = frameOf(300.0);
     worst.at(Timing::Update) = 250.0;
     worst.at(Timing::Place) = 30.0;
@@ -34,8 +35,9 @@ TEST(RtxFrameTimeHistogramTest, aSessionIsSummarisedToATenthOfAMillisecond) {
     worst.at(Timing::Walk) = 15.0;
     worst.at(Timing::Trace) = 5.0;
     times.add(worst);
-    for (std::int32_t frame = 0; frame < 49; ++frame)
+    for (std::int32_t frame = 0; frame < 49; ++frame) {
         times.add(frameOf(16.66));
+    }
     times.add(frameOf(40.0));
 
     const FrameTimeHistogram::Summary summary = times.summarise();
@@ -80,8 +82,9 @@ TEST(RtxFrameTimeHistogramTest, aSessionIsSummarisedToATenthOfAMillisecond) {
     // and 99 tell nothing, and 100 do. One frame of 40 ms, past twice the median's 33.4, makes four tell.
     EXPECT_FALSE(FrameTimeHistogram::Summary{}.tellsOfItself()) << "no frames";
     EXPECT_FALSE(even.summarise().tellsOfItself());
-    for (std::int32_t frame = 3; frame < 99; ++frame)
+    for (std::int32_t frame = 3; frame < 99; ++frame) {
         even.add(frameOf(16.66));
+    }
     EXPECT_EQ(even.summarise().mHitches, 0u);
     EXPECT_FALSE(even.summarise().tellsOfItself()) << "99 frames";
     even.add(frameOf(16.66));

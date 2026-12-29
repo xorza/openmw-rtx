@@ -86,13 +86,15 @@ std::optional<std::string> tryDecompressAll(std::span<char> compressed, std::spa
     stream.avail_in = static_cast<uInt>(compressed.size());
     stream.avail_out = static_cast<uInt>(decompressed.size());
 
-    if (const std::int32_t ec = inflateInit(&stream); ec != Z_OK)
+    if (const std::int32_t ec = inflateInit(&stream); ec != Z_OK) {
         return getError("inflateInit error", ec, stream.msg);
+    }
 
     const std::unique_ptr<z_stream, InflateEnd> streamPtr(&stream);
 
-    if (const std::int32_t ec = inflate(&stream, Z_NO_FLUSH); ec != Z_STREAM_END)
+    if (const std::int32_t ec = inflate(&stream, Z_NO_FLUSH); ec != Z_STREAM_END) {
         return getError("inflate error", ec, stream.msg);
+    }
 
     return std::nullopt;
 }
@@ -101,8 +103,9 @@ std::optional<std::string> tryDecompressByBlock(
     std::span<char> compressed, std::span<char> decompressed, std::size_t blockSize) {
     z_stream stream{};
 
-    if (const std::int32_t ec = inflateInit(&stream); ec != Z_OK)
+    if (const std::int32_t ec = inflateInit(&stream); ec != Z_OK) {
         return getError("inflateInit error", ec, stream.msg);
+    }
 
     const std::unique_ptr<z_stream, InflateEnd> streamPtr(&stream);
 
@@ -114,11 +117,13 @@ std::optional<std::string> tryDecompressByBlock(
         stream.next_out = reinterpret_cast<Bytef*>(decompressed.data());
         stream.avail_out = static_cast<uInt>(std::min(blockSize, decompressed.size()));
         const std::int32_t ec = inflate(&stream, Z_NO_FLUSH);
-        if (ec == Z_STREAM_END)
+        if (ec == Z_STREAM_END) {
             break;
-        if (ec != Z_OK)
+        }
+        if (ec != Z_OK) {
             return getError(
                 "inflate error after reading " + std::to_string(stream.total_in) + " bytes", ec, stream.msg);
+        }
         compressed = compressed.subspan(stream.total_in - prevTotalIn);
         decompressed = decompressed.subspan(stream.total_out - prevTotalOut);
     }
@@ -133,8 +138,9 @@ std::unique_ptr<Bsa::MemoryInputStream> decompress(
     const std::span decompressed(result->getRawData(), uncompressedSize);
 
     const auto allError = tryDecompressAll(compressed, decompressed);
-    if (!allError.has_value())
+    if (!allError.has_value()) {
         return result;
+    }
 
     Log(Debug::Warning) << "Failed to decompress record data at 0x" << std::hex << position
                         << std::resetiosflags(std::ios_base::hex) << " compressed size = " << compressed.size()
@@ -145,8 +151,9 @@ std::unique_ptr<Bsa::MemoryInputStream> decompress(
 
     constexpr std::size_t blockSize = 4;
     const auto blockError = tryDecompressByBlock(compressed, decompressed, blockSize);
-    if (!blockError.has_value())
+    if (!blockError.has_value()) {
         return result;
+    }
 
     std::ostringstream s;
     s << "Failed to decompress record data by block of " << blockSize << " bytes at 0x" << std::hex << position
@@ -190,10 +197,11 @@ Reader::Reader(Files::IStreamPtr&& esmStream, const std::filesystem::path& filen
     // determine header size
     std::uint32_t subRecName = 0;
     mStream->read(reinterpret_cast<char*>(&subRecName), sizeof(subRecName));
-    if (subRecName == 0x52444548) // "HEDR"
+    if (subRecName == 0x52444548) { // "HEDR"
         mCtx.recHeaderSize = sizeof(RecordHeader) - 4; // TES4 header size is 4 bytes smaller than TES5 header
-    else
+    } else {
         mCtx.recHeaderSize = sizeof(RecordHeader);
+    }
 
     // restart from the beginning (i.e. "TES4" record header)
     mStream->seekg(0, mStream->beg);
@@ -203,18 +211,21 @@ Reader::Reader(Files::IStreamPtr&& esmStream, const std::filesystem::path& filen
         mCtx.fileRead += mCtx.recordHeader.record.dataSize;
 
         // check for the presence of a header form version
-        if (hasFormVersion())
+        if (hasFormVersion()) {
             mHeaderFormVersion = static_cast<std::uint16_t>(formVersion());
+        }
 
         // assign the file a probable game format
         mGameFormat = ESM::getGameFormat(esmVersion(), mHeaderFormVersion, mHeader.mMaster);
-        if (mGameFormat == ESM::GameFormat::Unknown)
+        if (mGameFormat == ESM::GameFormat::Unknown) {
             Log(Debug::Error) << "Unrecognized format in " << filename << ": ESM version " << esmVersionF()
                               << ", form version "
                               << (mHeaderFormVersion ? std::to_string(*mHeaderFormVersion) : "none");
+        }
         buildLStringIndex(); // for localised strings in Skyrim
-    } else
+    } else {
         fail("Unknown file format");
+    }
 }
 
 Reader::~Reader() {
@@ -228,8 +239,9 @@ Reader::~Reader() {
 // restoring the context. The latter option was chosen.
 ReaderContext Reader::getContext() {
     mCtx.filePos = mStream->tellg();
-    if (mCtx.filePos == std::streampos(-1))
+    if (mCtx.filePos == std::streampos(-1)) {
         return mCtx;
+    }
     mCtx.filePos -= static_cast<std::streamoff>(mCtx.recHeaderSize); // update file position
     return mCtx;
 }
@@ -269,8 +281,9 @@ void Reader::open(Files::IStreamPtr&& stream, const std::filesystem::path& filen
     openRaw(std::move(stream), filename);
 
     // should at least have the size of ESM3 record header (20 or 24 bytes for ESM4)
-    if (mFileSize < 16)
+    if (mFileSize < 16) {
         throw std::runtime_error("File too small");
+    }
     std::uint32_t modVer = 0;
     if (getExact(modVer)) // get the first 4 bytes of the record header only
     {
@@ -295,8 +308,9 @@ void Reader::setRecHeaderSize(const std::size_t size) {
 }
 
 void Reader::buildLStringIndex() {
-    if ((mHeader.mFlags & Rec_ESM) == 0 || (mHeader.mFlags & Rec_Localized) == 0)
+    if ((mHeader.mFlags & Rec_ESM) == 0 || (mHeader.mFlags & Rec_Localized) == 0) {
         return;
+    }
 
     const std::string prefix = Files::pathToUnicodeString(mCtx.filename.stem().filename());
 
@@ -332,8 +346,9 @@ void Reader::buildLStringIndex(LocalizedStringType stringType, std::string_view 
             return;
         }
 
-        if (mIgnoreMissingLocalizedStrings)
+        if (mIgnoreMissingLocalizedStrings) {
             Log(Debug::Warning) << "Ignore missing VFS strings file: " << vfsPath;
+        }
     } else {
         static const std::filesystem::path strings("Strings");
         std::string fileName(prefix);
@@ -353,8 +368,9 @@ void Reader::buildLStringIndex(LocalizedStringType stringType, std::string_view 
             return;
         }
 
-        if (mIgnoreMissingLocalizedStrings)
+        if (mIgnoreMissingLocalizedStrings) {
             Log(Debug::Warning) << "Ignore missing strings file: " << fsPath;
+        }
     }
 }
 
@@ -405,10 +421,11 @@ void Reader::buildLStringIndex(LocalizedStringType stringType, std::istream& str
         const std::istream::pos_type pos = stream.tellg();
         if (pos != offset) {
             char buffer[4096];
-            if (pos < offset && offset - pos < static_cast<std::istream::pos_type>(sizeof(buffer)))
+            if (pos < offset && offset - pos < static_cast<std::istream::pos_type>(sizeof(buffer))) {
                 stream.read(buffer, offset - pos);
-            else
+            } else {
                 stream.seekg(offset);
+            }
         }
 
         const auto it
@@ -426,8 +443,9 @@ std::string Reader::readLocalizedString(LocalizedStringType type, std::istream& 
         while (true) {
             char ch = 0;
             stream.read(&ch, sizeof(ch));
-            if (ch == 0)
+            if (ch == 0) {
                 break;
+            }
             data.push_back(ch);
         }
 
@@ -443,13 +461,15 @@ std::string Reader::readLocalizedString(LocalizedStringType type, std::istream& 
 }
 
 void Reader::getLocalizedString(std::string& str) {
-    if (!hasLocalizedStrings())
+    if (!hasLocalizedStrings()) {
         return (void)getZString(str);
+    }
 
     std::uint32_t stringId = 0; // FormId
     get(stringId);
-    if (stringId) // TES5 FoxRace, BOOK
+    if (stringId) { // TES5 FoxRace, BOOK
         getLocalizedStringImpl(FormId::fromUint32(stringId), str);
+    }
 }
 
 // FIXME: very messy and probably slow/inefficient
@@ -457,8 +477,9 @@ void Reader::getLocalizedStringImpl(const FormId stringId, std::string& str) {
     const auto it = mLStringIndex.find(stringId);
 
     if (it == mLStringIndex.end()) {
-        if (mIgnoreMissingLocalizedStrings)
+        if (mIgnoreMissingLocalizedStrings) {
             return;
+        }
         throw std::runtime_error(
             "ESM4::Reader::getLocalizedString localized string not found for " + ESM::RefId(stringId).toDebugString());
     }
@@ -500,19 +521,22 @@ void Reader::getRecordData(bool dump) {
     std::uint32_t uncompressedSize = 0;
 
     if ((mCtx.recordHeader.record.flags & Rec_Compressed) != 0) {
-        if (mCtx.recordHeader.record.dataSize < sizeof(std::uint32_t))
+        if (mCtx.recordHeader.record.dataSize < sizeof(std::uint32_t)) {
             throw std::runtime_error("Compressed record is too small");
+        }
 
         mStream->read(reinterpret_cast<char*>(&uncompressedSize), sizeof(std::uint32_t));
 
         const std::streamoff position = mStream->tellg();
 
         const std::uint32_t recordSize = mCtx.recordHeader.record.dataSize - sizeof(std::uint32_t);
-        if (position < 0 || recordSize > mFileSize - static_cast<std::size_t>(position))
+        if (position < 0 || recordSize > mFileSize - static_cast<std::size_t>(position)) {
             throw std::runtime_error("Compressed record is larger than the remaining file");
+        }
         // zlib format theoretical maximum expansion
-        if (uncompressedSize > static_cast<std::uint64_t>(recordSize) * 1032)
+        if (uncompressedSize > static_cast<std::uint64_t>(recordSize) * 1032) {
             throw std::runtime_error("Compressed record has an invalid uncompressed size");
+        }
 
         std::vector<char> compressed(recordSize);
         mStream->read(compressed.data(), recordSize);
@@ -528,15 +552,17 @@ void Reader::getRecordData(bool dump) {
             std::ostringstream ss;
             char* data = memoryStreamPtr->getRawData();
             for (std::uint32_t i = 0; i < uncompressedSize; ++i) {
-                if (data[i] >= 'A' && data[i] <= 'Z')
+                if (data[i] >= 'A' && data[i] <= 'Z') {
                     ss << data[i] << " ";
-                else
+                } else {
                     ss << std::setfill('0') << std::setw(2) << std::hex
                        << static_cast<std::int32_t>(static_cast<std::uint8_t>(data[i]));
-                if ((i & 0x000f) == 0xf)
+                }
+                if ((i & 0x000f) == 0xf) {
                     ss << "\n";
-                else if (i < uncompressedSize - 1)
+                } else if (i < uncompressedSize - 1) {
                     ss << " ";
+                }
             }
             std::cout << ss.str() << std::endl;
         }
@@ -546,8 +572,9 @@ void Reader::getRecordData(bool dump) {
 }
 
 void Reader::skipRecordData() {
-    if (mCtx.recordRead > mCtx.recordHeader.record.dataSize)
+    if (mCtx.recordRead > mCtx.recordHeader.record.dataSize) {
         throw std::runtime_error("Skipping after reading more than available");
+    }
     mStream->ignore(mCtx.recordHeader.record.dataSize - mCtx.recordRead);
     mCtx.recordRead = mCtx.recordHeader.record.dataSize; // for getSubRecordHeader()
 }
@@ -578,8 +605,9 @@ bool Reader::getSubRecordHeader() {
     if (result && mCtx.subRecordHeader.typeId == ESM::fourCC("XXXX")) {
         std::uint32_t extDataSize = 0;
         get(extDataSize);
-        if (!getSubRecordHeader())
+        if (!getSubRecordHeader()) {
             return false;
+        }
 
         skipSubRecordData(extDataSize);
         mCtx.recordRead += extDataSize - mCtx.subRecordHeader.dataSize;
@@ -615,8 +643,9 @@ void Reader::enterGroup() {
 }
 
 void Reader::exitGroupCheck() {
-    if (mCtx.groupStack.empty())
+    if (mCtx.groupStack.empty()) {
         return;
+    }
 
     // pop finished groups (note reading too much is allowed here)
     std::uint32_t lastGroupSize = mCtx.groupStack.back().first.groupSize;
@@ -631,20 +660,23 @@ void Reader::exitGroupCheck() {
 
         mCtx.groupStack.pop_back();
         // if the previous group was the final one no need to do below
-        if (mCtx.groupStack.empty())
+        if (mCtx.groupStack.empty()) {
             return;
+        }
 
         mCtx.groupStack.back().second += lastGroupSize;
         lastGroupSize = mCtx.groupStack.back().first.groupSize;
 
-        if (lastGroupSize < mCtx.groupStack.back().second)
+        if (lastGroupSize < mCtx.groupStack.back().second) {
             throw std::runtime_error("Read more records than available");
+        }
 
         // #if 0
-        if (mCtx.groupStack.back().second > lastGroupSize) // FIXME: debugging only
+        if (mCtx.groupStack.back().second > lastGroupSize) { // FIXME: debugging only
             std::cerr << printLabel(
                 mCtx.groupStack.back().first.label, static_cast<std::uint32_t>(mCtx.groupStack.back().first.type))
                       << " read more records than available" << std::endl;
+        }
         // #endif
     }
 }
@@ -652,17 +684,20 @@ void Reader::exitGroupCheck() {
 // WARNING: this method should be used after first calling enterGroup()
 // else the method may try to dereference an element that does not exist
 const GroupTypeHeader& Reader::grp(std::size_t pos) const {
-    if (mCtx.groupStack.empty())
+    if (mCtx.groupStack.empty()) {
         throw std::runtime_error("ESM4::Reader::grp mCtx.groupStack.size is zero");
-    if (pos > mCtx.groupStack.size() - 1)
+    }
+    if (pos > mCtx.groupStack.size() - 1) {
         throw std::runtime_error("ESM4::Reader::grp - exceeded stack depth");
+    }
 
     return (*(mCtx.groupStack.end() - static_cast<std::ptrdiff_t>(pos) - 1)).first;
 }
 
 void Reader::skipGroupData() {
-    if (mCtx.groupStack.empty())
+    if (mCtx.groupStack.empty()) {
         throw std::runtime_error("Skipping group with an empty stack");
+    }
 
     // subtract what was already read/skipped
     std::uint32_t skipSize = mCtx.groupStack.back().first.groupSize - mCtx.groupStack.back().second;
@@ -684,13 +719,15 @@ void Reader::skipGroup() {
     mCtx.fileRead += skipSize;
 
     // NOTE: mCtx.groupStack.back().second already has mCtx.recHeaderSize from enterGroup()
-    if (!mCtx.groupStack.empty())
+    if (!mCtx.groupStack.empty()) {
         mCtx.groupStack.back().second += mCtx.recordHeader.group.groupSize;
+    }
 }
 
 const CellGrid& Reader::currCellGrid() const {
-    if (!mCtx.cellGridValid)
+    if (!mCtx.cellGridValid) {
         throw std::runtime_error("Attempt to use an invalid cell grid");
+    }
 
     return mCtx.currCellGrid;
 }
@@ -700,11 +737,12 @@ void Reader::updateModIndices(const std::map<std::string, std::int32_t>& fileToM
     for (std::uint32_t i = 0; i < mHeader.mMaster.size(); ++i) {
         // locate the position of the dependency in already loaded files
         auto it = fileToModIndex.find(Misc::StringUtils::lowerCase(mHeader.mMaster[i].name));
-        if (it != fileToModIndex.end())
+        if (it != fileToModIndex.end()) {
             mCtx.parentFileIndices[i] = static_cast<std::uint32_t>(it->second);
-        else
+        } else {
             throw std::runtime_error(
                 "ESM4::Reader::updateModIndices required dependency '" + mHeader.mMaster[i].name + "' not found");
+        }
     }
 }
 
@@ -719,10 +757,11 @@ void Reader::updateModIndices(const std::map<std::string, std::int32_t>& fileToM
 //        This means we may need to search multiple times to get the correct id.
 //        (see https://www.uesp.net/wiki/Tes4Mod:Formid#ModIndex_Zero)
 void Reader::adjustFormId(FormId& id) const {
-    if (id.hasContentFile() && std::cmp_less(id.mContentFile, mCtx.parentFileIndices.size()))
+    if (id.hasContentFile() && std::cmp_less(id.mContentFile, mCtx.parentFileIndices.size())) {
         id.mContentFile = static_cast<std::int32_t>(mCtx.parentFileIndices[static_cast<std::size_t>(id.mContentFile)]);
-    else
+    } else {
         id.mContentFile = static_cast<std::int32_t>(mCtx.modIndex);
+    }
 }
 
 void Reader::adjustFormId(FormId32& id) const {
@@ -733,8 +772,9 @@ void Reader::adjustFormId(FormId32& id) const {
 
 bool Reader::getFormId(FormId& id) {
     FormId32 v = 0;
-    if (!getExact(v))
+    if (!getExact(v)) {
         return false;
+    }
     id = FormId::fromUint32(v);
 
     adjustFormId(id);
@@ -758,8 +798,9 @@ void Reader::adjustGRUPFormId() {
     ss << "\n  File: " << Files::pathToUnicodeString(mCtx.filename);
     ss << "\n  Record: " << ESM::printName(mCtx.recordHeader.record.typeId);
     ss << "\n  Subrecord: " << ESM::printName(mCtx.subRecordHeader.typeId);
-    if (mStream.get())
+    if (mStream.get()) {
         ss << "\n  Offset: 0x" << std::hex << mStream->tellg();
+    }
 
     throw std::runtime_error(ss.str());
 }
@@ -780,8 +821,9 @@ bool Reader::getStringImpl(std::string& str, std::size_t size, std::istream& str
             return true;
         }
     } else {
-        if (hasNull)
+        if (hasNull) {
             newSize -= 1; // don't read the null terminator yet
+        }
 
         str.resize(newSize); // assumed C++11
         stream.read(str.data(), static_cast<std::streamsize>(newSize));
@@ -789,8 +831,9 @@ bool Reader::getStringImpl(std::string& str, std::size_t size, std::istream& str
             if (hasNull) {
                 char ch = 0;
                 stream.read(&ch, 1); // read the null terminator
-                if (ch != '\0')
+                if (ch != '\0') {
                     throw std::runtime_error("ESM4::Reader::getString string is not terminated with a null");
+                }
             }
             return true;
         }
@@ -805,19 +848,22 @@ bool Reader::getZeroTerminatedStringArray(std::vector<std::string>& values) {
     std::string input(size, '\0');
     mStream->read(input.data(), static_cast<std::streamsize>(size));
 
-    if (mStream->gcount() != static_cast<std::streamsize>(size))
+    if (mStream->gcount() != static_cast<std::streamsize>(size)) {
         return false;
+    }
 
     std::string_view inputView(input.data(), input.size());
     std::string buffer;
     while (true) {
         std::string_view value = inputView.substr(0, inputView.find('\0'));
         const std::size_t next = inputView.find_first_not_of('\0', value.size());
-        if (mEncoder != nullptr)
+        if (mEncoder != nullptr) {
             value = mEncoder->getUtf8(value, ToUTF8::BufferAllocationPolicy::UseGrowFactor, buffer);
+        }
         values.emplace_back(value);
-        if (next == std::string_view::npos)
+        if (next == std::string_view::npos) {
             break;
+        }
         inputView = inputView.substr(next);
     }
 

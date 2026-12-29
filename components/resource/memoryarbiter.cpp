@@ -52,8 +52,9 @@ void MemoryArbiter::take(const SystemReading& reading) {
         const std::scoped_lock lock(mMutex);
         // The share follows its readings over time, so it reads on every tick, the device's arrivals or none: a
         // claim that only arrivals read stood withheld from the caches for good once they stopped.
-        if (mDeviceHeld.has_value() && reading.mAvailable.has_value())
+        if (mDeviceHeld.has_value() && reading.mAvailable.has_value()) {
             mShare.read(*mDeviceHeld, *reading.mAvailable, reading.mAt - mLastAt.value_or(reading.mAt));
+        }
         claim = mShare.getClaim();
         mAvailable = reading.mAvailable;
         mLastAt = reading.mAt;

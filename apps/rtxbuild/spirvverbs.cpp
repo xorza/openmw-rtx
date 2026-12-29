@@ -29,8 +29,9 @@ namespace
 /// source it would take as made, and never part of either.
 void writeWhole(const std::filesystem::path& path, const std::span<const std::byte> bytes) {
     const Result<void, Platform::IoError> written = Platform::writeWhole(path, bytes, Platform::Durability::Whole);
-    if (!written.isOk())
+    if (!written.isOk()) {
         throw std::filesystem::filesystem_error("could not be written", path, written.error().mCode);
+    }
 }
 
 /// The module at `path` rewritten in place by `rewrite`, an error naming the module.
@@ -62,8 +63,9 @@ struct Module
 std::string embeddedSource(const std::vector<Module>& modules) {
     std::vector<Rtx::ShaderModule> views;
     views.reserve(modules.size());
-    for (const Module& module : modules)
+    for (const Module& module : modules) {
         views.push_back(Rtx::ShaderModule{ .mName = module.mName, .mWords = module.mWords });
+    }
     const Misc::DigestWords digest = Rtx::digestShaders(views);
 
     std::string text
@@ -78,15 +80,17 @@ std::string embeddedSource(const std::vector<Module>& modules) {
         for (std::size_t word = 0; word < words.size(); ++word) {
             text += word % sPerLine == 0 ? "            " : " ";
             text += std::format("0x{:08x},", words[word]);
-            if (word % sPerLine == sPerLine - 1 || word + 1 == words.size())
+            if (word % sPerLine == sPerLine - 1 || word + 1 == words.size()) {
                 text += '\n';
+            }
         }
         text += "        } };\n";
     }
 
     text += std::format("\n        constinit const std::array<ShaderModule, {}> sModules{{ {{\n", modules.size());
-    for (std::size_t at = 0; at < modules.size(); ++at)
+    for (std::size_t at = 0; at < modules.size(); ++at) {
         text += std::format("            {{ \"{}\", sModule{} }},\n", modules[at].mName, at);
+    }
     text += "        } };\n\n";
     text += std::format(
         "        constinit const ShaderSet sShipped{{ .mModules = sModules, "
@@ -113,8 +117,9 @@ void embed(const Arguments arguments) {
         const std::filesystem::path path(argument);
         std::string name = Rtx::spelledPath(path.filename());
         // Spelled into a string literal as it stands, so nothing that would need escaping.
-        if (name.find_first_of("\"\\") != std::string::npos)
+        if (name.find_first_of("\"\\") != std::string::npos) {
             throw std::runtime_error("a module named " + name + ", which a string literal cannot hold as it is");
+        }
         modules.push_back(Module{ .mName = std::move(name), .mWords = Rtx::readSpirv(path) });
     }
     // By name, which `ShaderSet::find` searches.

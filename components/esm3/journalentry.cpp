@@ -16,8 +16,9 @@ void JournalEntry::load(ESMReader& esm) {
         esm.getHNT(mDay, "JEDA");
         esm.getHNT(mMonth, "JEMO");
         esm.getHNT(mDayOfMonth, "JEDM");
-    } else if (mType == Type_Topic)
+    } else if (mType == Type_Topic) {
         mActorName = esm.getHNOString("ACT_");
+    }
 }
 
 void JournalEntry::save(ESMWriter& esm) const {
@@ -30,8 +31,9 @@ void JournalEntry::save(ESMWriter& esm) const {
         esm.writeHNT("JEDA", mDay);
         esm.writeHNT("JEMO", mMonth);
         esm.writeHNT("JEDM", mDayOfMonth);
-    } else if (mType == Type_Topic)
+    } else if (mType == Type_Topic) {
         esm.writeHNString("ACT_", mActorName);
+    }
 }
 
 } // namespace ESM

@@ -19,9 +19,11 @@ void MatrixTransform::setScale(float scale) {
     mScale = scale;
 
     // Rescale the node using the known components.
-    for (std::int32_t i = 0; i < 3; ++i)
-        for (std::int32_t j = 0; j < 3; ++j)
+    for (std::int32_t i = 0; i < 3; ++i) {
+        for (std::int32_t j = 0; j < 3; ++j) {
             _matrix(i, j) = mRotationScale.mValues[j][i] * mScale; // NB: column/row major difference
+        }
+    }
 
     _inverseDirty = true;
     dirtyBound();
@@ -48,9 +50,11 @@ void MatrixTransform::setRotation(const Nif::Matrix3& rotation) {
     mRotationScale = rotation;
 
     // Reorient the node using the known components.
-    for (std::int32_t i = 0; i < 3; ++i)
-        for (std::int32_t j = 0; j < 3; ++j)
+    for (std::int32_t i = 0; i < 3; ++i) {
+        for (std::int32_t j = 0; j < 3; ++j) {
             _matrix(i, j) = mRotationScale.mValues[j][i] * mScale; // NB: column/row major difference
+        }
+    }
 
     _inverseDirty = true;
     dirtyBound();

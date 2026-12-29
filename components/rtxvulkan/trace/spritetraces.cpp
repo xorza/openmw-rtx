@@ -16,8 +16,9 @@
 namespace Rtx
 {
 void recordSpriteShelter(const VkCommandBuffer commands, const SpriteLaunch& sprites) {
-    if (sprites.mCount == 0)
+    if (sprites.mCount == 0) {
         return;
+    }
 
     const GpuZone timed(sprites.mTimer, commands, FrameZone::Shelter);
 
@@ -31,8 +32,9 @@ void recordSpriteShelter(const VkCommandBuffer commands, const SpriteLaunch& spr
 }
 
 void recordSpriteEmitters(const VkCommandBuffer commands, const SpriteLaunch& emitters) {
-    if (emitters.mCount == 0)
+    if (emitters.mCount == 0) {
         return;
+    }
 
     const GpuZone timed(emitters.mTimer, commands, FrameZone::Emitters);
 

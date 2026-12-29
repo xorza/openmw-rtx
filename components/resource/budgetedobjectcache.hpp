@@ -73,11 +73,14 @@ public:
         while (true) {
             const std::scoped_lock lock(mMutex);
             auto it = next.has_value() ? mItems.lower_bound(*next) : mItems.begin();
-            for (std::size_t walked = 0; it != mItems.end() && walked < sTouchRun; ++it, ++walked)
-                if (useCount(it->second.mValue) > 1)
+            for (std::size_t walked = 0; it != mItems.end() && walked < sTouchRun; ++it, ++walked) {
+                if (useCount(it->second.mValue) > 1) {
                     touch(*it);
-            if (it == mItems.end())
+                }
+            }
+            if (it == mItems.end()) {
                 return;
+            }
             next = it->first;
         }
     }
@@ -89,9 +92,11 @@ public:
         std::uint64_t unheld = 0;
         {
             const std::scoped_lock lock(mMutex);
-            for (const auto& [key, item] : mItems)
-                if (useCount(item.mValue) <= 1)
+            for (const auto& [key, item] : mItems) {
+                if (useCount(item.mValue) <= 1) {
                     unheld += item.mBytes;
+                }
+            }
             gone.swap(mItems);
             mNewest = nullptr;
             mOldest = nullptr;
@@ -116,16 +121,19 @@ public:
         std::shared_future<ValueType> another;
         {
             const std::scoped_lock lock(mMutex);
-            if (Item* const item = find(key))
+            if (Item* const item = find(key)) {
                 return item->mValue;
+            }
             if (const auto found = mFlights.find(key); found != mFlights.end()) {
                 ++mCoalesced;
                 another = found->second;
-            } else
+            } else {
                 mFlights.emplace(KeyType(key), promise.emplace().get_future().share());
+            }
         }
-        if (another.valid())
+        if (another.valid()) {
             return another.get();
+        }
 
         Loaded<ValueType> loaded;
         try {
@@ -158,31 +166,35 @@ public:
         {
             const std::scoped_lock lock(mMutex);
             const auto itr = mItems.find(key);
-            if (itr == mItems.end())
+            if (itr == mItems.end()) {
                 return;
+            }
             bytes = itr->second.mBytes;
             forget(*itr);
             gone = std::move(itr->second.mValue);
             mItems.erase(itr);
         }
         // Destroyed as this returns, where nothing else holds it.
-        if (useCount(gone) <= 1)
+        if (useCount(gone) <= 1) {
             mBudget.noteDestroyed(bytes);
+        }
     }
 
     /// The value under `key`, stamped as used; a default-constructed one where none stands.
     ValueType getRefFromObjectCache(const auto& key) {
         const std::scoped_lock lock(mMutex);
-        if (Item* const item = find(key))
+        if (Item* const item = find(key)) {
             return item->mValue;
+        }
         return ValueType();
     }
 
     /// The value under `key`, stamped as used; nothing where none stands.
     std::optional<ValueType> getRefFromObjectCacheOrNone(const auto& key) {
         const std::scoped_lock lock(mMutex);
-        if (Item* const item = find(key))
+        if (Item* const item = find(key)) {
             return item->mValue;
+        }
         return std::nullopt;
     }
 
@@ -197,8 +209,9 @@ public:
         requires ReleasesGLObjects<ValueType>
     {
         const std::scoped_lock lock(mMutex);
-        for (const auto& [k, v] : mItems)
+        for (const auto& [k, v] : mItems) {
             v.mValue->releaseGLObjects(state);
+        }
     }
 
     /// Has every node the cache holds accept `nv`, where the value type holds an OSG object (`objectcache.hpp`).
@@ -206,10 +219,13 @@ public:
         requires HoldsOsgObject<ValueType>
     {
         const std::scoped_lock lock(mMutex);
-        for (const auto& [k, v] : mItems)
-            if (osg::Object* const object = v.mValue.get())
-                if (auto* const node = dynamic_cast<osg::Node*>(object))
+        for (const auto& [k, v] : mItems) {
+            if (osg::Object* const object = v.mValue.get()) {
+                if (auto* const node = dynamic_cast<osg::Node*>(object)) {
                     node->accept(nv);
+                }
+            }
+        }
     }
 
     CacheStats getStats() const {
@@ -286,20 +302,22 @@ private:
     /// A key's hash, the same for every type that names one key: a path's as its text's.
     template <class K>
     static std::size_t hashOf(const K& key) {
-        if constexpr (requires { std::string_view(key.value()); })
+        if constexpr (requires { std::string_view(key.value()); }) {
             return std::hash<std::string_view>{}(std::string_view(key.value()));
-        else if constexpr (std::convertible_to<const K&, std::string_view>)
+        } else if constexpr (std::convertible_to<const K&, std::string_view>) {
             return std::hash<std::string_view>{}(std::string_view(key));
-        else
+        } else {
             return std::hash<K>{}(key);
+        }
     }
 
     /// Puts `object` under `key`, which holds no entry, counted as a load and by the budget, under the lock.
     template <class K>
     void insert(K&& key, ValueType object, std::uint64_t bytes) {
         ++mLoaded;
-        if (mGone.erase(hashOf(key)) > 0)
+        if (mGone.erase(hashOf(key)) > 0) {
             ++mReloaded;
+        }
         // The one load in flight for the key is this one, and no entry stood when it started.
         assert(!mItems.contains(key) && "a load ended on a key that holds an entry");
         const auto it = mItems.emplace(std::forward<K>(key), Item{ .mValue = std::move(object) }).first;
@@ -312,8 +330,9 @@ private:
     Item* find(const auto& key) {
         ++mGet;
         const auto it = mItems.find(key);
-        if (it == mItems.end())
+        if (it == mItems.end()) {
             return nullptr;
+        }
         ++mHit;
         touch(*it);
         return &it->second;
@@ -325,24 +344,28 @@ private:
         Item& item = entry.second;
         item.mUsed = mBudget.stamp();
         item.mOlder = mNewest;
-        if (mNewest != nullptr)
+        if (mNewest != nullptr) {
             mNewest->second.mNewer = &entry;
+        }
         mNewest = &entry;
-        if (mOldest == nullptr)
+        if (mOldest == nullptr) {
             mOldest = &entry;
+        }
     }
 
     /// Takes `entry` out of the order of use, which it may not be in.
     void unlink(Entry& entry) {
         Item& item = entry.second;
-        if (item.mNewer != nullptr)
+        if (item.mNewer != nullptr) {
             item.mNewer->second.mOlder = item.mOlder;
-        else if (mNewest == &entry)
+        } else if (mNewest == &entry) {
             mNewest = item.mOlder;
-        if (item.mOlder != nullptr)
+        }
+        if (item.mOlder != nullptr) {
             item.mOlder->second.mNewer = item.mNewer;
-        else if (mOldest == &entry)
+        } else if (mOldest == &entry) {
             mOldest = item.mNewer;
+        }
         item.mNewer = nullptr;
         item.mOlder = nullptr;
     }
@@ -358,8 +381,9 @@ private:
         const std::scoped_lock lock(mMutex);
         // Bounded by the entries: each held one passed goes to the front, so a second pass would meet it again.
         for (std::size_t passed = 0; mOldest != nullptr && passed < mItems.size(); ++passed) {
-            if (useCount(mOldest->second.mValue) <= 1)
+            if (useCount(mOldest->second.mValue) <= 1) {
                 return mOldest->second.mUsed;
+            }
             touch(*mOldest);
         }
         return std::nullopt;
@@ -367,8 +391,9 @@ private:
 
     bool evictOldest(std::uint64_t used) final {
         const std::scoped_lock lock(mMutex);
-        if (mOldest == nullptr || mOldest->second.mUsed != used || useCount(mOldest->second.mValue) > 1)
+        if (mOldest == nullptr || mOldest->second.mUsed != used || useCount(mOldest->second.mValue) > 1) {
             return false;
+        }
         Entry& entry = *mOldest;
         // What can throw first, for want of memory, and the entry untouched until both have their room: thrown
         // after the value was moved out, the entry stood counted with nothing in it.
@@ -388,8 +413,9 @@ private:
             evicted.swap(mEvicted);
         }
         std::uint64_t bytes = 0;
-        for (const Evicted& one : evicted)
+        for (const Evicted& one : evicted) {
             bytes += one.mBytes;
+        }
         // Here, outside the lock, so no value is destroyed under it.
         evicted.clear();
         return bytes;

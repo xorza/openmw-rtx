@@ -14,10 +14,11 @@ DescriptorSets::DescriptorSets(Graveyard& graveyard, const std::span<const VkDes
     for (const VkDescriptorSetLayoutBinding& binding : bindings) {
         const auto same = [&](const VkDescriptorPoolSize& size) { return size.type == binding.descriptorType; };
         const auto found = std::find_if(sizes.begin(), sizes.end(), same);
-        if (found != sizes.end())
+        if (found != sizes.end()) {
             found->descriptorCount += binding.descriptorCount * count;
-        else
+        } else {
             sizes.push_back(VkDescriptorPoolSize{ binding.descriptorType, binding.descriptorCount * count });
+        }
     }
 
     const VkDescriptorPoolCreateInfo describePool{
@@ -45,8 +46,9 @@ DescriptorSets::DescriptorSets(Graveyard& graveyard, const std::span<const VkDes
 }
 
 void updateSets(const LogicalDevice& device, const std::span<const VkWriteDescriptorSet> writes) {
-    if (writes.empty())
+    if (writes.empty()) {
         return;
+    }
 
     vkUpdateDescriptorSets(device.getHandle(), static_cast<std::uint32_t>(writes.size()), writes.data(), 0, nullptr);
 }

@@ -64,8 +64,9 @@ public:
         for (std::size_t at = 0; at < mSaid.size(); ++at) {
             const Said& said = mSaid[at];
             const bool last = at + 1 == mSaid.size() || !(mSaid[at + 1].mRefNum == said.mRefNum);
-            if (last && !said.mErased)
+            if (last && !said.mErased) {
                 into.push_back(said.mRef);
+            }
         }
     }
 

@@ -38,8 +38,9 @@ bool TerrainStorage::hasData(ESM::ExteriorCellLocation cellLocation) {
 
     if (ESM::isEsm4Ext(cellLocation.mWorldspace)) {
         const ESM4::World* worldspace = esmStore.get<ESM4::World>().find(cellLocation.mWorldspace);
-        if (!worldspace->mParent.isZeroOrUnset() && worldspace->mParentUseFlags & ESM4::World::UseFlag_Land)
+        if (!worldspace->mParent.isZeroOrUnset() && worldspace->mParentUseFlags & ESM4::World::UseFlag_Land) {
             cellLocation.mWorldspace = worldspace->mParent;
+        }
 
         return esmStore.get<ESM4::Land>().search(cellLocation) != nullptr;
     } else {
@@ -67,8 +68,9 @@ void TerrainStorage::getBounds(float& minX, float& maxX, float& minY, float& max
 
     if (ESM::isEsm4Ext(worldspace)) {
         const ESM4::World* worldRec = esmStore.get<ESM4::World>().find(worldspace);
-        if (!worldRec->mParent.isZeroOrUnset() && worldRec->mParentUseFlags & ESM4::World::UseFlag_Land)
+        if (!worldRec->mParent.isZeroOrUnset() && worldRec->mParentUseFlags & ESM4::World::UseFlag_Land) {
             worldspace = worldRec->mParent;
+        }
 
         const auto& lands = esmStore.get<ESM4::Land>().getLands();
         for (const auto& [landPos, _] : lands) {
@@ -97,8 +99,9 @@ std::shared_ptr<const ESMTerrain::LandObject> TerrainStorage::getLand(ESM::Exter
 
 const VFS::Path::Normalized* TerrainStorage::getLandTexture(std::uint16_t index, std::int32_t plugin) {
     const MWWorld::ESMStore& esmStore = *MWBase::Environment::get().getESMStore();
-    if (const ESM::Path* const path = esmStore.get<ESM::LandTexture>().search(index, plugin))
+    if (const ESM::Path* const path = esmStore.get<ESM::LandTexture>().search(index, plugin)) {
         return &path->getNormalized();
+    }
     return nullptr;
 }
 

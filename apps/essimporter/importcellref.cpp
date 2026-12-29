@@ -55,11 +55,13 @@ void CellRef::load(ESM::ESMReader& esm) {
         esm.skipHSub();
     }
 
-    if (esm.isNextSub("STPR"))
+    if (esm.isNextSub("STPR")) {
         esm.skipHSub();
+    }
 
-    if (esm.isNextSub("MNAM"))
+    if (esm.isNextSub("MNAM")) {
         esm.skipHSub();
+    }
 
     bool isDeleted = false;
     ESM::CellRef::loadData(esm, isDeleted);
@@ -68,28 +70,35 @@ void CellRef::load(ESM::ESMReader& esm) {
 
     mActorData.mHasACSC = esm.getOptionalComposite("ACSC", mActorData.mACSC);
 
-    if (esm.isNextSub("ACSL"))
+    if (esm.isNextSub("ACSL")) {
         esm.skipHSubSize(112);
+    }
 
-    if (esm.isNextSub("CSTN"))
+    if (esm.isNextSub("CSTN")) {
         esm.skipHSub(); // "PlayerSaveGame", link to some object?
+    }
 
-    if (esm.isNextSub("LSTN"))
+    if (esm.isNextSub("LSTN")) {
         esm.skipHSub(); // "PlayerSaveGame", link to some object?
+    }
 
     // unsure at which point between LSTN and TGTN
-    if (esm.isNextSub("CSHN"))
+    if (esm.isNextSub("CSHN")) {
         esm.skipHSub(); // "PlayerSaveGame", link to some object?
+    }
 
     // unsure if before or after CSTN/LSTN
-    if (esm.isNextSub("LSHN"))
+    if (esm.isNextSub("LSHN")) {
         esm.skipHSub(); // "PlayerSaveGame", link to some object?
+    }
 
-    while (esm.isNextSub("TGTN"))
+    while (esm.isNextSub("TGTN")) {
         esm.skipHSub(); // "PlayerSaveGame", link to some object?
+    }
 
-    while (esm.isNextSub("FGTN"))
+    while (esm.isNextSub("FGTN")) {
         esm.getHString(); // fight target?
+    }
 
     // unsure at which point between TGTN and CRED
     if (esm.isNextSub("AADT")) {
@@ -98,23 +107,28 @@ void CellRef::load(ESM::ESMReader& esm) {
     }
 
     // unsure at which point between FGTN and CHRD
-    if (esm.isNextSub("PRDT"))
+    if (esm.isNextSub("PRDT")) {
         esm.skipHSub(); // Combat target tracking coordinates?
-    if (esm.isNextSub("PWPC"))
+    }
+    if (esm.isNextSub("PWPC")) {
         esm.skipHSub();
-    if (esm.isNextSub("PWPS"))
+    }
+    if (esm.isNextSub("PWPS")) {
         esm.skipHSub();
+    }
 
     if (esm.isNextSub("WNAM")) {
         ESM::RefId spellRefId = esm.getRefId();
 
-        if (esm.isNextSub("XNAM"))
+        if (esm.isNextSub("XNAM")) {
             mActorData.mSelectedEnchantItem = esm.getRefId();
-        else
+        } else {
             mActorData.mSelectedSpell = spellRefId;
+        }
 
-        if (esm.isNextSub("YNAM"))
+        if (esm.isNextSub("YNAM")) {
             esm.skipHSub(); // 4 byte, 0
+        }
     }
 
     while (esm.isNextSub("APUD")) {
@@ -137,8 +151,9 @@ void CellRef::load(ESM::ESMReader& esm) {
 
     mActorData.mSCRI.load(esm);
 
-    if (esm.isNextSub("ND3D"))
+    if (esm.isNextSub("ND3D")) {
         esm.skipHSub();
+    }
 
     mActorData.mHasANIS = esm.getOptionalComposite("ANIS", mActorData.mANIS);
 
@@ -156,8 +171,9 @@ void CellRef::load(ESM::ESMReader& esm) {
     // DATA should occur for all references, except levelled creature spawners
     // I've seen DATA *twice* on a creature record, and with the exact same content too! weird
     // alarmvoi0000.ess
-    for (std::int32_t i = 0; i < 2; ++i)
+    for (std::int32_t i = 0; i < 2; ++i) {
         esm.getOptionalComposite("DATA", mPos);
+    }
 
     mDeleted = 0;
     if (esm.isNextSub("DELE")) {

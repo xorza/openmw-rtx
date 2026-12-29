@@ -23,13 +23,17 @@ namespace
 /// byte alone where nothing is laid: an entry is untrusted, its total can hold where its table does not, and
 /// what is read by the table is handed on as the layout's levels.
 bool laysLevels(const ContentStore::Opened& opened, const std::optional<MadeLayout>& layout) {
-    if (!layout.has_value())
+    if (!layout.has_value()) {
         return opened.getSegmentCount() == 1;
-    if (opened.getSegmentCount() != layout->mCount + 1)
+    }
+    if (opened.getSegmentCount() != layout->mCount + 1) {
         return false;
-    for (std::uint32_t level = 0; level < layout->mCount; ++level)
-        if (opened.startOf(level) != layout->offsetOf(level))
+    }
+    for (std::uint32_t level = 0; level < layout->mCount; ++level) {
+        if (opened.startOf(level) != layout->offsetOf(level)) {
             return false;
+        }
+    }
     return true;
 }
 } // namespace
@@ -37,9 +41,11 @@ bool laysLevels(const ContentStore::Opened& opened, const std::optional<MadeLayo
 template <ContentPass Pass>
 std::optional<ChainAdmission::Ticket> ContentPreprocessor::admits(
     const Pass& /*pass*/, const typename Pass::Input& input, ChainAdmission* const admission) {
-    if constexpr (requires { Pass::scratchOf(input); })
-        if (admission != nullptr)
+    if constexpr (requires { Pass::scratchOf(input); }) {
+        if (admission != nullptr) {
             return admission->admit(Pass::scratchOf(input), input.mImage);
+        }
+    }
     return ChainAdmission::Ticket{};
 }
 
@@ -59,8 +65,9 @@ Making ContentPreprocessor::runCached(
         keyed = std::chrono::steady_clock::now();
         stats.mKeyMs += since(started, keyed);
         stats.mKeyBytes += digest.getBytes();
-        if (mKeysInto != nullptr)
+        if (mKeysInto != nullptr) {
             mKeysInto->push_back(StoredKey{ .mKey = *key, .mPass = Pass::sPass });
+        }
 
         if (found(*key)) {
             ++stats.mHits;
@@ -70,8 +77,9 @@ Making ContentPreprocessor::runCached(
     }
 
     const std::optional<ChainAdmission::Ticket> admitted = admits(pass, input, admission);
-    if (!admitted.has_value())
+    if (!admitted.has_value()) {
         return Making::NotAdmitted;
+    }
     const bool made = make(key);
     stats.mRunMs += since(keyed, std::chrono::steady_clock::now());
     return made ? Making::Made : Making::NotMade;
@@ -83,8 +91,9 @@ void ContentPreprocessor::run(Pass& pass, const typename Pass::Input& input, typ
         pass, input, nullptr, [&](const ContentStore::Key& key) { return mCache.find<Pass>(key, input, output); },
         [&](const std::optional<ContentStore::Key>& key) {
             pass.run(input, output);
-            if (key.has_value())
+            if (key.has_value()) {
                 mCache.keep<Pass>(*key, input, output);
+            }
             return true;
         });
     assert(made == Making::Made && "a fact or a shape that was not made");
@@ -98,10 +107,12 @@ Making ContentPreprocessor::runStored(Pass& pass, const typename Pass::Input& in
         [&](const std::optional<ContentStore::Key>& key) {
             pass.run(input, mMade);
             // A file whose texels were not its header's made no chain of the file: nothing is filed under its key.
-            if (mMade.mUnread.has_value())
+            if (mMade.mUnread.has_value()) {
                 return false;
-            if (key.has_value())
+            }
+            if (key.has_value()) {
                 mCache.keep<Pass>(*key, input, std::move(mMade));
+            }
             return true;
         });
 }
@@ -110,8 +121,9 @@ template <ContentPass Pass>
 bool ContentPreprocessor::readPooled(const ContentStore::Key& key, const typename Pass::Input& input,
     const std::uint8_t first, PoolCredit& credit, PooledChain& made) {
     std::optional<ContentStore::Opened> opened = mCache.open<Pass>(key, input);
-    if (!opened.has_value())
+    if (!opened.has_value()) {
         return false;
+    }
 
     // **The form's byte, the last segment, first**: it says what the levels are laid as, a segment each before it.
     const std::uint32_t segments = opened->getSegmentCount();
@@ -121,8 +133,9 @@ bool ContentPreprocessor::readPooled(const ContentStore::Key& key, const typenam
         mCache.discard<Pass>(key);
         return false;
     }
-    if (!mCache.readSegments(*opened, last, 1, form))
+    if (!mCache.readSegments(*opened, last, 1, form)) {
         return false;
+    }
 
     const auto stored = std::to_integer<std::uint8_t>(form[0]);
     const auto levelBytes = static_cast<std::size_t>(opened->startOf(last));
@@ -139,8 +152,9 @@ bool ContentPreprocessor::readPooled(const ContentStore::Key& key, const typenam
     made.mForm = static_cast<ChainForm>(stored);
     made.mBytes = PooledBuffer();
     made.mFirst = 0;
-    if (levelBytes == 0)
+    if (levelBytes == 0) {
         return true;
+    }
 
     // **A segment a level, read from the first asked**, the finer ones left on the disk: a texture planned coarser
     // than its file reads none of what it leaves out. Its last level at the most.
@@ -165,15 +179,17 @@ Making ContentPreprocessor::runPooled(
     return runCached(
         pass, input, mAdmission,
         [&](const ContentStore::Key& key) {
-            if (!readPooled<Pass>(key, input, first, credit, made))
+            if (!readPooled<Pass>(key, input, first, credit, made)) {
                 return false;
+            }
             ++mStats.mTexelReads.mChainsFoundWhole;
             return true;
         },
         [&](const std::optional<ContentStore::Key>& key) {
             pass.run(input, mMade);
-            if (mMade.mUnread.has_value())
+            if (mMade.mUnread.has_value()) {
                 return false;
+            }
             made.mForm = mMade.mForm;
             made.mBytes = PooledBuffer();
             made.mFirst = 0;
@@ -190,8 +206,9 @@ Making ContentPreprocessor::runPooled(
             }
             // **Moved into the store's payload, once what the device is handed is in the pool's buffer**: kept by
             // copy, a miss in play laid its chain out twice.
-            if (key.has_value())
+            if (key.has_value()) {
                 mCache.keep<Pass>(*key, input, std::move(mMade));
+            }
             return true;
         });
 }

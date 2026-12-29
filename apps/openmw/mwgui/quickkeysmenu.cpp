@@ -91,8 +91,9 @@ inline void QuickKeysMenu::validate(std::int32_t index) {
                 // Try searching for a compatible replacement
                 item = store.findReplacement(mKey[static_cast<std::size_t>(index)].id);
 
-                if (!item.isEmpty())
+                if (!item.isEmpty()) {
                     mKey[static_cast<std::size_t>(index)].button->setUserData(MWWorld::Ptr(item));
+                }
 
                 break;
             }
@@ -110,28 +111,33 @@ void QuickKeysMenu::onOpen() {
 
     if (Settings::gui().mControllerMenus) {
         mControllerFocus = 0;
-        for (std::size_t i = 0; i < mKey.size(); i++)
+        for (std::size_t i = 0; i < mKey.size(); i++) {
             mKey[i].button->setControllerFocus(i == mControllerFocus);
+        }
     }
 }
 
 void QuickKeysMenu::onClose() {
     WindowBase::onClose();
 
-    if (mAssignDialog)
+    if (mAssignDialog) {
         mAssignDialog->setVisible(false);
-    if (mItemSelectionDialog)
+    }
+    if (mItemSelectionDialog) {
         mItemSelectionDialog->setVisible(false);
-    if (mMagicSelectionDialog)
+    }
+    if (mMagicSelectionDialog) {
         mMagicSelectionDialog->setVisible(false);
+    }
 }
 
 void QuickKeysMenu::unassign(keyData* key) {
     key->button->clearUserStrings();
     key->button->setItem(MWWorld::Ptr());
 
-    while (key->button->getChildCount()) // Destroy number label
+    while (key->button->getChildCount()) { // Destroy number label
         MyGUI::Gui::getInstance().destroyWidget(key->button->getChildAt(0));
+    }
 
     if (key->index == 10) {
         key->type = ESM::QuickKeys::Type::HandToHand;
@@ -173,12 +179,14 @@ void QuickKeysMenu::onQuickKeyButtonClicked(MyGUI::Widget* sender) {
     mSelected = &mKey[static_cast<std::size_t>(index)];
 
     // prevent reallocation of zero key from ESM::QuickKeys::Type::HandToHand
-    if (mSelected->index == 10)
+    if (mSelected->index == 10) {
         return;
+    }
 
     // open assign dialog
-    if (!mAssignDialog)
+    if (!mAssignDialog) {
         mAssignDialog = std::make_unique<QuickKeysMenuAssign>(this);
+    }
 
     mAssignDialog->setVisible(true);
 }
@@ -222,8 +230,9 @@ void QuickKeysMenu::onCancelButtonClicked(MyGUI::Widget* /*sender*/) {
 void QuickKeysMenu::assignItem(MWWorld::Ptr item) {
     assert(mSelected);
 
-    while (mSelected->button->getChildCount()) // Destroy number label
+    while (mSelected->button->getChildCount()) { // Destroy number label
         MyGUI::Gui::getInstance().destroyWidget(mSelected->button->getChildAt(0));
+    }
 
     mSelected->type = ESM::QuickKeys::Type::Item;
     mSelected->id = item.getCellRef().getRefId();
@@ -233,8 +242,9 @@ void QuickKeysMenu::assignItem(MWWorld::Ptr item) {
     mSelected->button->setUserString("ToolTipType", "ItemPtr");
     mSelected->button->setUserData(item);
 
-    if (mItemSelectionDialog)
+    if (mItemSelectionDialog) {
         mItemSelectionDialog->setVisible(false);
+    }
 }
 
 void QuickKeysMenu::onAssignItem(MWWorld::Ptr item) {
@@ -249,8 +259,9 @@ void QuickKeysMenu::onAssignItemCancel() {
 void QuickKeysMenu::onAssignMagicItem(MWWorld::Ptr item) {
     assert(mSelected);
 
-    while (mSelected->button->getChildCount()) // Destroy number label
+    while (mSelected->button->getChildCount()) { // Destroy number label
         MyGUI::Gui::getInstance().destroyWidget(mSelected->button->getChildAt(0));
+    }
 
     mSelected->type = ESM::QuickKeys::Type::MagicItem;
     mSelected->id = item.getCellRef().getRefId();
@@ -259,8 +270,9 @@ void QuickKeysMenu::onAssignMagicItem(MWWorld::Ptr item) {
     float scale = 1.f;
     MyGUI::ITexture* texture
         = MyGUI::RenderManager::getInstance().getTexture("textures\\menu_icon_select_magic_magic.dds");
-    if (texture)
+    if (texture) {
         scale = static_cast<float>(texture->getHeight()) / 64.f;
+    }
 
     mSelected->button->setFrame("textures\\menu_icon_select_magic_magic.dds",
         MyGUI::IntCoord(0, 0, static_cast<std::int32_t>(44 * scale), static_cast<std::int32_t>(44 * scale)));
@@ -269,14 +281,16 @@ void QuickKeysMenu::onAssignMagicItem(MWWorld::Ptr item) {
     mSelected->button->setUserString("ToolTipType", "ItemPtr");
     mSelected->button->setUserData(MWWorld::Ptr(item));
 
-    if (mMagicSelectionDialog)
+    if (mMagicSelectionDialog) {
         mMagicSelectionDialog->setVisible(false);
+    }
 }
 
 void QuickKeysMenu::onAssignMagic(const ESM::RefId& spellId) {
     assert(mSelected);
-    while (mSelected->button->getChildCount()) // Destroy number label
+    while (mSelected->button->getChildCount()) { // Destroy number label
         MyGUI::Gui::getInstance().destroyWidget(mSelected->button->getChildAt(0));
+    }
 
     const MWWorld::ESMStore& esmStore = *MWBase::Environment::get().getESMStore();
     const ESM::Spell* spell = esmStore.get<ESM::Spell>().find(spellId);
@@ -298,15 +312,17 @@ void QuickKeysMenu::onAssignMagic(const ESM::RefId& spellId) {
 
     float scale = 1.f;
     MyGUI::ITexture* texture = MyGUI::RenderManager::getInstance().getTexture("textures\\menu_icon_select_magic.dds");
-    if (texture)
+    if (texture) {
         scale = static_cast<float>(texture->getHeight()) / 64.f;
+    }
 
     const auto diameter = static_cast<std::int32_t>(44 * scale);
     mSelected->button->setFrame("textures\\menu_icon_select_magic.dds", MyGUI::IntCoord(0, 0, diameter, diameter));
     mSelected->button->setIcon(iconPath);
 
-    if (mMagicSelectionDialog)
+    if (mMagicSelectionDialog) {
         mMagicSelectionDialog->setVisible(false);
+    }
 }
 
 void QuickKeysMenu::onAssignMagicCancel() {
@@ -315,8 +331,9 @@ void QuickKeysMenu::onAssignMagicCancel() {
 
 void QuickKeysMenu::updateActivatedQuickKey() {
     // there is no delayed action, nothing to do.
-    if (!mActivated)
+    if (!mActivated) {
         return;
+    }
 
     activateQuickKey(mActivated->index);
 }
@@ -353,8 +370,9 @@ void QuickKeysMenu::activateQuickKey(std::int32_t index) {
 
         MWWorld::ContainerStoreIterator it = store.begin();
         for (; it != store.end(); ++it) {
-            if (*it == item)
+            if (*it == item) {
                 break;
+            }
         }
 
         // Is the quickkey item not in the inventory?
@@ -364,8 +382,9 @@ void QuickKeysMenu::activateQuickKey(std::int32_t index) {
         }
 
         if (key->type == ESM::QuickKeys::Type::Item) {
-            if (!store.isEquipped(item.getCellRef().getRefId()))
+            if (!store.isEquipped(item.getCellRef().getRefId())) {
                 MWBase::Environment::get().getWindowManager()->useItem(item);
+            }
             MWWorld::ConstContainerStoreIterator rightHand = store.getSlot(MWWorld::InventoryStore::Slot_CarriedRight);
             // change draw state only if the item is in player's right hand
             if (rightHand != store.end() && item == *rightHand) {
@@ -377,8 +396,9 @@ void QuickKeysMenu::activateQuickKey(std::int32_t index) {
                 MWBase::Environment::get().getWindowManager()->useItem(item);
 
                 // make sure that item was successfully equipped
-                if (!store.isEquipped(item))
+                if (!store.isEquipped(item)) {
                     return;
+                }
             }
 
             store.setSelectedEnchantItem(it);
@@ -405,9 +425,10 @@ void QuickKeysMenu::activateQuickKey(std::int32_t index) {
         MWBase::Environment::get().getWorld()->getPlayer().setDrawState(MWMechanics::DrawState::Spell);
     } else if (key->type == ESM::QuickKeys::Type::HandToHand) {
         MWWorld::ConstContainerStoreIterator weapon = store.getSlot(MWWorld::InventoryStore::Slot_CarriedRight);
-        if (weapon != store.end())
+        if (weapon != store.end()) {
             MWBase::Environment::get().getSoundManager()->playSound3D(
                 player, weapon->getClass().getDownSoundId(*weapon), 1.f, 1.f);
+        }
         store.unequipSlot(MWWorld::InventoryStore::Slot_CarriedRight);
         MWBase::Environment::get().getWorld()->getPlayer().setDrawState(MWMechanics::DrawState::Weapon);
     }
@@ -417,30 +438,34 @@ void QuickKeysMenu::activateQuickKey(std::int32_t index) {
 }
 
 bool QuickKeysMenu::onControllerButtonEvent(const SDL_GamepadButtonEvent& arg) {
-    if (arg.button == SDL_GAMEPAD_BUTTON_SOUTH)
+    if (arg.button == SDL_GAMEPAD_BUTTON_SOUTH) {
         onQuickKeyButtonClicked(mKey[mControllerFocus].button);
-    if (arg.button == SDL_GAMEPAD_BUTTON_EAST)
+    }
+    if (arg.button == SDL_GAMEPAD_BUTTON_EAST) {
         onOkButtonClicked(mOkButton);
-    else if (arg.button == SDL_GAMEPAD_BUTTON_DPAD_UP || arg.button == SDL_GAMEPAD_BUTTON_DPAD_DOWN)
+    } else if (arg.button == SDL_GAMEPAD_BUTTON_DPAD_UP || arg.button == SDL_GAMEPAD_BUTTON_DPAD_DOWN) {
         mControllerFocus = (mControllerFocus + 5) % 10;
-    else if (arg.button == SDL_GAMEPAD_BUTTON_DPAD_LEFT) {
-        if (mControllerFocus == 0)
+    } else if (arg.button == SDL_GAMEPAD_BUTTON_DPAD_LEFT) {
+        if (mControllerFocus == 0) {
             mControllerFocus = 4;
-        else if (mControllerFocus == 5)
+        } else if (mControllerFocus == 5) {
             mControllerFocus = 9;
-        else
+        } else {
             mControllerFocus--;
+        }
     } else if (arg.button == SDL_GAMEPAD_BUTTON_DPAD_RIGHT) {
-        if (mControllerFocus == 4)
+        if (mControllerFocus == 4) {
             mControllerFocus = 0;
-        else if (mControllerFocus == 9)
+        } else if (mControllerFocus == 9) {
             mControllerFocus = 5;
-        else
+        } else {
             mControllerFocus++;
+        }
     }
 
-    for (std::size_t i = 0; i < mKey.size(); i++)
+    for (std::size_t i = 0; i < mKey.size(); i++) {
         mKey[i].button->setControllerFocus(i == mControllerFocus);
+    }
 
     return true;
 }
@@ -491,20 +516,22 @@ QuickKeysMenuAssign::QuickKeysMenuAssign(QuickKeysMenu* parent)
 
 bool QuickKeysMenuAssign::onControllerButtonEvent(const SDL_GamepadButtonEvent& arg) {
     if (arg.button == SDL_GAMEPAD_BUTTON_SOUTH) {
-        if (mControllerFocus == 0)
+        if (mControllerFocus == 0) {
             mParent->onItemButtonClicked(mItemButton);
-        else if (mControllerFocus == 1)
+        } else if (mControllerFocus == 1) {
             mParent->onMagicButtonClicked(mMagicButton);
-        else if (mControllerFocus == 2)
+        } else if (mControllerFocus == 2) {
             mParent->onUnassignButtonClicked(mUnassignButton);
-        else if (mControllerFocus == 3)
+        } else if (mControllerFocus == 3) {
             mParent->onCancelButtonClicked(mCancelButton);
-    } else if (arg.button == SDL_GAMEPAD_BUTTON_EAST)
+        }
+    } else if (arg.button == SDL_GAMEPAD_BUTTON_EAST) {
         mParent->onCancelButtonClicked(mCancelButton);
-    else if (arg.button == SDL_GAMEPAD_BUTTON_DPAD_UP)
+    } else if (arg.button == SDL_GAMEPAD_BUTTON_DPAD_UP) {
         mControllerFocus = wrap(mControllerFocus, 4, -1);
-    else if (arg.button == SDL_GAMEPAD_BUTTON_DPAD_DOWN)
+    } else if (arg.button == SDL_GAMEPAD_BUTTON_DPAD_DOWN) {
         mControllerFocus = wrap(mControllerFocus, 4, 1);
+    }
 
     mItemButton->setStateSelected(mControllerFocus == 0);
     mMagicButton->setStateSelected(mControllerFocus == 1);
@@ -552,8 +579,9 @@ void QuickKeysMenu::write(ESM::ESMWriter& writer) {
 }
 
 void QuickKeysMenu::readRecord(ESM::ESMReader& reader, std::uint32_t type) {
-    if (type != ESM::REC_KEYS)
+    if (type != ESM::REC_KEYS) {
         return;
+    }
 
     ESM::QuickKeys keys;
     keys.load(reader);
@@ -562,24 +590,27 @@ void QuickKeysMenu::readRecord(ESM::ESMReader& reader, std::uint32_t type) {
     MWWorld::InventoryStore& store = player.getClass().getInventoryStore(player);
 
     auto assign = [this](ESM::QuickKeys::Type keyType, MWWorld::Ptr item) {
-        if (keyType == ESM::QuickKeys::Type::Item)
+        if (keyType == ESM::QuickKeys::Type::Item) {
             assignItem(item);
-        else // if (quickKey.mType == ESM::QuickKeys::Type::MagicItem)
+        } else { // if (quickKey.mType == ESM::QuickKeys::Type::MagicItem)
             onAssignMagicItem(item);
+        }
     };
 
     std::int32_t i = 0;
     for (ESM::QuickKeys::QuickKey& quickKey : keys.mKeys) {
         // NB: The quick key with index 9 always has Hand-to-Hand type and must not be loaded
-        if (i >= 9)
+        if (i >= 9) {
             return;
+        }
 
         mSelected = &mKey[static_cast<std::size_t>(i)];
 
         switch (quickKey.mType) {
             case ESM::QuickKeys::Type::Magic:
-                if (MWBase::Environment::get().getESMStore()->get<ESM::Spell>().search(quickKey.mId))
+                if (MWBase::Environment::get().getESMStore()->get<ESM::Spell>().search(quickKey.mId)) {
                     onAssignMagic(quickKey.mId);
+                }
                 break;
             case ESM::QuickKeys::Type::Item:
             case ESM::QuickKeys::Type::MagicItem: {
@@ -593,12 +624,14 @@ void QuickKeysMenu::readRecord(ESM::ESMReader& reader, std::uint32_t type) {
                             // Tie temporary item lifetime to this window
                             mTemp.emplace_back(*MWBase::Environment::get().getESMStore(), quickKey.mId, 0);
                             assign(quickKey.mType, mTemp.back().getPtr());
-                        } else
+                        } else {
                             Log(Debug::Warning)
                                 << "Failed to load quick key " << (i + 1) << ": could not find object " << quickKey.mId;
+                        }
                     }
-                } else
+                } else {
                     assign(quickKey.mType, item);
+                }
 
                 break;
             }
@@ -650,24 +683,27 @@ void MagicSelectionDialog::onOpen() {
 
 void MagicSelectionDialog::onModelIndexSelected(SpellModel::ModelIndex index) {
     const Spell& spell = mMagicList->getModel()->getItem(index);
-    if (spell.mType == Spell::Type_EnchantedItem)
+    if (spell.mType == Spell::Type_EnchantedItem) {
         mParent->onAssignMagicItem(spell.mItem);
-    else
+    } else {
         mParent->onAssignMagic(spell.mId);
+    }
 }
 
 bool MagicSelectionDialog::onControllerButtonEvent(const SDL_GamepadButtonEvent& arg) {
-    if (arg.button == SDL_GAMEPAD_BUTTON_EAST)
+    if (arg.button == SDL_GAMEPAD_BUTTON_EAST) {
         onCancelButtonClicked(mCancelButton);
-    else
+    } else {
         mMagicList->onControllerButton(arg.button);
+    }
 
     return true;
 }
 
 void MagicSelectionDialog::setActiveControllerWindow(bool active) {
-    if (!Settings::gui().mControllerMenus)
+    if (!Settings::gui().mControllerMenus) {
         return;
+    }
 
     mMagicList->setActiveControllerWindow(active);
     WindowBase::setActiveControllerWindow(active);

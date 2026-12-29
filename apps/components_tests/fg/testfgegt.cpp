@@ -22,11 +22,13 @@ Writer makeEgt() {
     w.write<std::uint32_t>(3);
     w.mData.append(36, '\0');
     w.write(0.25f);
-    for (std::int32_t value : { 1, 2, -3, -4, 5, 6 })
+    for (std::int32_t value : { 1, 2, -3, -4, 5, 6 }) {
         w.write(static_cast<std::int8_t>(value));
+    }
     w.write(2.f);
-    for (std::int32_t value : { -128, 127, 0, 0, 0, 0 })
+    for (std::int32_t value : { -128, 127, 0, 0, 0, 0 }) {
         w.write(static_cast<std::int8_t>(value));
+    }
     return w;
 }
 
@@ -44,11 +46,13 @@ TEST(FgEgtTest, shouldReadAsymmetricModesAfterSymmetricOnes) {
     w.write<std::uint32_t>(3);
     w.mData.append(36, '\0');
     w.write(1.f);
-    for (std::int32_t value : { 1, 2, 3 })
+    for (std::int32_t value : { 1, 2, 3 }) {
         w.write(static_cast<std::int8_t>(value));
+    }
     w.write(0.5f);
-    for (std::int32_t value : { 4, 5, 6 })
+    for (std::int32_t value : { 4, 5, 6 }) {
         w.write(static_cast<std::int8_t>(value));
+    }
     const Egt egt = readEgt(w.makeStream());
     ASSERT_EQ(egt.mSymTextureModes.size(), 1u);
     ASSERT_EQ(egt.mAsymTextureModes.size(), 1u);
@@ -83,8 +87,9 @@ TEST(FgEgtTest, shouldRejectImagePastEndOfFile) {
     w.write<std::uint32_t>(3);
     w.mData.append(36, '\0');
     w.write(1.f);
-    for (std::int32_t i = 0; i < 6; ++i)
+    for (std::int32_t i = 0; i < 6; ++i) {
         w.write<std::int8_t>(0);
+    }
     EXPECT_THROW(readEgt(w.makeStream()), std::runtime_error);
 }
 

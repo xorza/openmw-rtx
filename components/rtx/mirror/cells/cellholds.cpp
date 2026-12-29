@@ -63,8 +63,9 @@ void CellHolds::release(PreparedModel& model) {
 
     HeldModel& held = known->second;
     assert(held.mNamed > 0 && "a model released by more cells than named it");
-    if (--held.mNamed > 0)
+    if (--held.mNamed > 0) {
         return;
+    }
 
     mReleasing.insert(mReleasing.end(), held.mParts.begin(), held.mParts.end());
     held.reuse();

@@ -230,8 +230,9 @@ public:
     /// table so.
     template <class T>
     void writeAt(VkDeviceSize offset, std::span<const T> data) const {
-        if (data.empty())
+        if (data.empty()) {
             return;
+        }
 
         std::memcpy(writable<T>(offset, data.size()).data(), data.data(), data.size_bytes());
     }

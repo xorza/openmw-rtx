@@ -21,23 +21,27 @@ std::shared_ptr<const ESMTerrain::LandObject> LandManager::getLand(ESM::Exterior
     const MWBase::World& world = *MWBase::Environment::get().getWorld();
     if (ESM::isEsm4Ext(cellIndex.mWorldspace)) {
         const ESM4::World* worldspace = world.getStore().get<ESM4::World>().find(cellIndex.mWorldspace);
-        if (!worldspace->mParent.isZeroOrUnset() && worldspace->mParentUseFlags & ESM4::World::UseFlag_Land)
+        if (!worldspace->mParent.isZeroOrUnset() && worldspace->mParentUseFlags & ESM4::World::UseFlag_Land) {
             cellIndex.mWorldspace = worldspace->mParent;
+        }
     }
 
-    if (const auto cached = mCache->getRefFromObjectCacheOrNone(cellIndex))
+    if (const auto cached = mCache->getRefFromObjectCacheOrNone(cellIndex)) {
         return *cached;
+    }
 
     std::shared_ptr<const ESMTerrain::LandObject> landObj = nullptr;
 
     if (ESM::isEsm4Ext(cellIndex.mWorldspace)) {
         const ESM4::Land* land = world.getStore().get<ESM4::Land>().search(cellIndex);
-        if (land != nullptr)
+        if (land != nullptr) {
             landObj = std::make_shared<const ESMTerrain::LandObject>(*land, mLoadFlags);
+        }
     } else {
         const ESM::Land* land = world.getStore().get<ESM::Land>().search(cellIndex.mX, cellIndex.mY);
-        if (land != nullptr)
+        if (land != nullptr) {
             landObj = std::make_shared<const ESMTerrain::LandObject>(*land, mLoadFlags);
+        }
     }
 
     mCache->addEntryToObjectCache(cellIndex, landObj);

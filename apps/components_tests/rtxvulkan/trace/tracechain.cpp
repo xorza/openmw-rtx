@@ -98,8 +98,9 @@ TEST_F(RtxTraceChainTest, aResizeToTheExtentItStandsAtRebuildsNothing) {
         std::array<const Image*, sDenoiserImageCount> written{};
         written.fill(&chain.getColour());
         chain.denoiserWritten(written);
-        for (const Image* image : written)
+        for (const Image* image : written) {
             EXPECT_EQ(image, nullptr) << "a chain with no filter named an image of one";
+        }
 
         const VkImage unfiltered = chain.getChannels().get(Channel::Surface).getHandle();
         chain.resize(shapeAt(48, 16, radiance, RendererFilter::Absent), everyOf(bare));
@@ -222,8 +223,9 @@ TEST_F(RtxTraceChainTest, theFiltersScratchIsDeclaredOnlyWhereItRuns) {
     EXPECT_EQ(absent.size(), TraceChain::getSharedCount(RendererFilter::Absent));
     EXPECT_EQ(runs.size() - absent.size(), DenoiseHistory::getScratchCount());
     EXPECT_EQ(absent.size(), GBuffer::sStageImages + 1) << "the stage images and the canvas";
-    for (std::size_t at = 0; at < GBuffer::sStageImages; ++at)
+    for (std::size_t at = 0; at < GBuffer::sStageImages; ++at) {
         EXPECT_EQ(absent[at], runs[at]) << "a stage image moved with the filter";
+    }
     EXPECT_EQ(absent.back(), runs.back()) << "the canvas moved with the filter";
 
     // The rule the world's chain is built by: the filter is absent only under an upscaler
@@ -252,8 +254,8 @@ TEST_F(RtxTraceChainTest, whatAChainSaysItTakesIsWhatItHolds) {
         device.getPool().collectIdle();
     };
 
-    for (const RadianceWidth radiance : { RadianceWidth::Summed, RadianceWidth::Shown })
-        for (const TracePast past : { TracePast::Kept, TracePast::Dropped })
+    for (const RadianceWidth radiance : { RadianceWidth::Summed, RadianceWidth::Shown }) {
+        for (const TracePast past : { TracePast::Kept, TracePast::Dropped }) {
             for (const RendererFilter filter : { RendererFilter::Runs, RendererFilter::Absent }) {
                 settle();
                 const VkDeviceSize frame = memory.getHeld(heap, MemoryUse::Frame);
@@ -280,6 +282,8 @@ TEST_F(RtxTraceChainTest, whatAChainSaysItTakesIsWhatItHolds) {
                 EXPECT_EQ(memory.getHeld(heap, MemoryUse::Frame), frame + shared)
                     << "a released chain still held its images";
             }
+        }
+    }
 
     constexpr RendererFilter sRuns = RendererFilter::Runs;
     const auto bytesOf = [&](const std::uint32_t width, const RadianceWidth radiance, const TracePast past) {

@@ -30,8 +30,9 @@ namespace
 {
 void createWaterRippleStateSet(Resource::ResourceSystem* resourceSystem, osg::Node* node) {
     std::int32_t rippleFrameCount = Fallback::Map::getInt("Water_RippleFrameCount");
-    if (rippleFrameCount <= 0)
+    if (rippleFrameCount <= 0) {
         return;
+    }
 
     std::string_view tex = Fallback::Map::getString("Water_RippleTexture");
 
@@ -83,8 +84,9 @@ std::int32_t findOldestParticleAlive(const osgParticle::ParticleSystem* partsys)
     double oldestAge = 0.f;
     for (std::int32_t i = 0; i < partsys->numParticles(); ++i) {
         const osgParticle::Particle* particle = partsys->getParticle(i);
-        if (!particle->isAlive())
+        if (!particle->isAlive()) {
             continue;
+        }
         const double age = particle->getAge();
         if (oldest == -1 || age > oldestAge) {
             oldest = i;
@@ -199,8 +201,9 @@ void RippleSimulation::removeCell(const MWWorld::CellStore* store) {
     for (auto it = mEmitters.begin(); it != mEmitters.end();) {
         if ((it->mPtr.isInCell() && it->mPtr.getCell() == store) && it->mPtr != MWMechanics::getPlayer()) {
             it = mEmitters.erase(it);
-        } else
+        } else {
             ++it;
+        }
     }
 }
 
@@ -209,8 +212,9 @@ void RippleSimulation::emitRipple(const osg::Vec3f& pos) {
         if (mRipples) {
             mRipples->emit(osg::Vec3f(pos.x(), pos.y(), 0.f), sRippleSize);
         } else {
-            if (mMaxNumberRipples <= 0)
+            if (mMaxNumberRipples <= 0) {
                 return;
+            }
 
             osgParticle::ParticleSystem::ScopedWriteLock lock(*mParticleSystem->getReadWriteMutex());
             if (mParticleSystem->numParticles() - mParticleSystem->numDeadParticles() > mMaxNumberRipples) {
@@ -218,8 +222,9 @@ void RippleSimulation::emitRipple(const osg::Vec3f& pos) {
                 // However, the number of particles we'll have to go through is not large
                 // If the user makes the limit absurd and manages to actually hit it this could be a problem
                 const std::int32_t oldest = findOldestParticleAlive(mParticleSystem);
-                if (oldest != -1)
+                if (oldest != -1) {
                     mParticleSystem->reuseParticle(oldest);
+                }
             }
             osgParticle::Particle* p = mParticleSystem->createParticle(nullptr);
             p->setPosition(osg::Vec3f(pos.x(), pos.y(), 0.f));
@@ -233,8 +238,9 @@ void RippleSimulation::setWaterHeight(float height) {
 }
 
 void RippleSimulation::clear() {
-    for (std::int32_t i = 0; i < mParticleSystem->numParticles(); ++i)
+    for (std::int32_t i = 0; i < mParticleSystem->numParticles(); ++i) {
         mParticleSystem->destroyParticle(i);
+    }
 }
 
 } // namespace MWRender

@@ -22,8 +22,9 @@ namespace
 TourPlan sixLegs() {
     WorldMap map;
     for (const osg::Vec2i cell :
-        { osg::Vec2i(0, 0), osg::Vec2i(2, 0), osg::Vec2i(0, 3), osg::Vec2i(2, 3), osg::Vec2i(30, 6) })
+        { osg::Vec2i(0, 0), osg::Vec2i(2, 0), osg::Vec2i(0, 3), osg::Vec2i(2, 3), osg::Vec2i(30, 6) }) {
         map.mLand.push_back(LandCell{ .mCell = cell });
+    }
     map.mFiles = { "Morrowind.esm" };
     map.mRooms = { Room{ .mName = "Arrille's Tradehouse", .mFile = 0, .mReferences = 50 },
         Room{ .mName = "Balmora, Guild of Mages", .mFile = 0, .mReferences = 40 } };
@@ -43,8 +44,9 @@ std::vector<std::size_t> picked(const std::string_view legs, const std::uint32_t
 
 std::string refusalOf(const std::string_view legs, const std::uint32_t every = 1) {
     const Result<LegSelection, std::string> selection = LegSelection::parse(legs, every);
-    if (!selection.isOk())
+    if (!selection.isOk()) {
         return selection.error();
+    }
     const Result<std::vector<std::size_t>, std::string> taken = selection.value().pick(sixLegs());
     return taken.isOk() ? std::string() : taken.error();
 }

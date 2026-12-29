@@ -12,8 +12,9 @@ CSMWorld::CommandMacro::CommandMacro(QUndoStack& undoStack, QString description)
     , mStarted(false) {}
 
 CSMWorld::CommandMacro::~CommandMacro() {
-    if (mStarted)
+    if (mStarted) {
         mUndoStack.endMacro();
+    }
 }
 
 void CSMWorld::CommandMacro::push(QUndoCommand* command) {

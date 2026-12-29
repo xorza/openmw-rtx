@@ -105,16 +105,18 @@ TEST(RtxPlatformProcessTest, everyThreadKeepsToThePerformanceCoresWhereTheSystem
         {
             std::atomic<bool> done{ false };
             const auto wait = [&] {
-                while (!done.load())
+                while (!done.load()) {
                     std::this_thread::sleep_for(std::chrono::milliseconds(1));
+                }
             };
             std::thread before(wait);
             const std::size_t kept = Platform::Process::keepToPerformanceCores();
             std::thread after(wait);
 
             std::int32_t failure = 0;
-            if (kept != (performance.has_value() ? performance->size() : 0))
+            if (kept != (performance.has_value() ? performance->size() : 0)) {
                 failure = 1;
+            }
 
             std::size_t threads = 0;
             std::error_code error;
@@ -122,8 +124,9 @@ TEST(RtxPlatformProcessTest, everyThreadKeepsToThePerformanceCoresWhereTheSystem
                 std::ifstream status(task.path() / "status");
                 for (std::string line; std::getline(status, line);) {
                     constexpr std::string_view key = "Cpus_allowed_list:";
-                    if (!line.starts_with(key))
+                    if (!line.starts_with(key)) {
                         continue;
+                    }
                     ++threads;
                     if (performance.has_value()
                         && Platform::LinuxText::parseCpuList(std::string_view(line).substr(key.size() + 1))
@@ -134,14 +137,17 @@ TEST(RtxPlatformProcessTest, everyThreadKeepsToThePerformanceCoresWhereTheSystem
                     }
                 }
             }
-            if (!error && threads < 3)
+            if (!error && threads < 3) {
                 failure = 3;
+            }
 
             const std::size_t usable = Platform::Process::usableCpuCount();
-            if (kept > 0 && usable != kept)
+            if (kept > 0 && usable != kept) {
                 failure = 4;
-            if (usable < 1 || usable > std::max<std::size_t>(1, std::thread::hardware_concurrency()))
+            }
+            if (usable < 1 || usable > std::max<std::size_t>(1, std::thread::hardware_concurrency())) {
                 failure = 5;
+            }
 
             done = true;
             before.join();
@@ -185,8 +191,9 @@ TEST(RtxPlatformProcessTest, whatTheProcessTookTellsStorageAndSwitchesApart) {
 TEST(RtxPlatformProcessTest, theMachinesStallsAreStatedWhereTheKernelAccountsPressure) {
     const std::optional<Platform::Process::MachineStalls> before = Platform::Process::machineStalls();
     ASSERT_EQ(before.has_value(), std::filesystem::exists("/proc/pressure/memory"));
-    if (!before.has_value())
+    if (!before.has_value()) {
         return;
+    }
     EXPECT_LE(before->mMemoryFull, before->mMemorySome) << "every task stalled is some task stalled";
     EXPECT_LE(before->mStorageFull, before->mStorageSome);
     const std::optional<Platform::Process::MachineStalls> after = Platform::Process::machineStalls();

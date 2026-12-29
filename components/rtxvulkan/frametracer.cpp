@@ -31,16 +31,18 @@ FrameTracer::Shape FrameTracer::shapeOf(
 
 void FrameTracer::declare(const Shape& shape, const Upscaler& upscaler, std::vector<ArenaImage>& into) {
     TraceChain::declareShared(shape.mChain, shape.mBounceRays, into);
-    if (upscales(shape.mUpscale))
+    if (upscales(shape.mUpscale)) {
         upscaler.declareShared(shape.mChain.mExtent, shape.mOutput, into);
+    }
 }
 
 VkDeviceSize FrameTracer::bytesAt(
     const Device& device, const Shape& shape, const Upscaler& upscaler, const std::span<const ArenaImage> declared) {
     VkDeviceSize bytes
         = TraceChain::bytesAt(device, shape.mChain) + ImageArena::bytesFor(device.getLogical(), declared);
-    if (upscales(shape.mUpscale))
+    if (upscales(shape.mUpscale)) {
         bytes += upscaler.bytesAt(shape.mChain.mExtent, shape.mOutput);
+    }
     return bytes;
 }
 
@@ -59,12 +61,15 @@ FrameTracer::Moves FrameTracer::movesTo(
 }
 
 void FrameTracer::release(const Moves& moves, Upscaler& upscaler) {
-    if (moves.mTrace)
+    if (moves.mTrace) {
         mChain.release();
-    if (moves.mUpscaler)
+    }
+    if (moves.mUpscaler) {
         upscaler.release();
-    if (moves.mArena)
+    }
+    if (moves.mArena) {
         mArena = ImageArena();
+    }
 }
 
 void FrameTracer::resize(
@@ -85,8 +90,9 @@ void FrameTracer::resize(
 
     // An upscaler a mode turned off keeps nothing but its pipelines: its images went with the
     // mode, as `release` let them go.
-    if (upscales(shape.mUpscale))
+    if (upscales(shape.mUpscale)) {
         upscaler.resize(
             shape.mUpscale, shape.mChain.mExtent, shape.mOutput, ArenaRun(mArena, chained, upscaler.getSharedCount()));
+    }
 }
 } // namespace Rtx

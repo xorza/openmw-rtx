@@ -87,9 +87,9 @@ void ActionPotion::prepare(const MWWorld::Ptr& actor) {
 
 void ActionWeapon::prepare(const MWWorld::Ptr& actor) {
     if (actor.getClass().hasInventoryStore(actor)) {
-        if (mWeapon.isEmpty())
+        if (mWeapon.isEmpty()) {
             actor.getClass().getInventoryStore(actor).unequipSlot(MWWorld::InventoryStore::Slot_CarriedRight);
-        else {
+        } else {
             MWWorld::ActionEquip equip(mWeapon);
             equip.execute(actor);
         }
@@ -126,13 +126,15 @@ float ActionWeapon::getCombatRange(bool& isRanged) const {
     if (MWMechanics::getWeaponType(weapon->mData.mType)->mWeaponClass != ESM::WeaponType::Melee) {
         isRanged = true;
         return fProjectileMaxSpeed;
-    } else
+    } else {
         return weapon->mData.mReach * fCombatDistance;
+    }
 }
 
 const ESM::Weapon* ActionWeapon::getWeapon() const {
-    if (mWeapon.isEmpty())
+    if (mWeapon.isEmpty()) {
         return nullptr;
+    }
     return mWeapon.get<ESM::Weapon>()->mBase;
 }
 
@@ -182,10 +184,11 @@ std::unique_ptr<Action> prepareNextAction(const MWWorld::Ptr& actor, const MWWor
                 const ESM::RefId ammotype = getWeaponType(weapon->mData.mType)->mAmmoType;
 
                 MWWorld::Ptr ammo;
-                if (ammotype == ESM::WeaponType::Arrow)
+                if (ammotype == ESM::WeaponType::Arrow) {
                     ammo = bestArrow;
-                else if (ammotype == ESM::WeaponType::Bolt)
+                } else if (ammotype == ESM::WeaponType::Bolt) {
                     ammo = bestBolt;
+                }
 
                 bestActionRating = rating;
                 bestAction = std::make_unique<ActionWeapon>(*it, ammo);
@@ -203,11 +206,13 @@ std::unique_ptr<Action> prepareNextAction(const MWWorld::Ptr& actor, const MWWor
         }
     }
 
-    if (makeFleeDecision(actor, enemy, antiFleeRating))
+    if (makeFleeDecision(actor, enemy, antiFleeRating)) {
         bestAction = std::make_unique<ActionFlee>();
+    }
 
-    if (bestAction.get())
+    if (bestAction.get()) {
         bestAction->prepare(actor);
+    }
 
     return bestAction;
 }
@@ -218,8 +223,9 @@ float getDistanceMinusHalfExtents(const MWWorld::Ptr& actor1, const MWWorld::Ptr
 
     float dist = (actor1Pos - actor2Pos).length();
 
-    if (minusZDist)
+    if (minusZDist) {
         dist -= std::abs(actor1Pos.z() - actor2Pos.z());
+    }
 
     return (dist - MWBase::Environment::get().getWorld()->getHalfExtents(actor1).y()
         - MWBase::Environment::get().getWorld()->getHalfExtents(actor2).y());
@@ -237,17 +243,20 @@ float getMaxAttackDistance(const MWWorld::Ptr& actor) {
         MWWorld::InventoryStore& invStore = actor.getClass().getInventoryStore(actor);
 
         MWWorld::ContainerStoreIterator item = invStore.getSlot(MWWorld::InventoryStore::Slot_CarriedRight);
-        if (item != invStore.end() && item.getType() == MWWorld::ContainerStore::Type_Weapon)
+        if (item != invStore.end() && item.getType() == MWWorld::ContainerStore::Type_Weapon) {
             activeWeapon = *item;
+        }
 
         item = invStore.getSlot(MWWorld::InventoryStore::Slot_Ammunition);
-        if (item != invStore.end() && item.getType() == MWWorld::ContainerStore::Type_Weapon)
+        if (item != invStore.end() && item.getType() == MWWorld::ContainerStore::Type_Weapon) {
             activeAmmo = *item;
+        }
     }
     {
         MWWorld::ContainerStore& store = actor.getClass().getContainerStore(actor);
-        if (store.getSelectedEnchantItem() != store.end())
+        if (store.getSelectedEnchantItem() != store.end()) {
             selectedEnchItem = *store.getSelectedEnchantItem();
+        }
     }
 
     float dist = 1.0f;
@@ -306,11 +315,13 @@ float getMaxAttackDistance(const MWWorld::Ptr& actor) {
     static const float fCombatDistanceWerewolfMod = gmst.find("fCombatDistanceWerewolfMod")->mValue.getFloat();
 
     float combatDistance = fCombatDistance;
-    if (actor.getClass().isNpc() && actor.getClass().getNpcStats(actor).isWerewolf())
+    if (actor.getClass().isNpc() && actor.getClass().getNpcStats(actor).isWerewolf()) {
         combatDistance *= (fCombatDistanceWerewolfMod + 1.0f);
+    }
 
-    if (dist < combatDistance)
+    if (dist < combatDistance) {
         dist *= combatDistance;
+    }
 
     return dist;
 }
@@ -325,14 +336,16 @@ bool canFight(const MWWorld::Ptr& actor, const MWWorld::Ptr& enemy) {
     }
 
     if (actor.getClass().isPureWaterCreature(actor)) {
-        if (!MWBase::Environment::get().getWorld()->isWading(enemy))
+        if (!MWBase::Environment::get().getWorld()->isWading(enemy)) {
             return false;
+        }
     }
 
     float atDist = getMaxAttackDistance(actor);
     if (atDist > getDistanceMinusHalfExtents(actor, enemy) && atDist > std::abs(actorPos.pos[2] - enemyPos.pos[2])) {
-        if (MWBase::Environment::get().getWorld()->getLOS(actor, enemy))
+        if (MWBase::Environment::get().getWorld()->getLOS(actor, enemy)) {
             return true;
+        }
     }
 
     if (actor.getClass().isPureLandCreature(actor) && MWBase::Environment::get().getWorld()->isWalkingOnWater(enemy)) {
@@ -340,8 +353,9 @@ bool canFight(const MWWorld::Ptr& actor, const MWWorld::Ptr& enemy) {
     }
 
     if (actor.getClass().isPureFlyingCreature(actor) || actor.getClass().isPureLandCreature(actor)) {
-        if (MWBase::Environment::get().getWorld()->isSwimming(enemy))
+        if (MWBase::Environment::get().getWorld()->isSwimming(enemy)) {
             return false;
+        }
     }
 
     if (actor.getClass().isBipedal(actor) || !actor.getClass().canFly(actor)) {
@@ -356,29 +370,34 @@ bool canFight(const MWWorld::Ptr& actor, const MWWorld::Ptr& enemy) {
                 if (enemy.getCell()->isExterior()) {
                     if (attackDistance < (enemyPos.pos[2]
                             - MWBase::Environment::get().getWorld()->getTerrainHeightAt(
-                                enemyPos.asVec3(), enemy.getCell()->getCell()->getWorldSpace())))
+                                enemyPos.asVec3(), enemy.getCell()->getCell()->getWorldSpace()))) {
                         return false;
+                    }
                 }
             }
         }
     }
 
-    if (!actor.getClass().canWalk(actor) && !actor.getClass().isBipedal(actor))
+    if (!actor.getClass().canWalk(actor) && !actor.getClass().isBipedal(actor)) {
         return true;
+    }
 
     if (actor.getClass()
             .getCreatureStats(actor)
             .getMagicEffects()
             .getOrDefault(ESM::MagicEffect::Levitate)
             .getMagnitude()
-        > 0)
+        > 0) {
         return true;
+    }
 
-    if (MWBase::Environment::get().getWorld()->isSwimming(actor))
+    if (MWBase::Environment::get().getWorld()->isSwimming(actor)) {
         return true;
+    }
 
-    if (getDistanceMinusHalfExtents(actor, enemy, true) <= 0.0f)
+    if (getDistanceMinusHalfExtents(actor, enemy, true) <= 0.0f) {
         return false;
+    }
 
     return true;
 }
@@ -388,8 +407,9 @@ float vanillaRateFlee(const MWWorld::Ptr& actor, const MWWorld::Ptr& enemy) {
     const MWWorld::Store<ESM::GameSetting>& gmst = MWBase::Environment::get().getESMStore()->get<ESM::GameSetting>();
 
     const std::int32_t flee = stats.getAiSetting(AiSetting::Flee).getModified();
-    if (flee >= 100)
+    if (flee >= 100) {
         return static_cast<float>(flee);
+    }
 
     static const float fAIFleeHealthMult = gmst.find("fAIFleeHealthMult")->mValue.getFloat();
     static const float fAIFleeFleeMult = gmst.find("fAIFleeFleeMult")->mValue.getFloat();
@@ -406,23 +426,27 @@ float vanillaRateFlee(const MWWorld::Ptr& actor, const MWWorld::Ptr& enemy) {
         }
     }
 
-    if (rating != 0.0f)
+    if (rating != 0.0f) {
         rating += getFightDistanceBias(actor, enemy);
+    }
 
     return rating;
 }
 
 bool makeFleeDecision(const MWWorld::Ptr& actor, const MWWorld::Ptr& enemy, float antiFleeRating) {
     float fleeRating = vanillaRateFlee(actor, enemy);
-    if (fleeRating < 100.0f)
+    if (fleeRating < 100.0f) {
         fleeRating = 0.0f;
+    }
 
-    if (fleeRating > antiFleeRating)
+    if (fleeRating > antiFleeRating) {
         return true;
+    }
 
     // Run away after summoning a creature if we have nothing to use but fists.
-    if (antiFleeRating == 0.0f && !actor.getClass().getCreatureStats(actor).getSummonedCreatureMap().empty())
+    if (antiFleeRating == 0.0f && !actor.getClass().getCreatureStats(actor).getSummonedCreatureMap().empty()) {
         return true;
+    }
 
     return false;
 }

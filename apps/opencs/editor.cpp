@@ -185,9 +185,9 @@ std::pair<Files::PathContainer, std::vector<std::string>> CS::Editor::readConfig
     mCfgMgr.filterOutNonExistingPaths(dataDirs);
     mCfgMgr.filterOutNonExistingPaths(dataLocal);
 
-    if (!dataLocal.empty())
+    if (!dataLocal.empty()) {
         mLocal = dataLocal[0];
-    else {
+    } else {
         QMessageBox messageBox;
         messageBox.setWindowTitle(tr("No local data path available"));
         messageBox.setIcon(QMessageBox::Critical);
@@ -200,8 +200,9 @@ std::pair<Files::PathContainer, std::vector<std::string>> CS::Editor::readConfig
         QApplication::exit(1);
     }
 
-    if (!dataLocal.empty())
+    if (!dataLocal.empty()) {
         dataDirs.insert(dataDirs.begin(), dataLocal.begin(), dataLocal.end());
+    }
 
     dataDirs.insert(dataDirs.begin(), mResources / "vfs");
 
@@ -209,8 +210,9 @@ std::pair<Files::PathContainer, std::vector<std::string>> CS::Editor::readConfig
 
     if (!variables["content"].empty()) {
         QStringList contentOrder;
-        for (const auto& c : variables["content"].as<std::vector<std::string>>())
+        for (const auto& c : variables["content"].as<std::vector<std::string>>()) {
             contentOrder.append(QString::fromStdString(c));
+        }
 
         mFileDialog.setContentList(contentOrder, true);
     }
@@ -221,21 +223,24 @@ std::pair<Files::PathContainer, std::vector<std::string>> CS::Editor::readConfig
 void CS::Editor::createGame() {
     mStartup.hide();
 
-    if (mNewGame.isHidden())
+    if (mNewGame.isHidden()) {
         mNewGame.show();
+    }
 
     mNewGame.raise();
     mNewGame.activateWindow();
 }
 
 void CS::Editor::cancelCreateGame() {
-    if (!mDocumentManager.isEmpty())
+    if (!mDocumentManager.isEmpty()) {
         return;
+    }
 
     mNewGame.hide();
 
-    if (mStartup.isHidden())
+    if (mStartup.isHidden()) {
         mStartup.show();
+    }
 
     mStartup.raise();
     mStartup.activateWindow();
@@ -251,13 +256,15 @@ void CS::Editor::createAddon() {
 }
 
 void CS::Editor::cancelFileDialog() {
-    if (!mDocumentManager.isEmpty())
+    if (!mDocumentManager.isEmpty()) {
         return;
+    }
 
     mFileDialog.hide();
 
-    if (mStartup.isHidden())
+    if (mStartup.isHidden()) {
         mStartup.show();
+    }
 
     mStartup.raise();
     mStartup.activateWindow();
@@ -314,15 +321,17 @@ void CS::Editor::createNewGame(const std::filesystem::path& file) {
 }
 
 void CS::Editor::showStartup() {
-    if (mStartup.isHidden())
+    if (mStartup.isHidden()) {
         mStartup.show();
+    }
     mStartup.raise();
     mStartup.activateWindow();
 }
 
 void CS::Editor::showSettings() {
-    if (mSettings.isHidden())
+    if (mSettings.isHidden()) {
         mSettings.show();
+    }
 
     mSettings.move(QCursor::pos());
     mSettings.raise();
@@ -356,8 +365,9 @@ bool CS::Editor::makeIPCServer() {
                 // TODO: compare pid of the current process with that in the file
                 Log(Debug::Info) << "Detected unclean shutdown.";
                 // delete the stale file
-                if (remove(path))
+                if (remove(path)) {
                     Log(Debug::Error) << "Error: can not remove stale connection file.";
+                }
             }
         }
     }
@@ -384,8 +394,9 @@ void CS::Editor::connectToIPCServer() {
 }
 
 std::int32_t CS::Editor::run() {
-    if (mLocal.empty())
+    if (mLocal.empty()) {
         return 1;
+    }
 
     Misc::Rng::init();
 
@@ -431,8 +442,9 @@ void CS::Editor::documentAdded(CSMDoc::Document* document) {
 }
 
 void CS::Editor::documentAboutToBeRemoved(CSMDoc::Document* document) {
-    if (mMerge.getDocument() == document)
+    if (mMerge.getDocument() == document) {
         mMerge.cancel();
+    }
 }
 
 void CS::Editor::lastDocumentDeleted() {

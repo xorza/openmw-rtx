@@ -32,8 +32,9 @@ struct EffectParams
 
 void toBinary(const ENAMstruct& src, EsmENAMstruct& dst) {
     auto index = static_cast<std::int16_t>(ESM::MagicEffect::refIdToIndex(src.mEffectID));
-    if (index < 0 || index >= ESM::MagicEffect::Length)
+    if (index < 0 || index >= ESM::MagicEffect::Length) {
         throw std::runtime_error(std::format("Cannot serialize effect {}", src.mEffectID.toDebugString()));
+    }
     dst.mEffectID = index;
     dst.mSkill = static_cast<std::int8_t>(ESM::Skill::refIdToIndex(src.mSkill));
     dst.mAttribute = static_cast<std::int8_t>(ESM::Attribute::refIdToIndex(src.mAttribute));
@@ -84,13 +85,15 @@ void EffectList::load(ESMReader& esm) {
 
 void EffectList::populate(const std::vector<ENAMstruct>& effects) {
     mList.clear();
-    for (std::size_t i = 0; i < effects.size(); i++)
+    for (std::size_t i = 0; i < effects.size(); i++) {
         mList.push_back({ effects[i], static_cast<std::uint32_t>(i) });
+    }
 }
 
 void EffectList::updateIndexes() {
-    for (std::size_t i = 0; i < mList.size(); i++)
+    for (std::size_t i = 0; i < mList.size(); i++) {
         mList[i].mIndex = static_cast<std::uint32_t>(i);
+    }
 }
 
 void EffectList::add(ESMReader& esm) {
@@ -117,8 +120,9 @@ void EffectList::save(ESMWriter& esm) const {
             toBinary(enam.mData, bin);
             esm.writeNamedComposite("ENAM", bin);
         } else {
-            if (enam.mData.mEffectID.empty())
+            if (enam.mData.mEffectID.empty()) {
                 throw std::runtime_error("Cannot serialize empty effect into ENAM.");
+            }
             EffectParams p{};
             setEffectParams(enam.mData, p);
             esm.writeNamedComposite("ENAM", p);

@@ -18,8 +18,9 @@ void SPTLightingMaterial::read(SPTStream& stream) {
 void SPTLightingData::read(SPTStream& stream) {
     while (true) {
         std::int32_t section = stream.readSection();
-        if (section == 8001)
+        if (section == 8001) {
             return;
+        }
         switch (section) {
             case 8002:
                 stream.read(mBranchStyle);
@@ -54,8 +55,9 @@ void SPTLightingData::read(SPTStream& stream) {
 void SPTLodBranchesData::read(SPTStream& stream) {
     while (true) {
         std::int32_t section = stream.readSection();
-        if (section == 9006)
+        if (section == 9006) {
             return;
+        }
         switch (section) {
             case 9007:
                 stream.read(mBranchNumLods);
@@ -87,8 +89,9 @@ void SPTLodBranchesData::read(SPTStream& stream) {
 void SPTLodData::read(SPTStream& stream) {
     while (true) {
         std::int32_t section = stream.readSection();
-        if (section == 9001)
+        if (section == 9001) {
             return;
+        }
         switch (section) {
             case 9002:
                 stream.read(mLeafTransitionMethod);
@@ -114,8 +117,9 @@ void SPTLodData::read(SPTStream& stream) {
 void SPTWindData::read(SPTStream& stream) {
     while (true) {
         std::int32_t section = stream.readSection();
-        if (section == 11001)
+        if (section == 11001) {
             return;
+        }
         switch (section) {
             case 11002:
                 stream.read(mFirstWindLevel);
@@ -129,15 +133,18 @@ void SPTWindData::read(SPTStream& stream) {
 void SPTTrunkTilingData::read(SPTStream& stream) {
     while (true) {
         std::int32_t section = stream.readSection();
-        if (section == 15001)
+        if (section == 15001) {
             return;
-        if (section != 15002)
+        }
+        if (section != 15002) {
             throw std::runtime_error(std::format("Expected section 15002, got {}", section));
+        }
         SPTTrunkTilingEntry entry;
         stream.read(entry.mRandomVOffset);
         section = stream.readSection();
-        if (section != 15003)
+        if (section != 15003) {
             throw std::runtime_error(std::format("Expected section 15003, got {}", section));
+        }
         stream.read(entry.mTwist);
         mEntries.push_back(entry);
     }

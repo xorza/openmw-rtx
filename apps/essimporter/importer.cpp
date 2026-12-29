@@ -206,8 +206,9 @@ void Importer::compare() {
             }
 
             if (sub.mData != sub2.mData) {
-                if (blacklist.contains(std::make_pair(rec.mName, sub.mName)))
+                if (blacklist.contains(std::make_pair(rec.mName, sub.mName))) {
                     continue;
+                }
 
                 std::ios::fmtflags f(std::cout.flags());
 
@@ -217,30 +218,36 @@ void Importer::compare() {
                 std::cout << "Data 1:" << std::endl;
                 for (std::size_t k = 0; k < sub.mData.size(); ++k) {
                     bool different = false;
-                    if (k >= sub2.mData.size() || sub2.mData[k] != sub.mData[k])
+                    if (k >= sub2.mData.size() || sub2.mData[k] != sub.mData[k]) {
                         different = true;
+                    }
 
-                    if (different)
+                    if (different) {
                         std::cout << "\033[033m";
+                    }
                     std::cout << std::hex << std::setw(2) << std::setfill('0')
                               << static_cast<std::int32_t>(sub.mData[k]) << " ";
-                    if (different)
+                    if (different) {
                         std::cout << "\033[0m";
+                    }
                 }
                 std::cout << std::endl;
 
                 std::cout << "Data 2:" << std::endl;
                 for (std::size_t k = 0; k < sub2.mData.size(); ++k) {
                     bool different = false;
-                    if (k >= sub.mData.size() || sub.mData[k] != sub2.mData[k])
+                    if (k >= sub.mData.size() || sub.mData[k] != sub2.mData[k]) {
                         different = true;
+                    }
 
-                    if (different)
+                    if (different) {
                         std::cout << "\033[033m";
+                    }
                     std::cout << std::hex << std::setw(2) << std::setfill('0')
                               << static_cast<std::int32_t>(sub2.mData[k]) << " ";
-                    if (different)
+                    if (different) {
                         std::cout << "\033[0m";
+                    }
                 }
                 std::cout << std::endl;
                 std::cout.flags(f);
@@ -345,8 +352,9 @@ void Importer::run() {
     writer.setDescription("");
     writer.setRecordCount(0);
 
-    for (const auto& master : header.mMaster)
+    for (const auto& master : header.mMaster) {
         writer.addMaster(master.name, 0); // not using the size information anyway -> use value of 0
+    }
 
     writer.save(stream);
 
@@ -361,10 +369,11 @@ void Importer::run() {
     profile.mInGameTime.mYear = context.mYear;
     profile.mTimePlayed = 0;
     profile.mPlayerCellName = context.mPlayerCellName;
-    if (context.mPlayerBase.mClass == "NEWCLASSID_CHARGEN")
+    if (context.mPlayerBase.mClass == "NEWCLASSID_CHARGEN") {
         profile.mPlayerClassName = context.mCustomPlayerClassName;
-    else
+    } else {
         profile.mPlayerClassId = context.mPlayerBase.mClass;
+    }
     profile.mPlayerLevel = context.mPlayerBase.mNpdt.mLevel;
     profile.mPlayerName = header.mGameData.mPlayerName.toString();
 
@@ -386,8 +395,9 @@ void Importer::run() {
     // Writing order should be Dynamic Store -> Cells -> Player,
     // so that references to dynamic records can be recognized when loading
     for (const auto& [_, converter] : converters) {
-        if (converter->getStage() != 0)
+        if (converter->getStage() != 0) {
             continue;
+        }
         converter->write(writer);
     }
 
@@ -397,8 +407,9 @@ void Importer::run() {
     writer.endRecord(ESM::REC_NPC_);
 
     for (const auto& [_, converter] : converters) {
-        if (converter->getStage() != 1)
+        if (converter->getStage() != 1) {
             continue;
+        }
         converter->write(writer);
     }
 
@@ -415,8 +426,9 @@ void Importer::run() {
 
     // Stage 2 requires cell references to be written / actors IDs assigned
     for (const auto& [_, converter] : converters) {
-        if (converter->getStage() != 2)
+        if (converter->getStage() != 2) {
             continue;
+        }
         converter->write(writer);
     }
 

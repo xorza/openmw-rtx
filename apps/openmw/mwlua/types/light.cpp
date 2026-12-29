@@ -84,30 +84,38 @@ void addUserType(sol::state_view& lua, std::string_view name) {
 // Populates a light struct from a Lua table.
 ESM::Light tableToLight(const sol::table& rec) {
     auto light = Types::initFromTemplate<ESM::Light>(rec);
-    if (rec["name"] != sol::nil)
+    if (rec["name"] != sol::nil) {
         light.mName = rec["name"];
-    if (rec["model"] != sol::nil)
+    }
+    if (rec["model"] != sol::nil) {
         light.mModel = Misc::ResourceHelpers::meshPathForESM3(rec["model"].get<std::string_view>());
-    if (rec["icon"] != sol::nil)
+    }
+    if (rec["icon"] != sol::nil) {
         light.mIcon = rec["icon"].get<std::string_view>();
+    }
     if (rec["mwscript"] != sol::nil) {
         std::string_view scriptId = rec["mwscript"].get<std::string_view>();
         light.mScript = ESM::RefId::deserializeText(scriptId);
     }
-    if (rec["weight"] != sol::nil)
+    if (rec["weight"] != sol::nil) {
         light.mData.mWeight = rec["weight"].get<Misc::FiniteFloat>();
-    if (rec["value"] != sol::nil)
+    }
+    if (rec["value"] != sol::nil) {
         light.mData.mValue = rec["value"];
-    if (rec["duration"] != sol::nil)
+    }
+    if (rec["duration"] != sol::nil) {
         light.mData.mTime = rec["duration"];
-    if (rec["radius"] != sol::nil)
+    }
+    if (rec["radius"] != sol::nil) {
         light.mData.mRadius = rec["radius"];
+    }
     if (rec["color"] != sol::nil) {
         sol::object color = rec["color"];
-        if (color.is<Misc::Color>())
+        if (color.is<Misc::Color>()) {
             light.mData.mColor = color.as<Misc::Color>().toRGBA();
-        else
+        } else {
             light.mData.mColor = color.as<std::uint32_t>();
+        }
     }
     setRecordFlag(rec, "isCarriable", ESM::Light::Carry, light);
     setRecordFlag(rec, "isDynamic", ESM::Light::Dynamic, light);

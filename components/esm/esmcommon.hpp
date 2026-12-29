@@ -42,14 +42,17 @@ struct FixedString
         : mData() {
         if constexpr (capacity == sizeof(std::uint32_t)) {
             static_assert(capacity == size || capacity + 1 == size);
-            if constexpr (capacity + 1 == size)
+            if constexpr (capacity + 1 == size) {
                 assert(value[capacity] == '\0');
-            for (std::size_t i = 0; i < capacity; ++i)
+            }
+            for (std::size_t i = 0; i < capacity; ++i) {
                 mData[i] = value[i];
+            }
         } else {
             const std::size_t length = std::min(capacity, size);
-            for (std::size_t i = 0; i < length; ++i)
+            for (std::size_t i = 0; i < length; ++i) {
                 mData[i] = value[i];
+            }
             mData[std::min(capacity - 1, length)] = '\0';
         }
     }
@@ -57,9 +60,10 @@ struct FixedString
     constexpr explicit FixedString(std::uint32_t value) noexcept
         : mData() {
         static_assert(capacity == sizeof(std::uint32_t));
-        for (std::size_t i = 0; i < capacity; ++i)
+        for (std::size_t i = 0; i < capacity; ++i) {
             mData[i] = static_cast<char>(
                 (value >> (i * std::numeric_limits<std::uint8_t>::digits)) & std::numeric_limits<std::uint8_t>::max());
+        }
     }
 
     template <class T>
@@ -86,11 +90,13 @@ struct FixedString
         }
 
         if (value.size() < capacity) {
-            if constexpr (capacity == sizeof(std::uint32_t))
+            if constexpr (capacity == sizeof(std::uint32_t)) {
                 std::memset(mData, 0, capacity);
+            }
             std::memcpy(mData, value.data(), value.size());
-            if constexpr (capacity != sizeof(std::uint32_t))
+            if constexpr (capacity != sizeof(std::uint32_t)) {
                 mData[value.size()] = '\0';
+            }
             return;
         }
 
@@ -98,8 +104,9 @@ struct FixedString
         // NOLINTNEXTLINE(bugprone-suspicious-stringview-data-usage)
         std::memcpy(mData, value.data(), capacity);
 
-        if constexpr (capacity != sizeof(std::uint32_t))
+        if constexpr (capacity != sizeof(std::uint32_t)) {
             mData[capacity - 1] = '\0';
+        }
     }
 
     FixedString& operator=(std::uint32_t value) noexcept {
@@ -112,10 +119,12 @@ struct FixedString
 template <std::size_t capacity>
 inline bool operator==(const FixedString<capacity>& lhs, std::string_view rhs) noexcept {
     for (std::size_t i = 0, n = std::min(rhs.size(), capacity); i < n; ++i) {
-        if (lhs.mData[i] != rhs[i])
+        if (lhs.mData[i] != rhs[i]) {
             return false;
-        if (lhs.mData[i] == '\0')
+        }
+        if (lhs.mData[i] == '\0') {
             return true;
+        }
     }
     return rhs.size() <= capacity || rhs[capacity] == '\0';
 }

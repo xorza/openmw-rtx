@@ -14,8 +14,9 @@ class ESMWriter;
 ESM::RefId CSMWorld::RefIdData::getRecordId(const CSMWorld::RefIdData::LocalIndex& index) const {
     auto found = mRecordContainers.find(index.second);
 
-    if (found == mRecordContainers.end())
+    if (found == mRecordContainers.end()) {
         throw std::logic_error("invalid local index type");
+    }
 
     return found->second->getId(index.first);
 }
@@ -45,8 +46,9 @@ CSMWorld::RefIdData::RefIdData() {
 
 CSMWorld::RefIdData::LocalIndex CSMWorld::RefIdData::globalToLocalIndex(std::int32_t index) const {
     for (const auto& [dataType, data] : mRecordContainers) {
-        if (index < data->getSize())
+        if (index < data->getSize()) {
             return LocalIndex(index, dataType);
+        }
 
         index -= data->getSize();
     }
@@ -57,13 +59,15 @@ CSMWorld::RefIdData::LocalIndex CSMWorld::RefIdData::globalToLocalIndex(std::int
 std::int32_t CSMWorld::RefIdData::localToGlobalIndex(const LocalIndex& index) const {
     auto end = mRecordContainers.find(index.second);
 
-    if (end == mRecordContainers.end())
+    if (end == mRecordContainers.end()) {
         throw std::logic_error("invalid local index type");
+    }
 
     std::int32_t globalIndex = index.first;
 
-    for (auto iter(mRecordContainers.cbegin()); iter != end; ++iter)
+    for (auto iter(mRecordContainers.cbegin()); iter != end; ++iter) {
         globalIndex += iter->second->getSize();
+    }
 
     return globalIndex;
 }
@@ -71,8 +75,9 @@ std::int32_t CSMWorld::RefIdData::localToGlobalIndex(const LocalIndex& index) co
 CSMWorld::RefIdData::LocalIndex CSMWorld::RefIdData::searchId(const ESM::RefId& id) const {
     auto iter = mIndex.find(id);
 
-    if (iter == mIndex.end())
+    if (iter == mIndex.end()) {
         return std::make_pair(-1, CSMWorld::UniversalId::Type_None);
+    }
 
     return iter->second;
 }
@@ -142,8 +147,9 @@ void CSMWorld::RefIdData::erase(std::int32_t index, std::int32_t count) {
 
             ++iter;
 
-            if (iter == mRecordContainers.end())
+            if (iter == mRecordContainers.end()) {
                 throw std::runtime_error("invalid count value for erase operation");
+            }
 
             localIndex.first = 0;
             localIndex.second = iter->first;
@@ -157,8 +163,9 @@ void CSMWorld::RefIdData::erase(std::int32_t index, std::int32_t count) {
 const CSMWorld::RecordBase& CSMWorld::RefIdData::getRecord(const LocalIndex& index) const {
     auto iter = mRecordContainers.find(index.second);
 
-    if (iter == mRecordContainers.end())
+    if (iter == mRecordContainers.end()) {
         throw std::logic_error("invalid local index type");
+    }
 
     return iter->second->getRecord(index.first);
 }
@@ -166,8 +173,9 @@ const CSMWorld::RecordBase& CSMWorld::RefIdData::getRecord(const LocalIndex& ind
 CSMWorld::RecordBase& CSMWorld::RefIdData::getRecord(const LocalIndex& index) {
     auto iter = mRecordContainers.find(index.second);
 
-    if (iter == mRecordContainers.end())
+    if (iter == mRecordContainers.end()) {
         throw std::logic_error("invalid local index type");
+    }
 
     return iter->second->getRecord(index.first);
 }
@@ -175,8 +183,9 @@ CSMWorld::RecordBase& CSMWorld::RefIdData::getRecord(const LocalIndex& index) {
 void CSMWorld::RefIdData::appendRecord(UniversalId::Type type, const ESM::RefId& id, bool base) {
     auto iter = mRecordContainers.find(type);
 
-    if (iter == mRecordContainers.end())
+    if (iter == mRecordContainers.end()) {
         throw std::logic_error("invalid local index type");
+    }
 
     iter->second->appendRecord(id, base);
 
@@ -189,8 +198,9 @@ std::int32_t CSMWorld::RefIdData::getAppendIndex(UniversalId::Type type) const {
     for (const auto& [dataType, data] : mRecordContainers) {
         index += data->getSize();
 
-        if (type == dataType)
+        if (type == dataType) {
             break;
+        }
     }
 
     return index;
@@ -199,8 +209,9 @@ std::int32_t CSMWorld::RefIdData::getAppendIndex(UniversalId::Type type) const {
 void CSMWorld::RefIdData::load(ESM::ESMReader& reader, bool base, CSMWorld::UniversalId::Type type) {
     auto found = mRecordContainers.find(type);
 
-    if (found == mRecordContainers.end())
+    if (found == mRecordContainers.end()) {
         throw std::logic_error("Invalid Referenceable ID type");
+    }
 
     std::int32_t index = found->second->load(reader, base);
     if (index != -1) {
@@ -215,14 +226,16 @@ void CSMWorld::RefIdData::load(ESM::ESMReader& reader, bool base, CSMWorld::Univ
 
 void CSMWorld::RefIdData::erase(const LocalIndex& index, std::int32_t count) {
     auto iter = mRecordContainers.find(index.second);
-    if (iter == mRecordContainers.end())
+    if (iter == mRecordContainers.end()) {
         throw std::logic_error("invalid local index type");
+    }
 
     for (std::int32_t i = index.first; i < index.first + count; ++i) {
         auto result = mIndex.find(iter->second->getId(i));
 
-        if (result != mIndex.end())
+        if (result != mIndex.end()) {
             mIndex.erase(result);
+        }
     }
 
     // Adjust the local indexes to avoid gaps between them after removal of records
@@ -250,8 +263,9 @@ std::vector<ESM::RefId> CSMWorld::RefIdData::getIds(bool listDeleted) const {
         if (listDeleted || !getRecord(entry.second).isDeleted()) {
             auto container = mRecordContainers.find(entry.second.second);
 
-            if (container == mRecordContainers.end())
+            if (container == mRecordContainers.end()) {
                 throw std::logic_error("Invalid referenceable ID type");
+            }
 
             ids.push_back(container->second->getId(entry.second.first));
         }
@@ -265,8 +279,9 @@ void CSMWorld::RefIdData::save(std::int32_t index, ESM::ESMWriter& writer) const
 
     auto iter = mRecordContainers.find(localIndex.second);
 
-    if (iter == mRecordContainers.end())
+    if (iter == mRecordContainers.end()) {
         throw std::logic_error("invalid local index type");
+    }
 
     iter->second->save(localIndex.first, writer);
 }
@@ -355,8 +370,9 @@ void CSMWorld::RefIdData::insertRecord(
     std::unique_ptr<CSMWorld::RecordBase> record, CSMWorld::UniversalId::Type type, const ESM::RefId& id) {
     auto iter = mRecordContainers.find(type);
 
-    if (iter == mRecordContainers.end())
+    if (iter == mRecordContainers.end()) {
         throw std::logic_error("invalid local index type");
+    }
 
     iter->second->insertRecord(std::move(record));
 

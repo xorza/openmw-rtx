@@ -54,10 +54,12 @@ void Miscellaneous::load(ESMReader& esm, bool& isDeleted) {
         }
     }
 
-    if (!hasName)
+    if (!hasName) {
         esm.fail("Missing NAME subrecord");
-    if (!hasData && !isDeleted)
+    }
+    if (!hasData && !isDeleted) {
         esm.fail("Missing MCDT subrecord");
+    }
 }
 
 void Miscellaneous::save(ESMWriter& esm, bool isDeleted) const {

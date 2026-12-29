@@ -21,8 +21,9 @@ void OpaqueColorBinCallback::releaseGLObjects(osg::State* state) const {
         osg::releaseGLObjects(mFbo[frameId], state);
         osg::releaseGLObjects(mMsaaFbo[frameId], state);
         osg::releaseGLObjects(mOpaqueFbo[frameId], state);
-        if (mMultiviewResolve[frameId])
+        if (mMultiviewResolve[frameId]) {
             mMultiviewResolve[frameId]->releaseGLObjects(state);
+        }
     }
 }
 
@@ -35,16 +36,17 @@ void OpaqueColorBinCallback::resolve(osgUtil::RenderBin* bin, osg::RenderInfo& r
     const auto& opaqueFbo = mOpaqueFbo[frameId];
 
     if (!bin->getStage()->getFrameBufferObject()
-        || (bin->getStage()->getFrameBufferObject() != fbo && bin->getStage()->getFrameBufferObject() != msaaFbo))
+        || (bin->getStage()->getFrameBufferObject() != fbo && bin->getStage()->getFrameBufferObject() != msaaFbo)) {
         return;
+    }
 
     const osg::Texture* colorTex
         = opaqueFbo->getAttachment(osg::FrameBufferObject::BufferComponent::COLOR_BUFFER0).getTexture();
     if (Stereo::getMultiview()) {
-        if (!mMultiviewResolve[frameId])
+        if (!mMultiviewResolve[frameId]) {
             mMultiviewResolve[frameId] = std::make_unique<Stereo::MultiviewFramebufferResolve>(
                 msaaFbo ? msaaFbo : fbo, opaqueFbo, GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
-        else {
+        } else {
             mMultiviewResolve[frameId]->setResolveFbo(opaqueFbo);
             mMultiviewResolve[frameId]->setMsaaFbo(msaaFbo ? msaaFbo : fbo);
         }

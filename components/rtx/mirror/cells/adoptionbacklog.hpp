@@ -24,8 +24,9 @@ public:
     /// walk what the band gained since the last walk ended joins the backlog, which is never more than the band
     /// lacks, and the frame's one adoption leaves it; a frame walked again is the same frame.
     constexpr void open(const std::size_t frame, const std::uint32_t lacking) {
-        if (mFrame == frame)
+        if (mFrame == frame) {
             return;
+        }
         mFrame = frame;
 
         const std::uint32_t entered = lacking > mLackedLast ? lacking - mLackedLast : 0;

@@ -45,11 +45,13 @@ void watchToItsEnd(const std::string& what, Poll poll, Where where) {
         }
         // **A watch that failed is a device that failed**, as every other wait on it is: a batch counted as run
         // here would be given back while the queue may still read it.
-        if (status != VK_NOT_READY)
+        if (status != VK_NOT_READY) {
             deviceFailed(what + ": " + std::string(resultName(status)) + " after " + std::to_string(ran.count()) + " ms"
                 + where());
-        if (ran >= std::chrono::nanoseconds(sPatience))
+        }
+        if (ran >= std::chrono::nanoseconds(sPatience)) {
             deviceFailed(timedOut(what.c_str(), sPatience) + where());
+        }
         if (ran >= reportAt) {
             Log(Debug::Warning) << what << " still running after " << ran.count() << " ms" << where();
             reportAt *= 2;
@@ -81,8 +83,9 @@ void CommandPool::defer(VkCommandBuffer commands) {
     checkVk(mDevice, vkEndCommandBuffer(commands), "vkEndCommandBuffer");
     assert(mDeferred.size() < sDeferredMost && "recordings deferred past their bound: no submit carried them");
     mDeferred.push_back(commands);
-    if (mDevice.watchesSubmits())
+    if (mDevice.watchesSubmits()) {
         mDeferredNotes.emplace_back(Crash::ownNote());
+    }
 }
 
 void CommandPool::submitDeferredWatched() {
@@ -121,8 +124,9 @@ void CommandPool::submitDeferredWatched() {
         // not run to the queue, where a give-back at the end handed every one to it again.
         recycle(std::span<const VkCommandBuffer>(&mDeferred.front(), 1));
         mDeferred.erase(mDeferred.begin());
-        if (!mDeferredNotes.empty())
+        if (!mDeferredNotes.empty()) {
             mDeferredNotes.erase(mDeferredNotes.begin());
+        }
     }
 }
 
@@ -132,18 +136,20 @@ std::uint64_t CommandPool::submitWithDeferred(VkCommandBuffer commands,
 
     // Watched, each deferred batch goes alone ahead of this submit, which then carries none.
     const bool watched = mDevice.watchesSubmits();
-    if (watched)
+    if (watched) {
         submitDeferredWatched();
+    }
 
     mSubmitScratch.clear();
     mSubmitScratch.reserve(mDeferred.size() + 1);
-    for (const VkCommandBuffer deferred : mDeferred)
+    for (const VkCommandBuffer deferred : mDeferred) {
         mSubmitScratch.push_back(VkCommandBufferSubmitInfo{
             .sType = VK_STRUCTURE_TYPE_COMMAND_BUFFER_SUBMIT_INFO,
             .pNext = nullptr,
             .commandBuffer = deferred,
             .deviceMask = 0,
         });
+    }
     mSubmitScratch.push_back(VkCommandBufferSubmitInfo{
         .sType = VK_STRUCTURE_TYPE_COMMAND_BUFFER_SUBMIT_INFO,
         .pNext = nullptr,
@@ -172,8 +178,9 @@ std::uint64_t CommandPool::submitWithDeferred(VkCommandBuffer commands,
         .signalSemaphoreInfoCount = static_cast<std::uint32_t>(mSignalScratch.size()),
         .pSignalSemaphoreInfos = mSignalScratch.data(),
     };
-    if (watched)
+    if (watched) {
         Log(Debug::Info) << "submit " << value << " while " << Crash::ownNote();
+    }
 
     checkVk(mDevice, vkQueueSubmit2(mDevice.getQueue(), 1, &submit, VK_NULL_HANDLE), "vkQueueSubmit2");
 
@@ -183,13 +190,15 @@ std::uint64_t CommandPool::submitWithDeferred(VkCommandBuffer commands,
     // **Retired here, the moment they are on the queue, and under the value this submit signals**: they run
     // ahead of `commands` and are finished when it is. Moved after the caller's wait instead, a wait that threw
     // left submitted buffers deferred, for the pool's last submit to hand the queue a second time.
-    for (const VkCommandBuffer deferred : mDeferred)
+    for (const VkCommandBuffer deferred : mDeferred) {
         mRetiring.hold(value, deferred);
+    }
     mDeferred.clear();
     mDeferredNotes.clear();
 
-    if (watched)
+    if (watched) {
         watch(value);
+    }
     return value;
 }
 
@@ -205,8 +214,9 @@ void CommandPool::watch(const std::uint64_t value) const {
 }
 
 void CommandPool::finishDeferred() {
-    if (mDeferred.empty())
+    if (mDeferred.empty()) {
         return;
+    }
 
     submitAndWait([](VkCommandBuffer) {});
 }
@@ -226,16 +236,18 @@ void CommandPool::waitFor(const std::uint64_t value, const char* const what) {
 }
 
 void CommandPool::awaitRead(const ReadStamp& stamp, const char* const what) {
-    if (!stamp.isIdle(mTimeline))
+    if (!stamp.isIdle(mTimeline)) {
         waitFor(stamp.newestMade(mTimeline), what);
+    }
 }
 
 void CommandPool::waitIdle() {
     // **The queue's last submit waited for on the clock first**, under its patience, so a device that
     // stopped answering ends naming the wait (`Timeline::waitFor`), where `vkDeviceWaitIdle`, which has
     // no timeout, hung silently. The idle after it waits out the presentation engine's own work.
-    if (const std::uint64_t submitted = mTimeline.getNext() - 1; submitted > 0)
+    if (const std::uint64_t submitted = mTimeline.getNext() - 1; submitted > 0) {
         mTimeline.waitFor(submitted, "the queue going idle");
+    }
 
     checkVk(mDevice, vkDeviceWaitIdle(mDevice.getHandle()), "vkDeviceWaitIdle");
     mTimeline.markIdle();
@@ -303,16 +315,18 @@ VkCommandBuffer CommandPool::take() {
 LentCommands CommandPool::lend(const std::uint32_t count) {
     std::vector<VkCommandBuffer> buffers;
     buffers.reserve(count);
-    for (std::uint32_t at = 0; at < count; ++at)
+    for (std::uint32_t at = 0; at < count; ++at) {
         buffers.push_back(take());
+    }
 
     return LentCommands(*this, std::move(buffers));
 }
 
 void CommandPool::retire(std::span<const VkCommandBuffer> commands) {
     const std::uint64_t until = mTimeline.getNext();
-    for (VkCommandBuffer buffer : commands)
+    for (VkCommandBuffer buffer : commands) {
         mRetiring.hold(until, buffer);
+    }
 }
 
 LentCommands::LentCommands(LentCommands&& other) noexcept
@@ -342,8 +356,9 @@ VkCommandBuffer LentCommands::add() {
 }
 
 void LentCommands::giveBack() {
-    if (mBuffers.empty())
+    if (mBuffers.empty()) {
         return;
+    }
     mPool->retire(mBuffers);
     mBuffers.clear();
 }
@@ -395,8 +410,9 @@ Recording::Recording(Recording&& other) noexcept
     , mUnwinding(other.mUnwinding) {}
 
 Recording::~Recording() {
-    if (mCommands == VK_NULL_HANDLE)
+    if (mCommands == VK_NULL_HANDLE) {
         return;
+    }
 
     assert(std::uncaught_exceptions() > mUnwinding && "a recording neither submitted nor ended");
     tearDown("a recording an exception left would not be reset", [&] { mPool.unwind(mCommands); });

@@ -14,8 +14,9 @@ SptFileManager::SptFileManager(const VFS::Manager* vfs, double expiryDelay)
     : ResourceManager(vfs, expiryDelay) {}
 
 Spt::SPTFilePtr SptFileManager::get(VFS::Path::NormalizedView name) {
-    if (Spt::SPTFilePtr cached = mCache->getRefFromObjectCache(name))
+    if (Spt::SPTFilePtr cached = mCache->getRefFromObjectCache(name)) {
         return cached;
+    }
 
     Spt::SPTFilePtr file = Spt::parse(mVFS->get(name), name.value());
     mCache->addEntryToObjectCache(name.value(), file);

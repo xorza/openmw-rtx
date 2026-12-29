@@ -85,12 +85,13 @@ public:
 
     // NOLINTNEXTLINE(google-explicit-constructor)
     constexpr RefId(FormId value) {
-        if (value.isZeroOrUnset())
+        if (value.isZeroOrUnset()) {
             mValue = EmptyRefId();
-        else if (value.hasContentFile())
+        } else if (value.hasContentFile()) {
             mValue = value;
-        else
+        } else {
             throw std::logic_error("RefId can't be a generated FormId");
+        }
     }
 
     // NOLINTNEXTLINE(google-explicit-constructor)

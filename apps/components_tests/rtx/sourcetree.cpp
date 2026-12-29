@@ -54,8 +54,9 @@ bool isWordChar(const char c) {
 }
 
 std::size_t skipSpace(const std::string_view text, std::size_t at) {
-    while (at < text.size() && std::isspace(static_cast<std::uint8_t>(text[at])))
+    while (at < text.size() && std::isspace(static_cast<std::uint8_t>(text[at]))) {
         ++at;
+    }
     return at;
 }
 
@@ -72,25 +73,29 @@ struct Included
 
 /// What an `#include` line names, or nothing for any other line.
 std::optional<Included> includedBy(const std::string_view line) {
-    if (!line.starts_with("#include"))
+    if (!line.starts_with("#include")) {
         return std::nullopt;
+    }
 
     const std::size_t open = line.find_first_of("\"<");
-    if (open == std::string_view::npos)
+    if (open == std::string_view::npos) {
         return std::nullopt;
+    }
 
     const bool quoted = line[open] == '"';
     const std::size_t close = line.find(quoted ? '"' : '>', open + 1);
-    if (close == std::string_view::npos)
+    if (close == std::string_view::npos) {
         return std::nullopt;
+    }
 
     return Included{ .mPath = std::string(line.substr(open + 1, close - open - 1)), .mQuoted = quoted };
 }
 
 std::string joined(const std::vector<std::string>& lines) {
     std::string all;
-    for (const std::string& line : lines)
+    for (const std::string& line : lines) {
         all += line + '\n';
+    }
     return all;
 }
 
@@ -108,26 +113,31 @@ public:
     const std::vector<std::string>& linesOf(const std::filesystem::path& file) {
         const std::filesystem::path normal = file.lexically_normal();
         const auto found = mLines.find(normal);
-        if (found != mLines.end())
+        if (found != mLines.end()) {
             return found->second;
+        }
 
         std::vector<std::string>& lines = mLines[normal];
         std::ifstream in(normal);
-        for (std::string line; std::getline(in, line);)
+        for (std::string line; std::getline(in, line);) {
             lines.push_back(line);
+        }
         return lines;
     }
 
     /// Every regular file anywhere under `place`, in path order, listed the first time it is asked for.
     const std::vector<std::filesystem::path>& filesUnder(const std::filesystem::path& place) {
         const auto found = mListings.find(place);
-        if (found != mListings.end())
+        if (found != mListings.end()) {
             return found->second;
+        }
 
         std::vector<std::filesystem::path>& files = mListings[place];
-        for (const std::filesystem::directory_entry& entry : std::filesystem::recursive_directory_iterator(place))
-            if (entry.is_regular_file())
+        for (const std::filesystem::directory_entry& entry : std::filesystem::recursive_directory_iterator(place)) {
+            if (entry.is_regular_file()) {
                 files.push_back(entry.path().lexically_normal());
+            }
+        }
         std::ranges::sort(files);
         return files;
     }
@@ -142,8 +152,9 @@ public:
         while (!pending.empty()) {
             const std::filesystem::path next = std::move(pending.back());
             pending.pop_back();
-            if (!reached.insert(next).second)
+            if (!reached.insert(next).second) {
                 continue;
+            }
             const std::vector<std::filesystem::path>& named = includesOf(next);
             pending.insert(pending.end(), named.begin(), named.end());
         }
@@ -158,14 +169,16 @@ private:
     /// The files `file` includes itself, by `reachedBy`'s rules.
     const std::vector<std::filesystem::path>& includesOf(const std::filesystem::path& file) {
         const auto found = mIncludes.find(file);
-        if (found != mIncludes.end())
+        if (found != mIncludes.end()) {
             return found->second;
+        }
 
         std::vector<std::filesystem::path> named;
         for (const std::string& line : linesOf(file)) {
             const std::optional<Included> included = includedBy(line);
-            if (!included.has_value())
+            if (!included.has_value()) {
                 continue;
+            }
 
             if (included->mQuoted) {
                 if (std::filesystem::path beside = file.parent_path() / included->mPath;
@@ -173,14 +186,16 @@ private:
                     named.push_back(beside.lexically_normal());
                     continue;
                 }
-                for (const std::filesystem::path& root : sShaderRoots)
+                for (const std::filesystem::path& root : sShaderRoots) {
                     if (std::filesystem::path under = root / included->mPath; std::filesystem::exists(under)) {
                         named.push_back(under.lexically_normal());
                         break;
                     }
+                }
             } else if (included->mPath.starts_with("apps/")) {
-                if (const std::filesystem::path under = sRoot / included->mPath; std::filesystem::exists(under))
+                if (const std::filesystem::path under = sRoot / included->mPath; std::filesystem::exists(under)) {
                     named.push_back(under.lexically_normal());
+                }
             }
         }
         return mIncludes.emplace(file, std::move(named)).first->second;
@@ -195,23 +210,27 @@ private:
 std::optional<std::string> destroyCallOn(const std::string_view code) {
     for (std::size_t at = code.find("Destroy"); at != std::string_view::npos; at = code.find("Destroy", at + 1)) {
         std::size_t start = 0;
-        if (at >= 2 && code.substr(at - 2, 2) == "vk")
+        if (at >= 2 && code.substr(at - 2, 2) == "vk") {
             start = at - 2;
-        else if (at >= 1 && code[at - 1] == 'm')
+        } else if (at >= 1 && code[at - 1] == 'm') {
             start = at - 1;
-        else
+        } else {
             continue;
+        }
 
-        if (start > 0 && isWordChar(code[start - 1]))
+        if (start > 0 && isWordChar(code[start - 1])) {
             continue;
+        }
 
         std::size_t end = at + std::string_view("Destroy").size();
-        while (end < code.size() && std::isalpha(static_cast<std::uint8_t>(code[end])))
+        while (end < code.size() && std::isalpha(static_cast<std::uint8_t>(code[end]))) {
             ++end;
+        }
 
         const std::size_t paren = skipSpace(code, end);
-        if (paren < code.size() && code[paren] == '(')
+        if (paren < code.size() && code[paren] == '(') {
             return std::string(code.substr(start, end - start));
+        }
     }
 
     return std::nullopt;
@@ -225,24 +244,29 @@ std::optional<std::string> spelled(const std::string_view code, const std::strin
 /// A preprocessor conditional on `code`, `#if`, `#ifdef`, `#ifndef` or `#elif`, as its directive.
 std::optional<std::string> conditionalOn(const std::string_view code) {
     const std::size_t hash = skipSpace(code, 0);
-    if (hash >= code.size() || code[hash] != '#')
+    if (hash >= code.size() || code[hash] != '#') {
         return std::nullopt;
+    }
     const std::size_t word = skipSpace(code, hash + 1);
     std::size_t end = word;
-    while (end < code.size() && isWordChar(code[end]))
+    while (end < code.size() && isWordChar(code[end])) {
         ++end;
+    }
     const std::string_view directive = code.substr(word, end - word);
-    if (directive == "if" || directive == "ifdef" || directive == "ifndef" || directive == "elif")
+    if (directive == "if" || directive == "ifdef" || directive == "ifndef" || directive == "elif") {
         return "#" + std::string(directive);
+    }
     return std::nullopt;
 }
 
 /// What names a GPU's vendor or driver on `code`: the vendor's number Vulkan reports, a driver's
 /// identity, or the two vendors' PCI numbers.
 std::optional<std::string> vendorOn(const std::string_view code) {
-    for (const std::string_view name : { "vendorID", "VK_DRIVER_ID_", "0x10de", "0x10DE", "0x1002" })
-        if (code.find(name) != std::string_view::npos)
+    for (const std::string_view name : { "vendorID", "VK_DRIVER_ID_", "0x10de", "0x10DE", "0x1002" }) {
+        if (code.find(name) != std::string_view::npos) {
             return std::string(name);
+        }
+    }
     return std::nullopt;
 }
 
@@ -380,32 +404,38 @@ TEST_P(RtxLineRuleTest, holdsAndEveryAllowanceIsMet) {
     std::vector<std::string> found;
     std::set<std::string, std::less<>> metFiles;
     std::set<std::string, std::less<>> metNames;
-    for (const std::filesystem::path& place : rule.mPlaces)
+    for (const std::filesystem::path& place : rule.mPlaces) {
         for (const std::filesystem::path& file : sTree->filesUnder(place)) {
-            if (!rule.mExtensions.contains(genericName(file.extension())))
+            if (!rule.mExtensions.contains(genericName(file.extension()))) {
                 continue;
+            }
             const std::string name = Files::pathToUnicodeString(file.filename());
             const std::vector<std::string>& lines = sTree->linesOf(file);
             for (std::size_t at = 0; at < lines.size(); ++at) {
                 const std::optional<std::string> broken = rule.mMatch(codeOf(lines[at]));
-                if (!broken.has_value())
+                if (!broken.has_value()) {
                     continue;
-                if (rule.mAllowedFiles.contains(name))
+                }
+                if (rule.mAllowedFiles.contains(name)) {
                     metFiles.insert(name);
-                else if (rule.mAllowedNames.contains(*broken))
+                } else if (rule.mAllowedNames.contains(*broken)) {
                     metNames.insert(*broken);
-                else
+                } else {
                     found.push_back(genericName(file.lexically_relative(sRoot)) + ':' + std::to_string(at + 1) + ": "
                         + std::string(codeOf(lines[at])));
+                }
             }
         }
+    }
 
     EXPECT_TRUE(found.empty()) << rule.mFix << ", or allow the file in `sLineRules` with the reason:\n"
                                << joined(found);
-    for (const std::string& allowed : rule.mAllowedFiles)
+    for (const std::string& allowed : rule.mAllowedFiles) {
         EXPECT_TRUE(metFiles.contains(allowed)) << allowed << " is allowed and breaks nothing: drop it";
-    for (const std::string& allowed : rule.mAllowedNames)
+    }
+    for (const std::string& allowed : rule.mAllowedNames) {
         EXPECT_TRUE(metNames.contains(allowed)) << allowed << " is allowed and met nowhere: drop it";
+    }
 }
 
 INSTANTIATE_TEST_SUITE_P(RtxSourceTree, RtxLineRuleTest, ::testing::ValuesIn(sLineRules),
@@ -416,15 +446,18 @@ INSTANTIATE_TEST_SUITE_P(RtxSourceTree, RtxLineRuleTest, ::testing::ValuesIn(sLi
 TEST_F(RtxSourceTreeTest, everyHeaderOfTheForkIsPragmaOnce) {
     std::vector<std::string> found;
     std::size_t headers = 0;
-    for (const std::filesystem::path& place : sForkCode)
+    for (const std::filesystem::path& place : sForkCode) {
         for (const std::filesystem::path& file : sTree->filesUnder(place)) {
-            if (file.extension() != ".hpp")
+            if (file.extension() != ".hpp") {
                 continue;
+            }
             ++headers;
             const std::vector<std::string>& lines = sTree->linesOf(file);
-            if (std::ranges::find(lines, "#pragma once") == lines.end())
+            if (std::ranges::find(lines, "#pragma once") == lines.end()) {
                 found.push_back(genericName(file.lexically_relative(sRoot)));
+            }
         }
+    }
 
     EXPECT_GT(headers, 0u) << "no header read";
     EXPECT_TRUE(found.empty()) << "a header with no `#pragma once`:\n" << joined(found);
@@ -444,18 +477,22 @@ TEST_F(RtxSourceTreeTest, noProgramLinksTheVulkanLoader) {
         const std::vector<std::string>& lines = sTree->linesOf(file);
         for (std::size_t at = 0; at < lines.size(); ++at) {
             const std::string_view code = std::string_view(lines[at]).substr(0, lines[at].find('#'));
-            if (code.find("Vulkan::Vulkan") != std::string_view::npos)
+            if (code.find("Vulkan::Vulkan") != std::string_view::npos) {
                 found.push_back(
                     genericName(file.lexically_relative(sRoot)) + ':' + std::to_string(at + 1) + ": " + lines[at]);
+            }
             namesTheApi = namesTheApi || code.find("openmw-rtx-vulkan-api") != std::string_view::npos;
         }
     };
 
     scan(sRoot / "CMakeLists.txt");
-    for (const char* const place : { "apps", "cmake", "components", "extern" })
-        for (const std::filesystem::path& file : sTree->filesUnder(sRoot / place))
-            if (file.filename() == "CMakeLists.txt" || file.extension() == ".cmake")
+    for (const char* const place : { "apps", "cmake", "components", "extern" }) {
+        for (const std::filesystem::path& file : sTree->filesUnder(sRoot / place)) {
+            if (file.filename() == "CMakeLists.txt" || file.extension() == ".cmake") {
                 scan(file);
+            }
+        }
+    }
 
     EXPECT_TRUE(namesTheApi) << "no CMake file read names the target a program links instead";
     EXPECT_TRUE(found.empty()) << "a target links the Vulkan loader; link `openmw-rtx-vulkan-api`:\n" << joined(found);
@@ -478,28 +515,32 @@ TEST_F(RtxSourceTreeTest, noComputeShaderTracesARay) {
     std::vector<std::string> found;
     std::set<std::string, std::less<>> traced;
     for (const std::filesystem::path& file : sTree->filesUnder(shaders)) {
-        if (file.extension() != ".comp")
+        if (file.extension() != ".comp") {
             continue;
+        }
 
         for (const std::filesystem::path& reached : sTree->reachedBy(file)) {
             const std::vector<std::string>& lines = sTree->linesOf(reached);
             const bool queries = std::ranges::any_of(
                 lines, [](const std::string& line) { return line.find("rayQueryEXT") != std::string::npos; });
-            if (!queries)
+            if (!queries) {
                 continue;
+            }
             const std::string name = Files::pathToUnicodeString(file.filename());
-            if (stages.contains(name))
+            if (stages.contains(name)) {
                 traced.insert(name);
-            else
+            } else {
                 found.push_back(name + " reaches " + genericName(reached.lexically_relative(shaders)));
+            }
         }
     }
 
     EXPECT_TRUE(found.empty()) << "a compute shader traces a ray, which answers differently under another "
                                   "process's preemption — make the pass a launch:\n"
                                << joined(found);
-    for (const std::string& stage : stages)
+    for (const std::string& stage : stages) {
         EXPECT_TRUE(traced.contains(stage)) << stage << " is a trace's stage and traces no ray: drop it";
+    }
 }
 
 /// **Every store of an image goes through the census** (`census.glsl`): `RTX_STORE_COUNTED` for
@@ -516,12 +557,14 @@ TEST_F(RtxSourceTreeTest, everyImageStoreGoesThroughTheCensus) {
     for (const std::filesystem::path& file : sTree->filesUnder(shaders)) {
         const std::vector<std::string>& lines = sTree->linesOf(file);
         for (std::size_t at = 0; at < lines.size(); ++at) {
-            if (lines[at].find("imageStore(") == std::string::npos)
+            if (lines[at].find("imageStore(") == std::string::npos) {
                 continue;
-            if (file == census)
+            }
+            if (file == census) {
                 censusStores = true;
-            else if (file.parent_path() != probes)
+            } else if (file.parent_path() != probes) {
                 found.push_back(genericName(file.lexically_relative(shaders)) + ":" + std::to_string(at + 1));
+            }
         }
     }
 
@@ -543,12 +586,14 @@ TEST_F(RtxSourceTreeTest, everyHistoryIsWeighedByTheOneGather) {
     for (const std::filesystem::path& file : sTree->filesUnder(shaders)) {
         const std::vector<std::string>& lines = sTree->linesOf(file);
         for (std::size_t at = 0; at < lines.size(); ++at) {
-            if (lines[at].find("historyShare(") == std::string::npos)
+            if (lines[at].find("historyShare(") == std::string::npos) {
                 continue;
-            if (file == library)
+            }
+            if (file == library) {
                 gathered = true;
-            else
+            } else {
                 found.push_back(genericName(file.lexically_relative(shaders)) + ":" + std::to_string(at + 1));
+            }
         }
     }
 
@@ -564,9 +609,11 @@ TEST_F(RtxSourceTreeTest, theCensusHasAWordForEveryModule) {
         ".frag" };
 
     std::uint32_t modules = 0;
-    for (const std::filesystem::path& file : sTree->filesUnder(sBackend / "shaders"))
-        if (std::ranges::find(stages, genericName(file.extension())) != stages.end())
+    for (const std::filesystem::path& file : sTree->filesUnder(sBackend / "shaders")) {
+        if (std::ranges::find(stages, genericName(file.extension())) != stages.end()) {
             ++modules;
+        }
+    }
 
     EXPECT_GT(modules, 0u);
     EXPECT_LE(modules, Shaders::CENSUS_KERNELS);
@@ -588,10 +635,12 @@ std::vector<Library> readLibraries() {
     for (std::string line; std::getline(in, line);) {
         std::vector<std::string> fields;
         std::istringstream split(line);
-        for (std::string field; std::getline(split, field, ';');)
+        for (std::string field; std::getline(split, field, ';');) {
             fields.push_back(field);
-        if (fields.size() < 2 || fields[1].empty())
+        }
+        if (fields.size() < 2 || fields[1].empty()) {
             continue;
+        }
         libraries.push_back(Library{ .mTarget = fields[0],
             .mFolder = fields[1],
             .mDepends = std::vector<std::string>(
@@ -604,10 +653,12 @@ std::vector<Library> readLibraries() {
 /// around it. Null in no library's.
 const Library* libraryOf(const std::vector<Library>& libraries, const std::string_view path) {
     const Library* innermost = nullptr;
-    for (const Library& library : libraries)
+    for (const Library& library : libraries) {
         if (path.starts_with(library.mFolder + '/')
-            && (innermost == nullptr || library.mFolder.size() > innermost->mFolder.size()))
+            && (innermost == nullptr || library.mFolder.size() > innermost->mFolder.size())) {
             innermost = &library;
+        }
+    }
     return innermost;
 }
 
@@ -626,12 +677,13 @@ TEST_F(RtxSourceTreeTest, aLibraryIncludesFromWhatItNamesAndNothingElse) {
     std::vector<std::string> found;
     std::map<const Library*, std::set<std::string, std::less<>>> used;
     for (const std::filesystem::path& root :
-        { sCore, sBackend, sRoot / "components" / "myguirtx", sSky, sDlss, sRoot / "apps" / "openmw", sHarness })
+        { sCore, sBackend, sRoot / "components" / "myguirtx", sSky, sDlss, sRoot / "apps" / "openmw", sHarness }) {
         for (const std::filesystem::path& file : sTree->filesUnder(root)) {
             const std::string relative = genericName(file.lexically_relative(sRoot));
             // The game's `main` is of its program, which ties the libraries, and not of the library beside it.
-            if (!isCpp(file) || relative == "apps/openmw/main.cpp")
+            if (!isCpp(file) || relative == "apps/openmw/main.cpp") {
                 continue;
+            }
             const Library* const from = libraryOf(libraries, relative);
             if (from == nullptr) {
                 found.push_back(relative + ": its folder is no library's");
@@ -640,23 +692,30 @@ TEST_F(RtxSourceTreeTest, aLibraryIncludesFromWhatItNamesAndNothingElse) {
 
             for (const std::string& line : sTree->linesOf(file)) {
                 const std::optional<Included> included = includedBy(line);
-                if (!included.has_value() || included->mQuoted)
+                if (!included.has_value() || included->mQuoted) {
                     continue;
+                }
                 const Library* const to = libraryOf(libraries, included->mPath);
-                if (to == nullptr || to == from)
+                if (to == nullptr || to == from) {
                     continue;
+                }
                 used[from].insert(to->mTarget);
-                if (std::ranges::find(from->mDepends, to->mTarget) == from->mDepends.end())
+                if (std::ranges::find(from->mDepends, to->mTarget) == from->mDepends.end()) {
                     found.push_back(std::format("{}: <{}> is of {}, which {} does not depend on", relative,
                         included->mPath, to->mTarget, from->mTarget));
+                }
             }
         }
+    }
 
-    for (const Library& library : libraries)
-        for (const std::string& named : library.mDepends)
+    for (const Library& library : libraries) {
+        for (const std::string& named : library.mDepends) {
             if (std::ranges::find(libraries, named, &Library::mTarget) != libraries.end()
-                && !used[&library].contains(named))
+                && !used[&library].contains(named)) {
                 found.push_back(library.mTarget + ": depends on " + named + ", which it includes nothing from");
+            }
+        }
+    }
 
     EXPECT_TRUE(found.empty()) << joined(found);
 }
@@ -667,30 +726,35 @@ TEST_F(RtxSourceTreeTest, aLibraryIncludesFromWhatItNamesAndNothingElse) {
 TEST_F(RtxSourceTreeTest, anIncludeIsQuotedInItsOwnFolderAndSpelledFromTheRootOutsideIt) {
     std::vector<std::string> found;
     std::size_t includes = 0;
-    for (const std::filesystem::path& root : sForkCode)
+    for (const std::filesystem::path& root : sForkCode) {
         for (const std::filesystem::path& file : sTree->filesUnder(root)) {
-            if (!isCpp(file))
+            if (!isCpp(file)) {
                 continue;
+            }
             const std::string relative = genericName(file.lexically_relative(sRoot));
             const std::string folder = genericName(file.parent_path().lexically_relative(sRoot));
             for (const std::string& line : sTree->linesOf(file)) {
                 const std::optional<Included> included = includedBy(line);
-                if (!included.has_value())
+                if (!included.has_value()) {
                     continue;
+                }
                 ++includes;
 
                 if (included->mQuoted) {
                     if (included->mPath.find('/') != std::string::npos
-                        || !std::filesystem::exists(file.parent_path() / included->mPath))
+                        || !std::filesystem::exists(file.parent_path() / included->mPath)) {
                         found.push_back(relative + ": \"" + included->mPath
                             + "\" is not in its own folder — spell it from the root");
-                } else if (relative.starts_with("components/") && included->mPath.starts_with("apps/"))
+                    }
+                } else if (relative.starts_with("components/") && included->mPath.starts_with("apps/")) {
                     found.push_back(relative + ": <" + included->mPath + "> is the game's or a program's");
-                else if (genericName(std::filesystem::path(included->mPath).parent_path()) == folder)
+                } else if (genericName(std::filesystem::path(included->mPath).parent_path()) == folder) {
                     found.push_back(relative + ": <" + included->mPath
                         + "> is in its own folder — quote it among the folder's own");
+                }
             }
         }
+    }
 
     EXPECT_GT(includes, 0u);
     EXPECT_TRUE(found.empty()) << joined(found);
@@ -707,32 +771,37 @@ TEST_F(RtxSourceTreeTest, aSharedHeaderStandsWithTheCodeThatReadsIt) {
     std::vector<std::string> found;
     for (const std::filesystem::path& file : sTree->filesUnder(sCore)) {
         const std::filesystem::path extension = file.extension();
-        if (extension != ".cpp" && extension != ".hpp" && extension != ".h")
+        if (extension != ".cpp" && extension != ".hpp" && extension != ".h") {
             continue;
+        }
 
         for (const std::string& line : sTree->linesOf(file)) {
             const std::optional<Included> included = includedBy(line);
-            if (!included.has_value())
+            if (!included.has_value()) {
                 continue;
+            }
 
-            if (included->mPath.starts_with("components/rtxvulkan/"))
+            if (included->mPath.starts_with("components/rtxvulkan/")) {
                 found.push_back(
                     genericName(file.lexically_relative(sRoot)) + ": <" + included->mPath + "> is the backend's");
+            }
 
             const std::filesystem::path named = included->mQuoted
                 ? (file.parent_path() / included->mPath).lexically_normal()
                 : (sRoot / included->mPath).lexically_normal();
-            if (named.parent_path() == shaders && named != file)
+            if (named.parent_path() == shaders && named != file) {
                 read.insert(Files::pathToUnicodeString(named.filename()));
+            }
         }
     }
 
     EXPECT_FALSE(read.empty()) << "no file of the core reads a shared header, so this matches nothing";
     for (const std::filesystem::path& file : sTree->filesUnder(shaders)) {
         const std::string name = Files::pathToUnicodeString(file.filename());
-        if (file.extension() == ".h" && file.parent_path() == shaders && !read.contains(name))
+        if (file.extension() == ".h" && file.parent_path() == shaders && !read.contains(name)) {
             found.push_back("components/rtx/shaders/" + name
                 + ": no file of the core reads it — it belongs in components/rtxvulkan/shaders/shared/");
+        }
     }
 
     EXPECT_TRUE(found.empty()) << joined(found);
@@ -748,11 +817,13 @@ std::vector<std::filesystem::path> listedIn(SourceTree& tree, const std::string_
 
     // Whether `text` starts with the name, taking it off if so.
     const auto takesName = [&](std::string_view& text) {
-        if (!text.starts_with(named))
+        if (!text.starts_with(named)) {
             return false;
+        }
         const std::string_view after = text.substr(named.size());
-        if (!after.empty() && after.front() != ' ' && after.front() != ')')
+        if (!after.empty() && after.front() != ' ' && after.front() != ')') {
             return false;
+        }
         text = after;
         return true;
     };
@@ -765,13 +836,14 @@ std::vector<std::filesystem::path> listedIn(SourceTree& tree, const std::string_
         std::string_view rest = std::string_view(line).substr(skipSpace(line, 0));
         if (!inside) {
             bool opens = false;
-            if (wrapped)
+            if (wrapped) {
                 opens = takesName(rest);
+            }
             wrapped = false;
             for (const std::string_view command : { "set(", "target_sources(" }) {
-                if (rest == command)
+                if (rest == command) {
                     wrapped = true;
-                else if (rest.starts_with(command)) {
+                } else if (rest.starts_with(command)) {
                     std::string_view after = rest.substr(command.size());
                     if (takesName(after)) {
                         opens = true;
@@ -779,18 +851,22 @@ std::vector<std::filesystem::path> listedIn(SourceTree& tree, const std::string_
                     }
                 }
             }
-            if (!opens)
+            if (!opens) {
                 continue;
+            }
             inside = true;
         }
 
         const std::size_t close = rest.find(')');
         std::istringstream words{ std::string(rest.substr(0, close)) };
-        for (std::string word; words >> word;)
-            if (!keywords.contains(word) && !word.starts_with('$') && !word.starts_with('"'))
+        for (std::string word; words >> word;) {
+            if (!keywords.contains(word) && !word.starts_with('$') && !word.starts_with('"')) {
                 files.push_back((sTests / word).lexically_normal());
-        if (close != std::string_view::npos)
+            }
+        }
+        if (close != std::string_view::npos) {
             inside = false;
+        }
     }
 
     return files;
@@ -805,7 +881,7 @@ TEST_F(RtxSourceTreeTest, everyFileIsNamedInItsFoldersCMakeFile) {
     std::map<std::filesystem::path, std::set<std::string, std::less<>>> lists;
     const auto namedIn = [&](const std::filesystem::path& list) -> const std::set<std::string, std::less<>>& {
         const auto [at, added] = lists.try_emplace(list);
-        if (added)
+        if (added) {
             for (const std::string& line : sTree->linesOf(list)) {
                 constexpr std::string_view between = " \t()\"";
                 for (std::size_t from = line.find_first_not_of(between); from != std::string::npos;) {
@@ -814,6 +890,7 @@ TEST_F(RtxSourceTreeTest, everyFileIsNamedInItsFoldersCMakeFile) {
                     from = end == std::string::npos ? end : line.find_first_not_of(between, end);
                 }
             }
+        }
         return at->second;
     };
 
@@ -823,15 +900,18 @@ TEST_F(RtxSourceTreeTest, everyFileIsNamedInItsFoldersCMakeFile) {
         ASSERT_TRUE(std::filesystem::exists(root / "CMakeLists.txt")) << root;
         for (const std::filesystem::path& file : sTree->filesUnder(root)) {
             const std::string name = genericName(file.filename());
-            if (name == "CMakeLists.txt" || name == ".clang-tidy" || file.extension() == ".md")
+            if (name == "CMakeLists.txt" || name == ".clang-tidy" || file.extension() == ".md") {
                 continue;
+            }
             std::filesystem::path folder = file.parent_path();
-            while (!std::filesystem::exists(folder / "CMakeLists.txt"))
+            while (!std::filesystem::exists(folder / "CMakeLists.txt")) {
                 folder = folder.parent_path();
+            }
             const std::string relative = genericName(file.lexically_relative(folder));
-            if (!namedIn(folder / "CMakeLists.txt").contains(relative))
+            if (!namedIn(folder / "CMakeLists.txt").contains(relative)) {
                 found.push_back(std::format("{} is named in no list of {}", relative,
                     genericName((folder / "CMakeLists.txt").lexically_relative(sRoot))));
+            }
         }
     }
 
@@ -861,28 +941,34 @@ TEST_F(RtxSourceTreeTest, everyTestIsInTheBinaryItsNeedsDecide) {
     const std::vector<std::filesystem::path> device = listedIn(*sTree, "rtx-gpu-tests");
     ASSERT_FALSE(device.empty()) << "tests.cmake lists no files of rtx-gpu-tests: the target was renamed";
     for (const std::filesystem::path& file : device) {
-        if (file.extension() != ".cpp" || isSupport(file))
+        if (file.extension() != ".cpp" || isSupport(file)) {
             continue;
-        if (!reachesDevice(file))
+        }
+        if (!reachesDevice(file)) {
             found.push_back(
                 Files::pathToUnicodeString(file.filename()) + " opens no device: list it in components-tests");
+        }
 
         const std::vector<std::string>& lines = sTree->linesOf(file);
         for (std::size_t at = 0; at < lines.size(); ++at) {
             const std::string_view code = codeOf(lines[at]).substr(skipSpace(lines[at], 0));
-            if (code.starts_with("TEST(") || code.starts_with("TEST_P("))
+            if (code.starts_with("TEST(") || code.starts_with("TEST_P(")) {
                 found.push_back(Files::pathToUnicodeString(file.filename()) + ':' + std::to_string(at + 1)
                     + ": a test over no device fixture, which CI never runs here");
+            }
         }
     }
 
     const std::vector<std::filesystem::path> host = listedIn(*sTree, "components-tests");
     ASSERT_FALSE(host.empty()) << "tests.cmake lists no files of components-tests: the target was renamed";
-    for (const std::string_view list : { "components-tests", "openmw-test-support" })
-        for (const std::filesystem::path& file : listedIn(*sTree, list))
-            if (reachesDevice(file))
+    for (const std::string_view list : { "components-tests", "openmw-test-support" }) {
+        for (const std::filesystem::path& file : listedIn(*sTree, list)) {
+            if (reachesDevice(file)) {
                 found.push_back(Files::pathToUnicodeString(file.filename())
                     + " reaches the device's support: list it in rtx-gpu-tests");
+            }
+        }
+    }
 
     EXPECT_TRUE(found.empty()) << joined(found);
 }

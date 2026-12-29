@@ -37,8 +37,9 @@ CSMPrefs::SettingWidgets CSMPrefs::ColourSetting::makeWidgets(QWidget* parent) {
 }
 
 void CSMPrefs::ColourSetting::updateWidget() {
-    if (mWidget)
+    if (mWidget) {
         mWidget->setColor(toColor());
+    }
 }
 
 void CSMPrefs::ColourSetting::valueChanged() {

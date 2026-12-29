@@ -22,12 +22,14 @@ std::optional<MadeChain> chainOf(ContentPreprocessor& content, const Input& inpu
     std::optional<PoolCredit> credit = pool.reserve(poolBytes);
     PooledChain pooled;
     Making made = Making::NotMade;
-    if constexpr (std::is_same_v<Input, ConversionPass::Input>)
+    if constexpr (std::is_same_v<Input, ConversionPass::Input>) {
         made = content.convert(input, 0, *credit, pooled);
-    else
+    } else {
         made = content.chain(input, 0, *credit, pooled);
-    if (made != Making::Made)
+    }
+    if (made != Making::Made) {
         return std::nullopt;
+    }
     MadeChain chain{ .mForm = pooled.mForm, .mBytes = {} };
     const std::span<const std::byte> bytes = std::as_const(pooled.mBytes).bytes();
     chain.mBytes.assign(bytes.begin(), bytes.end());

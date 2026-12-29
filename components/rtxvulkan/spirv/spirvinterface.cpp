@@ -61,17 +61,19 @@ using IdFacts = std::unordered_map<std::uint32_t, Facts>;
 /// read, which a refusal names.
 const Facts& factsOf(const IdFacts& ids, const std::uint32_t id, const std::uint32_t owner) {
     const auto found = ids.find(id);
-    if (found == ids.end())
+    if (found == ids.end()) {
         throw InputError(std::format("the type %{} of %{} is defined nowhere", id, owner));
+    }
     return found->second;
 }
 
 /// Operand `index` of what `facts` describes, which `owner` reads: refused where the
 /// instruction is shorter than its opcode's.
 std::uint32_t operandOf(const Facts& facts, const std::size_t index, const std::uint32_t owner) {
-    if (index >= facts.mOperands.size())
+    if (index >= facts.mOperands.size()) {
         throw InputError(std::format(
             "%{} names a type of opcode {} with no operand {}", owner, static_cast<std::uint32_t>(facts.mOp), index));
+    }
     return facts.mOperands[index];
 }
 
@@ -105,10 +107,11 @@ ModuleBinding describe(
             // it, two where it is read and written as storage.
             const bool buffer = operandOf(*facts, 1, variable) == spv::DimBuffer;
             const bool storageImage = operandOf(*facts, 5, variable) == 2;
-            if (buffer)
+            if (buffer) {
                 binding.mKind = storageImage ? DescriptorKind::StorageTexelBuffer : DescriptorKind::UniformTexelBuffer;
-            else
+            } else {
                 binding.mKind = storageImage ? DescriptorKind::StorageImage : DescriptorKind::SampledImage;
+            }
             return binding;
         }
         case spv::OpTypeStruct:
@@ -127,8 +130,9 @@ ModuleBinding describe(
 /// The bytes of a scalar of `facts`, a number type: refused where it is no whole byte.
 std::uint32_t scalarBytes(const Facts& facts, const std::uint32_t owner) {
     const std::uint32_t width = operandOf(facts, 0, owner);
-    if (width == 0 || width % 8 != 0)
+    if (width == 0 || width % 8 != 0) {
         throw InputError(std::format("%{} holds a number {} bits wide", owner, width));
+    }
     return width / 8;
 }
 
@@ -142,8 +146,9 @@ struct TypeWalk
 
     /// The walk a level further down, refused past `sTypeDepthMost`.
     TypeWalk down() const {
-        if (mDepth >= sTypeDepthMost)
+        if (mDepth >= sTypeDepthMost) {
             throw InputError(std::format("%{} nests its types more than {} levels deep", mOwner, sTypeDepthMost));
+        }
         return TypeWalk{ .mIds = mIds, .mOwner = mOwner, .mDepth = mDepth + 1 };
     }
 
@@ -165,8 +170,9 @@ std::uint32_t extentOf(const TypeWalk& walk, const std::uint32_t type, const Mem
         case spv::OpTypeVector:
             return operandOf(facts, 1, owner) * extentOf(walk.down(), operandOf(facts, 0, owner), nullptr);
         case spv::OpTypeMatrix: {
-            if (member == nullptr || member->mMatrixStride == 0)
+            if (member == nullptr || member->mMatrixStride == 0) {
                 throw InputError(std::format("%{} holds a matrix with no stride", owner));
+            }
 
             // Strided between columns, or between rows where it is row-major, and the last
             // of them read whole.
@@ -179,12 +185,14 @@ std::uint32_t extentOf(const TypeWalk& walk, const std::uint32_t type, const Mem
             return (strided - 1) * member->mMatrixStride + across * component;
         }
         case spv::OpTypeArray: {
-            if (!facts.mArrayStride.has_value())
+            if (!facts.mArrayStride.has_value()) {
                 throw InputError(std::format("%{} holds an array with no stride", owner));
+            }
             const Facts& length = walk.factsOf(operandOf(facts, 1, owner));
             const std::uint32_t count = operandOf(length, 0, owner);
-            if (count == 0)
+            if (count == 0) {
                 throw InputError(std::format("%{} holds an array of no elements", owner));
+            }
             return (count - 1) * *facts.mArrayStride + extentOf(walk.down(), operandOf(facts, 0, owner), member);
         }
         case spv::OpTypeStruct:
@@ -192,8 +200,9 @@ std::uint32_t extentOf(const TypeWalk& walk, const std::uint32_t type, const Mem
             return endOf(walk, type);
         case spv::OpTypePointer:
             // A device address, which `buffer_reference` makes a pointer of: eight bytes.
-            if (static_cast<spv::StorageClass>(operandOf(facts, 0, owner)) == spv::StorageClassPhysicalStorageBuffer)
+            if (static_cast<spv::StorageClass>(operandOf(facts, 0, owner)) == spv::StorageClassPhysicalStorageBuffer) {
                 return 8;
+            }
             break;
         default:
             break;
@@ -208,8 +217,9 @@ std::uint32_t endOf(const TypeWalk& walk, const std::uint32_t structure) {
     std::uint32_t end = 0;
     for (std::size_t at = 0; at < facts.mOperands.size(); ++at) {
         const MemberFacts* const member = at < facts.mMembers.size() ? &facts.mMembers[at] : nullptr;
-        if (member == nullptr || !member->mOffset.has_value())
+        if (member == nullptr || !member->mOffset.has_value()) {
             throw InputError(std::format("%{} holds member {} of %{} at no offset", walk.mOwner, at, structure));
+        }
         end = std::max(end, *member->mOffset + extentOf(walk.down(), facts.mOperands[at], member));
     }
     return end;
@@ -230,8 +240,9 @@ std::uint32_t alignmentOf(const TypeWalk& walk, const std::uint32_t type) {
             return alignmentOf(walk.down(), operandOf(facts, 0, walk.mOwner));
         case spv::OpTypeStruct: {
             std::uint32_t widest = 1;
-            for (const std::uint32_t member : facts.mOperands)
+            for (const std::uint32_t member : facts.mOperands) {
                 widest = std::max(widest, alignmentOf(walk.down(), member));
+            }
             return widest;
         }
         case spv::OpTypePointer:
@@ -254,9 +265,10 @@ std::uint32_t mirroredExtentOf(const TypeWalk& walk, const std::uint32_t type, c
     }
     if (facts.mOp == spv::OpTypeArray && facts.mArrayStride.has_value()) {
         const std::uint32_t count = operandOf(walk.factsOf(operandOf(facts, 1, structure)), 0, structure);
-        if (count > 0)
+        if (count > 0) {
             return (count - 1) * *facts.mArrayStride
                 + mirroredExtentOf(walk.down(), operandOf(facts, 0, structure), member);
+        }
     }
     return extentOf(walk, type, member);
 }
@@ -270,29 +282,33 @@ void requireMirrorable(const IdFacts& ids, const std::uint32_t type) {
     if (facts.mOp == spv::OpTypeStruct) {
         // A structure with a member at no offset is laid out by nobody, and C++ mirrors none.
         if (facts.mMembers.size() < facts.mOperands.size()
-            || std::ranges::any_of(facts.mMembers, [](const MemberFacts& m) { return !m.mOffset.has_value(); }))
+            || std::ranges::any_of(facts.mMembers, [](const MemberFacts& m) { return !m.mOffset.has_value(); })) {
             return;
+        }
         for (std::size_t at = 0; at + 1 < facts.mOperands.size(); ++at) {
             const std::uint32_t reach = *facts.mMembers[at].mOffset
                 + mirroredExtentOf(TypeWalk{ .mIds = ids, .mOwner = type }, facts.mOperands[at], &facts.mMembers[at]);
-            if (*facts.mMembers[at + 1].mOffset < reach)
+            if (*facts.mMembers[at + 1].mOffset < reach) {
                 throw InputError(
                     std::format("member {} of %{} starts at {}, inside the {} bytes C++ gives member {} before it: "
                                 "a structure whose size is no multiple of its alignment, which `sizeof` rounds up",
                         at + 1, type, *facts.mMembers[at + 1].mOffset, reach - *facts.mMembers[at].mOffset, at));
+            }
         }
         return;
     }
     if ((facts.mOp == spv::OpTypeArray || facts.mOp == spv::OpTypeRuntimeArray) && facts.mArrayStride.has_value()) {
         const std::uint32_t element = operandOf(facts, 0, type);
-        if (factsOf(ids, element, type).mOp != spv::OpTypeStruct)
+        if (factsOf(ids, element, type).mOp != spv::OpTypeStruct) {
             return;
+        }
         const std::uint32_t mirrored = mirroredExtentOf(TypeWalk{ .mIds = ids, .mOwner = type }, element, nullptr);
-        if (*facts.mArrayStride < mirrored)
+        if (*facts.mArrayStride < mirrored) {
             throw InputError(
                 std::format("array %{} is strided by {}, short of the {} C++ strides its structure %{} by: a structure "
                             "whose size is no multiple of its alignment, which `sizeof` rounds up",
                     type, *facts.mArrayStride, mirrored, element));
+        }
     }
 }
 
@@ -300,9 +316,10 @@ void requireMirrorable(const IdFacts& ids, const std::uint32_t type) {
 std::uint32_t componentsOf(const IdFacts& ids, const std::uint32_t type, const std::uint32_t variable) {
     const Facts& facts = factsOf(ids, type, variable);
     const auto scalar = [&](const Facts& number) {
-        if ((number.mOp != spv::OpTypeInt && number.mOp != spv::OpTypeFloat) || scalarBytes(number, variable) != 4)
+        if ((number.mOp != spv::OpTypeInt && number.mOp != spv::OpTypeFloat) || scalarBytes(number, variable) != 4) {
             throw InputError(
                 std::format("input %{} is of a type that is no 32-bit number or vector of them", variable));
+        }
     };
     if (facts.mOp == spv::OpTypeVector) {
         scalar(factsOf(ids, operandOf(facts, 0, variable), variable));
@@ -314,12 +331,14 @@ std::uint32_t componentsOf(const IdFacts& ids, const std::uint32_t type, const s
 
 /// What specializes the constant `id`, of `facts`.
 SpecKind specKindOf(const IdFacts& ids, const std::uint32_t id, const Facts& facts) {
-    if (facts.mOp == spv::OpSpecConstantTrue || facts.mOp == spv::OpSpecConstantFalse)
+    if (facts.mOp == spv::OpSpecConstantTrue || facts.mOp == spv::OpSpecConstantFalse) {
         return SpecKind::Bool;
+    }
     if (facts.mOp == spv::OpSpecConstant) {
         const Facts& type = factsOf(ids, facts.mType, id);
-        if ((type.mOp == spv::OpTypeInt || type.mOp == spv::OpTypeFloat) && scalarBytes(type, id) == 4)
+        if ((type.mOp == spv::OpTypeInt || type.mOp == spv::OpTypeFloat) && scalarBytes(type, id) == 4) {
             return SpecKind::Word;
+        }
     }
     throw InputError(std::format("specialization constant %{} is of opcode {} or of a type that is no 32-bit number",
         id, static_cast<std::uint32_t>(facts.mOp)));
@@ -373,15 +392,18 @@ ModuleInterface readInterface(const std::span<const std::uint32_t> module) {
                 // The structure is declared after its decorations (SPIR-V 2.4), so its own count holds the
                 // index once the walk is over, and the module's size bounds what is kept until then: a
                 // structure has a word a member.
-                if (index >= module.size())
+                if (index >= module.size()) {
                     throw InputError(
                         std::format("the instruction at word {} decorates member {} of a module of {} words",
                             instruction.getAt(), index, module.size()));
+                }
                 std::vector<MemberFacts>& members = ids[id].mMembers;
-                if (members.empty())
+                if (members.empty()) {
                     memberDecorated.push_back(id);
-                if (members.size() <= index)
+                }
+                if (members.size() <= index) {
                     members.resize(index + std::size_t{ 1 });
+                }
                 MemberFacts& member = members[index];
                 switch (decoration) {
                     case spv::DecorationOffset:
@@ -414,8 +436,9 @@ ModuleInterface readInterface(const std::span<const std::uint32_t> module) {
                 Facts& type = ids[id];
                 type.mOp = op;
                 type.mOperands = instruction.operandsFrom(1);
-                if (op == spv::OpTypeStruct || op == spv::OpTypeArray || op == spv::OpTypeRuntimeArray)
+                if (op == spv::OpTypeStruct || op == spv::OpTypeArray || op == spv::OpTypeRuntimeArray) {
                     laidOut.push_back(id);
+                }
                 break;
             }
             case spv::OpConstant:
@@ -428,8 +451,9 @@ ModuleInterface readInterface(const std::span<const std::uint32_t> module) {
                 value.mOp = op;
                 value.mType = instruction.operand(0);
                 value.mOperands = instruction.operandsFrom(2);
-                if (op == spv::OpVariable)
+                if (op == spv::OpVariable) {
                     variables.push_back(id);
+                }
                 break;
             }
             default:
@@ -441,36 +465,41 @@ ModuleInterface readInterface(const std::span<const std::uint32_t> module) {
     // an id that is no structure, is a module no compiler wrote, where it was kept and read by nobody.
     for (const std::uint32_t id : memberDecorated) {
         const Facts& facts = ids.at(id);
-        if (facts.mOp != spv::OpTypeStruct)
+        if (facts.mOp != spv::OpTypeStruct) {
             throw InputError(std::format("%{} has a member decorated and is no structure", id));
-        if (facts.mMembers.size() > facts.mOperands.size())
+        }
+        if (facts.mMembers.size() > facts.mOperands.size()) {
             throw InputError(std::format("member {} of %{} is decorated, and the structure has {} members",
                 facts.mMembers.size() - 1, id, facts.mOperands.size()));
+        }
     }
 
-    for (const std::uint32_t type : laidOut)
+    for (const std::uint32_t type : laidOut) {
         requireMirrorable(ids, type);
+    }
 
     ModuleInterface interface;
-    for (const std::uint32_t id : specialized)
+    for (const std::uint32_t id : specialized) {
         interface.mSpecConstants.push_back(
             ModuleSpecConstant{ .mId = *ids.at(id).mSpecId, .mKind = specKindOf(ids, id, ids.at(id)) });
+    }
 
     for (const std::uint32_t variable : variables) {
         const Facts& facts = ids.at(variable);
         const Facts& pointer = factsOf(ids, facts.mType, variable);
-        if (pointer.mOp != spv::OpTypePointer)
+        if (pointer.mOp != spv::OpTypePointer) {
             throw InputError(std::format("variable %{} is typed by no pointer", variable));
+        }
         const auto storage = static_cast<spv::StorageClass>(operandOf(pointer, 0, variable));
         const std::uint32_t pointee = operandOf(pointer, 1, variable);
 
         if (storage == spv::StorageClassPushConstant) {
             const std::uint32_t end = endOf(TypeWalk{ .mIds = ids, .mOwner = variable }, pointee);
             interface.mPushEnd = std::max(interface.mPushEnd.value_or(0), end);
-        } else if (storage == spv::StorageClassInput && facts.mLocation.has_value())
+        } else if (storage == spv::StorageClassInput && facts.mLocation.has_value()) {
             interface.mInputs.push_back(
                 ModuleInput{ .mLocation = *facts.mLocation, .mComponents = componentsOf(ids, pointee, variable) });
-        else if (facts.mHasSet && facts.mHasBinding) {
+        } else if (facts.mHasSet && facts.mHasBinding) {
             ModuleBinding binding = describe(ids, pointee, storage, variable);
             binding.mSet = facts.mSet;
             binding.mBinding = facts.mBinding;

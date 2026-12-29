@@ -176,9 +176,10 @@ std::int32_t CSMTools::CleanupLandTexturesMergeStage::setup() {
 void CSMTools::CleanupLandTexturesMergeStage::perform(std::int32_t stage, CSMDoc::Messages& messages) {
     auto& landTextures = mState.mTarget->getData().getLandTextures();
     for (std::int32_t i = 0; i < landTextures.getSize();) {
-        if (!landTextures.getRecord(i).isModified())
+        if (!landTextures.getRecord(i).isModified()) {
             landTextures.removeRows(i, 1);
-        else
+        } else {
             ++i;
+        }
     }
 }

@@ -92,8 +92,9 @@ TEST(ResourceHeldBytesTest, aBlockIsMetOnceAndNullNever) {
     EXPECT_TRUE(seen.meets(&blocks[1]));
     EXPECT_TRUE(seen.meets(blocks.data()));
     EXPECT_TRUE(seen.meets(&blocks[2]));
-    for (const std::int32_t& block : blocks)
+    for (const std::int32_t& block : blocks) {
         EXPECT_FALSE(seen.meets(&block)) << &block - blocks.data();
+    }
     EXPECT_FALSE(seen.meets(nullptr));
     EXPECT_FALSE(seen.meets(nullptr));
 }
@@ -172,8 +173,9 @@ TEST(ResourceHeldBytesTest, eachControllerStatesEveryListItHolds) {
     ASSERT_EQ(sizeof(Nif::BoolKeyMap::MapType::value_type), 8u) << "4 of time, 3 x 1, rounded to four";
 
     Nif::NiUVData scrolling;
-    for (std::size_t list = 0; list < scrolling.mKeyList.size(); ++list)
+    for (std::size_t list = 0; list < scrolling.mKeyList.size(); ++list) {
         scrolling.mKeyList[list] = floats(list + 1);
+    }
     const osg::ref_ptr<NifOsg::UVController> scrolls = new NifOsg::UVController(&scrolling, {});
     EXPECT_EQ(held(*scrolls), 4 * floatList + (1 + 2 + 3 + 4) * 16);
     const osg::ref_ptr<NifOsg::UVController> scrollsTwo = new NifOsg::UVController(&scrolling, { 0, 3 });
@@ -311,8 +313,9 @@ TEST(ResourceEntryBytesTest, aTemplateIsKeptByItsGeometryAndTheObjectsThatHoldIt
     geometry->setNormalArray(normals, osg::Array::BIND_PER_VERTEX);
     geometry->setTexCoordArray(0, coordinates);
     osg::ref_ptr<osg::DrawElementsUShort> triangle = new osg::DrawElementsUShort(GL_TRIANGLES);
-    for (const std::uint16_t index : std::array<std::uint16_t, 3>{ 0, 1, 2 })
+    for (const std::uint16_t index : std::array<std::uint16_t, 3>{ 0, 1, 2 }) {
         triangle->push_back(index);
+    }
     geometry->addPrimitiveSet(triangle);
     osg::ref_ptr<osg::DrawArrays> range = new osg::DrawArrays(GL_TRIANGLES, 0, 3);
     geometry->addPrimitiveSet(range);

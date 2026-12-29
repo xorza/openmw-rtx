@@ -122,14 +122,15 @@ public:
         std::vector<Terrain::PagedCellRef>& into) const override {
         mCollected.fetch_add(1);
         mCollected.notify_all();
-        if (mThrows)
+        if (mThrows) {
             throw std::runtime_error("a storage that cannot be read");
+        }
 
         into.clear();
 
-        if (Terrain::holds(kinds, Terrain::RefKinds::Paged))
-            for (const Placed& placed : mPlaced)
-                if (placed.mCell == startCell)
+        if (Terrain::holds(kinds, Terrain::RefKinds::Paged)) {
+            for (const Placed& placed : mPlaced) {
+                if (placed.mCell == startCell) {
                     into.push_back(Terrain::PagedCellRef{
                         .mRefId = ESM::RefId::stringRefId(placed.mModel),
                         .mRefNum = placed.mRefNum,
@@ -139,16 +140,22 @@ public:
                             osg::Vec3f(placed.mScale, placed.mScale, placed.mScale), placed.mModelScale),
                         .mGate = placed.mGate,
                     });
+                }
+            }
+        }
 
-        if (Terrain::holds(kinds, Terrain::RefKinds::Lit))
-            for (const Lit& lamp : mLit)
-                if (lamp.mCell == startCell)
+        if (Terrain::holds(kinds, Terrain::RefKinds::Lit)) {
+            for (const Lit& lamp : mLit) {
+                if (lamp.mCell == startCell) {
                     into.push_back(Terrain::PagedCellRef{
                         .mRefId = ESM::RefId::stringRefId(lamp.mRecord),
                         .mRefNum = lamp.mRefNum,
                         .mPosition = lamp.mPosition,
                         .mGate = lamp.mGate,
                     });
+                }
+            }
+        }
     }
 
     std::optional<SceneUtil::LightCommon> getLight(const ESM::RefId& id) const override {
@@ -192,13 +199,15 @@ public:
     void collect(
         const osg::Vec2i& cell, Terrain::RefCollector&, std::vector<Terrain::PagedCellRef>& into) const override {
         mCollected.fetch_add(1);
-        for (const Grown& grown : mGrown)
-            if (grown.mCell == cell)
+        for (const Grown& grown : mGrown) {
+            if (grown.mCell == cell) {
                 into.push_back(Terrain::PagedCellRef{
                     .mRefId = ESM::RefId::stringRefId("grass"),
                     .mRefNum = ESM::RefNum{ grown.mIndex, 0 },
                     .mPosition = grown.mPosition,
                 });
+            }
+        }
     }
 
     VFS::Path::NormalizedView modelOf(const ESM::RefId& record) const override {
@@ -226,22 +235,30 @@ public:
     /// By the corrected path, which is what a reader asks for: `correctMeshPath` puts
     /// every model under `meshes/`.
     osg::ref_ptr<const osg::Node> getTemplate(VFS::Path::NormalizedView path) override {
-        if (path.value() == "meshes/tree.nif")
+        if (path.value() == "meshes/tree.nif") {
             return mTree;
-        if (path.value() == "meshes/fern.nif")
+        }
+        if (path.value() == "meshes/fern.nif") {
             return mFern;
-        if (path.value() == "meshes/mirrored.nif")
+        }
+        if (path.value() == "meshes/mirrored.nif") {
             return mMirrored;
-        if (path.value() == "meshes/window.nif")
+        }
+        if (path.value() == "meshes/window.nif") {
             return mWindow;
-        if (path.value() == "meshes/glow.nif")
+        }
+        if (path.value() == "meshes/glow.nif") {
             return mGlow;
-        if (path.value() == "meshes/ember.nif")
+        }
+        if (path.value() == "meshes/ember.nif") {
             return mEmber;
-        if (path.value() == "meshes/panel.nif")
+        }
+        if (path.value() == "meshes/panel.nif") {
             return mPanel;
-        if (path.value() == "meshes/flame" || path.value() == "meshes/dark")
+        }
+        if (path.value() == "meshes/flame" || path.value() == "meshes/dark") {
             return mLantern;
+        }
         if (path.value() == "meshes/broken.nif") {
             ++mBrokenAsked;
             return mBroken;
@@ -331,8 +348,9 @@ private:
         osg::Geometry& sheet = *root->getChild(0)->asGroup()->getChild(0)->asGeometry();
         osg::ref_ptr<osg::Vec2Array> coords = new osg::Vec2Array;
         for (const osg::Vec2f corner :
-            { osg::Vec2f(0.0f, 0.0f), osg::Vec2f(1.0f, 0.0f), osg::Vec2f(1.0f, 1.0f), osg::Vec2f(0.0f, 1.0f) })
+            { osg::Vec2f(0.0f, 0.0f), osg::Vec2f(1.0f, 0.0f), osg::Vec2f(1.0f, 1.0f), osg::Vec2f(0.0f, 1.0f) }) {
             coords->push_back(corner);
+        }
         sheet.setTexCoordArray(0, coords, osg::Array::BIND_PER_VERTEX);
         return root;
     }

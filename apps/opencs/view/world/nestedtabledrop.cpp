@@ -68,11 +68,13 @@ bool isCompatibleType(
 
 bool isAllowedRecord(
     CSMWorld::UniversalId::Type parentType, CSMWorld::Columns::ColumnId column, const CSMWorld::UniversalId& record) {
-    if (!isCompatibleType(parentType, column, record.getType()))
+    if (!isCompatibleType(parentType, column, record.getType())) {
         return false;
+    }
 
-    if (column != CSMWorld::Columns::ColumnId_EffectId)
+    if (column != CSMWorld::Columns::ColumnId_EffectId) {
         return true;
+    }
 
     auto refId = ESM::RefId::stringRefId(record.getId());
     return ESM::MagicEffect::refIdToIndex(refId) >= 0;
@@ -89,8 +91,9 @@ std::optional<CSVWorld::NestedDropColumns> CSVWorld::findNestedDropColumns(const
     std::int32_t attributeIndex = -1;
     for (std::int32_t index = 0; index < model.columnCount(); ++index) {
         const QVariant value = model.headerData(index, Qt::Horizontal, CSMWorld::ColumnBase::Role_ColumnId);
-        if (!value.isValid())
+        if (!value.isValid()) {
             continue;
+        }
 
         const auto columnId = static_cast<ColumnId>(value.toInt());
         if (columnId == ColumnId_ItemCount) {
@@ -117,8 +120,9 @@ std::optional<CSVWorld::NestedDropColumns> CSVWorld::findNestedDropColumns(const
             case ColumnId_LevelledItemId:
             case ColumnId_LevelledCreatureId:
                 // we can not handle multiple ID columns
-                if (result)
+                if (result) {
                     return std::nullopt;
+                }
 
                 result = NestedDropColumns{ columnId, index, -1, -1, -1, -1 };
                 break;
@@ -128,14 +132,16 @@ std::optional<CSVWorld::NestedDropColumns> CSVWorld::findNestedDropColumns(const
     }
 
     if (result && result->mId == ColumnId_InventoryItemId) {
-        if (countIndex == -1)
+        if (countIndex == -1) {
             return std::nullopt;
+        }
 
         result->mCountIndex = countIndex;
     }
     if (result && (result->mId == ColumnId_LevelledItemId || result->mId == ColumnId_LevelledCreatureId)) {
-        if (levelIndex == -1)
+        if (levelIndex == -1) {
             return std::nullopt;
+        }
 
         result->mLevelIndex = levelIndex;
     }
@@ -150,21 +156,25 @@ std::vector<CSMWorld::UniversalId> CSVWorld::filterNestedTableDrop(CSMWorld::Uni
     CSMWorld::Columns::ColumnId column, const std::vector<CSMWorld::UniversalId>& records,
     std::set<std::string> existingIds, CSMWorld::Data& data) {
     std::vector<CSMWorld::UniversalId> result;
-    if (records.empty())
+    if (records.empty()) {
         return result;
+    }
 
     for (const auto& record : records) {
-        if (!isAllowedRecord(parentType, column, record))
+        if (!isAllowedRecord(parentType, column, record)) {
             return {};
+        }
 
         const auto sourceType = CSMWorld::UniversalId::getParentType(record.getType());
         const auto& table = data.getTableModel<CSMWorld::IdTable>(sourceType);
-        if (!table.getModelIndex(record.getId(), 0).isValid() || table.isDeleted(record.getId()))
+        if (!table.getModelIndex(record.getId(), 0).isValid() || table.isDeleted(record.getId())) {
             continue;
+        }
 
         if (column == CSMWorld::Columns::ColumnId_SpellId
-            && !existingIds.insert(Misc::StringUtils::lowerCase(record.getId())).second)
+            && !existingIds.insert(Misc::StringUtils::lowerCase(record.getId())).second) {
             continue;
+        }
 
         result.push_back(record);
     }
@@ -173,8 +183,9 @@ std::vector<CSMWorld::UniversalId> CSVWorld::filterNestedTableDrop(CSMWorld::Uni
 
 std::set<std::string> CSVWorld::getNestedTableIds(const CSMWorld::NestedTableProxyModel& model) {
     const auto columns = findNestedDropColumns(model);
-    if (!columns)
+    if (!columns) {
         throw std::logic_error("Nested table has no supported ID column");
+    }
 
     std::set<std::string> ids;
     for (std::int32_t row = 0; row < model.rowCount(QModelIndex()); ++row) {
@@ -193,8 +204,9 @@ std::set<std::string> CSVWorld::getNestedTableIds(const CSMWorld::NestedTablePro
 void CSVWorld::appendNestedTableDrop(CSMWorld::NestedTableProxyModel& model, QUndoStack& undoStack,
     const std::vector<CSMWorld::UniversalId>& records, const CSMWorld::IdCollection<ESM::MagicEffect>& magicEffects) {
     const auto columns = findNestedDropColumns(model);
-    if (!columns)
+    if (!columns) {
         throw std::logic_error("Nested table has no supported ID column");
+    }
 
     const QString title
         = model.model()->headerData(model.getParentColumn(), Qt::Horizontal, Qt::DisplayRole).toString();
@@ -206,8 +218,9 @@ void CSVWorld::appendNestedTableDrop(CSMWorld::NestedTableProxyModel& model, QUn
     std::int32_t level = 1;
     if (columns->mLevelIndex != -1 && model.rowCount(QModelIndex()) > 0) {
         level = std::numeric_limits<std::int32_t>::min();
-        for (std::int32_t row = 0; row < model.rowCount(QModelIndex()); ++row)
+        for (std::int32_t row = 0; row < model.rowCount(QModelIndex()); ++row) {
             level = std::max(level, model.index(row, columns->mLevelIndex).data(Qt::EditRole).toInt());
+        }
     }
 
     CSMWorld::CommandMacro macro(undoStack, description);
@@ -218,21 +231,24 @@ void CSVWorld::appendNestedTableDrop(CSMWorld::NestedTableProxyModel& model, QUn
             bool found = false;
             for (std::int32_t row = 0; row < model.rowCount(QModelIndex()); ++row) {
                 auto rowId = CSMWorld::getString(model.index(row, columns->mIdIndex).data(Qt::EditRole));
-                if (!Misc::StringUtils::ciEqual(rowId, record.getId()))
+                if (!Misc::StringUtils::ciEqual(rowId, record.getId())) {
                     continue;
+                }
 
                 found = true;
                 const QModelIndex countIndex = model.index(row, columns->mCountIndex);
                 const std::int32_t count = countIndex.data(Qt::EditRole).toInt();
                 if (count != std::numeric_limits<std::int32_t>::max()
-                    && count != std::numeric_limits<std::int32_t>::min())
+                    && count != std::numeric_limits<std::int32_t>::min()) {
                     macro.push(new CSMWorld::ModifyCommand(model, countIndex, count + (count < 0 ? -1 : 1)));
+                }
 
                 break;
             }
 
-            if (found)
+            if (found) {
                 continue;
+            }
         }
 
         // Append a line to the end of target nested table
@@ -268,11 +284,13 @@ void CSVWorld::appendNestedTableDrop(CSMWorld::NestedTableProxyModel& model, QUn
         }
 
         // Set item count as 1
-        if (columns->mId == CSMWorld::Columns::ColumnId_InventoryItemId)
+        if (columns->mId == CSMWorld::Columns::ColumnId_InventoryItemId) {
             macro.push(new CSMWorld::ModifyCommand(model, model.index(row, columns->mCountIndex), 1));
+        }
 
         // Use the highest existing level for levelled lists
-        else if (columns->mLevelIndex != -1)
+        else if (columns->mLevelIndex != -1) {
             macro.push(new CSMWorld::ModifyCommand(model, model.index(row, columns->mLevelIndex), level));
+        }
     }
 }

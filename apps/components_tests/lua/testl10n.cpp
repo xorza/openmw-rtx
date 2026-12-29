@@ -235,8 +235,9 @@ TEST_F(LuaL10nTest, L10nGMST) {
         };
         l10nManager.setGmstLoader([&](std::string_view gmst) -> const std::string* {
             auto it = gmsts.find(gmst);
-            if (it != gmsts.end())
+            if (it != gmsts.end()) {
                 return &it->second;
+            }
             return nullptr;
         });
 

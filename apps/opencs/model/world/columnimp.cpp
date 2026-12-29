@@ -69,8 +69,9 @@ QVariant LandNormalsColumn::get(const Record<Land>& record) const {
     DataType values(size, 0);
 
     if (land.isDataLoaded(Land::DATA_VNML)) {
-        for (std::int32_t i = 0; i < size; ++i)
+        for (std::int32_t i = 0; i < size; ++i) {
             values[i] = land.getLandData()->mNormals[static_cast<std::size_t>(i)];
+        }
     }
 
     QVariant variant;
@@ -81,8 +82,9 @@ QVariant LandNormalsColumn::get(const Record<Land>& record) const {
 void LandNormalsColumn::set(Record<Land>& record, const QVariant& data) {
     auto values = data.value<DataType>();
 
-    if (values.size() != Land::LAND_NUM_VERTS * 3)
+    if (values.size() != Land::LAND_NUM_VERTS * 3) {
         throw std::runtime_error("invalid land normals data");
+    }
 
     Land copy = record.get();
     copy.add(Land::DATA_VNML);
@@ -109,8 +111,9 @@ QVariant LandHeightsColumn::get(const Record<Land>& record) const {
     DataType values(size, 0);
 
     if (land.isDataLoaded(Land::DATA_VHGT)) {
-        for (std::int32_t i = 0; i < size; ++i)
+        for (std::int32_t i = 0; i < size; ++i) {
             values[i] = land.getLandData()->mHeights[static_cast<std::size_t>(i)];
+        }
     }
 
     QVariant variant;
@@ -121,8 +124,9 @@ QVariant LandHeightsColumn::get(const Record<Land>& record) const {
 void LandHeightsColumn::set(Record<Land>& record, const QVariant& data) {
     auto values = data.value<DataType>();
 
-    if (values.size() != Land::LAND_NUM_VERTS)
+    if (values.size() != Land::LAND_NUM_VERTS) {
         throw std::runtime_error("invalid land heights data");
+    }
 
     Land copy = record.get();
     copy.add(Land::DATA_VHGT);
@@ -154,8 +158,9 @@ QVariant LandColoursColumn::get(const Record<Land>& record) const {
     DataType values(size, 255);
 
     if (land.isDataLoaded(Land::DATA_VCLR)) {
-        for (std::int32_t i = 0; i < size; ++i)
+        for (std::int32_t i = 0; i < size; ++i) {
             values[i] = land.getLandData()->mColours[static_cast<std::size_t>(i)];
+        }
     }
 
     QVariant variant;
@@ -166,8 +171,9 @@ QVariant LandColoursColumn::get(const Record<Land>& record) const {
 void LandColoursColumn::set(Record<Land>& record, const QVariant& data) {
     auto values = data.value<DataType>();
 
-    if (values.size() != Land::LAND_NUM_VERTS * 3)
+    if (values.size() != Land::LAND_NUM_VERTS * 3) {
         throw std::runtime_error("invalid land colours data");
+    }
 
     Land copy = record.get();
     copy.add(Land::DATA_VCLR);
@@ -196,8 +202,9 @@ QVariant LandTexturesColumn::get(const Record<Land>& record) const {
     DataType values(size, 0);
 
     if (land.isDataLoaded(Land::DATA_VTEX)) {
-        for (std::int32_t i = 0; i < size; ++i)
+        for (std::int32_t i = 0; i < size; ++i) {
             values[i] = land.getLandData()->mTextures[static_cast<std::size_t>(i)];
+        }
     }
 
     QVariant variant;
@@ -208,8 +215,9 @@ QVariant LandTexturesColumn::get(const Record<Land>& record) const {
 void LandTexturesColumn::set(Record<Land>& record, const QVariant& data) {
     auto values = data.value<DataType>();
 
-    if (values.size() != Land::LAND_NUM_TEXTURES)
+    if (values.size() != Land::LAND_NUM_TEXTURES) {
         throw std::runtime_error("invalid land textures data");
+    }
 
     Land copy = record.get();
     copy.add(Land::DATA_VTEX);
@@ -259,8 +267,9 @@ QVariant SelectionGroupColumn::get(const Record<ESM::SelectionGroup>& record) co
     QStringList selectionInfo;
     const std::vector<std::string>& instances = record.get().selectedInstances;
 
-    for (const std::string& instance : instances)
+    for (const std::string& instance : instances) {
         selectionInfo << QString::fromStdString(instance);
+    }
     data.setValue(selectionInfo);
 
     return data;
@@ -268,8 +277,9 @@ QVariant SelectionGroupColumn::get(const Record<ESM::SelectionGroup>& record) co
 
 void SelectionGroupColumn::set(Record<ESM::SelectionGroup>& record, const QVariant& data) {
     ESM::SelectionGroup record2 = record.get();
-    for (const auto& item : data.toStringList())
+    for (const auto& item : data.toStringList()) {
         record2.selectedInstances.push_back(item.toStdString());
+    }
     record.setModified(record2);
 }
 
@@ -279,8 +289,9 @@ bool SelectionGroupColumn::isEditable() const {
 
 std::optional<std::uint32_t> getSkillIndex(std::string_view value) {
     std::int32_t index = ESM::Skill::refIdToIndex(ESM::RefId::stringRefId(value));
-    if (index < 0)
+    if (index < 0) {
         return std::nullopt;
+    }
     return static_cast<std::uint32_t>(index);
 }
 

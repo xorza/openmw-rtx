@@ -15,10 +15,12 @@ struct OffscreenVideo
     }
 
     ~OffscreenVideo() {
-        if (mWindow != nullptr)
+        if (mWindow != nullptr) {
             SDL_DestroyWindow(mWindow);
-        if (mStarted)
+        }
+        if (mStarted) {
             SDL_QuitSubSystem(SDL_INIT_VIDEO);
+        }
         SDL_ResetHint(SDL_HINT_VIDEO_DRIVER);
     }
 

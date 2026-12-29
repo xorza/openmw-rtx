@@ -32,8 +32,9 @@ void ViewData::copyFrom(const ViewData& other) {
 void ViewData::add(QuadTreeNode* node) {
     std::uint32_t index = mNumEntries++;
 
-    if (index + 1 > mEntries.size())
+    if (index + 1 > mEntries.size()) {
         mEntries.resize(index + 1);
+    }
 
     ViewDataEntry& entry = mEntries[index];
     if (entry.set(node)) {
@@ -51,8 +52,9 @@ void ViewData::setViewPoint(const osg::Vec3f& viewPoint) {
 // If this cache becomes invalid (e.g. through mWorldUpdateRevision), we need to use clear() instead of reset().
 void ViewData::reset() {
     // clear any unused entries
-    for (std::uint32_t i = mNumEntries; i < mEntries.size(); ++i)
+    for (std::uint32_t i = mNumEntries; i < mEntries.size(); ++i) {
         mEntries[i].set(nullptr);
+    }
 
     // reset index for next frame
     mNumEntries = 0;
@@ -61,8 +63,9 @@ void ViewData::reset() {
 }
 
 void ViewData::clear() {
-    for (auto& entry : mEntries)
+    for (auto& entry : mEntries) {
         entry.set(nullptr);
+    }
     mNumEntries = 0;
     mLastUsageTimeStamp = 0;
     mChanged = false;
@@ -79,21 +82,25 @@ bool ViewData::contains(const QuadTreeNode* node) const {
 }
 
 void ViewData::buildNodeIndex() {
-    if (!mNodes.empty())
+    if (!mNodes.empty()) {
         return;
+    }
 
     mNodes.reserve(mNumEntries);
-    for (std::size_t i = 0; i < mNumEntries; ++i)
-        if (const QuadTreeNode* node = mEntries[i].mNode)
+    for (std::size_t i = 0; i < mNumEntries; ++i) {
+        if (const QuadTreeNode* node = mEntries[i].mNode) {
             mNodes.push_back(node);
+        }
+    }
 
     std::sort(mNodes.begin(), mNodes.end());
 }
 
 void ViewData::removeNodeFromIndex(const QuadTreeNode* node) {
     const auto it = std::lower_bound(mNodes.begin(), mNodes.end(), node);
-    if (it == mNodes.end() || *it != node)
+    if (it == mNodes.end() || *it != node) {
         return;
+    }
     mNodes.erase(it);
 }
 
@@ -102,9 +109,9 @@ ViewDataEntry::ViewDataEntry()
     , mLodFlags(0) {}
 
 bool ViewDataEntry::set(QuadTreeNode* node) {
-    if (node == mNode)
+    if (node == mNode) {
         return false;
-    else {
+    } else {
         mNode = node;
         // clear cached data
         mRenderingNode = nullptr;
@@ -119,8 +126,9 @@ ViewData* ViewDataMap::getViewData(
     if (found == mViewers.end()) {
         vd = createOrReuseView();
         mViewers[viewer] = vd;
-    } else
+    } else {
         vd = found->second;
+    }
     needsUpdate = false;
 
     if (!(vd->suitableToUse(activeGrid) && (vd->getViewPoint() - viewPoint).length2() < mReuseDistance * mReuseDistance
@@ -174,18 +182,20 @@ std::unique_ptr<ViewData> ViewDataMap::createIndependentView() const {
 
 void ViewDataMap::clearUnusedViews(double referenceTime) {
     for (auto it = mViewers.begin(); it != mViewers.end();) {
-        if (it->second->getLastUsageTimeStamp() + mExpiryDelay < referenceTime)
+        if (it->second->getLastUsageTimeStamp() + mExpiryDelay < referenceTime) {
             mViewers.erase(it++);
-        else
+        } else {
             ++it;
+        }
     }
     for (auto it = mUsedViews.begin(); it != mUsedViews.end();) {
         if ((*it)->getLastUsageTimeStamp() + mExpiryDelay < referenceTime) {
             (*it)->clear();
             mUnusedViews.push_back(*it);
             it = mUsedViews.erase(it);
-        } else
+        } else {
             ++it;
+        }
     }
 }
 

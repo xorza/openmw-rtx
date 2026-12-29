@@ -73,11 +73,12 @@ std::pair<std::vector<std::int32_t>, bool> Clothing::getEquipmentSlots(const MWW
             { ESM::Clothing::Skirt, MWWorld::InventoryStore::Slot_Skirt },
             { ESM::Clothing::Amulet, MWWorld::InventoryStore::Slot_Amulet } };
 
-        for (auto entry : sMapping)
+        for (auto entry : sMapping) {
             if (entry[0] == ref->mBase->mData.mType) {
                 slots.push_back((entry[1]));
                 break;
             }
+        }
     }
 
     return std::make_pair(slots, false);
@@ -86,8 +87,9 @@ std::pair<std::vector<std::int32_t>, bool> Clothing::getEquipmentSlots(const MWW
 ESM::RefId Clothing::getEquipmentSkill(const MWWorld::ConstPtr& ptr, bool useLuaInterfaceIfAvailable) const {
     const MWWorld::LiveCellRef<ESM::Clothing>* ref = ptr.get<ESM::Clothing>();
 
-    if (ref->mBase->mData.mType == ESM::Clothing::Shoes)
+    if (ref->mBase->mData.mType == ESM::Clothing::Shoes) {
         return ESM::Skill::Unarmored;
+    }
 
     return {};
 }
@@ -143,8 +145,9 @@ MWGui::ToolTipInfo Clothing::getToolTipInfo(const MWWorld::ConstPtr& ptr, std::i
     }
 
     info.enchant = ref->mBase->mEnchant;
-    if (!info.enchant.empty())
+    if (!info.enchant.empty()) {
         info.remainingEnchantCharge = static_cast<std::int32_t>(ptr.getCellRef().getEnchantmentCharge());
+    }
 
     info.text = std::move(text);
 
@@ -175,8 +178,9 @@ std::pair<std::int32_t, std::string_view> Clothing::canBeEquipped(
     // slots that this item can be equipped in
     std::pair<std::vector<std::int32_t>, bool> slots = getEquipmentSlots(ptr);
 
-    if (slots.first.empty())
+    if (slots.first.empty()) {
         return { 0, {} };
+    }
 
     if (npc.getClass().isNpc()) {
         const ESM::RefId& npcRace = npc.get<ESM::NPC>()->mBase->mRace;
@@ -187,10 +191,12 @@ std::pair<std::int32_t, std::string_view> Clothing::canBeEquipped(
             std::vector<ESM::PartReference> parts = ptr.get<ESM::Clothing>()->mBase->mParts.mParts;
 
             for (auto& part : parts) {
-                if (part.mPart == ESM::PRT_Head)
+                if (part.mPart == ESM::PRT_Head) {
                     return { 0, "#{sNotifyMessage13}" };
-                if (part.mPart == ESM::PRT_LFoot || part.mPart == ESM::PRT_RFoot)
+                }
+                if (part.mPart == ESM::PRT_LFoot || part.mPart == ESM::PRT_RFoot) {
                     return { 0, "#{sNotifyMessage15}" };
+                }
             }
         }
     }

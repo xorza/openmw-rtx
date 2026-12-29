@@ -35,25 +35,29 @@ public:
 
     Result<FileStat, std::error_code> getStat() const override {
         const Result<Platform::FileStat, std::error_code> archive = Platform::statOf(mFile->getFile()->getPath());
-        if (!archive.isOk())
+        if (!archive.isOk()) {
             return Err{ archive.error() };
+        }
         return FileStat{ .mFile = archive.value(), .mEntryOffset = mInfo->mOffset, .mEntrySize = mInfo->mFileSize };
     }
 
     std::string getStem() const override {
         std::string_view name = mInfo->name();
         auto index = name.find_last_of("\\/");
-        if (index != std::string_view::npos)
+        if (index != std::string_view::npos) {
             name = name.substr(index + 1);
+        }
         index = name.find_last_of('.');
-        if (index != std::string_view::npos && index != 0)
+        if (index != std::string_view::npos && index != 0) {
             name = name.substr(0, index);
+        }
         std::string out;
         std::string_view utf8 = mFile->getUtf8(name, out);
-        if (out.data() == utf8.data())
+        if (out.data() == utf8.data()) {
             out.resize(utf8.size());
-        else
+        } else {
             out = utf8;
+        }
         return out;
     }
 
@@ -97,8 +101,9 @@ public:
     BSAFileType* getFile() const { return mFile.get(); }
 
     std::string_view getUtf8(std::string_view input, std::string& buffer) const {
-        if (mEncoder == nullptr)
+        if (mEncoder == nullptr) {
             return input;
+        }
         return mEncoder->getUtf8(input, ToUTF8::BufferAllocationPolicy::UseGrowFactor, buffer);
     }
 

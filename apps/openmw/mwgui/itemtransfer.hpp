@@ -35,8 +35,9 @@ public:
         ItemView* targetView = nullptr;
 
         for (ItemView* const view : mTargets) {
-            if (view == &sourceView)
+            if (view == &sourceView) {
                 continue;
+            }
 
             if (targetView != nullptr) {
                 mWindowManager->messageBox("#{sContentsMessage2}");
@@ -49,13 +50,15 @@ public:
         WorldItemModel worldItemModel(0.5f, 0.5f);
         ItemModel* const targetModel = targetView == nullptr ? &worldItemModel : targetView->getModel();
 
-        if (!targetModel->onDropItem(item.mBase, static_cast<std::int32_t>(count)))
+        if (!targetModel->onDropItem(item.mBase, static_cast<std::int32_t>(count))) {
             return;
+        }
 
         sourceView.getModel()->moveItem(item, count, targetModel);
 
-        if (targetView != nullptr)
+        if (targetView != nullptr) {
             targetView->update();
+        }
 
         sourceView.update();
 

@@ -16,8 +16,9 @@ void num(char i, bool last) {
     // Convert i to its integer value, i.e. -128 to 127. Printing it directly
     // would result in non-printable characters in the source code, which is bad.
     std::cout << " " << static_cast<std::int32_t>(i);
-    if (!last)
+    if (!last) {
         std::cout << ",";
+    }
 }
 
 // Write one table entry (UTF8 value), 1-5 bytes
@@ -25,11 +26,13 @@ void writeChar(char* value, std::int32_t length, bool last, const std::string& c
     assert(length >= 1 && length <= 5);
     tab();
     num(length, false);
-    for (std::int32_t i = 0; i < 5; i++)
+    for (std::int32_t i = 0; i < 5; i++) {
         num(value[i], last && i == 4);
+    }
 
-    if (comment != "")
+    if (comment != "") {
         std::cout << " // " << comment;
+    }
 
     std::cout << std::endl;
 }
@@ -39,8 +42,9 @@ void writeMissing(bool last) {
     // Just write a space character
     char value[5];
     value[0] = ' ';
-    for (std::int32_t i = 1; i < 5; i++)
+    for (std::int32_t i = 1; i < 5; i++) {
         value[i] = 0;
+    }
     writeChar(value, 1, last, "not part of this charset");
 }
 
@@ -60,17 +64,19 @@ std::int32_t write_table(const std::string& charset, const std::string& tableNam
         std::size_t ileft = 1;
 
         char output[5];
-        for (std::int32_t k = 0; k < 5; k++)
+        for (std::int32_t k = 0; k < 5; k++) {
             output[k] = 0;
+        }
         char* optr = output;
         std::size_t oleft = 5;
 
         std::size_t res = iconv(cd, &iptr, &ileft, &optr, &oleft);
 
-        if (res)
+        if (res) {
             writeMissing(last);
-        else
+        } else {
             writeChar(output, 5 - oleft, last);
+        }
     }
 
     iconv_close(cd);

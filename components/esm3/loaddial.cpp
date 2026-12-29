@@ -62,26 +62,30 @@ void Dialogue::loadData(ESMReader& esm, bool& isDeleted) {
     }
 
     if (!isDeleted && MaxStringRefIdFormatVersion < esm.getFormatVersion()
-        && esm.getFormatVersion() <= MaxNameIsRefIdOnlyFormatVersion)
+        && esm.getFormatVersion() <= MaxNameIsRefIdOnlyFormatVersion) {
         mStringId = mId.toString();
+    }
 }
 
 void Dialogue::save(ESMWriter& esm, bool isDeleted) const {
     if (esm.getFormatVersion() <= MaxStringRefIdFormatVersion) {
-        if (mId != mStringId)
+        if (mId != mStringId) {
             throw std::runtime_error(
                 "Trying to save Dialogue record with name \"" + mStringId + "\" not maching id " + mId.toDebugString());
+        }
         esm.writeHNCString("NAME", mStringId);
-    } else if (esm.getFormatVersion() <= MaxNameIsRefIdOnlyFormatVersion)
+    } else if (esm.getFormatVersion() <= MaxNameIsRefIdOnlyFormatVersion) {
         esm.writeHNCRefId("NAME", mId);
-    else
+    } else {
         esm.writeHNRefId("ID__", mId);
+    }
 
     if (isDeleted) {
         esm.writeHNString("DELE", "", 3);
     } else {
-        if (esm.getFormatVersion() > MaxNameIsRefIdOnlyFormatVersion)
+        if (esm.getFormatVersion() > MaxNameIsRefIdOnlyFormatVersion) {
             esm.writeHNString("NAME", mStringId);
+        }
         esm.writeHNT("DATA", mType);
     }
 }

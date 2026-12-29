@@ -114,21 +114,25 @@ QVariant BaseRefIdAdapter<RecordT>::getData(
     const RefIdColumn* column, const RefIdData& data, std::int32_t index) const {
     const Record<RecordT>& record = data.getRecord<RecordT>(index, mType);
 
-    if (column == mBase.mId)
+    if (column == mBase.mId) {
         return QString::fromStdString(record.get().mId.toString());
+    }
 
     if (column == mBase.mModified) {
-        if (record.mState == Record<RecordT>::State_Erased)
+        if (record.mState == Record<RecordT>::State_Erased) {
             return static_cast<std::int32_t>(Record<RecordT>::State_Deleted);
+        }
 
         return static_cast<std::int32_t>(record.mState);
     }
 
-    if (column == mBase.mType)
+    if (column == mBase.mType) {
         return static_cast<std::int32_t>(mType);
+    }
 
-    if (column == mBase.mBlocked)
+    if (column == mBase.mBlocked) {
         return (record.get().mRecordFlags & ESM::FLAG_Blocked) != 0;
+    }
 
     return QVariant();
 }
@@ -138,15 +142,16 @@ void BaseRefIdAdapter<RecordT>::setData(
     const RefIdColumn* column, RefIdData& data, std::int32_t index, const QVariant& value) const {
     Record<RecordT>& record = data.getRecord<RecordT>(index, mType);
 
-    if (column == mBase.mModified)
+    if (column == mBase.mModified) {
         record.mState = static_cast<RecordBase::State>(value.toInt());
-    else if (column == mBase.mBlocked) {
+    } else if (column == mBase.mBlocked) {
         RecordT record2 = record.get();
 
-        if (value.toInt() != 0)
+        if (value.toInt() != 0) {
             record2.mRecordFlags |= ESM::FLAG_Blocked;
-        else
+        } else {
             record2.mRecordFlags &= static_cast<decltype(record2.mRecordFlags)>(~ESM::FLAG_Blocked);
+        }
 
         record.setModified(record2);
     }
@@ -208,11 +213,13 @@ QVariant ModelRefIdAdapter<RecordT>::getData(
     const RefIdColumn* column, const RefIdData& data, std::int32_t index) const {
     const Record<RecordT>& record = data.getRecord<RecordT>(index, BaseRefIdAdapter<RecordT>::getType());
 
-    if (column == mModel.mModel)
+    if (column == mModel.mModel) {
         return QString::fromStdString(record.get().mModel.getOriginal());
+    }
 
-    if (column == mModel.mPersistence)
+    if (column == mModel.mPersistence) {
         return (record.get().mRecordFlags & ESM::FLAG_Persistent) != 0;
+    }
 
     return BaseRefIdAdapter<RecordT>::getData(column, data, index);
 }
@@ -223,13 +230,14 @@ void ModelRefIdAdapter<RecordT>::setData(
     Record<RecordT>& record = data.getRecord<RecordT>(index, BaseRefIdAdapter<RecordT>::getType());
 
     RecordT record2 = record.get();
-    if (column == mModel.mModel)
+    if (column == mModel.mModel) {
         record2.mModel = getString(value);
-    else if (column == mModel.mPersistence) {
-        if (value.toInt() != 0)
+    } else if (column == mModel.mPersistence) {
+        if (value.toInt() != 0) {
             record2.mRecordFlags |= ESM::FLAG_Persistent;
-        else
+        } else {
             record2.mRecordFlags &= static_cast<decltype(record2.mRecordFlags)>(~ESM::FLAG_Persistent);
+        }
     } else {
         BaseRefIdAdapter<RecordT>::setData(column, data, index, value);
         return;
@@ -280,11 +288,13 @@ QVariant NameRefIdAdapter<RecordT>::getData(
     const RefIdColumn* column, const RefIdData& data, std::int32_t index) const {
     const Record<RecordT>& record = data.getRecord<RecordT>(index, BaseRefIdAdapter<RecordT>::getType());
 
-    if (column == mName.mName)
+    if (column == mName.mName) {
         return QString::fromUtf8(record.get().mName.c_str());
+    }
 
-    if (column == mName.mScript)
+    if (column == mName.mScript) {
         return QString::fromUtf8(record.get().mScript.getRefIdString().c_str());
+    }
 
     return ModelRefIdAdapter<RecordT>::getData(column, data, index);
 }
@@ -295,11 +305,11 @@ void NameRefIdAdapter<RecordT>::setData(
     Record<RecordT>& record = data.getRecord<RecordT>(index, BaseRefIdAdapter<RecordT>::getType());
 
     RecordT record2 = record.get();
-    if (column == mName.mName)
+    if (column == mName.mName) {
         record2.mName = getString(value);
-    else if (column == mName.mScript)
+    } else if (column == mName.mScript) {
         record2.mScript = getRefId(value);
-    else {
+    } else {
         ModelRefIdAdapter<RecordT>::setData(column, data, index, value);
         return;
     }
@@ -352,14 +362,17 @@ QVariant InventoryRefIdAdapter<RecordT>::getData(
     const RefIdColumn* column, const RefIdData& data, std::int32_t index) const {
     const Record<RecordT>& record = data.getRecord<RecordT>(index, BaseRefIdAdapter<RecordT>::getType());
 
-    if (column == mInventory.mIcon)
+    if (column == mInventory.mIcon) {
         return QString::fromStdString(record.get().mIcon.getOriginal());
+    }
 
-    if (column == mInventory.mWeight)
+    if (column == mInventory.mWeight) {
         return record.get().mData.mWeight;
+    }
 
-    if (column == mInventory.mValue)
+    if (column == mInventory.mValue) {
         return record.get().mData.mValue;
+    }
 
     return NameRefIdAdapter<RecordT>::getData(column, data, index);
 }
@@ -370,13 +383,13 @@ void InventoryRefIdAdapter<RecordT>::setData(
     Record<RecordT>& record = data.getRecord<RecordT>(index, BaseRefIdAdapter<RecordT>::getType());
 
     RecordT record2 = record.get();
-    if (column == mInventory.mIcon)
+    if (column == mInventory.mIcon) {
         record2.mIcon = getString(value);
-    else if (column == mInventory.mWeight)
+    } else if (column == mInventory.mWeight) {
         record2.mData.mWeight = value.toFloat();
-    else if (column == mInventory.mValue)
+    } else if (column == mInventory.mValue) {
         record2.mData.mValue = static_cast<decltype(record2.mData.mValue)>(value.toInt());
-    else {
+    } else {
         NameRefIdAdapter<RecordT>::setData(column, data, index, value);
         return;
     }
@@ -517,11 +530,13 @@ QVariant EnchantableRefIdAdapter<RecordT>::getData(
     const RefIdColumn* column, const RefIdData& data, std::int32_t index) const {
     const Record<RecordT>& record = data.getRecord<RecordT>(index, BaseRefIdAdapter<RecordT>::getType());
 
-    if (column == mEnchantable.mEnchantment)
+    if (column == mEnchantable.mEnchantment) {
         return QString::fromUtf8(record.get().mEnchant.getRefIdString().c_str());
+    }
 
-    if (column == mEnchantable.mEnchantmentPoints)
+    if (column == mEnchantable.mEnchantmentPoints) {
         return static_cast<std::int32_t>(record.get().mData.mEnchant);
+    }
 
     return InventoryRefIdAdapter<RecordT>::getData(column, data, index);
 }
@@ -532,11 +547,11 @@ void EnchantableRefIdAdapter<RecordT>::setData(
     Record<RecordT>& record = data.getRecord<RecordT>(index, BaseRefIdAdapter<RecordT>::getType());
 
     RecordT record2 = record.get();
-    if (column == mEnchantable.mEnchantment)
+    if (column == mEnchantable.mEnchantment) {
         record2.mEnchant = getRefId(value);
-    else if (column == mEnchantable.mEnchantmentPoints)
+    } else if (column == mEnchantable.mEnchantmentPoints) {
         record2.mData.mEnchant = static_cast<decltype(record2.mData.mEnchant)>(value.toInt());
-    else {
+    } else {
         InventoryRefIdAdapter<RecordT>::setData(column, data, index, value);
         return;
     }
@@ -586,11 +601,13 @@ QVariant ToolRefIdAdapter<RecordT>::getData(
     const RefIdColumn* column, const RefIdData& data, std::int32_t index) const {
     const Record<RecordT>& record = data.getRecord<RecordT>(index, BaseRefIdAdapter<RecordT>::getType());
 
-    if (column == mTools.mQuality)
+    if (column == mTools.mQuality) {
         return record.get().mData.mQuality;
+    }
 
-    if (column == mTools.mUses)
+    if (column == mTools.mUses) {
         return record.get().mData.mUses;
+    }
 
     return InventoryRefIdAdapter<RecordT>::getData(column, data, index);
 }
@@ -601,11 +618,11 @@ void ToolRefIdAdapter<RecordT>::setData(
     Record<RecordT>& record = data.getRecord<RecordT>(index, BaseRefIdAdapter<RecordT>::getType());
 
     RecordT record2 = record.get();
-    if (column == mTools.mQuality)
+    if (column == mTools.mQuality) {
         record2.mData.mQuality = value.toFloat();
-    else if (column == mTools.mUses)
+    } else if (column == mTools.mUses) {
         record2.mData.mUses = value.toInt();
-    else {
+    } else {
         InventoryRefIdAdapter<RecordT>::setData(column, data, index, value);
         return;
     }
@@ -646,8 +663,9 @@ struct ActorColumns : public NameColumns
         columns.push_back(mSpells);
         columns.push_back(mDestinations);
         columns.push_back(mAiPackages);
-        for (const auto& [column, flag] : mServices)
+        for (const auto& [column, flag] : mServices) {
             columns.push_back(column);
+        }
     }
 };
 
@@ -676,34 +694,43 @@ QVariant ActorRefIdAdapter<RecordT>::getData(
     const RefIdColumn* column, const RefIdData& data, std::int32_t index) const {
     const Record<RecordT>& record = data.getRecord<RecordT>(index, BaseRefIdAdapter<RecordT>::getType());
 
-    if (column == mActors.mHello)
+    if (column == mActors.mHello) {
         return record.get().mAiData.mHello;
+    }
 
-    if (column == mActors.mFlee)
+    if (column == mActors.mFlee) {
         return record.get().mAiData.mFlee;
+    }
 
-    if (column == mActors.mFight)
+    if (column == mActors.mFight) {
         return record.get().mAiData.mFight;
+    }
 
-    if (column == mActors.mAlarm)
+    if (column == mActors.mAlarm) {
         return record.get().mAiData.mAlarm;
+    }
 
-    if (column == mActors.mInventory)
+    if (column == mActors.mInventory) {
         return QVariant::fromValue(ColumnBase::TableEdit_Full);
+    }
 
-    if (column == mActors.mSpells)
+    if (column == mActors.mSpells) {
         return QVariant::fromValue(ColumnBase::TableEdit_Full);
+    }
 
-    if (column == mActors.mDestinations)
+    if (column == mActors.mDestinations) {
         return QVariant::fromValue(ColumnBase::TableEdit_Full);
+    }
 
-    if (column == mActors.mAiPackages)
+    if (column == mActors.mAiPackages) {
         return QVariant::fromValue(ColumnBase::TableEdit_Full);
+    }
 
     auto iter = mActors.mServices.find(column);
 
-    if (iter != mActors.mServices.end())
+    if (iter != mActors.mServices.end()) {
         return (static_cast<std::uint32_t>(record.get().mAiData.mServices) & iter->second) != 0;
+    }
 
     return NameRefIdAdapter<RecordT>::getData(column, data, index);
 }
@@ -714,21 +741,22 @@ void ActorRefIdAdapter<RecordT>::setData(
     Record<RecordT>& record = data.getRecord<RecordT>(index, BaseRefIdAdapter<RecordT>::getType());
 
     RecordT record2 = record.get();
-    if (column == mActors.mHello)
+    if (column == mActors.mHello) {
         record2.mAiData.mHello = static_cast<std::uint16_t>(value.toInt());
-    else if (column == mActors.mFlee) // Flee, Fight and Alarm ratings are probabilities.
+    } else if (column == mActors.mFlee) { // Flee, Fight and Alarm ratings are probabilities.
         record2.mAiData.mFlee = static_cast<std::uint8_t>(std::min(100, value.toInt()));
-    else if (column == mActors.mFight)
+    } else if (column == mActors.mFight) {
         record2.mAiData.mFight = static_cast<std::uint8_t>(std::min(100, value.toInt()));
-    else if (column == mActors.mAlarm)
+    } else if (column == mActors.mAlarm) {
         record2.mAiData.mAlarm = static_cast<std::uint8_t>(std::min(100, value.toInt()));
-    else {
+    } else {
         auto iter = mActors.mServices.find(column);
         if (iter != mActors.mServices.end()) {
-            if (value.toInt() != 0)
+            if (value.toInt() != 0) {
                 record2.mAiData.mServices |= iter->second;
-            else
+            } else {
                 record2.mAiData.mServices &= ~iter->second;
+            }
         } else {
             NameRefIdAdapter<RecordT>::setData(column, data, index, value);
             return;
@@ -838,8 +866,9 @@ struct CreatureColumns : public ActorColumns
         columns.push_back(mAttacks);
         columns.push_back(mMisc);
         columns.push_back(mBloodType);
-        for (const auto& [column, flag] : mFlags)
+        for (const auto& [column, flag] : mFlags) {
             columns.push_back(column);
+        }
     }
 };
 
@@ -888,8 +917,9 @@ struct LightColumns : public InventoryColumns
         columns.push_back(mColor);
         columns.push_back(mSound);
         columns.push_back(mEmitterType);
-        for (const auto& [column, flag] : mFlags)
+        for (const auto& [column, flag] : mFlags) {
             columns.push_back(column);
+        }
     }
 };
 
@@ -947,8 +977,9 @@ struct NpcColumns : public ActorColumns
         columns.push_back(mMisc);
         columns.push_back(mBloodType);
         columns.push_back(mGender);
-        for (const auto& [column, flag] : mFlags)
+        for (const auto& [column, flag] : mFlags) {
             columns.push_back(column);
+        }
     }
 };
 
@@ -990,8 +1021,9 @@ struct WeaponColumns : public EnchantableColumns
         columns.push_back(mSlash[1]);
         columns.push_back(mThrust[0]);
         columns.push_back(mThrust[1]);
-        for (const auto& [column, flag] : mFlags)
+        for (const auto& [column, flag] : mFlags) {
             columns.push_back(column);
+        }
     }
 };
 
@@ -1279,10 +1311,11 @@ public:
 
         ESM::ContItem newRow = ESM::ContItem();
 
-        if (std::cmp_greater_equal(position, list.size()))
+        if (std::cmp_greater_equal(position, list.size())) {
             list.push_back(newRow);
-        else
+        } else {
             list.insert(list.begin() + position, newRow);
+        }
 
         record.setModified(container);
     }
@@ -1294,8 +1327,9 @@ public:
 
         std::vector<ESM::ContItem>& list = container.mInventory.mList;
 
-        if (rowToRemove < 0 || std::cmp_greater_equal(rowToRemove, list.size()))
+        if (rowToRemove < 0 || std::cmp_greater_equal(rowToRemove, list.size())) {
             throw std::runtime_error("index out of range");
+        }
 
         list.erase(list.begin() + rowToRemove);
 
@@ -1326,8 +1360,9 @@ public:
 
         const std::vector<ESM::ContItem>& list = record.get().mInventory.mList;
 
-        if (subRowIndex < 0 || std::cmp_greater_equal(subRowIndex, list.size()))
+        if (subRowIndex < 0 || std::cmp_greater_equal(subRowIndex, list.size())) {
             throw std::runtime_error("index out of range");
+        }
 
         const ESM::ContItem& content = list.at(static_cast<std::size_t>(subRowIndex));
 
@@ -1347,8 +1382,9 @@ public:
         ESXRecordT container = record.get();
         std::vector<ESM::ContItem>& list = container.mInventory.mList;
 
-        if (subRowIndex < 0 || std::cmp_greater_equal(subRowIndex, list.size()))
+        if (subRowIndex < 0 || std::cmp_greater_equal(subRowIndex, list.size())) {
             throw std::runtime_error("index out of range");
+        }
 
         switch (subColIndex) {
             case 0:
@@ -1400,10 +1436,11 @@ public:
 
         ESM::RefId newString;
 
-        if (std::cmp_greater_equal(position, list.size()))
+        if (std::cmp_greater_equal(position, list.size())) {
             list.push_back(newString);
-        else
+        } else {
             list.insert(list.begin() + position, newString);
+        }
 
         record.setModified(caster);
     }
@@ -1415,8 +1452,9 @@ public:
 
         std::vector<ESM::RefId>& list = caster.mSpells.mList;
 
-        if (rowToRemove < 0 || std::cmp_greater_equal(rowToRemove, list.size()))
+        if (rowToRemove < 0 || std::cmp_greater_equal(rowToRemove, list.size())) {
             throw std::runtime_error("index out of range");
+        }
 
         list.erase(list.begin() + rowToRemove);
 
@@ -1447,15 +1485,17 @@ public:
 
         const std::vector<ESM::RefId>& list = record.get().mSpells.mList;
 
-        if (subRowIndex < 0 || std::cmp_greater_equal(subRowIndex, list.size()))
+        if (subRowIndex < 0 || std::cmp_greater_equal(subRowIndex, list.size())) {
             throw std::runtime_error("index out of range");
+        }
 
         const ESM::RefId& content = list.at(static_cast<std::size_t>(subRowIndex));
 
-        if (subColIndex == 0)
+        if (subColIndex == 0) {
             return QString::fromUtf8(content.getRefIdString().c_str());
-        else
+        } else {
             throw std::runtime_error("Trying to access non-existing column in the nested table!");
+        }
     }
 
     void setNestedData(const RefIdColumn* column, RefIdData& data, std::int32_t row, const QVariant& value,
@@ -1464,13 +1504,15 @@ public:
         ESXRecordT caster = record.get();
         std::vector<ESM::RefId>& list = caster.mSpells.mList;
 
-        if (subRowIndex < 0 || std::cmp_greater_equal(subRowIndex, list.size()))
+        if (subRowIndex < 0 || std::cmp_greater_equal(subRowIndex, list.size())) {
             throw std::runtime_error("index out of range");
+        }
 
-        if (subColIndex == 0)
+        if (subColIndex == 0) {
             list.at(static_cast<std::size_t>(subRowIndex)) = getRefId(value);
-        else
+        } else {
             throw std::runtime_error("Trying to access non-existing column in the nested table!");
+        }
 
         record.setModified(caster);
     }
@@ -1517,10 +1559,11 @@ public:
         newRow.mPos = newPos;
         newRow.mCellName.clear();
 
-        if (std::cmp_greater_equal(position, list.size()))
+        if (std::cmp_greater_equal(position, list.size())) {
             list.push_back(std::move(newRow));
-        else
+        } else {
             list.insert(list.begin() + position, newRow);
+        }
 
         record.setModified(traveller);
     }
@@ -1532,8 +1575,9 @@ public:
 
         std::vector<ESM::Transport::Dest>& list = traveller.mTransport.mList;
 
-        if (rowToRemove < 0 || std::cmp_greater_equal(rowToRemove, list.size()))
+        if (rowToRemove < 0 || std::cmp_greater_equal(rowToRemove, list.size())) {
             throw std::runtime_error("index out of range");
+        }
 
         list.erase(list.begin() + rowToRemove);
 
@@ -1564,8 +1608,9 @@ public:
 
         const std::vector<ESM::Transport::Dest>& list = record.get().mTransport.mList;
 
-        if (subRowIndex < 0 || std::cmp_greater_equal(subRowIndex, list.size()))
+        if (subRowIndex < 0 || std::cmp_greater_equal(subRowIndex, list.size())) {
             throw std::runtime_error("index out of range");
+        }
 
         const ESM::Transport::Dest& content = list.at(static_cast<std::size_t>(subRowIndex));
 
@@ -1595,8 +1640,9 @@ public:
         ESXRecordT traveller = record.get();
         std::vector<ESM::Transport::Dest>& list = traveller.mTransport.mList;
 
-        if (subRowIndex < 0 || std::cmp_greater_equal(subRowIndex, list.size()))
+        if (subRowIndex < 0 || std::cmp_greater_equal(subRowIndex, list.size())) {
             throw std::runtime_error("index out of range");
+        }
 
         switch (subColIndex) {
             case 0:
@@ -1666,15 +1712,17 @@ public:
         newRow.mWander.mDistance = 0;
         newRow.mWander.mDuration = 0;
         newRow.mWander.mTimeOfDay = 0;
-        for (std::uint8_t& i : newRow.mWander.mIdle)
+        for (std::uint8_t& i : newRow.mWander.mIdle) {
             i = 0;
+        }
         newRow.mWander.mShouldRepeat = 1;
         newRow.mCellName.clear();
 
-        if (std::cmp_greater_equal(position, list.size()))
+        if (std::cmp_greater_equal(position, list.size())) {
             list.push_back(std::move(newRow));
-        else
+        } else {
             list.insert(list.begin() + position, newRow);
+        }
 
         record.setModified(actor);
     }
@@ -1686,8 +1734,9 @@ public:
 
         std::vector<ESM::AIPackage>& list = actor.mAiPackage.mList;
 
-        if (rowToRemove < 0 || std::cmp_greater_equal(rowToRemove, list.size()))
+        if (rowToRemove < 0 || std::cmp_greater_equal(rowToRemove, list.size())) {
             throw std::runtime_error("index out of range");
+        }
 
         list.erase(list.begin() + rowToRemove);
 
@@ -1718,8 +1767,9 @@ public:
 
         const std::vector<ESM::AIPackage>& list = record.get().mAiPackage.mList;
 
-        if (subRowIndex < 0 || std::cmp_greater_equal(subRowIndex, list.size()))
+        if (subRowIndex < 0 || std::cmp_greater_equal(subRowIndex, list.size())) {
             throw std::runtime_error("index out of range");
+        }
 
         const ESM::AIPackage& content = list.at(static_cast<std::size_t>(subRowIndex));
 
@@ -1741,22 +1791,25 @@ public:
                         return QVariant();
                 }
             case 1: // wander dist
-                if (content.mType == ESM::AI_Wander)
+                if (content.mType == ESM::AI_Wander) {
                     return content.mWander.mDistance;
-                else
+                } else {
                     return QVariant();
+                }
             case 2: // wander/follow dur
-                if (content.mType == ESM::AI_Wander)
+                if (content.mType == ESM::AI_Wander) {
                     return content.mWander.mDuration;
-                else if (content.mType == ESM::AI_Follow || content.mType == ESM::AI_Escort)
+                } else if (content.mType == ESM::AI_Follow || content.mType == ESM::AI_Escort) {
                     return content.mTarget.mDuration;
-                else
+                } else {
                     return QVariant();
+                }
             case 3: // wander ToD
-                if (content.mType == ESM::AI_Wander)
+                if (content.mType == ESM::AI_Wander) {
                     return content.mWander.mTimeOfDay; // FIXME: not sure of the format
-                else
+                } else {
                     return QVariant();
+                }
             case 4: // wander idle
             case 5:
             case 6:
@@ -1765,57 +1818,65 @@ public:
             case 9:
             case 10:
             case 11:
-                if (content.mType == ESM::AI_Wander)
+                if (content.mType == ESM::AI_Wander) {
                     return static_cast<std::int32_t>(content.mWander.mIdle[subColIndex - 4]);
-                else
+                } else {
                     return QVariant();
+                }
             case 12: // repeat
-                if (content.mType == ESM::AI_Wander)
+                if (content.mType == ESM::AI_Wander) {
                     return content.mWander.mShouldRepeat != 0;
-                else if (content.mType == ESM::AI_Travel)
+                } else if (content.mType == ESM::AI_Travel) {
                     return content.mTravel.mShouldRepeat != 0;
-                else if (content.mType == ESM::AI_Follow || content.mType == ESM::AI_Escort)
+                } else if (content.mType == ESM::AI_Follow || content.mType == ESM::AI_Escort) {
                     return content.mTarget.mShouldRepeat != 0;
-                else if (content.mType == ESM::AI_Activate)
+                } else if (content.mType == ESM::AI_Activate) {
                     return content.mActivate.mShouldRepeat != 0;
-                else
+                } else {
                     return QVariant();
+                }
             case 13: // activate name
-                if (content.mType == ESM::AI_Activate)
+                if (content.mType == ESM::AI_Activate) {
                     return QString(content.mActivate.mName.toString().c_str());
-                else
+                } else {
                     return QVariant();
+                }
             case 14: // target id
-                if (content.mType == ESM::AI_Follow || content.mType == ESM::AI_Escort)
+                if (content.mType == ESM::AI_Follow || content.mType == ESM::AI_Escort) {
                     return QString(content.mTarget.mId.toString().c_str());
-                else
+                } else {
                     return QVariant();
+                }
             case 15: // target cell
-                if (content.mType == ESM::AI_Follow || content.mType == ESM::AI_Escort)
+                if (content.mType == ESM::AI_Follow || content.mType == ESM::AI_Escort) {
                     return QString::fromUtf8(content.mCellName.c_str());
-                else
+                } else {
                     return QVariant();
+                }
             case 16:
-                if (content.mType == ESM::AI_Travel)
+                if (content.mType == ESM::AI_Travel) {
                     return content.mTravel.mX;
-                else if (content.mType == ESM::AI_Follow || content.mType == ESM::AI_Escort)
+                } else if (content.mType == ESM::AI_Follow || content.mType == ESM::AI_Escort) {
                     return content.mTarget.mX;
-                else
+                } else {
                     return QVariant();
+                }
             case 17:
-                if (content.mType == ESM::AI_Travel)
+                if (content.mType == ESM::AI_Travel) {
                     return content.mTravel.mY;
-                else if (content.mType == ESM::AI_Follow || content.mType == ESM::AI_Escort)
+                } else if (content.mType == ESM::AI_Follow || content.mType == ESM::AI_Escort) {
                     return content.mTarget.mY;
-                else
+                } else {
                     return QVariant();
+                }
             case 18:
-                if (content.mType == ESM::AI_Travel)
+                if (content.mType == ESM::AI_Travel) {
                     return content.mTravel.mZ;
-                else if (content.mType == ESM::AI_Follow || content.mType == ESM::AI_Escort)
+                } else if (content.mType == ESM::AI_Follow || content.mType == ESM::AI_Escort) {
                     return content.mTarget.mZ;
-                else
+                } else {
                     return QVariant();
+                }
             default:
                 throw std::runtime_error("Trying to access non-existing column in the nested table!");
         }
@@ -1827,8 +1888,9 @@ public:
         ESXRecordT actor = record.get();
         std::vector<ESM::AIPackage>& list = actor.mAiPackage.mList;
 
-        if (subRowIndex < 0 || std::cmp_greater_equal(subRowIndex, list.size()))
+        if (subRowIndex < 0 || std::cmp_greater_equal(subRowIndex, list.size())) {
             throw std::runtime_error("index out of range");
+        }
 
         ESM::AIPackage& content = list.at(static_cast<std::size_t>(subRowIndex));
 
@@ -1856,25 +1918,28 @@ public:
                 break; // always save
 
             case 1:
-                if (content.mType == ESM::AI_Wander)
+                if (content.mType == ESM::AI_Wander) {
                     content.mWander.mDistance = static_cast<std::int16_t>(value.toInt());
-                else
+                } else {
                     return; // return without saving
+                }
 
                 break; // always save
             case 2:
-                if (content.mType == ESM::AI_Wander)
+                if (content.mType == ESM::AI_Wander) {
                     content.mWander.mDuration = static_cast<std::int16_t>(value.toInt());
-                else if (content.mType == ESM::AI_Follow || content.mType == ESM::AI_Escort)
+                } else if (content.mType == ESM::AI_Follow || content.mType == ESM::AI_Escort) {
                     content.mTarget.mDuration = static_cast<std::int16_t>(value.toInt());
-                else
+                } else {
                     return; // return without saving
+                }
                 break;
             case 3:
-                if (content.mType == ESM::AI_Wander)
+                if (content.mType == ESM::AI_Wander) {
                     content.mWander.mTimeOfDay = static_cast<std::uint8_t>(value.toInt());
-                else
+                } else {
                     return; // return without saving
+                }
 
                 break; // always save
             case 4:
@@ -1885,23 +1950,25 @@ public:
             case 9:
             case 10:
             case 11:
-                if (content.mType == ESM::AI_Wander)
+                if (content.mType == ESM::AI_Wander) {
                     content.mWander.mIdle[subColIndex - 4] = static_cast<std::uint8_t>(value.toInt());
-                else
+                } else {
                     return; // return without saving
+                }
 
                 break; // always save
             case 12:
-                if (content.mType == ESM::AI_Wander)
+                if (content.mType == ESM::AI_Wander) {
                     content.mWander.mShouldRepeat = static_cast<std::uint8_t>(value.toInt());
-                else if (content.mType == ESM::AI_Travel)
+                } else if (content.mType == ESM::AI_Travel) {
                     content.mTravel.mShouldRepeat = static_cast<std::uint8_t>(value.toInt());
-                else if (content.mType == ESM::AI_Follow || content.mType == ESM::AI_Escort)
+                } else if (content.mType == ESM::AI_Follow || content.mType == ESM::AI_Escort) {
                     content.mTarget.mShouldRepeat = static_cast<std::uint8_t>(value.toInt());
-                else if (content.mType == ESM::AI_Activate)
+                } else if (content.mType == ESM::AI_Activate) {
                     content.mActivate.mShouldRepeat = static_cast<std::uint8_t>(value.toInt());
-                else
+                } else {
                     return; // return without saving
+                }
 
                 break; // always save
             case 13: // NAME32
@@ -1909,50 +1976,56 @@ public:
                     const QByteArray name = value.toString().toUtf8();
                     content.mActivate.mName.assign(
                         std::string_view(name.constData(), static_cast<std::size_t>(name.size())));
-                } else
+                } else {
                     return; // return without saving
+                }
 
                 break; // always save
             case 14: // NAME32
                 if (content.mType == ESM::AI_Follow || content.mType == ESM::AI_Escort) {
                     const QByteArray id = value.toString().toUtf8();
                     content.mTarget.mId.assign(std::string_view(id.constData(), static_cast<std::size_t>(id.size())));
-                } else
+                } else {
                     return; // return without saving
+                }
 
                 break; // always save
             case 15:
-                if (content.mType == ESM::AI_Follow || content.mType == ESM::AI_Escort)
+                if (content.mType == ESM::AI_Follow || content.mType == ESM::AI_Escort) {
                     content.mCellName = getString(value);
-                else
+                } else {
                     return; // return without saving
+                }
 
                 break; // always save
             case 16:
-                if (content.mType == ESM::AI_Travel)
+                if (content.mType == ESM::AI_Travel) {
                     content.mTravel.mX = value.toFloat();
-                else if (content.mType == ESM::AI_Follow || content.mType == ESM::AI_Escort)
+                } else if (content.mType == ESM::AI_Follow || content.mType == ESM::AI_Escort) {
                     content.mTarget.mX = value.toFloat();
-                else
+                } else {
                     return; // return without saving
+                }
 
                 break; // always save
             case 17:
-                if (content.mType == ESM::AI_Travel)
+                if (content.mType == ESM::AI_Travel) {
                     content.mTravel.mY = value.toFloat();
-                else if (content.mType == ESM::AI_Follow || content.mType == ESM::AI_Escort)
+                } else if (content.mType == ESM::AI_Follow || content.mType == ESM::AI_Escort) {
                     content.mTarget.mY = value.toFloat();
-                else
+                } else {
                     return; // return without saving
+                }
 
                 break; // always save
             case 18:
-                if (content.mType == ESM::AI_Travel)
+                if (content.mType == ESM::AI_Travel) {
                     content.mTravel.mZ = value.toFloat();
-                else if (content.mType == ESM::AI_Follow || content.mType == ESM::AI_Escort)
+                } else if (content.mType == ESM::AI_Follow || content.mType == ESM::AI_Escort) {
                     content.mTarget.mZ = value.toFloat();
-                else
+                } else {
                     return; // return without saving
+                }
 
                 break; // always save
             default:
@@ -1999,10 +2072,11 @@ public:
         newPart.mMale = ESM::RefId();
         newPart.mFemale = ESM::RefId();
 
-        if (std::cmp_greater_equal(position, list.size()))
+        if (std::cmp_greater_equal(position, list.size())) {
             list.push_back(newPart);
-        else
+        } else {
             list.insert(list.begin() + position, newPart);
+        }
 
         record.setModified(apparel);
     }
@@ -2014,8 +2088,9 @@ public:
 
         std::vector<ESM::PartReference>& list = apparel.mParts.mParts;
 
-        if (rowToRemove < 0 || std::cmp_greater_equal(rowToRemove, list.size()))
+        if (rowToRemove < 0 || std::cmp_greater_equal(rowToRemove, list.size())) {
             throw std::runtime_error("index out of range");
+        }
 
         list.erase(list.begin() + rowToRemove);
 
@@ -2046,17 +2121,19 @@ public:
 
         const std::vector<ESM::PartReference>& list = record.get().mParts.mParts;
 
-        if (subRowIndex < 0 || std::cmp_greater_equal(subRowIndex, list.size()))
+        if (subRowIndex < 0 || std::cmp_greater_equal(subRowIndex, list.size())) {
             throw std::runtime_error("index out of range");
+        }
 
         const ESM::PartReference& content = list.at(static_cast<std::size_t>(subRowIndex));
 
         switch (subColIndex) {
             case 0: {
-                if (content.mPart < ESM::PRT_Count)
+                if (content.mPart < ESM::PRT_Count) {
                     return content.mPart;
-                else
+                } else {
                     throw std::runtime_error("Part Reference Type unexpected value");
+                }
             }
             case 1:
                 return QString(content.mMale.getRefIdString().c_str());
@@ -2073,8 +2150,9 @@ public:
         ESXRecordT apparel = record.get();
         std::vector<ESM::PartReference>& list = apparel.mParts.mParts;
 
-        if (subRowIndex < 0 || std::cmp_greater_equal(subRowIndex, list.size()))
+        if (subRowIndex < 0 || std::cmp_greater_equal(subRowIndex, list.size())) {
             throw std::runtime_error("index out of range");
+        }
 
         switch (subColIndex) {
             case 0:
@@ -2144,8 +2222,9 @@ LevelledListRefIdAdapter<RecordT>::LevelledListRefIdAdapter(UniversalId::Type ty
 template <typename RecordT>
 QVariant LevelledListRefIdAdapter<RecordT>::getData(
     const RefIdColumn* column, const RefIdData& data, std::int32_t index) const {
-    if (column == mLevList.mLevList || column == mLevList.mNestedListLevList)
+    if (column == mLevList.mLevList || column == mLevList.mNestedListLevList) {
         return QVariant::fromValue(ColumnBase::TableEdit_Full);
+    }
 
     return BaseRefIdAdapter<RecordT>::getData(column, data, index);
 }
@@ -2312,10 +2391,11 @@ public:
         newItem.mId = ESM::RefId();
         newItem.mLevel = 0;
 
-        if (std::cmp_greater_equal(position, list.size()))
+        if (std::cmp_greater_equal(position, list.size())) {
             list.push_back(newItem);
-        else
+        } else {
             list.insert(list.begin() + position, newItem);
+        }
 
         record.setModified(leveled);
     }
@@ -2327,8 +2407,9 @@ public:
 
         std::vector<ESM::LevelledListBase::LevelItem>& list = leveled.mList;
 
-        if (rowToRemove < 0 || std::cmp_greater_equal(rowToRemove, list.size()))
+        if (rowToRemove < 0 || std::cmp_greater_equal(rowToRemove, list.size())) {
             throw std::runtime_error("index out of range");
+        }
 
         list.erase(list.begin() + rowToRemove);
 
@@ -2359,8 +2440,9 @@ public:
 
         const std::vector<ESM::LevelledListBase::LevelItem>& list = record.get().mList;
 
-        if (subRowIndex < 0 || std::cmp_greater_equal(subRowIndex, list.size()))
+        if (subRowIndex < 0 || std::cmp_greater_equal(subRowIndex, list.size())) {
             throw std::runtime_error("index out of range");
+        }
 
         const ESM::LevelledListBase::LevelItem& content = list.at(static_cast<std::size_t>(subRowIndex));
 
@@ -2380,8 +2462,9 @@ public:
         ESXRecordT leveled = record.get();
         std::vector<ESM::LevelledListBase::LevelItem>& list = leveled.mList;
 
-        if (subRowIndex < 0 || std::cmp_greater_equal(subRowIndex, list.size()))
+        if (subRowIndex < 0 || std::cmp_greater_equal(subRowIndex, list.size())) {
             throw std::runtime_error("index out of range");
+        }
 
         switch (subColIndex) {
             case 0:

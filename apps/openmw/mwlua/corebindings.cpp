@@ -38,20 +38,25 @@ namespace
 sol::table initContentFilesBindings(sol::state_view& lua) {
     const std::vector<std::string>& contentList = MWBase::Environment::get().getWorld()->getContentFiles();
     sol::table list(lua, sol::create);
-    for (std::size_t i = 0; i < contentList.size(); ++i)
+    for (std::size_t i = 0; i < contentList.size(); ++i) {
         list[LuaUtil::toLuaIndex(static_cast<std::int64_t>(i))] = Misc::StringUtils::lowerCase(contentList[i]);
+    }
     sol::table res(lua, sol::create);
     res["list"] = LuaUtil::makeReadOnly(list);
     res["indexOf"] = [&contentList](std::string_view contentFile) -> sol::optional<std::int64_t> {
-        for (std::size_t i = 0; i < contentList.size(); ++i)
-            if (Misc::StringUtils::ciEqual(contentList[i], contentFile))
+        for (std::size_t i = 0; i < contentList.size(); ++i) {
+            if (Misc::StringUtils::ciEqual(contentList[i], contentFile)) {
                 return LuaUtil::toLuaIndex(static_cast<std::int64_t>(i));
+            }
+        }
         return sol::nullopt;
     };
     res["has"] = [&contentList](std::string_view contentFile) -> bool {
-        for (const auto& entry : contentList)
-            if (Misc::StringUtils::ciEqual(entry, contentFile))
+        for (const auto& entry : contentList) {
+            if (Misc::StringUtils::ciEqual(entry, contentFile)) {
                 return true;
+            }
+        }
         return false;
     };
     return LuaUtil::makeReadOnly(res);
@@ -68,24 +73,28 @@ void addCoreTimeBindings(sol::table& api, const Context& context) {
     api["isWorldPaused"] = [timeManager]() { return timeManager->isPaused(); };
     api["getRealTime"] = []() { return LuaUtil::getRealTime(); };
 
-    if (context.mType != Context::Global)
+    if (context.mType != Context::Global) {
         api["getRealFrameDuration"] = []() { return MWBase::Environment::get().getFrameDuration(); };
+    }
 }
 
 sol::table initCorePackage(const Context& context) {
     auto lua = context.sol();
     sol::object cached = context.getTypePackage("openmw_core");
-    if (cached != sol::nil)
+    if (cached != sol::nil) {
         return cached;
+    }
 
     sol::table api(lua, sol::create);
     api["API_REVISION"] = Version::getLuaApiRevision(); // specified in CMakeLists.txt
     api["contentFiles"] = initContentFilesBindings(lua);
     api["getFormId"] = [](std::string_view contentFile, std::uint32_t index) -> std::string {
         const std::vector<std::string>& contentList = MWBase::Environment::get().getWorld()->getContentFiles();
-        for (std::size_t i = 0; i < contentList.size(); ++i)
-            if (Misc::StringUtils::ciEqual(contentList[i], contentFile))
+        for (std::size_t i = 0; i < contentList.size(); ++i) {
+            if (Misc::StringUtils::ciEqual(contentList[i], contentFile)) {
                 return ESM::RefId(ESM::FormId{ index, static_cast<std::int32_t>(i) }).serializeText();
+            }
+        }
         throw std::runtime_error("Content file not found: " + std::string(contentFile));
     };
     if (context.mType != Context::Load) {
@@ -120,8 +129,9 @@ sol::table initCorePackage(const Context& context) {
             = &MWBase::Environment::get().getESMStore()->get<ESM::GameSetting>();
         api["getGMST"] = [lua, gmstStore](const std::string& setting) -> sol::object {
             const ESM::GameSetting* gmst = gmstStore->search(setting);
-            if (gmst == nullptr)
+            if (gmst == nullptr) {
                 return sol::nil;
+            }
             const ESM::Variant& value = gmst->mValue;
             switch (value.getType()) {
                 case ESM::VT_Float:

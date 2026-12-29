@@ -59,8 +59,9 @@ TEST(RtxStateReadingTest, everyRoleIsSpelledAsTheLoaderBindsIt) {
         std::pair{ TextureRole::Environment, "envMap" },
     };
     ASSERT_EQ(bound.size(), sTextureRoleNames.mNames.size()) << "a role this test does not pin";
-    for (const auto& [role, spelling] : bound)
+    for (const auto& [role, spelling] : bound) {
         EXPECT_EQ(sTextureRoleNames.name(role), spelling);
+    }
 
     EXPECT_FALSE(sTextureRoleNames.named("blendMap").has_value());
 }
@@ -545,8 +546,9 @@ TEST(RtxStateReadingTest, whatAStateSetStatesAndTheTraceDoesNotReadIsSaid) {
     }
     EXPECT_EQ(unreadOf(*layered), 0u);
 
-    for (const UnreadState state : sUnreadStates)
+    for (const UnreadState state : sUnreadStates) {
         EXPECT_FALSE(whyUnread(state).empty());
+    }
 }
 
 /// The environment map's tint, the ambient the game overrides for a magic effect, the unit a dark map is
@@ -590,8 +592,9 @@ TEST(RtxStateReadingTest, theEnvironmentTintTheAmbientOverrideAndTheDarkUnitAreR
     EXPECT_EQ(bump.getUnit(SurfaceMap::Gloss), 6);
     EXPECT_EQ(bump.mBumpMatrix, osg::Vec4f(0.5f, -0.25f, 0.125f, 2.0f));
     EXPECT_EQ(bump.mBumpLuma, osg::Vec2f(0.75f, 0.0625f));
-    for (const SurfaceMap map : { SurfaceMap::Detail, SurfaceMap::Decal, SurfaceMap::Bump, SurfaceMap::Gloss })
+    for (const SurfaceMap map : { SurfaceMap::Detail, SurfaceMap::Decal, SurfaceMap::Bump, SurfaceMap::Gloss }) {
         EXPECT_NE(bump.getTexture(map), nullptr) << static_cast<std::int32_t>(map);
+    }
 
     // Encoded as each is read: the detail, the gloss and the decal maps as colour, and the bump map as data.
     EXPECT_EQ(bump.encodingOf(SurfaceMap::Detail, SpecularLayout::MetalRoughness), TextureEncoding::Colour);

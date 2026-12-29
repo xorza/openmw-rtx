@@ -55,27 +55,32 @@ osg::ref_ptr<osg::Image> makeBc7(std::uint32_t width, std::uint32_t height, std:
 /// normals.
 TEST(RtxChainPassTest, oneRuleNamesTheFormOfEveryChain) {
     for (const TextureFormat format : { TextureFormat::Bc1RgbaSrgb, TextureFormat::Bc3Unorm, TextureFormat::Bc7Srgb,
-             TextureFormat::Bc7Unorm, TextureFormat::Rgba8Srgb, TextureFormat::Rgb565 })
+             TextureFormat::Bc7Unorm, TextureFormat::Rgba8Srgb, TextureFormat::Rgb565 }) {
         for (const TextureEncoding encoding :
-            { TextureEncoding::Colour, TextureEncoding::Data, TextureEncoding::Normal })
-            for (const bool chainless : { false, true })
-                for (const bool small : { false, true })
+            { TextureEncoding::Colour, TextureEncoding::Data, TextureEncoding::Normal }) {
+            for (const bool chainless : { false, true }) {
+                for (const bool small : { false, true }) {
                     for (const bool cut : { false, true }) {
                         const bool built = encoding != TextureEncoding::Colour || chainless;
                         const bool loose = !layoutOf(format).isBlocked();
                         const bool wholeInBc7 = encoding == TextureEncoding::Normal || loose
                             || (!isBc7(format) && chainless && (small || cut));
                         ChainForm expected = ChainForm::Stands;
-                        if (wholeInBc7)
+                        if (wholeInBc7) {
                             expected = ChainForm::Bc7;
-                        else if (isBc7(format))
+                        } else if (isBc7(format)) {
                             expected = built ? ChainForm::Own : ChainForm::Stands;
-                        else if (built && !cut)
+                        } else if (built && !cut) {
                             expected = ChainForm::Own;
+                        }
                         EXPECT_EQ(ChainPass::formOf(format, encoding, chainless, small, cut), expected)
                             << nameOf(format) << ", encoding " << static_cast<std::int32_t>(encoding)
                             << (chainless ? ", chainless" : "") << (small ? ", small" : "") << (cut ? ", cut" : "");
                     }
+                }
+            }
+        }
+    }
 
     // The arms BC7 adds, stated outright: a chainless colour small enough for BC7 keeps its finest, a colour
     // that carries its chain keeps it, and a normal map is made whole.

@@ -1220,8 +1220,9 @@ std::uint32_t getArraySizeOrZero(const osg::Array* array) {
 
 void fillArraySizes(const std::vector<osg::ref_ptr<osg::Array>>& arrays, std::vector<std::uint32_t>& sizes) {
     sizes.reserve(arrays.size());
-    for (const auto& array : arrays)
+    for (const auto& array : arrays) {
         sizes.push_back(getArraySizeOrZero(array));
+    }
 }
 
 void initArraySizes(const osg::Geometry& geometry, Optimizer::GeometryArraySizes& sizes) {
@@ -1238,17 +1239,20 @@ void initArraySizes(const osg::Geometry& geometry, Optimizer::GeometryArraySizes
 }
 
 void addArraySize(const osg::Array* array, std::uint32_t& size) {
-    if (array != nullptr)
+    if (array != nullptr) {
         size += array->getNumElements();
+    }
 }
 
 void addArraySizes(const std::vector<osg::ref_ptr<osg::Array>>& dst, const std::vector<osg::ref_ptr<osg::Array>>& src,
     std::vector<std::uint32_t>& sizes) {
     assert(sizes.size() == dst.size());
 
-    for (std::size_t i = 0, n = std::min(dst.size(), src.size()); i < n; ++i)
-        if (osg::Array* const array = src[i])
+    for (std::size_t i = 0, n = std::min(dst.size(), src.size()); i < n; ++i) {
+        if (osg::Array* const array = src[i]) {
             sizes[i] += array->getNumElements();
+        }
+    }
 }
 
 void addArraysSizes(const osg::Geometry& dst, const osg::Geometry& src, Optimizer::GeometryArraySizes& sizes) {

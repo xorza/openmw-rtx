@@ -243,8 +243,9 @@ TEST_F(RtxFramesTest, aFrameTheRingDrainedToMakeRoomStillReports) {
 TEST_F(RtxFramesTest, theBouncesASettingMovesAreWhatTheNextFrameRuns) {
     const auto zonesOf = [](const FrameResult& frame, const FrameZone zone) {
         std::size_t count = 0;
-        for (const GpuSpan& span : frame.mGpu.spans())
+        for (const GpuSpan& span : frame.mGpu.spans()) {
             count += span.mZone == zone ? 1 : 0;
+        }
         return count;
     };
     const auto traced = [&] {
@@ -268,8 +269,9 @@ TEST_F(RtxFramesTest, theBouncesASettingMovesAreWhatTheNextFrameRuns) {
     EXPECT_EQ(off.mReconstruction.mSampling.mBounceRays, 4u);
     EXPECT_TRUE(one.mReconstruction.mSampling.mIndirect);
     EXPECT_EQ(one.mReconstruction.mSampling.mBounceRays, 1u);
-    if (most.mGpu.spans().empty())
+    if (most.mGpu.spans().empty()) {
         return;
+    }
 
     EXPECT_EQ(zonesOf(most, FrameZone::Bounce), 4u);
     EXPECT_EQ(zonesOf(most, FrameZone::Landing), 4u);
@@ -315,8 +317,9 @@ TEST_F(RtxFramesTest, collectFrameWaitsOnlyWhereTheRingIsFull) {
 /// for between is one more finish than the ring can answer for, and the first frame is the one it cannot.
 TEST_F(RtxFramesTest, aReportIsDroppedRatherThanHeldPastTheFrameItDescribes) {
     for (std::int32_t at = 0; at < 5; ++at) {
-        if (at > 0)
+        if (at > 0) {
             moveTo(at % 2 == 0 ? 200.0f : -1000.0f);
+        }
 
         mProbe.traceFrame(ahead(), FrameOptions{});
     }
@@ -501,10 +504,12 @@ TEST_F(RtxFramesTest, aPoseMovesAMotionVectorAsAnInstanceDoes) {
     const Moved toward = movedBy(osg::Vec3f(0.0f, -10.0f, 0.0f));
     EXPECT_NEAR(toward.mByInstance.z(), 9.9992f, 0.01f) << "the surface came ten units nearer";
 
-    for (const Moved& moved : { across, toward })
-        for (std::int32_t axis = 0; axis < 3; ++axis)
+    for (const Moved& moved : { across, toward }) {
+        for (std::int32_t axis = 0; axis < 3; ++axis) {
             EXPECT_NEAR(moved.mByPose[axis], moved.mByInstance[axis], 1e-3f)
                 << "axis " << axis << ": a pose and an instance moved the same step";
+        }
+    }
 
     // A frame on which the body did not move: the copy this frame traces and the copy it
     // did not hold the same pose, so the step is nought exactly and not a rounding.
@@ -547,9 +552,10 @@ TEST_F(RtxFramesTest, aBodyThatArrivesHasNotMovedOnItsFirstFrame) {
         std::vector<float> motion;
         mProbe.readChannel(Channel::Motion, motion);
         EXPECT_EQ(finishedHits(), sEveryPixel) << "copy " << copy << ": the arrival does not fill the frame";
-        for (std::size_t axis = 0; axis < 3; ++axis)
+        for (std::size_t axis = 0; axis < 3; ++axis) {
             EXPECT_EQ(motion[centre * 4 + axis], 0.0f)
                 << "copy " << copy << ", axis " << axis << ": the arrival moved from its bind pose";
+        }
     }
 
     drain();
@@ -603,14 +609,16 @@ TEST_F(RtxFramesTest, aPoseTurnsABodysShadingNormalOnEveryCopy) {
     const osg::Vec3f turned = osg::Vec3f(0.0f, -1.0f, -1.0f) / std::numbers::sqrt2_v<float>;
     for (std::int32_t frame = 0; frame < 2; ++frame) {
         const osg::Vec3f read = centreNormalPosedBy(turn);
-        for (std::int32_t axis = 0; axis < 3; ++axis)
+        for (std::int32_t axis = 0; axis < 3; ++axis) {
             EXPECT_NEAR(read[axis], turned[axis], 1e-3f) << "frame " << frame << ", axis " << axis;
+        }
     }
 
     const osg::Vec3f standing = centreNormalPosedBy(turn * osg::Matrixf::translate(0.0f, -1000.0f, 0.0f));
     const osg::Vec3f leaningBack = back / std::numbers::sqrt2_v<float>;
-    for (std::int32_t axis = 0; axis < 3; ++axis)
+    for (std::int32_t axis = 0; axis < 3; ++axis) {
         EXPECT_NEAR(standing[axis], leaningBack[axis], 1e-3f) << "the standing wall, axis " << axis;
+    }
 
     drain();
 }
@@ -720,8 +728,9 @@ TEST_F(RtxFramesTest, aPicturesSceneLetGoGivesBackEveryAllocation) {
     const std::uint32_t heap = memory.getVideoHeap();
     const auto held = [&] {
         std::array<VkDeviceSize, sMemoryUses> uses{};
-        for (std::size_t use = 0; use < sMemoryUses; ++use)
+        for (std::size_t use = 0; use < sMemoryUses; ++use) {
             uses[use] = memory.getHeld(heap, static_cast<MemoryUse>(use));
+        }
         return uses;
     };
 

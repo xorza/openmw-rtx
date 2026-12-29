@@ -79,8 +79,9 @@ void readImageFloats(CommandPool& pool, const Image& image, const VkImageLayout 
 
         case TexelDecode::Unorm8:
             values.resize(bytes.size());
-            for (std::size_t at = 0; at < values.size(); ++at)
+            for (std::size_t at = 0; at < values.size(); ++at) {
                 values[at] = static_cast<float>(bytes[at]) / 255.0f;
+            }
 
             return;
 

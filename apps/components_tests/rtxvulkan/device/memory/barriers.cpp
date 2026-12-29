@@ -89,14 +89,16 @@ TEST_F(RtxBarriersTest, aBarrierThatMovesNoLayoutIsMergedIntoOneMemoryBarrier) {
     // sixteen emitted two: sixteen, and then three.
     std::vector<Image> channels;
     channels.reserve(Shaders::CHANNEL_COUNT);
-    for (std::uint32_t at = 0; at < Shaders::CHANNEL_COUNT; ++at)
+    for (std::uint32_t at = 0; at < Shaders::CHANNEL_COUNT; ++at) {
         channels.emplace_back(MemoryUse::Essential, device.getMakers(),
             ImageDescription{ .mWidth = 1, .mHeight = 1, .mFormat = VK_FORMAT_R8G8B8A8_UNORM, .mUsage = usage },
             "channel");
+    }
     getPool().submitAndWait([&](VkCommandBuffer commands) {
         Barriers begun(commands);
-        for (const Image& channel : channels)
+        for (const Image& channel : channels) {
             channel.addTransition(begun, Use::sUndefined, Use::sTraceReadWrite);
+        }
         begun.flush();
         EXPECT_EQ(begun.getEmitted(), 1u) << "the channels took more than one command";
     });

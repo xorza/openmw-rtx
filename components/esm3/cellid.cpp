@@ -26,8 +26,9 @@ void CellId::load(ESMReader& esm) {
 void CellId::save(ESMWriter& esm) const {
     esm.writeHNString("SPAC", mWorldspace);
 
-    if (mPaged)
+    if (mPaged) {
         esm.writeNamedComposite("CIDX", mIndex);
+    }
 }
 
 namespace
@@ -78,21 +79,27 @@ bool operator!=(const CellId& left, const CellId& right) {
 }
 
 bool operator<(const CellId& left, const CellId& right) {
-    if (left.mPaged < right.mPaged)
+    if (left.mPaged < right.mPaged) {
         return true;
-    if (left.mPaged > right.mPaged)
+    }
+    if (left.mPaged > right.mPaged) {
         return false;
+    }
 
     if (left.mPaged) {
-        if (left.mIndex.mX < right.mIndex.mX)
+        if (left.mIndex.mX < right.mIndex.mX) {
             return true;
-        if (left.mIndex.mX > right.mIndex.mX)
+        }
+        if (left.mIndex.mX > right.mIndex.mX) {
             return false;
+        }
 
-        if (left.mIndex.mY < right.mIndex.mY)
+        if (left.mIndex.mY < right.mIndex.mY) {
             return true;
-        if (left.mIndex.mY > right.mIndex.mY)
+        }
+        if (left.mIndex.mY > right.mIndex.mY) {
             return false;
+        }
     }
 
     return left.mWorldspace < right.mWorldspace;

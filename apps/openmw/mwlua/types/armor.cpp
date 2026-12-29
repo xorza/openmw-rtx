@@ -22,16 +22,20 @@ namespace
 // Populates an armor struct from a Lua table.
 ESM::Armor tableToArmor(const sol::table& rec) {
     ESM::Armor armor;
-    if (rec["template"] != sol::nil)
+    if (rec["template"] != sol::nil) {
         armor = LuaUtil::cast<ESM::Armor>(rec["template"]);
-    else
+    } else {
         armor.blank();
-    if (rec["name"] != sol::nil)
+    }
+    if (rec["name"] != sol::nil) {
         armor.mName = rec["name"];
-    if (rec["model"] != sol::nil)
+    }
+    if (rec["model"] != sol::nil) {
         armor.mModel = Misc::ResourceHelpers::meshPathForESM3(rec["model"].get<std::string_view>());
-    if (rec["icon"] != sol::nil)
+    }
+    if (rec["icon"] != sol::nil) {
         armor.mIcon = rec["icon"].get<std::string_view>();
+    }
     if (rec["enchant"] != sol::nil) {
         std::string_view enchantId = rec["enchant"].get<std::string_view>();
         armor.mEnchant = ESM::RefId::deserializeText(enchantId);
@@ -41,23 +45,29 @@ ESM::Armor tableToArmor(const sol::table& rec) {
         armor.mScript = ESM::RefId::deserializeText(scriptId);
     }
 
-    if (rec["weight"] != sol::nil)
+    if (rec["weight"] != sol::nil) {
         armor.mData.mWeight = rec["weight"].get<Misc::FiniteFloat>();
-    if (rec["value"] != sol::nil)
+    }
+    if (rec["value"] != sol::nil) {
         armor.mData.mValue = rec["value"];
+    }
     if (rec["type"] != sol::nil) {
         std::int32_t armorType = rec["type"].get<std::int32_t>();
-        if (armorType >= 0 && armorType <= ESM::Armor::RBracer)
+        if (armorType >= 0 && armorType <= ESM::Armor::RBracer) {
             armor.mData.mType = armorType;
-        else
+        } else {
             throw std::runtime_error("Invalid Armor Type provided: " + std::to_string(armorType));
+        }
     }
-    if (rec["health"] != sol::nil)
+    if (rec["health"] != sol::nil) {
         armor.mData.mHealth = rec["health"];
-    if (rec["baseArmor"] != sol::nil)
+    }
+    if (rec["baseArmor"] != sol::nil) {
         armor.mData.mArmor = rec["baseArmor"];
-    if (rec["enchantCapacity"] != sol::nil)
+    }
+    if (rec["enchantCapacity"] != sol::nil) {
         armor.mData.mEnchant = static_cast<std::int32_t>(std::round(rec["enchantCapacity"].get<float>() * 10));
+    }
 
     return armor;
 }

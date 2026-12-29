@@ -111,22 +111,26 @@ const std::unordered_map<ESM::RecNameInts, std::string_view> luaObjectTypeInfo =
 }
 
 std::uint32_t getLiveCellRefType(const MWWorld::LiveCellRefBase* ref) {
-    if (ref == nullptr)
+    if (ref == nullptr) {
         throw std::runtime_error("Can't get type name from an empty object.");
+    }
     const ESM::RefId& id = ref->mRef.getRefId();
-    if (id == "Player")
+    if (id == "Player") {
         return ESM::REC_INTERNAL_PLAYER;
-    if (Misc::ResourceHelpers::isHiddenMarker(id))
+    }
+    if (Misc::ResourceHelpers::isHiddenMarker(id)) {
         return ESM::REC_INTERNAL_MARKER;
+    }
     return ref->getType();
 }
 
 std::string_view getLuaObjectTypeName(ESM::RecNameInts type, std::string_view fallback) {
     auto it = luaObjectTypeInfo.find(type);
-    if (it != luaObjectTypeInfo.end())
+    if (it != luaObjectTypeInfo.end()) {
         return it->second;
-    else
+    } else {
         return fallback;
+    }
 }
 
 std::string_view getLuaObjectTypeName(const MWWorld::Ptr& ptr) {
@@ -150,24 +154,27 @@ const MWWorld::Ptr& verifyType(ESM::RecNameInts recordType, const MWWorld::Ptr& 
 sol::table getTypeToPackageTable(lua_State* state) {
     constexpr std::string_view key = "typeToPackage";
     sol::state_view lua(state);
-    if (lua[key] == sol::nil)
+    if (lua[key] == sol::nil) {
         lua[key] = sol::table(lua, sol::create);
+    }
     return lua[key];
 }
 
 sol::table getPackageToTypeTable(lua_State* state) {
     constexpr std::string_view key = "packageToType";
     sol::state_view lua(state);
-    if (lua[key] == sol::nil)
+    if (lua[key] == sol::nil) {
         lua[key] = sol::table(lua, sol::create);
+    }
     return lua[key];
 }
 
 sol::table initTypesPackage(const Context& context) {
     auto lua = context.sol();
 
-    if (lua["openmw_types"] != sol::nil)
+    if (lua["openmw_types"] != sol::nil) {
         return lua["openmw_types"];
+    }
 
     sol::table types(lua, sol::create);
     auto addType = [&](std::string_view name, std::vector<ESM::RecNameInts> recTypes,
@@ -184,9 +191,11 @@ sol::table initTypesPackage(const Context& context) {
         }
         table["objectIsInstance"] = [types = std::move(recTypes)](const Object& o) {
             std::uint32_t type = getLiveCellRefType(o.ptr().mRef);
-            for (ESM::RecNameInts t : types)
-                if (t == type)
+            for (ESM::RecNameInts t : types) {
+                if (t == type) {
                     return true;
+                }
+            }
             return false;
         };
         types[name] = ro;
@@ -253,8 +262,9 @@ sol::table initTypesPackage(const Context& context) {
     sol::table packageToType = getPackageToTypeTable(lua);
     for (const auto& [type, name] : luaObjectTypeInfo) {
         sol::object t = types[name];
-        if (t == sol::nil)
+        if (t == sol::nil) {
             continue;
+        }
         typeToPackage[type] = t;
         packageToType[t] = type;
     }

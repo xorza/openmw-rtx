@@ -23,10 +23,12 @@ namespace
 /// The order a band's cells are read and adopted in: the eye's band, a predicted band's, the kept ring, each
 /// nearest first, then a fixed order among equals, so two runs from one eye take one order.
 bool nearer(const CellRecord& left, const CellRecord& right) {
-    if (left.mRank != right.mRank)
+    if (left.mRank != right.mRank) {
         return left.mRank < right.mRank;
-    if (left.mAway != right.mAway)
+    }
+    if (left.mAway != right.mAway) {
         return left.mAway < right.mAway;
+    }
     return left.mCell < right.mCell;
 }
 
@@ -34,8 +36,9 @@ bool nearer(const CellRecord& left, const CellRecord& right) {
 /// for no band.
 template <class Prepared>
 bool isOwed(const CellStage<Prepared>& stage) {
-    if (const auto* const reading = std::get_if<Reading>(&stage))
+    if (const auto* const reading = std::get_if<Reading>(&stage)) {
         return reading->mWanted;
+    }
     return std::holds_alternative<Wanted>(stage) || std::holds_alternative<Read<Prepared>>(stage);
 }
 
@@ -47,8 +50,9 @@ template <class Prepared>
 void relax(CellStage<Prepared>& stage, const bool inBand, const bool inKept, CellReturns& back,
     std::vector<Prepared*>& dropped) {
     if (std::holds_alternative<Wanted>(stage)) {
-        if (!inBand)
+        if (!inBand) {
             stage = Unwanted{};
+        }
         return;
     }
     if (auto* const reading = std::get_if<Reading>(&stage)) {
@@ -56,23 +60,27 @@ void relax(CellStage<Prepared>& stage, const bool inBand, const bool inKept, Cel
         return;
     }
     if (auto* const read = std::get_if<Read<Prepared>>(&stage)) {
-        if (inBand)
+        if (inBand) {
             return;
-        if (read->mKnown)
+        }
+        if (read->mKnown) {
             dropped.push_back(read->mPrepared);
-        else
+        } else {
             back.giveUnadopted(*read->mPrepared);
+        }
         stage = Unwanted{};
         return;
     }
-    if (std::holds_alternative<Adopted>(stage) && !inKept)
+    if (std::holds_alternative<Adopted>(stage) && !inKept) {
         stage = Unwanted{};
+    }
 }
 
 template <class Prepared>
 void want(CellStage<Prepared>& stage) {
-    if (std::holds_alternative<Unwanted>(stage))
+    if (std::holds_alternative<Unwanted>(stage)) {
         stage = Wanted{};
+    }
 }
 
 /// The nearest wanted read of the kind `stageOf` names that the reader may begin: before every read of its
@@ -83,12 +91,14 @@ std::optional<std::size_t> findAdmissible(
     for (std::size_t at = 0; at < records.size(); ++at) {
         const CellStage<Prepared>& stage = records[at].*stageOf;
         if (std::holds_alternative<Read<Prepared>>(stage)) {
-            if (waiting >= CellTable::sReadAheadMost)
+            if (waiting >= CellTable::sReadAheadMost) {
                 return std::nullopt;
+            }
             continue;
         }
-        if (std::holds_alternative<Wanted>(stage))
+        if (std::holds_alternative<Wanted>(stage)) {
             return at;
+        }
     }
     return std::nullopt;
 }
@@ -123,8 +133,9 @@ template <class Prepared>
 Prepared* adoptFirst(std::vector<CellRecord>& records, CellStage<Prepared> CellRecord::* stageOf) {
     for (CellRecord& record : records) {
         const auto* const read = std::get_if<Read<Prepared>>(&(record.*stageOf));
-        if (read == nullptr || !read->mKnown)
+        if (read == nullptr || !read->mKnown) {
             continue;
+        }
         Prepared* const prepared = read->mPrepared;
         record.*stageOf = Adopted{};
         return prepared;
@@ -135,11 +146,12 @@ Prepared* adoptFirst(std::vector<CellRecord>& records, CellStage<Prepared> CellR
 template <class Prepared>
 void collectAs(
     std::vector<CellRecord>& records, CellStage<Prepared> CellRecord::* stageOf, std::vector<Prepared*>& into) {
-    for (CellRecord& record : records)
+    for (CellRecord& record : records) {
         if (auto* const read = std::get_if<Read<Prepared>>(&(record.*stageOf)); read != nullptr && !read->mKnown) {
             read->mKnown = true;
             into.push_back(read->mPrepared);
         }
+    }
 }
 } // namespace
 
@@ -153,13 +165,16 @@ void CellTarget::predict(const std::span<const osg::Vec3f> centres) {
     mPredictedCount = 0;
     for (const osg::Vec3f& centre : centres) {
         std::size_t at = mPredictedCount;
-        while (at > 0 && away(centre) < away(mPredicted[at - 1]))
+        while (at > 0 && away(centre) < away(mPredicted[at - 1])) {
             --at;
-        if (at == sCentresMost)
+        }
+        if (at == sCentresMost) {
             continue;
+        }
         mPredictedCount = static_cast<std::uint8_t>(std::min<std::size_t>(mPredictedCount + 1, sCentresMost));
-        for (std::size_t moved = mPredictedCount - 1; moved > at; --moved)
+        for (std::size_t moved = mPredictedCount - 1; moved > at; --moved) {
             mPredicted[moved] = mPredicted[moved - 1];
+        }
         mPredicted[at] = centre;
     }
 }
@@ -196,10 +211,12 @@ void CellTable::retarget(const CellTarget& target, CellReturns& back, CellsDropp
         const auto record = std::lower_bound(mRecords.begin(), mRecords.end(), cell,
             [](const CellRecord& held, const osg::Vec2i& asked) { return held.mCell < asked; });
         if (record != mRecords.end() && record->mCell == cell) {
-            if (wanted)
+            if (wanted) {
                 want(record->mCellStage);
-            if (grass)
+            }
+            if (grass) {
                 want(record->mGrassStage);
+            }
             return;
         }
         mFresh.push_back(CellRecord{
@@ -209,11 +226,14 @@ void CellTable::retarget(const CellTarget& target, CellReturns& back, CellsDropp
         });
     };
     const float widest = std::max(target.mBand, target.mGrassBand);
-    if (widest > 0.0f)
+    if (widest > 0.0f) {
         grid.forEachCellWithin(target.mEye, widest, meet);
-    if (target.mBand > 0.0f)
-        for (const osg::Vec3f& centre : target.predicted())
+    }
+    if (target.mBand > 0.0f) {
+        for (const osg::Vec3f& centre : target.predicted()) {
             grid.forEachCellWithin(centre, target.mBand, meet);
+        }
+    }
     std::ranges::sort(mFresh, byCell);
     const auto repeated = std::ranges::unique(
         mFresh, [](const CellRecord& left, const CellRecord& right) { return left.mCell == right.mCell; });
@@ -224,9 +244,11 @@ void CellTable::retarget(const CellTarget& target, CellReturns& back, CellsDropp
         const bool eyeBand = target.nearEye(record.mCell, target.mBand);
         const bool predictedBand = !eyeBand && target.wants(record.mCell);
         float away = grid.distanceSquaredTo(record.mCell, target.mEye);
-        if (predictedBand)
-            for (const osg::Vec3f& centre : target.predicted())
+        if (predictedBand) {
+            for (const osg::Vec3f& centre : target.predicted()) {
                 away = std::min(away, grid.distanceSquaredTo(record.mCell, centre));
+            }
+        }
         record.mRank = eyeBand ? 0 : predictedBand ? 1 : 2;
         record.mAway = away;
     }
@@ -235,10 +257,12 @@ void CellTable::retarget(const CellTarget& target, CellReturns& back, CellsDropp
 
 void CellTable::withdraw() {
     for (CellRecord& record : mRecords) {
-        if (std::holds_alternative<Wanted>(record.mCellStage))
+        if (std::holds_alternative<Wanted>(record.mCellStage)) {
             record.mCellStage = Unwanted{};
-        if (std::holds_alternative<Wanted>(record.mGrassStage))
+        }
+        if (std::holds_alternative<Wanted>(record.mGrassStage)) {
             record.mGrassStage = Unwanted{};
+        }
     }
 }
 

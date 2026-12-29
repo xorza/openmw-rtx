@@ -35,12 +35,14 @@ FrameRecord::FrameRecord(const Device& device, const Reporting reporting)
     , mCounts(Buffer::readBack(device.getMakers(), sizeof(Shaders::FrameCounts),
           VK_BUFFER_USAGE_STORAGE_BUFFER_BIT | VK_BUFFER_USAGE_TRANSFER_DST_BIT, "frame counts"))
     , mDebugVertices(device.getMakers(), BufferKind::HostWritten, VK_BUFFER_USAGE_VERTEX_BUFFER_BIT, "debug vertices") {
-    if (reporting == Reporting::Measured)
+    if (reporting == Reporting::Measured) {
         mDigestLanes = Buffer::readBack(
             device.getMakers(), DigestPass::sBytes, VK_BUFFER_USAGE_TRANSFER_DST_BIT, "frame digest");
-    if (device.getCensus() != nullptr)
+    }
+    if (device.getCensus() != nullptr) {
         mNotFinite = Buffer::readBack(
             device.getMakers(), NotFiniteCensus::sBytes, VK_BUFFER_USAGE_TRANSFER_DST_BIT, "frame not-finite census");
+    }
 }
 
 namespace
@@ -61,10 +63,12 @@ FrameRing::FrameRing(const Device& device, const Reporting reporting)
     : mDevice(device)
     , mSlots([&](FrameSlot) { return FrameRecord{ device, reporting }; })
     , mPictures(makePictures(device, std::make_index_sequence<sFrameSlots + 1>{})) {
-    if (reporting == Reporting::Measured)
+    if (reporting == Reporting::Measured) {
         mDigest.emplace(device);
-    if (device.getCensus() != nullptr)
+    }
+    if (device.getCensus() != nullptr) {
         mKeep.emplace(device);
+    }
 }
 
 FrameRecord& FrameRing::recording() {
@@ -76,14 +80,16 @@ void FrameRing::makeRoom() {
     // The frame that last used the next slot has to be out of the way — waited for, its
     // burials collected, its results read or dropped — which is what caps the frames in flight
     // at the number of slots and what makes the slot `recording` hands back the caller's own.
-    while (mFrame - mFinished >= sFrameSlots)
+    while (mFrame - mFinished >= sFrameSlots) {
         finishOldest();
+    }
 }
 
 FrameRecord& FrameRing::begin() {
     FrameRecord& frame = recording();
-    if (frame.mState.get() == FrameState::Begun)
+    if (frame.mState.get() == FrameState::Begun) {
         return frame;
+    }
     frame.mState.step(FrameState::Begun, FrameState::Idle);
 
     frame.mTimer.beginFrame(mFrame);
@@ -112,8 +118,9 @@ void FrameRing::readPicture(FrameRecord& frame, const VkCommandBuffer commands, 
 bool FrameRing::isPictureOwed(const std::uint64_t frame) const {
     for (std::uint32_t at = 0; at < mReportCount; ++at) {
         const FrameResult& report = mReports[(mReportsFirst + at) % sFrameSlots];
-        if (!report.mPixels.empty() && report.mFrame % mPictures.size() == frame % mPictures.size())
+        if (!report.mPixels.empty() && report.mFrame % mPictures.size() == frame % mPictures.size()) {
             return true;
+        }
     }
     return false;
 }
@@ -135,16 +142,18 @@ void FrameRing::keepNotFinite(
 }
 
 std::optional<NotFiniteFrame> FrameRing::takeNotFiniteFrame() {
-    if (!mKeep.has_value())
+    if (!mKeep.has_value()) {
         return std::nullopt;
+    }
 
     finishAll();
     return mKeep->take();
 }
 
 VkCommandBuffer FrameRing::takePlaceCommands(FrameRecord& frame) {
-    if (frame.mPlacements == frame.mPlaceCommands.size())
+    if (frame.mPlacements == frame.mPlaceCommands.size()) {
         frame.mPlaceCommands.add();
+    }
 
     return frame.mPlaceCommands[frame.mPlacements++];
 }
@@ -213,10 +222,11 @@ void FrameRing::finishOldest() {
         Log line(Debug::Error);
         line << "the trace cut " << counted.mWalksCut << " pixels' walks short at " << Shaders::WALK_TURNS
              << " turns, the last at the steps";
-        for (std::uint32_t record = 0; record < Shaders::WALK_RECORDS; ++record)
+        for (std::uint32_t record = 0; record < Shaders::WALK_RECORDS; ++record) {
             line << ' ' << sRecords[record] << ' '
                  << ((counted.mWalkCutSteps >> (record * Shaders::WALK_STEP_BITS))
                         & ((1u << Shaders::WALK_STEP_BITS) - 1u));
+        }
     }
 
     if (mReportCount == mReports.size()) {
@@ -230,8 +240,9 @@ void FrameRing::finishOldest() {
         ? std::span(static_cast<const std::uint8_t*>(pictureOf(mFinished).get().map()), frame.mReadBackBytes)
         : std::span<const std::uint8_t>();
 
-    if (frame.mDigest.has_value())
+    if (frame.mDigest.has_value()) {
         DigestPass::unpack(frame.mDigestLanes, *frame.mDigest);
+    }
 
     assert(counted.mMisses <= frame.mCountedRays && "more primary rays missed than were launched");
 
@@ -261,8 +272,9 @@ void FrameRing::finishOldest() {
 std::optional<FrameResult> FrameRing::finishFrame() {
     // A frame the ring drained to make room has its report here already; waiting again would
     // wait the frame after it and hand back a report a frame ahead of the one asked about.
-    while (mReportCount == 0 && mFinished < mFrame)
+    while (mReportCount == 0 && mFinished < mFrame) {
         finishOldest();
+    }
 
     return takeReport();
 }
@@ -273,8 +285,9 @@ std::optional<FrameResult> FrameRing::collectFrame() {
 }
 
 std::optional<FrameResult> FrameRing::takeReport() {
-    if (mReportCount == 0)
+    if (mReportCount == 0) {
         return std::nullopt;
+    }
 
     const FrameResult report = mReports[mReportsFirst];
     mReportsFirst = (mReportsFirst + 1) % sFrameSlots;
@@ -283,13 +296,15 @@ std::optional<FrameResult> FrameRing::takeReport() {
 }
 
 void FrameRing::finishAll() {
-    while (mFinished < mFrame)
+    while (mFinished < mFrame) {
         finishOldest();
+    }
 }
 
 void FrameRing::dropReports() {
-    for (std::uint32_t at = 0; at < mReportCount; ++at)
+    for (std::uint32_t at = 0; at < mReportCount; ++at) {
         mDropped.add(mReports[(mReportsFirst + at) % sFrameSlots].mNotFinite);
+    }
     mReportCount = 0;
 }
 

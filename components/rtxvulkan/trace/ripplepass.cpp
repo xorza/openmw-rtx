@@ -102,10 +102,12 @@ RipplePass::RipplePass(const Device& device)
     // a frame with no water records nothing here and binds them anyway.
     mDevice.getPool().submitAndWait([&](VkCommandBuffer commands) {
         const VkClearColorValue still{ .float32 = { 0.0f, 0.0f, 0.0f, 0.0f } };
-        for (const Image* image : { &mSurface, &mCurvature })
+        for (const Image* image : { &mSurface, &mCurvature }) {
             image->clear(commands, Use::sUndefined, still, Use::sShaderSample);
-        for (const Image& field : mFields)
+        }
+        for (const Image& field : mFields) {
             field.clear(commands, Use::sUndefined, still, Use::sComputeReadWrite);
+        }
     });
 }
 
@@ -140,8 +142,9 @@ void RipplePass::record(const VkCommandBuffer commands, const Frame& frame) {
     const Buffer& moving = mMoving.at(slot);
     if (const std::optional<std::uint64_t> reported = std::exchange(mReportedAt.at(slot), std::nullopt);
         reported.has_value() && mDevice.getTimeline().hasFinished(moving.getNamedUntil())
-        && *static_cast<const std::uint32_t*>(moving.map()) == 0 && mPressedAt <= *reported)
+        && *static_cast<const std::uint32_t*>(moving.map()) == 0 && mPressedAt <= *reported) {
         mStill = true;
+    }
 
     // A field that was reset, or never started, stands still where the eye is now and owes
     // nothing to where it stood.
@@ -156,18 +159,21 @@ void RipplePass::record(const VkCommandBuffer commands, const Frame& frame) {
         // samples them in between. Nought is what the compose writes of a field of nought, so
         // the field is still from here.
         const VkClearColorValue still{ .float32 = { 0.0f, 0.0f, 0.0f, 0.0f } };
-        for (const Image& field : mFields)
+        for (const Image& field : mFields) {
             field.clear(commands, Use::sComputeReadWrite, still, Use::sComputeReadWrite);
-        for (const Image* image : { &mSurface, &mCurvature })
+        }
+        for (const Image* image : { &mSurface, &mCurvature }) {
             image->clear(commands, Use::sShaderSample, still, Use::sShaderSample);
+        }
         mStill = true;
     }
 
     // A clock that stood still or ran backwards steps nothing, moves no window and presses
     // nothing.
     const double elapsed = (waterSeconds - mSeenSeconds) * static_cast<double>(Shaders::RIPPLE_STEP_RATE);
-    if (!(elapsed > 0.0))
+    if (!(elapsed > 0.0)) {
         return;
+    }
 
     // A step for every sixtieth the clock crossed, and no more than `RIPPLE_FRAME_STEPS_MOST`: a
     // frame slower than those drops the rest of its time, its press included.
@@ -206,8 +212,9 @@ void RipplePass::record(const VkCommandBuffer commands, const Frame& frame) {
         const float reach = 2.0f * impulse.mSize / Shaders::RIPPLE_TEXEL;
         const bool reaches = at.x() + reach > 0.5f && at.x() - reach < grid - 0.5f && at.y() + reach > 0.5f
             && at.y() - reach < grid - 0.5f;
-        if (!reaches)
+        if (!reaches) {
             continue;
+        }
 
         const Candidate candidate{
             .mDistance = (at - eyeAt).length2(), .mOrder = mOrder++, .mImpulse = impulse, .mPress = press
@@ -223,8 +230,9 @@ void RipplePass::record(const VkCommandBuffer commands, const Frame& frame) {
     }
     assert(mCandidates.size() <= Shaders::RIPPLE_IMPULSES_MOST);
 
-    if (steps == 0)
+    if (steps == 0) {
         return;
+    }
 
     // The window follows the eye by whole texels, and the step reads the old field at the
     // offset the window moved by.
@@ -233,19 +241,22 @@ void RipplePass::record(const VkCommandBuffer commands, const Frame& frame) {
 
     std::ranges::sort(mCandidates, {}, &Candidate::mOrder);
     mImpulseScratch.clear();
-    for (const Candidate& candidate : mCandidates)
+    for (const Candidate& candidate : mCandidates) {
         mImpulseScratch.push_back(Shaders::GpuRippleImpulse{ .mAt = inTexels(candidate.mImpulse.mAt, mWindow),
             .mRadius = candidate.mImpulse.mSize / Shaders::RIPPLE_TEXEL,
             .mPress = candidate.mPress });
+    }
     mCandidates.clear();
     mOrder = 0;
 
     // A still field nothing presses: nothing to step and nothing to compose.
-    if (mStill && mImpulseScratch.empty())
+    if (mStill && mImpulseScratch.empty()) {
         return;
+    }
     mStill = false;
-    if (!mImpulseScratch.empty())
+    if (!mImpulseScratch.empty()) {
         mPressedAt = mFrames;
+    }
 
     const GpuZone timed(timer, commands, FrameZone::Ripples);
 
@@ -295,8 +306,9 @@ void RipplePass::record(const VkCommandBuffer commands, const Frame& frame) {
     // the trace that sampled them or a reset's clear, is behind the head barrier
     // `CommandPool::begin` recorded: a reset's own frame moves no clock and never gets here.
     Barriers opened(commands);
-    for (const Image* image : { &mSurface, &mCurvature })
+    for (const Image* image : { &mSurface, &mCurvature }) {
         image->addTransition(opened, Use::sUndefined, Use::sComputeWrite);
+    }
     opened.flush();
 
     DescriptorWrites composes(mComposePipeline);

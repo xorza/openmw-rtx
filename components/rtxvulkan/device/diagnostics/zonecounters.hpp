@@ -45,11 +45,13 @@ public:
         std::uint32_t offered, Readable&& readable, PassesOf&& passesOf, std::vector<std::uint32_t>& into) {
         into.clear();
         for (std::uint32_t counter = 0; counter < offered && into.size() < sMaxZoneCounters; ++counter) {
-            if (!readable(counter))
+            if (!readable(counter)) {
                 continue;
+            }
             into.push_back(counter);
-            if (passesOf(std::span<const std::uint32_t>(into)) != 1)
+            if (passesOf(std::span<const std::uint32_t>(into)) != 1) {
                 into.pop_back();
+            }
         }
     }
 

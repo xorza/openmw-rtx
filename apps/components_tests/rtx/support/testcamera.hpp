@@ -32,8 +32,9 @@ inline Shaders::VisibilityConstants makeCameraAlong(const osg::Vec3f& origin, co
     const osg::Matrixf view = osg::Matrixf::lookAt(origin, origin + along, osg::Vec3f(0.0f, 0.0f, 1.0f));
     const std::optional<Viewpoint> camera
         = makeCameraFromView(view, verticalFovDegrees, width, height, sNearPlane, far);
-    if (!camera.has_value())
+    if (!camera.has_value()) {
         throw std::invalid_argument("a test camera with no basis to look along");
+    }
 
     Shaders::VisibilityConstants built = constantsFor(*camera, SceneOrigin());
     built.mSkyRamp = sHemisphereRamp;

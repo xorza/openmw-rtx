@@ -10,48 +10,56 @@ namespace
 {
 void resizeSkin(MyGUI::xml::ElementPtr node) {
     node->setAttribute("type", "ResourceSkin");
-    if (!node->findAttribute("size").empty())
+    if (!node->findAttribute("size").empty()) {
         return;
+    }
 
     auto textureName = node->findAttribute("texture");
-    if (textureName.empty())
+    if (textureName.empty()) {
         return;
+    }
 
     MyGUI::ITexture* texture = MyGUI::RenderManager::getInstance().getTexture(std::string{ textureName });
-    if (!texture)
+    if (!texture) {
         return;
+    }
 
     MyGUI::IntCoord coord(0, 0, texture->getWidth(), texture->getHeight());
     MyGUI::xml::ElementEnumerator basis = node->getElementEnumerator();
     const std::string textureSize = std::to_string(coord.width) + " " + std::to_string(coord.height);
     node->addAttribute("size", textureSize);
     while (basis.next()) {
-        if (basis->getName() != "BasisSkin")
+        if (basis->getName() != "BasisSkin") {
             continue;
+        }
 
         auto basisSkinType = basis->findAttribute("type");
-        if (Misc::StringUtils::ciEqual(basisSkinType, "SimpleText"))
+        if (Misc::StringUtils::ciEqual(basisSkinType, "SimpleText")) {
             continue;
+        }
         bool isTileRect = Misc::StringUtils::ciEqual(basisSkinType, "TileRect");
 
-        if (!basis->findAttribute("offset").empty())
+        if (!basis->findAttribute("offset").empty()) {
             continue;
+        }
 
         basis->addAttribute("offset", coord);
 
         MyGUI::xml::ElementEnumerator state = basis->getElementEnumerator();
         while (state.next()) {
             if (state->getName() == "State") {
-                if (!state->findAttribute("offset").empty())
+                if (!state->findAttribute("offset").empty()) {
                     continue;
+                }
 
                 state->addAttribute("offset", coord);
                 if (isTileRect) {
                     MyGUI::xml::ElementEnumerator property = state->getElementEnumerator();
                     bool hasTileSize = false;
                     while (property.next("Property")) {
-                        if (property->findAttribute("key") != "TileSize")
+                        if (property->findAttribute("key") != "TileSize") {
                             continue;
+                        }
 
                         hasTileSize = true;
                     }

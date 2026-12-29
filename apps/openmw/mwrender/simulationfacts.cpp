@@ -17,8 +17,9 @@
 namespace MWRender
 {
 FramePlace placeOf(const MWWorld::Cell& cell) {
-    if (cell.isExterior())
+    if (cell.isExterior()) {
         return FramePlace{ .mLocation = Location::Exterior, .mRoom = std::nullopt };
+    }
     const auto& mood = cell.getMood();
     return FramePlace{
         .mLocation = cell.isQuasiExterior() ? Location::QuasiExterior : Location::Interior,

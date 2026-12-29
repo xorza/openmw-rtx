@@ -22,9 +22,11 @@ namespace Rtx
 inline std::uint32_t nearestLevel(const osg::LOD& levels) {
     std::uint32_t nearest = 0;
     const std::uint32_t ranged = std::min(levels.getNumRanges(), levels.getNumChildren());
-    for (std::uint32_t at = 1; at < ranged; ++at)
-        if (levels.getMinRange(at) < levels.getMinRange(nearest))
+    for (std::uint32_t at = 1; at < ranged; ++at) {
+        if (levels.getMinRange(at) < levels.getMinRange(nearest)) {
             nearest = at;
+        }
+    }
 
     return nearest;
 }
@@ -34,8 +36,9 @@ inline std::uint32_t nearestLevel(const osg::LOD& levels) {
 template <class EnterChild>
 void forEachChild(osg::Node& node, osg::NodeVisitor& visitor, EnterChild enterChild) {
     osg::Group* children = node.asGroup();
-    if (children == nullptr)
+    if (children == nullptr) {
         return;
+    }
 
     for (std::uint32_t at = 0; at < children->getNumChildren(); ++at) {
         enterChild(at);
@@ -58,11 +61,12 @@ template <class StepSequence, class EnterChild>
 void descendInWorld(
     osg::Node& node, const NodeKind kind, osg::NodeVisitor& visitor, StepSequence stepSequence, EnterChild enterChild) {
     if (osg::Switch* branches = node.asSwitch()) {
-        for (std::uint32_t at = 0; at < branches->getNumChildren(); ++at)
+        for (std::uint32_t at = 0; at < branches->getNumChildren(); ++at) {
             if (branches->getValue(at)) {
                 enterChild(at);
                 branches->getChild(at)->accept(visitor);
             }
+        }
 
         return;
     }

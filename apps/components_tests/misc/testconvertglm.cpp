@@ -91,9 +91,11 @@ TEST(MiscConvertGlm, MatrixRoundTrip) {
     const osg::Matrixf o
         = osg::Matrixf::translate(1.0f, 2.0f, 3.0f) * osg::Matrixf::rotate(osg::Quat(0.4, osg::Vec3f(0, 1, 0)));
     const osg::Matrixf back = toOsg(toGlm(o));
-    for (std::int32_t i = 0; i < 4; ++i)
-        for (std::int32_t j = 0; j < 4; ++j)
+    for (std::int32_t i = 0; i < 4; ++i) {
+        for (std::int32_t j = 0; j < 4; ++j) {
             EXPECT_NEAR(back(i, j), o(i, j), kEps) << "at (" << i << ", " << j << ")";
+        }
+    }
 }
 
 TEST(MiscConvertGlm, DefaultsMatchOsg) {

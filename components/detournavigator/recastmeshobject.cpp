@@ -23,14 +23,16 @@ bool updateCompoundObject(
 
 std::vector<ChildRecastMeshObject> makeChildrenObjects(const btCompoundShape& shape, const AreaType areaType) {
     std::vector<ChildRecastMeshObject> result;
-    for (std::int32_t i = 0, num = shape.getNumChildShapes(); i < num; ++i)
+    for (std::int32_t i = 0, num = shape.getNumChildShapes(); i < num; ++i) {
         result.emplace_back(*shape.getChildShape(i), shape.getChildTransform(i), areaType);
+    }
     return result;
 }
 
 std::vector<ChildRecastMeshObject> makeChildrenObjects(const btCollisionShape& shape, const AreaType areaType) {
-    if (shape.isCompound())
+    if (shape.isCompound()) {
         return makeChildrenObjects(static_cast<const btCompoundShape&>(shape), areaType);
+    }
     return {};
 }
 } // namespace
@@ -57,9 +59,10 @@ bool ChildRecastMeshObject::update(const btTransform& transform, const AreaType 
         mLocalScaling = mShape.get().getLocalScaling();
         result = true;
     }
-    if (mShape.get().isCompound())
+    if (mShape.get().isCompound()) {
         result
             = updateCompoundObject(static_cast<const btCompoundShape&>(mShape.get()), mAreaType, mChildren) || result;
+    }
     return result;
 }
 

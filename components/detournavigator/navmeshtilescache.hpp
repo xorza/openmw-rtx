@@ -65,15 +65,17 @@ public:
         }
 
         ~Value() {
-            if (mOwner)
+            if (mOwner) {
                 mOwner->releaseItem(mIterator);
+            }
         }
 
         Value& operator=(const Value& other) = delete;
 
         Value& operator=(Value&& other) noexcept {
-            if (mOwner)
+            if (mOwner) {
                 mOwner->releaseItem(mIterator);
+            }
 
             mOwner = other.mOwner;
             mIterator = other.mIterator;

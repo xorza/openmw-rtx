@@ -56,12 +56,15 @@ osg::ref_ptr<osg::Geometry> makeLayer(float height = sHeight, float curvature = 
 
     put(200.0f, 0);
     put(0.0f, 0);
-    for (std::int32_t step = 1; step < perRing; ++step)
+    for (std::int32_t step = 1; step < perRing; ++step) {
         put(200.0f, step);
+    }
 
-    for (std::int32_t ring = 2; ring <= 4; ++ring)
-        for (std::int32_t step = 0; step < perRing; ++step)
+    for (std::int32_t ring = 2; ring <= 4; ++ring) {
+        for (std::int32_t step = 0; step < perRing; ++step) {
             put(200.0f * static_cast<float>(ring), step);
+        }
+    }
 
     osg::ref_ptr<osg::Geometry> geometry = new osg::Geometry;
     geometry->setVertexArray(vertices);
@@ -71,18 +74,21 @@ osg::ref_ptr<osg::Geometry> makeLayer(float height = sHeight, float curvature = 
 
 /// How much deck the shader draws at a crossing radius. `cloudDeck` in `sky.glsl`.
 float fadesTo(const CloudShell& shell, float reach) {
-    if (reach >= shell.mRings.z())
+    if (reach >= shell.mRings.z()) {
         return 0.0f;
+    }
 
     const auto ramp = [](float from, float to, float at, float over) {
         return from + (to - from) * (at / std::max(over, 1.0e-6f));
     };
 
-    if (reach <= shell.mRings.x())
+    if (reach <= shell.mRings.x()) {
         return 1.0f;
+    }
 
-    if (reach <= shell.mRings.y())
+    if (reach <= shell.mRings.y()) {
         return ramp(1.0f, Shaders::CLOUD_RING_ALPHA, reach - shell.mRings.x(), shell.mRings.y() - shell.mRings.x());
+    }
 
     return ramp(Shaders::CLOUD_RING_ALPHA, 0.0f, reach - shell.mRings.y(), shell.mRings.z() - shell.mRings.y());
 }

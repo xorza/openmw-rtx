@@ -53,8 +53,9 @@ bool isSpace(char c) {
 void ScriptsConfiguration::init(ESM::LuaScriptsCfg cfg, bool remap) {
     std::vector<VFS::Path::Normalized> oldPaths;
     if (remap) {
-        for (ESM::LuaScriptCfg& script : mScripts)
+        for (ESM::LuaScriptCfg& script : mScripts) {
             oldPaths.emplace_back(std::move(script.mScriptPath));
+        }
     }
     mScripts.clear();
     mPathToIndex.clear();
@@ -65,34 +66,41 @@ void ScriptsConfiguration::init(ESM::LuaScriptsCfg cfg, bool remap) {
     for (std::int32_t i = 0; std::cmp_less(i, cfg.mScripts.size()); ++i) {
         const ESM::LuaScriptCfg& script = cfg.mScripts[static_cast<std::size_t>(i)];
         bool global = script.mFlags & ESM::LuaScriptCfg::sGlobal;
-        if (global && (script.mFlags & ~ESM::LuaScriptCfg::sMerge) != ESM::LuaScriptCfg::sGlobal)
+        if (global && (script.mFlags & ~ESM::LuaScriptCfg::sMerge) != ESM::LuaScriptCfg::sGlobal) {
             throw std::runtime_error(
                 std::string("Global script can not have local flags: ") + script.mScriptPath.value());
-        if (global && (!script.mTypes.empty() || !script.mRecords.empty() || !script.mRefs.empty()))
+        }
+        if (global && (!script.mTypes.empty() || !script.mRecords.empty() || !script.mRefs.empty())) {
             throw std::runtime_error(std::string("Global script can not have per-type and per-object configuration")
                 + script.mScriptPath.value());
+        }
         auto [it, inserted] = mPathToIndex.emplace(script.mScriptPath, i);
-        if (inserted)
+        if (inserted) {
             continue;
+        }
         ESM::LuaScriptCfg& oldScript = cfg.mScripts[static_cast<std::size_t>(it->second)];
-        if (global != static_cast<bool>(oldScript.mFlags & ESM::LuaScriptCfg::sGlobal))
+        if (global != static_cast<bool>(oldScript.mFlags & ESM::LuaScriptCfg::sGlobal)) {
             throw std::runtime_error(std::string("Flags mismatch for ") + script.mScriptPath.value());
+        }
         if (script.mFlags & ESM::LuaScriptCfg::sMerge) {
             oldScript.mFlags |= (script.mFlags & ~ESM::LuaScriptCfg::sMerge);
-            if (!script.mInitializationData.empty())
+            if (!script.mInitializationData.empty()) {
                 oldScript.mInitializationData = script.mInitializationData;
+            }
             oldScript.mTypes.insert(oldScript.mTypes.end(), script.mTypes.begin(), script.mTypes.end());
             oldScript.mRecords.insert(oldScript.mRecords.end(), script.mRecords.begin(), script.mRecords.end());
             oldScript.mRefs.insert(oldScript.mRefs.end(), script.mRefs.begin(), script.mRefs.end());
             skip[static_cast<std::size_t>(i)] = true;
-        } else
+        } else {
             skip[static_cast<std::size_t>(it->second)] = true;
+        }
     }
 
     // Filter duplicates
     for (std::size_t i = 0; i < cfg.mScripts.size(); ++i) {
-        if (!skip[i])
+        if (!skip[i]) {
             mScripts.push_back(std::move(cfg.mScripts[i]));
+        }
     }
 
     // Initialize mappings
@@ -103,8 +111,9 @@ void ScriptsConfiguration::init(ESM::LuaScriptsCfg cfg, bool remap) {
     for (std::int32_t i = 0; std::cmp_less(i, mScripts.size()); ++i) {
         const ESM::LuaScriptCfg& s = mScripts[static_cast<std::size_t>(i)];
         mPathToIndex[s.mScriptPath] = i; // Stored paths are case sensitive.
-        for (std::uint32_t t : s.mTypes)
+        for (std::uint32_t t : s.mTypes) {
             mScriptsPerType[t].push_back(i);
+        }
         for (const ESM::LuaScriptCfg::PerRecordCfg& r : s.mRecords) {
             std::string_view data = r.mInitializationData.empty() ? s.mInitializationData : r.mInitializationData;
             mScriptsPerRecordId[r.mRecordId].push_back(DetailedConf{ i, r.mAttach, data });
@@ -119,26 +128,29 @@ void ScriptsConfiguration::init(ESM::LuaScriptsCfg cfg, bool remap) {
     if (remap) {
         mScriptIdMapping.clear();
         for (std::size_t i = 0; i < oldPaths.size(); ++i) {
-            if (std::optional<std::int32_t> id = findId(oldPaths[i]))
+            if (std::optional<std::int32_t> id = findId(oldPaths[i])) {
                 mScriptIdMapping[static_cast<std::int32_t>(i)] = *id;
+            }
         }
     }
 }
 
 std::optional<std::int32_t> ScriptsConfiguration::findId(VFS::Path::NormalizedView path) const {
     auto it = mPathToIndex.find(path);
-    if (it != mPathToIndex.end())
+    if (it != mPathToIndex.end()) {
         return it->second;
-    else
+    } else {
         return std::nullopt;
+    }
 }
 
 ScriptIdsWithInitializationData ScriptsConfiguration::getConfByFlag(ESM::LuaScriptCfg::Flags flag) const {
     ScriptIdsWithInitializationData res;
     for (std::size_t id = 0; id < mScripts.size(); ++id) {
         const ESM::LuaScriptCfg& script = mScripts[id];
-        if (script.mFlags & flag)
+        if (script.mFlags & flag) {
             res[static_cast<std::int32_t>(id)] = script.mInitializationData;
+        }
     }
     return res;
 }
@@ -147,28 +159,34 @@ ScriptIdsWithInitializationData ScriptsConfiguration::getLocalConf(
     std::uint32_t type, const ESM::RefId& recordId, ESM::RefNum refnum) const {
     ScriptIdsWithInitializationData res;
     auto typeIt = mScriptsPerType.find(type);
-    if (typeIt != mScriptsPerType.end())
-        for (std::int32_t scriptId : typeIt->second)
+    if (typeIt != mScriptsPerType.end()) {
+        for (std::int32_t scriptId : typeIt->second) {
             res[scriptId] = mScripts[static_cast<std::size_t>(scriptId)].mInitializationData;
+        }
+    }
     auto recordIt = mScriptsPerRecordId.find(recordId);
     if (recordIt != mScriptsPerRecordId.end()) {
         for (const DetailedConf& d : recordIt->second) {
-            if (d.mAttach)
+            if (d.mAttach) {
                 res[d.mScriptId] = d.mInitializationData;
-            else
+            } else {
                 res.erase(d.mScriptId);
+            }
         }
     }
-    if (!refnum.hasContentFile())
+    if (!refnum.hasContentFile()) {
         return res;
+    }
     auto refIt = mScriptsPerRefNum.find(refnum);
-    if (refIt == mScriptsPerRefNum.end())
+    if (refIt == mScriptsPerRefNum.end()) {
         return res;
+    }
     for (const DetailedConf& d : refIt->second) {
-        if (d.mAttach)
+        if (d.mAttach) {
             res[d.mScriptId] = d.mInitializationData;
-        else
+        } else {
             res.erase(d.mScriptId);
+        }
     }
     return res;
 }
@@ -179,26 +197,30 @@ void ScriptsConfiguration::read(ESM::ESMReader& reader) {
     std::int32_t index = 0;
     while (reader.isNextSub("LUAP")) {
         VFS::Path::Normalized path(reader.getHString());
-        if (std::optional<std::int32_t> id = findId(path))
+        if (std::optional<std::int32_t> id = findId(path)) {
             mScriptIdMapping[index] = *id;
+        }
         ++index;
     }
 }
 
 void ScriptsConfiguration::write(ESM::ESMWriter& writer) const {
-    for (const ESM::LuaScriptCfg& script : mScripts)
+    for (const ESM::LuaScriptCfg& script : mScripts) {
         writer.writeHNString("LUAP", script.mScriptPath);
+    }
 }
 
 std::optional<std::int32_t> ScriptsConfiguration::mapId(std::int32_t savedId) const {
     if (mScriptIdMapping.empty()) {
-        if (savedId == -1)
+        if (savedId == -1) {
             return {};
+        }
         return savedId;
     }
     auto it = mScriptIdMapping.find(savedId);
-    if (it == mScriptIdMapping.end())
+    if (it == mScriptIdMapping.end()) {
         return {};
+    }
     return it->second;
 }
 
@@ -207,27 +229,34 @@ void parseOMWScripts(ESM::LuaScriptsCfg& cfg, std::string_view data) {
         // Get next line
         std::string_view line = data.substr(0, data.find('\n'));
         data = data.substr(std::min(line.size() + 1, data.size()));
-        if (!line.empty() && line.back() == '\r')
+        if (!line.empty() && line.back() == '\r') {
             line = line.substr(0, line.size() - 1);
+        }
 
-        while (!line.empty() && isSpace(line[0]))
+        while (!line.empty() && isSpace(line[0])) {
             line = line.substr(1);
-        if (line.empty() || line[0] == '#') // Skip empty lines and comments
+        }
+        if (line.empty() || line[0] == '#') { // Skip empty lines and comments
             continue;
-        while (!line.empty() && isSpace(line.back()))
+        }
+        while (!line.empty() && isSpace(line.back())) {
             line = line.substr(0, line.size() - 1);
+        }
 
-        if (!Misc::StringUtils::ciEndsWith(line, ".lua"))
+        if (!Misc::StringUtils::ciEndsWith(line, ".lua")) {
             throw std::runtime_error(std::format("Lua script should have suffix '.lua', got: {}", line.substr(0, 300)));
+        }
 
         // Split tags and script path
         std::size_t semicolonPos = line.find(':');
-        if (semicolonPos == std::string_view::npos)
+        if (semicolonPos == std::string_view::npos) {
             throw std::runtime_error(std::format("No flags found in: {}", line));
+        }
         std::string_view tagsStr = line.substr(0, semicolonPos);
         std::string_view scriptPath = line.substr(semicolonPos + 1);
-        while (!scriptPath.empty() && isSpace(scriptPath[0]))
+        while (!scriptPath.empty() && isSpace(scriptPath[0])) {
             scriptPath = scriptPath.substr(1);
+        }
 
         ESM::LuaScriptCfg& script = cfg.mScripts.emplace_back();
         script.mScriptPath = VFS::Path::Normalized(scriptPath);
@@ -236,47 +265,57 @@ void parseOMWScripts(ESM::LuaScriptsCfg& cfg, std::string_view data) {
         // Parse tags
         std::size_t tagsPos = 0;
         while (true) {
-            while (tagsPos < tagsStr.size() && (isSpace(tagsStr[tagsPos]) || tagsStr[tagsPos] == ','))
+            while (tagsPos < tagsStr.size() && (isSpace(tagsStr[tagsPos]) || tagsStr[tagsPos] == ',')) {
                 tagsPos++;
+            }
             std::size_t startPos = tagsPos;
-            while (tagsPos < tagsStr.size() && !isSpace(tagsStr[tagsPos]) && tagsStr[tagsPos] != ',')
+            while (tagsPos < tagsStr.size() && !isSpace(tagsStr[tagsPos]) && tagsStr[tagsPos] != ',') {
                 tagsPos++;
-            if (startPos == tagsPos)
+            }
+            if (startPos == tagsPos) {
                 break;
+            }
             std::string_view tagName = tagsStr.substr(startPos, tagsPos - startPos);
             auto it = flagsByName.find(tagName);
             auto typesIt = typeTagsByName.find(tagName);
-            if (it != flagsByName.end())
+            if (it != flagsByName.end()) {
                 script.mFlags |= it->second;
-            else if (typesIt != typeTagsByName.end())
+            } else if (typesIt != typeTagsByName.end()) {
                 script.mTypes.push_back(typesIt->second);
-            else
+            } else {
                 throw std::runtime_error(std::format("Unknown tag '{}' in: {}", tagName, line));
+            }
         }
     }
 }
 
 std::string scriptCfgToString(const ESM::LuaScriptCfg& script) {
     std::stringstream ss;
-    if (script.mFlags & ESM::LuaScriptCfg::sMerge)
+    if (script.mFlags & ESM::LuaScriptCfg::sMerge) {
         ss << "+ ";
+    }
     for (const auto& [flagName, flag] : flagsByName) {
-        if (script.mFlags & flag)
+        if (script.mFlags & flag) {
             ss << flagName << " ";
+        }
     }
     for (std::uint32_t type : script.mTypes) {
         for (const auto& [tagName, t] : typeTagsByName) {
-            if (type == t)
+            if (type == t) {
                 ss << tagName << " ";
+            }
         }
     }
     ss << ": " << script.mScriptPath;
-    if (!script.mInitializationData.empty())
+    if (!script.mInitializationData.empty()) {
         ss << " ; data " << script.mInitializationData.size() << " bytes";
-    if (!script.mRecords.empty())
+    }
+    if (!script.mRecords.empty()) {
         ss << " ; " << script.mRecords.size() << " records";
-    if (!script.mRefs.empty())
+    }
+    if (!script.mRefs.empty()) {
         ss << " ; " << script.mRefs.size() << " objects";
+    }
     return ss.str();
 }
 

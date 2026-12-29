@@ -70,8 +70,9 @@ void MouseManager::mouseMoved(const SDLUtil::MouseMotionEvent& arg) {
         MWBase::WindowManager* winMgr = MWBase::Environment::get().getWindowManager();
         mGuiCursor = mRenderer.getPresentation().toFrame(osg::Vec2f(arg.x, arg.y));
 
-        if (arg.zrel != 0)
+        if (arg.zrel != 0) {
             mMouseWheel = static_cast<std::int32_t>(arg.z);
+        }
 
         const MyGUI::IntPoint cursor = cursorPoint();
         MyGUI::InputManager::getInstance().injectMouseMove(cursor.left, cursor.top, mMouseWheel);
@@ -113,8 +114,9 @@ void MouseManager::mouseMoved(const SDLUtil::MouseMotionEvent& arg) {
             MWWorld::Player& player = world->getPlayer();
             player.yaw(x);
             player.pitch(y);
-        } else if (!input->getControlSwitch("playerlooking"))
+        } else if (!input->getControlSwitch("playerlooking")) {
             MWBase::Environment::get().getWorld()->disableDeferredPreviewRotation();
+        }
     }
 }
 
@@ -130,8 +132,9 @@ void MouseManager::mouseReleased(const SDL_MouseButtonEvent& arg, Uint8 id) {
                       cursor.left, cursor.top, SDLUtil::sdlMouseButtonToMyGui(id))
             && guiMode;
 
-        if (mBindingsManager->isDetectingBindingState())
+        if (mBindingsManager->isDetectingBindingState()) {
             return; // don't allow same mouseup to bind as initiated bind
+        }
 
         mBindingsManager->setPlayerControlsEnabled(mGuiCursorEnabled ? false : !guiMode);
         // A press may have opened the GUI, so the release still needs to clear its binding.
@@ -186,8 +189,9 @@ void MouseManager::mousePressed(const SDL_MouseButtonEvent& arg, Uint8 id) {
     // Keep menu bindings such as Inventory active, but don't send gameplay bindings when Lua frees the cursor.
     // Don't trigger any mouse bindings while in settings menu or while input controls are disabled.
     if ((!mGuiCursorEnabled || MWBase::Environment::get().getWindowManager()->isGuiMode())
-        && !MWBase::Environment::get().getWindowManager()->isSettingsWindowVisible() && !input->controlsDisabled())
+        && !MWBase::Environment::get().getWindowManager()->isSettingsWindowVisible() && !input->controlsDisabled()) {
         mBindingsManager->mousePressed(arg, id);
+    }
     MWBase::Environment::get().getLuaManager()->inputEvent(
         { MWBase::LuaManager::InputEvent::MouseButtonPressed, arg.button });
 }
@@ -216,13 +220,15 @@ void MouseManager::takeFrameMotion() {
 }
 
 void MouseManager::update(float dt) {
-    if (!mMouseLookEnabled)
+    if (!mMouseLookEnabled) {
         return;
+    }
 
     float xAxis = mBindingsManager->getActionValue(A_LookLeftRight) * 2.0f - 1.0f;
     float yAxis = mBindingsManager->getActionValue(A_LookUpDown) * 2.0f - 1.0f;
-    if (xAxis == 0 && yAxis == 0)
+    if (xAxis == 0 && yAxis == 0) {
         return;
+    }
 
     const float cameraSensitivity = Settings::input().mCameraSensitivity;
     const float rot[3] = {
@@ -239,8 +245,9 @@ void MouseManager::update(float dt) {
         MWWorld::Player& player = MWBase::Environment::get().getWorld()->getPlayer();
         player.yaw(-rot[2]);
         player.pitch(-rot[0]);
-    } else if (!playerLooking)
+    } else if (!playerLooking) {
         MWBase::Environment::get().getWorld()->disableDeferredPreviewRotation();
+    }
 
     MWBase::Environment::get().getInputManager()->resetIdleTime();
 }

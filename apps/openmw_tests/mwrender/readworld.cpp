@@ -306,8 +306,9 @@ TEST(RtxReadWorldTest, theWaterScattersTheColourTheContentSettlesItsMurkAt) {
 
     const osg::Vec3f scatter = readFrom(standing).mWaterScatter;
     const osg::Vec3f shipped = Rtx::Shaders::WATER_SCATTER_SHIPPED;
-    for (std::int32_t channel = 0; channel < 3; ++channel)
+    for (std::int32_t channel = 0; channel < 3; ++channel) {
         EXPECT_FLOAT_EQ(scatter[channel], shipped[channel]) << channel;
+    }
 }
 
 /// The extinction keeps the pairing `look.h` states: the shipped colour peaks in blue, where the water

@@ -28,8 +28,9 @@ public:
         , mBytes(std::exchange(other.mBytes, 0)) {}
 
     OwedGrowth& operator=(OwedGrowth&& other) noexcept {
-        if (this == &other)
+        if (this == &other) {
             return *this;
+        }
         set(0);
         mMemory = other.mMemory;
         mBytes = std::exchange(other.mBytes, 0);

@@ -39,8 +39,9 @@ osg::ref_ptr<osg::Texture2D> TextureManager::getTexture(VFS::Path::NormalizedVie
     // the case is always the same
     osg::ref_ptr<osg::Object> obj = mCache->getRefFromObjectCache(name);
 
-    if (obj != nullptr)
+    if (obj != nullptr) {
         return static_cast<osg::Texture2D*>(obj.get());
+    }
 
     osg::ref_ptr<osg::Texture2D> texture(new osg::Texture2D(mSceneManager->getImageManager()->getImage(name)));
     texture->setWrap(osg::Texture::WRAP_S, osg::Texture::REPEAT);

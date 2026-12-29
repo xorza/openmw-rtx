@@ -21,9 +21,10 @@ namespace
 /// failed as it hears of any other, by the exception the stream turns into its bad bit.
 std::size_t readOrThrow(const File::Handle file, const std::size_t offset, char* const into, const std::size_t size) {
     const Result<std::size_t, std::error_code> got = File::readAt(file, offset, into, size);
-    if (!got.isOk())
+    if (!got.isOk()) {
         throw std::system_error(got.error(),
             "An attempt to read " + std::to_string(size) + " bytes at " + std::to_string(offset) + " failed");
+    }
     return got.value();
 }
 } // namespace
@@ -48,8 +49,9 @@ std::streambuf::int_type ConstrainedFileStreamBuf::underflow() {
         mPosition += got;
         setg(mBuffer.data(), mBuffer.data(), mBuffer.data() + got);
     }
-    if (gptr() == egptr())
+    if (gptr() == egptr()) {
         return traits_type::eof();
+    }
 
     return traits_type::to_int_type(*gptr());
 }
@@ -62,8 +64,9 @@ std::streamsize ConstrainedFileStreamBuf::xsgetn(char* const into, const std::st
         gbump(static_cast<std::int32_t>(buffered));
     }
     const std::streamsize rest = count - buffered;
-    if (std::cmp_less(rest, mBuffer.size()))
+    if (std::cmp_less(rest, mBuffer.size())) {
         return buffered + std::streambuf::xsgetn(into + buffered, rest);
+    }
 
     const std::size_t wanted = std::min(static_cast<std::size_t>(rest), mSize - mPosition);
     const std::size_t got = wanted == 0 ? 0 : readOrThrow(*mFile, mOrigin + mPosition, into + buffered, wanted);
@@ -93,8 +96,10 @@ std::streambuf::pos_type ConstrainedFileStreamBuf::seekpos(pos_type pos, std::io
 
 std::streambuf::pos_type ConstrainedFileStreamBuf::seekTo(std::streamoff position, std::ios_base::openmode mode) {
     // A position before the start is refused as one past the end is.
-    if ((mode & std::ios_base::out) || !(mode & std::ios_base::in) || position < 0 || std::cmp_greater(position, mSize))
+    if ((mode & std::ios_base::out) || !(mode & std::ios_base::in) || position < 0
+        || std::cmp_greater(position, mSize)) {
         return static_cast<pos_type>(static_cast<off_type>(-1));
+    }
 
     mPosition = static_cast<std::size_t>(position);
     // The next read fetches from the new position.

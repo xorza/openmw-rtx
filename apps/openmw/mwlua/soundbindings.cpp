@@ -31,20 +31,23 @@ struct StreamMusicArgs
 };
 
 MWWorld::Ptr getMutablePtrOrThrow(const MWLua::ObjectVariant& variant) {
-    if (variant.isLObject())
+    if (variant.isLObject()) {
         throw std::runtime_error("Local scripts can only modify object they are attached to.");
+    }
 
     MWWorld::Ptr ptr = variant.ptr();
-    if (ptr.isEmpty())
+    if (ptr.isEmpty()) {
         throw std::runtime_error("Invalid object");
+    }
 
     return ptr;
 }
 
 MWWorld::Ptr getPtrOrThrow(const MWLua::ObjectVariant& variant) {
     MWWorld::Ptr ptr = variant.ptr();
-    if (ptr.isEmpty())
+    if (ptr.isEmpty()) {
         throw std::runtime_error("Invalid object");
+    }
 
     return ptr;
 }
@@ -64,17 +67,19 @@ PlaySoundArgs getPlaySoundArgs(const sol::optional<sol::table>& options) {
 
 MWSound::PlayMode getPlayMode(const PlaySoundArgs& args, bool is3D) {
     if (is3D) {
-        if (args.mLoop)
+        if (args.mLoop) {
             return MWSound::PlayMode::LoopRemoveAtDistance;
+        }
         return MWSound::PlayMode::Normal;
     }
 
-    if (args.mLoop && !args.mScale)
+    if (args.mLoop && !args.mScale) {
         return MWSound::PlayMode::LoopNoEnvNoScaling;
-    else if (args.mLoop)
+    } else if (args.mLoop) {
         return MWSound::PlayMode::LoopNoEnv;
-    else if (!args.mScale)
+    } else if (!args.mScale) {
         return MWSound::PlayMode::NoEnvNoScaling;
+    }
     return MWSound::PlayMode::NoEnv;
 }
 
@@ -123,8 +128,9 @@ void addUserType(sol::state_view& lua, std::string_view name) {
 
 sol::table initAmbientPackage(const Context& context) {
     sol::state_view lua = context.sol();
-    if (lua["openmw_ambient"] != sol::nil)
+    if (lua["openmw_ambient"] != sol::nil) {
         return lua["openmw_ambient"];
+    }
 
     sol::table api(lua, sol::create);
 
@@ -169,8 +175,9 @@ sol::table initAmbientPackage(const Context& context) {
 
     api["say"] = [luaManager = context.mLuaManager](std::string_view fileName, sol::optional<std::string_view> text) {
         MWBase::Environment::get().getSoundManager()->say(VFS::Path::Normalized(fileName));
-        if (text && Settings::gui().mSubtitles)
+        if (text && Settings::gui().mSubtitles) {
             luaManager->addUIMessage(*text);
+        }
     };
 
     api["stopSay"] = []() { MWBase::Environment::get().getSoundManager()->stopSay(MWWorld::ConstPtr()); };
@@ -180,8 +187,9 @@ sol::table initAmbientPackage(const Context& context) {
 
     api["stopMusic"] = []() {
         MWBase::SoundManager* sndMgr = MWBase::Environment::get().getSoundManager();
-        if (sndMgr->getMusicType() == MWSound::MusicType::MWScript)
+        if (sndMgr->getMusicType() == MWSound::MusicType::MWScript) {
             return;
+        }
 
         sndMgr->stopMusic();
     };
@@ -207,9 +215,10 @@ sol::table initCoreSoundBindings(const Context& context) {
                   MWWorld::Ptr ptr = getMutablePtrOrThrow(ObjectVariant(objectOrPosition));
                   MWBase::Environment::get().getSoundManager()->playSound3D(
                       ptr, sound, args.mVolume, args.mPitch, MWSound::Type::Sfx, playMode, args.mTimeOffset);
-              } else if (objectOrPosition.is<glm::vec3>())
+              } else if (objectOrPosition.is<glm::vec3>()) {
                   MWBase::Environment::get().getSoundManager()->playSound3D(objectOrPosition.as<glm::vec3>(), sound,
                       args.mVolume, args.mPitch, MWSound::Type::Sfx, playMode, args.mTimeOffset);
+              }
           };
     api["playSoundFile3d"]
         = [](std::string_view fileName, const sol::object& object, const sol::optional<sol::table>& options) {
@@ -245,8 +254,9 @@ sol::table initCoreSoundBindings(const Context& context) {
                      std::string_view fileName, const sol::object& object, sol::optional<std::string_view> text) {
         MWWorld::Ptr ptr = getMutablePtrOrThrow(ObjectVariant(object));
         MWBase::Environment::get().getSoundManager()->say(ptr, VFS::Path::Normalized(fileName));
-        if (text && Settings::gui().mSubtitles)
+        if (text && Settings::gui().mSubtitles) {
             luaManager->addUIMessage(*text);
+        }
     };
     api["stopSay"] = [](const sol::object& object) {
         MWWorld::Ptr ptr = getMutablePtrOrThrow(ObjectVariant(object));
@@ -271,14 +281,18 @@ void addMutableSoundType(sol::state_view& lua) {
 
 ESM::Sound tableToSound(const sol::table& rec) {
     auto sound = Types::initFromTemplate<ESM::Sound>(rec);
-    if (rec["volume"] != sol::nil)
+    if (rec["volume"] != sol::nil) {
         sound.mData.mVolume = rec["volume"];
-    if (rec["minRange"] != sol::nil)
+    }
+    if (rec["minRange"] != sol::nil) {
         sound.mData.mMinRange = rec["minRange"];
-    if (rec["maxRange"] != sol::nil)
+    }
+    if (rec["maxRange"] != sol::nil) {
         sound.mData.mMaxRange = rec["maxRange"];
-    if (rec["fileName"] != sol::nil)
+    }
+    if (rec["fileName"] != sol::nil) {
         sound.mSound = Misc::ResourceHelpers::soundPathForESM3(rec["fileName"].get<std::string_view>());
+    }
     return sound;
 }
 } // namespace MWLua

@@ -86,8 +86,9 @@ Shaders::VisibilityConstants beforeWorld() {
 /// head moved the camera.
 std::optional<ViewBasis> basisOf(const osg::Matrixd& view) {
     osg::Matrixd world;
-    if (!world.invert(view))
+    if (!world.invert(view)) {
         return std::nullopt;
+    }
 
     return viewBasisOf(world);
 }
@@ -99,8 +100,9 @@ std::optional<Viewpoint> cameraAt(const osg::Matrixd& view, const Spread& spread
     assert(width > 0 && height > 0);
 
     const std::optional<ViewBasis> basis = basisOf(view);
-    if (!basis.has_value())
+    if (!basis.has_value()) {
         return std::nullopt;
+    }
 
     Viewpoint camera{ .mEye = basis->mEye, .mNear = near, .mFar = far };
     camera.mEyes.mWorld = Shaders::Camera{
@@ -149,8 +151,9 @@ std::optional<ViewBasis> viewBasisOf(const osg::Matrixd& world) {
     // looking at itself, or straight down along the up it was given — into NaN and says it
     // succeeded, and every axis of it then normalises to a length of NaN.
     if (!(basis.mForward.normalize() > 0.f) || !(basis.mRight.normalize() > 0.f) || !(basis.mUp.normalize() > 0.f)
-        || basis.mEye.fromOrigin().isNaN())
+        || basis.mEye.fromOrigin().isNaN()) {
         return std::nullopt;
+    }
 
     return basis;
 }
@@ -162,8 +165,9 @@ bool isFieldOfView(const float verticalFovDegrees) {
 std::optional<Shaders::Camera> cameraAtFieldOfView(const Shaders::Camera& camera, const float verticalFovDegrees) {
     assert(camera.mOrthographic == 0 && "a parallel projection has no field of view to widen");
 
-    if (!isFieldOfView(verticalFovDegrees))
+    if (!isFieldOfView(verticalFovDegrees)) {
         return std::nullopt;
+    }
 
     const Spread spread = spreadOf(verticalFovDegrees, camera.mWidth, camera.mHeight);
 
@@ -196,8 +200,9 @@ Shaders::ScreenBasis screenBasisOf(const Shaders::Basis& basis) {
 
 std::optional<Viewpoint> makeCameraFromView(const osg::Matrixd& view, float verticalFovDegrees, std::uint32_t width,
     std::uint32_t height, float near, float far) {
-    if (!isFieldOfView(verticalFovDegrees))
+    if (!isFieldOfView(verticalFovDegrees)) {
         return std::nullopt;
+    }
 
     return cameraAt(view, spreadOf(verticalFovDegrees, width, height), false, width, height, near, far);
 }

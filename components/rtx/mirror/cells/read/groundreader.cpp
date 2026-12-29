@@ -38,15 +38,18 @@ void readMask(const osg::Image& image, std::vector<float>& weights) {
 
         for (std::int32_t row = 0; row < image.t(); ++row) {
             const std::uint8_t* along = image.data(0, static_cast<std::uint32_t>(row));
-            for (std::int32_t column = 0; column < image.s(); ++column)
+            for (std::int32_t column = 0; column < image.s(); ++column) {
                 weights.push_back(static_cast<float>(along[column]) * perByte);
+            }
         }
         return;
     }
 
-    for (std::int32_t row = 0; row < image.t(); ++row)
-        for (std::int32_t column = 0; column < image.s(); ++column)
+    for (std::int32_t row = 0; row < image.t(); ++row) {
+        for (std::int32_t column = 0; column < image.s(); ++column) {
             weights.push_back(image.getColor(static_cast<std::uint32_t>(column), static_cast<std::uint32_t>(row)).a());
+        }
+    }
 }
 } // namespace
 
@@ -88,8 +91,9 @@ void GroundReader::copyGrid(Terrain::BufferCache& buffers, const std::uint32_t v
     const osg::ref_ptr<osg::DrawElements> triangles = buffers.getIndexBuffer(verts, 0);
     indices.clear();
     indices.reserve(triangles->getNumIndices());
-    for (std::uint32_t at = 0; at < triangles->getNumIndices(); ++at)
+    for (std::uint32_t at = 0; at < triangles->getNumIndices(); ++at) {
         indices.push_back(triangles->index(at));
+    }
 
     const osg::ref_ptr<osg::Vec2Array> uvs = buffers.getUVBuffer(verts);
     corners.assign(uvs->begin(), uvs->end());
@@ -111,8 +115,9 @@ void GroundReader::read(const osg::Vec2i& cell, PreparedGround& into) {
 
         into.mPositions.assign(mPositions->begin(), mPositions->end());
         into.mNormals.reserve(mNormals->size());
-        for (const osg::Vec3f& normal : *mNormals)
+        for (const osg::Vec3f& normal : *mNormals) {
             into.mNormals.push_back(Shaders::packNormal(normal));
+        }
         into.mTexCoords = mGridCorners;
         into.mIndices = mGridIndices;
         into.mSharedIndexKey = mGridIndexKey;
@@ -122,14 +127,16 @@ void GroundReader::read(const osg::Vec2i& cell, PreparedGround& into) {
         // vertex at 116 beside one at 255 meets at 201 in light and at 186 in bytes. The alpha
         // the storage writes is 255 at every vertex, because `VCLR` holds three channels.
         into.mColours.reserve(mColours->size());
-        for (const osg::Vec4ub& colour : *mColours)
+        for (const osg::Vec4ub& colour : *mColours) {
             into.mColours.push_back(packColour(decodeColour(colour)));
+        }
     } else {
         // A cell with no land record is a plane at the default height, which is four corners
         // and not a grid, so every cell of the reach has a bed under its sea. An ESM4 world has
         // no default height: `fillVertexBuffers` zeroes the positions there.
-        if (mEsm4)
+        if (mEsm4) {
             return;
+        }
 
         const float height = mStorage.getHeightAt(into.mOrigin, mWorldspace);
         for (const osg::Vec2f& corner : mQuadCorners) {
@@ -146,8 +153,9 @@ void GroundReader::read(const osg::Vec2i& cell, PreparedGround& into) {
     }
 
     // Bounded and keyed here, on the reader's thread, and not where the frame adopts it.
-    for (const osg::Vec3f& position : into.mPositions)
+    for (const osg::Vec3f& position : into.mPositions) {
         into.mBounds.expandBy(position);
+    }
     into.mUvDensity = uvDensityOf(into.mPositions, into.mTexCoords, {}, into.mIndices);
     into.mKey = keyOf(into.mesh());
 
@@ -183,8 +191,9 @@ void GroundReader::read(const osg::Vec2i& cell, PreparedGround& into) {
 
             // An ESM4 blend map is sampled as it stands: `createPasses` attaches no matrix
             // for one, and the row keeps the identity it started with.
-            if (!mEsm4)
+            if (!mEsm4) {
                 layer.mRow.mMaskTransform = maskTransform(mTileCount);
+            }
         }
     }
 }

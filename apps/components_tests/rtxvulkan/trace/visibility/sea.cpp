@@ -51,8 +51,9 @@ float contrastOf(const std::vector<float>& field) {
     const float mean = meanOf(field);
 
     float spread = 0.0f;
-    for (const float value : field)
+    for (const float value : field) {
         spread += (value - mean) * (value - mean);
+    }
 
     return std::sqrt(spread / static_cast<float>(field.size())) / mean;
 }
@@ -64,8 +65,9 @@ float contrastOf(const std::vector<float>& field) {
 /// cone the roughness those slopes stand for fills, `ggxConeWidth`, as a solid's lobe is.
 float lobeOf(const SeaState& sea, float footprint) {
     float unresolved = 0.0f;
-    for (const WaveCascade& cascade : makeWaveCascades(sea))
+    for (const WaveCascade& cascade : makeWaveCascades(sea)) {
         unresolved += Testing::lostSlopeOf(cascade, footprint);
+    }
 
     const float roughness = Shaders::slopeRoughness(unresolved);
     return Shaders::ggxConeWidth(roughness * roughness, Shaders::BOUNCE_SPREAD);
@@ -102,8 +104,9 @@ TEST_F(RtxVisibilityTest, theSunsBeamUnderWaterCarriesTheSurfacesPattern) {
 
         std::vector<float> field;
         field.reserve(count);
-        for (std::size_t i = 0; i < count; ++i)
+        for (std::size_t i = 0; i < count; ++i) {
             field.push_back(frame.at(i * 4 + 1));
+        }
 
         return field;
     };
@@ -113,8 +116,9 @@ TEST_F(RtxVisibilityTest, theSunsBeamUnderWaterCarriesTheSurfacesPattern) {
 
     std::vector<float> ratio;
     ratio.reserve(count);
-    for (std::size_t i = 0; i < count; ++i)
+    for (std::size_t i = 0; i < count; ++i) {
         ratio.push_back(running[i] / flat[i]);
+    }
 
     // The ratio, because the phase function is eighty times brighter down the sun's line than at the
     // edge of a sixty-degree frame; dividing the two frames cancels that along with the extinction and
@@ -147,8 +151,9 @@ TEST_F(RtxVisibilityTest, aShaftIsBlockedByWhatStandsOverTheWaterWhereTheSunEnte
     // A hair off the vertical, which `makeCamera` insists on.
     const auto shaft = [&](const std::optional<std::array<osg::Vec3f, 4>>& lid) {
         SceneDesc scene = makeOpenWater(identities, 4000.0f);
-        if (lid.has_value())
+        if (lid.has_value()) {
             addQuad(scene, *lid);
+        }
 
         Shaders::VisibilityConstants camera = Testing::makeCamera(
             osg::Vec3f(0.0f, -0.05f, -eye), osg::Vec3f(0.0f, 0.0f, -eye + 10.0f), 60.0f, size, size, 10000.0f);
@@ -157,8 +162,9 @@ TEST_F(RtxVisibilityTest, aShaftIsBlockedByWhatStandsOverTheWaterWhereTheSunEnte
         const Frame frame = shoot(scene, {}, camera, size);
 
         float total = 0.0f;
-        for (std::size_t i = 0; i < count; ++i)
+        for (std::size_t i = 0; i < count; ++i) {
             total += frame.at(i * 4 + 1);
+        }
 
         return total / static_cast<float>(count);
     };
@@ -233,8 +239,9 @@ TEST_F(RtxVisibilityTest, aLayerUnderTheWaterTakesItsColumnsShaftsFromTheMediaSt
 
     const auto shaft = [&](bool layered, bool lidded) {
         SceneDesc scene = makeOpenWater(identities, 4000.0f);
-        if (lidded)
+        if (lidded) {
             addQuad(scene, sheetAt(4000.0f, 500.0f));
+        }
         if (layered) {
             // Wound to face down, toward the eye under it.
             const std::array<osg::Vec3f, 4> up = sheetAt(4000.0f, -eye / 2.0f);
@@ -253,8 +260,9 @@ TEST_F(RtxVisibilityTest, aLayerUnderTheWaterTakesItsColumnsShaftsFromTheMediaSt
         const Frame frame = shoot(scene, {}, camera, size);
 
         float total = 0.0f;
-        for (std::size_t i = 0; i < count; ++i)
+        for (std::size_t i = 0; i < count; ++i) {
             total += frame.at(i * 4 + 1);
+        }
 
         return total / static_cast<float>(count);
     };
@@ -309,8 +317,9 @@ TEST_F(RtxVisibilityTest, theWavesGatherSunlightOntoTheBedWithoutMakingAnyOfIt) 
         // here is a mean over that ratio.
         std::vector<float> linear;
         linear.reserve(count);
-        for (std::size_t i = 0; i < count; ++i)
+        for (std::size_t i = 0; i < count; ++i) {
             linear.push_back(image.at(i * 4 + 1));
+        }
 
         return linear;
     };
@@ -324,8 +333,9 @@ TEST_F(RtxVisibilityTest, theWavesGatherSunlightOntoTheBedWithoutMakingAnyOfIt) 
 
         std::vector<float> field;
         field.reserve(count);
-        for (std::size_t i = 0; i < count; ++i)
+        for (std::size_t i = 0; i < count; ++i) {
             field.push_back(running[i] / still[i]);
+        }
 
         return field;
     };
@@ -397,8 +407,9 @@ TEST_F(RtxVisibilityTest, theWavesGatherSunlightOntoTheBedWithoutMakingAnyOfIt) 
     const std::vector<float> later = causticField(140.0f, 1.0f / 12.0f);
 
     float spread = 0.0f;
-    for (std::size_t i = 0; i < count; ++i)
+    for (std::size_t i = 0; i < count; ++i) {
         spread += (shallow[i] - mean) * (shallow[i] - mean);
+    }
 
     // Three pixels either way, which is three times what the sea carries the pattern in a
     // twelfth of a second. The margin also keeps every shifted read inside the frame rather
@@ -407,13 +418,14 @@ TEST_F(RtxVisibilityTest, theWavesGatherSunlightOntoTheBedWithoutMakingAnyOfIt) 
     constexpr std::int32_t inside = static_cast<std::int32_t>(size) - 2 * sweep;
     const auto newAfter = [&](std::int32_t across, std::int32_t down) {
         float apart = 0.0f;
-        for (std::int32_t y = sweep; y < static_cast<std::int32_t>(size) - sweep; ++y)
+        for (std::int32_t y = sweep; y < static_cast<std::int32_t>(size) - sweep; ++y) {
             for (std::int32_t x = sweep; x < static_cast<std::int32_t>(size) - sweep; ++x) {
                 const float gap
                     = later[static_cast<std::size_t>(y + down) * size + (static_cast<std::size_t>(x + across))]
                     - shallow[static_cast<std::size_t>(y) * size + static_cast<std::size_t>(x)];
                 apart += gap * gap;
             }
+        }
 
         return 0.5f * apart / spread * static_cast<float>(count)
             / (static_cast<float>(inside) * static_cast<float>(inside));
@@ -421,9 +433,11 @@ TEST_F(RtxVisibilityTest, theWavesGatherSunlightOntoTheBedWithoutMakingAnyOfIt) 
 
     const float unshifted = newAfter(0, 0);
     float least = unshifted;
-    for (std::int32_t down = -sweep; down <= sweep; ++down)
-        for (std::int32_t across = -sweep; across <= sweep; ++across)
+    for (std::int32_t down = -sweep; down <= sweep; ++down) {
+        for (std::int32_t across = -sweep; across <= sweep; ++across) {
             least = std::min(least, newAfter(across, down));
+        }
+    }
 
     EXPECT_NEAR(unshifted, 0.661f, 0.03f) << "how much of the pattern is new a twelfth later";
     EXPECT_NEAR(least, 0.495f, 0.03f) << "and how much of that the sea did not simply carry";
@@ -604,19 +618,21 @@ TEST_F(RtxVisibilityTest, theSeaRunsTheWayTheWindBlows) {
 
     // The two are pictures of a running sea and not of a mirror, or a turn would show nothing.
     std::size_t varied = 0;
-    for (std::size_t i = 4; i < east.size(); i += 4)
+    for (std::size_t i = 4; i < east.size(); i += 4) {
         varied += east[i] != east[i - 4] ? 1 : 0;
+    }
     ASSERT_GT(varied, std::size_t{ size } * size / 10) << "the sea is flat";
 
     std::size_t agreeing = 0;
     std::size_t turnedAway = 0;
-    for (std::uint32_t j = 0; j < size; ++j)
+    for (std::uint32_t j = 0; j < size; ++j) {
         for (std::uint32_t i = 0; i < size; ++i) {
             const std::size_t here = (std::size_t{ j } * size + i) * 4;
             const std::size_t there = (std::size_t{ i } * size + (size - 1 - j)) * 4;
             agreeing += std::abs(std::int32_t{ north[here] } - std::int32_t{ east[there] }) <= 3 ? 1 : 0;
             turnedAway += std::abs(std::int32_t{ north[here] } - std::int32_t{ east[here] }) <= 3 ? 1 : 0;
         }
+    }
 
     EXPECT_GT(agreeing, std::size_t{ size } * size * 99 / 100) << "the north sea is the east sea turned";
     EXPECT_LT(turnedAway, std::size_t{ size } * size * 9 / 10) << "and not the east sea as it was";
@@ -661,8 +677,9 @@ TEST_F(RtxVisibilityTest, aWakesCausticTurnsWithTheSeaItRidesOn) {
         const Frame frame = shoot(scene, {}, camera, size, run);
         std::vector<float> green;
         green.reserve(std::size_t{ size } * size);
-        for (std::size_t i = 0; i < std::size_t{ size } * size; ++i)
+        for (std::size_t i = 0; i < std::size_t{ size } * size; ++i) {
             green.push_back(frame.at(i * 4 + 1));
+        }
         return green;
     };
 
@@ -673,13 +690,14 @@ TEST_F(RtxVisibilityTest, aWakesCausticTurnsWithTheSeaItRidesOn) {
 
     float turned = 0.0f;
     float unturned = 0.0f;
-    for (std::uint32_t j = 0; j < size; ++j)
+    for (std::uint32_t j = 0; j < size; ++j) {
         for (std::uint32_t i = 0; i < size; ++i) {
             const std::size_t here = std::size_t{ j } * size + i;
             const std::size_t there = std::size_t{ i } * size + (size - 1 - j);
             turned = std::max(turned, std::abs(north[here] - east[there]) / mean);
             unturned = std::max(unturned, std::abs(north[here] - east[here]) / mean);
         }
+    }
     EXPECT_LT(turned, 0.01f) << "the north bed is the east bed turned";
     EXPECT_GT(unturned, 0.1f) << "and not the east bed as it was";
 }
@@ -733,8 +751,9 @@ TEST_F(RtxVisibilityTest, rainRingsTheWaterUnderTheEyeAndRoughensItFarOff) {
 
     const auto differing = [](const std::vector<std::uint8_t>& a, const std::vector<std::uint8_t>& b) {
         std::size_t count = 0;
-        for (std::size_t i = 0; i < a.size(); i += 4)
+        for (std::size_t i = 0; i < a.size(); i += 4) {
             count += std::abs(std::int32_t{ a[i] } - std::int32_t{ b[i] }) > 2 ? 1 : 0;
+        }
         return count;
     };
 
@@ -759,8 +778,9 @@ TEST_F(RtxVisibilityTest, rainRingsTheWaterUnderTheEyeAndRoughensItFarOff) {
 
     const auto lit = [](const std::vector<std::uint8_t>& pixels) {
         std::size_t count = 0;
-        for (std::size_t i = 0; i < pixels.size(); i += 4)
+        for (std::size_t i = 0; i < pixels.size(); i += 4) {
             count += pixels[i] > 0 ? 1 : 0;
+        }
         return count;
     };
 
@@ -831,9 +851,11 @@ TEST_F(RtxVisibilityTest, waterTooFineToResolveWidensTheConeItRefractsThrough) {
             = shownWhite() * std::exp(-Shaders::WATER_EXTINCTION[1] * depth) * (1.0f - Shaders::WATER_F0);
 
         float total = 0.0f;
-        for (std::uint32_t y = size / 2 - across; y <= size / 2 + across; ++y)
-            for (std::uint32_t x = size / 2 - across; x <= size / 2 + across; ++x)
+        for (std::uint32_t y = size / 2 - across; y <= size / 2 + across; ++y) {
+            for (std::uint32_t x = size / 2 - across; x <= size / 2 + across; ++x) {
                 total += std::exp2(ladderLevel(frame.at((std::size_t{ y } * size + x) * 4 + 1) / carried));
+            }
+        }
 
         // In ladder texels, which is a width up to the one scale that cancels below.
         return total / static_cast<float>((2 * across + 1) * (2 * across + 1));

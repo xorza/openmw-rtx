@@ -55,8 +55,9 @@ void ScriptsContainer::printError(std::int32_t scriptId, std::string_view msg, c
 }
 
 void ScriptsContainer::addPackage(std::string packageName, sol::main_object package) {
-    if (!package.is<sol::userdata>())
+    if (!package.is<sol::userdata>()) {
         throw std::logic_error("Expected package to be read-only: " + packageName);
+    }
     mAPI.insert_or_assign(std::move(packageName), std::move(package));
 }
 
@@ -66,8 +67,9 @@ bool ScriptsContainer::addCustomScript(std::int32_t scriptId, std::string_view i
     mLua.protectedCall([&](LuaView& view) {
         std::optional<sol::function> onInit, onLoad;
         ok = addScript(view, scriptId, onInit, onLoad);
-        if (ok && onInit)
+        if (ok && onInit) {
             callOnInit(view, scriptId, *onInit, initData);
+        }
     });
     return ok;
 }
@@ -77,8 +79,9 @@ void ScriptsContainer::addAutoStartedScripts() {
         for (const auto& [scriptId, data] : mAutoStartScripts) {
             std::optional<sol::function> onInit, onLoad;
             bool ok = addScript(view, scriptId, onInit, onLoad);
-            if (ok && onInit)
+            if (ok && onInit) {
                 callOnInit(view, scriptId, *onInit, data);
+            }
         }
     });
 }
@@ -86,12 +89,14 @@ void ScriptsContainer::addAutoStartedScripts() {
 bool ScriptsContainer::addScript(
     LuaView& view, std::int32_t scriptId, std::optional<sol::function>& onInit, std::optional<sol::function>& onLoad) {
     assert(scriptId >= 0 && std::cmp_less(scriptId, mLua.getConfiguration().size()));
-    if (hasScript(scriptId))
+    if (hasScript(scriptId)) {
         return false; // already present
+    }
 
     LoadedData& data = ensureLoaded();
-    if (data.mScripts.contains(scriptId))
+    if (data.mScripts.contains(scriptId)) {
         return false; // bail if the script we're adding was auto started
+    }
 
     const VFS::Path::Normalized& path = scriptPath(scriptId);
     std::string debugName = mNamePrefix;
@@ -110,45 +115,49 @@ bool ScriptsContainer::addScript(
     if (oldMemoryUsageIt != mRemovedScriptsMemoryUsage.end()) {
         script.mStats.mMemoryUsage = oldMemoryUsageIt->second;
         mRemovedScriptsMemoryUsage.erase(oldMemoryUsageIt);
-    } else
+    } else {
         script.mStats.mMemoryUsage = 0;
+    }
 
     try {
         sol::object scriptOutput = mLua.runInNewSandbox(path, debugName, mAPI, script.mHiddenData);
-        if (scriptOutput == sol::nil)
+        if (scriptOutput == sol::nil) {
             return true;
+        }
         sol::object engineHandlers = sol::nil, eventHandlers = sol::nil;
         for (const auto& [key, value] : cast<sol::table>(scriptOutput)) {
             std::string_view sectionName = cast<std::string_view>(key);
-            if (sectionName == ENGINE_HANDLERS)
+            if (sectionName == ENGINE_HANDLERS) {
                 engineHandlers = value;
-            else if (sectionName == EVENT_HANDLERS)
+            } else if (sectionName == EVENT_HANDLERS) {
                 eventHandlers = value;
-            else if (sectionName == INTERFACE_NAME)
+            } else if (sectionName == INTERFACE_NAME) {
                 script.mInterfaceName = cast<std::string>(value);
-            else if (sectionName == INTERFACE)
+            } else if (sectionName == INTERFACE) {
                 script.mInterface = cast<sol::table>(value);
-            else
+            } else {
                 Log(Debug::Error) << "Not supported section '" << sectionName << "' in " << debugName;
+            }
         }
         if (engineHandlers != sol::nil) {
             for (const auto& [key, handler] : cast<sol::table>(engineHandlers)) {
                 std::string_view handlerName = cast<std::string_view>(key);
                 sol::function fn = cast<sol::function>(handler);
-                if (handlerName == HANDLER_INIT)
+                if (handlerName == HANDLER_INIT) {
                     onInit = std::move(fn);
-                else if (handlerName == HANDLER_LOAD)
+                } else if (handlerName == HANDLER_LOAD) {
                     onLoad = std::move(fn);
-                else if (handlerName == HANDLER_SAVE)
+                } else if (handlerName == HANDLER_SAVE) {
                     script.mOnSave = std::move(fn);
-                else if (handlerName == HANDLER_INTERFACE_OVERRIDE)
+                } else if (handlerName == HANDLER_INTERFACE_OVERRIDE) {
                     script.mOnOverride = std::move(fn);
-                else {
+                } else {
                     auto it = mEngineHandlers.find(handlerName);
-                    if (it == mEngineHandlers.end())
+                    if (it == mEngineHandlers.end()) {
                         Log(Debug::Error) << "Not supported handler '" << handlerName << "' in " << debugName;
-                    else
+                    } else {
                         insertHandler(it->second->mList, scriptId, std::move(fn));
+                    }
                 }
             }
         }
@@ -156,8 +165,9 @@ bool ScriptsContainer::addScript(
             for (const auto& [key, fn] : cast<sol::table>(eventHandlers)) {
                 std::string_view eventName = cast<std::string_view>(key);
                 auto it = data.mEventHandlers.find(eventName);
-                if (it == data.mEventHandlers.end())
+                if (it == data.mEventHandlers.end()) {
                     it = data.mEventHandlers.emplace(std::string(eventName), EventHandlerList()).first;
+                }
                 insertHandler(it->second, scriptId, cast<sol::function>(fn));
             }
         }
@@ -187,8 +197,9 @@ bool ScriptsContainer::hasScript(std::int32_t scriptId) const {
             using T = std::decay_t<decltype(variant)>;
             if constexpr (std::is_same_v<T, UnloadedData>) {
                 for (const ESM::LuaScript& script : variant.mScripts) {
-                    if (script.mScriptId == scriptId)
+                    if (script.mScriptId == scriptId) {
                         return true;
+                    }
                 }
                 return false;
             } else {
@@ -202,17 +213,21 @@ bool ScriptsContainer::hasScript(std::int32_t scriptId) const {
 void ScriptsContainer::removeScript(std::int32_t scriptId) {
     LoadedData& data = ensureLoaded();
     auto scriptIter = data.mScripts.find(scriptId);
-    if (scriptIter == data.mScripts.end())
+    if (scriptIter == data.mScripts.end()) {
         return; // no such script
+    }
     Script& script = scriptIter->second;
-    if (script.mInterface)
+    if (script.mInterface) {
         removeInterface(scriptId, script);
+    }
     mRemovedScriptsMemoryUsage[scriptId] = script.mStats.mMemoryUsage;
     data.mScripts.erase(scriptIter);
-    for (auto& [_, handlers] : mEngineHandlers)
+    for (auto& [_, handlers] : mEngineHandlers) {
         removeHandler(handlers->mList, scriptId);
-    for (auto& [_, handlers] : data.mEventHandlers)
+    }
+    for (auto& [_, handlers] : data.mEventHandlers) {
         removeHandler(handlers, scriptId);
+    }
 }
 
 void ScriptsContainer::insertInterface(std::int32_t scriptId, const Script& script) {
@@ -222,11 +237,12 @@ void ScriptsContainer::insertInterface(std::int32_t scriptId, const Script& scri
     std::int32_t nextId = 0;
     LoadedData& data = ensureLoaded();
     for (const auto& [otherId, otherScript] : data.mScripts) {
-        if (scriptId == otherId || script.mInterfaceName != otherScript.mInterfaceName)
+        if (scriptId == otherId || script.mInterfaceName != otherScript.mInterfaceName) {
             continue;
-        if (otherId < scriptId)
+        }
+        if (otherId < scriptId) {
             prev = &otherScript;
-        else {
+        } else {
             next = &otherScript;
             nextId = otherId;
             break;
@@ -246,8 +262,9 @@ void ScriptsContainer::insertInterface(std::int32_t scriptId, const Script& scri
             printError(nextId, "onInterfaceOverride failed", e);
         }
     }
-    if (next == nullptr)
+    if (next == nullptr) {
         data.mPublicInterfaces[script.mInterfaceName] = *script.mInterface;
+    }
 }
 
 void ScriptsContainer::removeInterface(std::int32_t scriptId, const Script& script) {
@@ -257,11 +274,12 @@ void ScriptsContainer::removeInterface(std::int32_t scriptId, const Script& scri
     std::int32_t nextId = 0;
     LoadedData& data = ensureLoaded();
     for (const auto& [otherId, otherScript] : data.mScripts) {
-        if (scriptId == otherId || script.mInterfaceName != otherScript.mInterfaceName)
+        if (scriptId == otherId || script.mInterfaceName != otherScript.mInterfaceName) {
             continue;
-        if (otherId < scriptId)
+        }
+        if (otherId < scriptId) {
             prev = &otherScript;
-        else {
+        } else {
             next = &otherScript;
             nextId = otherId;
             break;
@@ -270,18 +288,20 @@ void ScriptsContainer::removeInterface(std::int32_t scriptId, const Script& scri
     if (next) {
         if (next->mOnOverride) {
             sol::main_object prevInterface = sol::nil;
-            if (prev)
+            if (prev) {
                 prevInterface = *prev->mInterface;
+            }
             try {
                 LuaUtil::call({ this, nextId }, *next->mOnOverride, prevInterface);
             } catch (std::exception& e) {
                 printError(nextId, "onInterfaceOverride failed", e);
             }
         }
-    } else if (prev)
+    } else if (prev) {
         data.mPublicInterfaces[script.mInterfaceName] = *prev->mInterface;
-    else
+    } else {
         data.mPublicInterfaces[script.mInterfaceName] = sol::nil;
+    }
 }
 
 void ScriptsContainer::insertHandler(std::vector<Handler>& list, std::int32_t scriptId, sol::function fn) {
@@ -304,8 +324,9 @@ void ScriptsContainer::removeHandler(std::vector<Handler>& list, std::int32_t sc
 void ScriptsContainer::receiveEvent(std::string_view eventName, std::string_view eventData) {
     LoadedData& data = ensureLoaded();
     auto it = data.mEventHandlers.find(eventName);
-    if (it == data.mEventHandlers.end())
+    if (it == data.mEventHandlers.end()) {
         return;
+    }
     mLua.protectedCall([&](LuaView& view) {
         sol::object object;
         try {
@@ -319,8 +340,9 @@ void ScriptsContainer::receiveEvent(std::string_view eventName, std::string_view
             const Handler& h = list[i - 1];
             try {
                 sol::object res = LuaUtil::call({ this, h.mScriptId }, h.mFn, object);
-                if (res.is<bool>() && !res.as<bool>())
+                if (res.is<bool>() && !res.as<bool>()) {
                     break; // Skip other handlers if 'false' was returned.
+                }
             } catch (std::exception& e) {
                 Log(Debug::Error) << mNamePrefix << "[" << scriptPath(h.mScriptId) << "] eventHandler[" << eventName
                                   << "] failed. " << e.what();
@@ -330,8 +352,9 @@ void ScriptsContainer::receiveEvent(std::string_view eventName, std::string_view
 }
 
 void ScriptsContainer::registerEngineHandlers(std::initializer_list<EngineHandlerList*> handlers) {
-    for (EngineHandlerList* h : handlers)
+    for (EngineHandlerList* h : handlers) {
         mEngineHandlers[h->mName] = h;
+    }
 }
 
 void ScriptsContainer::callOnInit(
@@ -360,23 +383,28 @@ void ScriptsContainer::save(LuaView&, ESM::LuaScripts& data) {
     const double currentRealTime = getRealTime();
     std::map<std::int32_t, std::vector<ESM::LuaTimer>> timers;
     auto saveTimerFn = [&](const Timer& timer, TimerType timerType) {
-        if (!timer.mSerializable)
+        if (!timer.mSerializable) {
             return;
+        }
         ESM::LuaTimer savedTimer;
         savedTimer.mTime = timer.mTime;
-        if (timerType == TimerType::REAL_TIME)
+        if (timerType == TimerType::REAL_TIME) {
             savedTimer.mTime = timer.mTime > currentRealTime ? (timer.mTime - currentRealTime) : 0.0;
+        }
         savedTimer.mType = timerType;
         savedTimer.mCallbackName = std::get<std::string>(timer.mCallback);
         savedTimer.mCallbackArgument = timer.mSerializedArg;
         timers[timer.mScriptId].push_back(std::move(savedTimer));
     };
-    for (const Timer& timer : loadedData.mSimulationTimersQueue)
+    for (const Timer& timer : loadedData.mSimulationTimersQueue) {
         saveTimerFn(timer, TimerType::SIMULATION_TIME);
-    for (const Timer& timer : loadedData.mGameTimersQueue)
+    }
+    for (const Timer& timer : loadedData.mGameTimersQueue) {
         saveTimerFn(timer, TimerType::GAME_TIME);
-    for (const Timer& timer : loadedData.mRealTimeTimersQueue)
+    }
+    for (const Timer& timer : loadedData.mRealTimeTimersQueue) {
         saveTimerFn(timer, TimerType::REAL_TIME);
+    }
     data.mScripts.clear();
     for (auto& [scriptId, script] : loadedData.mScripts) {
         ESM::LuaScript savedScript;
@@ -390,8 +418,9 @@ void ScriptsContainer::save(LuaView&, ESM::LuaScripts& data) {
             }
         }
         auto timersIt = timers.find(scriptId);
-        if (timersIt != timers.end())
+        if (timersIt != timers.end()) {
             savedScript.mTimers = std::move(timersIt->second);
+        }
         data.mScripts.push_back(std::move(savedScript));
     }
 }
@@ -401,8 +430,9 @@ void ScriptsContainer::load(const ESM::LuaScripts& data) {
     const ScriptsConfiguration& cfg = mLua.getConfiguration();
 
     std::map<std::int32_t, ScriptInfo> scripts;
-    for (const auto& [scriptId, initData] : mAutoStartScripts)
+    for (const auto& [scriptId, initData] : mAutoStartScripts) {
         scripts[scriptId] = { initData, nullptr };
+    }
     for (const ESM::LuaScript& s : data.mScripts) {
         std::optional<std::int32_t> scriptId = cfg.mapId(s.mScriptId);
         if (!scriptId) {
@@ -410,22 +440,24 @@ void ScriptsContainer::load(const ESM::LuaScripts& data) {
             continue;
         }
         auto it = scripts.find(*scriptId);
-        if (it != scripts.end())
+        if (it != scripts.end()) {
             it->second.mSavedData = &s;
-        else if (cfg.isCustomScript(*scriptId))
+        } else if (cfg.isCustomScript(*scriptId)) {
             scripts[*scriptId] = { cfg[static_cast<std::size_t>(*scriptId)].mInitializationData, &s };
-        else
+        } else {
             Log(Debug::Verbose) << "Ignoring " << mNamePrefix << "["
                                 << cfg[static_cast<std::size_t>(*scriptId)].mScriptPath
                                 << "]; this script is not allowed here";
+        }
     }
 
     mLua.protectedCall([&](LuaView& view) {
         UnloadedData& container = ensureUnloaded(view);
 
         for (const auto& [scriptId, scriptInfo] : scripts) {
-            if (scriptInfo.mSavedData == nullptr)
+            if (scriptInfo.mSavedData == nullptr) {
                 continue;
+            }
             ESM::LuaScript& script = container.mScripts.emplace_back(*scriptInfo.mSavedData);
             script.mScriptId = scriptId;
             if (!script.mData.empty()) {
@@ -456,8 +488,9 @@ void ScriptsContainer::load(const ESM::LuaScripts& data) {
 
 ScriptsContainer::LoadedData& ScriptsContainer::ensureLoaded() {
     mRequiredLoading = true;
-    if (auto* data = std::get_if<LoadedData>(&mData))
+    if (auto* data = std::get_if<LoadedData>(&mData)) {
         return *data;
+    }
     auto& unloadedData = std::get<UnloadedData>(mData);
     std::vector<ESM::LuaScript> savedScripts = std::move(unloadedData.mScripts);
     auto& data = mData.emplace<LoadedData>();
@@ -465,14 +498,16 @@ ScriptsContainer::LoadedData& ScriptsContainer::ensureLoaded() {
     const ScriptsConfiguration& cfg = mLua.getConfiguration();
 
     std::map<std::int32_t, ScriptInfo> scripts;
-    for (const auto& [scriptId, initData] : mAutoStartScripts)
+    for (const auto& [scriptId, initData] : mAutoStartScripts) {
         scripts[scriptId] = { initData, nullptr };
+    }
     for (const ESM::LuaScript& s : savedScripts) {
         auto it = scripts.find(s.mScriptId);
-        if (it != scripts.end())
+        if (it != scripts.end()) {
             it->second.mSavedData = &s;
-        else if (cfg.isCustomScript(s.mScriptId))
+        } else if (cfg.isCustomScript(s.mScriptId)) {
             scripts[s.mScriptId] = { cfg[static_cast<std::size_t>(s.mScriptId)].mInitializationData, &s };
+        }
     }
 
     mLua.protectedCall([&](LuaView& view) {
@@ -483,11 +518,13 @@ ScriptsContainer::LoadedData& ScriptsContainer::ensureLoaded() {
 
         for (const auto& [scriptId, scriptInfo] : scripts) {
             std::optional<sol::function> onInit, onLoad;
-            if (!addScript(view, scriptId, onInit, onLoad))
+            if (!addScript(view, scriptId, onInit, onLoad)) {
                 continue;
+            }
             if (scriptInfo.mSavedData == nullptr) {
-                if (onInit)
+                if (onInit) {
                     callOnInit(view, scriptId, *onInit, scriptInfo.mInitData);
+                }
                 continue;
             }
             if (onLoad) {
@@ -514,12 +551,13 @@ ScriptsContainer::LoadedData& ScriptsContainer::ensureLoaded() {
                     // savedTimer.mCallbackArgument.
                     timer.mSerializedArg = serialize(timer.mArg, mSerializer);
 
-                    if (savedTimer.mType == TimerType::GAME_TIME)
+                    if (savedTimer.mType == TimerType::GAME_TIME) {
                         data.mGameTimersQueue.push_back(std::move(timer));
-                    else if (savedTimer.mType == TimerType::REAL_TIME)
+                    } else if (savedTimer.mType == TimerType::REAL_TIME) {
                         data.mRealTimeTimersQueue.push_back(std::move(timer));
-                    else
+                    } else {
                         data.mSimulationTimersQueue.push_back(std::move(timer));
+                    }
                 } catch (std::exception& e) {
                     printError(scriptId, "can not load timer", e);
                 }
@@ -531,21 +569,24 @@ ScriptsContainer::LoadedData& ScriptsContainer::ensureLoaded() {
     std::make_heap(data.mGameTimersQueue.begin(), data.mGameTimersQueue.end());
     std::make_heap(data.mRealTimeTimersQueue.begin(), data.mRealTimeTimersQueue.end());
 
-    if (mTracker)
+    if (mTracker) {
         mTracker->onLoad(*this);
+    }
 
     return data;
 }
 
 ScriptsContainer::UnloadedData& ScriptsContainer::ensureUnloaded(LuaView& view) {
-    if (auto* data = std::get_if<UnloadedData>(&mData))
+    if (auto* data = std::get_if<UnloadedData>(&mData)) {
         return *data;
+    }
     UnloadedData data;
     save(view, data);
     mAPI.erase("openmw.interfaces");
     auto& out = mData.emplace<UnloadedData>(std::move(data));
-    for (auto& [_, handlers] : mEngineHandlers)
+    for (auto& [_, handlers] : mEngineHandlers) {
         handlers->mList.clear();
+    }
     mRequiredLoading = false;
     return out;
 }
@@ -568,8 +609,9 @@ void ScriptsContainer::removeAllScripts() {
                     mRemovedScriptsMemoryUsage[id] = script.mStats.mMemoryUsage;
                 }
                 variant.mScripts.clear();
-                for (auto& [_, handlers] : mEngineHandlers)
+                for (auto& [_, handlers] : mEngineHandlers) {
                     handlers->mList.clear();
+                }
                 variant.mEventHandlers.clear();
                 variant.mSimulationTimersQueue.clear();
                 variant.mGameTimersQueue.clear();
@@ -583,8 +625,9 @@ void ScriptsContainer::removeAllScripts() {
 ScriptsContainer::Script& ScriptsContainer::getScript(std::int32_t scriptId) {
     LoadedData& data = ensureLoaded();
     auto it = data.mScripts.find(scriptId);
-    if (it == data.mScripts.end())
+    if (it == data.mScripts.end()) {
         throw std::logic_error("Script doesn't exist");
+    }
     return it->second;
 }
 
@@ -609,10 +652,11 @@ void ScriptsContainer::setupSerializableTimer(
     t.mSerializedArg = serialize(t.mArg, mSerializer);
     LoadedData& data = ensureLoaded();
 
-    if (type == TimerType::REAL_TIME)
+    if (type == TimerType::REAL_TIME) {
         insertTimer(data.mRealTimeTimersQueue, std::move(t));
-    else
+    } else {
         insertTimer(type == TimerType::GAME_TIME ? data.mGameTimersQueue : data.mSimulationTimersQueue, std::move(t));
+    }
 }
 
 void ScriptsContainer::setupUnsavableTimer(
@@ -627,10 +671,11 @@ void ScriptsContainer::setupUnsavableTimer(
     mTemporaryCallbackCounter++;
     LoadedData& data = ensureLoaded();
 
-    if (type == TimerType::REAL_TIME)
+    if (type == TimerType::REAL_TIME) {
         insertTimer(data.mRealTimeTimersQueue, std::move(t));
-    else
+    } else {
         insertTimer(type == TimerType::GAME_TIME ? data.mGameTimersQueue : data.mSimulationTimersQueue, std::move(t));
+    }
 }
 
 void ScriptsContainer::callTimer(const Timer& t) {
@@ -639,8 +684,9 @@ void ScriptsContainer::callTimer(const Timer& t) {
         if (t.mSerializable) {
             const auto& callbackName = std::get<std::string>(t.mCallback);
             auto it = script.mRegisteredCallbacks.find(callbackName);
-            if (it == script.mRegisteredCallbacks.end())
+            if (it == script.mRegisteredCallbacks.end()) {
                 throw std::logic_error("Callback '" + callbackName + "' doesn't exist");
+            }
             LuaUtil::call({ this, t.mScriptId }, it->second, t.mArg);
         } else {
             std::int64_t id = std::get<std::int64_t>(t.mCallback);
@@ -661,8 +707,9 @@ void ScriptsContainer::updateTimerQueue(std::vector<Timer>& timerQueue, double t
         dueTimers.push_back(std::move(timerQueue.back()));
         timerQueue.pop_back();
     }
-    for (const Timer& timer : dueTimers)
+    for (const Timer& timer : dueTimers) {
         callTimer(timer);
+    }
 }
 
 void ScriptsContainer::processTimers(double simulationTime, double gameTime, double realTime, bool isPaused) {
@@ -683,8 +730,9 @@ float ScriptsContainer::decayedInstructionCount(const Script& script) const {
     // sat out only decay it, so they fold into a single power instead of being walked.
     constexpr float decayPerFrame = 1 - instructionCountAvgCoef;
     const std::int64_t frames = mStatsFrame - script.mStatsFrame;
-    if (frames <= 0 || script.mStats.mAvgInstructionCount == 0)
+    if (frames <= 0 || script.mStats.mAvgInstructionCount == 0) {
         return script.mStats.mAvgInstructionCount;
+    }
     const float decay = frames == 1 ? decayPerFrame : std::pow(decayPerFrame, static_cast<float>(frames));
     const float decayed = script.mStats.mAvgInstructionCount * decay;
     return decayed < 5 ? 0 : decayed; // speeding up converge to zero if newValue is zero
@@ -708,8 +756,9 @@ void ScriptsContainer::addMemoryUsage(std::int32_t scriptId, std::int64_t memory
             using T = std::decay_t<decltype(variant)>;
             if constexpr (std::is_same_v<T, LoadedData>) {
                 auto it = variant.mScripts.find(scriptId);
-                if (it != variant.mScripts.end())
+                if (it != variant.mScripts.end()) {
                     return &it->second.mStats.mMemoryUsage;
+                }
             }
             auto [rIt, _] = mRemovedScriptsMemoryUsage.emplace(scriptId, 0);
             return &rIt->second;
@@ -722,9 +771,10 @@ void ScriptsContainer::addMemoryUsage(std::int32_t scriptId, std::int64_t memory
         std::int64_t before = after - memoryDelta;
         // Logging only if one of the most significant bits of used memory size was changed.
         // Otherwise it is too verbose.
-        if ((before ^ after) * 8 > after)
+        if ((before ^ after) * 8 > after) {
             Log(Debug::Verbose) << mNamePrefix << "[" << scriptPath(scriptId) << "] memory usage " << before << " -> "
                                 << after;
+        }
     }
 }
 
@@ -736,8 +786,9 @@ void ScriptsContainer::collectStats(std::vector<ScriptStats>& stats) const {
             stats[static_cast<std::size_t>(id)].mMemoryUsage += script.mStats.mMemoryUsage;
         }
     }
-    for (auto& [id, mem] : mRemovedScriptsMemoryUsage)
+    for (auto& [id, mem] : mRemovedScriptsMemoryUsage) {
         stats[static_cast<std::size_t>(id)].mMemoryUsage += mem;
+    }
 }
 
 ScriptsContainerWeakPtr ScriptsContainer::getWeakPointer() const {
@@ -745,7 +796,8 @@ ScriptsContainerWeakPtr ScriptsContainer::getWeakPointer() const {
 }
 
 ScriptsContainer::Script::~Script() {
-    if (mHiddenData != sol::nil)
+    if (mHiddenData != sol::nil) {
         mHiddenData[sScriptIdKey] = sol::nil;
+    }
 }
 } // namespace LuaUtil

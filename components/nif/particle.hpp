@@ -507,8 +507,9 @@ struct TypedNiPSysModifierCtlr : NiPSysModifierCtlr
     void read(NIFStream* nif) override {
         NiPSysModifierCtlr::read(nif);
 
-        if (nif->getVersion() <= NIFStream::generateVersion(10, 1, 0, 103))
+        if (nif->getVersion() <= NIFStream::generateVersion(10, 1, 0, 103)) {
             mData.read(nif);
+        }
     }
 
     void post(Reader& nif) override {

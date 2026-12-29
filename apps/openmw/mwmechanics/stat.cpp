@@ -18,8 +18,9 @@ Stat<T>::Stat(T base, T modified)
 
 template <typename T>
 T Stat<T>::getModified(bool capped) const {
-    if (capped)
+    if (capped) {
         return std::max({}, mModifier + mBase);
+    }
     return mModifier + mBase;
 }
 
@@ -55,12 +56,13 @@ template <typename T>
 void DynamicStat<T>::setCurrent(const T& value, bool allowDecreaseBelowZero, bool allowIncreaseAboveModified) {
     if (value > mCurrent) {
         // increase
-        if (value <= getModified() || allowIncreaseAboveModified)
+        if (value <= getModified() || allowIncreaseAboveModified) {
             mCurrent = value;
-        else if (mCurrent > getModified())
+        } else if (mCurrent > getModified()) {
             return;
-        else
+        } else {
             mCurrent = getModified();
+        }
     } else if (value > 0 || allowDecreaseBelowZero) {
         // allowed decrease
         mCurrent = value;
@@ -74,8 +76,9 @@ template <typename T>
 T DynamicStat<T>::getRatio(bool nanIsZero) const {
     T modified = getModified();
     if (modified == T{}) {
-        if (nanIsZero)
+        if (nanIsZero) {
             return modified;
+        }
         return { 1 };
     }
     return getCurrent() / modified;
@@ -119,16 +122,18 @@ void AttributeValue::setModifier(float mod) {
     if (mod < 0) {
         mModifier = 0.f;
         mDamage -= mod;
-    } else
+    } else {
         mModifier = mod;
+    }
 }
 
 void AttributeValue::damage(float damage) {
     mDamage += damage;
 }
 void AttributeValue::restore(float amount) {
-    if (mDamage <= 0)
+    if (mDamage <= 0) {
         return;
+    }
 
     mDamage -= std::min(mDamage, amount);
 }

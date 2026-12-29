@@ -61,8 +61,9 @@ osg::Vec3f faceOf(std::span<const osg::Vec3f> positions, const std::uint32_t* co
 /// (`ShapePass::run`): a normal the split recomputes is its piece's sum normalised, which a square root
 /// leaves a few ulp off an axis; a millionth is well under any angle a picture could show.
 ::testing::AssertionResult sameDirection(const osg::Vec3f& a, const osg::Vec3f& b) {
-    if ((a - Shaders::unpackNormal(Shaders::packNormal(b))).length() < 1e-6f)
+    if ((a - Shaders::unpackNormal(Shaders::packNormal(b))).length() < 1e-6f) {
         return ::testing::AssertionSuccess();
+    }
     return ::testing::AssertionFailure() << "(" << a.x() << ", " << a.y() << ", " << a.z() << ") is not (" << b.x()
                                          << ", " << b.y() << ", " << b.z() << ")";
 }
@@ -103,8 +104,9 @@ TEST(RtxCreaseSplitTest, aCubeSmoothedAcrossItsRightAnglesIsCutIntoItsFaces) {
     ASSERT_EQ(shaped.mSources.size(), 16u);
     ASSERT_EQ(shaped.mKept.size(), 36u);
 
-    for (std::uint32_t mSource : shaped.mSources)
+    for (std::uint32_t mSource : shaped.mSources) {
         EXPECT_LT(mSource, 8u) << "an added vertex copies one the cube had";
+    }
 
     for (std::size_t t = 0; t < 12; ++t) {
         const osg::Vec3f face = faceOf(cube.mPositions, &cube.mTriangles[3 * t]);
@@ -123,16 +125,19 @@ TEST(RtxCreaseSplitTest, aCubeSmoothedAcrossItsRightAnglesIsCutIntoItsFaces) {
 TEST(RtxCreaseSplitTest, aShapeIsOneOutputWithAStoreOrWithout) {
     AveragedCube cube;
     const osg::Quat turn(0.7, osg::Vec3d(1.0, 2.0, 3.0) / std::sqrt(14.0));
-    for (osg::Vec3f& position : cube.mPositions)
+    for (osg::Vec3f& position : cube.mPositions) {
         position = turn * position;
-    for (osg::Vec3f& normal : cube.mNormals)
+    }
+    for (osg::Vec3f& normal : cube.mNormals) {
         normal = turn * normal;
+    }
 
     ContentPreprocessor alone;
     const Shaped plain = shape(alone, cube.mPositions, cube.mNormals, cube.mTriangles);
     ASSERT_EQ(plain.mNormals.size(), 24u);
-    for (const osg::Vec3f& normal : plain.mNormals)
+    for (const osg::Vec3f& normal : plain.mNormals) {
         EXPECT_EQ(Shaders::unpackNormal(Shaders::packNormal(normal)), normal) << "a normal no word holds";
+    }
 
     ContentStore::Store store(TestingOpenMW::currentTestDirPath() / "store", sContentStorePolicy);
     ContentPreprocessor stored(&store);
@@ -179,18 +184,20 @@ TEST(RtxCreaseSplitTest, anOctagonalPrismStaysRoundAndAHexagonalOneIsCutIntoItsF
             EXPECT_TRUE(shaped.mSources.empty()) << sides << " sides";
             EXPECT_EQ(shaped.mKept, triangles) << sides << " sides";
             ASSERT_EQ(shaped.mNormals.size(), normals.size()) << sides << " sides";
-            for (std::size_t vertex = 0; vertex < normals.size(); ++vertex)
+            for (std::size_t vertex = 0; vertex < normals.size(); ++vertex) {
                 EXPECT_TRUE(sameDirection(shaped.mNormals[vertex], normals[vertex]))
                     << sides << " sides, vertex " << vertex;
+            }
             return;
         }
 
         EXPECT_EQ(shaped.mSources.size(), static_cast<std::size_t>(2 * sides)) << sides << " sides";
         for (std::size_t t = 0; t < triangles.size() / 3; ++t) {
             const osg::Vec3f face = faceOf(positions, &triangles[3 * t]);
-            for (std::size_t corner = 0; corner < 3; ++corner)
+            for (std::size_t corner = 0; corner < 3; ++corner) {
                 EXPECT_TRUE(sameDirection(shaped.mNormals[shaped.mKept[3 * t + corner]], face))
                     << sides << " sides, triangle " << t;
+            }
         }
     };
 
@@ -403,9 +410,10 @@ TEST(RtxCreaseSplitTest, aSheetKeepsTheNormalsItWasWrittenWith) {
         positions.push_back(positions[vertex]);
         normals.push_back(-averaged);
     }
-    for (std::size_t t = 0; t < 4; ++t)
+    for (std::size_t t = 0; t < 4; ++t) {
         triangles.insert(
             triangles.end(), { back + triangles[3 * t], back + triangles[3 * t + 2], back + triangles[3 * t + 1] });
+    }
 
     ContentPreprocessor content;
     const Shaped shaped = shape(content, positions, normals, triangles);

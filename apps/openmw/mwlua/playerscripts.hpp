@@ -43,10 +43,11 @@ public:
 
     // `arg` is either forwarded from MWGui::pushGuiMode or empty
     void uiModeChanged(ObjectId arg) {
-        if (arg.isZeroOrUnset())
+        if (arg.isZeroOrUnset()) {
             callEngineHandlers(mUiModeChanged);
-        else
+        } else {
             callEngineHandlers(mUiModeChanged, LObject(arg));
+        }
     }
 
 private:

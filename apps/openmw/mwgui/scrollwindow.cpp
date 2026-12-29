@@ -46,18 +46,20 @@ ScrollWindow::ScrollWindow()
 }
 
 void ScrollWindow::setPtr(const MWWorld::Ptr& scroll) {
-    if (scroll.isEmpty() || (scroll.getType() != ESM::REC_BOOK && scroll.getType() != ESM::REC_BOOK4))
+    if (scroll.isEmpty() || (scroll.getType() != ESM::REC_BOOK && scroll.getType() != ESM::REC_BOOK4)) {
         throw std::runtime_error("Invalid argument in ScrollWindow::setPtr");
+    }
     mScroll = scroll;
 
     MWWorld::Ptr player = MWMechanics::getPlayer();
     bool showTakeButton = scroll.getContainerStore() != &player.getClass().getContainerStore(player);
 
     const std::string* text = nullptr;
-    if (scroll.getType() == ESM::REC_BOOK)
+    if (scroll.getType() == ESM::REC_BOOK) {
         text = &scroll.get<ESM::Book>()->mBase->mText;
-    else
+    } else {
         text = &scroll.get<ESM4::Book>()->mBase->mText;
+    }
     bool shrinkTextAtLastTag = scroll.getType() == ESM::REC_BOOK;
 
     Formatting::BookFormatter formatter;
@@ -67,10 +69,11 @@ void ScrollWindow::setPtr(const MWWorld::Ptr& scroll) {
     // Canvas size must be expressed with VScroll disabled, otherwise MyGUI would expand the scroll area when the
     // scrollbar is hidden
     mTextView->setVisibleVScroll(false);
-    if (size.height > mTextView->getSize().height)
+    if (size.height > mTextView->getSize().height) {
         mTextView->setCanvasSize(mTextView->getWidth(), size.height);
-    else
+    } else {
         mTextView->setCanvasSize(mTextView->getWidth(), mTextView->getSize().height);
+    }
     mTextView->setVisibleVScroll(true);
 
     mTextView->setViewOffset(MyGUI::IntPoint(0, 0));
@@ -82,13 +85,15 @@ void ScrollWindow::setPtr(const MWWorld::Ptr& scroll) {
 
 void ScrollWindow::onKeyButtonPressed(MyGUI::Widget* /*sender*/, MyGUI::KeyCode key, MyGUI::Char character) {
     std::int32_t scroll = 0;
-    if (key == MyGUI::KeyCode::ArrowUp)
+    if (key == MyGUI::KeyCode::ArrowUp) {
         scroll = 40;
-    else if (key == MyGUI::KeyCode::ArrowDown)
+    } else if (key == MyGUI::KeyCode::ArrowDown) {
         scroll = -40;
+    }
 
-    if (scroll != 0)
+    if (scroll != 0) {
         mTextView->setViewOffset(mTextView->getViewOffset() + MyGUI::IntPoint(0, scroll));
+    }
 }
 
 void ScrollWindow::setTakeButtonShow(bool show) {
@@ -115,27 +120,31 @@ void ScrollWindow::onTakeButtonClicked(MyGUI::Widget* /*sender*/) {
 }
 
 void ScrollWindow::onClose() {
-    if (Settings::gui().mControllerMenus)
+    if (Settings::gui().mControllerMenus) {
         MWBase::Environment::get().getInputManager()->setGamepadGuiCursorEnabled(true);
+    }
     BookWindowBase::onClose();
 }
 
 ControllerButtons* ScrollWindow::getControllerButtons() {
-    if (mTakeButton->getVisible())
+    if (mTakeButton->getVisible()) {
         mControllerButtons.mA = "#{Interface:Take}";
-    else
+    } else {
         mControllerButtons.mA.clear();
+    }
     return &mControllerButtons;
 }
 
 bool ScrollWindow::onControllerButtonEvent(const SDL_GamepadButtonEvent& arg) {
     if (arg.button == SDL_GAMEPAD_BUTTON_SOUTH) {
-        if (mTakeButton->getVisible())
+        if (mTakeButton->getVisible()) {
             onTakeButtonClicked(mTakeButton);
-    } else if (arg.button == SDL_GAMEPAD_BUTTON_EAST)
+        }
+    } else if (arg.button == SDL_GAMEPAD_BUTTON_EAST) {
         onCloseButtonClicked(mCloseButton);
-    else if (arg.button == SDL_GAMEPAD_BUTTON_DPAD_UP || arg.button == SDL_GAMEPAD_BUTTON_DPAD_DOWN)
+    } else if (arg.button == SDL_GAMEPAD_BUTTON_DPAD_UP || arg.button == SDL_GAMEPAD_BUTTON_DPAD_DOWN) {
         return false; // Fall through to keyboard
+    }
 
     return true;
 }

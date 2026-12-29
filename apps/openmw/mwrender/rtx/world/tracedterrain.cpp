@@ -83,18 +83,21 @@ public:
     }
 
     void traverse(osg::NodeVisitor& visitor) override {
-        if (visitor.getVisitorType() != osg::NodeVisitor::INTERSECTION_VISITOR)
+        if (visitor.getVisitorType() != osg::NodeVisitor::INTERSECTION_VISITOR) {
             return;
+        }
         auto& intersecting = static_cast<osgUtil::IntersectionVisitor&>(visitor);
         osgUtil::Intersector* const asked = intersecting.getIntersector();
-        if (asked == nullptr)
+        if (asked == nullptr) {
             return;
+        }
 
         // In this node's frame, which the visitor clones its intersector into for every frame
         // it enters: a ray cast from the camera starts in its projection.
         const osg::ref_ptr<osgUtil::Intersector> here = asked->clone(intersecting);
-        if (auto* const segment = dynamic_cast<osgUtil::LineSegmentIntersector*>(here.get()))
+        if (auto* const segment = dynamic_cast<osgUtil::LineSegmentIntersector*>(here.get())) {
             (mTerrain.*mAnswer)(intersecting, *segment);
+        }
     }
 
 private:
@@ -111,8 +114,9 @@ std::optional<osg::Vec2d> clipToBox(
     for (std::int32_t axis = 0; axis < 2; ++axis) {
         const double along = to[axis] - from[axis];
         if (along == 0.0) {
-            if (from[axis] < low[axis] || from[axis] > high[axis])
+            if (from[axis] < low[axis] || from[axis] > high[axis]) {
                 return std::nullopt;
+            }
             continue;
         }
 
@@ -122,8 +126,9 @@ std::optional<osg::Vec2d> clipToBox(
         leave = std::min(leave, std::max(a, b));
     }
 
-    if (enter > leave)
+    if (enter > leave) {
         return std::nullopt;
+    }
     return osg::Vec2d(enter, leave);
 }
 
@@ -135,8 +140,9 @@ template <std::predicate<const osg::Vec2i&> Visit>
 void walkCells(
     const osg::Vec2d& from, const osg::Vec2d& to, const osg::Vec2d& low, const osg::Vec2d& high, Visit visit) {
     const std::optional<osg::Vec2d> over = clipToBox(from, to, low, high);
-    if (!over.has_value())
+    if (!over.has_value()) {
         return;
+    }
 
     const osg::Vec2d d = to - from;
     const osg::Vec2d first = from + d * over->x();
@@ -147,8 +153,9 @@ void walkCells(
     const osg::Vec2i step(d.x() < 0.0 ? -1 : 1, d.y() < 0.0 ? -1 : 1);
     constexpr double never = std::numeric_limits<double>::infinity();
     const auto firstCrossing = [&](const std::int32_t axis) {
-        if (d[axis] == 0.0)
+        if (d[axis] == 0.0) {
             return never;
+        }
         const double boundary = step[axis] > 0 ? cell[axis] + 1.0 : static_cast<double>(cell[axis]);
         return (boundary - from[axis]) / d[axis];
     };
@@ -157,8 +164,9 @@ void walkCells(
 
     const std::int32_t cells = std::abs(end.x() - cell.x()) + std::abs(end.y() - cell.y()) + 1;
     for (std::int32_t crossed = 0; crossed < cells; ++crossed) {
-        if (!visit(cell))
+        if (!visit(cell)) {
             return;
+        }
 
         const std::int32_t axis = crossing.x() < crossing.y() ? 0 : 1;
         cell[axis] += step[axis];
@@ -211,9 +219,11 @@ TracedTerrain::TracedTerrain(osg::Group& sceneRoot, osg::Group& worldRoot, Terra
 }
 
 TracedTerrain::~TracedTerrain() {
-    for (const osg::ref_ptr<osg::Node>& hung : { osg::ref_ptr<osg::Node>(mBorders), mStaticsAnswer })
-        while (hung->getNumParents() > 0)
+    for (const osg::ref_ptr<osg::Node>& hung : { osg::ref_ptr<osg::Node>(mBorders), mStaticsAnswer }) {
+        while (hung->getNumParents() > 0) {
             hung->getParent(0)->removeChild(hung);
+        }
+    }
 }
 
 void TracedTerrain::enable(const bool enabled) {
@@ -280,8 +290,9 @@ void TracedTerrain::fill(CellGrid& grid, const osg::Vec2i& cell) {
 
 void TracedTerrain::loadCell(const std::int32_t x, const std::int32_t y) {
     const osg::Vec2i cell(x, y);
-    if (findGrid(cell) != nullptr)
+    if (findGrid(cell) != nullptr) {
         return;
+    }
 
     Terrain::World::loadCell(x, y);
 
@@ -293,15 +304,17 @@ void TracedTerrain::loadCell(const std::int32_t x, const std::int32_t y) {
 
 void TracedTerrain::unloadCell(const std::int32_t x, const std::int32_t y) {
     CellGrid* const found = findGrid(osg::Vec2i(x, y));
-    if (found == nullptr)
+    if (found == nullptr) {
         return;
+    }
 
     Terrain::World::unloadCell(x, y);
 
     mTerrainRoot->removeChild(found->mRoot);
     mSpare.push_back(std::move(*found));
-    if (found != &mCells.back())
+    if (found != &mCells.back()) {
         *found = std::move(mCells.back());
+    }
     mCells.pop_back();
 }
 
@@ -319,10 +332,11 @@ class TracedTerrain::StandingPart final : public osg::Node
 public:
     void show(const osg::Drawable& drawable) {
         osg::ref_ptr<const osg::Geometry> source;
-        if (const auto* morph = dynamic_cast<const SceneUtil::MorphGeometry*>(&drawable))
+        if (const auto* morph = dynamic_cast<const SceneUtil::MorphGeometry*>(&drawable)) {
             source = morph->getSourceGeometry();
-        else if (const auto* rig = dynamic_cast<const SceneUtil::RigGeometry*>(&drawable))
+        } else if (const auto* rig = dynamic_cast<const SceneUtil::RigGeometry*>(&drawable)) {
             source = rig->getSourceGeometry();
+        }
         mDrawable = source != nullptr ? source.get() : &drawable;
         dirtyBound();
     }
@@ -339,8 +353,9 @@ public:
     }
 
     void traverse(osg::NodeVisitor& visitor) override {
-        if (mDrawable != nullptr)
+        if (mDrawable != nullptr) {
             const_cast<osg::Drawable&>(*mDrawable).accept(visitor);
+        }
     }
 
 private:
@@ -365,8 +380,9 @@ void TracedTerrain::meet(osgUtil::IntersectionVisitor& visitor, osgUtil::LineSeg
     // the land holds.
     const bool nearestOnly = segment.getIntersectionLimit() != osgUtil::Intersector::NO_LIMIT;
     walkLand(mLand, mCellSize, segment, 0.0, [&](const osg::Vec2i& cell) {
-        if (findGrid(cell) != nullptr || !mDistance.standsGround(cell))
+        if (findGrid(cell) != nullptr || !mDistance.standsGround(cell)) {
             return true;
+        }
 
         if (mFarCell != cell) {
             fill(mFar, cell);
@@ -387,20 +403,23 @@ void TracedTerrain::meetStatics(osgUtil::IntersectionVisitor& visitor, osgUtil::
     mCarried = 0;
     mAsked.clear();
     walkLand(mLand, mCellSize, segment, 1.0, [&](const osg::Vec2i& crossed) {
-        for (std::int32_t dy = -1; dy <= 1; ++dy)
+        for (std::int32_t dy = -1; dy <= 1; ++dy) {
             for (std::int32_t dx = -1; dx <= 1; ++dx) {
                 const osg::Vec2i cell(crossed.x() + dx, crossed.y() + dy);
                 // A loaded cell's statics are the game's own nodes, which the visitor meets.
-                if (findGrid(cell) != nullptr || std::ranges::find(mAsked, cell) != mAsked.end())
+                if (findGrid(cell) != nullptr || std::ranges::find(mAsked, cell) != mAsked.end()) {
                     continue;
+                }
                 mAsked.push_back(cell);
 
                 const Rtx::HeldCell* const held = mDistance.heldCellAt(cell);
-                if (held == nullptr)
+                if (held == nullptr) {
                     continue;
+                }
                 for (const Rtx::Placement& placement : held->mPlacements) {
-                    if (!placement.mStood.isStanding())
+                    if (!placement.mStood.isStanding()) {
                         continue;
+                    }
 
                     Carrier& carrier = nextCarrier();
                     carrier.mPlace->setMatrix(placement.mStood.mTransform.toMatrix());
@@ -410,6 +429,7 @@ void TracedTerrain::meetStatics(osgUtil::IntersectionVisitor& visitor, osgUtil::
                     carrier.mPart->clear();
                 }
             }
+        }
         return true;
     });
 }

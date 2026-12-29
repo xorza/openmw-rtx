@@ -196,8 +196,9 @@ TEST(RtxFrameWorldTest, everyNumberTheWorldDecidesReachesTheFrame) {
     const auto expectOffsets = [](const Shaders::VisibilityConstants& frame, const osg::Vec2d& carried,
                                    double skySeconds) {
         const std::array<osg::Vec3f, Shaders::FOG_SCALES> offsets = fogOffsets(carried, skySeconds, SceneOrigin());
-        for (std::size_t scale = 0; scale < offsets.size(); ++scale)
+        for (std::size_t scale = 0; scale < offsets.size(); ++scale) {
             EXPECT_EQ(frame.mFogOffsets[scale], offsets[scale]) << "scale " << scale;
+        }
     };
 
     EXPECT_FLOAT_EQ(constants.mClouds.mBearing.x(), 0.8f);
@@ -317,9 +318,10 @@ TEST(RtxFrameWorldTest, everyNumberTheWorldDecidesReachesTheFrame) {
         osg::Vec3f(0.0f, std::sin(2.5f), std::cos(2.5f)) };
     const std::array<float, 2> lunar{ 0.773207f, 0.0f };
     for (std::size_t moon = 0; moon < litFrom.size(); ++moon) {
-        for (std::int32_t axis = 0; axis < 3; ++axis)
+        for (std::int32_t axis = 0; axis < 3; ++axis) {
             EXPECT_NEAR(constants.mMoons[moon].mLitFrom[axis], litFrom[moon][axis], 1e-6f)
                 << "moon " << moon << ", axis " << axis;
+        }
         EXPECT_NEAR(constants.mMoons[moon].mLunar, lunar[moon], 1e-5f) << "moon " << moon;
     }
 
@@ -464,8 +466,9 @@ TEST(RtxFrameWorldTest, theFogIsReadFromWhereTheChurnAndTheDriftMovedItReducedTo
         Shaders::FOG_TURN_FINE };
     float tile = Shaders::FOG_TILE;
     for (std::size_t scale = 0; scale < far.size(); ++scale) {
-        if (scale > 0)
+        if (scale > 0) {
             tile /= Shaders::FOG_LACUNARITY;
+        }
 
         const long double c = turns[scale].x();
         const long double s = turns[scale].y();
@@ -517,9 +520,10 @@ TEST(RtxFrameWorldTest, whatIsLaidOverTheWorldIsHandedWhereTheOriginLiesOnIt) {
     EXPECT_NEAR(about.mClouds.mAnchor.x(), 0.17556f, 1e-5f);
     EXPECT_NEAR(about.mClouds.mAnchor.y(), 0.52669f, 1e-5f);
 
-    for (std::size_t scale = 0; scale < Shaders::FOG_SCALES; ++scale)
+    for (std::size_t scale = 0; scale < Shaders::FOG_SCALES; ++scale) {
         EXPECT_EQ(about.mFogOffsets[scale], fogOffsets(driftAbout.get(), read.mSkySeconds, corner)[scale])
             << "scale " << scale;
+    }
     EXPECT_NE(about.mFogOffsets[0], own.mFogOffsets[0]);
 
     // Under a roof no sheet stands, and none is anchored.

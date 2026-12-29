@@ -115,10 +115,11 @@ public:
         assert(mLeaving.empty() && "rows let go of while rows are let go of");
         std::size_t kept = 0;
         for (Held* const row : mHeld) {
-            if (keep(*row))
+            if (keep(*row)) {
                 mHeld[kept++] = row;
-            else
+            } else {
                 mLeaving.push_back(row);
+            }
         }
         mHeld.resize(kept);
 

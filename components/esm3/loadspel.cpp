@@ -50,10 +50,12 @@ void Spell::load(ESMReader& esm, bool& isDeleted) {
         }
     }
 
-    if (!hasName)
+    if (!hasName) {
         esm.fail("Missing NAME subrecord");
-    if (!hasData && !isDeleted)
+    }
+    if (!hasData && !isDeleted) {
         esm.fail("Missing SPDT subrecord");
+    }
 }
 
 void Spell::save(ESMWriter& esm, bool isDeleted) const {

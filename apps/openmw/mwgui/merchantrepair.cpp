@@ -36,12 +36,14 @@ MerchantRepair::MerchantRepair()
 }
 
 void MerchantRepair::setPtr(const MWWorld::Ptr& actor) {
-    if (actor.isEmpty() || !actor.getClass().isActor())
+    if (actor.isEmpty() || !actor.getClass().isActor()) {
         throw std::runtime_error("Invalid argument in MerchantRepair::setPtr");
+    }
     mActor = actor;
 
-    while (mList->getChildCount())
+    while (mList->getChildCount()) {
         MyGUI::Gui::getInstance().destroyWidget(mList->getChildAt(0));
+    }
     mButtons.clear();
 
     const std::int32_t lineHeight = MWBase::Environment::get().getWindowManager()->getFontSize() + 2;
@@ -58,8 +60,9 @@ void MerchantRepair::setPtr(const MWWorld::Ptr& actor) {
         if (iter->getClass().hasItemHealth(*iter)) {
             std::int32_t maxDurability = iter->getClass().getItemMaxHealth(*iter);
             std::int32_t durability = iter->getClass().getItemHealth(*iter);
-            if (maxDurability <= durability || maxDurability == 0)
+            if (maxDurability <= durability || maxDurability == 0) {
                 continue;
+            }
 
             std::int32_t basePrice = iter->getClass().getValue(*iter);
             float fRepairMult = MWBase::Environment::get()
@@ -103,14 +106,16 @@ void MerchantRepair::setPtr(const MWWorld::Ptr& actor) {
         button->eventMouseWheel += MyGUI::newDelegate(this, &MerchantRepair::onMouseWheel);
         button->setUserString("ToolTipType", "ItemPtr");
         button->eventMouseButtonClick += MyGUI::newDelegate(this, &MerchantRepair::onRepairButtonClick);
-        if (price <= playerGold)
+        if (price <= playerGold) {
             mButtons.emplace_back(std::make_pair(button, mButtons.size()));
+        }
     }
 
     if (Settings::gui().mControllerMenus) {
         mControllerFocus = 0;
-        if (!mButtons.empty())
+        if (!mButtons.empty()) {
             mButtons[0].first->setStateSelected(true);
+        }
     }
 
     // Canvas size must be expressed with VScroll disabled, otherwise MyGUI would expand the scroll area when the
@@ -123,12 +128,13 @@ void MerchantRepair::setPtr(const MWWorld::Ptr& actor) {
 }
 
 void MerchantRepair::onMouseWheel(MyGUI::Widget* /*sender*/, std::int32_t rel) {
-    if (static_cast<float>(mList->getViewOffset().top) + static_cast<float>(rel) * 0.3f > 0)
+    if (static_cast<float>(mList->getViewOffset().top) + static_cast<float>(rel) * 0.3f > 0) {
         mList->setViewOffset(MyGUI::IntPoint(0, 0));
-    else
+    } else {
         mList->setViewOffset(MyGUI::IntPoint(0,
             static_cast<std::int32_t>(
                 static_cast<float>(mList->getViewOffset().top) + static_cast<float>(rel) * 0.3f)));
+    }
 }
 
 void MerchantRepair::onOpen() {
@@ -141,8 +147,9 @@ void MerchantRepair::onRepairButtonClick(MyGUI::Widget* sender) {
     MWWorld::Ptr player = MWMechanics::getPlayer();
 
     std::int32_t price = MyGUI::utility::parseInt(sender->getUserString("Price"));
-    if (price > player.getClass().getContainerStore(player).count(MWWorld::ContainerStore::sGoldId))
+    if (price > player.getClass().getContainerStore(player).count(MWWorld::ContainerStore::sGoldId)) {
         return;
+    }
 
     // repair
     MWWorld::Ptr item = *sender->getUserData<MWWorld::Ptr>();
@@ -167,20 +174,23 @@ void MerchantRepair::onOkButtonClick(MyGUI::Widget* /*sender*/) {
 
 bool MerchantRepair::onControllerButtonEvent(const SDL_GamepadButtonEvent& arg) {
     if (arg.button == SDL_GAMEPAD_BUTTON_SOUTH) {
-        if (mControllerFocus < mButtons.size())
+        if (mControllerFocus < mButtons.size()) {
             onRepairButtonClick(mButtons[mControllerFocus].first);
+        }
     } else if (arg.button == SDL_GAMEPAD_BUTTON_EAST) {
         onOkButtonClick(mOkButton);
     } else if (arg.button == SDL_GAMEPAD_BUTTON_DPAD_UP) {
-        if (mButtons.size() <= 1)
+        if (mButtons.size() <= 1) {
             return true;
+        }
 
         mButtons[mControllerFocus].first->setStateSelected(false);
         mControllerFocus = wrap(mControllerFocus, mButtons.size(), -1);
         mButtons[mControllerFocus].first->setStateSelected(true);
     } else if (arg.button == SDL_GAMEPAD_BUTTON_DPAD_DOWN) {
-        if (mButtons.size() <= 1)
+        if (mButtons.size() <= 1) {
             return true;
+        }
 
         mButtons[mControllerFocus].first->setStateSelected(false);
         mControllerFocus = wrap(mControllerFocus, mButtons.size(), 1);
@@ -190,9 +200,9 @@ bool MerchantRepair::onControllerButtonEvent(const SDL_GamepadButtonEvent& arg) 
     // Scroll the list to keep the active item in view
     if (mControllerFocus < mButtons.size()) {
         std::size_t line = mButtons[mControllerFocus].second;
-        if (line <= 5)
+        if (line <= 5) {
             mList->setViewOffset(MyGUI::IntPoint(0, 0));
-        else {
+        } else {
             const std::int32_t lineHeight = MWBase::Environment::get().getWindowManager()->getFontSize() + 2;
             mList->setViewOffset(MyGUI::IntPoint(0, -lineHeight * static_cast<std::int32_t>(line - 5)));
         }

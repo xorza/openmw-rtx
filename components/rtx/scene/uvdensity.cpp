@@ -14,10 +14,12 @@ namespace
 /// not greater than nought, the shader reads the finest level, which a ratio of nought states.
 float sparsestOf(const std::span<const osg::Vec3f> positions, const std::span<const osg::Vec2f> coords,
     const std::span<const std::uint32_t> indices) {
-    if (indices.empty())
+    if (indices.empty()) {
         return std::numeric_limits<float>::infinity();
-    if (coords.empty())
+    }
+    if (coords.empty()) {
         return 0.0f;
+    }
 
     const auto at = [&](const std::uint32_t vertex) { return coords[vertex]; };
     float sparsest = std::numeric_limits<float>::infinity();
@@ -31,8 +33,9 @@ float sparsestOf(const std::span<const osg::Vec3f> positions, const std::span<co
         const osg::Vec2f firstEdge = at(b) - at(a);
         const osg::Vec2f secondEdge = at(c) - at(a);
         const float uvArea = std::abs(firstEdge.x() * secondEdge.y() - secondEdge.x() * firstEdge.y());
-        if (!(area > 0.0f) || !(uvArea > 0.0f))
+        if (!(area > 0.0f) || !(uvArea > 0.0f)) {
             return 0.0f;
+        }
 
         sparsest = std::min(sparsest, uvArea / area);
     }
@@ -51,9 +54,10 @@ UvDensity uvDensityOf(const std::span<const osg::Vec3f> positions, const std::sp
 
     // A mesh with no set past the first reads none of it, which every unit reads as the first.
     float extraLeast = sets == 0 ? sparsestOf(positions, {}, indices) : std::numeric_limits<float>::infinity();
-    for (std::uint32_t set = 0; set < sets; ++set)
+    for (std::uint32_t set = 0; set < sets; ++set) {
         extraLeast = std::min(extraLeast,
             sparsestOf(positions, extra.subspan(std::size_t{ set } * positions.size(), positions.size()), indices));
+    }
     return UvDensity{ .mFirst = sparsestOf(positions, first, indices), .mExtra = extraLeast };
 }
 } // namespace Rtx

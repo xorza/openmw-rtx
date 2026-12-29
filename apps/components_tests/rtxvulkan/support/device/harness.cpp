@@ -64,8 +64,9 @@ Once<VulkanRenderer>& rendererCache(Validation validation) {
 NotFinite takeUncountedStores(const Device& device) {
     NotFinite stores;
     const NotFiniteCensus* const census = device.getCensus();
-    if (census == nullptr)
+    if (census == nullptr) {
         return stores;
+    }
 
     const Buffer copied = Buffer::readBack(
         device.getMakers(), NotFiniteCensus::sBytes, VK_BUFFER_USAGE_TRANSFER_DST_BIT, "uncounted not-finite stores");
@@ -78,8 +79,9 @@ NotFinite takeUncountedStores(const Device& device) {
 }
 
 void reportStores(const NotFinite& stores, std::string_view unread) {
-    for (const NotFiniteStores& kernel : stores.kernels())
+    for (const NotFiniteStores& kernel : stores.kernels()) {
         ADD_FAILURE() << kernel.mStores << " stores not finite in " << kernel.mKernel << ' ' << unread;
+    }
 }
 } // namespace
 
@@ -95,21 +97,24 @@ ValidationOptions describeValidation(Validation validation) {
 
 std::unique_ptr<Harness> makeHarness(Validation validation) {
     Result<std::unique_ptr<Instance>, std::string> instance = makeInstance(describeValidation(validation));
-    if (!instance.isOk())
+    if (!instance.isOk()) {
         throw std::runtime_error(instance.error());
+    }
 
     auto harness = std::make_unique<Harness>();
     harness->mInstance = std::move(instance.value());
 
     std::uint32_t count = 0;
-    if (vkEnumeratePhysicalDevices(harness->mInstance->getHandle(), &count, nullptr) != VK_SUCCESS || count == 0)
+    if (vkEnumeratePhysicalDevices(harness->mInstance->getHandle(), &count, nullptr) != VK_SUCCESS || count == 0) {
         throw std::runtime_error("no Vulkan device is installed");
+    }
 
     harness->mDevice
         = std::make_unique<Device>(*harness->mInstance, PhysicalDevice::select(harness->mInstance->getHandle(), {}),
             getCensusShaders(), getPipelineCacheSpec(), DeviceReport{ .mBreadcrumbs = true });
-    if (ValidationLog* log = harness->mInstance->getValidationLog(); log != nullptr)
+    if (ValidationLog* log = harness->mInstance->getValidationLog(); log != nullptr) {
         log->takeErrorsOnThisThread(harness->mMadeWith);
+    }
 
     return harness;
 }
@@ -133,8 +138,9 @@ std::unique_ptr<VulkanRenderer> buildRenderer(Validation validation) {
     // Every test resizes to what it needs; one texel is only what the first target costs.
     auto renderer = std::make_unique<VulkanRenderer>(describeRenderer(1, 1, validation));
     awaitKernels(*renderer);
-    if (validation == Validation::Validated)
+    if (validation == Validation::Validated) {
         RendererProbe(*renderer).takeValidationErrors(rendererMadeWith());
+    }
     return renderer;
 }
 
@@ -184,8 +190,9 @@ class DeviceEnvironment : public ::testing::Environment
             FAIL() << "rtx-gpu-tests needs a device and this machine has none: " << obstacle.what();
         }
 
-        if (Testing::inDeathChild())
+        if (Testing::inDeathChild()) {
             return;
+        }
 
         try {
             getRenderer();
@@ -199,10 +206,12 @@ class DeviceEnvironment : public ::testing::Environment
         // What stands on the renderers first, which gives its blocks back to them; then the renderer before the
         // raw devices, which is the order they were built in; neither depends on the other.
         Testing::releaseStanders();
-        for (const Validation validation : { Validation::Validated, Validation::Unvalidated })
+        for (const Validation validation : { Validation::Validated, Validation::Unvalidated }) {
             rendererCache(validation).release();
-        for (const Validation validation : { Validation::Validated, Validation::Unvalidated })
+        }
+        for (const Validation validation : { Validation::Validated, Validation::Unvalidated }) {
             harnessCache(validation).release();
+        }
     }
 };
 
@@ -232,8 +241,9 @@ const ShaderSet& getShippedShaders() {
 }
 
 PipelineCacheSpec getPipelineCacheSpec() {
-    if (inDeathChild())
+    if (inDeathChild()) {
         return PipelineCacheSpec{};
+    }
     return PipelineCacheSpec{ .mDirectory = std::filesystem::path(OPENMW_RTX_TEST_PIPELINE_CACHE_DIR) };
 }
 
@@ -265,9 +275,10 @@ void awaitKernels(Renderer& renderer) {
         if (progress.mMade != made) {
             made = progress.mMade;
             bound = WaitBound(sColdPatience);
-        } else if (bound.passed())
+        } else if (bound.passed()) {
             throw std::runtime_error(std::format("the renderer's kernels stood at {} of {} made for {} minutes",
                 progress.mMade, progress.mCount, sColdPatience.count()));
+        }
     }
 }
 
@@ -297,15 +308,17 @@ void DeviceTest::SetUp() {
 void DeviceTest::TearDown() {
     reportStores(takeUncountedStores(getDevice()), "that no frame of the test reported");
     takeRaised();
-    for (const std::string& error : mRaised)
+    for (const std::string& error : mRaised) {
         ADD_FAILURE() << "validation error: " << error;
+    }
 }
 
 void DeviceTest::takeRaised() {
     // Nothing at all where the layers are not loaded, which is the unvalidated device
     // `getUnvalidatedHarness` says why there is.
-    if (ValidationLog* log = mHarness.mInstance->getValidationLog(); log != nullptr)
+    if (ValidationLog* log = mHarness.mInstance->getValidationLog(); log != nullptr) {
         log->takeErrorsOnThisThread(mRaised);
+    }
 }
 
 CommandPool& DeviceTest::getPool() const {
@@ -353,11 +366,13 @@ void RendererTest::SetUp() {
 }
 
 void RendererTest::TearDown() {
-    for (const GuiSlot texture : mTextures)
+    for (const GuiSlot texture : mTextures) {
         mRenderer.dropGuiTexture(texture);
+    }
     mTextures.clear();
-    for (const SceneSlot scene : mViewScenes)
+    for (const SceneSlot scene : mViewScenes) {
         mRenderer.dropViewScene(scene);
+    }
     mViewScenes.clear();
 
     // The frames' first, which wait the frames out: the census read after them is then what
@@ -373,8 +388,9 @@ void RendererTest::TearDown() {
 
 GuiSlot RendererTest::addGuiTexture(const std::uint32_t width, const std::uint32_t height) {
     const GuiSlot texture = mRenderer.addGuiTexture(width, height);
-    if (!texture.isNone())
+    if (!texture.isNone()) {
         mTextures.push_back(texture);
+    }
     return texture;
 }
 
@@ -403,7 +419,8 @@ void RendererTest::forgetErrors(VulkanRenderer& renderer) {
 
 void RendererTest::reportErrors(VulkanRenderer& renderer, std::string_view what) {
     RendererProbe(renderer).takeValidationErrors(mErrors);
-    for (const std::string& error : mErrors)
+    for (const std::string& error : mErrors) {
         ADD_FAILURE() << what << ": " << error;
+    }
 }
 } // namespace Rtx::Testing

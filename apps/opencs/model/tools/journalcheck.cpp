@@ -35,8 +35,9 @@ void CSMTools::JournalCheckStage::perform(std::int32_t stage, CSMDoc::Messages& 
 
     // Skip "Base" records (setting!) and "Deleted" records
     if ((mIgnoreBaseRecords && journalRecord.mState == CSMWorld::RecordBase::State_BaseOnly)
-        || journalRecord.isDeleted())
+        || journalRecord.isDeleted()) {
         return;
+    }
 
     const ESM::Dialogue& journal = journalRecord.get();
     std::int32_t statusNamedCount = 0;
@@ -45,8 +46,9 @@ void CSMTools::JournalCheckStage::perform(std::int32_t stage, CSMDoc::Messages& 
 
     if (const auto infos = mInfosByTopic.find(journal.mId); infos != mInfosByTopic.end()) {
         for (const CSMWorld::Record<CSMWorld::Info>* record : infos->second) {
-            if (record->isDeleted())
+            if (record->isDeleted()) {
                 continue;
+            }
 
             const CSMWorld::Info& journalInfo = record->get();
 
@@ -57,8 +59,9 @@ void CSMTools::JournalCheckStage::perform(std::int32_t stage, CSMDoc::Messages& 
             }
 
             // Skip "Base" records (setting!)
-            if (mIgnoreBaseRecords && record->mState == CSMWorld::RecordBase::State_BaseOnly)
+            if (mIgnoreBaseRecords && record->mState == CSMWorld::RecordBase::State_BaseOnly) {
                 continue;
+            }
 
             if (journalInfo.mResponse.empty()) {
                 CSMWorld::UniversalId id(CSMWorld::UniversalId::Type_JournalInfo, journalInfo.mId);

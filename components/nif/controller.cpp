@@ -21,14 +21,16 @@ void readSkinnedShapeGroup(NIFStream& stream, std::vector<NiBoneLODController::S
 void NiTimeController::read(NIFStream* nif) {
     mNext.read(nif);
     nif->read(mFlags);
-    if (nif->getVersion() >= NIFStream::generateVersion(10, 1, 0, 0))
+    if (nif->getVersion() >= NIFStream::generateVersion(10, 1, 0, 0)) {
         mManagerControlled = mFlags & Flag_ManagerControlled;
+    }
     nif->read(mFrequency);
     nif->read(mPhase);
     nif->read(mTimeStart);
     nif->read(mTimeStop);
-    if (nif->getVersion() >= NIFStream::generateVersion(3, 3, 0, 13))
+    if (nif->getVersion() >= NIFStream::generateVersion(3, 3, 0, 13)) {
         mTarget.read(nif);
+    }
 }
 
 void NiTimeController::post(Reader& nif) {
@@ -37,22 +39,27 @@ void NiTimeController::post(Reader& nif) {
 }
 
 void ControlledBlock::read(NIFStream* nif) {
-    if (nif->getVersion() <= NIFStream::generateVersion(10, 1, 0, 103))
+    if (nif->getVersion() <= NIFStream::generateVersion(10, 1, 0, 103)) {
         mTargetName = nif->getSizedString();
-    if (nif->getVersion() >= NIFStream::generateVersion(10, 1, 0, 106))
+    }
+    if (nif->getVersion() >= NIFStream::generateVersion(10, 1, 0, 106)) {
         mInterpolator.read(nif);
-    if (nif->getVersion() <= NIFStream::generateVersion(20, 5, 0, 0))
+    }
+    if (nif->getVersion() <= NIFStream::generateVersion(20, 5, 0, 0)) {
         mController.read(nif);
+    }
 
-    if (nif->getVersion() <= NIFStream::generateVersion(10, 1, 0, 103))
+    if (nif->getVersion() <= NIFStream::generateVersion(10, 1, 0, 103)) {
         return;
+    }
 
     if (nif->getVersion() <= NIFStream::generateVersion(10, 1, 0, 110)) {
         mBlendInterpolator.read(nif);
         nif->read(mBlendIndex);
     }
-    if (nif->getVersion() >= NIFStream::generateVersion(10, 1, 0, 106) && nif->getBethVersion() > 0)
+    if (nif->getVersion() >= NIFStream::generateVersion(10, 1, 0, 106) && nif->getBethVersion() > 0) {
         nif->read(mPriority);
+    }
 
     if (nif->getVersion() >= NIFStream::generateVersion(10, 2, 0, 0)
         && nif->getVersion() <= NIFStream::generateVersion(20, 1, 0, 0)) {
@@ -86,39 +93,44 @@ void NiSequence::read(NIFStream* nif) {
         mTextKeys.read(nif);
     }
     const auto size = nif->get<std::uint32_t>();
-    if (nif->getVersion() >= NIFStream::generateVersion(10, 1, 0, 106))
+    if (nif->getVersion() >= NIFStream::generateVersion(10, 1, 0, 106)) {
         nif->read(mArrayGrowBy);
+    }
     nif->readVectorOfRecords(size, mControlledBlocks);
 }
 
 void NiSequence::post(Reader& nif) {
     mTextKeys.post(nif);
-    for (ControlledBlock& block : mControlledBlocks)
+    for (ControlledBlock& block : mControlledBlocks) {
         block.post(nif);
+    }
 }
 
 void NiControllerSequence::read(NIFStream* nif) {
     NiSequence::read(nif);
 
-    if (nif->getVersion() <= NIFStream::generateVersion(10, 1, 0, 103))
+    if (nif->getVersion() <= NIFStream::generateVersion(10, 1, 0, 103)) {
         return;
+    }
 
     nif->read(mWeight);
     mTextKeys.read(nif);
     mExtrapolationMode = static_cast<NiTimeController::ExtrapolationMode>(nif->get<std::uint32_t>());
     nif->read(mFrequency);
-    if (nif->getVersion() <= NIFStream::generateVersion(10, 4, 0, 1))
+    if (nif->getVersion() <= NIFStream::generateVersion(10, 4, 0, 1)) {
         nif->read(mPhase);
+    }
     nif->read(mStartTime);
     nif->read(mStopTime);
-    if (nif->getVersion() == NIFStream::generateVersion(10, 1, 0, 106))
+    if (nif->getVersion() == NIFStream::generateVersion(10, 1, 0, 106)) {
         nif->read(mPlayBackwards);
+    }
     mManager.read(nif);
     nif->read(mAccumRootName);
     if (nif->getVersion() >= NIFStream::generateVersion(10, 1, 0, 113)
-        && nif->getVersion() <= NIFStream::generateVersion(20, 1, 0, 0))
+        && nif->getVersion() <= NIFStream::generateVersion(20, 1, 0, 0)) {
         mStringPalette.read(nif);
-    else if (nif->getVersion() >= NIFFile::NIFVersion::VER_BGS && nif->getBethVersion() >= 24) {
+    } else if (nif->getVersion() >= NIFFile::NIFVersion::VER_BGS && nif->getBethVersion() >= 24) {
         const std::uint16_t size = nif->getBethVersion() >= 29 ? nif->get<std::uint16_t>() : 1;
         nif->readVectorOfRecords(size, mAnimNotesList);
     }
@@ -135,15 +147,17 @@ void NiInterpController::read(NIFStream* nif) {
     NiTimeController::read(nif);
 
     if (nif->getVersion() >= NIFStream::generateVersion(10, 1, 0, 104)
-        && nif->getVersion() <= NIFStream::generateVersion(10, 1, 0, 108))
+        && nif->getVersion() <= NIFStream::generateVersion(10, 1, 0, 108)) {
         nif->read(mManagerControlled);
+    }
 }
 
 void NiSingleInterpController::read(NIFStream* nif) {
     NiInterpController::read(nif);
 
-    if (nif->getVersion() >= NIFStream::generateVersion(10, 1, 0, 104))
+    if (nif->getVersion() >= NIFStream::generateVersion(10, 1, 0, 104)) {
         mInterpolator.read(nif);
+    }
 }
 
 void NiSingleInterpController::post(Reader& nif) {
@@ -154,8 +168,9 @@ void NiSingleInterpController::post(Reader& nif) {
 
 void NiParticleInfo::read(NIFStream* nif) {
     nif->read(mVelocity);
-    if (nif->getVersion() <= NIFStream::generateVersion(10, 4, 0, 1))
+    if (nif->getVersion() <= NIFStream::generateVersion(10, 4, 0, 1)) {
         nif->read(mRotationAxis);
+    }
     nif->read(mAge);
     nif->read(mLifespan);
     nif->read(mLastUpdate);
@@ -166,8 +181,9 @@ void NiParticleInfo::read(NIFStream* nif) {
 void NiParticleSystemController::read(NIFStream* nif) {
     NiTimeController::read(nif);
 
-    if (nif->getVersion() >= NIFStream::generateVersion(3, 3, 0, 13))
+    if (nif->getVersion() >= NIFStream::generateVersion(3, 3, 0, 13)) {
         nif->read(mSpeed);
+    }
     nif->read(mSpeedVariation);
     nif->read(mDeclination);
     nif->read(mDeclinationVariation);
@@ -184,8 +200,9 @@ void NiParticleSystemController::read(NIFStream* nif) {
     }
     nif->read(mLifetime);
     nif->read(mLifetimeVariation);
-    if (nif->getVersion() >= NIFStream::generateVersion(3, 3, 0, 13))
+    if (nif->getVersion() >= NIFStream::generateVersion(3, 3, 0, 13)) {
         nif->read(mEmitFlags);
+    }
     nif->read(mEmitterDimensions);
     mEmitter.read(nif);
     if (nif->getVersion() >= NIFStream::generateVersion(3, 3, 0, 13)) {
@@ -201,8 +218,9 @@ void NiParticleSystemController::read(NIFStream* nif) {
     }
     mModifier.read(nif);
     mCollider.read(nif);
-    if (nif->getVersion() >= NIFStream::generateVersion(3, 3, 0, 15))
+    if (nif->getVersion() >= NIFStream::generateVersion(3, 3, 0, 15)) {
         nif->read(mStaticTargetBound);
+    }
 }
 
 void NiParticleSystemController::post(Reader& nif) {
@@ -216,13 +234,15 @@ void NiParticleSystemController::post(Reader& nif) {
 void NiLightColorController::read(NIFStream* nif) {
     NiPoint3InterpController::read(nif);
 
-    if (nif->getVersion() >= NIFStream::generateVersion(10, 1, 0, 0))
+    if (nif->getVersion() >= NIFStream::generateVersion(10, 1, 0, 0)) {
         mMode = static_cast<Mode>(nif->get<std::uint16_t>());
-    else
+    } else {
         mMode = static_cast<Mode>((mFlags >> 4) & 1);
+    }
 
-    if (nif->getVersion() <= NIFStream::generateVersion(10, 1, 0, 103))
+    if (nif->getVersion() <= NIFStream::generateVersion(10, 1, 0, 103)) {
         mData.read(nif);
+    }
 }
 
 void NiLightColorController::post(Reader& nif) {
@@ -234,13 +254,15 @@ void NiLightColorController::post(Reader& nif) {
 void NiMaterialColorController::read(NIFStream* nif) {
     NiPoint3InterpController::read(nif);
 
-    if (nif->getVersion() >= NIFStream::generateVersion(10, 1, 0, 0))
+    if (nif->getVersion() >= NIFStream::generateVersion(10, 1, 0, 0)) {
         mTargetColor = static_cast<TargetColor>(nif->get<std::uint16_t>());
-    else
+    } else {
         mTargetColor = static_cast<TargetColor>((mFlags >> 4) & 3);
+    }
 
-    if (nif->getVersion() <= NIFStream::generateVersion(10, 1, 0, 103))
+    if (nif->getVersion() <= NIFStream::generateVersion(10, 1, 0, 103)) {
         mData.read(nif);
+    }
 }
 
 void NiMaterialColorController::post(Reader& nif) {
@@ -252,10 +274,11 @@ void NiMaterialColorController::post(Reader& nif) {
 void NiLookAtController::read(NIFStream* nif) {
     NiTimeController::read(nif);
 
-    if (nif->getVersion() >= NIFStream::generateVersion(10, 1, 0, 0))
+    if (nif->getVersion() >= NIFStream::generateVersion(10, 1, 0, 0)) {
         nif->read(mLookAtFlags);
-    else
+    } else {
         mLookAtFlags = (mFlags >> 4) & 7;
+    }
 
     mLookAt.read(nif);
 }
@@ -269,10 +292,11 @@ void NiLookAtController::post(Reader& nif) {
 void NiPathController::read(NIFStream* nif) {
     NiTimeController::read(nif);
 
-    if (nif->getVersion() >= NIFStream::generateVersion(10, 1, 0, 0))
+    if (nif->getVersion() >= NIFStream::generateVersion(10, 1, 0, 0)) {
         nif->read(mPathFlags);
-    else
+    } else {
         mPathFlags = (mFlags >> 4);
+    }
 
     nif->read(mBankDirection);
     nif->read(mMaxBankAngle);
@@ -305,8 +329,9 @@ void NiUVController::post(Reader& nif) {
 void NiKeyframeController::read(NIFStream* nif) {
     NiSingleInterpController::read(nif);
 
-    if (nif->getVersion() <= NIFStream::generateVersion(10, 1, 0, 103))
+    if (nif->getVersion() <= NIFStream::generateVersion(10, 1, 0, 103)) {
         mData.read(nif);
+    }
 }
 
 void NiKeyframeController::post(Reader& nif) {
@@ -330,8 +355,9 @@ void NiMultiTargetTransformController::post(Reader& nif) {
 void NiAlphaController::read(NIFStream* nif) {
     NiFloatInterpController::read(nif);
 
-    if (nif->getVersion() <= NIFStream::generateVersion(10, 1, 0, 103))
+    if (nif->getVersion() <= NIFStream::generateVersion(10, 1, 0, 103)) {
         mData.read(nif);
+    }
 }
 
 void NiAlphaController::post(Reader& nif) {
@@ -343,8 +369,9 @@ void NiAlphaController::post(Reader& nif) {
 void NiRollController::read(NIFStream* nif) {
     NiSingleInterpController::read(nif);
 
-    if (nif->getVersion() <= NIFStream::generateVersion(10, 1, 0, 103))
+    if (nif->getVersion() <= NIFStream::generateVersion(10, 1, 0, 103)) {
         mData.read(nif);
+    }
 }
 
 void NiRollController::post(Reader& nif) {
@@ -356,22 +383,26 @@ void NiRollController::post(Reader& nif) {
 void NiGeomMorpherController::read(NIFStream* nif) {
     NiInterpController::read(nif);
 
-    if (nif->getVersion() >= NIFFile::NIFVersion::VER_OB_OLD)
+    if (nif->getVersion() >= NIFFile::NIFVersion::VER_OB_OLD) {
         mUpdateNormals = nif->get<std::uint16_t>() & 1;
+    }
     mData.read(nif);
 
-    if (nif->getVersion() < NIFFile::NIFVersion::VER_MW)
+    if (nif->getVersion() < NIFFile::NIFVersion::VER_MW) {
         return;
+    }
 
     mAlwaysActive = nif->get<std::uint8_t>() != 0;
 
-    if (nif->getVersion() <= NIFStream::generateVersion(10, 1, 0, 105))
+    if (nif->getVersion() <= NIFStream::generateVersion(10, 1, 0, 105)) {
         return;
+    }
 
     if (nif->getVersion() <= NIFFile::NIFVersion::VER_OB) {
         readRecordList(nif, mInterpolators);
-        if (nif->getVersion() >= NIFStream::generateVersion(10, 2, 0, 0) && nif->getBethVersion() >= 10)
+        if (nif->getVersion() >= NIFStream::generateVersion(10, 2, 0, 0) && nif->getBethVersion() >= 10) {
             nif->skip(std::size_t{ 4 } * nif->get<std::uint32_t>()); // Unknown
+        }
         return;
     }
 
@@ -394,8 +425,9 @@ void NiGeomMorpherController::post(Reader& nif) {
 void NiVisController::read(NIFStream* nif) {
     NiBoolInterpController::read(nif);
 
-    if (nif->getVersion() <= NIFStream::generateVersion(10, 1, 0, 103))
+    if (nif->getVersion() <= NIFStream::generateVersion(10, 1, 0, 103)) {
         mData.read(nif);
+    }
 }
 
 void NiVisController::post(Reader& nif) {
@@ -427,8 +459,9 @@ void NiTextureTransformController::read(NIFStream* nif) {
     nif->read(mShaderMap);
     mTexSlot = static_cast<NiTexturingProperty::TextureType>(nif->get<std::uint32_t>());
     nif->read(mTransformMember);
-    if (nif->getVersion() <= NIFStream::generateVersion(10, 1, 0, 103))
+    if (nif->getVersion() <= NIFStream::generateVersion(10, 1, 0, 103)) {
         mData.read(nif);
+    }
 }
 
 void NiTextureTransformController::post(Reader& nif) {
@@ -449,11 +482,13 @@ void NiBoneLODController::read(NIFStream* nif) {
     const auto nodeGroupsCount = nif->get<std::uint32_t>();
     mNodeGroups.reserve(nodeGroupsCount);
     nif->read(mNumNodeGroups);
-    for (std::uint32_t i = 0; i < nodeGroupsCount; ++i)
+    for (std::uint32_t i = 0; i < nodeGroupsCount; ++i) {
         readRecordList(nif, mNodeGroups.emplace_back());
+    }
 
-    if (nif->getBethVersion() != 0 || nif->getVersion() < NIFStream::generateVersion(4, 2, 2, 0))
+    if (nif->getBethVersion() != 0 || nif->getVersion() < NIFStream::generateVersion(4, 2, 2, 0)) {
         return;
+    }
 
     nif->readVectorOfRecords<std::uint32_t>(readSkinnedShapeGroup, mSkinnedShapeGroups);
     readRecordList(nif, mShapeGroups);
@@ -462,8 +497,9 @@ void NiBoneLODController::read(NIFStream* nif) {
 void NiBoneLODController::post(Reader& nif) {
     NiTimeController::post(nif);
 
-    for (NiAVObjectList& group : mNodeGroups)
+    for (NiAVObjectList& group : mNodeGroups) {
         postRecordList(nif, group);
+    }
 
     for (std::vector<SkinInfo>& group : mSkinnedShapeGroups) {
         for (SkinInfo& info : group) {
@@ -480,9 +516,10 @@ void bhkBlendController::read(NIFStream* nif) {
     std::uint32_t numKeys = 0;
     nif->read(numKeys);
     // Is this possible?
-    if (numKeys != 0)
+    if (numKeys != 0) {
         throw Nif::Exception(
             "Unsupported keys in bhkBlendController " + std::to_string(mRecordIndex), nif->getFile().getFilename());
+    }
 }
 
 void BSEffectShaderPropertyFloatController::read(NIFStream* nif) {
@@ -576,15 +613,17 @@ void NiControllerManager::post(Reader& nif) {
 void NiExtraDataController::read(NIFStream* nif) {
     NiSingleInterpController::read(nif);
 
-    if (nif->getVersion() >= NIFStream::generateVersion(10, 2, 0, 0))
+    if (nif->getVersion() >= NIFStream::generateVersion(10, 2, 0, 0)) {
         nif->read(mExtraDataName);
+    }
 }
 
 void NiFloatExtraDataController::read(NIFStream* nif) {
     NiExtraDataController::read(nif);
 
-    if (nif->getVersion() >= NIFStream::generateVersion(10, 1, 0, 104))
+    if (nif->getVersion() >= NIFStream::generateVersion(10, 1, 0, 104)) {
         return;
+    }
 
     // Unknown
     if (nif->getVersion() <= NIFStream::generateVersion(10, 1, 0, 0)) {
@@ -607,8 +646,9 @@ void NiFloatsExtraDataController::read(NIFStream* nif) {
     NiExtraDataController::read(nif);
 
     nif->read(mFloatsExtraDataIndex);
-    if (nif->getVersion() <= NIFStream::generateVersion(10, 1, 0, 103))
+    if (nif->getVersion() <= NIFStream::generateVersion(10, 1, 0, 103)) {
         mData.read(nif);
+    }
 }
 
 void NiFloatsExtraDataController::post(Reader& nif) {
@@ -642,8 +682,9 @@ void NiLookAtInterpolator::read(NIFStream* nif) {
     nif->read(mLookAtFlags);
     mLookAt.read(nif);
     nif->read(mLookAtName);
-    if (nif->getVersion() <= NIFStream::generateVersion(20, 4, 0, 12))
+    if (nif->getVersion() <= NIFStream::generateVersion(20, 4, 0, 12)) {
         nif->read(mTransform);
+    }
     mTranslation.read(nif);
     mRoll.read(nif);
     mScale.read(nif);
@@ -677,11 +718,13 @@ void NiBlendInterpolator::read(NIFStream* nif) {
 
     if (nif->getVersion() >= NIFStream::generateVersion(10, 1, 0, 110)) {
         nif->readVectorOfRecords<std::uint8_t>(mItems);
-        if (nif->get<bool>())
+        if (nif->get<bool>()) {
             mFlags |= Flag_ManagerControlled;
+        }
         nif->read(mWeightThreshold);
-        if (nif->get<bool>())
+        if (nif->get<bool>()) {
             mFlags |= Flag_OnlyUseHighestWeight;
+        }
         mInterpCount = nif->get<std::uint8_t>();
         mSingleIndex = nif->get<std::uint8_t>();
         mSingleInterpolator.read(nif);
@@ -694,11 +737,13 @@ void NiBlendInterpolator::read(NIFStream* nif) {
     const auto numItems = nif->get<std::uint16_t>();
     nif->read(mArrayGrowBy);
     nif->readVectorOfRecords(numItems, mItems);
-    if (nif->get<bool>())
+    if (nif->get<bool>()) {
         mFlags |= Flag_ManagerControlled;
+    }
     nif->read(mWeightThreshold);
-    if (nif->get<bool>())
+    if (nif->get<bool>()) {
         mFlags |= Flag_OnlyUseHighestWeight;
+    }
     nif->read(mInterpCount);
     nif->read(mSingleIndex);
     if (nif->getVersion() >= NIFStream::generateVersion(10, 1, 0, 108)) {
@@ -710,8 +755,9 @@ void NiBlendInterpolator::read(NIFStream* nif) {
 }
 
 void NiBlendInterpolator::post(Reader& nif) {
-    for (Item& item : mItems)
+    for (Item& item : mItems) {
         item.post(nif);
+    }
     mSingleInterpolator.post(nif);
 }
 
@@ -719,10 +765,11 @@ void NiBlendInterpolator::Item::read(NIFStream* nif) {
     mInterpolator.read(nif);
     nif->read(mWeight);
     nif->read(mNormalizedWeight);
-    if (nif->getVersion() >= NIFStream::generateVersion(10, 1, 0, 110))
+    if (nif->getVersion() >= NIFStream::generateVersion(10, 1, 0, 110)) {
         mPriority = nif->get<std::uint8_t>();
-    else
+    } else {
         nif->read(mPriority);
+    }
     nif->read(mEaseSpinner);
 }
 

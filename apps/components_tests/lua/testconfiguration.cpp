@@ -22,8 +22,9 @@ using testing::Pair;
 
 std::vector<std::pair<std::int32_t, std::string>> asVector(const LuaUtil::ScriptIdsWithInitializationData& d) {
     std::vector<std::pair<std::int32_t, std::string>> res;
-    for (const auto& [k, v] : d)
+    for (const auto& [k, v] : d) {
         res.emplace_back(k, std::string(v));
+    }
     return res;
 }
 
@@ -211,8 +212,9 @@ TEST(LuaConfigurationTest, Serialization) {
         EXPECT_EQ(loadedCfg.mScripts[i].mFlags, cfg.mScripts[i].mFlags);
         EXPECT_EQ(loadedCfg.mScripts[i].mInitializationData, cfg.mScripts[i].mInitializationData);
         ASSERT_EQ(loadedCfg.mScripts[i].mTypes.size(), cfg.mScripts[i].mTypes.size());
-        for (std::size_t j = 0; j < cfg.mScripts[i].mTypes.size(); ++j)
+        for (std::size_t j = 0; j < cfg.mScripts[i].mTypes.size(); ++j) {
             EXPECT_EQ(loadedCfg.mScripts[i].mTypes[j], cfg.mScripts[i].mTypes[j]);
+        }
         ASSERT_EQ(loadedCfg.mScripts[i].mRecords.size(), cfg.mScripts[i].mRecords.size());
         for (std::size_t j = 0; j < cfg.mScripts[i].mRecords.size(); ++j) {
             EXPECT_EQ(loadedCfg.mScripts[i].mRecords[j].mAttach, cfg.mScripts[i].mRecords[j].mAttach);

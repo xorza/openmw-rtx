@@ -13,8 +13,9 @@ namespace Rtx
 template <class Enum, std::size_t N>
 constexpr std::optional<std::size_t> menuIndex(const std::array<Enum, N>& entries, const Enum value) {
     const auto found = std::find(entries.begin(), entries.end(), value);
-    if (found == entries.end())
+    if (found == entries.end()) {
         return std::nullopt;
+    }
 
     return static_cast<std::size_t>(std::distance(entries.begin(), found));
 }
@@ -22,8 +23,9 @@ constexpr std::optional<std::size_t> menuIndex(const std::array<Enum, N>& entrie
 /// The entry at `index` of that menu, or nothing where the menu is shorter than that.
 template <class Enum, std::size_t N>
 constexpr std::optional<Enum> menuValue(const std::array<Enum, N>& entries, const std::size_t index) {
-    if (index >= N)
+    if (index >= N) {
         return std::nullopt;
+    }
 
     return entries[index];
 }
@@ -44,9 +46,11 @@ struct MenuLabel
 /// its neighbour's mode. A table of another length does not deduce at all.
 template <class Enum, std::size_t N>
 constexpr bool followsMenu(const std::array<MenuLabel<Enum>, N>& labels, const std::array<Enum, N>& menu) {
-    for (std::size_t at = 0; at < N; ++at)
-        if (labels[at].mValue != menu[at])
+    for (std::size_t at = 0; at < N; ++at) {
+        if (labels[at].mValue != menu[at]) {
             return false;
+        }
+    }
 
     return true;
 }

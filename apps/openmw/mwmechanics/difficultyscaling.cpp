@@ -17,15 +17,17 @@ float scaleDamage(float damage, const MWWorld::Ptr& attacker, const MWWorld::Ptr
 
     float x = 0;
     if (victim == player) {
-        if (difficultyTerm > 0)
+        if (difficultyTerm > 0) {
             x = fDifficultyMult * difficultyTerm;
-        else
+        } else {
             x = difficultyTerm / fDifficultyMult;
+        }
     } else if (attacker == player) {
-        if (difficultyTerm > 0)
+        if (difficultyTerm > 0) {
             x = -difficultyTerm / fDifficultyMult;
-        else
+        } else {
             x = fDifficultyMult * (-difficultyTerm);
+        }
     }
 
     damage *= 1 + x;

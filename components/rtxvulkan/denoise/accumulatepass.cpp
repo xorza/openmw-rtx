@@ -99,8 +99,9 @@ void AccumulatePass::record(VkCommandBuffer commands, const DenoiseHistory::Accu
     assert(frame.mLampChanges.size() <= Shaders::LAMP_CHANGES_MOST);
 
     // Nothing written where nothing changed: the count says how many the shader reads.
-    if (!frame.mLampChanges.empty())
+    if (!frame.mLampChanges.empty()) {
         mLampChanges.updateInline(commands, Use::sBufferComputeRead, std::as_bytes(frame.mLampChanges));
+    }
 
     const ComputePipeline<Shaders::AccumulateConstants>& pipeline = mPipelines[fillOf(frame)];
     DescriptorWrites writes(pipeline);

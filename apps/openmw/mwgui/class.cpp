@@ -75,10 +75,11 @@ void GenerateClassResultDialog::setClassId(const ESM::RefId& classId) {
 
 bool GenerateClassResultDialog::onControllerButtonEvent(const SDL_GamepadButtonEvent& arg) {
     if (arg.button == SDL_GAMEPAD_BUTTON_SOUTH) {
-        if (mOkButtonFocus)
+        if (mOkButtonFocus) {
             onOkClicked(mOkButton);
-        else
+        } else {
             onBackClicked(mBackButton);
+        }
     } else if (arg.button == SDL_GAMEPAD_BUTTON_EAST) {
         onBackClicked(mBackButton);
     } else if ((arg.button == SDL_GAMEPAD_BUTTON_DPAD_LEFT && mOkButtonFocus)
@@ -154,9 +155,10 @@ void PickClassDialog::setNextButtonShow(bool shown) {
         okButton->setCaption(
             MyGUI::UString(MWBase::Environment::get().getWindowManager()->getGameSettingString("sDone", {})));
         mControllerButtons.mX = "#{Interface:Done}";
-    } else
+    } else {
         okButton->setCaption(
             MyGUI::UString(MWBase::Environment::get().getWindowManager()->getGameSettingString("sOK", {})));
+    }
 }
 
 void PickClassDialog::onOpen() {
@@ -170,8 +172,9 @@ void PickClassDialog::onOpen() {
 
     const ESM::RefId& classId = player.get<ESM::NPC>()->mBase->mClass;
 
-    if (!classId.empty())
+    if (!classId.empty()) {
         setClassId(classId);
+    }
 }
 
 void PickClassDialog::setClassId(const ESM::RefId& classId) {
@@ -191,8 +194,9 @@ void PickClassDialog::setClassId(const ESM::RefId& classId) {
 // widget controls
 
 void PickClassDialog::onOkClicked(MyGUI::Widget* /*sender*/) {
-    if (mClassList->getIndexSelected() == MyGUI::ITEM_NONE)
+    if (mClassList->getIndexSelected() == MyGUI::ITEM_NONE) {
         return;
+    }
     eventDone(this);
 }
 
@@ -202,18 +206,21 @@ void PickClassDialog::onBackClicked(MyGUI::Widget* /*sender*/) {
 
 void PickClassDialog::onAccept(MyGUI::ListBox* sender, std::size_t index) {
     onSelectClass(sender, index);
-    if (mClassList->getIndexSelected() == MyGUI::ITEM_NONE)
+    if (mClassList->getIndexSelected() == MyGUI::ITEM_NONE) {
         return;
+    }
     eventDone(this);
 }
 
 void PickClassDialog::onSelectClass(MyGUI::ListBox* sender, std::size_t index) {
-    if (index == MyGUI::ITEM_NONE)
+    if (index == MyGUI::ITEM_NONE) {
         return;
+    }
 
     const ESM::RefId& classId = *mClassList->getItemDataAt<ESM::RefId>(index);
-    if (mCurrentClassId == classId)
+    if (mCurrentClassId == classId) {
         return;
+    }
 
     mCurrentClassId = classId;
     updateStats();
@@ -228,11 +235,13 @@ void PickClassDialog::updateClasses() {
 
     std::vector<std::pair<ESM::RefId, std::string>> items; // class id, class name
     for (const ESM::Class& classInfo : store.get<ESM::Class>()) {
-        if (!classInfo.mData.mIsPlayable) // Only display playable classes
+        if (!classInfo.mData.mIsPlayable) { // Only display playable classes
             continue;
+        }
 
-        if (store.get<ESM::Class>().isDynamic(classInfo.mId))
+        if (store.get<ESM::Class>().isDynamic(classInfo.mId)) {
             continue; // custom-made class not relevant for this dialog
+        }
 
         items.emplace_back(classInfo.mId, classInfo.mName);
     }
@@ -253,12 +262,14 @@ void PickClassDialog::updateClasses() {
 }
 
 void PickClassDialog::updateStats() {
-    if (mCurrentClassId.empty())
+    if (mCurrentClassId.empty()) {
         return;
+    }
     const MWWorld::ESMStore& store = *MWBase::Environment::get().getESMStore();
     const ESM::Class* currentClass = store.get<ESM::Class>().search(mCurrentClassId);
-    if (!currentClass)
+    if (!currentClass) {
         return;
+    }
 
     auto specialization = static_cast<ESM::Class::Specialization>(currentClass->mData.mSpecialization);
 
@@ -322,8 +333,9 @@ void InfoBoxDialog::layoutVertically(MyGUI::Widget* widget, std::int32_t margin)
     std::int32_t width = 0;
     for (std::uint32_t i = 0; i < count; ++i) {
         MyGUI::Widget* child = widget->getChildAt(i);
-        if (!child->getVisible())
+        if (!child->getVisible()) {
             continue;
+        }
 
         child->setPosition(child->getLeft(), pos);
         width = std::max(width, child->getWidth());
@@ -406,25 +418,31 @@ void InfoBoxDialog::onButtonClicked(MyGUI::Widget* sender) {
 
 bool InfoBoxDialog::onControllerButtonEvent(const SDL_GamepadButtonEvent& arg) {
     if (arg.button == SDL_GAMEPAD_BUTTON_SOUTH) {
-        if (mControllerFocus < mButtons.size())
+        if (mControllerFocus < mButtons.size()) {
             onButtonClicked(mButtons[mControllerFocus]);
+        }
     } else if (arg.button == SDL_GAMEPAD_BUTTON_EAST) {
-        if (mButtons.size() == 1)
+        if (mButtons.size() == 1) {
             onButtonClicked(mButtons[0]);
+        }
     } else if (arg.button == SDL_GAMEPAD_BUTTON_DPAD_UP) {
-        if (mButtons.size() <= 1)
+        if (mButtons.size() <= 1) {
             return true;
-        if (mButtons.size() == 2 && mControllerFocus == 0)
+        }
+        if (mButtons.size() == 2 && mControllerFocus == 0) {
             return true;
+        }
 
         setControllerFocus(mButtons, mControllerFocus, false);
         mControllerFocus = wrap(mControllerFocus, mButtons.size(), -1);
         setControllerFocus(mButtons, mControllerFocus, true);
     } else if (arg.button == SDL_GAMEPAD_BUTTON_DPAD_DOWN) {
-        if (mButtons.size() <= 1)
+        if (mButtons.size() <= 1) {
             return true;
-        if (mButtons.size() == 2 && mControllerFocus == 1)
+        }
+        if (mButtons.size() == 2 && mControllerFocus == 1) {
             return true;
+        }
 
         setControllerFocus(mButtons, mControllerFocus, false);
         mControllerFocus = wrap(mControllerFocus, mButtons.size(), 1);
@@ -595,19 +613,21 @@ void CreateClassDialog::setNextButtonShow(bool shown) {
         okButton->setCaption(
             MyGUI::UString(MWBase::Environment::get().getWindowManager()->getGameSettingString("sDone", {})));
         mControllerButtons.mX = "#{Interface:Done}";
-    } else
+    } else {
         okButton->setCaption(
             MyGUI::UString(MWBase::Environment::get().getWindowManager()->getGameSettingString("sOK", {})));
+    }
 }
 
 bool CreateClassDialog::onControllerButtonEvent(const SDL_GamepadButtonEvent& arg) {
     if (arg.button == SDL_GAMEPAD_BUTTON_SOUTH) {
-        if (mControllerFocus == 0)
+        if (mControllerFocus == 0) {
             onDescriptionClicked(mButtons[0]);
-        else if (mControllerFocus == 1)
+        } else if (mControllerFocus == 1) {
             onBackClicked(mButtons[1]);
-        else
+        } else {
             onOkClicked(mButtons[2]);
+        }
     } else if (arg.button == SDL_GAMEPAD_BUTTON_EAST) {
         onBackClicked(mButtons[1]);
     } else if (arg.button == SDL_GAMEPAD_BUTTON_WEST) {
@@ -666,11 +686,13 @@ void CreateClassDialog::onAttributeClicked(Widgets::MWAttributePtr sender) {
 void CreateClassDialog::onAttributeSelected() {
     ESM::RefId id = mAttribDialog->getAttributeId();
     if (mAffectedAttribute == mFavoriteAttribute0) {
-        if (mFavoriteAttribute1->getAttributeId() == id)
+        if (mFavoriteAttribute1->getAttributeId() == id) {
             mFavoriteAttribute1->setAttributeId(mFavoriteAttribute0->getAttributeId());
+        }
     } else if (mAffectedAttribute == mFavoriteAttribute1) {
-        if (mFavoriteAttribute0->getAttributeId() == id)
+        if (mFavoriteAttribute0->getAttributeId() == id) {
             mFavoriteAttribute0->setAttributeId(mFavoriteAttribute1->getAttributeId());
+        }
     }
     mAffectedAttribute->setAttributeId(id);
     MWBase::Environment::get().getWindowManager()->removeDialog(std::move(mAttribDialog));
@@ -691,8 +713,9 @@ void CreateClassDialog::onSkillSelected() {
 
     // Avoid duplicate skills by swapping any skill field that matches the selected one
     for (Widgets::MWSkillPtr& skill : mSkills) {
-        if (skill == mAffectedSkill)
+        if (skill == mAffectedSkill) {
             continue;
+        }
         if (skill->getSkillId() == id) {
             skill->setSkillId(mAffectedSkill->getSkillId());
             break;
@@ -717,8 +740,9 @@ void CreateClassDialog::onDescriptionEntered(WindowBase* parWindow) {
 }
 
 void CreateClassDialog::onOkClicked(MyGUI::Widget* /*sender*/) {
-    if (getName().empty())
+    if (getName().empty()) {
         return;
+    }
     eventDone(this);
 }
 
@@ -771,14 +795,15 @@ SelectSpecializationDialog::~SelectSpecializationDialog() {}
 // widget controls
 
 void SelectSpecializationDialog::onSpecializationClicked(MyGUI::Widget* sender) {
-    if (sender == mSpecialization0)
+    if (sender == mSpecialization0) {
         mSpecializationId = ESM::Class::Combat;
-    else if (sender == mSpecialization1)
+    } else if (sender == mSpecialization1) {
         mSpecializationId = ESM::Class::Magic;
-    else if (sender == mSpecialization2)
+    } else if (sender == mSpecialization2) {
         mSpecializationId = ESM::Class::Stealth;
-    else
+    } else {
         return;
+    }
 
     eventItemSelected();
 }
@@ -832,8 +857,9 @@ SelectAttributeDialog::SelectAttributeDialog()
     cancelButton->eventMouseButtonClick += MyGUI::newDelegate(this, &SelectAttributeDialog::onCancelClicked);
 
     if (Settings::gui().mControllerMenus) {
-        if (!mAttributeButtons.empty())
+        if (!mAttributeButtons.empty()) {
             mAttributeButtons[0]->setStateSelected(true);
+        }
 
         mControllerButtons.mA = "#{Interface:Select}";
         mControllerButtons.mB = "#{Interface:Cancel}";
@@ -858,8 +884,9 @@ bool SelectAttributeDialog::exit() {
 
 bool SelectAttributeDialog::onControllerButtonEvent(const SDL_GamepadButtonEvent& arg) {
     if (arg.button == SDL_GAMEPAD_BUTTON_SOUTH) {
-        if (mControllerFocus < mAttributeButtons.size())
+        if (mControllerFocus < mAttributeButtons.size()) {
             onAttributeClicked(mAttributeButtons[mControllerFocus]);
+        }
     } else if (arg.button == SDL_GAMEPAD_BUTTON_EAST) {
         onCancelClicked(nullptr);
     } else if (arg.button == SDL_GAMEPAD_BUTTON_DPAD_UP) {
@@ -890,8 +917,9 @@ SelectSkillDialog::SelectSkillDialog()
     for (auto& [widget, coord] : specializations) {
         coord.width = widget->getCoord().width;
         coord.height = 18;
-        while (widget->getChildCount() > 0)
+        while (widget->getChildCount() > 0) {
             MyGUI::Gui::getInstance().destroyWidget(widget->getChildAt(0));
+        }
     }
     for (const ESM::Skill& skill : MWBase::Environment::get().getESMStore()->get<ESM::Skill>()) {
         auto& [widget, coord] = specializations[static_cast<std::size_t>(skill.mData.mSpecialization)];
@@ -915,8 +943,9 @@ SelectSkillDialog::SelectSkillDialog()
     cancelButton->eventMouseButtonClick += MyGUI::newDelegate(this, &SelectSkillDialog::onCancelClicked);
 
     if (Settings::gui().mControllerMenus) {
-        if (!mSkillButtons.empty())
+        if (!mSkillButtons.empty()) {
             mSkillButtons[0]->setStateSelected(true);
+        }
 
         mControllerButtons.mA = "#{Interface:Select}";
         mControllerButtons.mB = "#{Interface:Cancel}";
@@ -943,8 +972,9 @@ bool SelectSkillDialog::exit() {
 
 bool SelectSkillDialog::onControllerButtonEvent(const SDL_GamepadButtonEvent& arg) {
     if (arg.button == SDL_GAMEPAD_BUTTON_SOUTH) {
-        if (mControllerFocus < mSkillButtons.size())
+        if (mControllerFocus < mSkillButtons.size()) {
             onSkillClicked(mSkillButtons[mControllerFocus]);
+        }
     } else if (arg.button == SDL_GAMEPAD_BUTTON_EAST) {
         onCancelClicked(nullptr);
     } else if (arg.button == SDL_GAMEPAD_BUTTON_DPAD_UP) {
@@ -970,24 +1000,29 @@ void SelectSkillDialog::selectNextColumn(std::int32_t direction) {
     std::size_t nextSpecializationIndex = 0;
     for (; specialization < mNumSkillsPerSpecialization.size(); ++specialization) {
         nextSpecializationIndex += mNumSkillsPerSpecialization[specialization];
-        if (mControllerFocus < nextSpecializationIndex)
+        if (mControllerFocus < nextSpecializationIndex) {
             break;
+        }
     }
 
     if (direction < 0) {
         if (mControllerFocus < mNumSkillsPerSpecialization[0]) {
             // Wrap around to the right column
-            for (std::size_t i = 0; i < mNumSkillsPerSpecialization.size() - 1; ++i)
+            for (std::size_t i = 0; i < mNumSkillsPerSpecialization.size() - 1; ++i) {
                 mControllerFocus += mNumSkillsPerSpecialization[i];
-        } else
+            }
+        } else {
             mControllerFocus -= mNumSkillsPerSpecialization[specialization];
+        }
     } else {
         if (mControllerFocus + mNumSkillsPerSpecialization.back() >= mSkillButtons.size()) {
             // Wrap around to the left column
-            for (std::size_t i = 0; i < mNumSkillsPerSpecialization.size() - 1; ++i)
+            for (std::size_t i = 0; i < mNumSkillsPerSpecialization.size() - 1; ++i) {
                 mControllerFocus -= mNumSkillsPerSpecialization[i];
-        } else
+            }
+        } else {
             mControllerFocus += mNumSkillsPerSpecialization[specialization];
+        }
     }
 }
 
@@ -1031,8 +1066,9 @@ void setClassImage(MyGUI::ImageBox* imageBox, const ESM::RefId& classId) {
             Log(Debug::Warning) << "No class image for " << classId << ", falling back to default";
             classImage = fallback;
         }
-    } else
+    } else {
         classImage = fallback;
+    }
     imageBox->setImageTexture(classImage);
 }
 

@@ -43,8 +43,9 @@ Transform3x4 toTransform3x4(const osg::Matrixf& matrix) {
     Transform3x4 result{};
     for (std::int32_t row = 0; row < 3; ++row) {
         std::array<float, 4>& into = result.mRows[static_cast<std::size_t>(row)];
-        for (std::int32_t column = 0; column < 4; ++column)
+        for (std::int32_t column = 0; column < 4; ++column) {
             into[static_cast<std::size_t>(column)] = matrix(column, row);
+        }
     }
     return result;
 }
@@ -53,8 +54,9 @@ Shaders::GpuBone toGpuBone(const osg::Matrixf& matrix) {
     const Transform3x4 rows = toTransform3x4(matrix);
 
     Shaders::GpuBone bone;
-    for (std::size_t row = 0; row < 3; ++row)
+    for (std::size_t row = 0; row < 3; ++row) {
         bone.mRows[row] = osg::Vec4f(rows.mRows[row][0], rows.mRows[row][1], rows.mRows[row][2], rows.mRows[row][3]);
+    }
 
     return bone;
 }
@@ -73,8 +75,9 @@ bool mirrors(const osg::Matrixf& placement) {
 /// The row for `slot` as it stands, still: the motion is the frame's question and is asked
 /// afterwards.
 InstanceRecord recordOf(const SceneDesc& scene, const PlacementIndex slot) {
-    if (!scene.placements().isPlaced(slot))
+    if (!scene.placements().isPlaced(slot)) {
         return InstanceRecord{};
+    }
 
     const PlacementRow& row = scene.placements().getRows()[slot];
     const MeshInstance& instance = row.mInstance;
@@ -133,16 +136,18 @@ InstanceRecord recordOf(const SceneDesc& scene, const PlacementIndex slot) {
 /// gave rather than the dropped ones: `inverse(current) * previous` cancels a translation
 /// applied to both, while the placement carries no rotation, which the sea's does not.
 void moveRecord(const SceneDesc& scene, const PlacementIndex slot, InstanceRecord& record) {
-    if (!scene.placements().isPlaced(slot))
+    if (!scene.placements().isPlaced(slot)) {
         return;
+    }
 
     const PlacementRow& row = scene.placements().getRows()[slot];
     const MeshInstance& instance = row.mInstance;
 
     // A slot can be on the list without having moved — just placed or faded — and keeps the identity
     // outright: `inverse(T) * T` is a few ulps of its coordinates, which is drift under a static surface.
-    if (row.mPrevious == instance.mTransform)
+    if (row.mPrevious == instance.mTransform) {
         return;
+    }
 
     // Water's step along its own plane is not motion — `InstanceRecord::mMotion` says why.
     // Reported, the sea's cell-long step would send every water pixel's history a cell away
@@ -151,8 +156,9 @@ void moveRecord(const SceneDesc& scene, const PlacementIndex slot, InstanceRecor
     if (row.mWorn.mKind == MaterialKind::Water) {
         const Misc::WorldPosition& now = instance.mTransform.getTrans();
         previous.setTrans(Misc::WorldPosition(now.x(), now.y(), previous.getTrans().z()));
-        if (previous == instance.mTransform)
+        if (previous == instance.mTransform) {
             return;
+        }
     }
 
     // A part shrunk to a scale of nought has no inverse, and no motion to report: what OSG's
@@ -161,8 +167,9 @@ void moveRecord(const SceneDesc& scene, const PlacementIndex slot, InstanceRecor
     // stands cancels there and not against a coordinate six figures long.
     const SceneOrigin& about = record.mAbout;
     const osg::Matrixf motion(osg::Matrixd::inverse(about.aboutWide(instance.mTransform)) * about.aboutWide(previous));
-    if (isFinite(motion))
+    if (isFinite(motion)) {
         record.mMotion = toTransform3x4(motion);
+    }
 }
 } // namespace
 
@@ -173,11 +180,13 @@ void makeInstanceRecords(const SceneDesc& scene, RowVector<InstanceRecord, Place
     const std::size_t slots = scene.placements().getRows().size();
     records.resize(slots);
 
-    for (const PlacementIndex slot : everyRow<PlacementIndex>(slots))
+    for (const PlacementIndex slot : everyRow<PlacementIndex>(slots)) {
         records[slot] = recordOf(scene, slot);
+    }
 
-    for (const PlacementIndex slot : scene.placements().getMoved())
+    for (const PlacementIndex slot : scene.placements().getMoved()) {
         moveRecord(scene, slot, records[slot]);
+    }
 }
 
 void updateInstanceRecords(
@@ -189,8 +198,9 @@ void updateInstanceRecords(
     // A slot that moved again since it settled is in both lists, and is the moved list's: the
     // pass that gives it its motion is the one that writes it, once.
     for (const PlacementIndex slot : scene.placements().getSettled()) {
-        if (scene.placements().isMoved(slot))
+        if (scene.placements().isMoved(slot)) {
             continue;
+        }
 
         records[slot] = recordOf(scene, slot);
         changed.push_back(slot);

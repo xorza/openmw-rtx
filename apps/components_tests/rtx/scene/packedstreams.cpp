@@ -114,8 +114,9 @@ TEST(RtxPackedStreamsTest, aTrimShrinksWhatTheContentFillsLessThanHalfOf) {
     const MeshArrays quad{ .mPositions = Testing::sUnitQuad, .mIndices = Testing::sQuadIndices };
     constexpr std::size_t quadBytes = 4 * sizeof(osg::Vec3f) + 6 * sizeof(std::uint32_t);
     PackedStreams streams;
-    for (std::int32_t copy = 0; copy < 10; ++copy)
+    for (std::int32_t copy = 0; copy < 10; ++copy) {
         streams.append(quad, {});
+    }
     const std::size_t room = streams.getRoomBytes();
     EXPECT_EQ(streams.getContentBytes(), 10 * quadBytes);
     ASSERT_GE(room, streams.getContentBytes());
@@ -130,8 +131,9 @@ TEST(RtxPackedStreamsTest, aTrimShrinksWhatTheContentFillsLessThanHalfOf) {
     EXPECT_EQ(streams.getRoomBytes(), quadBytes) << "the room the ten grew, kept for one";
     EXPECT_EQ(streams.of(small).mPositions[2], Testing::sUnitQuad[2]) << "what it held, kept";
 
-    for (std::int32_t copy = 0; copy < 9; ++copy)
+    for (std::int32_t copy = 0; copy < 9; ++copy) {
         streams.append(quad, {});
+    }
     const std::size_t grown = streams.getRoomBytes();
     streams.trimSlack();
     EXPECT_EQ(streams.getRoomBytes(), grown) << "ten quads fill at least half the room they grew";

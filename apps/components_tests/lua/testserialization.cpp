@@ -237,9 +237,10 @@ class TestSerializer final : public LuaUtil::UserdataSerializer
 
     bool deserialize(std::string_view typeName, std::string_view binaryData, lua_State* lua) const override {
         if (typeName == "ts1") {
-            if (sizeof(TestStruct1) != binaryData.size())
+            if (sizeof(TestStruct1) != binaryData.size()) {
                 throw std::runtime_error(
                     "Incorrect binaryData.size() for TestStruct1: " + std::to_string(binaryData.size()));
+            }
             TestStruct1 t{};
             std::memcpy(&t, binaryData.data(), sizeof(t));
             t.a = Misc::fromLittleEndian(t.a);
@@ -248,9 +249,10 @@ class TestSerializer final : public LuaUtil::UserdataSerializer
             return true;
         }
         if (typeName == "test_struct2") {
-            if (sizeof(TestStruct2) != binaryData.size())
+            if (sizeof(TestStruct2) != binaryData.size()) {
                 throw std::runtime_error(
                     "Incorrect binaryData.size() for TestStruct2: " + std::to_string(binaryData.size()));
+            }
             TestStruct2 t{};
             std::memcpy(&t, binaryData.data(), sizeof(t));
             t.a = Misc::fromLittleEndian(t.a);

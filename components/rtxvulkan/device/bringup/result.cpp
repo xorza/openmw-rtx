@@ -87,15 +87,17 @@ std::string describeFailure(VkResult result, const char* call) {
 }
 
 void checkVkWithoutDevice(VkResult result, const char* call) {
-    if (result == VK_SUCCESS)
+    if (result == VK_SUCCESS) {
         return;
+    }
 
     throw DeviceError(describeFailure(result, call));
 }
 
 void checkVkSupport(VkResult result, const char* call) {
-    if (result == VK_SUCCESS)
+    if (result == VK_SUCCESS) {
         return;
+    }
 
     throw Unsupported(describeFailure(result, call));
 }
@@ -109,8 +111,9 @@ std::string describeInFlight(
     const std::uint64_t lastSubmitted, const std::uint64_t knownFinished, const MemoryReport& memory) {
     const std::uint64_t pending = lastSubmitted > knownFinished ? lastSubmitted - knownFinished : 0;
     std::string lines = "\nsubmits in flight: " + std::to_string(pending);
-    if (pending > 0)
+    if (pending > 0) {
         lines += ", " + std::to_string(knownFinished + 1) + " to " + std::to_string(lastSubmitted);
+    }
     lines += " (" + std::to_string(knownFinished) + " known finished)\nvideo memory:\n" + describeMemory(memory);
     return lines;
 }

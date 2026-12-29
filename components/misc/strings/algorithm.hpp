@@ -27,14 +27,16 @@ inline bool ciLess(std::string_view x, std::string_view y) {
 }
 
 inline bool ciEqual(std::string_view x, std::string_view y) {
-    if (std::size(x) != std::size(y))
+    if (std::size(x) != std::size(y)) {
         return false;
+    }
     return std::equal(
         std::begin(x), std::end(x), std::begin(y), [](char l, char r) { return toLower(l) == toLower(r); });
 }
 inline bool ciEqual(std::u8string_view x, std::u8string_view y) {
-    if (std::size(x) != std::size(y))
+    if (std::size(x) != std::size(y)) {
         return false;
+    }
     return std::equal(
         std::begin(x), std::end(x), std::begin(y), [](char l, char r) { return toLower(l) == toLower(r); });
 }
@@ -49,20 +51,24 @@ inline std::int32_t ciCompareLen(std::string_view x, std::string_view y, std::si
     for (; xit != x.end() && yit != y.end() && len > 0; ++xit, ++yit, --len) {
         char left = *xit;
         char right = *yit;
-        if (left == right)
+        if (left == right) {
             continue;
+        }
 
         left = toLower(left);
         right = toLower(right);
         std::int32_t res = left - right;
-        if (res != 0)
+        if (res != 0) {
             return (res > 0) ? 1 : -1;
+        }
     }
     if (len > 0) {
-        if (xit != x.end())
+        if (xit != x.end()) {
             return 1;
-        if (yit != y.end())
+        }
+        if (yit != y.end()) {
             return -1;
+        }
     }
     return 0;
 }
@@ -167,17 +173,21 @@ void split(std::string_view str, Container& cont, std::string_view delims = " ")
 
 inline void replaceLast(std::string& str, std::string_view substr, std::string_view with) {
     const std::size_t pos = str.rfind(substr);
-    if (pos == std::string::npos)
+    if (pos == std::string::npos) {
         return;
+    }
     str.replace(pos, substr.size(), with);
 }
 
 inline std::string_view::size_type ciFind(std::string_view str, std::string_view substr) {
-    if (str.size() < substr.size())
+    if (str.size() < substr.size()) {
         return std::string_view::npos;
-    for (std::string_view::size_type i = 0, n = str.size() - substr.size() + 1; i < n; ++i)
-        if (ciEqual(str.substr(i, substr.size()), substr))
+    }
+    for (std::string_view::size_type i = 0, n = str.size() - substr.size() + 1; i < n; ++i) {
+        if (ciEqual(str.substr(i, substr.size()), substr)) {
             return i;
+        }
+    }
     return std::string_view::npos;
 }
 } // namespace Misc::StringUtils

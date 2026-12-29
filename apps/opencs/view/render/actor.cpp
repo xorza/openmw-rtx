@@ -112,9 +112,10 @@ std::string Actor::getBodyPartMesh(const ESM::RefId& bodyPartId) {
     const auto& bodyParts = mData.getBodyParts();
 
     const std::int32_t index = bodyParts.searchId(bodyPartId);
-    if (index != -1 && !bodyParts.getRecord(index).isDeleted())
+    if (index != -1 && !bodyParts.getRecord(index).isDeleted()) {
         return VFS::Path::join(meshPrefix, bodyParts.getRecord(index).get().mModel.getNormalized()).value();
-    else
+    } else {
         return "";
+    }
 }
 } // namespace CSVRender

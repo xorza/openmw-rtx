@@ -44,8 +44,9 @@ void keepNearest(std::vector<T>& items, Near near, Key key) {
         items.begin(), items.begin() + static_cast<std::ptrdiff_t>(kept), items.end(), [&](const T& a, const T& b) {
             const float nearA = near(a);
             const float nearB = near(b);
-            if (nearA != nearB)
+            if (nearA != nearB) {
                 return nearA < nearB;
+            }
             return key(a, b);
         });
     items.resize(kept);
@@ -56,9 +57,10 @@ void LampChanges::see(const std::span<const Light> lights, const SceneOrigin& or
     mSeenAbout = origin;
     mSeen.clear();
     mSeen.reserve(lights.size());
-    for (const Light& light : lights)
+    for (const Light& light : lights) {
         mSeen.push_back(
             GpuLampSphere{ .mCentre = light.mPosition, .mReach = light.mReach, .mSource = light.mSourceRadius });
+    }
 }
 
 void LampChanges::carrySpent() {
@@ -93,8 +95,9 @@ void LampChanges::carrySpent() {
 
 std::span<const GpuLampChange> LampChanges::spend(const osg::Vec3f& eye) {
     std::sort(mSeen.begin(), mSeen.end(), byPlace);
-    if (mSpentAbout != mSeenAbout)
+    if (mSpentAbout != mSeenAbout) {
         carrySpent();
+    }
 
     mWent.clear();
     mWent.reserve(mSpent.size());
@@ -126,21 +129,25 @@ std::span<const GpuLampChange> LampChanges::spend(const osg::Vec3f& eye) {
             }
         }
 
-        if (partner.has_value())
+        if (partner.has_value()) {
             mPaired[*partner] = true;
+        }
         mChanges.push_back(
             GpuLampChange{ .mFrom = went, .mTo = partner.has_value() ? mCame[*partner] : absentAt(went) });
     }
-    for (std::size_t came = 0; came < mCame.size(); ++came)
-        if (!mPaired[came])
+    for (std::size_t came = 0; came < mCame.size(); ++came) {
+        if (!mPaired[came]) {
             mChanges.push_back(GpuLampChange{ .mFrom = absentAt(mCame[came]), .mTo = mCame[came] });
+        }
+    }
 
     keepNearest(
         mChanges,
         [&](const GpuLampChange& change) { return std::min(nearness(change.mFrom, eye), nearness(change.mTo, eye)); },
         [](const GpuLampChange& a, const GpuLampChange& b) {
-            if (byPlace(a.mFrom, b.mFrom) || byPlace(b.mFrom, a.mFrom))
+            if (byPlace(a.mFrom, b.mFrom) || byPlace(b.mFrom, a.mFrom)) {
                 return byPlace(a.mFrom, b.mFrom);
+            }
             return byPlace(a.mTo, b.mTo);
         });
 

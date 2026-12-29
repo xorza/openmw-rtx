@@ -40,8 +40,9 @@ DeviceScene& SceneSlots::hold(const SceneSlot slot, std::unique_ptr<DeviceScene>
 }
 
 const std::unique_ptr<DeviceScene>& SceneSlots::slotAt(const SceneSlot slot) const {
-    if (slot.isWorld())
+    if (slot.isWorld()) {
         return mWorld;
+    }
 
     assert(slot.getViewIndex() < mViews.size() && "a scene slot nothing handed out");
     return mViews.at(ViewRow(slot.getViewIndex()));

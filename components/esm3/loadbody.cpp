@@ -48,10 +48,12 @@ void BodyPart::load(ESMReader& esm, bool& isDeleted) {
         }
     }
 
-    if (!hasName)
+    if (!hasName) {
         esm.fail("Missing NAME subrecord");
-    if (!hasData && !isDeleted)
+    }
+    if (!hasData && !isDeleted) {
         esm.fail("Missing BYDT subrecord");
+    }
 }
 
 void BodyPart::save(ESMWriter& esm, bool isDeleted) const {

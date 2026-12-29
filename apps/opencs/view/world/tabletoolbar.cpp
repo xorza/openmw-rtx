@@ -35,8 +35,9 @@ public:
 private:
     void updateVisibility() {
         auto* action = defaultAction();
-        if (action != nullptr)
+        if (action != nullptr) {
             setVisible(action->isEnabled() && action->isVisible());
+        }
     }
 };
 

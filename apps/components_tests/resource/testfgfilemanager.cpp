@@ -18,14 +18,17 @@ std::string makeCtl() {
     w.mData.append("FRCTL001");
     w.write<std::uint32_t>(0);
     w.write<std::uint32_t>(0);
-    for (const std::uint32_t numModes : std::array<std::uint32_t, 4>{ 1, 0, 0, 0 })
+    for (const std::uint32_t numModes : std::array<std::uint32_t, 4>{ 1, 0, 0, 0 }) {
         w.write(numModes);
-    for (std::int32_t i = 0; i < 4; ++i)
+    }
+    for (std::int32_t i = 0; i < 4; ++i) {
         w.write<std::uint32_t>(0);
+    }
     w.write(2.f);
     w.write(3.f);
-    for (std::int32_t i = 0; i < 5 * 6 - 2; ++i)
+    for (std::int32_t i = 0; i < 5 * 6 - 2; ++i) {
         w.write(0.f);
+    }
     return w.mData;
 }
 

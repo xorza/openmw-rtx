@@ -248,8 +248,9 @@ void FreeCameraController::unfixUpAxis() {
 }
 
 void FreeCameraController::handleMouseMoveEvent(std::int32_t x, std::int32_t y) {
-    if (!isActive())
+    if (!isActive()) {
         return;
+    }
 
     if (mNaviPrimary) {
         double scalar = getCameraSensitivity() * (getInverted() ? -1.0 : 1.0);
@@ -265,36 +266,45 @@ void FreeCameraController::handleMouseMoveEvent(std::int32_t x, std::int32_t y) 
 }
 
 void FreeCameraController::handleMouseScrollEvent(std::int32_t x) {
-    if (!isActive())
+    if (!isActive()) {
         return;
+    }
 
     translate(LocalForward * x * ((mFast ^ mFastAlternate) ? getWheelMovementMultiplier() : 1));
 }
 
 void FreeCameraController::update(double dt) {
-    if (!isActive())
+    if (!isActive()) {
         return;
+    }
 
     double linDist = mLinSpeed * dt;
     double rotDist = mRotSpeed * dt;
 
-    if (mFast ^ mFastAlternate)
+    if (mFast ^ mFastAlternate) {
         linDist *= mSpeedMult;
+    }
 
-    if (mLeft)
+    if (mLeft) {
         translate(LocalLeft * linDist);
-    if (mRight)
+    }
+    if (mRight) {
         translate(LocalLeft * -linDist);
-    if (mForward)
+    }
+    if (mForward) {
         translate(LocalForward * linDist);
-    if (mBackward)
+    }
+    if (mBackward) {
         translate(LocalForward * -linDist);
+    }
 
     if (!mLockUpright) {
-        if (mRollLeft)
+        if (mRollLeft) {
             roll(-rotDist);
-        if (mRollRight)
+        }
+        if (mRollRight) {
             roll(rotDist);
+        }
     } else if (mModified) {
         stabilize();
         mModified = false;
@@ -320,11 +330,13 @@ void FreeCameraController::pitch(double value) {
         osg::Vec3d left = up ^ forward;
 
         double pitchAngle = std::acos(up * mUp);
-        if ((mUp ^ up) * left < 0)
+        if ((mUp ^ up) * left < 0) {
             pitchAngle *= -1;
+        }
 
-        if (std::abs(pitchAngle + value) > constraint)
+        if (std::abs(pitchAngle + value) > constraint) {
             value = (pitchAngle > 0 ? 1 : -1) * constraint - pitchAngle;
+        }
     }
 
     getCamera()->getViewMatrix() *= osg::Matrixd::rotate(value, LocalLeft);
@@ -512,11 +524,13 @@ void OrbitCameraController::setPickingMask(std::uint32_t value) {
 }
 
 void OrbitCameraController::handleMouseMoveEvent(std::int32_t x, std::int32_t y) {
-    if (!isActive())
+    if (!isActive()) {
         return;
+    }
 
-    if (!mInitialized)
+    if (!mInitialized) {
         initialize();
+    }
 
     if (mNaviPrimary) {
         double scalar = getCameraSensitivity() * (getInverted() ? -1.0 : 1.0);
@@ -532,37 +546,47 @@ void OrbitCameraController::handleMouseMoveEvent(std::int32_t x, std::int32_t y)
 }
 
 void OrbitCameraController::handleMouseScrollEvent(std::int32_t x) {
-    if (!isActive())
+    if (!isActive()) {
         return;
+    }
 
     zoom(-x * ((mFast ^ mFastAlternate) ? getWheelMovementMultiplier() : 1));
 }
 
 void OrbitCameraController::update(double dt) {
-    if (!isActive())
+    if (!isActive()) {
         return;
+    }
 
-    if (!mInitialized)
+    if (!mInitialized) {
         initialize();
+    }
 
     double rotDist = mOrbitSpeed * dt;
 
-    if (mFast ^ mFastAlternate)
+    if (mFast ^ mFastAlternate) {
         rotDist *= mOrbitSpeedMult;
+    }
 
-    if (mLeft)
+    if (mLeft) {
         rotateHorizontal(-rotDist);
-    if (mRight)
+    }
+    if (mRight) {
         rotateHorizontal(rotDist);
-    if (mUp)
+    }
+    if (mUp) {
         rotateVertical(rotDist);
-    if (mDown)
+    }
+    if (mDown) {
         rotateVertical(-rotDist);
+    }
 
-    if (mRollLeft)
+    if (mRollLeft) {
         roll(-rotDist);
-    if (mRollRight)
+    }
+    if (mRollRight) {
         roll(rotDist);
+    }
 
     // Normalize the matrix to counter drift
     getCamera()->getViewMatrix().orthoNormal(getCamera()->getViewMatrix());
@@ -613,8 +637,9 @@ void OrbitCameraController::rotateHorizontal(double value) {
     osg::Vec3d oldOffset = eye - mCenter;
     osg::Vec3d newOffset = rotation * oldOffset;
 
-    if (mConstRoll)
+    if (mConstRoll) {
         up = rotation * up;
+    }
 
     getCamera()->setViewMatrixAsLookAt(mCenter + newOffset, mCenter, up);
 }
@@ -630,8 +655,9 @@ void OrbitCameraController::rotateVertical(double value) {
     osg::Vec3d oldOffset = eye - mCenter;
     osg::Vec3d newOffset = rotation * oldOffset;
 
-    if (mConstRoll)
+    if (mConstRoll) {
         up = rotation * up;
+    }
 
     getCamera()->setViewMatrixAsLookAt(mCenter + newOffset, mCenter, up);
 }
@@ -687,8 +713,9 @@ void OrbitCameraController::right(bool active) {
 }
 
 void OrbitCameraController::rollLeft(bool active) {
-    if (isActive())
+    if (isActive()) {
         mRollLeft = active;
+    }
 }
 
 void OrbitCameraController::rollRight(bool active) {

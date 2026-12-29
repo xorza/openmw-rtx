@@ -63,8 +63,9 @@ osg::Matrixf transformOf(const Terrain::PagedCellRef& ref) {
 std::optional<osg::Matrixf> finiteTransformOf(
     const Terrain::PagedCellRef& ref, const VFS::Path::NormalizedView model, std::vector<Refusal>& refusals) {
     osg::Matrixf transform = transformOf(ref);
-    if (isFinite(transform))
+    if (isFinite(transform)) {
         return transform;
+    }
 
     refusals.push_back(Refusal{ .mKind = Refused::Model,
         .mName = std::string(model.value()),
@@ -113,14 +114,16 @@ osg::ref_ptr<const osg::Image> CellReader::openImage(const VFS::Path::Normalized
 }
 
 PreparedModel* CellReader::readModel(const VFS::Path::NormalizedView path, const ModelUse use) {
-    if (const auto known = mModelsByPath.find(ModelKey{ path.value(), use }); known != mModelsByPath.end())
+    if (const auto known = mModelsByPath.find(ModelKey{ path.value(), use }); known != mModelsByPath.end()) {
         return *known;
+    }
 
     // The loader's parse and the walk after it, both over content a mod may have written wrong.
     const Crash::NoteScope noted("reading the model \"{}\"", path.value());
     const osg::ref_ptr<const osg::Node> node = mContent.getTemplate(path);
-    if (node == nullptr)
+    if (node == nullptr) {
         return nullptr;
+    }
 
     PreparedModel& model = mModels.take([&](PreparedModel& into) {
         into.mPath.assign(path.value());
@@ -135,13 +138,15 @@ PreparedModel* CellReader::readModel(const VFS::Path::NormalizedView path, const
 
         // A model with nothing left to stand holds no template: it is filed by its path so that
         // the next reference to it is not walked again, and nothing reads the graph of it.
-        if (into.mParts.empty())
+        if (into.mParts.empty()) {
             into.mTemplate = nullptr;
+        }
 
         into.mUse = use;
         into.trimSlack();
-        if (use != ModelUse::Groundcover)
+        if (use != ModelUse::Groundcover) {
             return;
+        }
 
         // At or above a half, and no blend: the alpha test upstream's groundcover chunk
         // overrides every state set below it with. A cut has no use for the blend's facts. The
@@ -149,8 +154,9 @@ PreparedModel* CellReader::readModel(const VFS::Path::NormalizedView path, const
         // keeps pointing up on both faces, as upstream's groundcover shader lights them.
         for (PreparedPart& part : into.mParts) {
             MaterialReading& reading = part.mMaterial;
-            if (!reading.mDescribed.has_value())
+            if (!reading.mDescribed.has_value()) {
                 continue;
+            }
 
             reading.mDescribed->mAlphaMode = AlphaMode::Cutout;
             reading.mDescribed->mAlphaTest = AlphaTest{
@@ -174,8 +180,9 @@ const VFS::Path::Normalized& CellReader::modelPathOf(const ESM::RefId& record) {
     auto named = mModelPaths.find(record);
     if (named == mModelPaths.end()) {
         VFS::Path::Normalized model = mStorage.getModel(record);
-        if (!model.empty())
+        if (!model.empty()) {
             model = Misc::ResourceHelpers::correctMeshPath(model);
+        }
         named = mModelPaths.emplace(record, std::move(model)).first;
     }
 
@@ -194,8 +201,9 @@ const CellReader::LampModel& CellReader::lampModelOf(const ESM::RefId& lamp) {
             read = LampModel{ .mAnchor = hung * own,
                 .mBodiless = holdsNothingDrawn(*node),
                 .mGlowRadius = SceneUtil::glowRadiusOf(*node, hung) };
-            if (read.mGlowRadius.has_value())
+            if (read.mGlowRadius.has_value()) {
                 *read.mGlowRadius *= placedScale(own);
+            }
         }
         found = mLampModels.emplace(lamp, read).first;
     }
@@ -219,12 +227,14 @@ void CellReader::fill(PreparedCell& prepared, const osg::Vec2i& cell, const std:
 
     for (PreparedLayer& layer : prepared.mGround.mLayers) {
         layer.mImage = openImage(layer.mPath);
-        if (layer.mNormalPath.empty())
+        if (layer.mNormalPath.empty()) {
             continue;
+        }
 
         layer.mNormalImage = openImage(layer.mNormalPath);
-        if (layer.mParallax && layer.mNormalImage != nullptr && carriesHeight(*layer.mNormalImage))
+        if (layer.mParallax && layer.mNormalImage != nullptr && carriesHeight(*layer.mNormalImage)) {
             layer.mRelief = mComputed.factsOf(*layer.mNormalImage).mAlphaRange;
+        }
     }
 
     // One cell at a time, which is the paging's near answer: containers page here as they do in the active grid's
@@ -234,11 +244,13 @@ void CellReader::fill(PreparedCell& prepared, const osg::Vec2i& cell, const std:
     mStorage.collect(1.0f, cell, mWorldspace, Terrain::RefKinds::Both, *mCollector, mRefScratch);
 
     for (const Terrain::PagedCellRef& ref : mRefScratch) {
-        if (stop.stop_requested())
+        if (stop.stop_requested()) {
             return;
+        }
         const CarriedLamp lamp = readLamp(ref, prepared);
-        if (mStatics)
+        if (mStatics) {
             readStatic(ref, lamp, prepared);
+        }
     }
 
     // **Largest first, here off the frame**, so the placements the frame adopts in this order are a prefix to the
@@ -249,8 +261,9 @@ void CellReader::fill(PreparedCell& prepared, const osg::Vec2i& cell, const std:
 
 CellReader::CarriedLamp CellReader::readLamp(const Terrain::PagedCellRef& ref, PreparedCell& prepared) {
     const std::optional<SceneUtil::LightCommon> record = mStorage.getLight(ref.mRefId);
-    if (!record.has_value())
+    if (!record.has_value()) {
         return {};
+    }
 
     // Made once here to be judged, and again every walk to be stood, because a flame is a
     // function of the hour and whether a lamp is refused is not. A record off by default
@@ -264,8 +277,9 @@ CellReader::CarriedLamp CellReader::readLamp(const Terrain::PagedCellRef& ref, P
             Refusal{ .mKind = Refused::Lamp, .mName = ref.mRefId.toDebugString(), .mWhy = std::string(made.error()) });
         return {};
     }
-    if (!made.value().has_value())
+    if (!made.value().has_value()) {
         return {};
+    }
 
     prepared.mLights.push_back(PreparedLight{
         .mAnchor = model.mAnchor,
@@ -282,20 +296,24 @@ CellReader::CarriedLamp CellReader::readLamp(const Terrain::PagedCellRef& ref, P
 void CellReader::readStatic(const Terrain::PagedCellRef& ref, const CarriedLamp lamp, PreparedCell& prepared) {
     // A reference naming no record is the content's to answer for, and the game draws
     // nothing for one either.
-    if (Misc::ResourceHelpers::isHiddenMarker(ref.mRefId))
+    if (Misc::ResourceHelpers::isHiddenMarker(ref.mRefId)) {
         return;
+    }
 
     const VFS::Path::Normalized& model = modelPathOf(ref.mRefId);
-    if (model.empty())
+    if (model.empty()) {
         return;
+    }
 
     const std::optional<osg::Matrixf> transform = finiteTransformOf(ref, model, prepared.mRefusals);
-    if (!transform.has_value())
+    if (!transform.has_value()) {
         return;
+    }
 
     PreparedModel* read = readStanding(model, ModelUse::Reference, prepared.mRefusals);
-    if (read == nullptr)
+    if (read == nullptr) {
         return;
+    }
 
     addReference(*read,
         PreparedRef{
@@ -315,11 +333,13 @@ PreparedModel* CellReader::readStanding(
     // left out: a settled walk waits for every cell of the ring, and one that never came
     // would hold it for ever.
     PreparedModel* read = readModel(path, use);
-    if (read == nullptr)
+    if (read == nullptr) {
         return nullptr;
+    }
 
-    if (!read->mRefused.empty())
+    if (!read->mRefused.empty()) {
         refusals.push_back(Refusal{ .mKind = Refused::Model, .mName = read->mPath, .mWhy = read->mRefused });
+    }
 
     return read->mParts.empty() ? nullptr : read;
 }
@@ -327,9 +347,11 @@ PreparedModel* CellReader::readStanding(
 void CellReader::addReference(
     PreparedModel& model, const PreparedRef& ref, std::vector<PreparedModel*>& models, std::vector<PreparedRef>& refs) {
     std::uint32_t index = 0;
-    for (; index < models.size(); ++index)
-        if (models[index] == &model)
+    for (; index < models.size(); ++index) {
+        if (models[index] == &model) {
             break;
+        }
+    }
 
     // One hold for the list, however many of its references stand the model.
     if (index == models.size()) {
@@ -344,25 +366,30 @@ void CellReader::addReference(
 PreparedGrass& CellReader::readGrass(const osg::Vec2i& cell, const std::stop_token& stop) {
     PreparedGrass& prepared = mGrass.take([&](PreparedGrass& into) {
         into.mCell = cell;
-        if (mGroundcover == nullptr)
+        if (mGroundcover == nullptr) {
             return;
+        }
 
         mRefScratch.clear();
         mGroundcover->collect(cell, *mGrassCollector, mRefScratch);
         for (const Terrain::PagedCellRef& ref : mRefScratch) {
-            if (stop.stop_requested())
+            if (stop.stop_requested()) {
                 return;
+            }
             const VFS::Path::NormalizedView path = mGroundcover->modelOf(ref.mRefId);
-            if (path.empty())
+            if (path.empty()) {
                 continue;
+            }
 
             const std::optional<osg::Matrixf> transform = finiteTransformOf(ref, path, into.mRefusals);
-            if (!transform.has_value())
+            if (!transform.has_value()) {
                 continue;
+            }
 
             PreparedModel* const read = readStanding(path, ModelUse::Groundcover, into.mRefusals);
-            if (read == nullptr)
+            if (read == nullptr) {
                 continue;
+            }
 
             // No size rule and no gate: a plant is small everywhere it stands, and no script
             // names a reference of a groundcover file.
@@ -376,16 +403,18 @@ PreparedGrass& CellReader::readGrass(const osg::Vec2i& cell, const std::stop_tok
 }
 
 void CellReader::giveBack(PreparedCell& cell) {
-    if (!mCells.release(cell))
+    if (!mCells.release(cell)) {
         return;
+    }
 
     cell.reuse();
     mCells.give(cell);
 }
 
 void CellReader::giveBack(PreparedGrass& grass) {
-    if (!mGrass.release(grass))
+    if (!mGrass.release(grass)) {
         return;
+    }
 
     grass.reuse();
     mGrass.give(grass);
@@ -397,8 +426,9 @@ ReaderMemory CellReader::measure() const {
         const bool lent = model.mLent > 0;
         (spare ? measured.mSpareModels : lent ? measured.mLentModels : measured.mFiledModels) += 1;
         (spare ? measured.mSpareBytes : lent ? measured.mLentBytes : measured.mFiledBytes) += model.getRoomBytes();
-        if (!spare)
+        if (!spare) {
             (lent ? measured.mLentContentBytes : measured.mFiledContentBytes) += model.getContentBytes();
+        }
     });
     return measured;
 }
@@ -408,8 +438,9 @@ ReaderLent CellReader::getLent() const {
 }
 
 void CellReader::giveBack(PreparedModel& model) {
-    if (!mModels.release(model))
+    if (!mModels.release(model)) {
         return;
+    }
 
     // Erased under the key it is still filed under, before `reuse` clears it.
     const auto filed = mModelsByPath.find(ModelKey{ model.mPath, model.mUse });

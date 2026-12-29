@@ -36,8 +36,9 @@ void FileFactsPass::run(const Input& input, ImageFacts& facts) {
 }
 
 ImageFacts factsOf(const std::optional<TextureData>& finest, TexelScratch& scratch) {
-    if (!finest.has_value())
+    if (!finest.has_value()) {
         return ImageFacts{};
+    }
 
     const TextureData& texture = *finest;
     ImageFacts facts{ .mReachesSolid = reachesSolid(texture),
@@ -45,8 +46,9 @@ ImageFacts factsOf(const std::optional<TextureData>& finest, TexelScratch& scrat
         .mMean = meanTexel(texture, scratch),
         .mAlphaRange = alphaRange(texture),
         .mSpecularLayout = SpecularLayout::MetalRoughness };
-    if (!readsColour(texture))
+    if (!readsColour(texture)) {
         return facts;
+    }
 
     // **The mean of each texel's channels' spread, as stored**: a classic map's highlight is grey,
     // its three channels near equal, where a metal-roughness map holds a metalness, a roughness and
@@ -55,9 +57,10 @@ ImageFacts factsOf(const std::optional<TextureData>& finest, TexelScratch& scrat
     double spread = 0.0;
     for (std::uint32_t row = 0; row < level.mHeight; row += 4) {
         readTexelBand(texture, level, row / 4, scratch.mColours);
-        for (const osg::Vec3f& texel : scratch.mColours)
+        for (const osg::Vec3f& texel : scratch.mColours) {
             spread += static_cast<double>(
                 std::max({ texel.x(), texel.y(), texel.z() }) - std::min({ texel.x(), texel.y(), texel.z() }));
+        }
     }
     const double texels = static_cast<double>(level.mWidth) * level.mHeight;
     facts.mSpecularLayout

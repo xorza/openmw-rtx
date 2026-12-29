@@ -17,11 +17,12 @@ namespace Rtx
 /// the two apart would never find the point it was looking for.
 inline std::size_t hashPoints(std::span<const osg::Vec3f> points) {
     std::uint64_t seed = 0xcbf29ce484222325ull;
-    for (const osg::Vec3f& point : points)
+    for (const osg::Vec3f& point : points) {
         for (const float value : { point.x(), point.y(), point.z() }) {
             seed ^= std::bit_cast<std::uint32_t>(value == 0.0f ? 0.0f : value);
             seed *= 0x100000001b3ull;
         }
+    }
 
     // FNV moves its high bits far more than its low ones, and the tables mask the low ones.
     seed ^= seed >> 29;

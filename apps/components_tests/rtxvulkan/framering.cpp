@@ -33,8 +33,9 @@ namespace
 /// low-end AMD integrated GPU does.
 VkDeviceSize essentialHeld(const MemoryAllocator& memory) {
     VkDeviceSize held = 0;
-    for (std::uint32_t heap = 0; heap < VK_MAX_MEMORY_HEAPS; ++heap)
+    for (std::uint32_t heap = 0; heap < VK_MAX_MEMORY_HEAPS; ++heap) {
         held += memory.getHeld(heap, MemoryUse::Essential);
+    }
     return held;
 }
 
@@ -62,8 +63,9 @@ TEST_F(RtxFrameRingTest, theSlotHandedOutForRecordingIsNotOneAFrameInFlightHolds
     // Filled to the brim: nothing collects, so every frame stays in flight, exactly as
     // a watched window (`view`) leaves the ring.
     FrameRecord& first = submitEmpty(ring);
-    for (std::uint32_t frame = 1; frame < sFrameSlots; ++frame)
+    for (std::uint32_t frame = 1; frame < sFrameSlots; ++frame) {
         submitEmpty(ring);
+    }
 
     EXPECT_EQ(ring.getRecording(), sFrameSlots) << "the ring did not take the frames";
     EXPECT_EQ(first.mState.get(), FrameState::Submitted) << "the first frame was finished by something";

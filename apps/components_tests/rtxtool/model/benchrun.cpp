@@ -188,8 +188,9 @@ TEST(RtxBenchRunTest, aFlightComesInFromTheStandsLeftAndFromBehindAndArrivesOnTh
 TEST(RtxBenchRunTest, everyCheckIsNamedAndSaysWhenItMayBeAsked) {
     const std::span<const Check> every = everyCheck();
     EXPECT_EQ(every.size(), 16u);
-    for (const Check check : every)
+    for (const Check check : every) {
         EXPECT_FALSE(checkName(check).empty()) << static_cast<std::int32_t>(check);
+    }
 
     Stop still;
     still.mPlace.mStand.mEye = Misc::WorldPosition(1.0, 2.0, 3.0);
@@ -302,8 +303,9 @@ TEST(RtxBenchRunTest, aKeptFrameReadsAsItsImagesFirstsAndWindows) {
 
     const std::string outside = ": - | - | - | - | - | - | - | - | -\n";
     std::string above;
-    for (const std::int32_t y : { -4, -3, -2, -1 })
+    for (const std::int32_t y : { -4, -3, -2, -1 }) {
         above += std::format("  y {}{}", y, outside);
+    }
     const std::string below = "  y 1" + outside + "  y 2" + outside + "  y 3" + outside + "  y 4" + outside;
     EXPECT_EQ(describeNotFiniteFrame(kept),
                 "frame 42, 2 by 1, kept around 1, 0\n"
@@ -421,8 +423,9 @@ TEST(RtxBenchRunTest, aHeldLengthSettlesAtTheExtentsTheRendererMade) {
         const Result<std::vector<Stop>, std::string> flown = settleStops(std::move(asked), Rtx::RenderProfile{}, made);
         EXPECT_TRUE(flown.isOk());
         const std::vector<Stop>& stops = flown.value();
-        for (const Stop& stop : stops)
+        for (const Stop& stop : stops) {
             EXPECT_FALSE(stop.mSchedule.mHeld.has_value());
+        }
         EXPECT_EQ(stops[1].mSchedule.mSpec.mRun, BenchSpan::frames(16u));
         EXPECT_EQ(stops[1].mSchedule.mAccumulate, 16u);
         EXPECT_EQ(stops[2].mSchedule.mSpec.mRun, BenchSpan::frames(30u)) << "a stop of frames kept its own";

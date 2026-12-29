@@ -208,22 +208,27 @@ public:
     /// \return Iteration completed?
     template <class Visitor>
     bool forEach(Visitor&& visitor, bool includeDeleted = false) {
-        if (mState != State_Loaded)
+        if (mState != State_Loaded) {
             return false;
+        }
 
-        if (mMergedRefsNeedsUpdate)
+        if (mMergedRefsNeedsUpdate) {
             updateMergedRefs(includeDeleted);
-        if (mMergedRefs.empty())
+        }
+        if (mMergedRefs.empty()) {
             return true;
+        }
 
         mHasState = true;
 
         for (LiveCellRefBase* mergedRef : mMergedRefs) {
-            if (!includeDeleted && !isAccessible(mergedRef->mData, mergedRef->mRef))
+            if (!includeDeleted && !isAccessible(mergedRef->mData, mergedRef->mRef)) {
                 continue;
+            }
 
-            if (!visitor(MWWorld::Ptr(mergedRef, this)))
+            if (!visitor(MWWorld::Ptr(mergedRef, this))) {
                 return false;
+            }
         }
         return true;
     }
@@ -235,18 +240,22 @@ public:
     /// \return Iteration completed?
     template <class Visitor>
     bool forEachConst(Visitor&& visitor, bool includeDeleted = false) const {
-        if (mState != State_Loaded)
+        if (mState != State_Loaded) {
             return false;
+        }
 
-        if (mMergedRefsNeedsUpdate)
+        if (mMergedRefsNeedsUpdate) {
             updateMergedRefs(includeDeleted);
+        }
 
         for (const LiveCellRefBase* mergedRef : mMergedRefs) {
-            if (!includeDeleted && !isAccessible(mergedRef->mData, mergedRef->mRef))
+            if (!includeDeleted && !isAccessible(mergedRef->mData, mergedRef->mRef)) {
                 continue;
+            }
 
-            if (!visitor(MWWorld::ConstPtr(mergedRef, this)))
+            if (!visitor(MWWorld::ConstPtr(mergedRef, this))) {
                 return false;
+            }
         }
         return true;
     }
@@ -258,30 +267,38 @@ public:
     /// \return Iteration completed?
     template <class T, class Visitor>
     bool forEachType(Visitor&& visitor, bool includeDeleted = false) {
-        if (mState != State_Loaded)
+        if (mState != State_Loaded) {
             return false;
+        }
 
-        if (mMergedRefsNeedsUpdate)
+        if (mMergedRefsNeedsUpdate) {
             updateMergedRefs(includeDeleted);
-        if (mMergedRefs.empty())
+        }
+        if (mMergedRefs.empty()) {
             return true;
+        }
 
         mHasState = true;
 
         for (LiveCellRefBase& base : get<T>().mList) {
-            if (mMovedToAnotherCell.contains(&base))
+            if (mMovedToAnotherCell.contains(&base)) {
                 continue;
-            if (!includeDeleted && !isAccessible(base.mData, base.mRef))
+            }
+            if (!includeDeleted && !isAccessible(base.mData, base.mRef)) {
                 continue;
-            if (!visitor(MWWorld::Ptr(&base, this)))
+            }
+            if (!visitor(MWWorld::Ptr(&base, this))) {
                 return false;
+            }
         }
 
         for (auto& entry : mMovedHere) {
             LiveCellRefBase* base = entry.first;
-            if (dynamic_cast<LiveCellRef<T>*>(base))
-                if (!visitor(MWWorld::Ptr(base, this)))
+            if (dynamic_cast<LiveCellRef<T>*>(base)) {
+                if (!visitor(MWWorld::Ptr(base, this))) {
                     return false;
+                }
+            }
         }
         return true;
     }

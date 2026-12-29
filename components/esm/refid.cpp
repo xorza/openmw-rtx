@@ -130,8 +130,9 @@ bool operator<(std::string_view lhs, RefId rhs) {
 }
 
 RefId RefId::stringRefId(std::string_view value) {
-    if (value.empty())
+    if (value.empty()) {
         return RefId();
+    }
     return RefId(StringRefId(value));
 }
 
@@ -146,10 +147,11 @@ std::string RefId::toString() const {
 std::string RefId::toDebugString() const {
     return std::visit(
         [](auto v) {
-            if constexpr (std::is_same_v<decltype(v), FormId>)
+            if constexpr (std::is_same_v<decltype(v), FormId>) {
                 return v.toString(formIdRefIdPrefix);
-            else
+            } else {
                 return v.toDebugString();
+            }
         },
         mValue);
 }
@@ -173,8 +175,9 @@ std::string RefId::serialize() const {
 }
 
 ESM::RefId RefId::deserialize(std::string_view value) {
-    if (value.size() != sizeof(ESM::RefId::mValue))
+    if (value.size() != sizeof(ESM::RefId::mValue)) {
         throw std::runtime_error("Invalid value size to deserialize: " + std::to_string(value.size()));
+    }
     ESM::RefId result;
     std::memcpy(&result.mValue, value.data(), sizeof(result.mValue));
     return result;
@@ -185,8 +188,9 @@ std::string RefId::serializeText() const {
 }
 
 ESM::RefId RefId::deserializeText(std::string_view value) {
-    if (value.empty())
+    if (value.empty()) {
         return ESM::RefId();
+    }
 
     if (value.starts_with(formIdRefIdPrefix)) {
         auto v = deserializeHexIntegral<std::uint64_t>(formIdRefIdPrefix.size(), value);
@@ -195,8 +199,9 @@ ESM::RefId RefId::deserializeText(std::string_view value) {
         return ESM::FormId{ index, contentFile };
     }
 
-    if (value.starts_with(generatedRefIdPrefix))
+    if (value.starts_with(generatedRefIdPrefix)) {
         return ESM::RefId::generated(deserializeHexIntegral<std::uint64_t>(generatedRefIdPrefix.size(), value));
+    }
 
     if (value.starts_with(indexRefIdPrefix)) {
         ESM::RecNameInts recordType{};
@@ -206,18 +211,21 @@ ESM::RefId RefId::deserializeText(std::string_view value) {
     }
 
     if (value.starts_with(esm3ExteriorCellRefIdPrefix)) {
-        if (value.size() < esm3ExteriorCellRefIdPrefix.size() + 3)
+        if (value.size() < esm3ExteriorCellRefIdPrefix.size() + 3) {
             throw std::runtime_error("Invalid ESM3ExteriorCellRefId format: not enough size");
+        }
         const std::size_t separator = value.find(':', esm3ExteriorCellRefIdPrefix.size() + 1);
-        if (separator == std::string_view::npos)
+        if (separator == std::string_view::npos) {
             throw std::runtime_error("Invalid ESM3ExteriorCellRefId format: coordinates separator is not found");
+        }
         const auto x = deserializeDecIntegral<std::int32_t>(esm3ExteriorCellRefIdPrefix.size(), separator, value);
         const auto y = deserializeDecIntegral<std::int32_t>(separator + 1, value.size(), value);
         return ESM::ESM3ExteriorCellRefId(x, y);
     }
 
-    if (auto id = ESM::StringRefId::deserializeExisting(value))
+    if (auto id = ESM::StringRefId::deserializeExisting(value)) {
         return *id;
+    }
     return {};
 }
 } // namespace ESM

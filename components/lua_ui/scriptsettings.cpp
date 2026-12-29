@@ -15,8 +15,9 @@ ScriptSettingsPage parse(const sol::table& options) {
     auto name = options.get_or("name", std::string());
     auto searchHints = options.get_or("searchHints", std::string());
     auto element = options.get_or<std::shared_ptr<LuaUi::Element>>("element", nullptr);
-    if (name.empty())
+    if (name.empty()) {
         Log(Debug::Warning) << "A script settings page has an empty name";
+    }
     return { std::move(name), std::move(searchHints), std::move(element) };
 }
 } // namespace
@@ -42,8 +43,9 @@ void clearSettings() {
 }
 
 void ensureScriptSettingsPage(std::size_t index) {
-    if (index >= allPages.size())
+    if (index >= allPages.size()) {
         return;
+    }
 
     sol::table options = allPages[index];
     auto element = options.get_or<std::shared_ptr<Element>>("element", nullptr);
@@ -60,8 +62,9 @@ void attachPageAt(std::size_t index, LuaAdapter* adapter) {
     if (index < allPages.size()) {
         ensureScriptSettingsPage(index);
         ScriptSettingsPage page = parse(allPages[index]);
-        if (page.mElement.get())
+        if (page.mElement.get()) {
             adapter->attach(page.mElement);
+        }
     }
 }
 } // namespace LuaUi

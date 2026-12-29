@@ -27,8 +27,9 @@ void copyTopToRegistry(lua_State* state, const char& key) {
 
 void pushRegistryTableOrCreate(lua_State* state, const char& key, void (*pushNewTable)(lua_State*)) {
     pushRegistryValue(state, key);
-    if (lua_istable(state, -1))
+    if (lua_istable(state, -1)) {
         return;
+    }
     lua_pop(state, 1);
     pushNewTable(state);
     copyTopToRegistry(state, key);

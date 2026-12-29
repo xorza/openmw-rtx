@@ -19,39 +19,46 @@ CSMWorld::IdTree::IdTree(NestedCollection* nestedCollection, CollectionBase* idC
     , mNestedCollection(nestedCollection) {}
 
 std::int32_t CSMWorld::IdTree::rowCount(const QModelIndex& parent) const {
-    if (hasChildren(parent))
+    if (hasChildren(parent)) {
         return mNestedCollection->getNestedRowsCount(parent.row(), parent.column());
+    }
 
     return IdTable::rowCount(parent);
 }
 
 std::int32_t CSMWorld::IdTree::columnCount(const QModelIndex& parent) const {
-    if (hasChildren(parent))
+    if (hasChildren(parent)) {
         return mNestedCollection->getNestedColumnsCount(parent.row(), parent.column());
+    }
 
     return IdTable::columnCount(parent);
 }
 
 QVariant CSMWorld::IdTree::data(const QModelIndex& index, std::int32_t role) const {
-    if (!index.isValid())
+    if (!index.isValid()) {
         return QVariant();
+    }
 
     if (index.internalId() != 0) {
         std::pair<std::int32_t, std::int32_t> parentAddress(
             unfoldIndexAddress(static_cast<std::uint32_t>(index.internalId())));
         const NestableColumn* parentColumn = mNestedCollection->getNestableColumn(parentAddress.second);
 
-        if (role == ColumnBase::Role_Display)
+        if (role == ColumnBase::Role_Display) {
             return parentColumn->nestedColumn(index.column()).mDisplayType;
+        }
 
-        if (role == ColumnBase::Role_ColumnId)
+        if (role == ColumnBase::Role_ColumnId) {
             return parentColumn->nestedColumn(index.column()).mColumnId;
+        }
 
-        if (role == Qt::EditRole && !parentColumn->nestedColumn(index.column()).isEditable())
+        if (role == Qt::EditRole && !parentColumn->nestedColumn(index.column()).isEditable()) {
             return QVariant();
+        }
 
-        if (role != Qt::DisplayRole && role != Qt::EditRole)
+        if (role != Qt::DisplayRole && role != Qt::EditRole) {
             return QVariant();
+        }
 
         return mNestedCollection->getNestedData(parentAddress.first, parentAddress.second, index.row(), index.column());
     } else {
@@ -61,25 +68,31 @@ QVariant CSMWorld::IdTree::data(const QModelIndex& index, std::int32_t role) con
 
 QVariant CSMWorld::IdTree::nestedHeaderData(
     std::int32_t section, std::int32_t subSection, Qt::Orientation orientation, std::int32_t role) const {
-    if (section < 0 || section >= idCollection()->getColumns())
+    if (section < 0 || section >= idCollection()->getColumns()) {
         return QVariant();
+    }
 
     const NestableColumn* parentColumn = mNestedCollection->getNestableColumn(section);
 
-    if (orientation == Qt::Vertical)
+    if (orientation == Qt::Vertical) {
         return QVariant();
+    }
 
-    if (role == Qt::DisplayRole)
+    if (role == Qt::DisplayRole) {
         return tr(parentColumn->nestedColumn(subSection).getTitle().c_str());
+    }
 
-    if (role == ColumnBase::Role_Flags)
+    if (role == ColumnBase::Role_Flags) {
         return parentColumn->nestedColumn(subSection).mFlags;
+    }
 
-    if (role == ColumnBase::Role_Display)
+    if (role == ColumnBase::Role_Display) {
         return parentColumn->nestedColumn(subSection).mDisplayType;
+    }
 
-    if (role == ColumnBase::Role_ColumnId)
+    if (role == ColumnBase::Role_ColumnId) {
         return parentColumn->nestedColumn(subSection).mColumnId;
+    }
 
     return QVariant();
 }
@@ -111,24 +124,28 @@ bool CSMWorld::IdTree::setData(const QModelIndex& index, const QVariant& value, 
             }
 
             return true;
-        } else
+        } else {
             return false;
+        }
     }
-    if (!IdTable::setData(index, value, role))
+    if (!IdTable::setData(index, value, role)) {
         return false;
+    }
 
     if (const auto cell = mNestedCollection->getLinkedCell(index.row(), index.column())) {
         const QModelIndex parent = this->index(index.row(), cell->mParentColumn);
         const QModelIndex nested = this->index(cell->mRow, cell->mColumn, parent);
-        if (nested.isValid())
+        if (nested.isValid()) {
             emit dataChanged(nested, nested);
+        }
     }
     return true;
 }
 
 Qt::ItemFlags CSMWorld::IdTree::flags(const QModelIndex& index) const {
-    if (!index.isValid())
+    if (!index.isValid()) {
         return Qt::ItemFlags();
+    }
 
     if (index.internalId() != 0) {
         std::pair<std::int32_t, std::int32_t> parentAddress(
@@ -136,12 +153,14 @@ Qt::ItemFlags CSMWorld::IdTree::flags(const QModelIndex& index) const {
 
         Qt::ItemFlags flags = Qt::ItemIsSelectable | Qt::ItemIsEnabled;
 
-        if (mNestedCollection->getNestableColumn(parentAddress.second)->nestedColumn(index.column()).isEditable())
+        if (mNestedCollection->getNestableColumn(parentAddress.second)->nestedColumn(index.column()).isEditable()) {
             flags |= Qt::ItemIsEditable;
+        }
 
         return flags;
-    } else
+    } else {
         return IdTable::flags(index);
+    }
 }
 
 bool CSMWorld::IdTree::removeRows(std::int32_t row, std::int32_t count, const QModelIndex& parent) {
@@ -158,13 +177,15 @@ bool CSMWorld::IdTree::removeRows(std::int32_t row, std::int32_t count, const QM
             CSMWorld::IdTree::index(parent.row(), idCollection()->getColumns() - 1));
 
         return true;
-    } else
+    } else {
         return IdTable::removeRows(row, count, parent);
+    }
 }
 
 void CSMWorld::IdTree::addNestedRow(const QModelIndex& parent, std::int32_t position) {
-    if (!hasChildren(parent))
+    if (!hasChildren(parent)) {
         throw std::logic_error("Tried to set nested table, but index has no children");
+    }
 
     std::int32_t row = parent.row();
 
@@ -181,11 +202,13 @@ QModelIndex CSMWorld::IdTree::index(std::int32_t row, std::int32_t column, const
         encodedId = this->foldIndexAddress(parent);
     }
 
-    if (row < 0 || row >= rowCount(parent))
+    if (row < 0 || row >= rowCount(parent)) {
         return QModelIndex();
+    }
 
-    if (column < 0 || column >= columnCount(parent))
+    if (column < 0 || column >= columnCount(parent)) {
         return QModelIndex();
+    }
 
     return createIndex(row, column, encodedId); // store internal id
 }
@@ -195,14 +218,16 @@ QModelIndex CSMWorld::IdTree::getNestedModelIndex(const std::string& id, std::in
 }
 
 QModelIndex CSMWorld::IdTree::parent(const QModelIndex& index) const {
-    if (index.internalId() == 0) // 0 is used for indexs with invalid parent (top level data)
+    if (index.internalId() == 0) { // 0 is used for indexs with invalid parent (top level data)
         return QModelIndex();
+    }
 
     auto id = static_cast<std::uint32_t>(index.internalId());
     const std::pair<std::int32_t, std::int32_t>& address(unfoldIndexAddress(id));
 
-    if (address.first >= this->rowCount() || address.second >= this->columnCount())
+    if (address.first >= this->rowCount() || address.second >= this->columnCount()) {
         throw std::logic_error("Parent index is not present in the model");
+    }
 
     return createIndex(address.first, address.second);
 }
@@ -214,8 +239,9 @@ std::uint32_t CSMWorld::IdTree::foldIndexAddress(const QModelIndex& index) const
 }
 
 std::pair<std::int32_t, std::int32_t> CSMWorld::IdTree::unfoldIndexAddress(std::uint32_t id) const {
-    if (id == 0)
+    if (id == 0) {
         throw std::runtime_error("Attempt to unfold index id of the top level data cell");
+    }
 
     --id;
     std::int32_t row = static_cast<std::int32_t>(id / static_cast<std::uint32_t>(this->columnCount()));
@@ -235,8 +261,9 @@ bool CSMWorld::IdTree::hasChildren(const QModelIndex& index) const {
 }
 
 void CSMWorld::IdTree::setNestedTable(const QModelIndex& index, const CSMWorld::NestedTableWrapperBase& nestedTable) {
-    if (!hasChildren(index))
+    if (!hasChildren(index)) {
         throw std::logic_error("Tried to set nested table, but index has no children");
+    }
 
     bool removeRowsMode = false;
     if (nestedTable.size() != static_cast<std::size_t>(rowCount(index))) {
@@ -255,8 +282,9 @@ void CSMWorld::IdTree::setNestedTable(const QModelIndex& index, const CSMWorld::
 }
 
 CSMWorld::NestedTableWrapperBase* CSMWorld::IdTree::nestedTable(const QModelIndex& index) const {
-    if (!hasChildren(index))
+    if (!hasChildren(index)) {
         throw std::logic_error("Tried to retrieve nested table, but index has no children");
+    }
 
     return mNestedCollection->nestedTable(index.row(), index.column());
 }

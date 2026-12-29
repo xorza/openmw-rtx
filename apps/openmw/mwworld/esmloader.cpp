@@ -45,12 +45,14 @@ void EsmLoader::load(const std::filesystem::path& filepath, std::int32_t& index,
 
             const std::vector<std::int32_t>& parentIndices = reader->getParentFileIndices();
             assert(reader->getGameFiles().size() == parentIndices.size());
-            for (std::size_t i = 0, n = parentIndices.size(); i < n; ++i)
-                if (parentIndices[i] == reader->getIndex())
+            for (std::size_t i = 0, n = parentIndices.size(); i < n; ++i) {
+                if (parentIndices[i] == reader->getIndex()) {
                     throw std::runtime_error("File " + Files::pathToUnicodeString(reader->getName()) + " asks for parent file "
                 + reader->getGameFiles()[i].name
                 + ", but it is not available or has been loaded in the wrong order. "
                   "Please run the launcher to fix this issue.");
+                }
+            }
 
             mGameFormats[static_cast<std::size_t>(index)]
                 = ESM::getGameFormat(static_cast<std::uint32_t>(reader->getVer()), std::nullopt);
@@ -58,8 +60,9 @@ void EsmLoader::load(const std::filesystem::path& filepath, std::int32_t& index,
 
             if (!mMasterFileFormat.has_value()
                 && (Misc::StringUtils::ciEndsWith(reader->getName().u8string(), u8".esm")
-                    || Misc::StringUtils::ciEndsWith(reader->getName().u8string(), u8".omwgame")))
+                    || Misc::StringUtils::ciEndsWith(reader->getName().u8string(), u8".omwgame"))) {
                 mMasterFileFormat = reader->getFormatVersion();
+            }
             break;
         }
         case ESM::Format::Tes4: {
@@ -70,9 +73,10 @@ void EsmLoader::load(const std::filesystem::path& filepath, std::int32_t& index,
 
             // Collect previously-loaded masters' game formats to help detect this one
             std::vector<ESM::GameFormat> masterFormats;
-            for (const ESM::MasterData& master : reader.getGameFiles())
+            for (const ESM::MasterData& master : reader.getGameFiles()) {
                 masterFormats.push_back(
                     mGameFormats[static_cast<std::size_t>(mNameToIndex.at(Misc::StringUtils::lowerCase(master.name)))]);
+            }
 
             reader.setGameFormat(ESM::getGameFormat(
                 reader.esmVersion(), reader.headerFormVersion(), reader.getGameFiles(), masterFormats));

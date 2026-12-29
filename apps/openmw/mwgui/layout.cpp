@@ -20,8 +20,9 @@ void Layout::initialise(std::string_view layout) {
 
     const std::string mainName = mPrefix + mainWindow;
     for (MyGUI::Widget* widget : mListWindowRoot) {
-        if (widget->getName() == mainName)
+        if (widget->getName() == mainName) {
             mMainWidget = widget;
+        }
 
         // Force the alignment to update immediately
         widget->_setAlign(widget->getSize(), widget->getParentSize());
@@ -52,8 +53,9 @@ void Layout::setText(std::string_view name, std::string_view caption) {
 void Layout::setTitle(std::string_view title) {
     auto* window = static_cast<MyGUI::Window*>(mMainWidget);
 
-    if (window->getCaption() != title)
+    if (window->getCaption() != title) {
         window->setCaptionWithReplacing(MyGUI::UString(title));
+    }
 }
 
 MyGUI::Widget* Layout::getWidget(std::string_view name) const {

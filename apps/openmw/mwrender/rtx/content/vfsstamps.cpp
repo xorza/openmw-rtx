@@ -15,8 +15,9 @@ namespace MWRender
 {
 std::optional<Rtx::FileStamp> VfsStamps::stampOf(const VFS::Path::NormalizedView path) {
     const Result<VFS::FileStat, std::error_code> stat = mVfs.getStat(path);
-    if (!stat.isOk())
+    if (!stat.isOk()) {
         return std::nullopt;
+    }
     const std::string archive = mVfs.getArchive(VFS::Path::Normalized(path));
     const Platform::FileStat& file = stat.value().mFile;
     ContentStore::Digest digest("stamp", 2);

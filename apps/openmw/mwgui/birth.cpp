@@ -79,9 +79,10 @@ void BirthDialog::setNextButtonShow(bool shown) {
         okButton->setCaption(
             MyGUI::UString(MWBase::Environment::get().getWindowManager()->getGameSettingString("sDone", {})));
         mControllerButtons.mX = "#{Interface:Done}";
-    } else
+    } else {
         okButton->setCaption(
             MyGUI::UString(MWBase::Environment::get().getWindowManager()->getGameSettingString("sOK", {})));
+    }
 }
 
 void BirthDialog::onOpen() {
@@ -93,8 +94,9 @@ void BirthDialog::onOpen() {
     // Show the current birthsign by default
     const auto& signId = MWBase::Environment::get().getWorld()->getPlayer().getBirthSign();
 
-    if (!signId.empty())
+    if (!signId.empty()) {
         setBirthId(signId);
+    }
 }
 
 void BirthDialog::setBirthId(const ESM::RefId& birthId) {
@@ -114,15 +116,17 @@ void BirthDialog::setBirthId(const ESM::RefId& birthId) {
 // widget controls
 
 void BirthDialog::onOkClicked(MyGUI::Widget* /*sender*/) {
-    if (mBirthList->getIndexSelected() == MyGUI::ITEM_NONE)
+    if (mBirthList->getIndexSelected() == MyGUI::ITEM_NONE) {
         return;
+    }
     eventDone(this);
 }
 
 void BirthDialog::onAccept(MyGUI::ListBox* sender, std::size_t index) {
     onSelectBirth(sender, index);
-    if (mBirthList->getIndexSelected() == MyGUI::ITEM_NONE)
+    if (mBirthList->getIndexSelected() == MyGUI::ITEM_NONE) {
         return;
+    }
     eventDone(this);
 }
 
@@ -131,12 +135,14 @@ void BirthDialog::onBackClicked(MyGUI::Widget* /*sender*/) {
 }
 
 void BirthDialog::onSelectBirth(MyGUI::ListBox* /*sender*/, std::size_t index) {
-    if (index == MyGUI::ITEM_NONE)
+    if (index == MyGUI::ITEM_NONE) {
         return;
+    }
 
     const ESM::RefId& birthId = *mBirthList->getItemDataAt<ESM::RefId>(index);
-    if (mCurrentBirthId == birthId)
+    if (mCurrentBirthId == birthId) {
         return;
+    }
 
     mCurrentBirthId = birthId;
     updateSpells();
@@ -177,8 +183,9 @@ void BirthDialog::updateSpells() {
     }
     mSpellItems.clear();
 
-    if (mCurrentBirthId.empty())
+    if (mCurrentBirthId.empty()) {
         return;
+    }
 
     Widgets::MWSpellPtr spellWidget = nullptr;
     const std::int32_t lineHeight = MWBase::Environment::get().getWindowManager()->getFontSize() + 2;
@@ -198,18 +205,21 @@ void BirthDialog::updateSpells() {
     for (; it != end; ++it) {
         const ESM::RefId& spellId = *it;
         const ESM::Spell* spell = store.get<ESM::Spell>().search(spellId);
-        if (!spell)
+        if (!spell) {
             continue; // Skip spells which cannot be found
+        }
         auto type = static_cast<ESM::Spell::SpellType>(spell->mData.mType);
-        if (type != ESM::Spell::ST_Spell && type != ESM::Spell::ST_Ability && type != ESM::Spell::ST_Power)
+        if (type != ESM::Spell::ST_Spell && type != ESM::Spell::ST_Ability && type != ESM::Spell::ST_Power) {
             continue; // We only want spell, ability and powers.
+        }
 
-        if (type == ESM::Spell::ST_Ability)
+        if (type == ESM::Spell::ST_Ability) {
             abilities.push_back(spellId);
-        else if (type == ESM::Spell::ST_Power)
+        } else if (type == ESM::Spell::ST_Power) {
             powers.push_back(spellId);
-        else if (type == ESM::Spell::ST_Spell)
+        } else if (type == ESM::Spell::ST_Spell) {
             spells.push_back(spellId);
+        }
     }
 
     std::int32_t i = 0;

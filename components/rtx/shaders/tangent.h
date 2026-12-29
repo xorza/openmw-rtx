@@ -17,8 +17,9 @@ namespace Rtx::Shaders
 /// The word for `direction`, with the bitangent's handedness `flipped`, or nought — no tangent —
 /// for a direction of no length, or of none a number can hold.
 RTX_SHADER uint packTangent(vec3 direction, bool flipped) {
-    if (!octahedralDirected(direction))
+    if (!octahedralDirected(direction)) {
         return 0u;
+    }
 
     const uvec2 code = octahedralCode(direction, TANGENT_STEPS);
     return TANGENT_PRESENT | (flipped ? TANGENT_FLIPPED : 0u) | code[0] | (code[1] << TANGENT_COORDINATE_BITS);

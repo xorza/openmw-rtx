@@ -92,8 +92,9 @@ std::vector<Texel> inFields(std::span<const Texel> values, const std::uint32_t p
     std::vector<Texel> stored(values.size());
     for (std::uint32_t x = 0; x < sWidth; ++x) {
         const Shaders::uvec2 at = Shaders::storedOf(Shaders::uvec2(x, 0), Shaders::fieldSwapOf(sFrame), sWidth);
-        for (std::uint32_t c = 0; c < perPixel; ++c)
+        for (std::uint32_t c = 0; c < perPixel; ++c) {
             stored[at.x() * perPixel + c] = values[x * perPixel + c];
+        }
     }
     return stored;
 }
@@ -115,8 +116,9 @@ void paint(CommandPool& pool, const Device& device, const Image& image, std::spa
 std::vector<std::uint16_t> halvesOf(std::span<const float> values) {
     std::vector<std::uint16_t> halves;
     halves.reserve(values.size());
-    for (const float value : values)
+    for (const float value : values) {
         halves.push_back(toHalf(value));
+    }
     return halves;
 }
 
@@ -183,8 +185,9 @@ TEST_F(RtxRayReconstructionGuidesTest, theGuidesAreTheChannelsInTheFramesOrderWi
     const auto dispatchGuides = [&] {
         block.writeAt(0, std::span<const Shaders::RrGuideConstants>(&constants, 1));
         pool.submitAndWait([&](VkCommandBuffer commands) {
-            for (const Image* written : { &depth, &motionOut, &diffuseOut, &specularOut, &normalOut })
+            for (const Image* written : { &depth, &motionOut, &diffuseOut, &specularOut, &normalOut }) {
                 written->transition(commands, Use::sUndefined, Use::sComputeWrite);
+            }
             DescriptorWrites writes(guides);
             writes.image(Shaders::RR_GUIDES_BIND_SURFACE, surfaceImage.describeStorage());
             writes.image(Shaders::RR_GUIDES_BIND_MOTION, motionImage.describeStorage());
@@ -199,8 +202,9 @@ TEST_F(RtxRayReconstructionGuidesTest, theGuidesAreTheChannelsInTheFramesOrderWi
             writes.buffer(Shaders::RR_GUIDES_BIND_CONSTANTS, block.describe(0, sizeof(constants)));
             dispatch(commands, guides, writes, NoConstants{},
                 Groups::covering(sWidth, sHeight, Shaders::RR_GUIDES_WORKGROUP));
-            for (const Image* written : { &depth, &motionOut, &diffuseOut, &specularOut, &normalOut })
+            for (const Image* written : { &depth, &motionOut, &diffuseOut, &specularOut, &normalOut }) {
                 written->transition(commands, Use::sComputeWrite, Use::sComputeRead);
+            }
         });
     };
     dispatchGuides();

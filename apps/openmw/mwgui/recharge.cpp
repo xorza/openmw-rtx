@@ -50,8 +50,9 @@ void Recharge::onOpen() {
 }
 
 void Recharge::setPtr(const MWWorld::Ptr& item) {
-    if (item.isEmpty() || !item.getClass().isItem(item))
+    if (item.isEmpty() || !item.getClass().isItem(item)) {
         throw std::runtime_error("Invalid argument in Recharge::setPtr");
+    }
 
     mGemIcon->setItem(item);
     mGemIcon->setUserString("ToolTipType", "ItemPtr");
@@ -80,8 +81,9 @@ void Recharge::updateView() {
     mBox->update();
 
     auto* box = dynamic_cast<Gui::Box*>(mMainWidget);
-    if (box == nullptr)
+    if (box == nullptr) {
         throw std::runtime_error("main widget must be a box");
+    }
 
     box->notifyChildrenSizeChanged();
     center();
@@ -117,8 +119,9 @@ void Recharge::onItemCancel() {
 
 void Recharge::onItemClicked(MyGUI::Widget* /*sender*/, const MWWorld::Ptr& item) {
     MWWorld::Ptr gem = *mGemIcon->getUserData<MWWorld::Ptr>();
-    if (!MWMechanics::rechargeItem(item, gem))
+    if (!MWMechanics::rechargeItem(item, gem)) {
         return;
+    }
 
     updateView();
 }
@@ -127,10 +130,11 @@ bool Recharge::onControllerButtonEvent(const SDL_GamepadButtonEvent& arg) {
     if ((arg.button == SDL_GAMEPAD_BUTTON_SOUTH && !mGemBox->getVisible()) || arg.button == SDL_GAMEPAD_BUTTON_NORTH) {
         onSelectItem(mGemIcon);
         MWBase::Environment::get().getWindowManager()->playSound(ESM::RefId::stringRefId("Menu Click"));
-    } else if (arg.button == SDL_GAMEPAD_BUTTON_EAST)
+    } else if (arg.button == SDL_GAMEPAD_BUTTON_EAST) {
         onCancel(mCancelButton);
-    else
+    } else {
         mBox->onControllerButton(arg.button);
+    }
 
     return true;
 }

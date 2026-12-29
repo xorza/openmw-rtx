@@ -57,10 +57,12 @@ void FontUsers::refit(const std::int32_t textHeight) {
     assert(textHeight > 0 && "a text laid out at no height");
     mTextHeight = textHeight;
     mRefitting = true;
-    for (Entry* const entry : mEntries)
+    for (Entry* const entry : mEntries) {
         entry->drop();
-    for (Entry* const entry : mEntries)
+    }
+    for (Entry* const entry : mEntries) {
         entry->refit();
+    }
     mRefitting = false;
 }
 

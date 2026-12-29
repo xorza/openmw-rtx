@@ -39,10 +39,11 @@ constexpr EvadeDirection evadeDirections[] = {
 } // namespace
 
 bool proximityToDoor(const MWWorld::Ptr& actor, float minDist) {
-    if (getNearbyDoor(actor, minDist).isEmpty())
+    if (getNearbyDoor(actor, minDist).isEmpty()) {
         return false;
-    else
+    } else {
         return true;
+    }
 }
 
 namespace
@@ -61,30 +62,35 @@ struct GetNearbyDoorVisitor
 
     bool operator()(const MWWorld::Ptr& ptr) {
         MWWorld::LiveCellRef<ESM::Door>& ref = *static_cast<MWWorld::LiveCellRef<ESM::Door>*>(ptr.getBase());
-        if (!ptr.getRefData().isEnabled() || ref.isDeleted())
+        if (!ptr.getRefData().isEnabled() || ref.isDeleted()) {
             return true;
+        }
 
-        if (ptr.getClass().getDoorState(ptr) != MWWorld::DoorState::Idle)
+        if (ptr.getClass().getDoorState(ptr) != MWWorld::DoorState::Idle) {
             return true;
+        }
 
         const float doorRot = ref.mData.getPosition().rot[2] - ptr.getCellRef().getPosition().rot[2];
-        if (doorRot != 0)
+        if (doorRot != 0) {
             return true;
+        }
 
         osg::Vec3f doorPos(ref.mData.getPosition().asVec3());
         doorPos.z() = 0;
 
         osg::Vec3f actorToDoor = doorPos - mPos;
         // Door is not close enough
-        if (actorToDoor.length2() > mMinDist * mMinDist)
+        if (actorToDoor.length2() > mMinDist * mMinDist) {
             return true;
+        }
 
         actorToDoor.normalize();
         const float angle = std::acos(mDir * actorToDoor);
 
         // Allow 60 degrees angle between actor and door
-        if (angle < -osg::PI / 3 || angle > osg::PI / 3)
+        if (angle < -osg::PI / 3 || angle > osg::PI / 3) {
             return true;
+        }
 
         mResult = ptr;
         return false; // found, stop searching
@@ -181,10 +187,12 @@ void ObstacleCheck::update(const MWWorld::Ptr& actor, const osg::Vec3f& destinat
         std::size_t newEvadeDirectionIndex = mEvadeDirectionIndex;
         do {
             ++newEvadeDirectionIndex;
-            if (newEvadeDirectionIndex == std::size(evadeDirections))
+            if (newEvadeDirectionIndex == std::size(evadeDirections)) {
                 newEvadeDirectionIndex = 0;
-            if ((evadeDirections[newEvadeDirectionIndex].mRequiredAnimation & supportedMovementDirection) != 0)
+            }
+            if ((evadeDirections[newEvadeDirectionIndex].mRequiredAnimation & supportedMovementDirection) != 0) {
                 break;
+            }
         } while (mEvadeDirectionIndex != newEvadeDirectionIndex);
         return;
     }

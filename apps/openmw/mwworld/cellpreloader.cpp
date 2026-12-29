@@ -100,33 +100,38 @@ public:
         VFS::Path::Normalized mesh;
         VFS::Path::Normalized kfname;
         for (VFS::Path::NormalizedView path : mMeshes) {
-            if (mAbort)
+            if (mAbort) {
                 break;
+            }
 
             try {
                 const VFS::Manager& vfs = *mSceneManager->getVFS();
                 mesh = Misc::ResourceHelpers::correctMeshPath(path);
                 mesh = Misc::ResourceHelpers::correctActorModelPath(mesh, &vfs);
 
-                if (!vfs.exists(mesh))
+                if (!vfs.exists(mesh)) {
                     continue;
+                }
 
                 constexpr VFS::Path::ExtensionView nif("nif");
                 if (Misc::getFileName(mesh).starts_with('x') && mesh.extension() == nif) {
                     kfname = mesh;
                     constexpr VFS::Path::ExtensionView kf("kf");
                     kfname.changeExtension(kf);
-                    if (vfs.exists(kfname))
+                    if (vfs.exists(kfname)) {
                         mPreloadedOwnedObjects.insert(mKeyframeManager->get(kfname));
+                    }
                 }
 
                 const osg::ref_ptr<const osg::Node> loaded = mSceneManager->getTemplate(mesh);
-                if (mPreloadedObjects.insert(loaded).second)
+                if (mPreloadedObjects.insert(loaded).second) {
                     mRenderer->notePreloaded(*loaded);
-                if (mPreloadInstances)
+                }
+                if (mPreloadInstances) {
                     mPreloadedOwnedObjects.insert(mBulletShapeManager->cacheInstance(mesh));
-                else
+                } else {
                     mPreloadedOwnedObjects.insert(mBulletShapeManager->getShape(mesh));
+                }
             } catch (const std::exception& e) {
                 Log(Debug::Warning) << "Failed to preload mesh \"" << path << "\" from cell " << mCellId << ": "
                                     << e.what();
@@ -225,8 +230,9 @@ CellPreloader::~CellPreloader() {
 }
 
 bool CellPreloader::admitsPreload() {
-    if (mResourceSystem->getCacheBudget().hasRoom())
+    if (mResourceSystem->getCacheBudget().hasRoom()) {
         return true;
+    }
     ++mSkipped;
     return false;
 }
@@ -249,8 +255,9 @@ void CellPreloader::preload(CellStore& cell, double timestamp) {
     }
 
     // The cell loads when the player arrives if the guess never fits.
-    if (!admitsPreload())
+    if (!admitsPreload()) {
         return;
+    }
 
     while (mPreloadCells.size() >= mMaxCacheSize) {
         // throw out oldest cell to make room
@@ -268,8 +275,9 @@ void CellPreloader::preload(CellStore& cell, double timestamp) {
             oldestCell->second.mWorkItem->abort();
             mPreloadCells.erase(oldestCell);
             ++mEvicted;
-        } else
+        } else {
             return;
+        }
     }
 
     auto item = std::make_shared<PreloadItem>(&cell, mResourceSystem->getSceneManager(), mBulletShapeManager,
@@ -313,8 +321,9 @@ void CellPreloader::updateCache(double timestamp) {
             }
             mPreloadCells.erase(it++);
             ++mExpired;
-        } else
+        } else {
             ++it;
+        }
     }
 
     if (timestamp - mLastResourceCacheUpdate > 1.0 && (!mUpdateCacheItem || mUpdateCacheItem->isDone())) {
@@ -344,13 +353,15 @@ void CellPreloader::setWorkQueue(std::shared_ptr<SceneUtil::WorkQueue> workQueue
 }
 
 void CellPreloader::syncTerrainLoad(Loading::Listener& listener) {
-    if (mTerrainPreloadItem != nullptr && !mTerrainPreloadItem->isDone())
+    if (mTerrainPreloadItem != nullptr && !mTerrainPreloadItem->isDone()) {
         mTerrainPreloadItem->wait(listener);
+    }
 }
 
 void CellPreloader::abortTerrainPreloadExcept(const PositionCellGrid* exceptPos) {
-    if (exceptPos != nullptr && contains(mTerrainPreloadPositions, *exceptPos, Constants::CellSizeInUnits))
+    if (exceptPos != nullptr && contains(mTerrainPreloadPositions, *exceptPos, Constants::CellSizeInUnits)) {
         return;
+    }
     if (mTerrainPreloadItem && !mTerrainPreloadItem->isDone()) {
         mTerrainPreloadItem->abort();
         mTerrainPreloadItem->waitTillDone();
@@ -362,8 +373,9 @@ void CellPreloader::setTerrainPreloadPositions(std::span<const PositionCellGrid>
     if (positions.empty()) {
         mTerrainPreloadPositions.clear();
         mLoadedTerrainPositions.clear();
-    } else if (contains(mTerrainPreloadPositions, positions, terrainPreloadMergeDistance))
+    } else if (contains(mTerrainPreloadPositions, positions, terrainPreloadMergeDistance)) {
         return;
+    }
     if (mTerrainPreloadItem && !mTerrainPreloadItem->isDone()) {
         const bool sameGrids = std::ranges::equal(mTerrainPreloadPositions, positions,
             [](const PositionCellGrid& l, const PositionCellGrid& r) { return l.mCellBounds == r.mCellBounds; });
@@ -374,11 +386,12 @@ void CellPreloader::setTerrainPreloadPositions(std::span<const PositionCellGrid>
         }
         return;
     } else {
-        if (mTerrainViews.size() > positions.size())
+        if (mTerrainViews.size() > positions.size()) {
             mTerrainViews.resize(positions.size());
-        else if (mTerrainViews.size() < positions.size()) {
-            for (std::size_t i = mTerrainViews.size(); i < positions.size(); ++i)
+        } else if (mTerrainViews.size() < positions.size()) {
+            for (std::size_t i = mTerrainViews.size(); i < positions.size(); ++i) {
                 mTerrainViews.emplace_back(mTerrain->createView());
+            }
         }
 
         mTerrainPreloadPositions.assign(positions.begin(), positions.end());
@@ -414,11 +427,13 @@ void CellPreloader::clearAllTasks() {
         mUpdateCacheItem = nullptr;
     }
 
-    for (auto& preloadCell : mPreloadCells)
+    for (auto& preloadCell : mPreloadCells) {
         preloadCell.second.mWorkItem->abort();
+    }
 
-    for (auto& preloadCell : mPreloadCells)
+    for (auto& preloadCell : mPreloadCells) {
         preloadCell.second.mWorkItem->waitTillDone();
+    }
 
     mPreloadCells.clear();
 }

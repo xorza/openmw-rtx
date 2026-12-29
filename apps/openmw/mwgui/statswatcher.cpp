@@ -25,8 +25,9 @@ void StatsWatcher::watchActor(const MWWorld::Ptr& ptr) {
 }
 
 void StatsWatcher::update() {
-    if (mWatched.isEmpty())
+    if (mWatched.isEmpty()) {
         return;
+    }
 
     const auto& store = MWBase::Environment::get().getESMStore();
     MWBase::WindowManager* winMgr = MWBase::Environment::get().getWindowManager();
@@ -63,9 +64,9 @@ void StatsWatcher::update() {
 
         mWatchedTimeToStartDrowning = timeToDrown;
 
-        if (timeToDrown >= fHoldBreathTime || timeToDrown == -1.0) // -1.0 is a special value during initialization
+        if (timeToDrown >= fHoldBreathTime || timeToDrown == -1.0) { // -1.0 is a special value during initialization
             winMgr->setDrowningBarVisibility(false);
-        else {
+        } else {
             winMgr->setDrowningBarVisibility(true);
             winMgr->setDrowningTimeLeft(stats.getTimeToStartDrowning(), fHoldBreathTime);
         }
@@ -119,32 +120,38 @@ void StatsWatcher::removeListener(StatsListener* listener) {
 }
 
 void StatsWatcher::setAttribute(ESM::RefId id, const MWMechanics::AttributeValue& value) {
-    for (StatsListener* listener : mListeners)
+    for (StatsListener* listener : mListeners) {
         listener->setAttribute(id, value);
+    }
 }
 
 void StatsWatcher::setValue(ESM::RefId id, const MWMechanics::SkillValue& value) {
-    for (StatsListener* listener : mListeners)
+    for (StatsListener* listener : mListeners) {
         listener->setValue(id, value);
+    }
 }
 
 void StatsWatcher::setValue(std::string_view id, const MWMechanics::DynamicStat<float>& value) {
-    for (StatsListener* listener : mListeners)
+    for (StatsListener* listener : mListeners) {
         listener->setValue(id, value);
+    }
 }
 
 void StatsWatcher::setValue(std::string_view id, const std::string& value) {
-    for (StatsListener* listener : mListeners)
+    for (StatsListener* listener : mListeners) {
         listener->setValue(id, value);
+    }
 }
 
 void StatsWatcher::setValue(std::string_view id, std::int32_t value) {
-    for (StatsListener* listener : mListeners)
+    for (StatsListener* listener : mListeners) {
         listener->setValue(id, value);
+    }
 }
 
 void StatsWatcher::configureSkills(std::span<const ESM::RefId> major, std::span<const ESM::RefId> minor) {
-    for (StatsListener* listener : mListeners)
+    for (StatsListener* listener : mListeners) {
         listener->configureSkills(major, minor);
+    }
 }
 } // namespace MWGui

@@ -147,15 +147,17 @@ QIcon makeBranchIcon(const QTreeWidget& view, bool open) {
     option.initFrom(&view);
     option.rect = QRect(0, 0, extent, extent);
     option.state = QStyle::State_Children | QStyle::State_Enabled;
-    if (open)
+    if (open) {
         option.state |= QStyle::State_Open;
+    }
 
     QPainter painter(&pixmap);
     QStyle* style = view.style();
 #if defined(WIN32)
     std::unique_ptr<QStyle> vistaStyle(QStyleFactory::create("windowsvista"));
-    if (vistaStyle)
+    if (vistaStyle) {
         style = vistaStyle.get();
+    }
 #endif
     style->drawPrimitive(QStyle::PE_IndicatorBranch, &option, &painter, &view);
     painter.setCompositionMode(QPainter::CompositionMode_SourceIn);
@@ -336,8 +338,9 @@ CSVWorld::ObjectsWindowSubView::ObjectsWindowSubView(
 
     connect(mNavigation, &QTreeWidget::currentItemChanged, this, &ObjectsWindowSubView::navigationChanged);
     connect(mNavigation, &QTreeWidget::itemClicked, this, [](QTreeWidgetItem* item) {
-        if (item->childCount() > 0)
+        if (item->childCount() > 0) {
             item->setExpanded(!item->isExpanded());
+        }
     });
 
     buildNavigation();
@@ -372,8 +375,9 @@ void CSVWorld::ObjectsWindowSubView::buildNavigation() {
     mNavigation->setRootIsDecorated(false);
 
     const auto updateGroupIcon = [this](QTreeWidgetItem* item) {
-        if (item->childCount() > 0)
+        if (item->childCount() > 0) {
             item->setIcon(0, makeBranchIcon(*mNavigation, item->isExpanded()));
+        }
     };
     connect(mNavigation, &QTreeWidget::itemExpanded, this, updateGroupIcon);
     connect(mNavigation, &QTreeWidget::itemCollapsed, this, updateGroupIcon);
@@ -424,8 +428,9 @@ CSVWorld::ObjectsWindowSubView::Page& CSVWorld::ObjectsWindowSubView::createPage
 
     connect(bottom, &TableBottomBox::statusChanged, this, [this, &page](const QString& status) {
         page.mStatus = status;
-        if (mPageStack->currentWidget() == page.mWidget)
+        if (mPageStack->currentWidget() == page.mWidget) {
             mStatus->setFullText(status);
+        }
     });
 
     // Bring the new page to the state shared by all pages
@@ -435,8 +440,9 @@ CSVWorld::ObjectsWindowSubView::Page& CSVWorld::ObjectsWindowSubView::createPage
     bottom->setStatusBar(false);
     syncFilters(page);
 
-    if (type != CSMWorld::UniversalId::Type_None)
+    if (type != CSMWorld::UniversalId::Type_None) {
         showTypeColumns(type, page);
+    }
 
     table->tableSizeUpdate();
     table->selectionSizeUpdate();
@@ -450,8 +456,9 @@ CSVWorld::ObjectsWindowSubView::Page& CSVWorld::ObjectsWindowSubView::createPage
 CSVWorld::ObjectsWindowSubView::Page& CSVWorld::ObjectsWindowSubView::getPage(CSMWorld::UniversalId::Type type) {
     auto iter = mPages.find(type);
 
-    if (iter != mPages.end())
+    if (iter != mPages.end()) {
         return iter->second;
+    }
 
     return createPage(type, FixedTypeCreatorFactory(type));
 }
@@ -459,9 +466,11 @@ CSVWorld::ObjectsWindowSubView::Page& CSVWorld::ObjectsWindowSubView::getPage(CS
 CSVWorld::ObjectsWindowSubView::Page* CSVWorld::ObjectsWindowSubView::getCurrentPage() {
     QWidget* current = mPageStack->currentWidget();
 
-    for (auto& [type, page] : mPages)
-        if (page.mWidget == current)
+    for (auto& [type, page] : mPages) {
+        if (page.mWidget == current) {
             return &page;
+        }
+    }
 
     return nullptr;
 }
@@ -505,8 +514,9 @@ void CSVWorld::ObjectsWindowSubView::setEditLock(bool locked) {
 }
 
 void CSVWorld::ObjectsWindowSubView::setStatusBar(bool show) {
-    if (mShowStatusBar == show)
+    if (mShowStatusBar == show) {
         return;
+    }
 
     mShowStatusBar = show;
 
@@ -519,23 +529,26 @@ void CSVWorld::ObjectsWindowSubView::setStatusBar(bool show) {
 
 bool CSVWorld::ObjectsWindowSubView::event(QEvent* event) {
     // Apply the style sheet again if the style was changed
-    if (event->type() == QEvent::PaletteChange && mStatusBar != nullptr)
+    if (event->type() == QEvent::PaletteChange && mStatusBar != nullptr) {
         mStatusBar->setStyleSheet(sStatusBarStyle);
+    }
 
     return TableSubViewBase::event(event);
 }
 
 bool CSVWorld::ObjectsWindowSubView::eventFilter(QObject* object, QEvent* event) {
     if (event->type() == QEvent::Resize) {
-        if (const Page* page = getCurrentPage(); page != nullptr && object == page->mTable)
+        if (const Page* page = getCurrentPage(); page != nullptr && object == page->mTable) {
             updateTableAlignment();
+        }
     }
 
     if (object == mNavigation && (event->type() == QEvent::PaletteChange || event->type() == QEvent::StyleChange)) {
         for (std::int32_t i = 0; i < mNavigation->topLevelItemCount(); ++i) {
             QTreeWidgetItem* item = mNavigation->topLevelItem(i);
-            if (item->childCount() > 0)
+            if (item->childCount() > 0) {
                 item->setIcon(0, makeBranchIcon(*mNavigation, item->isExpanded()));
+            }
         }
     }
 
@@ -551,14 +564,16 @@ bool CSVWorld::ObjectsWindowSubView::eventFilter(QObject* object, QEvent* event)
 }
 
 void CSVWorld::ObjectsWindowSubView::navigationChanged(QTreeWidgetItem* current, QTreeWidgetItem* /*previous*/) {
-    if (!current)
+    if (!current) {
         return;
+    }
 
     const QVariant typeData = current->data(0, sTypeRole);
 
     // Group items do not have a table of their own
-    if (!typeData.isValid())
+    if (!typeData.isValid()) {
         return;
+    }
 
     const auto type = static_cast<CSMWorld::UniversalId::Type>(typeData.toInt());
 
@@ -573,8 +588,9 @@ void CSVWorld::ObjectsWindowSubView::navigationChanged(QTreeWidgetItem* current,
     mPageStack->setCurrentWidget(page.mWidget);
     updateTableAlignment();
 
-    if (page.mBottomShown)
+    if (page.mBottomShown) {
         page.mBottom->show();
+    }
 
     mStatus->setFullText(page.mStatus);
     updateBottomRow();
@@ -582,8 +598,9 @@ void CSVWorld::ObjectsWindowSubView::navigationChanged(QTreeWidgetItem* current,
 
 void CSVWorld::ObjectsWindowSubView::updateTableAlignment() {
     const Page* page = getCurrentPage();
-    if (page == nullptr)
+    if (page == nullptr) {
         return;
+    }
 
     // Follow the table's actual geometry rather than its container's pending resize.
     const std::int32_t tableHeight = page->mTable->height();
@@ -629,15 +646,17 @@ void CSVWorld::ObjectsWindowSubView::recordFilterChanged(std::shared_ptr<CSMFilt
     mRecordFilter = std::move(filter);
 
     // Hidden pages are updated when they are shown
-    if (Page* page = getCurrentPage())
+    if (Page* page = getCurrentPage()) {
         syncFilters(*page);
+    }
 }
 
 void CSVWorld::ObjectsWindowSubView::idFilterChanged() {
     mIdFilterText = mIdFilter->text();
 
-    if (Page* page = getCurrentPage())
+    if (Page* page = getCurrentPage()) {
         syncFilters(*page);
+    }
 }
 
 CSVWorld::Table* CSVWorld::ObjectsWindowSubView::getCurrentTable() {
@@ -649,15 +668,18 @@ void CSVWorld::ObjectsWindowSubView::requestFocus(const std::string& id) {
     const std::int32_t typeColumn = mModel->findColumnIndex(CSMWorld::Columns::ColumnId_RecordType);
     const QModelIndex index = mModel->getModelIndex(id, typeColumn);
 
-    if (!index.isValid())
+    if (!index.isValid()) {
         return;
+    }
 
     const Page* current = getCurrentPage();
 
     // The page with all records can show any record, other pages only their own type
-    if (current == nullptr || current->mProxy->getRecordType() != CSMWorld::UniversalId::Type_None)
+    if (current == nullptr || current->mProxy->getRecordType() != CSMWorld::UniversalId::Type_None) {
         selectType(static_cast<CSMWorld::UniversalId::Type>(mModel->data(index).toInt()));
+    }
 
-    if (Page* page = getCurrentPage())
+    if (Page* page = getCurrentPage()) {
         page->mTable->requestFocus(id);
+    }
 }

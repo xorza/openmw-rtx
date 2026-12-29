@@ -21,36 +21,43 @@ ESM::Container tableToContainer(const sol::table& rec) {
     ESM::Container cont;
 
     // Start from template if provided
-    if (rec["template"] != sol::nil)
+    if (rec["template"] != sol::nil) {
         cont = LuaUtil::cast<ESM::Container>(rec["template"]);
-    else
+    } else {
         cont.blank();
+    }
 
     // Basic fields
-    if (rec["name"] != sol::nil)
+    if (rec["name"] != sol::nil) {
         cont.mName = rec["name"];
-    if (rec["model"] != sol::nil)
+    }
+    if (rec["model"] != sol::nil) {
         cont.mModel = Misc::ResourceHelpers::meshPathForESM3(rec["model"].get<std::string_view>());
-    if (rec["mwscript"] != sol::nil)
+    }
+    if (rec["mwscript"] != sol::nil) {
         cont.mScript = ESM::RefId::deserializeText(rec["mwscript"].get<std::string_view>());
-    if (rec["weight"] != sol::nil)
+    }
+    if (rec["weight"] != sol::nil) {
         cont.mWeight = rec["weight"].get<Misc::FiniteFloat>();
+    }
 
     // Flags
     if (rec["isOrganic"] != sol::nil) {
         bool isOrganic = rec["isOrganic"];
-        if (isOrganic)
+        if (isOrganic) {
             cont.mFlags |= ESM::Container::Organic;
-        else
+        } else {
             cont.mFlags &= ~ESM::Container::Organic;
+        }
     }
 
     if (rec["isRespawning"] != sol::nil) {
         bool isRespawning = rec["isRespawning"];
-        if (isRespawning)
+        if (isRespawning) {
             cont.mFlags |= ESM::Container::Respawn;
-        else
+        } else {
             cont.mFlags &= ~ESM::Container::Respawn;
+        }
     }
 
     return cont;

@@ -42,16 +42,18 @@ namespace
 /// row read, so for the assert alone.
 [[maybe_unused]] bool blocksCountTheirRows(
     std::span<const TopLevelPackPass::Row> rows, std::span<const std::uint32_t> placed) {
-    if (placed.size() != groupsFor(static_cast<std::uint32_t>(rows.size()), Shaders::TOP_LEVEL_PACK_WORKGROUP))
+    if (placed.size() != groupsFor(static_cast<std::uint32_t>(rows.size()), Shaders::TOP_LEVEL_PACK_WORKGROUP)) {
         return false;
+    }
     for (std::size_t block = 0; block < placed.size(); ++block) {
         const std::size_t first = block * Shaders::TOP_LEVEL_PACK_WORKGROUP;
         const std::size_t end = std::min<std::size_t>(first + Shaders::TOP_LEVEL_PACK_WORKGROUP, rows.size());
         const auto counted = std::count_if(rows.begin() + static_cast<std::ptrdiff_t>(first),
             rows.begin() + static_cast<std::ptrdiff_t>(end),
             [](const TopLevelPackPass::Row& row) { return row.mInstance.accelerationStructureReference != 0; });
-        if (std::cmp_not_equal(counted, placed[block]))
+        if (std::cmp_not_equal(counted, placed[block])) {
             return false;
+        }
     }
     return true;
 }
@@ -59,9 +61,11 @@ namespace
 
 VkTransformMatrixKHR toVulkanTransform(const Transform3x4& transform) {
     VkTransformMatrixKHR result{};
-    for (std::size_t row = 0; row < 3; ++row)
-        for (std::size_t column = 0; column < 4; ++column)
+    for (std::size_t row = 0; row < 3; ++row) {
+        for (std::size_t column = 0; column < 4; ++column) {
             result.matrix[row][column] = transform.mRows[row][column];
+        }
+    }
 
     return result;
 }
@@ -92,8 +96,9 @@ SceneAcceleration::SceneAcceleration(const Device& device, Batch& batch, const S
     const std::uint32_t blocks = groupsFor(placementRoom, Shaders::TOP_LEVEL_PACK_WORKGROUP);
     mBlockPlaced.reserve(blocks);
     mBlockStarts.reserve(blocks);
-    for (GrowableBuffer& starts : mStarts.live())
+    for (GrowableBuffer& starts : mStarts.live()) {
         starts.ensure(blocks * sizeof(std::uint32_t));
+    }
     mPacked.ensure(std::size_t{ placementRoom } * sizeof(VkAccelerationStructureInstanceKHR));
 
     writeGeometry(batch, scene, everyMesh);
@@ -122,12 +127,14 @@ void SceneAcceleration::writeGeometry(Batch& batch, const SceneDesc& scene, std:
     // static mesh has no run here at all: its structure is built over `SceneBuffers`' positions.
     for (const MeshIndex mesh : meshes) {
         const MeshRange& range = scene.meshes().getRows()[mesh];
-        if (range.mVertices.empty())
+        if (range.mVertices.empty()) {
             continue;
+        }
 
         const std::span<const std::uint32_t> indices = scene.meshes().getArrival(mesh).mIndices;
-        if (!indices.empty())
+        if (!indices.empty()) {
             mIndices.writeAt(uploads, range.mIndices.mOffset, indices);
+        }
     }
 
     // A run of shared indices once, as it arrived, whichever of its meshes is still held (`SharedIndices`).
@@ -149,8 +156,9 @@ void SceneAcceleration::extend(Batch& batch, const SceneDesc& scene) {
 
 void SceneAcceleration::standStructures(Batch& batch, const ContentArena& arena, const SceneDesc& scene,
     const BlockRun& positions, GpuTimer* const timer, const std::span<const ResidencyOp> ops) {
-    if (ops.empty())
+    if (ops.empty()) {
         return;
+    }
     const bool built
         = std::ranges::any_of(ops, [](const ResidencyOp& op) { return std::holds_alternative<BuildStructure>(op); });
 
@@ -166,15 +174,17 @@ void SceneAcceleration::standStructures(Batch& batch, const ContentArena& arena,
         scene, ops);
     sizeRefitScratch();
 
-    if (built)
+    if (built) {
         mPlan.structureBuilt();
+    }
 }
 
 void SceneAcceleration::sizeRefitScratch() {
     // Within the builds' room, as their scratch grows: a town's bodies arrive a few a frame, and each larger ask
     // made the scratch again.
-    if (const VkDeviceSize bytes = mBottomLevel.getRefitScratchBytes(); bytes > 0)
+    if (const VkDeviceSize bytes = mBottomLevel.getRefitScratchBytes(); bytes > 0) {
         mRefitScratch.ensure(bytes);
+    }
 }
 
 void SceneAcceleration::prepareRefit(const SceneDesc& scene, const FrameSlot slot) {
@@ -183,8 +193,9 @@ void SceneAcceleration::prepareRefit(const SceneDesc& scene, const FrameSlot slo
     mRefitting.clear();
     for (const MeshIndex mesh : scene.meshes().getDeformed()) {
         assert(mBottomLevel.holds(mesh) && "a mesh this holds no structure for");
-        if (mBottomLevel.stands(mesh))
+        if (mBottomLevel.stands(mesh)) {
             mRefitting.push_back(mesh);
+        }
     }
     const std::span<const MeshIndex> deformed = mRefitting;
 
@@ -210,12 +221,14 @@ void SceneAcceleration::prepareRefit(const SceneDesc& scene, const FrameSlot slo
     // with the flags the first build used, so later refits stay allowed.
     ++mPlacements;
     mRebuilt = mBottomLevel.pickRebuild(deformed, mPlacements);
-    if (mRebuilt != sNoRow)
+    if (mRebuilt != sNoRow) {
         ++mRebuildCount;
+    }
 
     [[maybe_unused]] VkDeviceSize scratchTotal = 0;
-    for (const MeshIndex mesh : deformed)
+    for (const MeshIndex mesh : deformed) {
         scratchTotal = alignUp(scratchTotal + refitScratchOf(mesh), scratchAlignment);
+    }
     assert(scratchTotal <= mRefitScratch.get().getSize() && "a refit past what the arrivals sized its scratch to");
 
     const VkDeviceAddress scratchAddress = mRefitScratch.get().addressFor();
@@ -283,8 +296,9 @@ bool SceneAcceleration::place(const SceneDesc& scene, RowSpan<const InstanceReco
     placeMeshes(scene, records, mBottomLevel.getChanged());
     mBottomLevel.clearChanged();
 
-    if (mPlan.stands(mRowTable.getWrites(), scene.getOrigin(), !mRefit.mBuilds.empty()))
+    if (mPlan.stands(mRowTable.getWrites(), scene.getOrigin(), !mRefit.mBuilds.empty())) {
         return false;
+    }
 
     prepareTopLevel(scene, placing.mSlot, placing.mUploads);
     placing.mUploads.order();
@@ -293,8 +307,9 @@ bool SceneAcceleration::place(const SceneDesc& scene, RowSpan<const InstanceReco
     // frames in flight, is behind the head barrier every command buffer opens with
     // (`CommandPool::begin`), and the pose the refit reads is behind the barrier the skin pass
     // ends in.
-    if (!mRefit.mBuilds.empty())
+    if (!mRefit.mBuilds.empty()) {
         recordRefit(placing.mCommands, placing.mTimer);
+    }
 
     recordTopLevel(placing.mCommands, pack, scene.getOrigin(), placing.mTimer);
     return true;
@@ -302,12 +317,13 @@ bool SceneAcceleration::place(const SceneDesc& scene, RowSpan<const InstanceReco
 
 void SceneAcceleration::placeMeshes(const SceneDesc& scene, RowSpan<const InstanceRecord, PlacementIndex> records,
     const std::span<const MeshIndex> meshes) {
-    for (const MeshIndex mesh : meshes)
+    for (const MeshIndex mesh : meshes) {
         scene.placements().forEachPlacing(mesh, [&](const PlacementIndex slot) {
             assert(records[slot].mPlaced && "a record behind the scene it was made from");
             assert(records[slot].mMesh == mesh && "a record behind the scene it was made from");
             placeRow(slot, records[slot]);
         });
+    }
 }
 
 void SceneAcceleration::writeRows(
@@ -320,11 +336,13 @@ void SceneAcceleration::writeRows(
     // owes every appended row to every copy, so a row nothing writes reaches the device as a
     // gap rather than as whatever was last in that memory. This is what makes them the
     // instances they actually are, and on the first placement it is the whole table.
-    for (const PlacementIndex at : rowsBetween<PlacementIndex>(had, records.size()))
+    for (const PlacementIndex at : rowsBetween<PlacementIndex>(had, records.size())) {
         placeRow(at, records[at]);
+    }
 
-    for (const PlacementIndex at : changed)
+    for (const PlacementIndex at : changed) {
         placeRow(at, records[at]);
+    }
 }
 
 void SceneAcceleration::prepareTopLevel(const SceneDesc& scene, const FrameSlot slot, Uploads& uploads) {
@@ -341,8 +359,9 @@ void SceneAcceleration::prepareTopLevel(const SceneDesc& scene, const FrameSlot 
     // storage and a size query on top of its cells. Past the room, at twice the rows it held, as
     // the row table itself grows: a logarithmic number of times rather than once a crossing.
     const auto count = static_cast<std::uint32_t>(mRowTable.size());
-    if (mTopLevel.isEmpty() || count > mTopLevelSlots)
+    if (mTopLevel.isEmpty() || count > mTopLevelSlots) {
         sizeTopLevel(std::max({ count, 2 * mTopLevelSlots, mPlacementRoom }));
+    }
 
     // Each block's first place: how many rows the blocks before it place. All of them, a
     // thousand words at the room, every build: what a row's change moves is every start after it.
@@ -369,15 +388,17 @@ void SceneAcceleration::placeRow(const PlacementIndex slot, const InstanceRecord
 
     // Counted in its block as the row it replaces is taken out, whatever the record says now.
     std::uint32_t& placed = mBlockPlaced[slot.at() / Shaders::TOP_LEVEL_PACK_WORKGROUP];
-    if (mRowTable.getRows()[slot].mInstance.accelerationStructureReference != 0)
+    if (mRowTable.getRows()[slot].mInstance.accelerationStructureReference != 0) {
         --placed;
+    }
 
     // A gap is an inactive row and not a row left out. Its slot is the custom index a hit
     // reads back, so the rows cannot close up around it; a reference of nought is what the
     // packing leaves out of what the build reads.
     if (!record.mPlaced) {
-        if (changesShape(mRowTable.getRows()[slot].mInstance, VkAccelerationStructureInstanceKHR{}))
+        if (changesShape(mRowTable.getRows()[slot].mInstance, VkAccelerationStructureInstanceKHR{})) {
             ++mShapes;
+        }
         mRowTable.writeChanged(slot, TopLevelPackPass::Row{});
         return;
     }
@@ -388,10 +409,12 @@ void SceneAcceleration::placeRow(const PlacementIndex slot, const InstanceRecord
     // determinant leaves its facing alone, pinned by
     // `aPlacementShowsTheFaceTheRasterizerShowsMirroredOrClockwise`.
     VkGeometryInstanceFlagsKHR flags = 0;
-    if (record.mTwoSided)
+    if (record.mTwoSided) {
         flags |= VK_GEOMETRY_INSTANCE_TRIANGLE_FACING_CULL_DISABLE_BIT_KHR;
-    if (record.mFlipFacing)
+    }
+    if (record.mFlipFacing) {
         flags |= VK_GEOMETRY_INSTANCE_TRIANGLE_FLIP_FACING_BIT_KHR;
+    }
 
     assert(mBottomLevel.holds(record.mMesh) && "a row placing a mesh the geometry never took in");
 
@@ -399,8 +422,9 @@ void SceneAcceleration::placeRow(const PlacementIndex slot, const InstanceRecord
     // anything is at the hit) or a translucent surface (asked how much) reaches the shader. An
     // additive surface is never confirmed, so its every crossing must reach the query that
     // gathers it as a candidate, which is what non-opaque means.
-    if (record.mCutout || record.mTranslucent || record.mAdditive)
+    if (record.mCutout || record.mTranslucent || record.mAdditive) {
         flags |= VK_GEOMETRY_INSTANCE_FORCE_NO_OPAQUE_BIT_KHR;
+    }
 
     // Compared, because a placement settling where it moved to is written again as it stands.
     const VkAccelerationStructureInstanceKHR instance{
@@ -419,12 +443,14 @@ void SceneAcceleration::placeRow(const PlacementIndex slot, const InstanceRecord
         .accelerationStructureReference = mBottomLevel.getAddress(record.mMesh),
     };
 
-    if (changesShape(mRowTable.getRows()[slot].mInstance, instance))
+    if (changesShape(mRowTable.getRows()[slot].mInstance, instance)) {
         ++mShapes;
+    }
     mRowTable.writeChanged(
         slot, TopLevelPackPass::Row{ .mInstance = instance, .mTile = record.mAbout.getTile(), .mUnused = 0 });
-    if (mRowTable.getRows()[slot].mInstance.accelerationStructureReference != 0)
+    if (mRowTable.getRows()[slot].mInstance.accelerationStructureReference != 0) {
         ++placed;
+    }
 }
 
 bool SceneAcceleration::changesShape(
@@ -532,8 +558,9 @@ void SceneAcceleration::recordTopLevel(
 
 VkDeviceSize SceneAcceleration::getWorkBytes() const {
     VkDeviceSize starts = 0;
-    for (const GrowableBuffer& copy : mStarts.live())
+    for (const GrowableBuffer& copy : mStarts.live()) {
         starts += copy.get().getSize();
+    }
 
     return mRowTable.getBytes() + mPacked.get().getSize() + starts + mPoses.getBytes() + mRefitScratch.get().getSize()
         + mTopLevelScratch.get().getSize() + mBottomLevel.getScratchBytes();

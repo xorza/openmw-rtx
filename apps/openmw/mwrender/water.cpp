@@ -61,8 +61,9 @@ class ClipCullNode : public osg::Group
             plane.transform(*cv->getCurrentRenderStage()->getInitialViewMatrix());
 
             osg::Vec3d eyePoint = cv->getEyePoint();
-            if (mCullPlane->intersect(osg::BoundingSphere(osg::Vec3d(0, 0, eyePoint.z()), 0)) > 0)
+            if (mCullPlane->intersect(osg::BoundingSphere(osg::Vec3d(0, 0, eyePoint.z()), 0)) > 0) {
                 plane.flip();
+            }
 
             cv->getProjectionCullingStack().back().getFrustum().add(plane);
 
@@ -128,8 +129,9 @@ public:
     }
 
     void setPlane(const osg::Plane& plane) {
-        if (plane == mPlane)
+        if (plane == mPlane) {
             return;
+        }
         mPlane = plane;
 
         mClipNode->getClipPlaneList().clear();
@@ -174,16 +176,18 @@ public:
             float diff = fudge - cv->getEyeLocal().z();
             auto* modelViewMatrix = new osg::RefMatrix(*cv->getModelViewMatrix());
 
-            if (cv->getEyeLocal().z() >= 0)
+            if (cv->getEyeLocal().z() >= 0) {
                 modelViewMatrix->preMultTranslate(osg::Vec3f(0, 0, -diff));
-            else
+            } else {
                 modelViewMatrix->preMultTranslate(osg::Vec3f(0, 0, diff));
+            }
 
             cv->pushModelViewMatrix(modelViewMatrix, osg::Transform::RELATIVE_RF);
             traverse(node, cv);
             cv->popModelViewMatrix();
-        } else
+        } else {
             traverse(node, cv);
+        }
     }
 };
 } // namespace
@@ -203,8 +207,9 @@ protected:
 
     void apply(osg::StateSet* stateset, osg::NodeVisitor* /*nv*/) override {
         osg::ref_ptr<osg::Uniform> rainIntensityUniform = stateset->getUniform("rainIntensity");
-        if (rainIntensityUniform != nullptr)
+        if (rainIntensityUniform != nullptr) {
             rainIntensityUniform->set(mRainIntensity);
+        }
     }
 
 private:
@@ -257,17 +262,19 @@ public:
     }
 
     void setScene(osg::Node* scene) {
-        if (mScene)
+        if (mScene) {
             mClipCullNode->removeChild(mScene);
+        }
         mScene = scene;
         mClipCullNode->addChild(scene);
     }
 
     void showWorld(bool show) {
-        if (show)
+        if (show) {
             mNodeMask = calcNodeMask();
-        else
+        } else {
             mNodeMask = calcNodeMask() & ~sToggleWorldMask;
+        }
     }
 
 private:
@@ -275,16 +282,21 @@ private:
         std::int32_t reflectionDetail = Settings::water().mReflectionDetail;
         reflectionDetail = std::clamp(reflectionDetail, mInterior ? 2 : 0, 5);
         std::uint32_t extraMask = 0;
-        if (reflectionDetail >= 1)
+        if (reflectionDetail >= 1) {
             extraMask |= Mask_Terrain;
-        if (reflectionDetail >= 2)
+        }
+        if (reflectionDetail >= 2) {
             extraMask |= Mask_Static | Mask_Billboard;
-        if (reflectionDetail >= 3)
+        }
+        if (reflectionDetail >= 3) {
             extraMask |= Mask_Effect | Mask_ParticleSystem | Mask_Object;
-        if (reflectionDetail >= 4)
+        }
+        if (reflectionDetail >= 4) {
             extraMask |= Mask_Player | Mask_Actor;
-        if (reflectionDetail >= 5)
+        }
+        if (reflectionDetail >= 5) {
             extraMask |= Mask_Groundcover;
+        }
         return Mask_Scene | Mask_Sky | Mask_Lighting | extraMask;
     }
 
@@ -358,23 +370,26 @@ Water::Water(osg::Group* parent, osg::Group* sceneRoot, Resource::ResourceSystem
 
     updateWaterMaterial();
 
-    if (ico)
+    if (ico) {
         ico->add(mWaterNode);
+    }
 }
 
 void Water::setCullCallback(osg::Callback* callback) {
     if (mCullCallback) {
         mWaterNode->removeCullCallback(mCullCallback);
-        if (mReflection)
+        if (mReflection) {
             mReflection->removeCullCallback(mCullCallback);
+        }
     }
 
     mCullCallback = callback;
 
     if (callback) {
         mWaterNode->addCullCallback(callback);
-        if (mReflection)
+        if (mReflection) {
             mReflection->addCullCallback(callback);
+        }
     }
 }
 
@@ -403,8 +418,9 @@ void Water::updateWaterMaterial() {
         mReflection = new Reflection(rttSize, mInterior);
         mReflection->setWaterLevel(mTop);
         mReflection->setScene(mSceneRoot);
-        if (mCullCallback)
+        if (mCullCallback) {
             mReflection->addCullCallback(mCullCallback);
+        }
         mParent->addChild(mReflection);
 
         mRipples = new Ripples(mResourceSystem);
@@ -414,8 +430,9 @@ void Water::updateWaterMaterial() {
         showWorld(mShowWorld);
 
         createShaderWaterStateSet(mWaterNode);
-    } else
+    } else {
         createSimpleWaterStateSet(mWaterGeom, Fallback::Map::getFloat("Water_World_Alpha"));
+    }
 
     mResourceSystem->getSceneManager()->setUpNormalsRTForStateSet(mWaterGeom->getOrCreateStateSet(), true);
 
@@ -452,8 +469,9 @@ void Water::createSimpleWaterStateSet(osg::Node* node, float alpha) {
         textures.push_back(tex);
     }
 
-    if (textures.empty())
+    if (textures.empty()) {
         return;
+    }
 
     float fps = Fallback::Map::getFloat("Water_SurfaceFPS");
 
@@ -610,8 +628,9 @@ void Water::changeCell(const MWWorld::CellStore* store) {
         mWaterNode->setPosition(osg::Vec3f(0, 0, mTop));
         mInterior = true;
     }
-    if (mInterior != wasInterior && mReflection)
+    if (mInterior != wasInterior && mReflection) {
         mReflection->setInterior(mInterior);
+    }
 }
 
 void Water::setHeight(const float height) {
@@ -623,13 +642,15 @@ void Water::setHeight(const float height) {
     pos.z() = height;
     mWaterNode->setPosition(pos);
 
-    if (mReflection)
+    if (mReflection) {
         mReflection->setWaterLevel(mTop);
+    }
 }
 
 void Water::setRainIntensity(float rainIntensity) {
-    if (mRainSettingsUpdater)
+    if (mRainSettingsUpdater) {
         mRainSettingsUpdater->setRainIntensity(rainIntensity);
+    }
 }
 
 void Water::update(float dt, bool paused) {
@@ -645,10 +666,12 @@ void Water::update(float dt, bool paused) {
 void Water::updateVisible() {
     bool visible = mEnabled && mToggled;
     mWaterNode->setNodeMask(visible ? ~0u : 0u);
-    if (mReflection)
+    if (mReflection) {
         mReflection->setNodeMask(visible ? Mask_RenderToTexture : 0u);
-    if (mRipples)
+    }
+    if (mRipples) {
         mRipples->setNodeMask(visible ? Mask_RenderToTexture : 0u);
+    }
 }
 
 bool Water::toggle() {
@@ -695,8 +718,9 @@ void Water::clearRipples() {
 }
 
 void Water::showWorld(bool show) {
-    if (mReflection)
+    if (mReflection) {
         mReflection->showWorld(show);
+    }
     mShowWorld = show;
 }
 

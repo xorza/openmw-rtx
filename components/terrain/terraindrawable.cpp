@@ -42,14 +42,17 @@ bool clusterCull(osg::ClusterCullingCallback* cb, const osg::Vec3f& eyePoint, bo
     const float deviation = cb->getDeviation();
     const osg::Vec3& controlPoint = cb->getControlPoint();
     osg::Vec3 normal = cb->getNormal();
-    if (shadowcam)
+    if (shadowcam) {
         normal = normal * -1; // inverting for shadowcam frontfaceculing
-    if (deviation <= -1.0f)
+    }
+    if (deviation <= -1.0f) {
         return false;
+    }
     const osg::Vec3 eyeControlPoint = eyePoint - controlPoint;
     const float radius = eyeControlPoint.length();
-    if (radius < cb->getRadius())
+    if (radius < cb->getRadius()) {
         return false;
+    }
     return (eyeControlPoint * normal) / radius < deviation;
 }
 } // namespace
@@ -57,25 +60,29 @@ bool clusterCull(osg::ClusterCullingCallback* cb, const osg::Vec3f& eyePoint, bo
 void TerrainDrawable::cull(osgUtil::CullVisitor* cv) {
     const osg::BoundingBox& bb = getBoundingBox();
 
-    if (_cullingActive && cv->isCulled(getBoundingBox()))
+    if (_cullingActive && cv->isCulled(getBoundingBox())) {
         return;
+    }
 
     bool shadowcam = cv->getCurrentCamera()->getName() == "ShadowCamera";
 
     if (cv->getCullingMode() & osg::CullStack::CLUSTER_CULLING
-        && clusterCull(mClusterCullingCallback, cv->getEyePoint(), shadowcam))
+        && clusterCull(mClusterCullingCallback, cv->getEyePoint(), shadowcam)) {
         return;
+    }
 
     osg::RefMatrix& matrix = *cv->getModelViewMatrix();
 
     if (cv->getComputeNearFarMode() != osg::CullSettings::DO_NOT_COMPUTE_NEAR_FAR && bb.valid()) {
-        if (!cv->updateCalculatedNearFar(matrix, *this, false))
+        if (!cv->updateCalculatedNearFar(matrix, *this, false)) {
             return;
+        }
     }
 
     float depth = bb.valid() ? distance(bb.center(), matrix) : 0.0f;
-    if (osg::isNaN(depth))
+    if (osg::isNaN(depth)) {
         return;
+    }
 
     if (shadowcam) {
         cv->addDrawableAndDepth(this, &matrix, depth);
@@ -90,8 +97,9 @@ void TerrainDrawable::cull(osgUtil::CullVisitor* cv) {
     bool pushedLight = mLightListCallback && mLightListCallback->pushLightState(this, cv);
 
     osg::StateSet* stateset = getStateSet();
-    if (stateset)
+    if (stateset) {
         cv->pushStateSet(stateset);
+    }
 
     for (auto& pass : mPasses) {
         cv->pushStateSet(pass);
@@ -99,10 +107,12 @@ void TerrainDrawable::cull(osgUtil::CullVisitor* cv) {
         cv->popStateSet();
     }
 
-    if (stateset)
+    if (stateset) {
         cv->popStateSet();
-    if (pushedLight)
+    }
+    if (pushedLight) {
         cv->popStateSet();
+    }
 }
 
 void TerrainDrawable::createClusterCullingCallback() {
@@ -120,8 +130,9 @@ void TerrainDrawable::setLightListCallback(SceneUtil::LightListCallback* lightLi
 void TerrainDrawable::setupWaterBoundingBox(float waterheight, float margin) {
     auto* vertices = static_cast<osg::Vec3Array*>(getVertexArray());
     for (auto vertex : *vertices) {
-        if (vertex.z() <= waterheight)
+        if (vertex.z() <= waterheight) {
             mWaterBoundingBox.expandBy(vertex);
+        }
     }
     if (mWaterBoundingBox.valid()) {
         const osg::BoundingBox& bb = getBoundingBox();

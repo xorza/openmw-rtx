@@ -89,26 +89,30 @@ struct is_automagical<MWDialogue::Entry> : std::false_type
 namespace
 {
 ESM::RefId toBirthSignId(const sol::object& recordOrId) {
-    if (recordOrId.is<ESM::BirthSign>())
+    if (recordOrId.is<ESM::BirthSign>()) {
         return recordOrId.as<const ESM::BirthSign*>()->mId;
+    }
     std::string_view textId = LuaUtil::cast<std::string_view>(recordOrId);
     ESM::RefId id = ESM::RefId::deserializeText(textId);
-    if (!MWBase::Environment::get().getESMStore()->get<ESM::BirthSign>().search(id))
+    if (!MWBase::Environment::get().getESMStore()->get<ESM::BirthSign>().search(id)) {
         throw std::runtime_error("Failed to find birth sign: " + std::string(textId));
+    }
     return id;
 }
 
 ESM::RefId parseFactionId(std::string_view faction) {
     ESM::RefId id = ESM::RefId::deserializeText(faction);
-    if (!MWBase::Environment::get().getESMStore()->get<ESM::Faction>().search(id))
+    if (!MWBase::Environment::get().getESMStore()->get<ESM::Faction>().search(id)) {
         return ESM::RefId();
+    }
     return id;
 }
 
 const MWDialogue::Topic& getTopicDataOrThrow(const ESM::RefId& topicId, const MWBase::Journal* journal) {
     const auto it = journal->getTopics().find(topicId);
-    if (it == journal->getTopics().end())
+    if (it == journal->getTopics().end()) {
         throw std::runtime_error("Topic " + topicId.toDebugString() + " could not be found in the journal");
+    }
     return it->second;
 }
 } // namespace
@@ -118,13 +122,15 @@ namespace MWLua
 namespace
 {
 void verifyPlayer(const Object& player) {
-    if (player.ptr() != MWBase::Environment::get().getWorld()->getPlayerPtr())
+    if (player.ptr() != MWBase::Environment::get().getWorld()->getPlayerPtr()) {
         throw std::runtime_error("The argument must be a player!");
+    }
 }
 
 void verifyNpc(const MWWorld::Class& cls) {
-    if (!cls.isNpc())
+    if (!cls.isNpc()) {
         throw std::runtime_error("The argument must be a NPC!");
+    }
 }
 
 void addJournalClassBindings(sol::state_view& lua, const MWBase::Journal* journal) {
@@ -150,8 +156,9 @@ void addJournalClassTopicsListBindings(sol::state_view& lua, const MWBase::Journ
     topicsBindingsClass[sol::meta_function::index]
         = [journal](const MWLua::Topics& topicEntriesStore, std::string_view givenTopicId) -> const MWDialogue::Topic* {
         const auto it = journal->getTopics().find(ESM::RefId::deserializeText(givenTopicId));
-        if (it == journal->getTopics().end())
+        if (it == journal->getTopics().end()) {
             return nullptr;
+        }
         return &it->second;
     };
     topicsBindingsClass[sol::meta_function::length]
@@ -195,8 +202,9 @@ void addJournalClassTopicEntriesListBindings(sol::state_view& lua, const MWBase:
         = [journal](const MWLua::TopicEntries& topicEntries, std::size_t index) -> const MWDialogue::Entry* {
         const MWDialogue::Topic& topic = getTopicDataOrThrow(topicEntries.mTopicId, journal);
 
-        if (index == 0 || index > topic.size())
+        if (index == 0 || index > topic.size()) {
             return nullptr;
+        }
         index = static_cast<std::size_t>(LuaUtil::fromLuaIndex(static_cast<std::int64_t>(index)));
         return &topic[index];
     };
@@ -227,8 +235,9 @@ void addJournalClassJournalEntriesListBindings(sol::state_view& lua, const MWBas
         = [journal](const MWLua::JournalEntries&) { return journal->getEntries().size(); };
     journalEntriesBindingsClass[sol::meta_function::index]
         = [journal](const MWLua::JournalEntries&, std::size_t index) -> const MWDialogue::StampedJournalEntry* {
-        if (index == 0 || index > journal->getEntries().size())
+        if (index == 0 || index > journal->getEntries().size()) {
             return nullptr;
+        }
         index = static_cast<std::size_t>(LuaUtil::fromLuaIndex(static_cast<std::int64_t>(index)));
         return &journal->getEntries()[index];
     };
@@ -288,19 +297,22 @@ void addPlayerBindings(sol::table player, const Context& context) {
     quests[sol::meta_function::index] = [](const Quests& self, std::string_view questId) -> sol::optional<Quest> {
         ESM::RefId quest = ESM::RefId::deserializeText(questId);
         const ESM::Dialogue* dial = MWBase::Environment::get().getESMStore()->get<ESM::Dialogue>().search(quest);
-        if (dial == nullptr || dial->mType != ESM::Dialogue::Journal)
+        if (dial == nullptr || dial->mType != ESM::Dialogue::Journal) {
             return sol::nullopt;
+        }
         return Quest{ .mQuestId = quest, .mMutable = self.mMutable };
     };
     quests[sol::meta_function::pairs] = [journal](const Quests& self) {
         std::vector<ESM::RefId> ids;
-        for (const auto& [id, _] : journal->getQuests())
+        for (const auto& [id, _] : journal->getQuests()) {
             ids.push_back(id);
+        }
         std::size_t i = 0;
         return [ids = std::move(ids), i,
                    allowChanges = self.mMutable]() mutable -> sol::optional<std::tuple<std::string, Quest>> {
-            if (i >= ids.size())
+            if (i >= ids.size()) {
                 return sol::nullopt;
+            }
             const ESM::RefId& id = ids[i++];
             return std::make_tuple(id.serializeText(), Quest{ .mQuestId = id, .mMutable = allowChanges });
         };
@@ -312,13 +324,15 @@ void addPlayerBindings(sol::table player, const Context& context) {
 
     auto getQuestStage = [journal](const Quest& self) -> std::int32_t {
         const MWDialogue::Quest* questPtr = journal->getQuestOrNull(self.mQuestId);
-        if (questPtr == nullptr)
+        if (questPtr == nullptr) {
             return 0;
+        }
         return journal->getJournalIndex(self.mQuestId);
     };
     auto setQuestStage = [context](const Quest& self, std::int32_t stage) {
-        if (!self.mMutable)
+        if (!self.mMutable) {
             throw std::runtime_error("Value can only be changed in global or player scripts!");
+        }
         context.mLuaManager->addAction(
             [self, stage] { MWBase::Environment::get().getJournal()->setJournalIndex(self.mQuestId, stage); },
             "setQuestStageAction");
@@ -331,27 +345,31 @@ void addPlayerBindings(sol::table player, const Context& context) {
     quest["finished"] = sol::property(
         [journal](const Quest& q) -> bool {
             const MWDialogue::Quest* questPtr = journal->getQuestOrNull(q.mQuestId);
-            if (questPtr == nullptr)
+            if (questPtr == nullptr) {
                 return false;
+            }
             return questPtr->isFinished();
         },
         [journal, context](const Quest& q, bool finished) {
-            if (!q.mMutable)
+            if (!q.mMutable) {
                 throw std::runtime_error("Value can only be changed in global or player scripts!");
+            }
             context.mLuaManager->addAction(
                 [q, finished, journal] { journal->getOrStartQuest(q.mQuestId).setFinished(finished); },
                 "setQuestFinishedAction");
         });
     quest["addJournalEntry"] = [context](const Quest& q, std::int32_t stage, sol::optional<GObject> actor) {
-        if (!q.mMutable)
+        if (!q.mMutable) {
             throw std::runtime_error("Can only be used in global or player scripts!");
+        }
         // The journal mwscript function has a try function here, we will make the lua function throw an
         // error. However, the addAction will cause it to error outside of this function.
         context.mLuaManager->addAction(
             [actor = std::move(actor), q, stage] {
                 MWWorld::Ptr actorPtr;
-                if (actor)
+                if (actor) {
                     actorPtr = actor->ptr();
+                }
                 MWBase::Environment::get().getJournal()->addEntry(q.mQuestId, stage, actorPtr);
             },
             "addJournalEntryAction");
@@ -376,8 +394,9 @@ void addPlayerBindings(sol::table player, const Context& context) {
     };
     player["setControlSwitch"] = [input](const Object& object, std::string_view key, bool v) {
         verifyPlayer(object);
-        if (object.isLObject() && !object.isSelfObject())
+        if (object.isLObject() && !object.isSelfObject()) {
             throw std::runtime_error("Only player and global scripts can toggle control switches.");
+        }
         input->toggleControlSwitch(key, v);
     };
     player["isTeleportingEnabled"] = [](const Object& object) -> bool {
@@ -386,8 +405,9 @@ void addPlayerBindings(sol::table player, const Context& context) {
     };
     player["setTeleportingEnabled"] = [](const Object& object, bool state) {
         verifyPlayer(object);
-        if (object.isLObject() && !object.isSelfObject())
+        if (object.isLObject() && !object.isSelfObject()) {
             throw std::runtime_error("Only player and global scripts can toggle teleportation.");
+        }
         MWBase::Environment::get().getWorld()->enableTeleporting(state);
     };
     player["addTopic"] = [](const Object& object, std::string_view topicId) {
@@ -397,11 +417,13 @@ void addPlayerBindings(sol::table player, const Context& context) {
         const ESM::Dialogue* dialogueRecord
             = MWBase::Environment::get().getESMStore()->get<ESM::Dialogue>().search(topic);
 
-        if (!dialogueRecord)
+        if (!dialogueRecord) {
             throw std::runtime_error("Failed to add topic \"" + std::string(topicId) + "\": topic record not found");
+        }
 
-        if (dialogueRecord->mType != ESM::Dialogue::Topic)
+        if (dialogueRecord->mType != ESM::Dialogue::Topic) {
             throw std::runtime_error("Failed to add topic \"" + std::string(topicId) + "\": record is not a topic");
+        }
 
         MWBase::Environment::get().getDialogueManager()->addTopic(topic);
     };
@@ -416,12 +438,14 @@ void addPlayerBindings(sol::table player, const Context& context) {
     };
     player["setCrimeLevel"] = [](const Object& o, std::int32_t amount) {
         verifyPlayer(o);
-        if (!o.isGObject())
+        if (!o.isGObject()) {
             throw std::runtime_error("Only global scripts can change crime level");
+        }
         const MWWorld::Class& cls = o.ptr().getClass();
         cls.getNpcStats(o.ptr()).setBounty(amount);
-        if (amount == 0)
+        if (amount == 0) {
             MWBase::Environment::get().getWorld()->getPlayer().recordCrimeId();
+        }
     };
     player["isCharGenFinished"] = [](const Object&) -> bool {
         return MWBase::Environment::get().getWorld()->getGlobalFloat(MWWorld::Globals::sCharGenState) == -1;
@@ -438,21 +462,26 @@ void addPlayerBindings(sol::table player, const Context& context) {
     player["_runStandardCommitCrime"] = [](const Object& o, const sol::optional<Object>& victim, std::int32_t type,
                                             std::string_view faction, std::int32_t arg = 0, bool victimAware = false) {
         verifyPlayer(o);
-        if (victim.has_value() && !victim->ptrOrEmpty().isEmpty())
+        if (victim.has_value() && !victim->ptrOrEmpty().isEmpty()) {
             verifyNpc(victim->ptrOrEmpty().getClass());
-        if (!o.isGObject())
+        }
+        if (!o.isGObject()) {
             throw std::runtime_error("Only global scripts can commit crime");
-        if (type < 0 || type > MWBase::MechanicsManager::OffenseType::OT_Pickpocket)
+        }
+        if (type < 0 || type > MWBase::MechanicsManager::OffenseType::OT_Pickpocket) {
             throw std::runtime_error("Invalid offense type");
+        }
 
         ESM::RefId factionId = parseFactionId(faction);
         // If the faction is provided but not found, error out
-        if (!faction.empty() && factionId == ESM::RefId())
+        if (!faction.empty() && factionId == ESM::RefId()) {
             throw std::runtime_error("Faction does not exist");
+        }
 
         MWWorld::Ptr victimObj = nullptr;
-        if (victim.has_value())
+        if (victim.has_value()) {
             victimObj = victim->ptrOrEmpty();
+        }
         return MWBase::Environment::get().getMechanicsManager()->commitCrime(
             o.ptr(), victimObj, static_cast<MWBase::MechanicsManager::OffenseType>(type), factionId, arg, victimAware);
     };
@@ -464,8 +493,9 @@ void addPlayerBindings(sol::table player, const Context& context) {
     };
     player["setBirthSign"] = [](const Object& object, const sol::object& recordOrId) {
         verifyPlayer(object);
-        if (!object.isGObject())
+        if (!object.isGObject()) {
             throw std::runtime_error("Only global scripts can change birth signs");
+        }
         MWBase::Environment::get().getWorld()->getPlayer().setBirthSign(toBirthSignId(recordOrId));
     };
 }

@@ -55,8 +55,9 @@ TEST(PlatformThreadTest, aThreadsCpuTimeCountsWorkAndNotASleep) {
     const auto began = std::chrono::steady_clock::now();
     const std::chrono::nanoseconds beforeSpin = cpuTimeOfThisThread();
     std::chrono::nanoseconds spun{};
-    while (spun < std::chrono::milliseconds(1) && std::chrono::steady_clock::now() - began < std::chrono::seconds(1))
+    while (spun < std::chrono::milliseconds(1) && std::chrono::steady_clock::now() - began < std::chrono::seconds(1)) {
         spun = cpuTimeOfThisThread() - beforeSpin;
+    }
     EXPECT_GE(spun, std::chrono::milliseconds(1)) << "a second's spin ran no CPU";
 }
 
@@ -76,8 +77,9 @@ TEST(PlatformThreadTest, aStopEndsTheSleepAndSaysSo) {
             sleeping = true;
             slept = sleepUnlessStopped(stop, std::chrono::minutes(1));
         });
-        while (!sleeping)
+        while (!sleeping) {
             std::this_thread::yield();
+        }
     }
     EXPECT_FALSE(slept);
     EXPECT_LT(now() - began, std::chrono::seconds(1)) << "the stop did not end the sleep";
@@ -97,10 +99,11 @@ TEST(PlatformThreadTest, everyThreadIsAskedToStopBeforeAnyIsJoined) {
     std::atomic<std::int32_t> waitedOut{ 0 };
     std::vector<std::jthread> hands;
     hands.reserve(3);
-    for (std::int32_t at = 0; at < 3; ++at)
+    for (std::int32_t at = 0; at < 3; ++at) {
         hands.push_back(startThread("hand", [&](const std::stop_token& stop) {
-            while (!stop.stop_requested())
+            while (!stop.stop_requested()) {
                 std::this_thread::yield();
+            }
             ++stopped;
             for (const Rtx::Testing::WaitBound bound(std::chrono::seconds(10)); stopped.load() < 3;) {
                 if (bound.passed()) {
@@ -110,12 +113,14 @@ TEST(PlatformThreadTest, everyThreadIsAskedToStopBeforeAnyIsJoined) {
                 std::this_thread::yield();
             }
         }));
+    }
 
     stopThenJoin(hands, [](std::jthread& hand) -> std::jthread& { return hand; });
     EXPECT_EQ(stopped.load(), 3);
     EXPECT_EQ(waitedOut.load(), 0) << "a hand was joined before the others were asked to stop";
-    for (const std::jthread& hand : hands)
+    for (const std::jthread& hand : hands) {
         EXPECT_FALSE(hand.joinable());
+    }
 }
 } // namespace
 } // namespace Platform

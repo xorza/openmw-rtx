@@ -84,6 +84,7 @@ void CSMTools::MergeOperation::setTarget(std::unique_ptr<CSMDoc::Document> docum
 void CSMTools::MergeOperation::operationDone() {
     CSMDoc::Operation::operationDone();
 
-    if (mState.mCompleted)
+    if (mState.mCompleted) {
         emit mergeDone(mState.mTarget.release());
+    }
 }

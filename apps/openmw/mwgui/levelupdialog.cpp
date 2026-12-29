@@ -129,8 +129,9 @@ void LevelupDialog::resetCoins() {
             mCoins[i]->setVisible(true);
             image->setCoord(MyGUI::IntCoord(curX, 0, 16, 16));
             curX += 16 + coinSpacing;
-        } else
+        } else {
             mCoins[i]->setVisible(false);
+        }
     }
 }
 
@@ -174,8 +175,9 @@ void LevelupDialog::onOpen() {
     std::string_view levelupdescription;
     levelupdescription = Fallback::Map::getString("Level_Up_Level" + MyGUI::utility::toString(level));
 
-    if (levelupdescription.empty())
+    if (levelupdescription.empty()) {
         levelupdescription = Fallback::Map::getString("Level_Up_Default");
+    }
 
     mLevelDescription->setCaption(MyGUI::UString(levelupdescription));
 
@@ -189,10 +191,11 @@ void LevelupDialog::onOpen() {
 
             std::int32_t mult = pcStats.getLevelupAttributeMultiplier(attribute.mId);
             mult = std::min(mult, static_cast<std::int32_t>(100 - pcStats.getAttribute(attribute.mId).getBase()));
-            if (mult <= 1)
+            if (mult <= 1) {
                 widgets.mMultiplier->setCaption({});
-            else
+            } else {
                 widgets.mMultiplier->setCaption("x" + MyGUI::utility::toString(mult));
+            }
         } else {
             widgets.mButton->setEnabled(false);
             widgets.mValue->setEnabled(false);
@@ -212,8 +215,9 @@ void LevelupDialog::onOpen() {
 
     if (Settings::gui().mControllerMenus) {
         mControllerFocus = 0;
-        for (std::size_t i = 0; i < mAttributeButtons.size(); i++)
+        for (std::size_t i = 0; i < mAttributeButtons.size(); i++) {
             mAttributeButtons[i]->setStateSelected(i == 0);
+        }
     }
 
     // Play LevelUp Music
@@ -224,17 +228,18 @@ void LevelupDialog::onOkButtonClicked(MyGUI::Widget* /*sender*/) {
     MWWorld::Ptr player = MWMechanics::getPlayer();
     MWMechanics::NpcStats& pcStats = player.getClass().getNpcStats(player);
 
-    if (mSpentAttributes.size() < mCoinCount)
+    if (mSpentAttributes.size() < mCoinCount) {
         MWBase::Environment::get().getWindowManager()->messageBox("#{sNotifyMessage36}");
-    else {
+    } else {
         // increase attributes
         for (std::uint32_t i = 0; i < mCoinCount; ++i) {
             MWMechanics::AttributeValue attribute = pcStats.getAttribute(mSpentAttributes[i]);
             attribute.setBase(
                 attribute.getBase() + static_cast<float>(pcStats.getLevelupAttributeMultiplier(mSpentAttributes[i])));
 
-            if (attribute.getBase() >= 100)
+            if (attribute.getBase() >= 100) {
                 attribute.setBase(100);
+            }
             pcStats.setAttribute(mSpentAttributes[i], attribute);
         }
 
@@ -248,13 +253,14 @@ void LevelupDialog::onAttributeClicked(MyGUI::Widget* sender) {
     auto attribute = *sender->getUserData<ESM::RefId>();
 
     auto found = std::find(mSpentAttributes.begin(), mSpentAttributes.end(), attribute);
-    if (found != mSpentAttributes.end())
+    if (found != mSpentAttributes.end()) {
         mSpentAttributes.erase(found);
-    else {
-        if (mSpentAttributes.size() == mCoinCount)
+    } else {
+        if (mSpentAttributes.size() == mCoinCount) {
             mSpentAttributes[mCoinCount - 1] = attribute;
-        else
+        } else {
             mSpentAttributes.push_back(attribute);
+        }
     }
     assignCoins();
 }
@@ -264,8 +270,9 @@ std::string_view LevelupDialog::getLevelupClassImage(
     std::string_view ret = "acrobat";
 
     std::int32_t total = combatIncreases + magicIncreases + stealthIncreases;
-    if (total == 0)
+    if (total == 0) {
         return ret;
+    }
 
     auto combatFraction
         = static_cast<std::int32_t>(static_cast<float>(combatIncreases) / static_cast<float>(total) * 10.f);
@@ -274,30 +281,33 @@ std::string_view LevelupDialog::getLevelupClassImage(
     auto stealthFraction
         = static_cast<std::int32_t>(static_cast<float>(stealthIncreases) / static_cast<float>(total) * 10.f);
 
-    if (combatFraction > 7)
+    if (combatFraction > 7) {
         ret = "warrior";
-    else if (magicFraction > 7)
+    } else if (magicFraction > 7) {
         ret = "mage";
-    else if (stealthFraction > 7)
+    } else if (stealthFraction > 7) {
         ret = "thief";
+    }
 
     switch (combatFraction) {
         case 7:
             ret = "warrior";
             break;
         case 6:
-            if (stealthFraction == 1)
+            if (stealthFraction == 1) {
                 ret = "barbarian";
-            else if (stealthFraction == 3)
+            } else if (stealthFraction == 3) {
                 ret = "crusader";
-            else
+            } else {
                 ret = "knight";
+            }
             break;
         case 5:
-            if (stealthFraction == 3)
+            if (stealthFraction == 3) {
                 ret = "scout";
-            else
+            } else {
                 ret = "archer";
+            }
             break;
         case 4:
             ret = "rogue";
@@ -311,12 +321,13 @@ std::string_view LevelupDialog::getLevelupClassImage(
             ret = "mage";
             break;
         case 6:
-            if (combatFraction == 2)
+            if (combatFraction == 2) {
                 ret = "sorcerer";
-            else if (combatIncreases == 3)
+            } else if (combatIncreases == 3) {
                 ret = "healer";
-            else
+            } else {
                 ret = "battlemage";
+            }
             break;
         case 5:
             ret = "witchhunter";
@@ -334,22 +345,25 @@ std::string_view LevelupDialog::getLevelupClassImage(
             ret = "thief";
             break;
         case 6:
-            if (magicFraction == 1)
+            if (magicFraction == 1) {
                 ret = "agent";
-            else if (magicIncreases == 3)
+            } else if (magicIncreases == 3) {
                 ret = "assassin";
-            else
+            } else {
                 ret = "acrobat";
+            }
             break;
         case 5:
-            if (magicIncreases == 3)
+            if (magicIncreases == 3) {
                 ret = "monk";
-            else
+            } else {
                 ret = "pilgrim";
+            }
             break;
         case 3:
-            if (magicFraction == 3)
+            if (magicFraction == 3) {
                 ret = "bard";
+            }
             break;
         default:
             break;
@@ -360,24 +374,27 @@ std::string_view LevelupDialog::getLevelupClassImage(
 
 bool LevelupDialog::onControllerButtonEvent(const SDL_GamepadButtonEvent& arg) {
     if (arg.button == SDL_GAMEPAD_BUTTON_SOUTH) {
-        if (mControllerFocus < mAttributeButtons.size())
+        if (mControllerFocus < mAttributeButtons.size()) {
             onAttributeClicked(mAttributeButtons[mControllerFocus]);
+        }
         MWBase::Environment::get().getWindowManager()->playSound(ESM::RefId::stringRefId("Item Gold Up"));
     } else if (arg.button == SDL_GAMEPAD_BUTTON_WEST) {
         onOkButtonClicked(mOkButton);
     } else if (arg.button == SDL_GAMEPAD_BUTTON_DPAD_UP) {
         setControllerFocus(mAttributeButtons, mControllerFocus, false);
-        if (mControllerFocus % mPerCol == 0)
+        if (mControllerFocus % mPerCol == 0) {
             mControllerFocus += mPerCol - 1;
-        else
+        } else {
             mControllerFocus--;
+        }
         setControllerFocus(mAttributeButtons, mControllerFocus, true);
     } else if (arg.button == SDL_GAMEPAD_BUTTON_DPAD_DOWN) {
         setControllerFocus(mAttributeButtons, mControllerFocus, false);
-        if (mControllerFocus % mPerCol == mPerCol - 1)
+        if (mControllerFocus % mPerCol == mPerCol - 1) {
             mControllerFocus -= mPerCol - 1;
-        else
+        } else {
             mControllerFocus++;
+        }
         setControllerFocus(mAttributeButtons, mControllerFocus, true);
     } else if (arg.button == SDL_GAMEPAD_BUTTON_DPAD_LEFT || arg.button == SDL_GAMEPAD_BUTTON_DPAD_RIGHT) {
         setControllerFocus(mAttributeButtons, mControllerFocus, false);

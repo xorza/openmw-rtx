@@ -22,12 +22,14 @@
 #include "searchbox.hpp"
 
 void CSVTools::SearchSubView::replace(bool selection) {
-    if (!mAllowReplace)
+    if (!mAllowReplace) {
         return;
+    }
 
     std::vector<std::int32_t> indices = mTable->getReplaceIndices(selection);
-    if (indices.empty())
+    if (indices.empty()) {
         return;
+    }
 
     std::string replace = mSearchBox.getReplaceText();
 
@@ -57,8 +59,9 @@ void CSVTools::SearchSubView::replace(bool selection) {
         if (search.replace(mDocument.getUndoStack(), table, id, hint, replace)) {
             mTable->flagAsReplaced(indice);
 
-            if (autoDelete)
+            if (autoDelete) {
                 mTable->model()->removeRows(indice, 1);
+            }
         }
     }
 }

@@ -222,17 +222,21 @@ const Mapping mapping[] = {
 } // namespace
 
 CSMWorld::UniversalId::Type CSMWorld::TableMimeData::convertEnums(ColumnBase::Display type) {
-    for (std::int32_t i = 0; mapping[i].mUniversalIdType != CSMWorld::UniversalId::Type_None; ++i)
-        if (mapping[i].mDisplayType == type)
+    for (std::int32_t i = 0; mapping[i].mUniversalIdType != CSMWorld::UniversalId::Type_None; ++i) {
+        if (mapping[i].mDisplayType == type) {
             return mapping[i].mUniversalIdType;
+        }
+    }
 
     return CSMWorld::UniversalId::Type_None;
 }
 
 CSMWorld::ColumnBase::Display CSMWorld::TableMimeData::convertEnums(UniversalId::Type type) {
-    for (std::int32_t i = 0; mapping[i].mUniversalIdType != CSMWorld::UniversalId::Type_None; ++i)
-        if (mapping[i].mUniversalIdType == type)
+    for (std::int32_t i = 0; mapping[i].mUniversalIdType != CSMWorld::UniversalId::Type_None; ++i) {
+        if (mapping[i].mUniversalIdType == type) {
             return mapping[i].mDisplayType;
+        }
+    }
 
     return CSMWorld::ColumnBase::Display_None;
 }

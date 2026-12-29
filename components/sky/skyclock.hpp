@@ -43,8 +43,9 @@ inline float starRoll(const double gameSeconds) {
 inline float cloudScrollStep(
     const float seconds, const float cloudSpeed, const float timeScale, const bool timescaleClouds) {
     float delta = seconds * cloudSpeed / 400.f;
-    if (timescaleClouds)
+    if (timescaleClouds) {
         delta *= timeScale / 60.f;
+    }
     return delta;
 }
 
@@ -52,8 +53,9 @@ inline float cloudScrollStep(
 /// texture units.
 inline float scrollClouds(float scroll, const float delta) {
     scroll += delta;
-    if (scroll >= 4.f)
+    if (scroll >= 4.f) {
         scroll -= 4.f;
+    }
     return scroll;
 }
 

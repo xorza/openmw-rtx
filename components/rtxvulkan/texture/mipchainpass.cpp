@@ -46,8 +46,9 @@ void MipChainPass::record(const VkCommandBuffer commands, const std::span<const 
     // The first level written is read, every level is written, and the counters are ordered after the last record's
     // workgroups that put them back.
     Barriers opened(commands);
-    for (const Image* image : images)
+    for (const Image* image : images) {
         image->addTransition(opened, Use::sComputeWrite, Use::sComputeReadWrite);
+    }
     opened.add(mCounters.describeBarrier(Use::sBufferComputeReadWrite, Use::sBufferComputeReadWrite));
     opened.flush();
 
@@ -64,17 +65,19 @@ void MipChainPass::record(const VkCommandBuffer commands, const std::span<const 
         assert((image.getUsage() & VK_IMAGE_USAGE_STORAGE_BIT) != 0 && "a chain written through no storage view");
 
         const std::uint32_t levels = image.getMipLevels() - 1;
-        if (levels == 0)
+        if (levels == 0) {
             continue;
+        }
 
         DescriptorWrites writes(mPipeline);
         writes.image(Shaders::MIPCHAIN_BIND_SOURCE, image.describeStorage(0));
         writes.buffer(Shaders::MIPCHAIN_BIND_COUNTER,
             mCounters.describe(VkDeviceSize{ chain } * Shaders::MIPCHAIN_COUNTER_STRIDE, sizeof(std::uint32_t)));
         // A binding past the chain's last level names that level, which the shader never reaches.
-        for (std::uint32_t written = 0; written < Shaders::MIPCHAIN_LEVELS_MOST; ++written)
+        for (std::uint32_t written = 0; written < Shaders::MIPCHAIN_LEVELS_MOST; ++written) {
             writes.image(
                 Shaders::MIPCHAIN_BIND_LEVEL_0 + written, image.describeStorage(std::min(written + 1, levels)));
+        }
 
         const Groups groups = Groups::covering(side, side, Shaders::MIPCHAIN_TILE);
         const Shaders::MipChainConstants constants{
@@ -89,8 +92,9 @@ void MipChainPass::record(const VkCommandBuffer commands, const std::span<const 
     // Into the scope every sampled image rests in: the chains built here, the wave and ripple tiles and a ground's
     // composite, are sampled in launches, the trace's and the fog scatter's.
     Barriers sampled(commands);
-    for (const Image* image : images)
+    for (const Image* image : images) {
         image->addTransition(sampled, Use::sComputeReadWrite, Use::sShaderSample);
+    }
     sampled.flush();
 }
 } // namespace Rtx

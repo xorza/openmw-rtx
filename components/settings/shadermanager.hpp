@@ -75,13 +75,15 @@ public:
 
         try {
             YAML::Node value;
-            if (const Value* assignedValue = findAssignedValue(tname, uname))
+            if (const Value* assignedValue = findAssignedValue(tname, uname)) {
                 std::visit([&](const auto& typedValue) { value = typedValue; }, *assignedValue);
-            else
+            } else {
                 value.reset(mData["config"][tname][uname]);
+            }
 
-            if (!value)
+            if (!value) {
                 return std::nullopt;
+            }
 
             return value.as<T>();
         } catch (const YAML::BadConversion&) {
@@ -112,8 +114,9 @@ public:
             mData = YAML::Load(file);
             mData.SetStyle(YAML::EmitterStyle::Block);
 
-            if (!mData["config"])
+            if (!mData["config"]) {
                 mData["config"] = YAML::Node();
+            }
 
             return true;
         } catch (const YAML::Exception& e) {
@@ -160,8 +163,9 @@ private:
 
     const Value* findAssignedValue(const std::string& tname, const std::string& uname) const {
         const auto uniforms = mAssignedValues.find(tname);
-        if (uniforms == mAssignedValues.end())
+        if (uniforms == mAssignedValues.end()) {
             return nullptr;
+        }
 
         const auto value = uniforms->second.find(uname);
         return value == uniforms->second.end() ? nullptr : &value->second;

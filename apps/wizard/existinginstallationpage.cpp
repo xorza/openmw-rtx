@@ -15,15 +15,17 @@ namespace
 {
 bool versionIsOK(QWidget* parent, const QString& directoryName) {
     const QFileInfoList infoList = QDir(directoryName).entryInfoList({ "Morrowind.bsa" });
-    if (infoList.size() != 1)
+    if (infoList.size() != 1) {
         return false;
+    }
 
     const qint64 actualFileSize = infoList.at(0).size();
 
     // Size of Morrowind.bsa in Steam and GOG editions.
     constexpr qint64 expectedFileSize = 310459500;
-    if (actualFileSize == expectedFileSize)
+    if (actualFileSize == expectedFileSize) {
         return true;
+    }
 
     QMessageBox msgBox(parent);
     msgBox.setWindowTitle(QObject::tr("Most recent Morrowind not detected"));
@@ -76,8 +78,9 @@ bool Wizard::ExistingInstallationPage::validatePage() {
     const QString path(field(QStringLiteral("installation.path")).toString());
     QString& iniPath = mWizard->mInstallations[path].iniPath;
 
-    if (QFile::exists(iniPath))
+    if (QFile::exists(iniPath)) {
         return true;
+    }
 
     QMessageBox msgBox(this);
     msgBox.setWindowTitle(tr("Error detecting Morrowind configuration"));
@@ -92,15 +95,17 @@ bool Wizard::ExistingInstallationPage::validatePage() {
 
     msgBox.exec();
 
-    if (msgBox.clickedButton() != browseIniButton)
+    if (msgBox.clickedButton() != browseIniButton) {
         return false;
+    }
 
     const QString iniFile = QFileDialog::getOpenFileName(
         this, tr("Select configuration file"), QDir::currentPath(), tr("Morrowind configuration file (*.ini)"));
 
     // Cancel was clicked
-    if (iniFile.isEmpty())
+    if (iniFile.isEmpty()) {
         return false;
+    }
 
     // A proper Morrowind.ini was selected, set it
     iniPath = QFileInfo(iniFile).absoluteFilePath();
@@ -111,8 +116,9 @@ void Wizard::ExistingInstallationPage::browseButtonClicked() {
     const QString selectedFile = QFileDialog::getOpenFileName(this, tr("Select Morrowind.esm (located in Data Files)"),
         QDir::currentPath(), tr("Morrowind master file (Morrowind.esm)"), nullptr, QFileDialog::DontResolveSymlinks);
 
-    if (selectedFile.isEmpty())
+    if (selectedFile.isEmpty()) {
         return;
+    }
 
     const QString path(QDir::toNativeSeparators(QFileInfo(selectedFile).absolutePath()));
     if (!MainWizard::findFiles(QStringLiteral("Morrowind"), path)) {
@@ -127,8 +133,9 @@ void Wizard::ExistingInstallationPage::browseButtonClicked() {
         return;
     }
 
-    if (!versionIsOK(this, path))
+    if (!versionIsOK(this, path)) {
         return;
+    }
 
     const QList<QListWidgetItem*> items = installationsList->findItems(path, Qt::MatchExactly);
 
@@ -152,8 +159,9 @@ void Wizard::ExistingInstallationPage::browseButtonClicked() {
 void Wizard::ExistingInstallationPage::textChanged(const QString& text) {
     // Set the installation path manually, as registerField doesn't work
     // Because it doesn't accept two widgets operating on a single field
-    if (!text.isEmpty())
+    if (!text.isEmpty()) {
         mWizard->setField(QStringLiteral("installation.path"), text);
+    }
 }
 
 bool Wizard::ExistingInstallationPage::isComplete() const {

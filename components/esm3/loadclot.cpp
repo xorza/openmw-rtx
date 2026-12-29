@@ -62,10 +62,12 @@ void Clothing::load(ESMReader& esm, bool& isDeleted) {
         }
     }
 
-    if (!hasName)
+    if (!hasName) {
         esm.fail("Missing NAME subrecord");
-    if (!hasData && !isDeleted)
+    }
+    if (!hasData && !isDeleted) {
         esm.fail("Missing CTDT subrecord");
+    }
 }
 
 void Clothing::save(ESMWriter& esm, bool isDeleted) const {

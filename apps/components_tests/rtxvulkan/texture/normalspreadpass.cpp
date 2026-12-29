@@ -92,9 +92,10 @@ struct RtxNormalSpreadPassTest : Testing::DeviceTest
         Spreads read;
         for (const Image& spread : spreads) {
             std::vector<std::vector<std::uint8_t>>& levels = read.mLevels.emplace_back(spread.getMipLevels());
-            for (std::uint32_t level = 0; level < spread.getMipLevels(); ++level)
+            for (std::uint32_t level = 0; level < spread.getMipLevels(); ++level) {
                 readImage(
                     getDevice().getPool(), spread, VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL, levels[level], level);
+            }
         }
 
         const Buffer& means = arrival.getMeans();
@@ -126,8 +127,9 @@ struct RtxNormalSpreadPassTest : Testing::DeviceTest
 /// A texel's normal as the trace decodes it, `2 rgb / 255 - 1`, made unit.
 osg::Vec3d decoded(std::span<const std::uint8_t> texels, std::size_t at) {
     osg::Vec3d normal;
-    for (std::size_t axis = 0; axis < 3; ++axis)
+    for (std::size_t axis = 0; axis < 3; ++axis) {
         normal[static_cast<std::int32_t>(axis)] = 2.0 * texels[at * 4 + axis] / 255.0 - 1.0;
+    }
     normal.normalize();
     return normal;
 }
@@ -136,9 +138,11 @@ osg::Vec3d decoded(std::span<const std::uint8_t> texels, std::size_t at) {
 /// the variance of the four, `Σ |mᵢ - mⱼ|² / 16` over the six pairs.
 double lossOf(const osg::Vec3d (&vectors)[4], const double (&losses)[4]) {
     double apart = 0.0;
-    for (std::int32_t one = 0; one < 4; ++one)
-        for (std::int32_t other = one + 1; other < 4; ++other)
+    for (std::int32_t one = 0; one < 4; ++one) {
+        for (std::int32_t other = one + 1; other < 4; ++other) {
             apart += (vectors[one] - vectors[other]).length2();
+        }
+    }
     return (losses[0] + losses[1] + losses[2] + losses[3]) / 4.0 + apart / 16.0;
 }
 
@@ -172,9 +176,11 @@ TEST_F(RtxNormalSpreadPassTest, eachLevelLosesWhatItsNormalsDisagreeBy) {
         { flat, flat, flat, flat },
     };
     std::vector<std::uint8_t> texels;
-    for (const auto& row : rows)
-        for (const std::uint8_t* texel : row)
+    for (const auto& row : rows) {
+        for (const std::uint8_t* texel : row) {
             texels.insert(texels.end(), texel, texel + 4);
+        }
+    }
 
     const std::vector<std::vector<std::uint8_t>> spread = spreadOf(texels, 4, 4);
     ASSERT_EQ(spread.size(), 2u) << "a four-texel map's second and third levels";
@@ -188,8 +194,9 @@ TEST_F(RtxNormalSpreadPassTest, eachLevelLosesWhatItsNormalsDisagreeBy) {
         const std::size_t x = 2 * (quarter % 2);
         const std::size_t y = 2 * (quarter / 2);
         osg::Vec3d normals[4];
-        for (std::size_t at = 0; at < 4; ++at)
+        for (std::size_t at = 0; at < 4; ++at) {
             normals[at] = decoded(texels, (y + at / 2) * 4 + x + at % 2);
+        }
         quarterMeans[quarter] = (normals[0] + normals[1] + normals[2] + normals[3]) / 4.0;
         quarterLosses[quarter] = lossOf(normals, { 0.0, 0.0, 0.0, 0.0 });
     }
@@ -207,8 +214,9 @@ TEST_F(RtxNormalSpreadPassTest, eachLevelLosesWhatItsNormalsDisagreeBy) {
     EXPECT_NEAR(std::int32_t{ spread[1][0] }, byteOf(whole), 1) << "the whole map";
 
     std::vector<std::uint8_t> line;
-    for (const std::uint8_t* texel : { flat, flat, right })
+    for (const std::uint8_t* texel : { flat, flat, right }) {
         line.insert(line.end(), texel, texel + 4);
+    }
     const double third = 2.0 * (decoded(line, 0) - decoded(line, 2)).length2() / 9.0;
     EXPECT_NEAR(third, 0.1289, 1e-4);
     const std::vector<std::vector<std::uint8_t>> spreadLine = spreadOf(line, 3, 1);
@@ -228,7 +236,7 @@ TEST_F(RtxNormalSpreadPassTest, aGroupOfSpreadsWorksInTheRoomTheGroupBeforeUsed)
     constexpr std::uint8_t left[4]{ 37, 128, 218, 255 };
     std::vector<std::uint8_t> leaning;
     std::vector<std::uint8_t> mirrored;
-    for (std::size_t y = 0; y < 4; ++y)
+    for (std::size_t y = 0; y < 4; ++y) {
         for (std::size_t x = 0; x < 4; ++x) {
             const bool tilted = y < 2 && x >= 2;
             const std::uint8_t* texel = tilted ? ((x + y) % 2 == 0 ? right : left) : flat;
@@ -236,6 +244,7 @@ TEST_F(RtxNormalSpreadPassTest, aGroupOfSpreadsWorksInTheRoomTheGroupBeforeUsed)
             leaning.insert(leaning.end(), texel, texel + 4);
             mirrored.insert(mirrored.end(), other, other + 4);
         }
+    }
     const std::array maps{ SpreadMap{ .mTexels = leaning, .mWidth = 4, .mHeight = 4 },
         SpreadMap{ .mTexels = mirrored, .mWidth = 4, .mHeight = 4 } };
     constexpr VkDeviceSize one = VkDeviceSize{ 5 } * Shaders::NORMAL_SPREAD_MEAN_BYTES;

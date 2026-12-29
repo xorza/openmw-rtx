@@ -46,15 +46,17 @@ void TrainingWindow::onOpen() {
     if (mTimeAdvancer.isRunning()) {
         mProgressBar.setVisible(true);
         setVisible(false);
-    } else
+    } else {
         mProgressBar.setVisible(false);
+    }
 
     center();
 }
 
 void TrainingWindow::setPtr(const MWWorld::Ptr& actor) {
-    if (actor.isEmpty() || !actor.getClass().isActor())
+    if (actor.isEmpty() || !actor.getClass().isActor()) {
         throw std::runtime_error("Invalid argument in TrainingWindow::setPtr");
+    }
     mPtr = actor;
 
     MWWorld::Ptr player = MWMechanics::getPlayer();
@@ -122,14 +124,16 @@ void TrainingWindow::setPtr(const MWWorld::Ptr& actor) {
 
         ToolTips::createSkillToolTip(button, skill->mId);
 
-        if (price <= playerGold)
+        if (price <= playerGold) {
             mTrainingButtons.emplace_back(button);
+        }
     }
 
     if (Settings::gui().mControllerMenus) {
         mControllerFocus = 0;
-        if (!mTrainingButtons.empty())
+        if (!mTrainingButtons.empty()) {
             mTrainingButtons[0]->setStateSelected(true);
+        }
     }
 
     center();
@@ -155,8 +159,9 @@ void TrainingWindow::onTrainingSelected(MyGUI::Widget* sender) {
         * static_cast<float>(store.get<ESM::GameSetting>().find("iTrainingMod")->mValue.getInteger()));
     price = MWBase::Environment::get().getMechanicsManager()->getBarterOffer(mPtr, price, true);
 
-    if (price > player.getClass().getContainerStore(player).count(MWWorld::ContainerStore::sGoldId))
+    if (price > player.getClass().getContainerStore(player).count(MWWorld::ContainerStore::sGoldId)) {
         return;
+    }
 
     if (getSkillForTraining(mPtr.getClass().getNpcStats(mPtr), skill->mId) <= pcStats.getSkill(skill->mId).getBase()) {
         MWBase::Environment::get().getWindowManager()->messageBox("#{sServiceTrainingWords}");
@@ -205,8 +210,9 @@ void TrainingWindow::onTrainingFinished() {
 }
 
 float TrainingWindow::getSkillForTraining(const MWMechanics::NpcStats& stats, ESM::RefId id) const {
-    if (Settings::game().mTrainersTrainingSkillsBasedOnBaseSkill)
+    if (Settings::game().mTrainersTrainingSkillsBasedOnBaseSkill) {
         return stats.getSkill(id).getBase();
+    }
     return stats.getSkill(id).getModified();
 }
 
@@ -221,20 +227,23 @@ bool TrainingWindow::exit() {
 
 bool TrainingWindow::onControllerButtonEvent(const SDL_GamepadButtonEvent& arg) {
     if (arg.button == SDL_GAMEPAD_BUTTON_SOUTH) {
-        if (mControllerFocus < mTrainingButtons.size())
+        if (mControllerFocus < mTrainingButtons.size()) {
             onTrainingSelected(mTrainingButtons[mControllerFocus]);
+        }
     } else if (arg.button == SDL_GAMEPAD_BUTTON_EAST) {
         onCancelButtonClicked(mCancelButton);
     } else if (arg.button == SDL_GAMEPAD_BUTTON_DPAD_UP) {
-        if (mTrainingButtons.size() <= 1)
+        if (mTrainingButtons.size() <= 1) {
             return true;
+        }
 
         setControllerFocus(mTrainingButtons, mControllerFocus, false);
         mControllerFocus = wrap(mControllerFocus, mTrainingButtons.size(), -1);
         setControllerFocus(mTrainingButtons, mControllerFocus, true);
     } else if (arg.button == SDL_GAMEPAD_BUTTON_DPAD_DOWN) {
-        if (mTrainingButtons.size() <= 1)
+        if (mTrainingButtons.size() <= 1) {
             return true;
+        }
 
         setControllerFocus(mTrainingButtons, mControllerFocus, false);
         mControllerFocus = wrap(mControllerFocus, mTrainingButtons.size(), 1);

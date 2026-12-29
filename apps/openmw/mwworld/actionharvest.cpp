@@ -23,8 +23,9 @@ ActionHarvest::ActionHarvest(const MWWorld::Ptr& container)
 }
 
 void ActionHarvest::executeImp(const MWWorld::Ptr& actor) {
-    if (!MWBase::Environment::get().getWindowManager()->isAllowed(MWGui::GW_Inventory))
+    if (!MWBase::Environment::get().getWindowManager()->isAllowed(MWGui::GW_Inventory)) {
         return;
+    }
 
     MWWorld::Ptr target = getTarget();
     MWWorld::ContainerStore& store = target.getClass().getContainerStore(target);
@@ -32,8 +33,9 @@ void ActionHarvest::executeImp(const MWWorld::Ptr& actor) {
     MWWorld::ContainerStore& actorStore = actor.getClass().getContainerStore(actor);
     std::map<std::string, std::int32_t> takenMap;
     for (MWWorld::ContainerStoreIterator it = store.begin(); it != store.end(); ++it) {
-        if (!it->getClass().showsInInventory(*it))
+        if (!it->getClass().showsInInventory(*it)) {
             continue;
+        }
 
         std::int32_t itemCount = it->getCellRef().getCount();
         // Note: it is important to check for crime before move an item from container. Otherwise owner check will
@@ -55,10 +57,11 @@ void ActionHarvest::executeImp(const MWWorld::Ptr& actor) {
             const std::string& itemName = pair.first;
             std::int32_t itemCount = pair.second;
             lineCount++;
-            if (lineCount == maxLines)
+            if (lineCount == maxLines) {
                 stream << "\n...";
-            else if (lineCount > maxLines)
+            } else if (lineCount > maxLines) {
                 break;
+            }
 
             // The two GMST entries below expand to strings informing the player of what, and how many of it has
             // been added to their inventory
@@ -75,16 +78,19 @@ void ActionHarvest::executeImp(const MWWorld::Ptr& actor) {
         }
         std::string tooltip = stream.str();
         // remove the first newline (easier this way)
-        if (!tooltip.empty() && tooltip[0] == '\n')
+        if (!tooltip.empty() && tooltip[0] == '\n') {
             tooltip.erase(0, 1);
+        }
 
-        if (!tooltip.empty())
+        if (!tooltip.empty()) {
             MWBase::Environment::get().getWindowManager()->messageBox(tooltip);
+        }
     }
 
     auto world = MWBase::Environment::get().getWorld();
     MWRender::Animation* anim = world->getAnimation(target);
-    if (anim != nullptr)
+    if (anim != nullptr) {
         anim->harvest(target);
+    }
 }
 } // namespace MWWorld

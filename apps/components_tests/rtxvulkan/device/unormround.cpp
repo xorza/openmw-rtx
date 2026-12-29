@@ -228,15 +228,17 @@ TEST_F(RtxShadowWordTest, aShadowWordRoundsItsMeanExactlyAndReadsItBackExactly) 
         }
     };
     for (const float value : { 0.0f, 1.0f, 0.5f, 0.25f + 0x1p-20f, sStep, 0x1p-40f, std::nextafter(0x1p-40f, 0.0f),
-             0x1p-24f, 1.5f, -0.5f, Shaders::SHADOW_NO_RECEIVER })
+             0x1p-24f, 1.5f, -0.5f, Shaders::SHADOW_NO_RECEIVER }) {
         add(value);
+    }
     // **And the floats whose product rounds up onto a whole step**, the largest under each of a
     // few steps: the step under them is theirs, with a share of all but a hair of a step.
     std::size_t hairs = 0;
     for (const float step : { 1.0f, 2.0f, 255.0f, 32768.0f, 60001.0f }) {
         float under = step / 65535.0f;
-        while (static_cast<double>(under) * 65535.0 >= static_cast<double>(step))
+        while (static_cast<double>(under) * 65535.0 >= static_cast<double>(step)) {
             under = std::nextafter(under, 0.0f);
+        }
         while (under * 65535.0f == step) {
             add(under);
             ++hairs;
@@ -248,8 +250,9 @@ TEST_F(RtxShadowWordTest, aShadowWordRoundsItsMeanExactlyAndReadsItBackExactly) 
     // NOLINTNEXTLINE(bugprone-random-generator-seed)
     std::mt19937 draws(20261009u);
     std::uniform_real_distribution<float> inUnit(0.0f, 1.0f);
-    for (std::int32_t i = 0; i < 4096; ++i)
+    for (std::int32_t i = 0; i < 4096; ++i) {
         add(inUnit(draws));
+    }
 
     std::uniform_int_distribution<std::uint32_t> anyWord(0u, 0xffffffu);
     while (values.size() < 65536) {
@@ -294,16 +297,19 @@ TEST_F(RtxShadowWordTest, aRunningMeanInAShadowWordKeepsItsTargetWhereRoundedAtR
     const float target = (32767.0f + 0.4f) / 65535.0f;
 
     std::uint32_t stalled = 0;
-    for (std::uint32_t frame = 0; frame < frames; ++frame)
+    for (std::uint32_t frame = 0; frame < frames; ++frame) {
         stalled = unorm16Of(target * (1.0f - kept) + static_cast<float>(stalled) * sStep * kept, sNearest);
+    }
     ASSERT_EQ(stalled, 32758u);
 
-    for (const std::uint32_t word : settle(target, kept, false, frames, count))
+    for (const std::uint32_t word : settle(target, kept, false, frames, count)) {
         EXPECT_EQ(word & 0xffffu, stalled) << "a mean rounded to the nearest stalled elsewhere";
+    }
 
     double sum = 0.0;
-    for (const std::uint32_t word : settle(target, kept, true, frames, count))
+    for (const std::uint32_t word : settle(target, kept, true, frames, count)) {
         sum += static_cast<double>(word & 0xffffu) * static_cast<double>(sStep);
+    }
     EXPECT_NEAR(sum / count, static_cast<double>(target), 2e-6) << "a mean rounded at random settled elsewhere";
 }
 
@@ -333,11 +339,14 @@ TEST_F(RtxShadowWordTest, aFieldsMomentsAreWelfordsUnderTheCapAndRunningMeansPas
     std::mt19937 draws(20261010u);
     std::uniform_real_distribution<double> inUnit(0.0, 1.0);
     std::vector<double> chances(lanes);
-    for (double& chance : chances)
+    for (double& chance : chances) {
         chance = 0.05 + 0.9 * inUnit(draws);
-    for (std::uint32_t frame = 0; frame < frames; ++frame)
-        for (std::uint32_t lane = 0; lane < lanes; ++lane)
+    }
+    for (std::uint32_t frame = 0; frame < frames; ++frame) {
+        for (std::uint32_t lane = 0; lane < lanes; ++lane) {
             bits[static_cast<std::size_t>(frame) * lanes + lane] = inUnit(draws) < chances[lane] ? 1u : 0u;
+        }
+    }
 
     const std::vector<float> unpacked = momentsOf(bits, damping, lanes, false);
     const std::vector<float> packed = momentsOf(bits, damping, lanes, true);

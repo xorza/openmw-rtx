@@ -78,11 +78,13 @@ public:
     /// `key`'s record at `stamp`, marked named on `day`, a change once a day; null where it has none.
     const Payload* name(const std::string_view key, const std::uint64_t stamp, const std::uint32_t day) {
         const auto found = mByKey.find(key);
-        if (found == mByKey.end())
+        if (found == mByKey.end()) {
             return nullptr;
+        }
         const auto record = std::ranges::find(found->second, stamp, &Record::mStamp);
-        if (record == found->second.end())
+        if (record == found->second.end()) {
             return nullptr;
+        }
         mChanged = mChanged || record->mDay != day;
         record->mDay = day;
         return &record->mPayload;
@@ -92,8 +94,9 @@ public:
     /// has one, and after its others, the least recently named dropped past `sRecordsPerKeyMost`.
     void file(const std::string_view key, const std::uint64_t stamp, Payload payload, const std::uint32_t day) {
         auto found = mByKey.find(key);
-        if (found == mByKey.end())
+        if (found == mByKey.end()) {
             found = mByKey.try_emplace(std::string(key)).first;
+        }
         std::vector<Record>& records = found->second;
         mCount -= std::erase_if(records, [&](const Record& record) { return record.mStamp == stamp; });
         if (records.size() >= sRecordsPerKeyMost) {
@@ -156,27 +159,31 @@ public:
         // and its payload's own bytes.
         constexpr std::size_t keyBytesLeast = sizeof(std::uint8_t) + sizeof(std::uint64_t) + sizeof(std::uint32_t);
         std::uint32_t keys = 0;
-        if (!ContentBytes::take(from, keys) || keys > from.size() / keyBytesLeast)
+        if (!ContentBytes::take(from, keys) || keys > from.size() / keyBytesLeast) {
             return std::nullopt;
+        }
 
         StampedRecords read;
         read.mByKey.reserve(keys);
         std::string key;
         for (std::uint32_t at = 0; at < keys; ++at) {
             std::uint8_t count = 0;
-            if (!takeKey(from, key) || !ContentBytes::take(from, count) || count == 0 || count > sRecordsPerKeyMost)
+            if (!takeKey(from, key) || !ContentBytes::take(from, count) || count == 0 || count > sRecordsPerKeyMost) {
                 return std::nullopt;
+            }
             const auto [filed, added] = read.mByKey.try_emplace(key);
-            if (!added)
+            if (!added) {
                 return std::nullopt;
+            }
             std::vector<Record>& records = filed->second;
             records.reserve(count);
             for (std::uint8_t record = 0; record < count; ++record) {
                 Record one;
                 if (!ContentBytes::take(from, one.mStamp) || !ContentBytes::take(from, one.mDay)
                     || !takePayload(from, one.mPayload)
-                    || std::ranges::find(records, one.mStamp, &Record::mStamp) != records.end())
+                    || std::ranges::find(records, one.mStamp, &Record::mStamp) != records.end()) {
                     return std::nullopt;
+                }
                 records.push_back(std::move(one));
             }
             read.mCount += count;

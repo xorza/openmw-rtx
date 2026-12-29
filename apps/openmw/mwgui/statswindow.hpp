@@ -38,13 +38,15 @@ public:
     void configureSkills(std::span<const ESM::RefId> major, std::span<const ESM::RefId> minor) override;
 
     void setReputation(std::int32_t reputation) {
-        if (reputation != mReputation)
+        if (reputation != mReputation) {
             mChanged = true;
+        }
         this->mReputation = reputation;
     }
     void setBounty(std::int32_t bounty) {
-        if (bounty != mBounty)
+        if (bounty != mBounty) {
             mChanged = true;
+        }
         this->mBounty = bounty;
     }
     void updateSkillArea();

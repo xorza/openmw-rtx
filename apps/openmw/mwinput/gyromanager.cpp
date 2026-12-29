@@ -28,22 +28,25 @@ float getAxisValue(Settings::GyroscopeAxis axis, float threshold, std::array<flo
         };
         return 0.0f;
     }();
-    if (std::abs(value) <= threshold)
+    if (std::abs(value) <= threshold) {
         return 0;
+    }
     return value;
 }
 } // namespace
 
 void GyroManager::update(float dt, std::array<float, 3> values) const {
-    if (mGuiCursorEnabled)
+    if (mGuiCursorEnabled) {
         return;
+    }
 
     const float threshold = Settings::input().mGyroInputThreshold;
     const float gyroH = getAxisValue(Settings::input().mGyroHorizontalAxis, threshold, values);
     const float gyroV = getAxisValue(Settings::input().mGyroVerticalAxis, threshold, values);
 
-    if (gyroH == 0.f && gyroV == 0.f)
+    if (gyroH == 0.f && gyroV == 0.f) {
         return;
+    }
 
     const float rot[3] = {
         -gyroV * dt * Settings::input().mGyroVerticalSensitivity,
@@ -57,8 +60,9 @@ void GyroManager::update(float dt, std::array<float, 3> values) const {
         MWWorld::Player& player = MWBase::Environment::get().getWorld()->getPlayer();
         player.yaw(-rot[2]);
         player.pitch(-rot[0]);
-    } else if (!playerLooking)
+    } else if (!playerLooking) {
         MWBase::Environment::get().getWorld()->disableDeferredPreviewRotation();
+    }
 
     MWBase::Environment::get().getInputManager()->resetIdleTime();
 }

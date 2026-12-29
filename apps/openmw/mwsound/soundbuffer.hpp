@@ -92,14 +92,16 @@ public:
     void use(SoundBuffer& sfx) {
         if (sfx.mUses++ == 0) {
             const auto it = std::find(mUnusedBuffers.begin(), mUnusedBuffers.end(), &sfx);
-            if (it != mUnusedBuffers.end())
+            if (it != mUnusedBuffers.end()) {
                 mUnusedBuffers.erase(it);
+            }
         }
     }
 
     void release(SoundBuffer& sfx) {
-        if (--sfx.mUses == 0)
+        if (--sfx.mUses == 0) {
             mUnusedBuffers.push_front(&sfx);
+        }
     }
 
     void clear();

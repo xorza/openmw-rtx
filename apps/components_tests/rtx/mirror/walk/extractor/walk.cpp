@@ -162,8 +162,9 @@ TEST_F(RtxSceneExtractorTest, aFlipbookShowsOneFrameAndThisWalkIsWhatAdvancesIt)
         extractor.extract(*frames, osg::Matrixd::identity(), 0);
 
         std::vector<osg::Vec3f> placed;
-        for (const PlacementRow& row : scene.placements().getRows())
+        for (const PlacementRow& row : scene.placements().getRows()) {
             placed.push_back(row.mInstance.mTransform.getTrans().narrowed());
+        }
 
         return placed;
     };
@@ -199,8 +200,9 @@ TEST_F(RtxSceneExtractorTest, aWalkLeavesOutWhatTheMaskItWasGivenExcludes) {
         Rtx::SceneDesc scene(identities);
         WalkContext context{};
         SceneExtractor extractor(scene, context, sSubjectExtractorRoom, HoldTier::Shown);
-        if (mask.has_value())
+        if (mask.has_value()) {
             extractor.setTraversalMask(*mask);
+        }
 
         return extractor.extract(*root, osg::Matrixd::identity(), 0).mInstances;
     };
@@ -619,8 +621,9 @@ TEST_F(RtxSceneExtractorTest, aClockwiseFrontIsThePlacementsAndNotTheSharedMater
     protectedAbove->addChild(protectedBelow);
 
     osg::ref_ptr<osg::Group> root = new osg::Group;
-    for (osg::Group* child : { left.get(), right.get(), overridden.get(), protectedAbove.get() })
+    for (osg::Group* child : { left.get(), right.get(), overridden.get(), protectedAbove.get() }) {
         root->addChild(child);
+    }
     walk(*root);
 
     const auto rows = mScene.placements().getRows();
@@ -640,8 +643,9 @@ TEST_F(RtxSceneExtractorTest, aClockwiseFrontIsThePlacementsAndNotTheSharedMater
 TEST_F(RtxSceneExtractorTest, textureCoordinatesAreReadOnlyWhereTheArrayIsAPairPerVertex) {
     osg::ref_ptr<osg::Vec2Array> pairs = new osg::Vec2Array;
     for (const osg::Vec2f& value :
-        { osg::Vec2f(0.0f, 0.0f), osg::Vec2f(1.0f, 0.5f), osg::Vec2f(1.0f, 1.0f), osg::Vec2f(0.0f, 1.0f) })
+        { osg::Vec2f(0.0f, 0.0f), osg::Vec2f(1.0f, 0.5f), osg::Vec2f(1.0f, 1.0f), osg::Vec2f(0.0f, 1.0f) }) {
         pairs->push_back(value);
+    }
 
     osg::ref_ptr<osg::Geometry> read = makeQuad();
     read->setTexCoordArray(0, pairs);
@@ -692,9 +696,11 @@ TEST_F(RtxSceneExtractorTest, aJumpedNodeStandsWithNoMotionAndItsSiblingMovesAsB
     walk(*root, 0, 1);
 
     const auto rowAt = [&](const osg::Vec3f& where) -> const PlacementRow& {
-        for (const PlacementRow& row : mScene.placements().getRows())
-            if (row.mInstance.mTransform.getTrans() == Misc::WorldPosition(where))
+        for (const PlacementRow& row : mScene.placements().getRows()) {
+            if (row.mInstance.mTransform.getTrans() == Misc::WorldPosition(where)) {
                 return row;
+            }
+        }
         throw std::runtime_error("no placement stands there");
     };
     EXPECT_EQ(rowAt(osg::Vec3f(4000.0f, 0.0f, 0.0f)).mPrevious.getTrans(), Misc::WorldPosition(4000.0, 0.0, 0.0))

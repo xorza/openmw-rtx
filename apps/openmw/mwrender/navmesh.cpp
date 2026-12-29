@@ -97,12 +97,14 @@ struct NavMesh::CreateNavMeshTileGroups final : SceneUtil::WorkItem
         const std::scoped_lock lock(mMutex);
         mStarted = true;
 
-        if (mAborted.load(std::memory_order_acquire))
+        if (mAborted.load(std::memory_order_acquire)) {
             return;
+        }
 
         const auto navMeshPtr = mNavMesh.lock();
-        if (navMeshPtr == nullptr)
+        if (navMeshPtr == nullptr) {
             return;
+        }
 
         std::vector<std::pair<DetourNavigator::TilePosition, Version>> existingTiles;
         std::uint32_t minSalt = std::numeric_limits<std::uint32_t>::max();
@@ -115,16 +117,19 @@ struct NavMesh::CreateNavMeshTileGroups final : SceneUtil::WorkItem
                 maxSalt = std::max(maxSalt, meshTile.salt);
             });
 
-        if (mAborted.load(std::memory_order_acquire))
+        if (mAborted.load(std::memory_order_acquire)) {
             return;
+        }
 
         std::sort(existingTiles.begin(), existingTiles.end());
 
         std::vector<DetourNavigator::TilePosition> removedTiles;
 
-        for (const auto& [position, tile] : mTiles)
-            if (!std::binary_search(existingTiles.begin(), existingTiles.end(), position, LessByTilePosition{}))
+        for (const auto& [position, tile] : mTiles) {
+            if (!std::binary_search(existingTiles.begin(), existingTiles.end(), position, LessByTilePosition{})) {
                 removedTiles.push_back(position);
+            }
+        }
 
         std::vector<std::pair<TilePosition, Tile>> updatedTiles;
 
@@ -135,18 +140,21 @@ struct NavMesh::CreateNavMeshTileGroups final : SceneUtil::WorkItem
         for (const auto& [position, version] : existingTiles) {
             const auto it = mTiles.find(position);
             if (it != mTiles.end() && it->second.mGroup != nullptr && it->second.mVersion == version
-                && mMode != Settings::NavMeshRenderMode::UpdateFrequency)
+                && mMode != Settings::NavMeshRenderMode::UpdateFrequency) {
                 continue;
+            }
 
             osg::ref_ptr<osg::Group> group;
             {
                 const auto navMesh = navMeshPtr->lockConst();
                 const dtMeshTile* meshTile = DetourNavigator::getTile(navMesh->getImpl(), position);
-                if (meshTile == nullptr)
+                if (meshTile == nullptr) {
                     continue;
+                }
 
-                if (mAborted.load(std::memory_order_acquire))
+                if (mAborted.load(std::memory_order_acquire)) {
                     return;
+                }
 
                 group = SceneUtil::createNavMeshTileGroup(
                     navMesh->getImpl(), *meshTile, mSettings, mDebugDrawStateSet, flags, minSalt, maxSalt);
@@ -161,8 +169,9 @@ struct NavMesh::CreateNavMeshTileGroups final : SceneUtil::WorkItem
             updatedTiles.emplace_back(position, Tile{ version, std::move(group) });
         }
 
-        if (mAborted.load(std::memory_order_acquire))
+        if (mAborted.load(std::memory_order_acquire)) {
             return;
+        }
 
         mUpdatedTiles = std::move(updatedTiles);
         mRemovedTiles = std::move(removedTiles);
@@ -190,17 +199,20 @@ NavMesh::NavMesh(const osg::ref_ptr<osg::Group>& root, const std::shared_ptr<Sce
     , mId(std::numeric_limits<std::size_t>::max()) {}
 
 NavMesh::~NavMesh() {
-    if (mEnabled)
+    if (mEnabled) {
         disable();
-    for (const auto& workItem : mWorkItems)
+    }
+    for (const auto& workItem : mWorkItems) {
         workItem->abort();
+    }
 }
 
 bool NavMesh::toggle() {
-    if (mEnabled)
+    if (mEnabled) {
         disable();
-    else
+    } else {
         enable();
+    }
 
     return mEnabled;
 }
@@ -210,8 +222,9 @@ void NavMesh::update(const std::shared_ptr<DetourNavigator::GuardedNavMeshCacheI
     using DetourNavigator::TilePosition;
     using DetourNavigator::Version;
 
-    if (!mEnabled)
+    if (!mEnabled) {
         return;
+    }
 
     {
         std::pair<std::size_t, Version> lastest{ 0, Version{} };
@@ -226,16 +239,18 @@ void NavMesh::update(const std::shared_ptr<DetourNavigator::GuardedNavMeshCacheI
                 lastest = order;
                 std::swap(latestCandidate, *it);
             }
-            if (*it != nullptr)
+            if (*it != nullptr) {
                 mWorkQueue->addWorkItem(std::make_shared<DeallocateCreateNavMeshTileGroups>(std::move(*it)));
+            }
             it = mWorkItems.erase(it);
         }
 
         if (latestCandidate != nullptr) {
             for (const TilePosition& position : latestCandidate->mRemovedTiles) {
                 const auto it = mTiles.find(position);
-                if (it == mTiles.end())
+                if (it == mTiles.end()) {
                     continue;
+                }
                 mRootNode->removeChild(it->second.mGroup);
                 mTiles.erase(it);
             }
@@ -257,8 +272,9 @@ void NavMesh::update(const std::shared_ptr<DetourNavigator::GuardedNavMeshCacheI
 
     const auto version = navMesh->lock()->getVersion();
 
-    if (!mTiles.empty() && mId == id && mVersion == version)
+    if (!mTiles.empty() && mId == id && mVersion == version) {
         return;
+    }
 
     if (mId != id) {
         reset();
@@ -270,11 +286,13 @@ void NavMesh::update(const std::shared_ptr<DetourNavigator::GuardedNavMeshCacheI
     for (auto& workItem : mWorkItems) {
         const std::unique_lock lock(workItem->mMutex, std::try_to_lock);
 
-        if (!lock.owns_lock())
+        if (!lock.owns_lock()) {
             continue;
+        }
 
-        if (workItem->mStarted)
+        if (workItem->mStarted) {
             continue;
+        }
 
         workItem->mId = id;
         workItem->mVersion = version;
@@ -291,11 +309,13 @@ void NavMesh::update(const std::shared_ptr<DetourNavigator::GuardedNavMeshCacheI
 }
 
 void NavMesh::reset() {
-    for (auto& workItem : mWorkItems)
+    for (auto& workItem : mWorkItems) {
         workItem->abort();
+    }
     mWorkItems.clear();
-    for (auto& [position, tile] : mTiles)
+    for (auto& [position, tile] : mTiles) {
         mRootNode->removeChild(tile.mGroup);
+    }
     mTiles.clear();
 }
 
@@ -309,8 +329,9 @@ void NavMesh::disable() {
 }
 
 void NavMesh::setMode(Settings::NavMeshRenderMode value) {
-    if (mMode == value)
+    if (mMode == value) {
         return;
+    }
     reset();
     mMode = value;
 }

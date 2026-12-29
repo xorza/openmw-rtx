@@ -29,16 +29,19 @@ bool TableHeaderMouseEventHandler::canHideColumn(std::int32_t column) const {
 }
 
 bool TableHeaderMouseEventHandler::eventFilter(QObject*, QEvent* event) {
-    if (event->type() != QEvent::MouseButtonPress)
+    if (event->type() != QEvent::MouseButtonPress) {
         return false;
+    }
 
     auto& clickEvent = static_cast<QMouseEvent&>(*event);
-    if (clickEvent.button() != Qt::MiddleButton)
+    if (clickEvent.button() != Qt::MiddleButton) {
         return false;
+    }
 
     const std::int32_t column = mHeader.logicalIndexAt(clickEvent.position().toPoint());
-    if (!canHideColumn(column))
+    if (!canHideColumn(column)) {
         return false;
+    }
 
     mTable.setColumnHidden(column, true);
     clickEvent.accept();
@@ -47,8 +50,9 @@ bool TableHeaderMouseEventHandler::eventFilter(QObject*, QEvent* event) {
 
 void TableHeaderMouseEventHandler::showContextMenu(const QPoint& position) {
     const std::int32_t column = mHeader.logicalIndexAt(position);
-    if (column < 0)
+    if (column < 0) {
         return;
+    }
 
     QMenu menu(&mHeader);
 
@@ -66,7 +70,8 @@ void TableHeaderMouseEventHandler::showContextMenu(const QPoint& position) {
     if (selectedAction == selectColumns) {
         ColumnSelectorDialog dialog(mTable, &mTable);
         dialog.exec();
-    } else if (selectedAction && selectedAction == hideColumn)
+    } else if (selectedAction && selectedAction == hideColumn) {
         mTable.setColumnHidden(column, true);
+    }
 }
 } // namespace CSVWorld

@@ -49,8 +49,9 @@ public:
         std::int32_t /*partId1*/, std::int32_t /*index1*/) override {
         // ignore overlap if we're moving in the same direction as it would push us out (don't change this to
         // >=, that would break detection when not moving)
-        if (contact.m_normalWorldOnB.dot(mVelocity) > 0.0)
+        if (contact.m_normalWorldOnB.dot(mVelocity) > 0.0) {
             return 0.0;
+        }
         auto delta = contact.m_normalWorldOnB * -contact.m_distance1;
         mContactSum += delta;
         mMaxX = std::max(std::abs(delta.x()), mMaxX);
@@ -155,10 +156,11 @@ void MovementSolver::move(
         velocity = (osg::Quat(actor.mRotation.y(), osg::Vec3f(0, 0, -1))) * actor.mMovement;
 
         if ((velocity.z() > 0.f && actor.mIsOnGround && !actor.mIsOnSlope)
-            || (velocity.z() > 0.f && velocity.z() + actor.mInertia.z() <= -velocity.z() && actor.mIsOnSlope))
+            || (velocity.z() > 0.f && velocity.z() + actor.mInertia.z() <= -velocity.z() && actor.mIsOnSlope)) {
             actor.mInertia = velocity;
-        else if (!actor.mIsOnGround || actor.mIsOnSlope)
+        } else if (!actor.mIsOnGround || actor.mIsOnSlope) {
             velocity = velocity + actor.mInertia;
+        }
     }
 
     // Now that we have the effective movement vector, apply wind forces to it
@@ -235,10 +237,11 @@ void MovementSolver::move(
             }
         }
         if (usedStepLogic) {
-            if (actor.mIsAquatic && newPosition.z() + actor.mHalfExtentsZ > actor.mWaterlevel)
+            if (actor.mIsAquatic && newPosition.z() + actor.mHalfExtentsZ > actor.mWaterlevel) {
                 newPosition = oldPosition;
-            else if (!actor.mFlying && actor.mPosition.z() >= swimlevel)
+            } else if (!actor.mFlying && actor.mPosition.z() >= swimlevel) {
                 forceGroundTest = true;
+            }
         } else {
             // Can't step up, so slide against what we ran into
             remainingTime *= (1.0f - tracer.mFraction);
@@ -273,8 +276,9 @@ void MovementSolver::move(
             if (numTimesSlid > 0) {
                 auto dotA = lastSlideNormal * origPlaneNormal;
                 auto dotB = lastSlideNormalFallback * origPlaneNormal;
-                if (numTimesSlid <= 1) // ignore fallback normal if this is only the first or second slide
+                if (numTimesSlid <= 1) { // ignore fallback normal if this is only the first or second slide
                     dotB = 1.0;
+                }
                 if (dotA <= 0.0 || dotB <= 0.0) {
                     osg::Vec3f bestNormal = lastSlideNormal;
                     // use previous-to-previous collision plane if it's acute with current plane but actual previous
@@ -318,8 +322,9 @@ void MovementSolver::move(
                 auto perpendicular = newVelocity ^ origVelocity;
                 if (perpendicular.length2() > 0.0f) {
                     perpendicular.normalize();
-                    if (std::abs(perpendicular.z()) > 0.7071f)
+                    if (std::abs(perpendicular.z()) > 0.7071f) {
                         break;
+                    }
                 }
             }
 
@@ -329,8 +334,9 @@ void MovementSolver::move(
             // usedSeamLogic) and doing so would actually break air control in some situations where vanilla allows
             // air control. Vanilla actually allows you to slide up slopes as long as you're in the "walking"
             // animation, which can be true even in the air, so allowing this for seams isn't a compatibility break.
-            if (newPosition.z() >= swimlevel && !actor.mFlying && !isWalkableSlope(planeNormal) && !usedSeamLogic)
+            if (newPosition.z() >= swimlevel && !actor.mFlying && !isWalkableSlope(planeNormal) && !usedSeamLogic) {
                 newVelocity.z() = std::min(newVelocity.z(), velocity.z());
+            }
 
             numTimesSlid += 1;
             lastSlideNormalFallback = lastSlideNormal;
@@ -350,15 +356,17 @@ void MovementSolver::move(
             if (!isActor(tracer.mHitObject)) {
                 isOnGround = true;
                 isOnSlope = !isWalkableSlope(tracer.mPlaneNormal);
-                if (!actor.mFlying)
+                if (!actor.mFlying) {
                     actor.mStandingOn = tracer.mHitObject;
+                }
 
-                if (tracer.mHitObject->getBroadphaseHandle()->m_collisionFilterGroup == CollisionType_Water)
+                if (tracer.mHitObject->getBroadphaseHandle()->m_collisionFilterGroup == CollisionType_Water) {
                     actor.mWalkingOnWater = true;
+                }
                 if (!actor.mFlying && !isOnSlope) {
-                    if (tracer.mFraction * dropDistance > sGroundOffset)
+                    if (tracer.mFraction * dropDistance > sGroundOffset) {
                         newPosition.z() = tracer.mEndPos.z() + sGroundOffset;
-                    else {
+                    } else {
                         newPosition.z() = tracer.mEndPos.z();
                         tracer.doTrace(actor.mCollisionObject, newPosition,
                             newPosition + osg::Vec3f(0, 0, 2 * sGroundOffset), collisionWorld);
@@ -368,8 +376,9 @@ void MovementSolver::move(
             } else {
                 // Vanilla allows actors to float on top of other actors. Do not push them off.
                 if (!actor.mFlying && isWalkableSlope(tracer.mPlaneNormal)
-                    && tracer.mEndPos.z() + sGroundOffset <= newPosition.z())
+                    && tracer.mEndPos.z() + sGroundOffset <= newPosition.z()) {
                     newPosition.z() = tracer.mEndPos.z() + sGroundOffset;
+                }
 
                 isOnGround = false;
             }
@@ -382,12 +391,13 @@ void MovementSolver::move(
         }
     }
 
-    if ((isOnGround && !isOnSlope) || newPosition.z() < swimlevel || actor.mFlying)
+    if ((isOnGround && !isOnSlope) || newPosition.z() < swimlevel || actor.mFlying) {
         actor.mInertia = osg::Vec3f(0.f, 0.f, 0.f);
-    else {
+    } else {
         actor.mInertia.z() -= time * Constants::GravityUnits;
-        if (actor.mInertia.z() < 0)
+        if (actor.mInertia.z() < 0) {
             actor.mInertia.z() *= actor.mSlowFall;
+        }
         actor.mInertia.z() = std::max(actor.mInertia.z(), Constants::MaxFallSpeed);
         if (actor.mSlowFall < 1.f) {
             actor.mInertia.x() *= actor.mSlowFall;
@@ -407,8 +417,9 @@ void MovementSolver::move(ProjectileFrameData& projectile, float time, const btC
     btVector3 btFrom = Misc::Convert::toBullet(projectile.mPosition);
     btVector3 btTo = Misc::Convert::toBullet(projectile.mPosition + projectile.mMovement * time);
 
-    if (btFrom == btTo)
+    if (btFrom == btTo) {
         return;
+    }
 
     assert(projectile.mProjectile != nullptr);
 
@@ -431,25 +442,28 @@ void MovementSolver::move(ProjectileFrameData& projectile, float time, const btC
 namespace
 {
 btVector3 addMarginToDelta(btVector3 delta) {
-    if (delta.length2() == 0.0)
+    if (delta.length2() == 0.0) {
         return delta;
+    }
     return delta + delta.normalized() * sCollisionMargin;
 }
 } // namespace
 
 void MovementSolver::unstuck(ActorFrameData& actor, const btCollisionWorld* collisionWorld) {
-    if (actor.mSkipCollisionDetection) // noclipping/tcl
+    if (actor.mSkipCollisionDetection) { // noclipping/tcl
         return;
+    }
 
-    if (actor.mMovement.length2() == 0) // no AI nor player attempted to move, current position is assumed correct
+    if (actor.mMovement.length2() == 0) { // no AI nor player attempted to move, current position is assumed correct
         return;
+    }
 
     auto tempPosition = actor.mPosition;
 
     if (actor.mStuckFrames >= 10) {
-        if ((actor.mLastStuckPosition - actor.mPosition).length2() < 100)
+        if ((actor.mLastStuckPosition - actor.mPosition).length2() < 100) {
             return;
-        else {
+        } else {
             actor.mStuckFrames = 0;
             actor.mLastStuckPosition = { 0, 0, 0 };
         }
@@ -465,8 +479,9 @@ void MovementSolver::unstuck(ActorFrameData& actor, const btCollisionWorld* coll
         = (osg::Quat(actor.mRotation.x(), osg::Vec3f(-1, 0, 0)) * osg::Quat(actor.mRotation.y(), osg::Vec3f(0, 0, -1)))
         * actor.mMovement;
     // try to pop outside of the world before doing anything else if we're inside of it
-    if (!actor.mIsOnGround || actor.mIsOnSlope)
+    if (!actor.mIsOnGround || actor.mIsOnSlope) {
         velocity += actor.mInertia;
+    }
 
     // because of the internal collision box offset hack, and the fact that we're moving the collision box manually,
     // we need to replicate part of the collision box's transform process from scratch
@@ -494,32 +509,37 @@ void MovementSolver::unstuck(ActorFrameData& actor, const btCollisionWorld* coll
         // we are; try moving it out of the world
         auto positionDelta = contactCallback.mContactSum;
         // limit rejection delta to the largest known individual rejections
-        if (std::abs(positionDelta.x()) > contactCallback.mMaxX)
+        if (std::abs(positionDelta.x()) > contactCallback.mMaxX) {
             positionDelta *= contactCallback.mMaxX / std::abs(positionDelta.x());
-        if (std::abs(positionDelta.y()) > contactCallback.mMaxY)
+        }
+        if (std::abs(positionDelta.y()) > contactCallback.mMaxY) {
             positionDelta *= contactCallback.mMaxY / std::abs(positionDelta.y());
-        if (std::abs(positionDelta.z()) > contactCallback.mMaxZ)
+        }
+        if (std::abs(positionDelta.z()) > contactCallback.mMaxZ) {
             positionDelta *= contactCallback.mMaxZ / std::abs(positionDelta.z());
+        }
 
         auto contactCallback2 = gatherContacts(positionDelta);
         // successfully moved further out from contact (does not have to be in open space, just less inside of
         // things)
-        if (contactCallback2.mDistance > contactCallback.mDistance)
+        if (contactCallback2.mDistance > contactCallback.mDistance) {
             tempPosition = goodPosition - verticalHalfExtent;
+        }
         // try again but only upwards (fixes some bad coc floors)
         else {
             // upwards-only offset
             auto contactCallback3 = gatherContacts({ 0.0, 0.0, std::abs(positionDelta.z()) });
             // success
-            if (contactCallback3.mDistance > contactCallback.mDistance)
+            if (contactCallback3.mDistance > contactCallback.mDistance) {
                 tempPosition = goodPosition - verticalHalfExtent;
-            else
+            } else
             // try again but fixed distance up
             {
                 auto contactCallback4 = gatherContacts({ 0.0, 0.0, 10.0 });
                 // success
-                if (contactCallback4.mDistance > contactCallback.mDistance)
+                if (contactCallback4.mDistance > contactCallback.mDistance) {
                     tempPosition = goodPosition - verticalHalfExtent;
+                }
             }
         }
     } else {

@@ -169,8 +169,9 @@ TEST_F(RtxGuiPassTest, aQuadIsDrawnAtAnyDepth) {
     for (const float depth : { -1.0f, 2.0f, 0.0f }) {
         std::array<GuiVertex, 6> quad
             = Testing::makeGuiQuad(-1.0f, 1.0f, 0.0f, -1.0f, Testing::packColour(255, 0, 0, 255));
-        for (GuiVertex& vertex : quad)
+        for (GuiVertex& vertex : quad) {
             vertex.mZ = depth;
+        }
 
         const std::array<GuiDraw, 1> draws{ GuiDraw{ texture.getView(), 0, static_cast<std::uint32_t>(quad.size()) } };
 
@@ -306,9 +307,11 @@ TEST_F(RtxGuiPassTest, aFrameWithNoBatchesShowsThePictureAlone) {
     std::vector<std::uint8_t> pixels;
     ASSERT_NO_FATAL_FAILURE(drawAndRead(quad, {}, pixels));
 
-    for (std::uint32_t y = 0; y < sExtent; ++y)
-        for (std::uint32_t x = 0; x < sExtent; ++x)
+    for (std::uint32_t y = 0; y < sExtent; ++y) {
+        for (std::uint32_t x = 0; x < sExtent; ++x) {
             EXPECT_EQ(at(pixels, x, y), sBackground) << "at " << x << ", " << y;
+        }
+    }
 }
 } // namespace
 } // namespace Rtx

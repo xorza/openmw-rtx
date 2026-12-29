@@ -20,8 +20,9 @@ bool isIgnored(const std::filesystem::directory_entry& entry, const std::vector<
     const std::string name = Files::pathToUnicodeString(entry.path().filename());
     return std::ranges::any_of(ignoredNames, [&](std::string_view ignoredName) {
         const bool directory = ignoredName.ends_with('/');
-        if (directory)
+        if (directory) {
             ignoredName.remove_suffix(1);
+        }
         return Misc::StringUtils::ciEqual(name, ignoredName) && entry.is_directory() == directory;
     });
 }
@@ -33,8 +34,9 @@ FileSystemArchive::FileSystemArchive(
     const auto str = mPath.u8string();
     std::size_t prefix = str.size();
 
-    if (prefix > 0 && str[prefix - 1] != '\\' && str[prefix - 1] != '/')
+    if (prefix > 0 && str[prefix - 1] != '\\' && str[prefix - 1] != '/') {
         ++prefix;
+    }
 
     std::filesystem::recursive_directory_iterator iterator(
         mPath, std::filesystem::directory_options::follow_directory_symlink);
@@ -52,13 +54,15 @@ FileSystemArchive::FileSystemArchive(
             FileSystemArchiveFile file(filePath);
 
             const auto inserted = mIndex.emplace(std::move(searchable), std::move(file));
-            if (!inserted.second)
+            if (!inserted.second) {
                 Log(Debug::Warning)
                     << "Found duplicate file for '" << proper
                     << "', please check your file system for two files with the same name in different cases.";
+            }
 
-            if (listener != nullptr)
+            if (listener != nullptr) {
                 listener->increaseProgress();
+            }
         }
 
         // Exception thrown by the operator++ may not contain the context of the error like what exact path caused
@@ -67,16 +71,18 @@ FileSystemArchive::FileSystemArchive(
         const std::filesystem::path prevPath = entry.path();
         std::error_code ec;
         it.increment(ec);
-        if (ec != std::error_code())
+        if (ec != std::error_code()) {
             throw std::runtime_error("Failed to recursively iterate over \"" + Files::pathToUnicodeString(mPath)
                 + "\" when incrementing to the next item from \"" + Files::pathToUnicodeString(prevPath)
                 + "\": " + ec.message());
+        }
     }
 }
 
 void FileSystemArchive::listResources(FileMap& out) {
-    for (auto& [k, v] : mIndex)
+    for (auto& [k, v] : mIndex) {
         out[k] = &v;
+    }
 }
 
 bool FileSystemArchive::contains(Path::NormalizedView file) const {
@@ -102,8 +108,9 @@ std::filesystem::file_time_type FileSystemArchiveFile::getLastModified() const {
 
 Result<FileStat, std::error_code> FileSystemArchiveFile::getStat() const {
     const Result<Platform::FileStat, std::error_code> stat = Platform::statOf(mPath);
-    if (!stat.isOk())
+    if (!stat.isOk()) {
         return Err{ stat.error() };
+    }
     return FileStat{ .mFile = stat.value() };
 }
 

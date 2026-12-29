@@ -44,10 +44,12 @@ struct AddHeightfield
 /// now. A shape's scale is Bullet's to keep, so that alone is read as it is.
 void addHeld(RecastMeshBuilder& builder, const ChildRecastMeshObject& object, const btTransform& parent) {
     const btTransform transform = parent * object.getTransform();
-    if (!object.getShape().isCompound())
+    if (!object.getShape().isCompound()) {
         return builder.addObject(object.getShape(), transform, object.getAreaType());
-    for (const ChildRecastMeshObject& child : object.getChildren())
+    }
+    for (const ChildRecastMeshObject& child : object.getChildren()) {
         addHeld(builder, child, transform);
+    }
 }
 
 TilePosition makeTilePosition(const boost::geometry::model::point<std::int32_t, 2, boost::geometry::cs::cartesian>& v) {
@@ -79,8 +81,9 @@ TileCachedRecastMeshManager::TileCachedRecastMeshManager(const RecastSettings& s
     , mRange(infiniteRange) {}
 
 void TileCachedRecastMeshManager::setRange(const TilesPositionsRange& range, const UpdateGuard* guard) {
-    if (mRange == range)
+    if (mRange == range) {
         return;
+    }
 
     bool changed = false;
     if (mRange != infiniteRange) {
@@ -104,46 +107,53 @@ void TileCachedRecastMeshManager::setRange(const TilesPositionsRange& range, con
         }
 
         getTilesPositions(mRange, [&](const TilePosition& v) {
-            if (!isInTilesPositionsRange(range, v))
+            if (!isInTilesPositionsRange(range, v)) {
                 mCache.erase(v);
+            }
         });
     }
 
     const MaybeLockGuard lock(mMutex, guard);
 
-    if (changed)
+    if (changed) {
         ++mRevision;
+    }
 
     mRange = range;
 }
 
 TilesPositionsRange TileCachedRecastMeshManager::getLimitedObjectsRange() const {
     std::optional<TilesPositionsRange> result;
-    if (!mWater.empty())
+    if (!mWater.empty()) {
         result = getIndexRange(mWaterIndex);
+    }
     if (!mHeightfields.empty()) {
         const TilesPositionsRange range = getIndexRange(mHeightfieldIndex);
-        if (result.has_value())
+        if (result.has_value()) {
             result = getUnion(*result, range);
-        else
+        } else {
             result = range;
+        }
     }
     if (!mObjects.empty()) {
         const TilesPositionsRange range = getIndexRange(mObjectIndex);
-        if (result.has_value())
+        if (result.has_value()) {
             result = getUnion(*result, range);
-        else
+        } else {
             result = range;
+        }
     }
-    if (result.has_value())
+    if (result.has_value()) {
         return getIntersection(mRange, *result);
+    }
     return {};
 }
 
 void TileCachedRecastMeshManager::setWorldspace(ESM::RefId worldspace, const UpdateGuard* guard) {
     const MaybeLockGuard lock(mMutex, guard);
-    if (mWorldspace == worldspace)
+    if (mWorldspace == worldspace) {
         return;
+    }
     mWorldspace = worldspace;
     ++mGeneration;
     ++mRevision;
@@ -162,8 +172,9 @@ bool TileCachedRecastMeshManager::addObject(ObjectId id, const CollisionShape& s
     {
         const MaybeLockGuard lock(mMutex, guard);
         const auto it = mObjects.find(id);
-        if (it != mObjects.end())
+        if (it != mObjects.end()) {
             return false;
+        }
         ObjectData* const dataPtr = mObjects
                                         .emplace_hint(it, id,
                                             std::make_unique<ObjectData>(ObjectData{
@@ -185,20 +196,23 @@ bool TileCachedRecastMeshManager::updateObject(
     ObjectId id, const btTransform& transform, const AreaType areaType, const UpdateGuard* guard) {
     const MaybeLockGuard lock(mMutex, guard);
     const auto it = mObjects.find(id);
-    if (it == mObjects.end())
+    if (it == mObjects.end()) {
         return false;
+    }
     ObjectData& object = *it->second;
     if (!object.mStir.has_value()) {
         RecastMeshObject told = object.mObject;
-        if (!told.update(transform, areaType))
+        if (!told.update(transform, areaType)) {
             return false;
+        }
         object.mStir.emplace(Stir{ .mTold = std::move(told), .mSeenAt = {} });
         mStirring.push_back(&object);
         return true;
     }
     Stir& stir = *object.mStir;
-    if (!stir.mTold.update(transform, areaType))
+    if (!stir.mTold.update(transform, areaType)) {
         return false;
+    }
     if (stir.mTold == object.mObject) {
         std::erase(mStirring, &object);
         object.mStir.reset();
@@ -217,8 +231,9 @@ void TileCachedRecastMeshManager::settle(
             stir.mSeenAt = worldTime;
             return false;
         }
-        if (worldTime - *stir.mSeenAt < restTime)
+        if (worldTime - *stir.mSeenAt < restTime) {
             return false;
+        }
 
         assert(!(stir.mTold == object->mObject));
         const TilesPositionsRange oldRange = object->mRange;
@@ -235,8 +250,9 @@ void TileCachedRecastMeshManager::settle(
         ++mRevision;
         getTilesPositions(getIntersection(newRange, mRange), [&](const TilePosition& v) { addChangedTile(v); });
         getTilesPositions(getIntersection(oldRange, mRange), [&](const TilePosition& v) {
-            if (!isInTilesPositionsRange(newRange, v))
+            if (!isInTilesPositionsRange(newRange, v)) {
                 addChangedTile(v);
+            }
         });
         return true;
     });
@@ -247,12 +263,14 @@ void TileCachedRecastMeshManager::removeObject(ObjectId id, const UpdateGuard* g
     {
         const MaybeLockGuard lock(mMutex, guard);
         const auto it = mObjects.find(id);
-        if (it == mObjects.end())
+        if (it == mObjects.end()) {
             return;
+        }
         range = it->second->mRange;
         mObjectIndex.remove(makeObjectIndexValue(range, it->second.get()));
-        if (it->second->mStir.has_value())
+        if (it->second->mStir.has_value()) {
             std::erase(mStirring, it->second.get());
+        }
         mObjects.erase(it);
         ++mRevision;
     }
@@ -268,8 +286,9 @@ void TileCachedRecastMeshManager::addWater(
     {
         const MaybeLockGuard lock(mMutex, guard);
         auto it = mWater.find(cellPosition);
-        if (it != mWater.end())
+        if (it != mWater.end()) {
             return;
+        }
         const std::size_t revision = mRevision + 1;
         it = mWater.emplace_hint(it, cellPosition,
             WaterData{
@@ -277,10 +296,11 @@ void TileCachedRecastMeshManager::addWater(
                 .mRange = range,
                 .mRevision = revision,
             });
-        if (range.has_value())
+        if (range.has_value()) {
             mWaterIndex.insert(makeWaterIndexValue(*range, it));
-        else
+        } else {
             mInfiniteWater = it;
+        }
         mRevision = revision;
     }
     addChangedTiles(range);
@@ -291,13 +311,15 @@ void TileCachedRecastMeshManager::removeWater(const osg::Vec2i& cellPosition, co
     {
         const MaybeLockGuard lock(mMutex, guard);
         const auto it = mWater.find(cellPosition);
-        if (it == mWater.end())
+        if (it == mWater.end()) {
             return;
+        }
         range = it->second.mRange;
-        if (range.has_value())
+        if (range.has_value()) {
             mWaterIndex.remove(makeWaterIndexValue(*range, it));
-        else
+        } else {
             mInfiniteWater = mWater.end();
+        }
         mWater.erase(it);
         ++mRevision;
     }
@@ -313,8 +335,9 @@ void TileCachedRecastMeshManager::addHeightfield(const osg::Vec2i& cellPosition,
     {
         const MaybeLockGuard lock(mMutex, guard);
         auto it = mHeightfields.find(cellPosition);
-        if (it != mHeightfields.end())
+        if (it != mHeightfields.end()) {
             return;
+        }
         const std::size_t revision = mRevision + 1;
         it = mHeightfields.emplace_hint(it, cellPosition,
             HeightfieldData{
@@ -323,10 +346,11 @@ void TileCachedRecastMeshManager::addHeightfield(const osg::Vec2i& cellPosition,
                 .mRange = range,
                 .mRevision = revision,
             });
-        if (range.has_value())
+        if (range.has_value()) {
             mHeightfieldIndex.insert(makeHeightfieldIndexValue(*range, it));
-        else
+        } else {
             mInfiniteHeightfield = it;
+        }
         mRevision = revision;
     }
     addChangedTiles(range);
@@ -337,13 +361,15 @@ void TileCachedRecastMeshManager::removeHeightfield(const osg::Vec2i& cellPositi
     {
         const MaybeLockGuard lock(mMutex, guard);
         const auto it = mHeightfields.find(cellPosition);
-        if (it == mHeightfields.end())
+        if (it == mHeightfields.end()) {
             return;
+        }
         range = it->second.mRange;
-        if (range.has_value())
+        if (range.has_value()) {
             mHeightfieldIndex.remove(makeHeightfieldIndexValue(*range, it));
-        else
+        } else {
             mInfiniteHeightfield = mHeightfields.end();
+        }
         mHeightfields.erase(it);
         ++mRevision;
     }
@@ -354,13 +380,16 @@ std::shared_ptr<RecastMesh> TileCachedRecastMeshManager::getMesh(
     ESM::RefId worldspace, const TilePosition& tilePosition) {
     {
         const std::scoped_lock lock(mMutex);
-        if (mWorldspace != worldspace)
+        if (mWorldspace != worldspace) {
             return nullptr;
-        if (!isInTilesPositionsRange(mRange, tilePosition))
+        }
+        if (!isInTilesPositionsRange(mRange, tilePosition)) {
             return nullptr;
+        }
         const auto it = mCache.find(tilePosition);
-        if (it != mCache.end() && it->second.mRecastMesh->getVersion() == it->second.mVersion)
+        if (it != mCache.end() && it->second.mRecastMesh->getVersion() == it->second.mVersion) {
             return it->second.mRecastMesh;
+        }
     }
     auto result = makeMesh(tilePosition);
     if (result != nullptr) {
@@ -377,13 +406,16 @@ std::shared_ptr<RecastMesh> TileCachedRecastMeshManager::getMesh(
 std::shared_ptr<RecastMesh> TileCachedRecastMeshManager::getCachedMesh(
     ESM::RefId worldspace, const TilePosition& tilePosition) const {
     const std::scoped_lock lock(mMutex);
-    if (mWorldspace != worldspace)
+    if (mWorldspace != worldspace) {
         return nullptr;
-    if (!isInTilesPositionsRange(mRange, tilePosition))
+    }
+    if (!isInTilesPositionsRange(mRange, tilePosition)) {
         return nullptr;
+    }
     const auto it = mCache.find(tilePosition);
-    if (it == mCache.end())
+    if (it == mCache.end()) {
         return nullptr;
+    }
     return it->second.mRecastMesh;
 }
 
@@ -391,8 +423,9 @@ std::shared_ptr<RecastMesh> TileCachedRecastMeshManager::getNewMesh(
     ESM::RefId worldspace, const TilePosition& tilePosition) const {
     {
         const std::scoped_lock lock(mMutex);
-        if (mWorldspace != worldspace)
+        if (mWorldspace != worldspace) {
             return nullptr;
+        }
     }
     return makeMesh(tilePosition);
 }
@@ -416,10 +449,12 @@ std::map<osg::Vec2i, ChangeType> TileCachedRecastMeshManager::takeChangedTiles(c
                 ++reported;
             }
             const bool wasReported = reported != mReportedTiles.cend() && *reported == tilePosition;
-            if (wasReported)
+            if (wasReported) {
                 ++reported;
-            if (const auto it = mCache.find(tilePosition); it != mCache.end())
+            }
+            if (const auto it = mCache.find(tilePosition); it != mCache.end()) {
                 ++it->second.mVersion.mRevision;
+            }
 
             ChangeType changeType = ChangeType::remove;
             bool hasInput = false;
@@ -504,30 +539,36 @@ std::shared_ptr<RecastMesh> TileCachedRecastMeshManager::makeMesh(const TilePosi
         objects.reserve(mObjects.size());
         for (auto it = mObjectIndex.qbegin(makeIndexQuery(tilePosition)); it != mObjectIndex.qend(); ++it) {
             objects.push_back(it->second->mObject);
-            if (it->second->mPlacement == ObjectPlacement::Moved)
+            if (it->second->mPlacement == ObjectPlacement::Moved) {
                 builder.holdMoved();
+            }
             hasInput = true;
         }
         if (hasInput) {
-            if (mInfiniteWater != mWater.end())
+            if (mInfiniteWater != mWater.end()) {
                 builder.addWater(mInfiniteWater->first, mInfiniteWater->second.mWater);
-            if (mInfiniteHeightfield != mHeightfields.end())
+            }
+            if (mInfiniteHeightfield != mHeightfields.end()) {
                 std::visit(
                     AddHeightfield{ mInfiniteHeightfield->first, mInfiniteHeightfield->second.mCellSize, builder },
                     mInfiniteHeightfield->second.mShape);
+            }
             version.mGeneration = mGeneration;
             version.mRevision = mRevision;
         }
     }
-    if (!hasInput)
+    if (!hasInput) {
         return nullptr;
-    for (const RecastMeshObject& object : objects)
+    }
+    for (const RecastMeshObject& object : objects) {
         addHeld(builder, object.getRoot(), btTransform::getIdentity());
+    }
     return std::move(builder).create(version);
 }
 
 void TileCachedRecastMeshManager::addChangedTiles(const std::optional<TilesPositionsRange>& range) {
-    if (range.has_value())
+    if (range.has_value()) {
         getTilesPositions(*range, [&](const TilePosition& v) { addChangedTile(v); });
+    }
 }
 } // namespace DetourNavigator

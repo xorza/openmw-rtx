@@ -71,8 +71,9 @@ void CSVRender::TerrainVertexPaintMode::activate(CSVWidget::SceneToolbar* toolba
             &CSVWidget::ColorButtonWidget::colorChanged, this, &TerrainVertexPaintMode::setVertexPaintColor);
     }
 
-    if (!mBrushDraw)
+    if (!mBrushDraw) {
         mBrushDraw = std::make_unique<BrushDraw>(mParentNode);
+    }
 
     EditMode::activate(toolbar);
     toolbar->addTool(mVertexPaintBrushScenetool);
@@ -83,8 +84,9 @@ void CSVRender::TerrainVertexPaintMode::deactivate(CSVWidget::SceneToolbar* tool
         toolbar->removeTool(mVertexPaintBrushScenetool);
     }
 
-    if (mBrushDraw)
+    if (mBrushDraw) {
         mBrushDraw.reset();
+    }
 
     EditMode::deactivate(toolbar);
 }
@@ -153,8 +155,9 @@ void CSVRender::TerrainVertexPaintMode::drag(
     const QPoint& pos, std::int32_t diffX, std::int32_t diffY, double speedFactor) {
     if (mDragMode == InteractionType_PrimarySelect || mDragMode == InteractionType_PrimaryEdit) {
         WorldspaceHitResult hit = getWorldspaceWidget().mousePick(pos, getWorldspaceWidget().getInteractionMask());
-        if (mIsEditing && hit.hit && hit.tag == nullptr)
+        if (mIsEditing && hit.hit && hit.tag == nullptr) {
             editVertexColourGrid(CSMWorld::CellCoordinates::toVertexCoords(hit.worldPos), true);
+        }
     }
 }
 
@@ -194,8 +197,9 @@ void CSVRender::TerrainVertexPaintMode::editVertexColourGrid(
 
     std::string cellId = CSMWorld::CellCoordinates::vertexGlobalToCellId(vertexCoords);
 
-    if (!allowLandColourEditing(cellId))
+    if (!allowLandColourEditing(cellId)) {
         return;
+    }
 
     std::pair<CSMWorld::CellCoordinates, bool> cellCoordinatesPair = CSMWorld::CellCoordinates::fromId(cellId);
 
@@ -214,8 +218,9 @@ void CSVRender::TerrainVertexPaintMode::editVertexColourGrid(
     }
 
     cellId = CSMWorld::CellCoordinates::generateId(cellX, cellY);
-    if (!allowLandColourEditing(cellId))
+    if (!allowLandColourEditing(cellId)) {
         return;
+    }
 
     std::string iteratedCellId;
 
@@ -238,17 +243,21 @@ void CSVRender::TerrainVertexPaintMode::editVertexColourGrid(
     if (isSquareBrush || isCircleBrush) {
         auto upperLeftCellX = static_cast<std::int32_t>(cellX - std::floor(r / ESM::Land::LAND_SIZE));
         auto upperLeftCellY = static_cast<std::int32_t>(cellY - std::floor(r / ESM::Land::LAND_SIZE));
-        if (xHitInCell - (r % ESM::Land::LAND_SIZE) < 0)
+        if (xHitInCell - (r % ESM::Land::LAND_SIZE) < 0) {
             upperLeftCellX--;
-        if (yHitInCell - (r % ESM::Land::LAND_SIZE) < 0)
+        }
+        if (yHitInCell - (r % ESM::Land::LAND_SIZE) < 0) {
             upperLeftCellY--;
+        }
 
         auto lowerrightCellX = static_cast<std::int32_t>(cellX + std::floor(r / ESM::Land::LAND_SIZE));
         auto lowerrightCellY = static_cast<std::int32_t>(cellY + std::floor(r / ESM::Land::LAND_SIZE));
-        if (xHitInCell + (r % ESM::Land::LAND_SIZE) > ESM::Land::LAND_SIZE - 1)
+        if (xHitInCell + (r % ESM::Land::LAND_SIZE) > ESM::Land::LAND_SIZE - 1) {
             lowerrightCellX++;
-        if (yHitInCell + (r % ESM::Land::LAND_SIZE) > ESM::Land::LAND_SIZE - 1)
+        }
+        if (yHitInCell + (r % ESM::Land::LAND_SIZE) > ESM::Land::LAND_SIZE - 1) {
             lowerrightCellY++;
+        }
 
         for (std::int32_t iCell = upperLeftCellX; iCell <= lowerrightCellX; iCell++) {
             for (std::int32_t jCell = upperLeftCellY; jCell <= lowerrightCellY; jCell++) {
@@ -259,28 +268,32 @@ void CSVRender::TerrainVertexPaintMode::editVertexColourGrid(
                     for (std::int32_t i = 0; i < ESM::Land::LAND_SIZE; i++) {
                         for (std::int32_t j = 0; j < ESM::Land::LAND_SIZE; j++) {
                             osg::Vec2f relativeCoords(0.0, 0.0);
-                            if (iCell < cellX)
+                            if (iCell < cellX) {
                                 relativeCoords.x()
                                     = static_cast<float>(xHitInCell + ESM::Land::LAND_SIZE * abs(iCell - cellX) - i);
-                            else if (iCell > cellX)
+                            } else if (iCell > cellX) {
                                 relativeCoords.x()
                                     = static_cast<float>(-xHitInCell + ESM::Land::LAND_SIZE * abs(iCell - cellX) + i);
-                            else
+                            } else {
                                 relativeCoords.x() = static_cast<float>(abs(i - xHitInCell));
-                            if (jCell < cellY)
+                            }
+                            if (jCell < cellY) {
                                 relativeCoords.y()
                                     = static_cast<float>(yHitInCell + ESM::Land::LAND_SIZE * abs(jCell - cellY) - j);
-                            else if (jCell > cellY)
+                            } else if (jCell > cellY) {
                                 relativeCoords.y()
                                     = static_cast<float>(-yHitInCell + ESM::Land::LAND_SIZE * abs(jCell - cellY) + j);
-                            else
+                            } else {
                                 relativeCoords.y() = static_cast<float>(abs(j - yHitInCell));
+                            }
                             if (isSquareBrush
                                 && (relativeCoords.x() >= static_cast<float>(r)
-                                    || relativeCoords.y() >= static_cast<float>(r)))
+                                    || relativeCoords.y() >= static_cast<float>(r))) {
                                 continue;
-                            if (isCircleBrush && relativeCoords.length() >= static_cast<float>(r))
+                            }
+                            if (isCircleBrush && relativeCoords.length() >= static_cast<float>(r)) {
                                 continue;
+                            }
                             alterColour(newTerrain, i, j);
                         }
                     }
@@ -328,8 +341,9 @@ bool CSVRender::TerrainVertexPaintMode::allowLandColourEditing(const std::string
         std::string mode = CSMPrefs::get()["3D Scene Editing"]["outside-landedit"].toString();
 
         // target cell does not exist
-        if (mode == "Discard")
+        if (mode == "Discard") {
             return false;
+        }
 
         if (useTool && mode == "Create cell and land, then edit") {
             auto createCommand = std::make_unique<CSMWorld::CreateCommand>(cellTable, cellId);
@@ -350,8 +364,9 @@ bool CSVRender::TerrainVertexPaintMode::allowLandColourEditing(const std::string
             // target cell exists, but is not shown
             std::string mode = CSMPrefs::get()["3D Scene Editing"]["outside-visible-landedit"].toString();
 
-            if (mode == "Discard")
+            if (mode == "Discard") {
                 return false;
+            }
 
             if (useTool && mode == "Show cell and edit") {
                 selection.add(CSMWorld::CellCoordinates::fromId(cellId).first);
@@ -364,8 +379,9 @@ bool CSVRender::TerrainVertexPaintMode::allowLandColourEditing(const std::string
         std::string mode = CSMPrefs::get()["3D Scene Editing"]["outside-landedit"].toString();
 
         // target cell does not exist
-        if (mode == "Discard")
+        if (mode == "Discard") {
             return false;
+        }
 
         if (useTool && mode == "Create cell and land, then edit") {
             document.getUndoStack().push(new CSMWorld::CreateCommand(landTable, cellId));
@@ -379,10 +395,12 @@ void CSVRender::TerrainVertexPaintMode::dragMoveEvent(QDragMoveEvent* event) {}
 
 void CSVRender::TerrainVertexPaintMode::mouseMoveEvent(QMouseEvent* event) {
     WorldspaceHitResult hit = getWorldspaceWidget().mousePick(event->pos(), getInteractionMask());
-    if (hit.hit && mBrushDraw)
+    if (hit.hit && mBrushDraw) {
         mBrushDraw->update(hit.worldPos, mBrushSize, mBrushShape);
-    if (!hit.hit && mBrushDraw)
+    }
+    if (!hit.hit && mBrushDraw) {
         mBrushDraw->hide();
+    }
 }
 
 void CSVRender::TerrainVertexPaintMode::setBrushSize(std::int32_t brushSize) {

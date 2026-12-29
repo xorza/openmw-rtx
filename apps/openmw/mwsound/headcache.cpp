@@ -45,21 +45,24 @@ protected:
         const std::streamsize got = mInner->gcount();
         const std::streamoff begin = mPos;
         mPos += got;
-        if (mFileSize > 0 && begin >= mFileSize / 2)
+        if (mFileSize > 0 && begin >= mFileSize / 2) {
             mSuffixStart = std::min(mSuffixStart, begin);
-        else
+        } else {
             mPrefixEnd = std::max(mPrefixEnd, mPos);
+        }
         return got;
     }
 
     std::streampos seekoff(std::streamoff off, std::ios_base::seekdir dir, std::ios_base::openmode) override {
         mInner->clear();
         mInner->seekg(off, dir);
-        if (!*mInner)
+        if (!*mInner) {
             return std::streampos(static_cast<std::streamoff>(-1));
+        }
         mPos = mInner->tellg();
-        if (dir == std::ios_base::end)
+        if (dir == std::ios_base::end) {
             mFileSize = std::max(mFileSize, mPos - off);
+        }
         setg(nullptr, nullptr, nullptr);
         return mPos;
     }
@@ -99,15 +102,17 @@ protected:
                 const std::streamoff inSuffix = mPos - mBuffer->mSuffixStart;
                 const std::streamsize take = std::min<std::streamsize>(
                     n - done, static_cast<std::streamoff>(mBuffer->mSuffix.size()) - inSuffix);
-                if (take <= 0)
+                if (take <= 0) {
                     break;
+                }
                 std::memcpy(s + done, mBuffer->mSuffix.data() + inSuffix, static_cast<std::size_t>(take));
                 done += take;
                 mPos += take;
                 continue;
             }
-            if (mInner == nullptr)
+            if (mInner == nullptr) {
                 mInner = mVfs.get(mBuffer->mName);
+            }
             mInner->clear();
             mInner->seekg(mPos);
             const std::streamsize want = !mBuffer->mSuffix.empty() && mPos < mBuffer->mSuffixStart
@@ -115,8 +120,9 @@ protected:
                 : n - done;
             mInner->read(s + done, want);
             const std::streamsize got = mInner->gcount();
-            if (got <= 0)
+            if (got <= 0) {
                 break;
+            }
             done += got;
             mPos += got;
         }
@@ -125,15 +131,17 @@ protected:
 
     std::streampos seekoff(std::streamoff off, std::ios_base::seekdir dir, std::ios_base::openmode) override {
         std::streamoff base = 0;
-        if (dir == std::ios_base::cur)
+        if (dir == std::ios_base::cur) {
             base = mPos;
-        else if (dir == std::ios_base::end)
+        } else if (dir == std::ios_base::end) {
             base = mBuffer->mFileSize;
+        }
         const std::streamoff target = base + off;
         // Reject seeks past the end like the constrained streams the
         // file is served from on a miss, so replays behave the same.
-        if (target < 0 || target > mBuffer->mFileSize)
+        if (target < 0 || target > mBuffer->mFileSize) {
             return std::streampos(static_cast<std::streamoff>(-1));
+        }
         mPos = target;
         setg(nullptr, nullptr, nullptr);
         return mPos;
@@ -166,45 +174,52 @@ HeadCache::HeadCache(const VFS::Manager& vfs, std::size_t maxBytes)
 std::shared_ptr<const HeadBuffer> HeadCache::lookup(VFS::Path::NormalizedView name) {
     const std::scoped_lock lock(mMutex);
     const auto it = mEntries.find(name);
-    if (it == mEntries.end())
+    if (it == mEntries.end()) {
         return nullptr;
+    }
     mLru.splice(mLru.begin(), mLru, it->second);
     return *it->second;
 }
 
 void HeadCache::insert(VFS::Path::NormalizedView name, const std::istream& stream) {
     const auto* const recording = dynamic_cast<const RecordingBuf*>(stream.rdbuf());
-    if (recording == nullptr)
+    if (recording == nullptr) {
         throw std::invalid_argument("HeadCache::insert: stream is not from makeRecordingStream");
+    }
     const std::streamoff prefixEnd = recording->prefixEnd();
-    if (prefixEnd <= 0 || prefixEnd > sMaxHeadBytes)
+    if (prefixEnd <= 0 || prefixEnd > sMaxHeadBytes) {
         return;
+    }
 
     // The file was just read by stream init, so this re-open and these
     // copies are served from the OS caches; storage is not touched again.
     Files::IStreamPtr fresh = mVfs.get(name);
     fresh->seekg(0, std::ios_base::end);
     const std::streamoff fileSize = fresh->tellg();
-    if (fileSize <= 0)
+    if (fileSize <= 0) {
         return;
+    }
     std::vector<char> head(static_cast<std::size_t>(std::min(prefixEnd, fileSize)));
     fresh->seekg(0);
     fresh->read(head.data(), static_cast<std::streamsize>(head.size()));
-    if (fresh->gcount() != static_cast<std::streamsize>(head.size()))
+    if (fresh->gcount() != static_cast<std::streamsize>(head.size())) {
         return;
+    }
 
     std::vector<char> suffix;
     std::streamoff suffixStart = fileSize;
     if (recording->suffixStart() < fileSize) {
         suffixStart = recording->suffixStart();
-        if (fileSize - suffixStart > sMaxHeadBytes)
+        if (fileSize - suffixStart > sMaxHeadBytes) {
             return;
+        }
         suffix.resize(static_cast<std::size_t>(fileSize - suffixStart));
         fresh->clear();
         fresh->seekg(suffixStart);
         fresh->read(suffix.data(), static_cast<std::streamsize>(suffix.size()));
-        if (fresh->gcount() != static_cast<std::streamsize>(suffix.size()))
+        if (fresh->gcount() != static_cast<std::streamsize>(suffix.size())) {
             return;
+        }
     }
 
     insert(name, std::move(head), std::move(suffix), suffixStart, fileSize);
@@ -227,22 +242,26 @@ bool HeadCache::warmWholeFile(VFS::Path::NormalizedView name) {
         const auto it = mEntries.find(name);
         if (it != mEntries.end()) {
             const HeadBuffer& buffer = **it->second;
-            if (std::cmp_equal(buffer.mHead.size(), buffer.mFileSize))
+            if (std::cmp_equal(buffer.mHead.size(), buffer.mFileSize)) {
                 return true;
-            if (buffer.mFileSize > sMaxWholeFileBytes)
+            }
+            if (buffer.mFileSize > sMaxWholeFileBytes) {
                 return false;
+            }
         }
     }
     Files::IStreamPtr stream = mVfs.get(name);
     stream->seekg(0, std::ios_base::end);
     const std::streamoff fileSize = stream->tellg();
-    if (fileSize <= 0 || fileSize > sMaxWholeFileBytes)
+    if (fileSize <= 0 || fileSize > sMaxWholeFileBytes) {
         return false;
+    }
     std::vector<char> head(static_cast<std::size_t>(fileSize));
     stream->seekg(0);
     stream->read(head.data(), static_cast<std::streamsize>(head.size()));
-    if (stream->gcount() != static_cast<std::streamsize>(head.size()))
+    if (stream->gcount() != static_cast<std::streamsize>(head.size())) {
         return false;
+    }
     insert(name, std::move(head), std::vector<char>(), fileSize, fileSize);
     return true;
 }
@@ -253,16 +272,18 @@ void HeadCache::insert(VFS::Path::NormalizedView name, std::vector<char>&& head,
     // Nothing is allocated until every way out has been taken: an entry
     // bigger than the whole budget can never fit, and evicting for it
     // would empty the cache for no purpose.
-    if (bytes > mMaxBytes)
+    if (bytes > mMaxBytes) {
         return;
+    }
     const std::scoped_lock lock(mMutex);
     const auto existing = mEntries.find(name);
     if (existing != mEntries.end()) {
         // Preserve streams using the old entry.
         const HeadBuffer& old = **existing->second;
         const std::size_t oldBytes = old.mHead.size() + old.mSuffix.size();
-        if (bytes <= oldBytes)
+        if (bytes <= oldBytes) {
             return;
+        }
         mBytes -= oldBytes;
         mLru.erase(existing->second);
         mEntries.erase(existing);

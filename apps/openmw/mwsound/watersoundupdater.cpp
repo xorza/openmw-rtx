@@ -23,20 +23,23 @@ WaterSoundUpdate WaterSoundUpdater::update(const MWWorld::ConstPtr& player, cons
 }
 
 float WaterSoundUpdater::getVolume(const MWWorld::ConstPtr& player, const MWBase::World& world) const {
-    if (mListenerUnderwater)
+    if (mListenerUnderwater) {
         return 1.0f;
+    }
 
     const MWWorld::CellStore& cell = *player.getCell();
 
-    if (!cell.getCell()->hasWater())
+    if (!cell.getCell()->hasWater()) {
         return 0.0f;
+    }
 
     const osg::Vec3f pos = player.getRefData().getPosition().asVec3();
     const float dist = std::abs(cell.getWaterLevel() - pos.z());
 
     if (cell.isExterior() && dist < mSettings.mNearWaterOutdoorTolerance) {
-        if (mSettings.mNearWaterPoints <= 1)
+        if (mSettings.mNearWaterPoints <= 1) {
             return (mSettings.mNearWaterOutdoorTolerance - dist) / mSettings.mNearWaterOutdoorTolerance;
+        }
 
         const float step = static_cast<float>(mSettings.mNearWaterRadius) * 2.0f
             / static_cast<float>((mSettings.mNearWaterPoints - 1));
@@ -52,8 +55,9 @@ float WaterSoundUpdater::getVolume(const MWWorld::ConstPtr& player, const MWBase
                 const float height
                     = world.getTerrainHeightAt(osg::Vec3f(terrainX, terrainY, 0.0f), cell.getCell()->getWorldSpace());
 
-                if (height < 0)
+                if (height < 0) {
                     underwaterPoints++;
+                }
             }
         }
 
@@ -61,8 +65,9 @@ float WaterSoundUpdater::getVolume(const MWWorld::ConstPtr& player, const MWBase
             / static_cast<float>((mSettings.mNearWaterPoints * mSettings.mNearWaterPoints));
     }
 
-    if (!cell.isExterior() && dist < mSettings.mNearWaterIndoorTolerance)
+    if (!cell.isExterior() && dist < mSettings.mNearWaterIndoorTolerance) {
         return (mSettings.mNearWaterIndoorTolerance - dist) / mSettings.mNearWaterIndoorTolerance;
+    }
 
     return 0.0f;
 }

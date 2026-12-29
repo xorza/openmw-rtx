@@ -9,10 +9,12 @@ namespace
 /// Donelan-Banner's spread parameter, against how far above the peak a band sits. Large is
 /// narrow: the swell comes out around two and a half, the chop near four tenths.
 float donelanSpread(float relative) {
-    if (relative < 0.95f)
+    if (relative < 0.95f) {
         return 2.61f * std::pow(relative, 1.3f);
-    if (relative < 1.6f)
+    }
+    if (relative < 1.6f) {
         return 2.28f * std::pow(relative, -1.3f);
+    }
 
     const float exponent = -0.4f + 0.8393f * std::exp(-0.567f * std::log(relative * relative));
     return std::pow(10.0f, exponent);
@@ -22,10 +24,12 @@ float donelanSpread(float relative) {
 /// cannot carry a wave whose orbit reaches the bottom.
 float getDepthFactor(float frequency, float depth) {
     const float scaled = frequency * std::sqrt(depth / sGravity);
-    if (scaled <= 1.0f)
+    if (scaled <= 1.0f) {
         return 0.5f * scaled * scaled;
-    if (scaled < 2.0f)
+    }
+    if (scaled < 2.0f) {
         return 1.0f - 0.5f * (2.0f - scaled) * (2.0f - scaled);
+    }
 
     return 1.0f;
 }

@@ -84,9 +84,10 @@ void MergeIdCollectionStage<RecordType, Collection>::perform(std::int32_t stage,
 
     const CSMWorld::Record<RecordType>& record = source.getRecord(stage);
 
-    if (!record.isDeleted())
+    if (!record.isDeleted()) {
         target.appendRecord(std::make_unique<CSMWorld::Record<RecordType>>(
             CSMWorld::Record<RecordType>(CSMWorld::RecordBase::State_ModifiedOnly, nullptr, &record.get())));
+    }
 }
 
 class MergeRefIdsStage : public CSMDoc::Stage

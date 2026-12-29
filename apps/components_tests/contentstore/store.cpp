@@ -62,8 +62,9 @@ constexpr std::size_t sLarge = 5000;
 
 Misc::ByteBuffer payloadOf(std::size_t bytes, std::uint32_t seed) {
     Misc::ByteBuffer payload(bytes);
-    for (std::size_t at = 0; at < bytes; ++at)
+    for (std::size_t at = 0; at < bytes; ++at) {
         payload[at] = static_cast<std::byte>((at * 31 + seed) & 0xffu);
+    }
     return payload;
 }
 
@@ -80,9 +81,11 @@ void writeAll(const std::filesystem::path& path, const std::vector<char>& bytes)
 /// Every file under `folder`, at any depth, whose name ends with `suffix`.
 std::size_t countFiles(const std::filesystem::path& folder, const std::string& suffix) {
     std::size_t count = 0;
-    for (const std::filesystem::directory_entry& entry : std::filesystem::recursive_directory_iterator(folder))
-        if (entry.is_regular_file() && Files::pathToUnicodeString(entry.path().filename()).ends_with(suffix))
+    for (const std::filesystem::directory_entry& entry : std::filesystem::recursive_directory_iterator(folder)) {
+        if (entry.is_regular_file() && Files::pathToUnicodeString(entry.path().filename()).ends_with(suffix)) {
             ++count;
+        }
+    }
     return count;
 }
 
@@ -167,9 +170,11 @@ std::vector<char> markerOf(const std::uint32_t kinds, const std::vector<std::uin
 /// How many retired folders stand in the temporaries of the store at `folder`.
 std::size_t countRetired(const std::filesystem::path& folder) {
     std::size_t count = 0;
-    for (const std::filesystem::directory_entry& entry : std::filesystem::directory_iterator(folder / "v4" / "tmp"))
-        if (Files::pathToUnicodeString(entry.path().filename()).ends_with(".retired"))
+    for (const std::filesystem::directory_entry& entry : std::filesystem::directory_iterator(folder / "v4" / "tmp")) {
+        if (Files::pathToUnicodeString(entry.path().filename()).ends_with(".retired")) {
             ++count;
+        }
+    }
     return count;
 }
 
@@ -200,8 +205,9 @@ TEST(ContentStoreTest, anEntryWrittenIsReadBackWholeByAnotherStoreOnTheSameFolde
         Store waited(apart, sPolicy);
         waited.write(Filed{ .mKey = sKey, .mKind = sFact, .mVersion = 3, .mPayload = payload, .mSegmentEnds = {} });
         std::size_t asks = 0;
-        while (waited.flushFor(std::chrono::milliseconds(1)) > 0)
+        while (waited.flushFor(std::chrono::milliseconds(1)) > 0) {
             ASSERT_LT(++asks, 60000u) << "the store never finished one write";
+        }
         EXPECT_EQ(waited.getStats().mWritten, 1u);
         EXPECT_EQ(waited.flushFor(std::chrono::milliseconds::zero()), 0u);
     }
@@ -364,8 +370,9 @@ TEST(ContentStoreTest, theFolderOfAVersionNoBuildKeptStatesIsRetiredOnceTheVersi
     std::filesystem::remove(folder / "v4" / "versions");
 
     // No version's folder: a name that is no number as the store writes one, and a file under one.
-    for (const char* const name : { "x", "01", "1x" })
+    for (const char* const name : { "x", "01", "1x" }) {
         std::filesystem::create_directories(means / name);
+    }
     writeAll(means / "9", { 'x' });
 
     {
@@ -380,8 +387,9 @@ TEST(ContentStoreTest, theFolderOfAVersionNoBuildKeptStatesIsRetiredOnceTheVersi
         swept.flushRetired();
         EXPECT_EQ(swept.getStats().mOutdated, 2u) << "two files no trailer was read from";
         EXPECT_EQ(countRetired(folder), 0u);
-        for (const char* const name : { "x", "01", "1x", "9" })
+        for (const char* const name : { "x", "01", "1x", "9" }) {
             EXPECT_TRUE(std::filesystem::exists(means / name)) << name;
+        }
     }
 
     makeMean();
@@ -433,15 +441,17 @@ TEST(ContentStoreTest, anOlderLayoutsFolderAndARetiredOneLeftBehindAreDeletedBeh
     std::filesystem::create_directories(folder / "v5");
     writeAll(folder / "v5" / "kept", { 'x' });
     // No layout's folder: a name that is no "v" and a number as the store writes one, and a file under one.
-    for (const char* const name : { "v03", "v3x", "3", "v" })
+    for (const char* const name : { "v03", "v3x", "3", "v" }) {
         std::filesystem::create_directories(folder / name);
+    }
     writeAll(folder / "v2", { 'x' });
 
     const std::filesystem::path left = folder / "v4" / "tmp" / "0.retired";
     for (const char* const shard : { "aa", "bb", "cc" }) {
         std::filesystem::create_directories(left / shard);
-        for (std::uint32_t at = 0; at < 50; ++at)
+        for (std::uint32_t at = 0; at < 50; ++at) {
             writeAll(left / shard / std::to_string(at), { 'x' });
+        }
     }
     ASSERT_GT(150u, Store::sRetiredMostATurn) << "more than one turn deletes";
     writeAll(folder / "v4" / "versions", markerOf(3, { 3, 7, 1 }));
@@ -457,8 +467,9 @@ TEST(ContentStoreTest, anOlderLayoutsFolderAndARetiredOneLeftBehindAreDeletedBeh
     EXPECT_EQ(store.getStats().mOutdated, 152u);
     EXPECT_EQ(countRetired(folder), 0u);
     EXPECT_TRUE(std::filesystem::exists(folder / "v5" / "kept")) << "a newer layout's folder";
-    for (const char* const name : { "v03", "v3x", "3", "v", "v2" })
+    for (const char* const name : { "v03", "v3x", "3", "v", "v2" }) {
         EXPECT_TRUE(std::filesystem::exists(folder / name)) << name;
+    }
     EXPECT_TRUE(std::filesystem::exists(store.pathOf(sKey, sFact)));
 }
 
@@ -601,8 +612,9 @@ TEST(ContentStoreTest, aFileBesideTheEntriesIsWrittenInItsTurn) {
     // **One file of a name waits at the most**: 1000 of one name handed back to back, each a byte, are each
     // written or passed over by a later one, never both and never neither, and the file is the last handed.
     const Stats before = store.getStats();
-    for (std::uint32_t at = 0; at < 1000; ++at)
+    for (std::uint32_t at = 0; at < 1000; ++at) {
         store.writeBeside("kept.records", Misc::ByteBuffer{ static_cast<std::byte>(at & 0xffu) });
+    }
     store.flush();
     const Stats after = store.getStats();
     EXPECT_EQ((after.mWritten - before.mWritten) + (after.mSuperseded - before.mSuperseded), 1000u);
@@ -630,8 +642,9 @@ TEST(ContentStoreTest, aPayloadPastTheBoundIsFiledInItsTurnBesideSmallWriters) {
                 ++written;
             }
         });
-        while (written.load() < 8)
+        while (written.load() < 8) {
             std::this_thread::yield();
+        }
         std::future<void> large = std::async(std::launch::async, [&] {
             store.write(Filed{ .mKey = sKey,
                 .mKind = sFact,
@@ -668,8 +681,9 @@ TEST(ContentStoreTest, twoWritersOnASmallQueueDropNothingThatReachesTheDisk) {
                 .mPayload = payload,
                 .mSegmentEnds = {} });
             rounds.arrive_and_wait();
-            if (writer == 0)
+            if (writer == 0) {
                 store.flush();
+            }
         }
     };
     {
@@ -868,8 +882,9 @@ TEST(ContentStoreTest, anEntryAnotherKeptBuildFiledIsTakenOverAndNotMadeAgain) {
     const Misc::ByteBuffer payload = payloadOf(sLarge, 5);
     {
         Store first(folder, sPolicy);
-        for (const Key& key : { sKey, sOther, sThird })
+        for (const Key& key : { sKey, sOther, sThird }) {
             first.write(Filed{ .mKey = key, .mKind = sFact, .mVersion = 3, .mPayload = payload, .mSegmentEnds = {} });
+        }
     }
     const std::filesystem::path left = folder / "v4" / "0" / "3" / "01" / "0123456789abcdeffedcba9876543210";
     const std::filesystem::path taken = folder / "v4" / "0" / "4" / "01" / "0123456789abcdeffedcba9876543210";
@@ -957,8 +972,9 @@ TEST(ContentStoreTest, theLayoutBeforeIsTakenOverByTheFirstStoreMadeHere) {
         const std::filesystem::path older = folder / "v3";
         const std::size_t markerFiles = marked.mMarker.has_value() ? 1 : 0;
         const auto lay = [&] {
-            for (const char* const shard : { "0/01", "1/11", "2/33", "tmp" })
+            for (const char* const shard : { "0/01", "1/11", "2/33", "tmp" }) {
                 std::filesystem::create_directories(older / shard);
+            }
             const auto entryOf = [](const std::uint32_t kind, const std::uint32_t version, const Key& key,
                                      const Misc::ByteBuffer& payload) {
                 return bytesOf(EntryFile{ .mFormat = 3,
@@ -974,8 +990,9 @@ TEST(ContentStoreTest, theLayoutBeforeIsTakenOverByTheFirstStoreMadeHere) {
             writeAll(older / "2" / "33" / "33333333333333334444444444444444", { 'x' });
             writeAll(older / "tmp" / "left.partial", { 'x' });
             writeAll(older / "kept.records", { 'a', 'b', 'c' });
-            if (marked.mMarker.has_value())
+            if (marked.mMarker.has_value()) {
                 writeAll(older / "versions", *marked.mMarker);
+            }
         };
         lay();
 

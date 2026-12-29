@@ -28,9 +28,11 @@ public:
     /// matrix's, as a row takes it.
     explicit WorldTransform(const osg::Matrixd& world)
         : mTrans(Misc::WorldPosition(world.getTrans())) {
-        for (std::int32_t row = 0; row < 3; ++row)
-            for (std::int32_t column = 0; column < 3; ++column)
+        for (std::int32_t row = 0; row < 3; ++row) {
+            for (std::int32_t column = 0; column < 3; ++column) {
                 mLinear[at(row, column)] = static_cast<float>(world(row, column));
+            }
+        }
     }
 
     /// The whole of it in doubles, for what composes or inverts it.

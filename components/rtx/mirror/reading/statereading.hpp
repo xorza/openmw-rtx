@@ -45,10 +45,12 @@ struct SurfaceLocks
     /// Whether a value carrying `flags` is taken under `lock`, and claims the lock for the rest
     /// of the chain where it carries `OVERRIDE`. The whole of OpenGL's rule, in one place.
     static bool takes(bool& lock, osg::StateAttribute::OverrideValue flags) {
-        if (lock && (flags & osg::StateAttribute::PROTECTED) == 0)
+        if (lock && (flags & osg::StateAttribute::PROTECTED) == 0) {
             return false;
-        if ((flags & osg::StateAttribute::OVERRIDE) != 0)
+        }
+        if ((flags & osg::StateAttribute::OVERRIDE) != 0) {
             lock = true;
+        }
         return true;
     }
 

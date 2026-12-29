@@ -128,11 +128,12 @@ TEST_F(RtxFrameCostTest, aWarmRendererDrawsAStillFrameWithoutTheHeap) {
     sprites.reserve(std::size_t{ 2 } * mostSprites);
     const auto rain = [&](std::uint32_t count) {
         sprites.clear();
-        for (std::uint32_t at = 0; at < count; ++at)
+        for (std::uint32_t at = 0; at < count; ++at) {
             sprites.push_back(Sprite{ .mPosition = osg::Vec3f(static_cast<float>(at) - 32.0f, 50.0f, 0.0f),
                 .mRadius = 2.0f,
                 .mColour = osg::Vec3f(1.0f, 1.0f, 1.0f),
                 .mAlpha = 0.5f });
+        }
 
         scene.clearPlacement();
         scene.addEmitter(sprites, EmitterSpec{ .mTexture = puff, .mBlend = BlendKind::Over });
@@ -151,12 +152,14 @@ TEST_F(RtxFrameCostTest, aWarmRendererDrawsAStillFrameWithoutTheHeap) {
             renderer.finishFrame();
         };
 
-        for (std::int32_t i = 0; i < warmUpFrames; ++i)
+        for (std::int32_t i = 0; i < warmUpFrames; ++i) {
             frame();
+        }
 
         const std::size_t spent = Testing::allocationsIn([&] {
-            for (std::int32_t i = 0; i < measuredFrames; ++i)
+            for (std::int32_t i = 0; i < measuredFrames; ++i) {
                 frame();
+            }
         });
 
         EXPECT_LE(spent, budgetPerFrame * measuredFrames)
@@ -182,11 +185,13 @@ TEST_F(RtxFrameCostTest, aWarmRendererDrawsAStillFrameWithoutTheHeap) {
         RendererProbe(renderer).traceFrame(camera, FrameOptions{});
         renderer.finishFrame();
     };
-    for (std::int32_t i = 0; i < 32; ++i)
+    for (std::int32_t i = 0; i < 32; ++i) {
         rise();
+    }
     EXPECT_EQ(Testing::allocationsIn([&] {
-        for (std::int32_t i = 0; i < 32; ++i)
+        for (std::int32_t i = 0; i < 32; ++i) {
             rise();
+        }
     }),
         0u)
         << "a new high inside the room a doubling made";
@@ -241,8 +246,9 @@ public:
             vkCmdPushDescriptorSet,
             +[](VkCommandBuffer commands, VkPipelineBindPoint point, VkPipelineLayout layout, std::uint32_t set,
                  std::uint32_t count, const VkWriteDescriptorSet* writes) {
-                if (std::ranges::find(sTraceLayouts, layout) != sTraceLayouts.end())
+                if (std::ranges::find(sTraceLayouts, layout) != sTraceLayouts.end()) {
                     ++sRecorded.mTracePushes;
+                }
                 sPush(commands, point, layout, set, count, writes);
             });
         sBindSets = std::exchange(
@@ -250,16 +256,19 @@ public:
             +[](VkCommandBuffer commands, VkPipelineBindPoint point, VkPipelineLayout layout, std::uint32_t first,
                  std::uint32_t count, const VkDescriptorSet* sets, std::uint32_t offsets,
                  const std::uint32_t* dynamic) {
-                if (std::ranges::find(sTraceLayouts, layout) != sTraceLayouts.end())
+                if (std::ranges::find(sTraceLayouts, layout) != sTraceLayouts.end()) {
                     ++sRecorded.mTraceBinds;
+                }
                 sBindSets(commands, point, layout, first, count, sets, offsets, dynamic);
             });
         sBarrier = std::exchange(
             vkCmdPipelineBarrier2, +[](VkCommandBuffer commands, const VkDependencyInfo* dependency) {
                 for (const VkImageMemoryBarrier2& barrier :
-                    std::span(dependency->pImageMemoryBarriers, dependency->imageMemoryBarrierCount))
-                    if (std::ranges::find(sWatched, barrier.image) != sWatched.end())
+                    std::span(dependency->pImageMemoryBarriers, dependency->imageMemoryBarrierCount)) {
+                    if (std::ranges::find(sWatched, barrier.image) != sWatched.end()) {
                         ++sRecorded.mWatchedBarriers;
+                    }
+                }
                 sBarrier(commands, dependency);
             });
         sResetQueries = std::exchange(
@@ -316,16 +325,19 @@ TEST_F(RtxFrameCostTest, aWarmFrameStatesItsInputsTwiceAndBarriersNoChannel) {
         const FrameOptions options{ .mReconstruction = ReconstructionRequest{ .mDenoise = denoise } };
 
         // Warm: the first frame lays the channels out, and two turn each held pair once.
-        for (std::int32_t i = 0; i < 3; ++i)
+        for (std::int32_t i = 0; i < 3; ++i) {
             frame(options);
+        }
 
         const GBuffer& channels = probe.getChain().getChannels();
         std::vector<VkImage> watched;
         watched.reserve(sEveryChannel.size() + 2);
-        for (const Channel channel : sEveryChannel)
+        for (const Channel channel : sEveryChannel) {
             watched.push_back(channels.get(channel).getHandle());
-        for (const Channel held : { Channel::Surface, Channel::PaneSurface })
+        }
+        for (const Channel held : { Channel::Surface, Channel::PaneSurface }) {
             watched.push_back(channels.getHeld(held).getHandle());
+        }
 
         const CountingCommands counting(traced, watched);
         frame(options);
@@ -401,8 +413,9 @@ TEST_F(RtxFrameCostTest, aTextureArrivingCostsWhatATextureIs) {
     Batch batch(pool);
 
     const std::size_t spent = Testing::allocationsIn([&] {
-        for (std::uint32_t slot = 1; slot <= measured; ++slot)
+        for (std::uint32_t slot = 1; slot <= measured; ++slot) {
             arrive(batch, TextureIndex(slot));
+        }
     });
 
     batch.flush();

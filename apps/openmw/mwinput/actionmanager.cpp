@@ -37,8 +37,9 @@ void ActionManager::update(float dt) {
         || mBindingsManager->actionIsActive(A_TogglePOV) || mBindingsManager->actionIsActive(A_ZoomIn)
         || mBindingsManager->actionIsActive(A_ZoomOut)) {
         resetIdleTime();
-    } else
+    } else {
         mTimeIdle += dt;
+    }
 }
 
 void ActionManager::resetIdleTime() {
@@ -119,20 +120,24 @@ void ActionManager::executeAction(std::int32_t action) {
             quickLoad();
             break;
         case A_CycleSpellLeft:
-            if (checkAllowedToUseItems() && windowManager->isAllowed(MWGui::GW_Magic))
+            if (checkAllowedToUseItems() && windowManager->isAllowed(MWGui::GW_Magic)) {
                 MWBase::Environment::get().getWindowManager()->cycleSpell(false);
+            }
             break;
         case A_CycleSpellRight:
-            if (checkAllowedToUseItems() && windowManager->isAllowed(MWGui::GW_Magic))
+            if (checkAllowedToUseItems() && windowManager->isAllowed(MWGui::GW_Magic)) {
                 MWBase::Environment::get().getWindowManager()->cycleSpell(true);
+            }
             break;
         case A_CycleWeaponLeft:
-            if (checkAllowedToUseItems() && windowManager->isAllowed(MWGui::GW_Inventory))
+            if (checkAllowedToUseItems() && windowManager->isAllowed(MWGui::GW_Inventory)) {
                 MWBase::Environment::get().getWindowManager()->cycleWeapon(false);
+            }
             break;
         case A_CycleWeaponRight:
-            if (checkAllowedToUseItems() && windowManager->isAllowed(MWGui::GW_Inventory))
+            if (checkAllowedToUseItems() && windowManager->isAllowed(MWGui::GW_Inventory)) {
                 MWBase::Environment::get().getWindowManager()->cycleWeapon(true);
+            }
             break;
         // Each branch states its own case, kept apart to be read and changed as its own.
         // NOLINTBEGIN(bugprone-branch-clone)
@@ -187,29 +192,34 @@ void ActionManager::toggleMainMenu() {
 }
 
 void ActionManager::quickLoad() {
-    if (!MyGUI::InputManager::getInstance().isModalAny())
+    if (!MyGUI::InputManager::getInstance().isModalAny()) {
         MWBase::Environment::get().getStateManager()->quickLoad();
+    }
 }
 
 void ActionManager::quickSave() {
-    if (!MyGUI::InputManager::getInstance().isModalAny())
+    if (!MyGUI::InputManager::getInstance().isModalAny()) {
         MWBase::Environment::get().getStateManager()->quickSave();
+    }
 }
 
 void ActionManager::rest() {
-    if (!MWBase::Environment::get().getInputManager()->getControlSwitch("playercontrols"))
+    if (!MWBase::Environment::get().getInputManager()->getControlSwitch("playercontrols")) {
         return;
+    }
 
     if (!MWBase::Environment::get().getWindowManager()->getRestEnabled()
-        || MWBase::Environment::get().getWindowManager()->isGuiMode())
+        || MWBase::Environment::get().getWindowManager()->isGuiMode()) {
         return;
+    }
 
     MWBase::Environment::get().getWindowManager()->pushGuiMode(MWGui::GM_Rest); // Open rest GUI
 }
 
 void ActionManager::toggleConsole() {
-    if (MyGUI::InputManager::getInstance().isModalAny())
+    if (MyGUI::InputManager::getInstance().isModalAny()) {
         return;
+    }
 
     MWBase::Environment::get().getWindowManager()->toggleConsole();
 }
@@ -217,24 +227,29 @@ void ActionManager::toggleConsole() {
 void ActionManager::quickKey(std::int32_t index) {
     if (!MWBase::Environment::get().getInputManager()->getControlSwitch("playercontrols")
         || !MWBase::Environment::get().getInputManager()->getControlSwitch("playerfighting")
-        || !MWBase::Environment::get().getInputManager()->getControlSwitch("playermagic"))
+        || !MWBase::Environment::get().getInputManager()->getControlSwitch("playermagic")) {
         return;
-    if (!checkAllowedToUseItems())
+    }
+    if (!checkAllowedToUseItems()) {
         return;
+    }
 
-    if (MWBase::Environment::get().getWorld()->getGlobalFloat(MWWorld::Globals::sCharGenState) != -1)
+    if (MWBase::Environment::get().getWorld()->getGlobalFloat(MWWorld::Globals::sCharGenState) != -1) {
         return;
+    }
 
-    if (!MWBase::Environment::get().getWindowManager()->isGuiMode())
+    if (!MWBase::Environment::get().getWindowManager()->isGuiMode()) {
         MWBase::Environment::get().getWindowManager()->activateQuickKey(index);
+    }
 }
 
 void ActionManager::activate() {
     if (MWBase::Environment::get().getWindowManager()->isGuiMode()) {
         bool joystickUsed = MWBase::Environment::get().getInputManager()->joystickLastUsed();
         if (!SDL_TextInputActive(mRenderer.getWindow())
-            && !mBindingsManager->isLeftOrRightButton(A_Activate, joystickUsed))
+            && !mBindingsManager->isLeftOrRightButton(A_Activate, joystickUsed)) {
             MWBase::Environment::get().getWindowManager()->injectKeyPress(MyGUI::KeyCode::Return, 0, false);
+        }
     } else if (MWBase::Environment::get().getInputManager()->getControlSwitch("playercontrols")) {
         MWWorld::Player& player = MWBase::Environment::get().getWorld()->getPlayer();
         player.activate();
@@ -250,14 +265,17 @@ void ActionManager::handleGuiArrowKey(std::int32_t action) {
     bool joystickUsed = MWBase::Environment::get().getInputManager()->joystickLastUsed();
     // This is currently keyboard-specific code
     // TODO: see if GUI controls can be refactored into a single function
-    if (joystickUsed)
+    if (joystickUsed) {
         return;
+    }
 
-    if (SDL_TextInputActive(mRenderer.getWindow()))
+    if (SDL_TextInputActive(mRenderer.getWindow())) {
         return;
+    }
 
-    if (mBindingsManager->isLeftOrRightButton(action, joystickUsed))
+    if (mBindingsManager->isLeftOrRightButton(action, joystickUsed)) {
         return;
+    }
 
     MyGUI::KeyCode key;
     switch (action) {

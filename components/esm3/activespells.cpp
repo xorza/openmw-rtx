@@ -70,8 +70,9 @@ void saveImpl(ESMWriter& esm, const std::vector<ActiveSpells::ActiveSpellParams>
         esm.writeFormId(params.mCaster, true, "CAST");
         esm.writeHNString("DISP", params.mDisplayName);
         esm.writeHNT("FLAG", params.mFlags);
-        if (params.mItem.isSet())
+        if (params.mItem.isSet()) {
             esm.writeFormId(params.mItem, true, "ITEM");
+        }
         if (params.mWorsenings >= 0) {
             esm.writeHNT("WORS", params.mWorsenings);
             esm.writeHNT("TIME", params.mNextWorsening);
@@ -80,11 +81,13 @@ void saveImpl(ESMWriter& esm, const std::vector<ActiveSpells::ActiveSpellParams>
         for (auto& effect : params.mEffects) {
             esm.writeHNRefId("MGEF", effect.mEffectId);
             if (const ESM::RefId* id = std::get_if<ESM::RefId>(&effect.mArg)) {
-                if (!id->empty())
+                if (!id->empty()) {
                     esm.writeHNRefId("ARG_", *id);
+                }
             } else if (const ESM::RefNum* actor = std::get_if<ESM::RefNum>(&effect.mArg)) {
-                if (actor->isSet())
+                if (actor->isSet()) {
                     esm.writeFormId(*actor, true, "SUM_");
+                }
             }
             esm.writeHNT("MAGN", effect.mMagnitude);
             esm.writeHNT("MAGN", effect.mMinMagnitude);
@@ -103,16 +106,18 @@ void loadImpl(ESMReader& esm, std::vector<ActiveSpells::ActiveSpellParams>& spel
     while (esm.isNextSub(tag)) {
         ActiveSpells::ActiveSpellParams params;
         params.mSourceSpellId = esm.getRefId();
-        if (format > MaxActiveSpellTypeVersion)
+        if (format > MaxActiveSpellTypeVersion) {
             params.mActiveSpellId = esm.getHNRefId("SPID");
-        if (format <= MaxActorIdSaveGameFormatVersion)
+        }
+        if (format <= MaxActorIdSaveGameFormatVersion) {
             esm.getHNT(params.mCaster.mIndex, "CAST");
-        else
+        } else {
             params.mCaster = esm.getFormId(true, "CAST");
+        }
         params.mDisplayName = esm.getHNString("DISP");
-        if (format <= MaxClearModifiersFormatVersion)
+        if (format <= MaxClearModifiersFormatVersion) {
             params.mFlags = Compatibility::ActiveSpells::Type_Temporary_Flags;
-        else {
+        } else {
             if (format <= MaxActiveSpellTypeVersion) {
                 Compatibility::ActiveSpells::EffectType type{};
                 esm.getHNT(type, "TYPE");
@@ -136,18 +141,21 @@ void loadImpl(ESMReader& esm, std::vector<ActiveSpells::ActiveSpellParams>& spel
             } else {
                 esm.getHNT(params.mFlags, "FLAG");
             }
-            if (esm.peekNextSub("ITEM"))
+            if (esm.peekNextSub("ITEM")) {
                 params.mItem = esm.getFormId(true, "ITEM");
+            }
         }
         if (esm.isNextSub("WORS")) {
             esm.getHT(params.mWorsenings);
             params.mNextWorsening.load(esm);
-        } else
+        } else {
             params.mWorsenings = -1;
+        }
 
         // spell casting timestamp, no longer used
-        if (esm.isNextSub("TIME"))
+        if (esm.isNextSub("TIME")) {
             esm.skipHSub();
+        }
 
         while (esm.isNextSub("MGEF")) {
             ActiveEffect effect;
@@ -155,23 +163,26 @@ void loadImpl(ESMReader& esm, std::vector<ActiveSpells::ActiveSpellParams>& spel
                 std::int32_t effectId = 0;
                 esm.getHT(effectId);
                 effect.mEffectId = ESM::MagicEffect::indexToRefId(effectId);
-            } else
+            } else {
                 effect.mEffectId = esm.getRefId();
+            }
             if (format <= MaxActorIdSaveGameFormatVersion) {
                 std::int32_t arg = -1;
                 esm.getHNOT(arg, "ARG_");
                 if (arg >= 0) {
-                    if (isSummon(effect.mEffectId))
+                    if (isSummon(effect.mEffectId)) {
                         effect.mArg = RefNum{ .mIndex = static_cast<std::uint32_t>(arg), .mContentFile = -1 };
-                    else if (affectsAttribute(effect.mEffectId))
+                    } else if (affectsAttribute(effect.mEffectId)) {
                         effect.mArg = ESM::Attribute::indexToRefId(arg);
-                    else if (affectsSkill(effect.mEffectId))
+                    } else if (affectsSkill(effect.mEffectId)) {
                         effect.mArg = ESM::Skill::indexToRefId(arg);
+                    }
                 }
-            } else if (esm.peekNextSub("ARG_"))
+            } else if (esm.peekNextSub("ARG_")) {
                 effect.mArg = esm.getHNRefId("ARG_");
-            else if (esm.peekNextSub("SUM_"))
+            } else if (esm.peekNextSub("SUM_")) {
                 effect.mArg = esm.getFormId(true, "SUM_");
+            }
             esm.getHNT(effect.mMagnitude, "MAGN");
             if (format <= MaxClearModifiersFormatVersion) {
                 effect.mMinMagnitude = effect.mMagnitude;
@@ -183,14 +194,16 @@ void loadImpl(ESMReader& esm, std::vector<ActiveSpells::ActiveSpellParams>& spel
             esm.getHNT(effect.mDuration, "DURA");
             effect.mEffectIndex = -1;
             esm.getHNOT(effect.mEffectIndex, "EIND");
-            if (format <= MaxOldTimeLeftFormatVersion)
+            if (format <= MaxOldTimeLeftFormatVersion) {
                 effect.mTimeLeft = effect.mDuration;
-            else
+            } else {
                 esm.getHNT(effect.mTimeLeft, "LEFT");
-            if (format <= MaxClearModifiersFormatVersion)
+            }
+            if (format <= MaxClearModifiersFormatVersion) {
                 effect.mFlags = ActiveEffect::Flag_None;
-            else
+            } else {
                 esm.getHNT(effect.mFlags, "FLAG");
+            }
 
             params.mEffects.push_back(effect);
         }
@@ -211,14 +224,16 @@ void ActiveSpells::load(ESMReader& esm) {
 }
 
 RefId ActiveEffect::getSkillOrAttribute() const {
-    if (const ESM::RefId* id = std::get_if<ESM::RefId>(&mArg))
+    if (const ESM::RefId* id = std::get_if<ESM::RefId>(&mArg)) {
         return *id;
+    }
     return {};
 }
 
 RefNum ActiveEffect::getActor() const {
-    if (const ESM::RefNum* actor = std::get_if<ESM::RefNum>(&mArg))
+    if (const ESM::RefNum* actor = std::get_if<ESM::RefNum>(&mArg)) {
         return *actor;
+    }
     return {};
 }
 } // namespace ESM

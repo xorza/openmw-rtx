@@ -115,10 +115,11 @@ void EditChoice::initialiseOverride() {
 }
 
 void UniformBase::init(const std::shared_ptr<Fx::Types::UniformBase>& uniform) {
-    if (uniform->mDisplayName.empty())
+    if (uniform->mDisplayName.empty()) {
         mLabel->setCaption(uniform->mName);
-    else
+    } else {
         mLabel->setCaptionWithReplacing(uniform->mDisplayName);
+    }
 
     if (uniform->mDescription.empty()) {
         mLabel->setUserString("ToolTipType", "");
@@ -164,8 +165,9 @@ void UniformBase::init(const std::shared_ptr<Fx::Types::UniformBase>& uniform) {
 
             mReset->eventMouseButtonClick += MyGUI::newDelegate(this, &UniformBase::notifyResetClicked);
 
-            for (EditBase* base : mBases)
+            for (EditBase* base : mBases) {
                 base->setValueFromUniform();
+            }
         },
         uniform->mData);
 }
@@ -176,8 +178,9 @@ void UniformBase::addItem(EditBase* item) {
 
 void UniformBase::toDefault() {
     for (EditBase* base : mBases) {
-        if (base)
+        if (base) {
             base->toDefault();
+        }
     }
 }
 

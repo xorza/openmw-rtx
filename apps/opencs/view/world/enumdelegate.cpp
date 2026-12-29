@@ -30,13 +30,15 @@ void CSVWorld::EnumDelegate::setModelDataImp(
     if (auto* comboBox = dynamic_cast<QComboBox*>(editor)) {
         QString value = comboBox->currentText();
 
-        for (const auto& [id, name] : mValues)
+        for (const auto& [id, name] : mValues) {
             if (name == value) {
                 // do nothing if the value has not changed
-                if (model->data(index).toInt() != id)
+                if (model->data(index).toInt() != id) {
                     addCommands(model, index, id);
+                }
                 break;
             }
+        }
     }
 }
 
@@ -56,13 +58,15 @@ QWidget* CSVWorld::EnumDelegate::createEditor(
 
 QWidget* CSVWorld::EnumDelegate::createEditor(QWidget* parent, const QStyleOptionViewItem& option,
     const QModelIndex& index, CSMWorld::ColumnBase::Display display) const {
-    if (!index.data(Qt::EditRole).isValid() && !index.data(Qt::DisplayRole).isValid())
+    if (!index.data(Qt::EditRole).isValid() && !index.data(Qt::DisplayRole).isValid()) {
         return nullptr;
+    }
 
     auto* comboBox = new QComboBox(parent);
 
-    for (const auto& [_, name] : mValues)
+    for (const auto& [_, name] : mValues) {
         comboBox->addItem(name);
+    }
 
     comboBox->setMaxVisibleItems(20);
 
@@ -118,22 +122,26 @@ QSize CSVWorld::EnumDelegate::sizeHint(const QStyleOptionViewItem& option, const
 CSVWorld::EnumDelegateFactory::EnumDelegateFactory(const char** names, bool allowNone) {
     assert(names);
 
-    if (allowNone)
+    if (allowNone) {
         add(-1, "");
+    }
 
-    for (std::int32_t i = 0; names[i]; ++i)
+    for (std::int32_t i = 0; names[i]; ++i) {
         add(i, names[i]);
+    }
 }
 
 CSVWorld::EnumDelegateFactory::EnumDelegateFactory(
     const std::vector<std::pair<std::int32_t, std::string>>& names, bool allowNone) {
-    if (allowNone)
+    if (allowNone) {
         add(-1, "");
+    }
 
     auto size = static_cast<std::int32_t>(names.size());
 
-    for (std::int32_t i = 0; i < size; ++i)
+    for (std::int32_t i = 0; i < size; ++i) {
         add(names[static_cast<std::size_t>(i)].first, names[static_cast<std::size_t>(i)].second.c_str());
+    }
 }
 
 CSVWorld::CommandDelegate* CSVWorld::EnumDelegateFactory::makeDelegate(

@@ -41,9 +41,10 @@ std::string widgetType(const sol::table& layout) {
     sol::object templateTypeField = LuaUtil::getFieldOrNil(layout, LayoutKeys::templateLayout, LayoutKeys::type);
     if (templateTypeField != sol::nil) {
         std::string templateType = LuaUtil::getValueOrDefault(templateTypeField, defaultWidgetType);
-        if (typeField != sol::nil && templateType != type)
+        if (typeField != sol::nil && templateType != type) {
             throw std::logic_error(std::string("Template layout type ") + type
                 + std::string(" doesn't match template type ") + templateType);
+        }
         type = std::move(templateType);
     }
     return type;
@@ -56,8 +57,9 @@ void destroyWidget(WidgetExtension* ext) {
 
 void detachElements(WidgetExtension* ext) {
     auto predicate = [](WidgetExtension* child) {
-        if (child->isRoot())
+        if (child->isRoot()) {
             return true;
+        }
         detachElements(child);
         return false;
     };
@@ -69,8 +71,9 @@ void destroyChild(WidgetExtension* ext) {
     if (!ext->isRoot()) {
         detachElements(ext);
         destroyWidget(ext);
-    } else
+    } else {
         ext->detachFromParent();
+    }
 }
 
 void destroyRoot(WidgetExtension* ext) {
@@ -80,18 +83,21 @@ void destroyRoot(WidgetExtension* ext) {
 
 void updateRootCoord(WidgetExtension* ext) {
     WidgetExtension* root = ext;
-    while (root->getParent())
+    while (root->getParent()) {
         root = root->getParent();
+    }
     root->updateCoord();
 }
 
 WidgetExtension* pluckElementRoot(const sol::object& child, std::uint64_t depth) {
     const std::shared_ptr<Element>& element = child.as<std::shared_ptr<Element>>();
-    if (element->mState == Element::Destroyed || element->mState == Element::Destroy)
+    if (element->mState == Element::Destroyed || element->mState == Element::Destroy) {
         throw std::logic_error("Using a destroyed element as a layout child");
+    }
     // child Element was created in the same frame and its action hasn't been processed yet
-    if (element->mState == Element::New)
+    if (element->mState == Element::New) {
         element->create(depth + 1);
+    }
     WidgetExtension* root = element->mRoot;
     assert(root);
     return root;
@@ -106,8 +112,9 @@ std::vector<WidgetExtension*> updateContent(const std::vector<WidgetExtension*>&
     ++depth;
     std::vector<WidgetExtension*> result;
     if (contentObj == sol::nil) {
-        for (WidgetExtension* w : children)
+        for (WidgetExtension* w : children) {
             destroyChild(w);
+        }
         return result;
     }
     ContentView content(LuaUtil::cast<sol::table>(contentObj));
@@ -119,8 +126,9 @@ std::vector<WidgetExtension*> updateContent(const std::vector<WidgetExtension*>&
         sol::object child = content.at(i);
         if (child.is<Element>()) {
             WidgetExtension* root = pluckElementRoot(child, depth);
-            if (ext != root)
+            if (ext != root) {
                 toDestroy.emplace_back(ext);
+            }
             result[i] = root;
         } else {
             sol::table newLayout = child.as<sol::table>();
@@ -135,16 +143,19 @@ std::vector<WidgetExtension*> updateContent(const std::vector<WidgetExtension*>&
     }
     for (std::size_t i = minSize; i < content.size(); i++) {
         sol::object child = content.at(i);
-        if (child.is<Element>())
+        if (child.is<Element>()) {
             result[i] = pluckElementRoot(child, depth);
-        else
+        } else {
             result[i] = createWidget(child.as<sol::table>(), false, depth, menu, resources);
+        }
     }
     // Don't destroy anything until element creation has had a chance to throw
-    for (std::size_t i = minSize; i < children.size(); i++)
+    for (std::size_t i = minSize; i < children.size(); i++) {
         destroyChild(children[i]);
-    for (WidgetExtension* ext : toDestroy)
+    }
+    for (WidgetExtension* ext : toDestroy) {
         destroyChild(ext);
+    }
     return result;
 }
 
@@ -159,19 +170,22 @@ void setTemplate(WidgetExtension* ext, const sol::object& templateLayout, std::u
 
 void setEventCallbacks(WidgetExtension* ext, const sol::object& eventsObj) {
     ext->clearCallbacks();
-    if (eventsObj == sol::nil)
+    if (eventsObj == sol::nil) {
         return;
-    if (!eventsObj.is<sol::table>())
+    }
+    if (!eventsObj.is<sol::table>()) {
         throw std::logic_error("The \"events\" layout field must be a table of callbacks");
+    }
     auto events = eventsObj.as<sol::table>();
     events.for_each([ext](const sol::object& name, const sol::object& callback) {
-        if (name.is<std::string>() && LuaUtil::Callback::isLuaCallback(callback))
+        if (name.is<std::string>() && LuaUtil::Callback::isLuaCallback(callback)) {
             ext->setCallback(name.as<std::string>(), LuaUtil::Callback::fromLua(callback));
-        else if (!name.is<std::string>())
+        } else if (!name.is<std::string>()) {
             Log(Debug::Warning) << "UI event key must be a string";
-        else
+        } else {
             Log(Debug::Warning) << "UI event handler for key \"" << name.as<std::string>()
                                 << "\" must be an openmw.async.callback";
+        }
     });
 }
 
@@ -179,15 +193,17 @@ WidgetExtension* createWidget(
     const sol::table& layout, bool isRoot, std::uint64_t depth, bool menu, ResourceManager* resources) {
     static auto widgetTypeMap = widgetTypeToName();
     std::string type = widgetType(layout);
-    if (!widgetTypeMap.contains(type))
+    if (!widgetTypeMap.contains(type)) {
         throw std::logic_error(std::string("Invalid widget type ") += type);
+    }
 
     std::string name = layout.get_or(LayoutKeys::name, std::string());
     MyGUI::Widget* widget = MyGUI::Gui::getInstancePtr()->createWidgetT(type, {}, {}, MyGUI::Align::Default, {}, name);
 
     auto* ext = dynamic_cast<WidgetExtension*>(widget);
-    if (!ext)
+    if (!ext) {
         throw std::runtime_error("Invalid widget!");
+    }
     ext->initialize(layout.lua_state(), widget, isRoot, menu, resources);
 
     updateWidget(ext, layout, depth);
@@ -195,8 +211,9 @@ WidgetExtension* createWidget(
 }
 
 void updateWidget(WidgetExtension* ext, const sol::table& layout, std::uint64_t depth) {
-    if (depth >= maxDepth)
+    if (depth >= maxDepth) {
         throw std::runtime_error("Maximum layout depth exceeded, probably caused by a circular reference");
+    }
     ext->reset();
     ext->setLayout(layout);
     ext->setExternal(layout.get<sol::object>(LayoutKeys::external));
@@ -211,12 +228,13 @@ void updateWidget(WidgetExtension* ext, const sol::table& layout, std::uint64_t 
 std::string setLayer(WidgetExtension* ext, const sol::table& layout) {
     MyGUI::ILayer* layerNode = ext->widget()->getLayer();
     std::string_view currentLayer;
-    if (layerNode)
+    if (layerNode) {
         currentLayer = layerNode->getName();
+    }
     std::string newLayer = layout.get_or(LayoutKeys::layer, std::string());
-    if (!newLayer.empty() && !MyGUI::LayerManager::getInstance().isExist(newLayer))
+    if (!newLayer.empty() && !MyGUI::LayerManager::getInstance().isExist(newLayer)) {
         throw std::logic_error(std::string("Layer ") + newLayer + " doesn't exist");
-    else if (newLayer != currentLayer) {
+    } else if (newLayer != currentLayer) {
         MyGUI::LayerManager::getInstance().attachToLayerNode(newLayer, ext->widget());
     }
     return newLayer;
@@ -320,8 +338,9 @@ void Element::destroy() {
         if (mRoot != nullptr) {
             // If someone decided to destroy an element used as another element's content, we need to detach it
             // first so the parent doesn't end up holding a stale pointer
-            if (WidgetExtension* parent = mRoot->getParent())
+            if (WidgetExtension* parent = mRoot->getParent()) {
                 parent->detachChildrenIf([&](WidgetExtension* child) { return child == mRoot; });
+            }
             destroyRoot(mRoot);
             mRoot = nullptr;
         }
@@ -331,16 +350,18 @@ void Element::destroy() {
 }
 
 void Element::checkWarnings() {
-    if (mNoWarnUnused)
+    if (mNoWarnUnused) {
         // Currently unused warnings are our only warnings so we can just early out here.
         return;
+    }
 
     if (Settings::lua().mLuaDebug) {
         assert(mRoot);
         WidgetExtension::Warnings warnings;
         mRoot->collectWarnings(warnings, 0, true);
-        for (const auto& warning : warnings)
+        for (const auto& warning : warnings) {
             Log(Debug::Warning) << warning;
+        }
     } else if (!mWarnedOnce) {
         mWarnedOnce = true;
         WidgetExtension::Warnings dummy;

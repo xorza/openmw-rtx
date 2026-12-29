@@ -18,10 +18,11 @@ void CSVWorld::DialogueSpinBox::focusOutEvent(QFocusEvent* event) {
 }
 
 void CSVWorld::DialogueSpinBox::wheelEvent(QWheelEvent* event) {
-    if (!hasFocus())
+    if (!hasFocus()) {
         event->ignore();
-    else
+    } else {
         QSpinBox::wheelEvent(event);
+    }
 }
 
 CSVWorld::DialogueDoubleSpinBox::DialogueDoubleSpinBox(QWidget* parent)
@@ -40,8 +41,9 @@ void CSVWorld::DialogueDoubleSpinBox::focusOutEvent(QFocusEvent* event) {
 }
 
 void CSVWorld::DialogueDoubleSpinBox::wheelEvent(QWheelEvent* event) {
-    if (!hasFocus())
+    if (!hasFocus()) {
         event->ignore();
-    else
+    } else {
         QDoubleSpinBox::wheelEvent(event);
+    }
 }

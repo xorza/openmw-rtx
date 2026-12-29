@@ -56,14 +56,16 @@ bool ShortcutEventHandler::eventFilter(QObject* watched, QEvent* event) {
         auto* widget = static_cast<QWidget*>(watched);
         auto* keyEvent = static_cast<QKeyEvent*>(event);
 
-        if (!keyEvent->isAutoRepeat())
+        if (!keyEvent->isAutoRepeat()) {
             return activate(widget, keyEvent->keyCombination());
+        }
     } else if (event->type() == QEvent::KeyRelease) {
         auto* widget = static_cast<QWidget*>(watched);
         auto* keyEvent = static_cast<QKeyEvent*>(event);
 
-        if (!keyEvent->isAutoRepeat())
+        if (!keyEvent->isAutoRepeat()) {
             return deactivate(widget, keyEvent->keyCombination());
+        }
     } else if (event->type() == QEvent::MouseButtonPress) {
         auto* widget = static_cast<QWidget*>(watched);
         auto* mouseEvent = static_cast<QMouseEvent*>(event);
@@ -125,14 +127,17 @@ bool ShortcutEventHandler::activate(QWidget* widget, QKeyCombination keyCombinat
 
         // Find potential activations
         for (auto shortcut : shortcutListIt->second) {
-            if (!shortcut->isEnabled())
+            if (!shortcut->isEnabled()) {
                 continue;
+            }
 
-            if (checkModifier(keyCombination, shortcut, true))
+            if (checkModifier(keyCombination, shortcut, true)) {
                 used = true;
+            }
 
-            if (shortcut->getActivationStatus() != Shortcut::AS_Inactive)
+            if (shortcut->getActivationStatus() != Shortcut::AS_Inactive) {
                 continue;
+            }
 
             std::int32_t pos = shortcut->getPosition();
             std::int32_t lastPos = shortcut->getLastPosition();
@@ -182,8 +187,9 @@ bool ShortcutEventHandler::deactivate(QWidget* widget, QKeyCombination keyCombin
         assert(shortcutListIt != mWidgetShortcuts.end());
 
         for (auto shortcut : shortcutListIt->second) {
-            if (checkModifier(keyCombination, shortcut, false))
+            if (checkModifier(keyCombination, shortcut, false)) {
                 used = true;
+            }
 
             std::int32_t pos = shortcut->getPosition();
             MatchResult result = match(0, keyCombination.key(), shortcut->getSequence()[static_cast<uint>(pos)].key());
@@ -213,8 +219,9 @@ bool ShortcutEventHandler::deactivate(QWidget* widget, QKeyCombination keyCombin
 
 bool ShortcutEventHandler::checkModifier(QKeyCombination keyCombination, Shortcut* shortcut, bool activate) {
     if (!shortcut->isEnabled() || !shortcut->getModifier() || shortcut->getSecondaryMode() == Shortcut::SM_Ignore
-        || shortcut->getModifierStatus() == activate)
+        || shortcut->getModifierStatus() == activate) {
         return false;
+    }
 
     MatchResult result = match(
         keyCombination.keyboardModifiers(), keyCombination.key(), static_cast<std::uint32_t>(shortcut->getModifier()));
@@ -254,10 +261,11 @@ ShortcutEventHandler::MatchResult ShortcutEventHandler::match(
 
 bool ShortcutEventHandler::sort(
     const std::pair<MatchResult, Shortcut*>& left, const std::pair<MatchResult, Shortcut*>& right) {
-    if (left.first == Matches_WithMod && right.first == Matches_NoMod)
+    if (left.first == Matches_WithMod && right.first == Matches_NoMod) {
         return true;
-    else
+    } else {
         return left.second->getPosition() > right.second->getPosition();
+    }
 }
 
 void ShortcutEventHandler::widgetDestroyed() {

@@ -38,8 +38,9 @@ void MenuVideo::run() {
                 paused = false;
             }
             // If finished playing, start again
-            if (!mVideo->update())
+            if (!mVideo->update()) {
                 mVideo->playVideo("video\\menu_background.bik");
+            }
         } else if (!paused) {
             paused = true;
             mVideo->pause();
@@ -71,8 +72,9 @@ void MenuVideo::resize(std::int32_t screenWidth, std::int32_t screenHeight) {
 }
 
 void MenuVideo::commitFrame() {
-    if (mVideo)
+    if (mVideo) {
         mVideo->commitFrame();
+    }
 }
 
 MenuVideo::~MenuVideo() {
@@ -108,13 +110,15 @@ void MainMenu::onResChange(std::int32_t w, std::int32_t h) {
     mHeight = h;
 
     updateMenu();
-    if (mVideo)
+    if (mVideo) {
         mVideo->resize(w, h);
+    }
 }
 
 void MainMenu::setVisible(bool visible) {
-    if (visible)
+    if (visible) {
         updateMenu();
+    }
 
     bool isMainMenu = MWBase::Environment::get().getWindowManager()->containsMode(MWGui::GM_MainMenu)
         && MWBase::Environment::get().getStateManager()->getState() == MWBase::StateManager::State_NoGame;
@@ -123,12 +127,14 @@ void MainMenu::setVisible(bool visible) {
 
     if (visible) {
         if (isMainMenu) {
-            if (mButtons["loadgame"]->getVisible())
+            if (mButtons["loadgame"]->getVisible()) {
                 MWBase::Environment::get().getWindowManager()->setKeyFocusWidget(mButtons["loadgame"]);
-            else
+            } else {
                 MWBase::Environment::get().getWindowManager()->setKeyFocusWidget(mButtons["newgame"]);
-        } else
+            }
+        } else {
             MWBase::Environment::get().getWindowManager()->setKeyFocusWidget(mButtons["return"]);
+        }
     }
 
     // Calls past its parent's override on purpose.
@@ -150,14 +156,14 @@ void MainMenu::onButtonClicked(MyGUI::Widget* sender) {
 
     const std::string& name = *sender->getUserData<std::string>();
     winMgr->playSound(ESM::RefId::stringRefId("Menu Click"));
-    if (name == "return")
+    if (name == "return") {
         winMgr->removeGuiMode(GM_MainMenu);
-    else if (name == "credits")
+    } else if (name == "credits") {
         winMgr->playVideo("mw_credits.bik", true);
-    else if (name == "exitgame") {
-        if (MWBase::Environment::get().getStateManager()->getState() == MWBase::StateManager::State_NoGame)
+    } else if (name == "exitgame") {
+        if (MWBase::Environment::get().getStateManager()->getState() == MWBase::StateManager::State_NoGame) {
             onExitConfirmed();
-        else {
+        } else {
             ConfirmationDialog* dialog = winMgr->getConfirmationDialog();
             dialog->askForConfirmation("#{OMWEngine:QuitGameConfirmation}");
             dialog->eventOkClicked.clear();
@@ -165,9 +171,9 @@ void MainMenu::onButtonClicked(MyGUI::Widget* sender) {
             dialog->eventCancelClicked.clear();
         }
     } else if (name == "newgame") {
-        if (MWBase::Environment::get().getStateManager()->getState() == MWBase::StateManager::State_NoGame)
+        if (MWBase::Environment::get().getStateManager()->getState() == MWBase::StateManager::State_NoGame) {
             onNewGameConfirmed();
-        else {
+        } else {
             ConfirmationDialog* dialog = winMgr->getConfirmationDialog();
             dialog->askForConfirmation("#{OMWEngine:NewGameConfirmation}");
             dialog->eventOkClicked.clear();
@@ -175,8 +181,9 @@ void MainMenu::onButtonClicked(MyGUI::Widget* sender) {
             dialog->eventCancelClicked.clear();
         }
     } else if (name == "loadgame" || name == "savegame") {
-        if (!mSaveGameDialog)
+        if (!mSaveGameDialog) {
             mSaveGameDialog = std::make_unique<SaveGameDialog>();
+        }
         mSaveGameDialog->setLoadOrSave(name == "loadgame");
         mSaveGameDialog->setVisible(true);
     }
@@ -190,10 +197,11 @@ bool MainMenu::onControllerButtonEvent(const SDL_GamepadButtonEvent& arg) {
     if (arg.button == SDL_GAMEPAD_BUTTON_SOUTH) {
         MWBase::Environment::get().getWindowManager()->injectKeyPress(MyGUI::KeyCode::Space, 0, false);
     } else if (arg.button == SDL_GAMEPAD_BUTTON_EAST || arg.button == SDL_GAMEPAD_BUTTON_START) {
-        if (mButtons["return"]->getVisible())
+        if (mButtons["return"]->getVisible()) {
             onButtonClicked(mButtons["return"]);
-        else
+        } else {
             MWBase::Environment::get().getWindowManager()->injectKeyPress(MyGUI::KeyCode::Escape, 0, false);
+        }
     } else if (arg.button == SDL_GAMEPAD_BUTTON_DPAD_UP) {
         MyGUI::InputManager::getInstance().injectKeyPress(MyGUI::KeyCode::LeftShift);
         MWBase::Environment::get().getWindowManager()->injectKeyPress(MyGUI::KeyCode::Tab, 0, false);
@@ -213,14 +221,16 @@ void MainMenu::showBackground(bool show) {
         mBackground = nullptr;
     }
 
-    if (!show)
+    if (!show) {
         return;
+    }
 
     const bool stretch = Settings::gui().mStretchMenuBackground;
 
     if (mHasAnimatedMenu) {
-        if (!mVideo)
+        if (!mVideo) {
             mVideo.emplace(mVFS);
+        }
 
         const auto& viewSize = MyGUI::RenderManager::getInstance().getViewSize();
         std::int32_t screenWidth = viewSize.width;
@@ -237,8 +247,9 @@ void MainMenu::showBackground(bool show) {
 }
 
 void MainMenu::onFrame(float) {
-    if (mVideo)
+    if (mVideo) {
         mVideo->commitFrame();
+    }
 }
 
 bool MainMenu::exit() {
@@ -253,8 +264,9 @@ bool MainMenu::exit() {
 void MainMenu::updateMenu() {
     setCoord(0, 0, mWidth, mHeight);
 
-    if (!mButtonBox)
+    if (!mButtonBox) {
         mButtonBox = mMainWidget->createWidget<MyGUI::Widget>({}, MyGUI::IntCoord(0, 0, 0, 0), MyGUI::Align::Default);
+    }
 
     std::int32_t curH = 0;
 
@@ -264,24 +276,28 @@ void MainMenu::updateMenu() {
 
     std::vector<std::string> buttons;
 
-    if (state == MWBase::StateManager::State_Running)
+    if (state == MWBase::StateManager::State_Running) {
         buttons.emplace_back("return");
+    }
 
     buttons.emplace_back("newgame");
 
     if (state == MWBase::StateManager::State_Running
         && MWBase::Environment::get().getWorld()->getGlobalInt(MWWorld::Globals::sCharGenState) == -1
-        && MWBase::Environment::get().getWindowManager()->isSavingAllowed())
+        && MWBase::Environment::get().getWindowManager()->isSavingAllowed()) {
         buttons.emplace_back("savegame");
+    }
 
     if (MWBase::Environment::get().getStateManager()->characterBegin()
-        != MWBase::Environment::get().getStateManager()->characterEnd())
+        != MWBase::Environment::get().getStateManager()->characterEnd()) {
         buttons.emplace_back("loadgame");
+    }
 
     buttons.emplace_back("options");
 
-    if (state == MWBase::StateManager::State_NoGame)
+    if (state == MWBase::StateManager::State_NoGame) {
         buttons.emplace_back("credits");
+    }
 
     buttons.emplace_back("exitgame");
 
@@ -336,7 +352,8 @@ void MainMenu::updateMenu() {
         // Align with the background image
         std::int32_t bottomPadding = 24;
         mButtonBox->setCoord(mWidth / 2 - maxwidth / 2, mHeight - curH - bottomPadding, maxwidth, curH);
-    } else
+    } else {
         mButtonBox->setCoord(mWidth / 2 - maxwidth / 2, mHeight / 2 - curH / 2, maxwidth, curH);
+    }
 }
 } // namespace MWGui

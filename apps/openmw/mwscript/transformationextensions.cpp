@@ -36,8 +36,9 @@ namespace
 void moveStandingActors(const MWWorld::Ptr& ptr, const osg::Vec3f& diff) {
     std::vector<MWWorld::Ptr> actors;
     MWBase::Environment::get().getWorld()->getActorsStandingOn(ptr, actors);
-    for (auto& actor : actors)
+    for (auto& actor : actors) {
         MWBase::Environment::get().getWorld()->moveObjectBy(actor, diff, false);
+    }
 }
 
 template <class R>
@@ -61,9 +62,9 @@ public:
         {
             MWWorld::Ptr container = MWBase::Environment::get().getWorld()->findContainer(from);
 
-            if (!container.isEmpty())
+            if (!container.isEmpty()) {
                 from = container;
-            else {
+            } else {
                 const std::string error
                     = "Failed to find the container of object " + from.getCellRef().getRefId().toDebugString();
                 runtime.getContext().report(error);
@@ -85,15 +86,16 @@ public:
         float distance = NAN;
         // If the objects are in different worldspaces, return a large value (just like vanilla)
         if (!to.isInCell() || !from.isInCell()
-            || to.getCell()->getCell()->getWorldSpace() != from.getCell()->getCell()->getWorldSpace())
+            || to.getCell()->getCell()->getWorldSpace() != from.getCell()->getCell()->getWorldSpace()) {
             distance = std::numeric_limits<float>::max();
-        else {
+        } else {
             double diff[3];
 
             const float* const pos1 = to.getRefData().getPosition().pos;
             const float* const pos2 = from.getRefData().getPosition().pos;
-            for (std::int32_t i = 0; i < 3; ++i)
+            for (std::int32_t i = 0; i < 3; ++i) {
                 diff[i] = pos1[i] - pos2[i];
+            }
 
             distance = static_cast<float>(std::sqrt(diff[0] * diff[0] + diff[1] * diff[1] + diff[2] * diff[2]));
         }
@@ -159,24 +161,25 @@ public:
 
         // XYZ axis use the inverse (XYZ) rotation order like vanilla SetAngle.
         // UVW axis use the standard (ZYX) rotation order like TESCS/OpenMW-CS and the rest of the game.
-        if (axis == "x")
+        if (axis == "x") {
             MWBase::Environment::get().getWorld()->rotateObject(
                 ptr, osg::Vec3f(angle, ay, az), MWBase::RotationFlag_inverseOrder);
-        else if (axis == "y")
+        } else if (axis == "y") {
             MWBase::Environment::get().getWorld()->rotateObject(
                 ptr, osg::Vec3f(ax, angle, az), MWBase::RotationFlag_inverseOrder);
-        else if (axis == "z")
+        } else if (axis == "z") {
             MWBase::Environment::get().getWorld()->rotateObject(
                 ptr, osg::Vec3f(ax, ay, angle), MWBase::RotationFlag_inverseOrder);
-        else if (axis == "u")
+        } else if (axis == "u") {
             MWBase::Environment::get().getWorld()->rotateObject(
                 ptr, osg::Vec3f(angle, ay, az), MWBase::RotationFlag_none);
-        else if (axis == "v")
+        } else if (axis == "v") {
             MWBase::Environment::get().getWorld()->rotateObject(
                 ptr, osg::Vec3f(ax, angle, az), MWBase::RotationFlag_none);
-        else if (axis == "w")
+        } else if (axis == "w") {
             MWBase::Environment::get().getWorld()->rotateObject(
                 ptr, osg::Vec3f(ax, ay, angle), MWBase::RotationFlag_none);
+        }
     }
 };
 
@@ -264,8 +267,9 @@ public:
         Interpreter::Type_Float pos = runtime[0].mFloat;
         runtime.pop();
 
-        if (!ptr.isInCell())
+        if (!ptr.isInCell()) {
             return;
+        }
 
         // Note: SetPos does not skip weather transitions in vanilla engine, so we do not call
         // setTeleported(true) here.
@@ -280,9 +284,10 @@ public:
             // We should not place actors under ground
             if (ptr.getClass().isActor()) {
                 float terrainHeight = -std::numeric_limits<float>::max();
-                if (ptr.getCell()->isExterior())
+                if (ptr.getCell()->isExterior()) {
                     terrainHeight = MWBase::Environment::get().getWorld()->getTerrainHeightAt(
                         osg::Vec3f(curPos), ptr.getCell()->getCell()->getWorldSpace());
+                }
 
                 pos = std::max(pos, terrainHeight);
             }
@@ -339,29 +344,34 @@ public:
         std::string_view cellID = runtime.getStringLiteral(runtime[0].mInteger);
         runtime.pop();
 
-        if (ptr.getContainerStore())
+        if (ptr.getContainerStore()) {
             return;
+        }
 
         bool isPlayer = ptr == MWMechanics::getPlayer();
         auto world = MWBase::Environment::get().getWorld();
         auto worldModel = MWBase::Environment::get().getWorldModel();
-        if (ptr.getClass().isActor())
+        if (ptr.getClass().isActor()) {
             ptr.getClass().getCreatureStats(ptr).setTeleported(true);
-        if (isPlayer)
+        }
+        if (isPlayer) {
             world->getPlayer().setTeleported(true);
+        }
 
         MWWorld::CellStore* store = worldModel->findCell(cellID);
 
-        if (store != nullptr && store->isExterior())
+        if (store != nullptr && store->isExterior()) {
             store = &worldModel->getExterior(
                 ESM::positionToExteriorCellLocation(x, y, store->getCell()->getWorldSpace()));
+        }
 
         if (store == nullptr) {
             // cell not found, move to exterior instead if moving the player (vanilla PositionCell
             // compatibility)
             std::string error = "PositionCell: unknown interior cell (" + std::string(cellID) + ")";
-            if (isPlayer)
+            if (isPlayer) {
                 error += ", moving to exterior instead";
+            }
             runtime.getContext().report(error);
             if (!isPlayer) {
                 Log(Debug::Error) << error;
@@ -379,8 +389,9 @@ public:
 
         auto rot = ptr.getRefData().getPosition().asRotationVec3();
         // Convert twice to replicate a Morrowind.exe bug
-        if (!isPlayer)
+        if (!isPlayer) {
             zRot = osg::DegreesToRadians(zRot);
+        }
         rot.z() = osg::DegreesToRadians(zRot);
         world->rotateObject(ptr, rot);
 
@@ -406,15 +417,18 @@ public:
         Interpreter::Type_Float zRot = runtime[0].mFloat;
         runtime.pop();
 
-        if (!ptr.isInCell())
+        if (!ptr.isInCell()) {
             return;
+        }
 
         bool isPlayer = ptr == MWMechanics::getPlayer();
         auto world = MWBase::Environment::get().getWorld();
-        if (ptr.getClass().isActor())
+        if (ptr.getClass().isActor()) {
             ptr.getClass().getCreatureStats(ptr).setTeleported(true);
-        if (isPlayer)
+        }
+        if (isPlayer) {
             world->getPlayer().setTeleported(true);
+        }
         const ESM::ExteriorCellLocation location
             = ESM::positionToExteriorCellLocation(x, y, ESM::Cell::sDefaultWorldspaceId);
 
@@ -431,8 +445,9 @@ public:
 
         auto rot = ptr.getRefData().getPosition().asRotationVec3();
         // Convert twice to replicate a Morrowind.exe bug
-        if (!isPlayer)
+        if (!isPlayer) {
             zRot = osg::DegreesToRadians(zRot);
+        }
         rot.z() = osg::DegreesToRadians(zRot);
         world->rotateObject(ptr, rot);
         bool cellActive = MWBase::Environment::get().getWorldScene()->isCellActive(*ptr.getCell());
@@ -499,16 +514,18 @@ public:
 
         MWWorld::Ptr player = MWMechanics::getPlayer();
 
-        if (!player.isInCell())
+        if (!player.isInCell()) {
             throw std::runtime_error("player not in a cell");
+        }
 
         MWWorld::CellStore* store = nullptr;
         if (player.getCell()->isExterior()) {
             const ESM::ExteriorCellLocation cellIndex
                 = ESM::positionToExteriorCellLocation(x, y, player.getCell()->getCell()->getWorldSpace());
             store = &MWBase::Environment::get().getWorldModel()->getExterior(cellIndex);
-        } else
+        } else {
             store = player.getCell();
+        }
 
         ESM::Position pos;
         pos.pos[0] = x;
@@ -541,14 +558,17 @@ public:
         Interpreter::Type_Integer direction = runtime[0].mInteger;
         runtime.pop();
 
-        if (direction < 0 || direction > 3)
+        if (direction < 0 || direction > 3) {
             throw std::runtime_error("invalid direction");
+        }
 
-        if (count < 0)
+        if (count < 0) {
             throw std::runtime_error("count must be non-negative");
+        }
 
-        if (!actor.isInCell())
+        if (!actor.isInCell()) {
             throw std::runtime_error("actor is not in a cell");
+        }
 
         for (std::int32_t i = 0; i < count; ++i) {
             // create item
@@ -577,12 +597,13 @@ public:
 
         auto rot = ptr.getRefData().getPosition().asRotationVec3();
         // Regardless of the axis argument, the player may only be rotated on Z
-        if (axis == "z" || MWMechanics::getPlayer() == ptr)
+        if (axis == "z" || MWMechanics::getPlayer() == ptr) {
             rot.z() += rotation;
-        else if (axis == "x")
+        } else if (axis == "x") {
             rot.x() += rotation;
-        else if (axis == "y")
+        } else if (axis == "y") {
             rot.y() += rotation;
+        }
         MWBase::Environment::get().getWorld()->rotateObject(ptr, rot);
     }
 };
@@ -600,22 +621,25 @@ public:
             = osg::DegreesToRadians(runtime[0].mFloat * MWBase::Environment::get().getFrameDuration());
         runtime.pop();
 
-        if (!ptr.getRefData().getBaseNode())
+        if (!ptr.getRefData().getBaseNode()) {
             return;
+        }
 
         // We can rotate actors only around Z axis
-        if (ptr.getClass().isActor() && (axis == "x" || axis == "y"))
+        if (ptr.getClass().isActor() && (axis == "x" || axis == "y")) {
             return;
+        }
 
         osg::Quat rot;
-        if (axis == "x")
+        if (axis == "x") {
             rot = osg::Quat(rotation, -osg::X_AXIS);
-        else if (axis == "y")
+        } else if (axis == "y") {
             rot = osg::Quat(rotation, -osg::Y_AXIS);
-        else if (axis == "z")
+        } else if (axis == "z") {
             rot = osg::Quat(rotation, -osg::Z_AXIS);
-        else
+        } else {
             return;
+        }
 
         osg::Quat attitude = ptr.getRefData().getBaseNode()->getAttitude();
         MWBase::Environment::get().getWorld()->rotateWorldObject(ptr, attitude * rot);
@@ -629,8 +653,9 @@ public:
     void execute(Interpreter::Runtime& runtime) override {
         MWWorld::Ptr ptr = R()(runtime);
 
-        if (!ptr.isInCell())
+        if (!ptr.isInCell()) {
             return;
+        }
 
         MWBase::Environment::get().getWorld()->rotateObject(ptr, ptr.getCellRef().getPosition().asRotationVec3());
 
@@ -648,8 +673,9 @@ public:
     void execute(Interpreter::Runtime& runtime) override {
         const MWWorld::Ptr& ptr = R()(runtime);
 
-        if (!ptr.isInCell())
+        if (!ptr.isInCell()) {
             return;
+        }
 
         std::string_view axis = runtime.getStringLiteral(runtime[0].mInteger);
         runtime.pop();
@@ -663,12 +689,14 @@ public:
             posChange = osg::Vec3f(0, movement, 0);
         } else if (axis == "z") {
             posChange = osg::Vec3f(0, 0, movement);
-        } else
+        } else {
             return;
+        }
 
         // is it correct that disabled objects can't be Move-d?
-        if (!ptr.getRefData().getBaseNode())
+        if (!ptr.getRefData().getBaseNode()) {
             return;
+        }
 
         osg::Vec3f diff = ptr.getRefData().getBaseNode()->getAttitude() * posChange;
 
@@ -687,8 +715,9 @@ public:
     void execute(Interpreter::Runtime& runtime) override {
         MWWorld::Ptr ptr = R()(runtime);
 
-        if (!ptr.isInCell())
+        if (!ptr.isInCell()) {
             return;
+        }
 
         std::string_view axis = runtime.getStringLiteral(runtime[0].mInteger);
         runtime.pop();
@@ -697,14 +726,15 @@ public:
 
         osg::Vec3f diff;
 
-        if (axis == "x")
+        if (axis == "x") {
             diff.x() = movement;
-        else if (axis == "y")
+        } else if (axis == "y") {
             diff.y() = movement;
-        else if (axis == "z")
+        } else if (axis == "z") {
             diff.z() = movement;
-        else
+        } else {
             return;
+        }
 
         // We should move actors, standing on moving object, too.
         // This approach can be used to create elevators.

@@ -289,10 +289,12 @@ struct Material
             case AlphaMode::Blend: {
                 const AlphaTest blends{ .mReference
                     = isTranslucent() ? Shaders::ALPHA_PANE_CUTOFF : Shaders::ALPHA_BLEND_CUTOFF };
-                if (!mAlphaTest.cuts())
+                if (!mAlphaTest.cuts()) {
                     return blends;
-                if (!foldsTest())
+                }
+                if (!foldsTest()) {
                     return mAlphaTest;
+                }
                 return mAlphaTest.mReference >= blends.mReference
                     ? mAlphaTest
                     : AlphaTest{ .mReference = blends.mReference, .mPasses = mAlphaTest.mPasses };
@@ -501,8 +503,9 @@ inline std::uint16_t Material::getUnitsApart() const {
     const osg::Vec4f& diffuse = getTextureTransform();
     std::uint16_t apart = 0;
     for (const MaterialMapField& map : sMaterialMaps) {
-        if (map.mOwnUnit && this->*map.mMap != sNoRow && mUnitTransforms[this->*map.mUnit] != diffuse)
+        if (map.mOwnUnit && this->*map.mMap != sNoRow && mUnitTransforms[this->*map.mUnit] != diffuse) {
             apart = static_cast<std::uint16_t>(apart | (1u << this->*map.mUnit));
+        }
     }
     return apart;
 }
@@ -516,8 +519,9 @@ inline bool Material::readsUnitTransforms() const {
 
 template <class Visit>
 void Material::forEachTexture(Visit visit) const {
-    for (const MaterialMapField& map : sMaterialMaps)
+    for (const MaterialMapField& map : sMaterialMaps) {
         visit(this->*map.mMap);
+    }
 }
 
 /// One layer of a terrain material: a ground texture and the weights that place it. The

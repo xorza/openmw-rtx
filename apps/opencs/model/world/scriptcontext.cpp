@@ -71,8 +71,9 @@ std::pair<char, bool> CSMWorld::ScriptContext::getMemberType(const std::string& 
         }
     }
 
-    if (index == -1)
+    if (index == -1) {
         return std::make_pair(' ', false);
+    }
 
     auto iter = mLocals.find(id2);
 

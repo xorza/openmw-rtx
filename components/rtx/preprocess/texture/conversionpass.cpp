@@ -33,8 +33,9 @@ float perceivedBrightness(const osg::Vec3f& colour) {
 /// gives both the diffuse and the highlight solves to, nought under a dielectric's reflectance.
 float solveMetallic(float diffuse, float specular, float oneMinusSpecularStrength) {
     const float dielectric = Shaders::DIELECTRIC_F0;
-    if (specular < dielectric)
+    if (specular < dielectric) {
         return 0.0f;
+    }
     const float a = dielectric;
     const float b = diffuse * oneMinusSpecularStrength / (1.0f - dielectric) + specular - 2.0f * dielectric;
     const float c = dielectric - specular;
@@ -69,8 +70,9 @@ ConvertedTexel convertTexel(const osg::Vec3f& diffuse, const osg::Vec3f& specula
         = (specular - osg::Vec3f(dielectric, dielectric, dielectric) * (1.0f - metal)) / std::max(metal, sEpsilon);
     const float blend = metal * metal;
     osg::Vec3f base = fromDiffuse * (1.0f - blend) + fromSpecular * blend;
-    for (std::int32_t channel = 0; channel < 3; ++channel)
+    for (std::int32_t channel = 0; channel < 3; ++channel) {
         base[channel] = std::clamp(base[channel], 0.0f, 1.0f);
+    }
     return ConvertedTexel{ .mBase = base, .mMetal = metal };
 }
 
@@ -154,7 +156,7 @@ void ConversionPass::run(const Input& input, Output& output) {
         const MipLevel& own = colour ? paintedLevel : shine;
         mConverted.reserve(std::size_t{ own.mWidth } * own.mHeight * 4);
         mConverted.assign(std::size_t{ own.mWidth } * own.mHeight * 4, std::byte{ 0 });
-        for (std::uint32_t y = 0; y < own.mHeight; ++y)
+        for (std::uint32_t y = 0; y < own.mHeight; ++y) {
             for (std::uint32_t x = 0; x < own.mWidth; ++x) {
                 const std::uint32_t dx = colour ? x : nearest(x, own.mWidth, paintedLevel.mWidth);
                 const std::uint32_t dy = colour ? y : nearest(y, own.mHeight, paintedLevel.mHeight);
@@ -163,17 +165,19 @@ void ConversionPass::run(const Input& input, Output& output) {
 
                 const std::size_t from = (std::size_t{ dy } * paintedLevel.mWidth + dx) * 4;
                 osg::Vec3f light;
-                for (std::int32_t channel = 0; channel < 3; ++channel)
+                for (std::int32_t channel = 0; channel < 3; ++channel) {
                     light[channel] = curve.toLinear(
                         std::to_integer<std::uint8_t>(painted[from + static_cast<std::size_t>(channel)]));
+                }
                 const osg::Vec3f highlight = toLinear(mHighlights[std::size_t{ sy } * shine.mWidth + sx]);
                 const ConvertedTexel converted = convertTexel(light, highlight);
 
                 const std::size_t into = (std::size_t{ y } * own.mWidth + x) * 4;
                 if (colour) {
-                    for (std::int32_t channel = 0; channel < 3; ++channel)
+                    for (std::int32_t channel = 0; channel < 3; ++channel) {
                         mConverted[into + static_cast<std::size_t>(channel)]
                             = curve.encodedByte(converted.mBase[channel]);
+                    }
                     mConverted[into + 3] = painted[from + 3];
                 } else {
                     const auto exponent = static_cast<float>(mGloss.at(0, sx, sy));
@@ -183,6 +187,7 @@ void ConversionPass::run(const Input& input, Output& output) {
                     mConverted[into + 3] = std::byte{ 255 };
                 }
             }
+        }
 
         // The chain of the converted finest, to a texel, as a file of four loose bytes.
         mConvertedLevel.assign(1, MipLevel{ .mOffset = 0, .mWidth = own.mWidth, .mHeight = own.mHeight });
@@ -201,25 +206,29 @@ void ConversionPass::run(const Input& input, Output& output) {
         const bool blocked = layoutOf(diffuse.mFormat).isBlocked();
         output.mForm = colour && blocked && !cut ? ChainForm::Own : ChainForm::Bc7;
         // Room for the form's byte past the chain, as `ChainPass::run` keeps it.
-        if (const std::optional<MadeLayout> laid = madeLayout(input, output.mForm))
+        if (const std::optional<MadeLayout> laid = madeLayout(input, output.mForm)) {
             output.mBytes.reserve(laid->offsetOf(laid->mCount) + 1);
+        }
         if (output.mForm == ChainForm::Own) {
             TextureData asFile = made;
             asFile.mFormat = diffuse.mFormat;
             mChain.encode(asFile, 0, output.mBytes);
-        } else
+        } else {
             mChain.encodeBc7(input.mEncoding, output.mBytes);
+        }
     }
 
-    if (input.mRead != nullptr)
+    if (input.mRead != nullptr) {
         *input.mRead = mImage;
+    }
     release();
 }
 
 std::optional<MadeLayout> ConversionPass::madeLayout(const Input& input, const ChainForm form) {
     const osg::Image& image = input.mImage;
-    if (image.s() <= 0 || image.t() <= 0)
+    if (image.s() <= 0 || image.t() <= 0) {
         return std::nullopt;
+    }
 
     const auto width = static_cast<std::uint32_t>(image.s());
     const auto height = static_cast<std::uint32_t>(image.t());
@@ -231,8 +240,9 @@ std::optional<MadeLayout> ConversionPass::madeLayout(const Input& input, const C
 
     // A base colour in the diffuse's own block format, as `run` keeps it.
     const TextureFormat own = readFormat(image, input.mEncoding);
-    if (form != ChainForm::Own || input.mEncoding != TextureEncoding::ConvertedColour || !layoutOf(own).isBlocked())
+    if (form != ChainForm::Own || input.mEncoding != TextureEncoding::ConvertedColour || !layoutOf(own).isBlocked()) {
         return std::nullopt;
+    }
     laid.mFormat = own;
     return laid;
 }
@@ -255,8 +265,9 @@ ChainScratch ConversionPass::scratchOf(const Input& input) {
     scratch[ChainBuffer::DiffuseFile] = laidBytes(diffuse, diffuseFormat);
     scratch[ChainBuffer::SpecularFile] = laidBytes(specular, readFormat(specular, TextureEncoding::Colour));
     if (diffuse.s() <= 0 || diffuse.t() <= 0 || specular.s() <= 0 || specular.t() <= 0
-        || (!isUploadable(diffuseFormat) && !isWidened(diffuseFormat)))
+        || (!isUploadable(diffuseFormat) && !isWidened(diffuseFormat))) {
         return scratch;
+    }
 
     const auto diffuseWidth = static_cast<std::uint32_t>(diffuse.s());
     const auto diffuseHeight = static_cast<std::uint32_t>(diffuse.t());

@@ -58,10 +58,11 @@ TextureData describe(
 void addLevel(Testing::TestTexture& texture, std::uint32_t width, std::uint32_t height,
     std::initializer_list<std::uint8_t> bytes = {}) {
     texture.mLevels.push_back(MipLevel{ static_cast<std::uint32_t>(texture.mBytes.size()), width, height });
-    if (!std::empty(bytes))
+    if (!std::empty(bytes)) {
         texture.mBytes.insert(texture.mBytes.end(), bytes);
-    else
+    } else {
         texture.mBytes.resize(texture.mBytes.size() + std::size_t{ width } * height * 4);
+    }
 }
 
 /// One channel of one texel of a built level.
@@ -77,10 +78,13 @@ std::uint32_t channelAt(
 /// separate question from this one. The finest level is the file's own.
 TEST(RtxChainBuildTest, everyLevelBuiltIsTheBoxOfTheOneAboveIt) {
     Testing::TestTexture four;
-    for (const std::uint8_t value : std::array<std::uint8_t, 8>{ 100, 200, 100, 200, 0, 40, 0, 40 })
-        for (std::int32_t twice = 0; twice < 2; ++twice)
-            for (const std::uint8_t byte : { value, value, value, std::uint8_t{ 255 } })
+    for (const std::uint8_t value : std::array<std::uint8_t, 8>{ 100, 200, 100, 200, 0, 40, 0, 40 }) {
+        for (std::int32_t twice = 0; twice < 2; ++twice) {
+            for (const std::uint8_t byte : { value, value, value, std::uint8_t{ 255 } }) {
                 four.mBytes.push_back(byte);
+            }
+        }
+    }
     four.mLevels.push_back(MipLevel{ 0, 4, 4 });
     four.describe(4, 4, "four");
 
@@ -136,9 +140,11 @@ TEST(RtxChainBuildTest, aColourIsWeighedByTheAlphaCarryingItAndTheAlphaIsNot) {
 /// `250 * 2 / 5 = 100`; level two is their mean, 50. Halved as two, texel 4 was never read.
 TEST(RtxChainBuildTest, anOddExtentIsHalvedByTheBoxOfItsOwnWidth) {
     Testing::TestTexture line;
-    for (const std::uint8_t value : std::array<std::uint8_t, 5>{ 0, 0, 0, 0, 250 })
-        for (const std::uint8_t byte : { value, value, value, std::uint8_t{ 255 } })
+    for (const std::uint8_t value : std::array<std::uint8_t, 5>{ 0, 0, 0, 0, 250 }) {
+        for (const std::uint8_t byte : { value, value, value, std::uint8_t{ 255 } }) {
             line.mBytes.push_back(byte);
+        }
+    }
     line.mLevels.push_back(MipLevel{ 0, 5, 1 });
     line.describe(5, 1, "line");
 
@@ -227,8 +233,9 @@ TEST(RtxChainBuildTest, aNormalMapsChainIsTheDirectionOfTheMeanOfItsUnitNormals)
     chain.encodeBc7(TextureEncoding::Normal, encoded);
     ASSERT_EQ(encoded.size(), 32u);
     EXPECT_EQ(encoded.capacity(), 32u) << "the chain's room taken once, and no more";
-    for (std::size_t block = 0; block < 2; ++block)
+    for (std::size_t block = 0; block < 2; ++block) {
         EXPECT_EQ(std::to_integer<std::uint32_t>(encoded[block * 16]) & 0x3fu, 0x20u) << "block " << block;
+    }
     EXPECT_TRUE(Testing::isNear(
         Testing::firstTexelOf(TextureFormat::Bc7Unorm, std::span(encoded).subspan(16)), texelOf(1, 0), 2));
 }
@@ -254,11 +261,12 @@ TEST(RtxChainBuildTest, aNormalMapsChainStreamedThroughItsRowsIsTheChainBuiltWho
     chain.build(file, levelsTo1x1(side, side));
     ASSERT_EQ(chain.getLevelCount(), 5u);
     std::uint64_t hash = 14695981039346656037u;
-    for (std::uint32_t level = 0; level < chain.getLevelCount(); ++level)
+    for (std::uint32_t level = 0; level < chain.getLevelCount(); ++level) {
         for (const std::byte byte : chain.getTexels(level)) {
             hash ^= std::to_integer<std::uint8_t>(byte);
             hash *= 1099511628211u;
         }
+    }
     EXPECT_EQ(hash, 0xfa13c554e764e17du) << std::hex << hash;
 }
 
@@ -359,8 +367,9 @@ TEST(RtxChainBuildTest, aBc2ChainsAlphaIsWrittenWhole) {
     built.clear();
     chain.encode(file, 1, built);
     ASSERT_EQ(built.size(), 16u);
-    for (std::size_t at = 0; at < 8; ++at)
+    for (std::size_t at = 0; at < 8; ++at) {
         EXPECT_EQ(std::to_integer<std::int32_t>(built[at]), 0x88) << "alpha byte " << at;
+    }
 }
 
 /// **A block-compressed chain is encoded in the file's own format**: a BC3 map of data of one
@@ -397,14 +406,17 @@ TEST(RtxChainBuildTest, aBlockCompressedChainIsEncodedInTheFilesOwnFormat) {
 
     std::array<std::uint8_t, 64> decoded{};
     rgbcx::unpack_bc3(built.data(), decoded.data());
-    for (std::size_t channel = 0; channel < 4; ++channel)
+    for (std::size_t channel = 0; channel < 4; ++channel) {
         EXPECT_NEAR(decoded[channel], solid[channel], 4) << "channel " << channel;
+    }
 
     const std::array<std::byte, 16> shared = Testing::sharedBc7Block();
     std::vector<std::uint8_t> bc7Bytes;
-    for (std::size_t block = 0; block < 5; ++block)
-        for (const std::byte byte : shared)
+    for (std::size_t block = 0; block < 5; ++block) {
+        for (const std::byte byte : shared) {
             bc7Bytes.push_back(std::to_integer<std::uint8_t>(byte));
+        }
+    }
     const osg::ref_ptr<osg::Image> bc7Image = makeChained(GL_COMPRESSED_SRGB_ALPHA_BPTC_UNORM, 8, { 64, 16 }, bc7Bytes);
     std::vector<MipLevel> bc7Levels;
     std::vector<std::byte> bc7Texels;
@@ -440,29 +452,36 @@ std::vector<std::uint8_t> paintBlocksOfEveryKind() {
         auto first = static_cast<std::uint16_t>(hashed(1));
         auto second = static_cast<std::uint16_t>(hashed(2));
         std::uint32_t selectors = hashed(3);
-        if (kind == 1)
+        if (kind == 1) {
             second = static_cast<std::uint16_t>(first ^ (hashed(4) & 0x1863u));
-        if (kind == 2)
+        }
+        if (kind == 2) {
             selectors &= 0x55555555u;
-        if (kind == 3)
+        }
+        if (kind == 3) {
             second = first;
-        if (kind == 5)
+        }
+        if (kind == 5) {
             second = 0;
+        }
 
         // Four colours where the first is the greater, three where not, whose fourth selector is
         // see-through: taken down to the third.
-        if ((kind == 4) != (first <= second))
+        if ((kind == 4) != (first <= second)) {
             std::swap(first, second);
-        if (first <= second)
+        }
+        if (first <= second) {
             selectors &= ~((selectors & 0xAAAAAAAAu) >> 1);
+        }
 
         std::uint8_t* const laid = blocks.data() + std::size_t{ block } * 8;
         laid[0] = static_cast<std::uint8_t>(first);
         laid[1] = static_cast<std::uint8_t>(first >> 8);
         laid[2] = static_cast<std::uint8_t>(second);
         laid[3] = static_cast<std::uint8_t>(second >> 8);
-        for (std::size_t byte = 0; byte < 4; ++byte)
+        for (std::size_t byte = 0; byte < 4; ++byte) {
             laid[4 + byte] = static_cast<std::uint8_t>(selectors >> (8 * byte));
+        }
     }
     return blocks;
 }
@@ -470,8 +489,9 @@ std::vector<std::uint8_t> paintBlocksOfEveryKind() {
 /// Block `block` of a 64-square level's `texels`, its sixteen texels row after row.
 std::array<std::uint8_t, 64> blockOf(std::span<const std::byte> texels, std::size_t block) {
     std::array<std::uint8_t, 64> sixteen{};
-    for (std::size_t row = 0; row < 4; ++row)
+    for (std::size_t row = 0; row < 4; ++row) {
         std::memcpy(sixteen.data() + row * 16, texels.data() + ((block / 16 * 4 + row) * 64 + block % 16 * 4) * 4, 16);
+    }
     return sixteen;
 }
 
@@ -507,8 +527,9 @@ TEST(RtxChainBuildTest, aChainsBlocksAreTheOnesTheSearchMadeATexelAtATime) {
     rgbcx::init();
     const std::span<const std::byte> finest = chain.getTexels(0);
     Misc::ByteBuffer madeWithBlack(256 * 8);
-    for (std::size_t block = 0; block < 256; ++block)
+    for (std::size_t block = 0; block < 256; ++block) {
         rgbcx::encode_bc1(10, madeWithBlack.data() + block * 8, blockOf(finest, block).data(), true, true);
+    }
     EXPECT_EQ(digestOf(madeWithBlack), (Misc::DigestWords{ 0xb5eef7b6223cca60, 0xb5cb2ded72bfae34 }));
 
     // And at the level that tries every ordering, which no chain is encoded at: the search makes the
@@ -533,8 +554,9 @@ TEST(RtxChainBuildTest, aChainsBlocksAreTheOnesTheSearchMadeATexelAtATime) {
 
     // The same colours under an alpha of nought, as BC3 holds them: a block of four colours always.
     std::vector<std::uint8_t> withAlpha(256 * 16);
-    for (std::size_t block = 0; block < 256; ++block)
+    for (std::size_t block = 0; block < 256; ++block) {
         std::memcpy(withAlpha.data() + block * 16 + 8, blocks.data() + block * 8, 8);
+    }
     const osg::ref_ptr<osg::Image> bc3
         = makeChained(GL_COMPRESSED_RGBA_S3TC_DXT5_EXT, 64, { withAlpha.size() }, withAlpha);
     std::vector<MipLevel> alphaLevels;
@@ -563,18 +585,22 @@ std::vector<std::uint8_t> paintBlocksOfEveryKindUnderAlpha() {
         const std::uint32_t kind = block % 4;
         auto first = static_cast<std::uint8_t>(hash);
         auto second = static_cast<std::uint8_t>(hash >> 8);
-        if (kind == 1)
+        if (kind == 1) {
             second = first;
-        if (kind == 2)
+        }
+        if (kind == 2) {
             first = second = 255;
-        if (kind == 3)
+        }
+        if (kind == 3) {
             second = static_cast<std::uint8_t>(first ^ (second & 7));
+        }
 
         std::uint8_t* const laid = blocks.data() + std::size_t{ block } * 16;
         laid[0] = first;
         laid[1] = second;
-        for (std::size_t byte = 0; byte < 6; ++byte)
+        for (std::size_t byte = 0; byte < 6; ++byte) {
             laid[2 + byte] = kind == 2 ? std::uint8_t{ 0 } : static_cast<std::uint8_t>(hash >> (16 + 8 * byte));
+        }
         std::memcpy(laid + 8, colours.data() + std::size_t{ block } * 8, 8);
     }
     return blocks;
@@ -639,8 +665,9 @@ TEST(RtxChainBuildTest, aChainsBc7BlocksAreTheOnesTheEncoderMadeAPixelAtATime) {
     weighed.m_weights[3] = 11;
     const std::span<const std::byte> finest = chain.getTexels(0);
     Misc::ByteBuffer madeWeighed(256 * 16);
-    for (std::size_t block = 0; block < 256; ++block)
+    for (std::size_t block = 0; block < 256; ++block) {
         bc7enc_compress_block(madeWeighed.data() + block * 16, blockOf(finest, block).data(), &weighed);
+    }
     EXPECT_EQ(digestOf(madeWeighed), (Misc::DigestWords{ 0x0ad28dba59907587, 0xc67f3db05edc3eab }));
 
     // And as a colour, in every mode, the partitions of low frequency weighed a half: a weight that is
@@ -649,8 +676,9 @@ TEST(RtxChainBuildTest, aChainsBc7BlocksAreTheOnesTheEncoderMadeAPixelAtATime) {
     bc7enc_compress_block_params_init(&halved);
     halved.m_low_frequency_partition_weight = 0.5f;
     Misc::ByteBuffer madeHalved(256 * 16);
-    for (std::size_t block = 0; block < 256; ++block)
+    for (std::size_t block = 0; block < 256; ++block) {
         bc7enc_compress_block(madeHalved.data() + block * 16, blockOf(finest, block).data(), &halved);
+    }
     EXPECT_EQ(digestOf(madeHalved), (Misc::DigestWords{ 0xd4407450af9c7a96, 0x6bdf3c26e2541c12 }));
 }
 
@@ -691,12 +719,14 @@ TEST(RtxChainBuildTest, aCutAndAFileOfOneTexelAreNotMadeAndAFileOfOneLevelIs) {
 /// data, so its blocks differ.
 TEST(RtxChainBuildTest, aLooseFilesOwnLevelsAreEncodedWholeInBc7WeighedByItsEncoding) {
     std::vector<std::uint8_t> bytes{ 30, 20, 10, 255 };
-    for (std::uint32_t texel = 1; texel < 16; ++texel)
+    for (std::uint32_t texel = 1; texel < 16; ++texel) {
         bytes.insert(bytes.end(),
             { static_cast<std::uint8_t>(texel * 29 + 201), static_cast<std::uint8_t>(texel * 151 + 97),
                 static_cast<std::uint8_t>(texel * 73 + 11), 255 });
-    for (std::int32_t texel = 0; texel < 4; ++texel)
+    }
+    for (std::int32_t texel = 0; texel < 4; ++texel) {
         bytes.insert(bytes.end(), { 60, 120, 180, 255 });
+    }
     const osg::ref_ptr<osg::Image> image = makeChained(GL_BGRA, 4, { 64, 16 }, bytes);
     std::vector<MipLevel> levels;
     std::vector<std::byte> texels;
@@ -713,9 +743,10 @@ TEST(RtxChainBuildTest, aLooseFilesOwnLevelsAreEncodedWholeInBc7WeighedByItsEnco
     ASSERT_EQ(data.size(), 32u);
     EXPECT_NE(Misc::ByteBuffer(colour.begin(), colour.begin() + 16), Misc::ByteBuffer(data.begin(), data.begin() + 16))
         << "the scatter weighed one way";
-    for (const Misc::ByteBuffer* encoded : { &colour, &data })
+    for (const Misc::ByteBuffer* encoded : { &colour, &data }) {
         EXPECT_TRUE(Testing::isNear(
             Testing::firstTexelOf(TextureFormat::Bc7Srgb, std::span(*encoded).subspan(16)), { 180, 120, 60, 255 }, 2));
+    }
 }
 } // namespace
 } // namespace Rtx

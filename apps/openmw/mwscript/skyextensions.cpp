@@ -79,10 +79,11 @@ public:
         runtime.pop();
 
         const ESM::Region* reg = MWBase::Environment::get().getESMStore()->get<ESM::Region>().search(region);
-        if (reg)
+        if (reg) {
             MWBase::Environment::get().getWorld()->changeWeather(region, ESM::Weather::indexToRefId(id));
-        else
+        } else {
             runtime.getContext().report("Warning: Region \"" + region.getRefIdString() + "\" was not found");
+        }
     }
 };
 

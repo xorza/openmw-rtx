@@ -32,8 +32,9 @@ public:
     bool mSpawn = true; // Should a new creature be spawned?
 
     MWWorld::Ptr getSpawnedPtr() const {
-        if (mSpawnedActor.isSet())
+        if (mSpawnedActor.isSet()) {
             return MWBase::Environment::get().getWorldModel()->getPtr(mSpawnedActor);
+        }
         return {};
     }
 
@@ -51,13 +52,15 @@ MWWorld::Ptr CreatureLevList::copyToCellImpl(const MWWorld::ConstPtr& ptr, MWWor
 }
 
 void CreatureLevList::adjustPosition(const MWWorld::Ptr& ptr, bool force) const {
-    if (ptr.getRefData().getCustomData() == nullptr)
+    if (ptr.getRefData().getCustomData() == nullptr) {
         return;
+    }
 
     CreatureLevListCustomData& customData = ptr.getRefData().getCustomData()->asCreatureLevListCustomData();
     MWWorld::Ptr creature = customData.getSpawnedPtr();
-    if (!creature.isEmpty())
+    if (!creature.isEmpty()) {
         MWBase::Environment::get().getWorld()->adjustPosition(creature, force);
+    }
 }
 
 std::string_view CreatureLevList::getName(const MWWorld::ConstPtr& ptr) const {
@@ -72,26 +75,29 @@ void CreatureLevList::respawn(const MWWorld::Ptr& ptr) const {
     ensureCustomData(ptr);
 
     CreatureLevListCustomData& customData = ptr.getRefData().getCustomData()->asCreatureLevListCustomData();
-    if (customData.mSpawn)
+    if (customData.mSpawn) {
         return;
+    }
 
     MWWorld::Ptr creature = customData.getSpawnedPtr();
     if (!creature.isEmpty()) {
         const MWMechanics::CreatureStats& creatureStats = creature.getClass().getCreatureStats(creature);
-        if (creature.getCellRef().getCount() == 0)
+        if (creature.getCellRef().getCount() == 0) {
             customData.mSpawn = true;
-        else if (creatureStats.isDead()) {
+        } else if (creatureStats.isDead()) {
             const MWWorld::Store<ESM::GameSetting>& gmst
                 = MWBase::Environment::get().getESMStore()->get<ESM::GameSetting>();
             static const float fCorpseRespawnDelay = gmst.find("fCorpseRespawnDelay")->mValue.getFloat();
             static const float fCorpseClearDelay = gmst.find("fCorpseClearDelay")->mValue.getFloat();
 
             float delay = std::min(fCorpseRespawnDelay, fCorpseClearDelay);
-            if (creatureStats.getTimeOfDeath() + delay <= MWBase::Environment::get().getWorld()->getTimeStamp())
+            if (creatureStats.getTimeOfDeath() + delay <= MWBase::Environment::get().getWorld()->getTimeStamp()) {
                 customData.mSpawn = true;
+            }
         }
-    } else
+    } else {
         customData.mSpawn = true;
+    }
 }
 
 void CreatureLevList::insertObjectRendering(
@@ -99,8 +105,9 @@ void CreatureLevList::insertObjectRendering(
     ensureCustomData(ptr);
 
     CreatureLevListCustomData& customData = ptr.getRefData().getCustomData()->asCreatureLevListCustomData();
-    if (!customData.mSpawn)
+    if (!customData.mSpawn) {
         return;
+    }
 
     const MWWorld::ESMStore& store = *MWBase::Environment::get().getESMStore();
     auto& prng = MWBase::Environment::get().getWorld()->getPrng();
@@ -110,8 +117,9 @@ void CreatureLevList::insertObjectRendering(
     if (!id.empty()) {
         // Delete the previous creature
         MWWorld::Ptr previous = customData.getSpawnedPtr();
-        if (!previous.isEmpty())
+        if (!previous.isEmpty()) {
             MWBase::Environment::get().getWorld()->deleteObject(previous);
+        }
 
         MWWorld::ManualRef manualRef(store, id);
         manualRef.getPtr().getCellRef().setPosition(ptr.getCellRef().getPosition());
@@ -121,8 +129,9 @@ void CreatureLevList::insertObjectRendering(
         MWBase::Environment::get().getWorldModel()->registerPtr(placed);
         customData.mSpawnedActor = placed.getCellRef().getRefNum();
         customData.mSpawn = false;
-    } else
+    } else {
         customData.mSpawn = false;
+    }
 }
 
 void CreatureLevList::ensureCustomData(const MWWorld::Ptr& ptr) const {
@@ -132,17 +141,19 @@ void CreatureLevList::ensureCustomData(const MWWorld::Ptr& ptr) const {
 }
 
 void CreatureLevList::readAdditionalState(const MWWorld::Ptr& ptr, const ESM::ObjectState& state) const {
-    if (!state.mHasCustomState)
+    if (!state.mHasCustomState) {
         return;
+    }
 
     ensureCustomData(ptr);
     CreatureLevListCustomData& customData = ptr.getRefData().getCustomData()->asCreatureLevListCustomData();
     const ESM::CreatureLevListState& levListState = state.asCreatureLevListState();
     customData.mSpawnedActor = levListState.mSpawnedActor;
     customData.mSpawn = levListState.mSpawn;
-    if (state.mActorIdConverter)
+    if (state.mActorIdConverter) {
         state.mActorIdConverter->convert(
             customData.mSpawnedActor, static_cast<std::int32_t>(customData.mSpawnedActor.mIndex));
+    }
 }
 
 void CreatureLevList::writeAdditionalState(const MWWorld::ConstPtr& ptr, ESM::ObjectState& state) const {

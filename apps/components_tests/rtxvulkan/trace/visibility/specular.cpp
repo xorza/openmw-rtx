@@ -194,8 +194,9 @@ TEST_F(RtxVisibilityTest, aGlossyFloorsLampsAreEachShadowedByTheirOwnShareOfTheL
     std::vector<double> alone(pixels);
     for (std::uint32_t lamp = 0; lamp < 4; ++lamp) {
         const Gathered one = gather(1u << lamp, 1);
-        for (std::size_t pixel = 0; pixel < pixels; ++pixel)
+        for (std::size_t pixel = 0; pixel < pixels; ++pixel) {
             alone[pixel] += one.mSum[pixel];
+        }
     }
 
     double variance = 0.0;
@@ -241,10 +242,12 @@ TEST_F(RtxVisibilityTest, aLobeKeepsItsHistoryOverATurnOfTheViewAsWideAsTheLobe)
     // width a shown frame keeps radiance in, where the raw frame was composed before storing.
     const auto apart = [](const Frame& turned, const Frame& raw) {
         std::size_t count = 0;
-        for (std::size_t value = 0; value < raw.mRadiance.size(); ++value)
+        for (std::size_t value = 0; value < raw.mRadiance.size(); ++value) {
             if (value % 4 != 3
-                && std::abs(turned.at(value) - raw.at(value)) > std::abs(raw.at(value)) * 0x1p-10f + 1e-7f)
+                && std::abs(turned.at(value) - raw.at(value)) > std::abs(raw.at(value)) * 0x1p-10f + 1e-7f) {
                 ++count;
+            }
+        }
         return count;
     };
 
@@ -261,9 +264,10 @@ TEST_F(RtxVisibilityTest, aLobeKeepsItsHistoryOverATurnOfTheViewAsWideAsTheLobe)
     // by under a tenth of the 0.004 to 0.021 between the two.
     const Shaders::VisibilityConstants after = darkCameraAt(osg::Vec3f(150.0f, -200.0f, 300.0f));
     const Frame roughReference = shoot(rough.mScene, rough.mTextures, after, sSize, { .mFrames = 64 });
-    for (std::size_t channel = 0; channel < 3; ++channel)
+    for (std::size_t channel = 0; channel < 3; ++channel) {
         EXPECT_LE(roughTurned.errorFrom(roughReference, channel), roughRaw.errorFrom(roughReference, channel))
             << "channel " << channel << ": what the rough lobe kept is no worse than a raw frame";
+    }
 }
 
 /// A sharp lobe's reflection follows a light that goes, before a still eye (ReBLUR's responsive
@@ -318,10 +322,11 @@ TEST_F(RtxVisibilityTest, aGlossyFloorFollowsASkyWhoseLightHalves) {
                 .mAntilag = antilag,
                 .mSetScene = false });
         const float share = after.mean(1) / (0.5f * before.mean(1));
-        if (antilag)
+        if (antilag) {
             EXPECT_LT(share, 1.1f) << "the clamp did not follow the sky down";
-        else
+        } else {
             EXPECT_GT(share, 1.1f) << "the history followed the sky without the clamp, so this proves nothing";
+        }
     }
 }
 
@@ -362,15 +367,17 @@ TEST_F(RtxVisibilityTest, aSpecularMapsBlueOccludesTheSkyItsLobeReflectsAndNotIt
     EXPECT_LT(most, 0.5f) << "an occlusion this weak would hide a factor taken twice";
 
     std::size_t lit = 0;
-    for (std::size_t value = 0; value < open.size(); value += 4)
+    for (std::size_t value = 0; value < open.size(); value += 4) {
         for (std::size_t channel = 0; channel < 3; ++channel) {
-            if (!(open[value + channel] > 0.0f))
+            if (!(open[value + channel] > 0.0f)) {
                 continue;
+            }
             ++lit;
             const float factor = occluded[value + channel] / open[value + channel];
             EXPECT_GE(factor, least * (1.0f - 1e-5f)) << "value " << value + channel;
             EXPECT_LE(factor, most * (1.0f + 1e-5f)) << "value " << value + channel;
         }
+    }
     EXPECT_GT(lit, open.size() / 2) << "a floor that reflects nothing proves nothing";
 
     const auto lampsOf = [&](std::uint8_t open) {
@@ -397,10 +404,13 @@ TEST_F(RtxVisibilityTest, aSpeckledReflectanceStaysSharpUnderTheGlossyHistory) {
     SceneIdentities identities;
     constexpr std::uint32_t extent = 256;
     std::vector<std::uint8_t> checker(std::size_t{ extent } * extent * 4, 255);
-    for (std::uint32_t y = 0; y < extent; ++y)
-        for (std::uint32_t x = 0; x < extent; ++x)
-            for (std::size_t channel = 0; channel < 3; ++channel)
+    for (std::uint32_t y = 0; y < extent; ++y) {
+        for (std::uint32_t x = 0; x < extent; ++x) {
+            for (std::size_t channel = 0; channel < 3; ++channel) {
                 checker[(std::size_t{ y } * extent + x) * 4 + channel] = (x + y) % 2 == 0 ? 230 : 30;
+            }
+        }
+    }
     TestTexture base;
     paintFlat(base, extent, checker, "checker");
     base.mData.mSlot = TextureIndex(0);

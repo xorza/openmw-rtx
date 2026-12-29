@@ -59,16 +59,18 @@ void WarmQueue::run() noexcept {
     while (true) {
         std::unique_lock<std::mutex> lock(mMutex);
         mCV.wait(lock, [&] { return mQuit || !mQueue.empty(); });
-        if (mQuit)
+        if (mQuit) {
             return;
+        }
         Item item = std::move(mQueue.front());
         mQueue.pop_front();
         mQueued.erase(item.mPath);
         lock.unlock();
         try {
             // Bulk warming never evicts.
-            if (!item.mUrgent && mCache.full())
+            if (!item.mUrgent && mCache.full()) {
                 continue;
+            }
             // Streamed entries cache initialization ranges.
             if ((!item.mWholeFile || !mCache.warmWholeFile(item.mPath)) && !mCache.contains(item.mPath)) {
                 FFmpegDecoder decoder(&mVfs, &mCache, /*recordHead=*/true);

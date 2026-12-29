@@ -129,8 +129,9 @@ void HUD::setValue(std::string_view id, const MWMechanics::DynamicStat<float>& v
     auto current = static_cast<std::int32_t>(value.getCurrent());
     auto modified = static_cast<std::int32_t>(value.getModified());
     // Fatigue can be negative
-    if (id != "FBar")
+    if (id != "FBar") {
         current = std::max(0, current);
+    }
 
     MyGUI::Widget* w = nullptr;
     std::string valStr = MyGUI::utility::toString(current) + " / " + MyGUI::utility::toString(modified);
@@ -157,8 +158,9 @@ void HUD::setDrowningTimeLeft(float time, float maxTime) {
     mDrowning->setProgressPosition(progress);
 
     bool isDrowning = (progress == 0);
-    if (isDrowning && !mIsDrowning) // Just started drowning
+    if (isDrowning && !mIsDrowning) { // Just started drowning
         mDrowningFlashTheta = 0.0f; // Start out on bright red every time.
+    }
 
     mDrowningFlash->setVisible(isDrowning);
     mIsDrowning = isDrowning;
@@ -169,8 +171,9 @@ void HUD::setDrowningBarVisible(bool visible) {
 }
 
 void HUD::dropDraggedItem(float mouseX, float mouseY) {
-    if (!mDragAndDrop->mIsOnDragAndDrop)
+    if (!mDragAndDrop->mIsOnDragAndDrop) {
         return;
+    }
 
     MWBase::Environment::get().getWorld()->breakInvisibility(MWMechanics::getPlayer());
 
@@ -179,8 +182,9 @@ void HUD::dropDraggedItem(float mouseX, float mouseY) {
 }
 
 void HUD::onWorldClicked(MyGUI::Widget* /*sender*/) {
-    if (!MWBase::Environment::get().getWindowManager()->isGuiMode())
+    if (!MWBase::Environment::get().getWindowManager()->isGuiMode()) {
         return;
+    }
 
     MWBase::WindowManager* winMgr = MWBase::Environment::get().getWindowManager();
     if (mDragAndDrop->mIsOnDragAndDrop) {
@@ -197,18 +201,20 @@ void HUD::onWorldClicked(MyGUI::Widget* /*sender*/) {
     } else {
         GuiMode mode = winMgr->getMode();
 
-        if (!winMgr->isConsoleMode() && (mode != GM_Container) && (mode != GM_Inventory))
+        if (!winMgr->isConsoleMode() && (mode != GM_Container) && (mode != GM_Inventory)) {
             return;
+        }
 
         MWWorld::Ptr object = MWBase::Environment::get().getWorld()->getFocusObject();
 
-        if (winMgr->isConsoleMode())
+        if (winMgr->isConsoleMode()) {
             winMgr->setConsoleSelectedObject(object);
-        else // if ((mode == GM_Container) || (mode == GM_Inventory))
+        } else // if ((mode == GM_Container) || (mode == GM_Inventory))
         {
             // pick up object
-            if (!object.isEmpty())
+            if (!object.isEmpty()) {
                 winMgr->getInventoryWindow()->pickUpObject(object);
+            }
         }
     }
 }
@@ -227,10 +233,11 @@ void HUD::onWorldMouseOver(MyGUI::Widget* /*sender*/, std::int32_t x, std::int32
         // if we can't drop the object at the wanted position, show the "drop on ground" cursor.
         bool canDrop = world->canPlaceObject(mouseX, mouseY);
 
-        if (!canDrop)
+        if (!canDrop) {
             MWBase::Environment::get().getWindowManager()->changePointer("drop_ground");
-        else
+        } else {
             MWBase::Environment::get().getWindowManager()->changePointer("arrow");
+        }
     } else {
         MWBase::Environment::get().getWindowManager()->changePointer("arrow");
         mWorldMouseOver = true;
@@ -285,10 +292,12 @@ void HUD::onFrame(float dt) {
 
     mCellNameTimer -= dt;
     mWeaponSpellTimer -= dt;
-    if (mCellNameTimer < 0)
+    if (mCellNameTimer < 0) {
         mCellNameBox->setVisible(false);
-    if (mWeaponSpellTimer < 0)
+    }
+    if (mWeaponSpellTimer < 0) {
         mWeaponSpellBox->setVisible(false);
+    }
 
     mEnemyHealthTimer -= dt;
     if (mEnemyHealth->getVisible() && mEnemyHealthTimer < 0) {
@@ -302,8 +311,9 @@ void HUD::onFrame(float dt) {
         updateEnemyHealthBar();
     }
 
-    if (mDrowningBar->getVisible())
+    if (mDrowningBar->getVisible()) {
         mDrowningBar->setPosition(mMainWidget->getWidth() / 2 - mDrowningFrame->getWidth() / 2, mMainWidget->getTop());
+    }
 
     if (mIsDrowning) {
         mDrowningFlashTheta += dt * osg::PIf * 2;
@@ -339,8 +349,9 @@ void HUD::setSelectedSpell(const ESM::RefId& spellId, std::int32_t successChance
         const VFS::Path::Normalized iconPath = Misc::ResourceHelpers::correctBigIconPath(
             effect->mIcon.getNormalized(), *MWBase::Environment::get().getResourceSystem()->getVFS());
         mSpellImage->setSpellIcon(iconPath);
-    } else
+    } else {
         mSpellImage->setSpellIcon({});
+    }
 }
 
 void HUD::setSelectedEnchantItem(const MWWorld::Ptr& item, std::int32_t chargePercent) {
@@ -488,21 +499,24 @@ void HUD::setMinimapVisible(bool visible) {
 
 void HUD::updatePositions() {
     std::int32_t weapDx = 0, spellDx = 0, sneakDx = 0;
-    if (!mHealth->getVisible())
+    if (!mHealth->getVisible()) {
         sneakDx = spellDx = weapDx = mWeapBoxBaseLeft - mHealthManaStaminaBaseLeft;
+    }
 
     if (!mWeapBox->getVisible()) {
         spellDx += mSpellBoxBaseLeft - mWeapBoxBaseLeft;
         sneakDx = spellDx;
     }
 
-    if (!mSpellBox->getVisible())
+    if (!mSpellBox->getVisible()) {
         sneakDx += mSneakBoxBaseLeft - mSpellBoxBaseLeft;
+    }
 
     mWeaponVisible = mWeapBox->getVisible();
     mSpellVisible = mSpellBox->getVisible();
-    if (!mWeaponVisible && !mSpellVisible)
+    if (!mWeaponVisible && !mSpellVisible) {
         mWeaponSpellBox->setVisible(false);
+    }
 
     mWeapBox->setPosition(mWeapBoxBaseLeft - weapDx, mWeapBox->getTop());
     mSpellBox->setPosition(mSpellBoxBaseLeft - spellDx, mSpellBox->getTop());
@@ -512,12 +526,14 @@ void HUD::updatePositions() {
 
     // effect box can have variable width -> variable left coordinate
     std::int32_t effectsDx = 0;
-    if (!mMinimapBox->getVisible())
+    if (!mMinimapBox->getVisible()) {
         effectsDx = mEffectBoxBaseRight - mMinimapBoxBaseRight;
+    }
 
     mMapVisible = mMinimapBox->getVisible();
-    if (!mMapVisible)
+    if (!mMapVisible) {
         mCellNameBox->setVisible(false);
+    }
 
     mEffectBox->setPosition(
         (viewSize.width - mEffectBoxBaseRight) - mEffectBox->getWidth() + effectsDx, mEffectBox->getTop());
@@ -525,8 +541,9 @@ void HUD::updatePositions() {
 
 void HUD::updateEnemyHealthBar() {
     MWWorld::Ptr enemy = MWBase::Environment::get().getWorldModel()->getPtr(mEnemyActor);
-    if (enemy.isEmpty())
+    if (enemy.isEmpty()) {
         return;
+    }
     MWMechanics::CreatureStats& stats = enemy.getClass().getCreatureStats(enemy);
     mEnemyHealth->setProgressRange(100);
     // Health is usually cast to int before displaying. Actors die whenever they are < 1 health.
@@ -538,8 +555,9 @@ void HUD::updateEnemyHealthBar() {
                                                ->get<ESM::GameSetting>()
                                                .find("fNPCHealthBarFade")
                                                ->mValue.getFloat();
-    if (fNPCHealthBarFade > 0.f)
+    if (fNPCHealthBarFade > 0.f) {
         mEnemyHealth->setAlpha(std::clamp(mEnemyHealthTimer / fNPCHealthBarFade, 0.f, 1.f));
+    }
 }
 
 void HUD::setEnemy(const MWWorld::Ptr& enemy) {
@@ -549,8 +567,9 @@ void HUD::setEnemy(const MWWorld::Ptr& enemy) {
                             ->get<ESM::GameSetting>()
                             .find("fNPCHealthBarTime")
                             ->mValue.getFloat();
-    if (!mEnemyHealth->getVisible())
+    if (!mEnemyHealth->getVisible()) {
         mWeaponSpellBox->setPosition(mWeaponSpellBox->getPosition() - MyGUI::IntPoint(0, 20));
+    }
     mEnemyHealth->setVisible(true);
     updateEnemyHealthBar();
 }

@@ -33,8 +33,9 @@ void decodeBlock(TextureFormat format, std::span<const std::byte> bytes, BlockAl
             // BC1 has no alpha channel — it has a fourth palette entry that means
             // "nothing here", and only when the endpoints are stored ascending.
             const ColourBlock read = ColourBlock::read(bytes.first<8>(), true);
-            for (std::size_t texel = 0; texel < into.size(); ++texel)
+            for (std::size_t texel = 0; texel < into.size(); ++texel) {
                 into[texel] = read.isTransparent(texel) ? 0 : 255;
+            }
             return;
         }
         // BC2 and BC3 put their eight bytes of alpha first.
@@ -50,8 +51,9 @@ void decodeBlock(TextureFormat format, std::span<const std::byte> bytes, BlockAl
         case TextureFormat::Bc7Unorm: {
             std::array<std::uint8_t, 64> texels{};
             decodeBc7(bytes.first<16>(), texels);
-            for (std::size_t texel = 0; texel < into.size(); ++texel)
+            for (std::size_t texel = 0; texel < into.size(); ++texel) {
                 into[texel] = texels[texel * 4 + 3];
+            }
             return;
         }
 
@@ -116,12 +118,14 @@ bool forEachAlpha(
         // Alpha is the last byte of a loose texel whichever order the three colours are
         // stated in, and every loose format a description carries is four bytes a texel.
         assert(layout.mBytes == 4 && "a loose texel read as four bytes that is not");
-        for (std::uint32_t y = 0; y < height; ++y)
+        for (std::uint32_t y = 0; y < height; ++y) {
             for (std::uint32_t x = 0; x < width; ++x) {
                 const std::size_t at = level.texelOffset(x, y, layout.mBytes) + 3;
-                if (visit(x, y, static_cast<std::uint8_t>(bytes[at])))
+                if (visit(x, y, static_cast<std::uint8_t>(bytes[at]))) {
                     return true;
+                }
             }
+        }
 
         return false;
     }
@@ -130,7 +134,7 @@ bool forEachAlpha(
     const std::uint32_t blocksDown = (height + 3) / 4;
     BlockAlpha alphas;
 
-    for (std::uint32_t row = 0; row < blocksDown; ++row)
+    for (std::uint32_t row = 0; row < blocksDown; ++row) {
         for (std::uint32_t column = 0; column < blocksAcross; ++column) {
             const std::size_t block = level.blockOffset(column, row, layout.mBytes);
             decodeBlock(format, bytes.subspan(block, layout.mBytes), alphas);
@@ -139,11 +143,15 @@ bool forEachAlpha(
             // nothing draws, and one of those must not answer for the texture.
             const std::uint32_t rows = std::min(4u, height - row * 4);
             const std::uint32_t columns = std::min(4u, width - column * 4);
-            for (std::uint32_t dy = 0; dy < rows; ++dy)
-                for (std::uint32_t dx = 0; dx < columns; ++dx)
-                    if (visit(column * 4 + dx, row * 4 + dy, alphas[dy * 4 + dx]))
+            for (std::uint32_t dy = 0; dy < rows; ++dy) {
+                for (std::uint32_t dx = 0; dx < columns; ++dx) {
+                    if (visit(column * 4 + dx, row * 4 + dy, alphas[dy * 4 + dx])) {
                         return true;
+                    }
+                }
+            }
         }
+    }
 
     return false;
 }
@@ -163,8 +171,9 @@ void AlphaImage::build(const TextureData& texture) {
     mValues.clear();
 
     const std::size_t texels = mShape.layOutLike(texture.mLevels, TexelLayout{ .mBytes = 1 });
-    if (texels == 0)
+    if (texels == 0) {
         return;
+    }
 
     // Reserved first, so the room is the texels on every standard library (`ChainBuild::scratchOf`).
     mValues.reserve(texels);
@@ -173,8 +182,9 @@ void AlphaImage::build(const TextureData& texture) {
     for (std::uint32_t at = 0; at < mShape.getLevelCount(); ++at) {
         const MipLevel& into = mShape.getLevel(at);
         const std::size_t count = std::size_t{ into.mWidth } * into.mHeight;
-        if (count == 0)
+        if (count == 0) {
             continue;
+        }
 
         decodeLevel(texture.mFormat, texture.bytesOf(at), into.mWidth, into.mHeight,
             std::span(mValues).subspan(into.mOffset, count));
@@ -186,8 +196,9 @@ std::optional<TextureData> describeFinest(const osg::Image& image, TexelScratch&
     scratch.mTexels.clear();
 
     const Result<TextureData, std::string> read = describeFinestLevel(image, scratch.mLevels, scratch.mTexels);
-    if (!read.isOk())
+    if (!read.isOk()) {
         return std::nullopt;
+    }
 
     return read.value();
 }
@@ -230,8 +241,9 @@ AlphaRange alphaRange(const TextureData& finest) {
         });
 
     // A level of no texels holds no alpha, and bounds nothing tighter than the whole range.
-    if (range.mLow > range.mHigh)
+    if (range.mLow > range.mHigh) {
         return AlphaRange{};
+    }
 
     return range;
 }

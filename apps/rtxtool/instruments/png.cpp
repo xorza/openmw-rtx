@@ -31,8 +31,9 @@ namespace RtxTool
 namespace
 {
 void appendBigEndian(std::string& bytes, const std::uint32_t value) {
-    for (std::int32_t shift = 24; shift >= 0; shift -= 8)
+    for (std::int32_t shift = 24; shift >= 0; shift -= 8) {
         bytes += static_cast<char>((value >> shift) & 0xffu);
+    }
 }
 
 /// A PNG's `iTXt` chunk saying `text` under `keyword`: uncompressed, and no language, so the
@@ -63,12 +64,14 @@ Result<void, std::string> writeImage(
     // full disk left half a picture that a run said it wrote. The text chunk goes before `IEND` (the last
     // twelve bytes), because OSG's plugin writes none and a decoder reads nothing after it.
     osgDB::ReaderWriter* const png = osgDB::Registry::instance()->getReaderWriterForExtension("png");
-    if (png == nullptr)
+    if (png == nullptr) {
         return Err{ "cannot write " + Files::pathToUnicodeString(path) + ": no PNG plugin" };
+    }
 
     std::ostringstream encoded(std::ios::binary);
-    if (!png->writeImage(image, encoded, options.get()).success())
+    if (!png->writeImage(image, encoded, options.get()).success()) {
         return Err{ "cannot write " + Files::pathToUnicodeString(path) };
+    }
 
     std::string bytes = std::move(encoded).str();
     if (!description.empty()) {
@@ -109,24 +112,28 @@ Result<void, std::string> writePng(const std::filesystem::path& path, const std:
     const osg::ref_ptr<osg::Image> image = new osg::Image;
     image->allocateImage(
         static_cast<std::int32_t>(width), static_cast<std::int32_t>(height), 1, GL_RGBA, GL_UNSIGNED_SHORT);
-    for (std::uint32_t y = 0; y < height; ++y)
+    for (std::uint32_t y = 0; y < height; ++y) {
         std::memcpy(image->data(0, static_cast<std::uint32_t>(static_cast<std::int32_t>(height - 1 - y))),
             samples.data() + row * y, row * sizeof(std::uint16_t));
+    }
     return writeImage(path, *image, description);
 }
 
 Result<PngImage, std::string> readPng(const std::filesystem::path& path) {
-    if (!std::filesystem::exists(path))
+    if (!std::filesystem::exists(path)) {
         return Err{ Files::pathToUnicodeString(path) + " is missing" };
+    }
 
     const osg::ref_ptr<osg::Image> image = osgDB::readRefImageFile(Files::pathToUnicodeString(path));
-    if (image == nullptr || image->s() <= 0 || image->t() <= 0)
+    if (image == nullptr || image->s() <= 0 || image->t() <= 0) {
         return Err{ Files::pathToUnicodeString(path) + " does not decode" };
+    }
 
     const std::int32_t channels = image->getPixelFormat() == GL_RGBA ? 4 : image->getPixelFormat() == GL_RGB ? 3 : 0;
     const GLenum type = image->getDataType();
-    if ((type != GL_UNSIGNED_BYTE && type != GL_UNSIGNED_SHORT) || channels == 0)
+    if ((type != GL_UNSIGNED_BYTE && type != GL_UNSIGNED_SHORT) || channels == 0) {
         return Err{ Files::pathToUnicodeString(path) + " is not eight- or sixteen-bit RGB or RGBA" };
+    }
 
     const auto width = static_cast<std::uint32_t>(image->s());
     const auto height = static_cast<std::uint32_t>(image->t());
@@ -137,17 +144,19 @@ Result<PngImage, std::string> readPng(const std::filesystem::path& path) {
         const std::uint8_t* row = image->data(0, static_cast<std::uint32_t>(static_cast<std::int32_t>(height - 1 - y)));
         std::uint16_t* into = samples.data() + std::size_t{ y } * width * 4;
 
-        for (std::uint32_t x = 0; x < width; ++x)
+        for (std::uint32_t x = 0; x < width; ++x) {
             for (std::int32_t channel = 0; channel < 4; ++channel) {
                 const std::size_t from
                     = std::size_t{ x } * static_cast<std::size_t>(channels) + static_cast<std::size_t>(channel);
                 std::uint16_t sample = 65535;
-                if (channel < channels && type == GL_UNSIGNED_BYTE)
+                if (channel < channels && type == GL_UNSIGNED_BYTE) {
                     sample = static_cast<std::uint16_t>(row[from] * sSamplesPerLevel);
-                else if (channel < channels)
+                } else if (channel < channels) {
                     std::memcpy(&sample, row + from * sizeof(std::uint16_t), sizeof(std::uint16_t));
+                }
                 into[std::size_t{ x } * 4 + static_cast<std::size_t>(channel)] = sample;
             }
+        }
     }
 
     return PngImage(width, height, std::move(samples));

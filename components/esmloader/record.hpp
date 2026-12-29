@@ -31,8 +31,9 @@ inline std::vector<T> prepareRecords(Records<T>& records, const GetKey& getKey) 
     std::stable_sort(records.begin(), records.end(), greaterByKey);
     std::vector<T> result;
     Misc::forEachUnique(records.rbegin(), records.rend(), equalByKey, [&](const auto& v) {
-        if (!v.mDeleted)
+        if (!v.mDeleted) {
             result.emplace_back(std::move(v.mValue));
+        }
     });
     return result;
 }

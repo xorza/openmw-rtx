@@ -39,11 +39,13 @@ RecastContext::RecastContext(ESM::RefId worldspace, const TilePosition& tilePosi
     , mPrefix(formatPrefix(worldspace, tilePosition, agentBounds, version)) {}
 
 void RecastContext::doLog(const rcLogCategory category, const char* msg, const std::int32_t len) {
-    if (msg == nullptr || len <= 0)
+    if (msg == nullptr || len <= 0) {
         return;
+    }
     const Debug::Level level = getLogLevel(category);
-    if (level > mMaxLogLevel)
+    if (level > mMaxLogLevel) {
         return;
+    }
     Log(level) << mPrefix << std::string_view(msg, static_cast<std::size_t>(len));
 }
 } // namespace DetourNavigator

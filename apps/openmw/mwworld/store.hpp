@@ -407,10 +407,11 @@ public:
     std::size_t getIntSize() const;
 
     const ESM::Cell* at(std::size_t index) const {
-        if (index < mSharedInt.size())
+        if (index < mSharedInt.size()) {
             return mSharedInt.at(index);
-        else
+        } else {
             return mSharedExt.at(index - mSharedInt.size());
+        }
     }
 
     void listIdentifier(std::vector<ESM::RefId>& list) const override;
@@ -524,8 +525,9 @@ public:
             if (cell->isExterior() && (cell->mFlags & ESM4::Rec_Persistent)) {
                 const ESM4::Cell* actualCell = cells.searchExterior(
                     positionToExteriorCellLocation(ref.mPos.pos[0], ref.mPos.pos[1], cell->mParent));
-                if (actualCell)
+                if (actualCell) {
                     ref.mParent = actualCell->mId;
+                }
             }
             mPerCellReferences[ref.mParent].push_back(&ref);
         }
@@ -533,8 +535,9 @@ public:
 
     std::span<const T* const> getByCell(ESM::RefId cellId) const {
         auto it = mPerCellReferences.find(cellId);
-        if (it == mPerCellReferences.end())
+        if (it == mPerCellReferences.end()) {
             return {};
+        }
         return it->second;
     }
 

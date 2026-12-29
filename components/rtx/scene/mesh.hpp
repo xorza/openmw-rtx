@@ -160,8 +160,9 @@ struct MeshInstance
         osg::BoundingBoxf placed;
         if (box.valid()) {
             const osg::Matrixf transform = origin.about(mTransform);
-            for (std::uint32_t corner = 0; corner < 8; ++corner)
+            for (std::uint32_t corner = 0; corner < 8; ++corner) {
                 placed.expandBy(box.corner(corner) * transform);
+            }
         }
 
         return placed;
@@ -356,8 +357,9 @@ static_assert(sizeof(InstanceCounts) == sInstanceCountFields.size() * sizeof(std
     "a count of `InstanceCounts` that `sInstanceCountFields` does not name");
 
 constexpr InstanceCounts& operator+=(InstanceCounts& sum, const InstanceCounts& more) {
-    for (const auto field : sInstanceCountFields)
+    for (const auto field : sInstanceCountFields) {
         sum.*field += more.*field;
+    }
     return sum;
 }
 

@@ -22,7 +22,8 @@ inline float shadowBit(float alpha) {
 /// Each pixel's penumbra out of a shadow channel read back as four floats a pixel.
 inline void penumbraeOf(const std::vector<float>& channel, std::vector<float>& into) {
     into.resize(channel.size() / 4);
-    for (std::size_t pixel = 0; pixel < into.size(); ++pixel)
+    for (std::size_t pixel = 0; pixel < into.size(); ++pixel) {
         into[pixel] = Shaders::shadowPenumbra(channel[pixel * 4 + 3]);
+    }
 }
 } // namespace Rtx::Testing

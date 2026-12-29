@@ -29,12 +29,13 @@ void addBodyPartBindings(sol::table bodypart, const Context& context) {
         [](const ESM::BodyPart& rec) -> bool { return !(rec.mData.mFlags & ESM::BodyPart::BPF_NotPlayable); });
     record["isVampire"] = sol::readonly_property([](const ESM::BodyPart& rec) -> bool { return rec.mData.mVampire; });
     record["type"] = sol::readonly_property([](const ESM::BodyPart& rec) -> std::optional<std::string_view> {
-        if (rec.mData.mType == ESM::BodyPart::MT_Skin)
+        if (rec.mData.mType == ESM::BodyPart::MT_Skin) {
             return "skin";
-        else if (rec.mData.mType == ESM::BodyPart::MT_Clothing)
+        } else if (rec.mData.mType == ESM::BodyPart::MT_Clothing) {
             return "clothing";
-        else if (rec.mData.mType == ESM::BodyPart::MT_Armor)
+        } else if (rec.mData.mType == ESM::BodyPart::MT_Armor) {
             return "armor";
+        }
         return {};
     });
 }

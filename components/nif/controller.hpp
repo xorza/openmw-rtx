@@ -554,8 +554,9 @@ struct TypedNiBlendInterpolator<NiQuatTransform> : public NiBlendInterpolator
     void read(NIFStream* nif) override {
         NiBlendInterpolator::read(nif);
 
-        if (nif->getVersion() <= NIFStream::generateVersion(10, 1, 0, 109))
+        if (nif->getVersion() <= NIFStream::generateVersion(10, 1, 0, 109)) {
             nif->read(mValue);
+        }
     }
 };
 

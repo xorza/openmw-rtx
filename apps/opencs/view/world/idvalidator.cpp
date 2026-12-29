@@ -12,8 +12,9 @@ QValidator::State CSVWorld::IdValidator::validate(QString& input, std::int32_t& 
     mError.clear();
 
     if (mRelaxed) {
-        if (input.indexOf('"') != -1 || input.indexOf("::") != -1 || input.indexOf("#") != -1)
+        if (input.indexOf('"') != -1 || input.indexOf("::") != -1 || input.indexOf("#") != -1) {
             return QValidator::Invalid;
+        }
     } else {
         if (input.isEmpty()) {
             mError = "Missing ID";
@@ -30,8 +31,9 @@ QValidator::State CSVWorld::IdValidator::validate(QString& input, std::int32_t& 
             const std::string namespaceName
                 = input.left(static_cast<std::int32_t>(mNamespace.size())).toUtf8().constData();
 
-            if (Misc::StringUtils::lowerCase(namespaceName) != mNamespace)
+            if (Misc::StringUtils::lowerCase(namespaceName) != mNamespace) {
                 return QValidator::Invalid; // incorrect namespace
+            }
 
             iter += namespaceName.size();
             first = false;
@@ -42,32 +44,36 @@ QValidator::State CSVWorld::IdValidator::validate(QString& input, std::int32_t& 
             if (index != -1) {
                 const QString namespaceName = input.left(index);
 
-                if (namespaceName == "project" || namespaceName == "session")
+                if (namespaceName == "project" || namespaceName == "session") {
                     return QValidator::Invalid; // reserved namespace
+                }
             }
         }
 
         for (; iter != input.end(); ++iter, first = false) {
             if (*iter == ':') {
-                if (first)
+                if (first) {
                     return QValidator::Invalid; // scope operator at the beginning
+                }
 
                 if (scope) {
                     scope = false;
                     prevScope = true;
                 } else {
-                    if (prevScope)
+                    if (prevScope) {
                         return QValidator::Invalid; // sequence of two scope operators
+                    }
 
                     scope = true;
                 }
-            } else if (scope)
+            } else if (scope) {
                 return QValidator::Invalid; // incomplete scope operator
-            else {
+            } else {
                 prevScope = false;
 
-                if (!iter->isPrint())
+                if (!iter->isPrint()) {
                     return QValidator::Invalid;
+                }
             }
         }
 

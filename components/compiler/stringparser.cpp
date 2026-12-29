@@ -24,10 +24,11 @@ bool StringParser::parseName(const std::string& name, const TokenLoc& loc, Scann
     mTokenLoc = loc;
 
     if (!mDiscard) {
-        if (mSmashCase)
+        if (mSmashCase) {
             Generator::pushString(mCode, mLiterals, Misc::StringUtils::lowerCase(name));
-        else
+        } else {
             Generator::pushString(mCode, mLiterals, name);
+        }
     }
 
     return false;
@@ -40,8 +41,9 @@ bool StringParser::parseKeyword(std::int32_t keyword, const TokenLoc& loc, Scann
         if (extensions->isInstruction(keyword, argumentType, hasExplicit)) {
             // pretend this is not a keyword
             std::string name = loc.mLiteral;
-            if (name.size() >= 2 && name[0] == '"' && name[name.size() - 1] == '"')
+            if (name.size() >= 2 && name[0] == '"' && name[name.size() - 1] == '"') {
                 name = name.substr(1, name.size() - 2);
+            }
             return parseName(name, loc, scanner);
         }
     }
@@ -53,8 +55,9 @@ bool StringParser::parseKeyword(std::int32_t keyword, const TokenLoc& loc, Scann
         || keyword == Scanner::K_messagebox || keyword == Scanner::K_set || keyword == Scanner::K_to) {
         // pretend this is not a keyword
         std::string name = loc.mLiteral;
-        if (name.size() >= 2 && name[0] == '"' && name[name.size() - 1] == '"')
+        if (name.size() >= 2 && name[0] == '"' && name[name.size() - 1] == '"') {
             name = name.substr(1, name.size() - 2);
+        }
         return parseName(name, loc, scanner);
     }
 

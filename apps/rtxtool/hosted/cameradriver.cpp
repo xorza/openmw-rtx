@@ -46,8 +46,9 @@ void CameraDriver::begin(const Stop& stop, const float ownTimeScale) {
         // **A window's picture is its body's own camera**, and the stager stood the body's feet
         // where the eye goes and let the ground take it: the eye stood a head's height over
         // wherever the feet landed. The body is put under the eye over the frames that follow.
-        if (stop.mSchedule.mFreeCamera && stop.mPlace.mStand.mEye.has_value())
+        if (stop.mSchedule.mFreeCamera && stop.mPlace.mStand.mEye.has_value()) {
             mSettling = *stop.mPlace.mStand.mEye;
+        }
         standWhereThePlayerIs();
         return;
     }
@@ -63,16 +64,18 @@ void CameraDriver::begin(const Stop& stop, const float ownTimeScale) {
 }
 
 void CameraDriver::step(const Stop& stop, const std::optional<std::uint32_t> measured, const float seconds) {
-    if (mSettling.has_value())
+    if (mSettling.has_value()) {
         settleBody();
+    }
 
     if (stop.mSchedule.getTrack() != nullptr) {
         const TrackPose pose = stop.mSchedule.getTrack()->pose(measured.value_or(0u));
 
         mFlown = pose.mEye;
         mFacing = pose.mRotation;
-        if (!throughArms(stop))
+        if (!throughArms(stop)) {
             moveBodyTo(pose.mEye);
+        }
 
         holdSky(pose.mWeather, pose.mNextWeather, pose.mCrossed);
 
@@ -100,8 +103,9 @@ void CameraDriver::step(const Stop& stop, const std::optional<std::uint32_t> mea
     if (measured.has_value()) {
         if (stop.mSchedule.getRoute() != nullptr && *measured > 0) {
             fly(*stop.mSchedule.getRoute(), seconds);
-            if (!throughArms(stop))
+            if (!throughArms(stop)) {
                 moveBodyTo(mFlown);
+            }
         }
 
         turnWeather(stop, seconds);
@@ -128,9 +132,11 @@ void CameraDriver::turnSkyBy(const Stop& stop, const std::int32_t steps, const b
     }
 
     std::vector<Rtx::Weather> rolled;
-    for (std::size_t at = 0; at < Rtx::sWeatherCount; ++at)
-        if (const auto weather = static_cast<Rtx::Weather>(at); chanceOf(*record, weather) > 0)
+    for (std::size_t at = 0; at < Rtx::sWeatherCount; ++at) {
+        if (const auto weather = static_cast<Rtx::Weather>(at); chanceOf(*record, weather) > 0) {
             rolled.push_back(weather);
+        }
+    }
 
     if (rolled.empty()) {
         Log(Debug::Info) << "Ray tracing session: the region rolls no weather";
@@ -142,10 +148,11 @@ void CameraDriver::turnSkyBy(const Stop& stop, const std::int32_t steps, const b
     const Rtx::Weather chosen = rolled[at];
 
     const bool stopped = !(world.getTimeManager()->getGameTimeScale() > 0.0f);
-    if (atOnce || stopped)
+    if (atOnce || stopped) {
         sky.settle(chosen);
-    else
+    } else {
         sky.ask(chosen);
+    }
     mDelta = transitionDeltaOf(chosen);
 
     const std::string_view how = atOnce ? "at once" : stopped ? "at once under the stopped clock" : "arriving";
@@ -156,8 +163,9 @@ void CameraDriver::turnSkyBy(const Stop& stop, const std::int32_t steps, const b
 void CameraDriver::beginSky(const Stop& stop) {
     const std::optional<Rtx::Weather>& named = stop.mPlace.mSky.mWeather;
     const std::vector<Rtx::Weather>& through = stop.mSchedule.mTurnThrough;
-    if (!named.has_value() && through.empty())
+    if (!named.has_value() && through.empty()) {
         return;
+    }
 
     // Held from the stop's first frame where it names a weather, and not left to the world: the world
     // drops the ask at a session's first stop (its first update runs out every region's weather before it
@@ -165,13 +173,15 @@ void CameraDriver::beginSky(const Stop& stop) {
     // its hours between changes run out, in the middle of a stop.
     mSky = named.has_value() ? SkyCrossing(*named, *named, 0.0f) : skyOfTheWorld();
 
-    if (!through.empty())
+    if (!through.empty()) {
         mSky->ask(through.front());
+    }
 }
 
 void CameraDriver::crossSky(const Stop& stop, const float seconds) {
-    if (!mSky.has_value())
+    if (!mSky.has_value()) {
         return;
+    }
 
     // **Seconds of the simulation's clock, as the world runs its own crossings, and at the
     // game clock's speed**: a sky the clock runs eight times as fast crosses eight times as
@@ -192,8 +202,9 @@ void CameraDriver::holdSky(const Rtx::Weather weather, const Rtx::Weather next, 
 }
 
 SkyCrossing& CameraDriver::takeSky() {
-    if (!mSky.has_value())
+    if (!mSky.has_value()) {
         mSky = skyOfTheWorld();
+    }
 
     return *mSky;
 }
@@ -237,22 +248,25 @@ void CameraDriver::fly(const Route& route, const float step) {
     if (stride >= left) {
         mFlown = route.mTo;
         mArrived = true;
-    } else
+    } else {
         mFlown += along * stride;
+    }
 }
 
 void CameraDriver::turnWeather(const Stop& stop, const float step) {
     const std::vector<Rtx::Weather>& through = stop.mSchedule.mTurnThrough;
-    if (through.size() < 2)
+    if (through.size() < 2) {
         return;
+    }
 
     // **How often a run that turns its sky asks for the next weather, by frames of world**: off
     // the frame index rather than the clock, so the same frame stands under the same sky on
     // every machine. The crossing takes the same `sTurnSeconds` (`crossSky`), so every ask is a
     // crossing and every crossing swaps.
     mTurned += step / sTurnSeconds;
-    if (mTurned < 1.0f)
+    if (mTurned < 1.0f) {
         return;
+    }
 
     mTurned = 0.0f;
     mTurnedTo = (mTurnedTo + 1) % through.size();
@@ -266,10 +280,12 @@ void CameraDriver::aim(const Stop& stop) {
     // read: a stop flies the player to its route's point so cells load around it and stands the camera
     // on the same coordinates, and would trace a boot thirteen units from the eye. A free camera is the
     // player's own again, and an armed stop sees through the body's own eye, which shows the arms alone.
-    if (stop.mSchedule.mFreeCamera)
+    if (stop.mSchedule.mFreeCamera) {
         showInView(MWRender::Mask_Player, true);
-    if (stop.mSchedule.mFreeCamera || !stop.mPlace.mStand.mEye.has_value())
+    }
+    if (stop.mSchedule.mFreeCamera || !stop.mPlace.mStand.mEye.has_value()) {
         return;
+    }
 
     const osg::Vec3f rotation = facingOf(stop);
     if (throughArms(stop)) {
@@ -283,8 +299,9 @@ void CameraDriver::aim(const Stop& stop) {
 }
 
 osg::Vec3f CameraDriver::facingOf(const Stop& stop) const {
-    if (stop.mSchedule.getTrack() != nullptr)
+    if (stop.mSchedule.getTrack() != nullptr) {
         return mFacing;
+    }
 
     const Route* const route = stop.mSchedule.getRoute();
     const Misc::WorldPosition look = route != nullptr ? route->mLookTo : mFlown + (mFromLook - mFrom);
@@ -350,8 +367,9 @@ void CameraDriver::showInView(const std::uint32_t classes, const bool shown) {
     MWRender::Renderer& renderer = MWBase::Environment::get().getWorld()->getRenderingManager()->getRenderer();
     const std::uint32_t mask = renderer.getViewMask();
     const std::uint32_t wanted = shown ? mask | classes : mask & ~classes;
-    if (wanted != mask)
+    if (wanted != mask) {
         renderer.setViewMask(wanted);
+    }
 }
 
 void CameraDriver::aimCamera(const Misc::WorldPosition& eye, const osg::Vec3f& rotation) {
@@ -390,7 +408,8 @@ void CameraDriver::aimThroughBody(const Misc::WorldPosition& eye, const osg::Vec
     // exact, because a route or a track moves where it has to stand. The first frame of a stop
     // reads the eye the last stop left, and the second stands it.
     const osg::Vec3f off(eye - Misc::WorldPosition(camera->getPosition()));
-    if (off.length2() > 0.0f)
+    if (off.length2() > 0.0f) {
         world.moveObjectBy(player, off, true);
+    }
 }
 } // namespace RtxTool

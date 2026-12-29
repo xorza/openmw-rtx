@@ -75,8 +75,9 @@ TracedView::TracedView(const OffscreenViewSpec& spec, ViewKind kind, const Rtx::
         channel(spec.mClearColour.b()), channel(spec.mClearColour.a()) };
 
     auto* pixels = static_cast<std::uint8_t*>(mTexture->lock(MyGUI::TextureUsage::Write));
-    for (std::int32_t i = 0; i < width * height; ++i)
+    for (std::int32_t i = 0; i < width * height; ++i) {
         std::memcpy(pixels + static_cast<std::ptrdiff_t>(i * 4), colour, sizeof(colour));
+    }
     mTexture->unlock();
 
     mViews.adopt(*this);
@@ -88,8 +89,9 @@ TracedView::~TracedView() {
 
 std::optional<TracedView::Footprint> TracedView::footprintFromAbove() const {
     const auto* box = std::get_if<SceneUtil::Orthographic>(&mTrace.getFraming().mProjection);
-    if (!isOfWorld() || box == nullptr)
+    if (!isOfWorld() || box == nullptr) {
         return std::nullopt;
+    }
 
     // Where the eye stands is the inverse view's translation; the box is centred on it.
     const osg::Vec3f eye = Misc::WorldPosition(osg::Matrixd::inverse(mTrace.getView()).getTrans()).narrowed();
@@ -124,8 +126,9 @@ void TracedView::sceneChanged() {
 
 void TracedView::redraw() {
     // Whatever is in the copy is a picture of the last redraw, and this is a new one.
-    if (mCopyState != CopyState::NotWanted)
+    if (mCopyState != CopyState::NotWanted) {
         mCopyState = CopyState::Queued;
+    }
 
     mAbandoned = false;
     mViews.redraw(*this);
@@ -144,8 +147,9 @@ void TracedView::handOver(const osg::FrameStamp& posing, Rtx::Released& releasin
 
 void TracedView::draw(const Rtx::CellStreamer& ring, const osg::FrameStamp& posing, Rtx::Released& releasing) {
     if (!mTrace.isOfWorld()) {
-        if (!mTrace.rebuildSubject(posing, releasing))
+        if (!mTrace.rebuildSubject(posing, releasing)) {
             return;
+        }
     }
 
     // A copy is recorded only with a picture: one refused leaves the copy queued, which is null,
@@ -153,19 +157,22 @@ void TracedView::draw(const Rtx::CellStreamer& ring, const osg::FrameStamp& posi
     const bool keepCopy = mCopyState != CopyState::NotWanted;
     if (mTrace.traceInto(
             mTexture->getSlot(), keepCopy ? Rtx::OffscreenTrace::Copy::Kept : Rtx::OffscreenTrace::Copy::None)
-        && keepCopy)
+        && keepCopy) {
         mCopyState = CopyState::Recorded;
+    }
 
     // Into the next flush, the schedule's list being swapped out: a copy wanted waits for it.
-    if (mTrace.awaitsImages())
+    if (mTrace.awaitsImages()) {
         redraw();
+    }
 }
 
 void TracedView::keepCopy() {
     if (mCopyState != CopyState::NotWanted) {
         // A redraw given up is drawn again for whoever waits on its copy.
-        if (mAbandoned)
+        if (mAbandoned) {
             redraw();
+        }
         return;
     }
 
@@ -192,8 +199,9 @@ const osg::Image* TracedView::getCopy() {
     // The whole texture and not the extent, because the global map paints a whole cell from the copy.
     // Taken straight into the image the caller is handed, once the trace that made it has landed.
     if (mCopyState == CopyState::Recorded
-        && mTrace.takeCopy(mTexture->getSlot(), std::span<std::uint8_t>(mCopy->data(), mCopy->getTotalSizeInBytes())))
+        && mTrace.takeCopy(mTexture->getSlot(), std::span<std::uint8_t>(mCopy->data(), mCopy->getTotalSizeInBytes()))) {
         mCopyState = CopyState::Taken;
+    }
 
     return mCopyState == CopyState::Taken ? mCopy.get() : nullptr;
 }

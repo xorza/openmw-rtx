@@ -34,8 +34,9 @@ SceneDesc::SceneDesc(SceneIdentities& identities, const SceneRoom& room)
 }
 
 MeshIndex SceneDesc::addMesh(const PackedMesh& mesh) {
-    if (const MeshIndex known = mMeshes.find(mesh.mKey); known != sNoRow)
+    if (const MeshIndex known = mMeshes.find(mesh.mKey); known != sNoRow) {
         return known;
+    }
     return mMeshes.add(mDeformers, mesh);
 }
 
@@ -45,8 +46,9 @@ MeshIndex SceneDesc::addMesh(const PackedMesh& mesh, const DeformerIndex deforme
 }
 
 Result<void, std::string> SceneDesc::checkPoses(const std::uint32_t posed, const std::size_t vertices) {
-    if (posed != vertices)
+    if (posed != vertices) {
         return Err{ "it has " + std::to_string(vertices) + " vertices on a rig or morph of " + std::to_string(posed) };
+    }
 
     return {};
 }
@@ -79,13 +81,15 @@ void SceneDesc::pose(MeshIndex mesh, std::span<const PoseWord> words, const osg:
     assert(mesh.at() < mMeshes.size());
     const std::optional<DeformedBy>& deformed = mMeshes.getRows()[mesh].mDeformed;
     assert(deformed.has_value() && "a pose for a mesh nothing deforms");
-    if (mDeformers.pose(*deformed, words))
+    if (mDeformers.pose(*deformed, words)) {
         mMeshes.notePosed(mesh, bounds);
+    }
 }
 
 void SceneDesc::setMaterial(MaterialIndex material, const Material& what) {
-    if (!mMaterials.set(mTextures, material, what))
+    if (!mMaterials.set(mTextures, material, what)) {
         return;
+    }
 
     mPlacements.rewriteWearing(material, what.getTraversed());
 }
@@ -102,8 +106,9 @@ void SceneDesc::addLight(const Light& light) {
 void SceneDesc::addEmitter(std::span<const Sprite> sprites, const EmitterSpec& spec) {
     const float width = spec.mWidth;
     mTurn.expect(Turn::Open, Turn::Walked);
-    if (sprites.empty())
+    if (sprites.empty()) {
         return;
+    }
 
     // A quad's reach is its own diagonal: a rain streak ten times as tall as it is wide would
     // be cut off by a sphere measured on the width.
@@ -126,8 +131,9 @@ void SceneDesc::addEmitter(std::span<const Sprite> sprites, const EmitterSpec& s
 
     const osg::Vec3f centre = box.center();
     float reach = 0.0f;
-    for (const Sprite& sprite : sprites)
+    for (const Sprite& sprite : sprites) {
         reach = std::max(reach, (sprite.mPosition - centre).length() + sprite.mRadius * spanOf(sprite));
+    }
 
     // Each sprite names the emitter that placed it as it is copied in: this is the one place
     // that knows, and a tile's list is sprites that have to say when their run changed.
@@ -170,8 +176,9 @@ PlacementIndex SceneDesc::addInstance(const MeshInstance& instance) {
         // **The walk's placements ask the finest footprint**: they are the active grid's, which stand whole
         // (`docs/architecture.md`, "A texture stands from the level its nearest user asks"). The ring asks by
         // its cells' distance (`askMaterial`).
-        if (instance.mStander == Stander::Walk)
+        if (instance.mStander == Stander::Walk) {
             mMaterials.ask(mTextures, instance.mMaterial, 0);
+        }
     }
 
     return mPlacements.add(instance, worn);
@@ -183,8 +190,9 @@ void SceneDesc::dropInstance(const PlacementIndex slot, const Stander by) {
 
     mMeshes.drop(mDeformers, stood.mMesh, stood.mTier);
     if (stood.mMaterial != sNoRow) {
-        if (stood.mStander == Stander::Walk)
+        if (stood.mStander == Stander::Walk) {
             mMaterials.unask(mTextures, stood.mMaterial, 0);
+        }
         mMaterials.drop(mTextures, stood.mMaterial, stood.mTier);
     }
 }
@@ -206,25 +214,29 @@ TextureHold SceneDesc::holdTexture(const TextureIndex texture, const HoldTier ti
 
 void SceneDesc::drop(MeshHold&& hold) {
     const HoldTier tier = hold.getTier();
-    if (!hold.empty())
+    if (!hold.empty()) {
         mMeshes.drop(mDeformers, hold.release(), tier);
+    }
 }
 
 void SceneDesc::drop(MaterialHold&& hold) {
     const HoldTier tier = hold.getTier();
-    if (!hold.empty())
+    if (!hold.empty()) {
         mMaterials.drop(mTextures, hold.release(), tier);
+    }
 }
 
 void SceneDesc::drop(TextureHold&& hold) {
     const HoldTier tier = hold.getTier();
-    if (!hold.empty())
+    if (!hold.empty()) {
         mTextures.drop(hold.release(), tier);
+    }
 }
 
 void SceneDesc::drop(std::vector<ReadingHold>& holds) {
-    for (ReadingHold& hold : holds)
+    for (ReadingHold& hold : holds) {
         drop(std::move(hold));
+    }
     holds.clear();
 }
 
@@ -247,8 +259,9 @@ ReadingHold SceneDesc::holdReading(const TextureIndex texture) {
 }
 
 void SceneDesc::drop(ReadingHold&& hold) {
-    if (hold.empty())
+    if (hold.empty()) {
         return;
+    }
 
     const HoldTier tier = hold.getTier();
     const TextureIndex texture = hold.release();
@@ -257,21 +270,29 @@ void SceneDesc::drop(ReadingHold&& hold) {
 }
 
 bool SceneDesc::isConsistent() const {
-    for (const MeshIndex slot : everyRow<MeshIndex>(mMeshes.size()))
-        if (mMeshes.isLive(slot) && mMeshes.getHolds(slot) == 0 && !mMeshes.getRows()[slot].mRest.mResting)
+    for (const MeshIndex slot : everyRow<MeshIndex>(mMeshes.size())) {
+        if (mMeshes.isLive(slot) && mMeshes.getHolds(slot) == 0 && !mMeshes.getRows()[slot].mRest.mResting) {
             return false;
+        }
+    }
 
-    for (const MaterialIndex slot : everyRow<MaterialIndex>(mMaterials.size()))
-        if (mMaterials.isLive(slot) && mMaterials.getHolds(slot) == 0)
+    for (const MaterialIndex slot : everyRow<MaterialIndex>(mMaterials.size())) {
+        if (mMaterials.isLive(slot) && mMaterials.getHolds(slot) == 0) {
             return false;
+        }
+    }
 
-    for (const TextureIndex slot : everyRow<TextureIndex>(mTextures.getRows().size()))
-        if (mTextures.isLive(slot) && mTextures.getHolds(slot) == 0 && !mTextures.getRows()[slot].mRest.mResting)
+    for (const TextureIndex slot : everyRow<TextureIndex>(mTextures.getRows().size())) {
+        if (mTextures.isLive(slot) && mTextures.getHolds(slot) == 0 && !mTextures.getRows()[slot].mRest.mResting) {
             return false;
+        }
+    }
 
-    for (const DeformerIndex slot : everyRow<DeformerIndex>(mDeformers.getRows().size()))
-        if (mDeformers.isLive(slot) && mDeformers.getHolds(slot) == 0)
+    for (const DeformerIndex slot : everyRow<DeformerIndex>(mDeformers.getRows().size())) {
+        if (mDeformers.isLive(slot) && mDeformers.getHolds(slot) == 0) {
             return false;
+        }
+    }
 
     return true;
 }
@@ -289,8 +310,9 @@ void SceneDesc::noteWalked() {
 void SceneDesc::noteSwept() {
     // A sweep of a scene nothing walked since the last clear or the last hand-over — a world
     // detached, a second sweep — settles nothing and moves nothing.
-    if (mTurn.get() == Turn::Walked)
+    if (mTurn.get() == Turn::Walked) {
         mTurn.step(Turn::Open, Turn::Walked);
+    }
 }
 
 void SceneDesc::orderLights() {
@@ -311,8 +333,9 @@ void SceneDesc::orderLights() {
 
 void SceneDesc::clearPlacement() {
     // A walked scene stays walked: the lists go, the sweep is still owed.
-    if (mTurn.get() != Turn::Walked)
+    if (mTurn.get() != Turn::Walked) {
         mTurn.step(Turn::Open, Turn::Open, Turn::Handed);
+    }
 
     mLights.clear();
 
@@ -342,16 +365,18 @@ namespace
 template <class Table, class I, class Release>
 void standRow(Table& table, const I row, const bool stands, Release&& release) {
     table.setStanding(row, stands);
-    if (!stands && table.getRows()[row].mRest.mResting)
+    if (!stands && table.getRows()[row].mRest.mResting) {
         release(row);
+    }
 }
 
 /// Releases every row of `table` that rests, and says the device stands none of the rest.
 template <class Table, class Release>
 void standNoRow(Table& table, Release&& release) {
     table.settleResting();
-    while (table.getResting().first() != sNoRow)
+    while (table.getResting().first() != sNoRow) {
         release(table.getResting().first());
+    }
     table.standNothing();
 }
 
@@ -361,11 +386,13 @@ template <class Table, class Oldest, class Release>
 void boundRestingOf(Table& table, const std::size_t most, Oldest&& oldest, Release&& release) {
     for (std::size_t freed = 0; freed < most; ++freed) {
         const std::size_t resting = table.getResting().getCount();
-        if (resting <= table.getLiveCount() - resting)
+        if (resting <= table.getLiveCount() - resting) {
             return;
+        }
         const auto row = oldest();
-        if (row == sNoRow)
+        if (row == sNoRow) {
             return;
+        }
         release(row);
     }
 }
@@ -414,13 +441,15 @@ osg::BoundingBoxf SceneDesc::getContentBoundsWithin(const osg::BoundingBoxf& reg
         // What the row keeps of its material, which an instance with none holds as a surface:
         // not a backdrop — the untextured test scenes place those, and a caller framing one
         // means to see it.
-        if (row.mWorn.mKind == MaterialKind::Water)
+        if (row.mWorn.mKind == MaterialKind::Water) {
             return;
+        }
 
         const MeshInstance& instance = row.mInstance;
         const osg::BoundingBoxf box = instance.placedBox(mMeshes.getRows()[instance.mMesh].mBounds, mOrigin);
-        if (!box.valid() || !box.intersects(region))
+        if (!box.valid() || !box.intersects(region)) {
             return;
+        }
 
         // The part inside, so a chunk straddling the edge contributes where it overlaps rather
         // than dragging the answer out by its whole width.

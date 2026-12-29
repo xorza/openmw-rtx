@@ -19,8 +19,9 @@ class Released
 public:
     template <class T>
     void keep(const osg::ref_ptr<T>& object) {
-        if (object != nullptr)
+        if (object != nullptr) {
             mHeld.emplace_back(object);
+        }
     }
 
     /// What was kept since the last `take` or `clear`.

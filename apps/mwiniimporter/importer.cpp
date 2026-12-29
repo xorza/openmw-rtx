@@ -17,9 +17,9 @@ namespace
 std::string trim_ws(const std::string& s) {
     std::string::size_type n = 0, n2 = 0;
     n = s.find_first_not_of(" \t\r\n");
-    if (n == std::string::npos)
+    if (n == std::string::npos) {
         return std::string();
-    else {
+    } else {
         n2 = s.find_last_not_of(" \t\r\n");
         return s.substr(n, n2 - n + 1);
     }
@@ -335,8 +335,9 @@ MwIniImporter::multistrmap MwIniImporter::loadIniFile(const std::filesystem::pat
 
         auto it = map.find(key);
 
-        if (it == map.end())
+        if (it == map.end()) {
             it = map.emplace_hint(it, std::move(key), std::vector<std::string>());
+        }
 
         it->second.emplace_back(value);
     }
@@ -496,11 +497,13 @@ void MwIniImporter::importGameFiles(
     ToUTF8::Utf8Encoder encoder(mEncoding);
 
     std::vector<std::filesystem::path> dataPaths;
-    if (cfg.contains("data"))
+    if (cfg.contains("data")) {
         addPaths(dataPaths, cfg["data"]);
+    }
 
-    if (cfg.contains("data-local"))
+    if (cfg.contains("data-local")) {
         addPaths(dataPaths, cfg["data-local"]);
+    }
 
     dataPaths.push_back(iniFilename.parent_path() /= "Data Files");
 
@@ -509,8 +512,9 @@ void MwIniImporter::importGameFiles(
         std::string gameFile("Game Files:GameFile" + std::to_string(i));
 
         it = ini.find(gameFile);
-        if (it == ini.end())
+        if (it == ini.end()) {
             break;
+        }
 
         for (const std::string& file : it->second) {
             if (Misc::StringUtils::ciEndsWith(file, "esm") || Misc::StringUtils::ciEndsWith(file, "esp")) {
@@ -524,8 +528,9 @@ void MwIniImporter::importGameFiles(
                         break;
                     }
                 }
-                if (!found)
+                if (!found) {
                     std::cout << "Warning: " << file << " not found, ignoring" << std::endl;
+                }
             }
         }
     }
@@ -560,15 +565,17 @@ void MwIniImporter::importGameFiles(
         if (bloodmoonIter != sortedFiles.end() && tribunalIter != sortedFiles.end()) {
             auto bloodmoonIndex = static_cast<std::size_t>(std::distance(sortedFiles.begin(), bloodmoonIter));
             auto tribunalIndex = static_cast<std::size_t>(std::distance(sortedFiles.begin(), tribunalIter));
-            if (bloodmoonIndex < tribunalIndex)
+            if (bloodmoonIndex < tribunalIndex) {
                 tribunalIndex++;
+            }
             sortedFiles.insert(bloodmoonIter, *tribunalIter);
             sortedFiles.erase(sortedFiles.begin() + static_cast<std::ptrdiff_t>(tribunalIndex));
         }
     }
 
-    for (auto& file : sortedFiles)
+    for (auto& file : sortedFiles) {
         cfg["content"].push_back(file);
+    }
 }
 
 void MwIniImporter::writeToFile(std::ostream& out, const multistrmap& cfg) {
@@ -593,8 +600,9 @@ std::time_t MwIniImporter::lastWriteTime(const std::filesystem::path& filename, 
 
         // print timestamp
         const auto str = Misc::fileTimeToString(time, "%x %X");
-        if (!str.empty())
+        if (!str.empty()) {
             std::cout << "content file: " << resolved << " timestamp = (" << writeTime << ") " << str << std::endl;
+        }
     }
     return writeTime;
 }

@@ -72,10 +72,11 @@ BookWindow::BookWindow()
 }
 
 void BookWindow::onMouseWheel(MyGUI::Widget* /*sender*/, std::int32_t rel) {
-    if (rel < 0)
+    if (rel < 0) {
         nextPage();
-    else
+    } else {
         prevPage();
+    }
 }
 
 void BookWindow::clearPages() {
@@ -83,8 +84,9 @@ void BookWindow::clearPages() {
 }
 
 void BookWindow::setPtr(const MWWorld::Ptr& book) {
-    if (book.isEmpty() || (book.getType() != ESM::REC_BOOK && book.getType() != ESM::REC_BOOK4))
+    if (book.isEmpty() || (book.getType() != ESM::REC_BOOK && book.getType() != ESM::REC_BOOK4)) {
         throw std::runtime_error("Invalid argument in BookWindow::setPtr");
+    }
     mBook = book;
 
     MWWorld::Ptr player = MWMechanics::getPlayer();
@@ -94,10 +96,11 @@ void BookWindow::setPtr(const MWWorld::Ptr& book) {
     mCurrentPage = 0;
 
     const std::string* text = nullptr;
-    if (book.getType() == ESM::REC_BOOK)
+    if (book.getType() == ESM::REC_BOOK) {
         text = &book.get<ESM::Book>()->mBase->mText;
-    else
+    } else {
         text = &book.get<ESM4::Book>()->mBase->mText;
+    }
     bool shrinkTextAtLastTag = book.getType() == ESM::REC_BOOK;
 
     Formatting::BookFormatter formatter;
@@ -117,10 +120,11 @@ void BookWindow::setTakeButtonShow(bool show) {
 }
 
 void BookWindow::onKeyButtonPressed(MyGUI::Widget* /*sender*/, MyGUI::KeyCode key, MyGUI::Char character) {
-    if (key == MyGUI::KeyCode::ArrowUp)
+    if (key == MyGUI::KeyCode::ArrowUp) {
         prevPage();
-    else if (key == MyGUI::KeyCode::ArrowDown)
+    } else if (key == MyGUI::KeyCode::ArrowDown) {
         nextPage();
+    }
 }
 
 void BookWindow::setInventoryAllowed(bool allowed) {
@@ -159,13 +163,15 @@ void BookWindow::updatePages() {
     bool prevPageVisible = mCurrentPage != 0;
     mPrevPageButton->setVisible(prevPageVisible);
 
-    if (focus == mNextPageButton && !nextPageVisible && prevPageVisible)
+    if (focus == mNextPageButton && !nextPageVisible && prevPageVisible) {
         MWBase::Environment::get().getWindowManager()->setKeyFocusWidget(mPrevPageButton);
-    else if (focus == mPrevPageButton && !prevPageVisible && nextPageVisible)
+    } else if (focus == mPrevPageButton && !prevPageVisible && nextPageVisible) {
         MWBase::Environment::get().getWindowManager()->setKeyFocusWidget(mNextPageButton);
+    }
 
-    if (mPages.empty())
+    if (mPages.empty()) {
         return;
+    }
 
     MyGUI::Widget* paper = nullptr;
 
@@ -203,23 +209,26 @@ void BookWindow::prevPage() {
 }
 
 ControllerButtons* BookWindow::getControllerButtons() {
-    if (mTakeButton->getVisible())
+    if (mTakeButton->getVisible()) {
         mControllerButtons.mA = "#{Interface:Take}";
-    else
+    } else {
         mControllerButtons.mA.clear();
+    }
     return &mControllerButtons;
 }
 
 bool BookWindow::onControllerButtonEvent(const SDL_GamepadButtonEvent& arg) {
     if (arg.button == SDL_GAMEPAD_BUTTON_SOUTH) {
-        if (mTakeButton->getVisible())
+        if (mTakeButton->getVisible()) {
             onTakeButtonClicked(mTakeButton);
-    } else if (arg.button == SDL_GAMEPAD_BUTTON_EAST)
+        }
+    } else if (arg.button == SDL_GAMEPAD_BUTTON_EAST) {
         onCloseButtonClicked(mCloseButton);
-    else if (arg.button == SDL_GAMEPAD_BUTTON_LEFT_SHOULDER)
+    } else if (arg.button == SDL_GAMEPAD_BUTTON_LEFT_SHOULDER) {
         prevPage();
-    else if (arg.button == SDL_GAMEPAD_BUTTON_RIGHT_SHOULDER)
+    } else if (arg.button == SDL_GAMEPAD_BUTTON_RIGHT_SHOULDER) {
         nextPage();
+    }
 
     return true;
 }

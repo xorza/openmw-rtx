@@ -34,8 +34,9 @@ void* slotKey(CacheSlot slot) {
 void pushCacheTable(lua_State* state, CacheSlot slot) {
     lua_pushlightuserdata(state, slotKey(slot));
     lua_rawget(state, LUA_REGISTRYINDEX);
-    if (lua_istable(state, -1))
+    if (lua_istable(state, -1)) {
         return;
+    }
     lua_pop(state, 1);
 
     sol::table cache = sol::table::create(state);
@@ -91,7 +92,8 @@ std::int32_t pushCachedObject(lua_State* state, const GCell& value) {
 // Prevent reused cell addresses from aliasing.
 void clearObjectCaches(lua_State* state) {
     sol::table registry = sol::state_view(state).registry();
-    for (std::int32_t slot = 0; slot < SlotCount; ++slot)
+    for (std::int32_t slot = 0; slot < SlotCount; ++slot) {
         registry.raw_set(sol::lightuserdata_value(slotKey(static_cast<CacheSlot>(slot))), sol::nil);
+    }
 }
 } // namespace MWLua

@@ -46,8 +46,9 @@ constexpr const osg::StateSet* sSea = nullptr;
 /// A row of `rows` holding nothing: a freed one where `free` has one, else a new one.
 template <class Row, class Index>
 Index takeRow(RowVector<Row, Index>& rows, SlotPool<Index>& free) {
-    if (const Index taken = free.take(); !taken.isNone())
+    if (const Index taken = free.take(); !taken.isNone()) {
         return taken;
+    }
     rows.push_back(Row{});
     return Index(static_cast<std::uint32_t>(rows.size() - 1));
 }
@@ -69,19 +70,21 @@ std::optional<std::uint8_t> unitReadThrough(const SurfaceDescription& described,
 /// The one fact of its diffuse texels a blended material keeps: the mean an additive sheet glows by, or what a
 /// blend over what is behind's alpha is.
 void takeBlendFact(const ImageFacts& facts, Material& into) {
-    if (into.isAdditive())
+    if (into.isAdditive()) {
         into.mDiffuseMean = meanUnder(facts.mMean, into.mBlend);
-    else if (!facts.mReachesSolid)
+    } else if (!facts.mReachesSolid) {
         into.mDiffuseAlpha = DiffuseAlpha::NeverSolid;
-    else
+    } else {
         into.mDiffuseAlpha = facts.mCutMisstates >= sPaneCutMisstates ? DiffuseAlpha::Translucent : DiffuseAlpha::Mask;
+    }
 }
 } // namespace
 
 MaterialResolver::Entry MaterialResolver::reuse(const osg::StateSet* const key) {
     const Entry known = mMaterials.find(key);
-    if (known == mMaterials.end())
+    if (known == mMaterials.end()) {
         return known;
+    }
 
     ++mPass.getStats().mMaterialsReused;
     mMaterials.stamp(known);
@@ -93,8 +96,9 @@ MaterialResolver::Entry MaterialResolver::adopt(
     const osg::StateSet* const key, const Described& described, const Keeps& keeps) {
     MaterialHold row = mScene.holdMaterial(mScene.addMaterial(described.mMaterial), HoldTier::Kept);
     ++mPass.getStats().mMaterialsAdded;
-    if (described.mFramesMoved)
+    if (described.mFramesMoved) {
         mScene.setFrames(row.get(), mAheadFrames);
+    }
 
     return mMaterials.add(key, HeldMaterial{ .mRow = std::move(row), .mKeeps = keeps });
 }
@@ -113,8 +117,9 @@ void MaterialResolver::releaseAhead(const Run images) {
         Crash::contract(held != mTextureOf.end(), "a frame held ahead that the mirror does not hold");
         mTextureOf.drop(held);
     }
-    if (!images.empty())
+    if (!images.empty()) {
         mAheadImages.release(images);
+    }
 }
 
 MaterialResolver::BoundFlipbooks MaterialResolver::bindFlipbooks(
@@ -122,26 +127,29 @@ MaterialResolver::BoundFlipbooks MaterialResolver::bindFlipbooks(
     assert(flipped.size() <= sFlipbooksMost && "more flipbooks than a material holds the frames of");
 
     BoundFlipbooks bound;
-    for (const FlippedMap& turned : flipped)
+    for (const FlippedMap& turned : flipped) {
         bound.mBound[bound.mCount++] = BoundFlipbook{ .mFlipbook = turned.mFlipbook,
             .mEncoding = described.encodingOf(turned.mMap, layout),
             .mPartner = described.partnerOf(turned.mMap, layout),
             .mUnit = unitReadThrough(described, turned.mMap) };
+    }
     return bound;
 }
 
 bool MaterialResolver::takeAhead(const BoundFlipbooks& wanted, AheadIndex& ahead) {
     // Nearly every material stands under no flipbook, and every frame but a flipbook's first finds its frames
     // held: the list is the controller's for its life, and a map is bound one way.
-    if (ahead == sNoRow ? wanted.mCount == 0 : mAheads[ahead].mBound == wanted)
+    if (ahead == sNoRow ? wanted.mCount == 0 : mAheads[ahead].mBound == wanted) {
         return false;
+    }
 
     mAheadTaken.clear();
     mAheadFrames.clear();
     for (const BoundFlipbook& bound : std::span(wanted.mBound).first(wanted.mCount)) {
         for (const osg::ref_ptr<osg::Texture2D>& frame : bound.mFlipbook.frames()) {
-            if (frame == nullptr)
+            if (frame == nullptr) {
                 continue;
+            }
             const TextureUse use = textureUseOf(*frame);
             if (mAheadFrames.size() == MaterialTable::sFramesMost) {
                 mScene.refusals().refuse(Refused::Texture,
@@ -153,16 +161,18 @@ bool MaterialResolver::takeAhead(const BoundFlipbooks& wanted, AheadIndex& ahead
 
             // Not worn: the hold below is the frame's, for as long as the material holds its flipbook.
             const TextureIndex slot = takeTexture(use, Keeps{}, bound.mEncoding, bound.mPartner);
-            if (slot == sNoRow)
+            if (slot == sNoRow) {
                 continue;
+            }
             mTextureOf.hold(mTextureOf.find(use.get()));
             mAheadTaken.push_back(use.get());
             mAheadFrames.push_back(MaterialFrame{ .mTexture = slot, .mUnit = bound.mUnit });
         }
     }
 
-    if (ahead == sNoRow)
+    if (ahead == sNoRow) {
         ahead = takeRow(mAheads, mFreeAheads);
+    }
 
     // The new frames held before the old are given back, so a frame of both keeps its entry and its slot.
     FramesAhead& held = mAheads[ahead];
@@ -177,8 +187,9 @@ MaterialResolver::Resolved MaterialResolver::resolveWater() {
     // albedo, `MWRender::Water` swaps its node's state set between two copies every frame, and
     // with `water shader = true` there is no state set on the node at all. In the map under
     // `sSea` rather than beside it, so that one sweep and one count answer for every material.
-    if (const Entry held = reuse(sSea); held != mMaterials.end())
+    if (const Entry held = reuse(sSea); held != mMaterials.end()) {
         return Resolved{ .mIndex = held->second.mRow.get(), .mKey = sSea };
+    }
 
     // **Drawn from both faces**, which is what `SceneUtil::createSimpleWaterStateSet` says by
     // turning `GL_CULL_FACE` off: a swimmer looks up at the surface from under it.
@@ -190,8 +201,9 @@ MaterialResolver::Resolved MaterialResolver::resolveWater() {
 
 MaterialIndex MaterialResolver::adopt(
     const osg::StateSet* const key, const MaterialReading& reading, const std::span<const FlippedMap> flipped) {
-    if (key == nullptr)
+    if (key == nullptr) {
         return sNoRow;
+    }
 
     Entry known = reuse(key);
     if (known == mMaterials.end()) {
@@ -205,8 +217,9 @@ MaterialIndex MaterialResolver::adopt(
 }
 
 void MaterialResolver::release(const osg::StateSet* const key) {
-    if (key == nullptr)
+    if (key == nullptr) {
         return;
+    }
 
     const auto known = mMaterials.find(key);
     Crash::contract(known != mMaterials.end(), "a material released that the mirror does not hold");
@@ -214,8 +227,9 @@ void MaterialResolver::release(const osg::StateSet* const key) {
 }
 
 void MaterialResolver::hold(const osg::StateSet* const key) {
-    if (key == nullptr)
+    if (key == nullptr) {
         return;
+    }
 
     const auto known = mMaterials.find(key);
     Crash::contract(known != mMaterials.end(), "a material held that the walk did not resolve");
@@ -223,8 +237,9 @@ void MaterialResolver::hold(const osg::StateSet* const key) {
 }
 
 MaterialResolver::Resolved MaterialResolver::resolve(std::span<const Shading> shading) {
-    if (shading.empty())
+    if (shading.empty()) {
         return Resolved{};
+    }
 
     // The material's identity is the chain's key: two drawables under one chain of stating
     // state sets share their shading, and `ChainKeys` says why the nearest state set alone
@@ -243,12 +258,14 @@ MaterialResolver::Resolved MaterialResolver::resolve(std::span<const Shading> sh
         // wears is kept across the frames, for the reason `Worn` gives.
         if (rewritten) {
             HeldMaterial& held = known->second;
-            if (held.mKeeps.mWorn == sNoRow)
+            if (held.mKeeps.mWorn == sNoRow) {
                 held.mKeeps.mWorn = takeRow(mWorns, mFreeWorns);
+            }
             const Described described = readMaterial(shading, held.mKeeps);
             mScene.setMaterial(held.mRow.get(), described.mMaterial);
-            if (described.mFramesMoved)
+            if (described.mFramesMoved) {
                 mScene.setFrames(held.mRow.get(), mAheadFrames);
+            }
         }
 
         return Resolved{ .mIndex = known->second.mRow.get(), .mKey = key };
@@ -256,8 +273,9 @@ MaterialResolver::Resolved MaterialResolver::resolve(std::span<const Shading> sh
 
     // An arrival under a controller starts wearing what it wears from its first frame.
     Keeps keeps;
-    if (rewritten)
+    if (rewritten) {
         keeps.mWorn = takeRow(mWorns, mFreeWorns);
+    }
     const Described described = readMaterial(shading, keeps);
 
     return Resolved{ .mIndex = adopt(key, described, keeps)->second.mRow.get(), .mKey = key };
@@ -268,8 +286,9 @@ TextureIndex MaterialResolver::takeTexture(
     ExtractionStats& stats = mPass.getStats();
 
     const osg::Image* const image = use.get();
-    if (image == nullptr)
+    if (image == nullptr) {
         return sNoRow;
+    }
 
     // **A texture is keyed by what names it**: a file, or a model's own image stamped with the
     // model and its record. An image with neither is one no table can find again, refused once
@@ -281,10 +300,11 @@ TextureIndex MaterialResolver::takeTexture(
     }
 
     auto known = mTextureOf.find(image);
-    if (known != mTextureOf.end())
+    if (known != mTextureOf.end()) {
         mTextureOf.stamp(known);
-    else
+    } else {
         known = mTextureOf.add(image, HeldTexture{});
+    }
 
     HeldTexture& held = known->second;
     TextureHold* taken = &held.mSlots[static_cast<std::size_t>(encoding)][static_cast<std::size_t>(use.mWrap)];
@@ -317,16 +337,19 @@ TextureIndex MaterialResolver::takeTexture(
             both += mThread.pathOf(*partner).value();
             slot = mScene.takeTexture(
                 HoldTier::Kept, VFS::Path::NormalizedView(both.c_str()), *image, use.mWrap, encoding, partner);
-        } else
+        } else {
             slot = mScene.takeTexture(HoldTier::Kept, mThread.pathOf(*image), *image, use.mWrap, encoding);
-        if (slot.empty())
+        }
+        if (slot.empty()) {
             held.mRefused.refuse(bit, room);
+        }
     }
 
     // A frame held ahead is held already, for as long as the material holds its flipbook.
     const auto heldAhead = [&] {
-        if (keeps.mAhead == sNoRow)
+        if (keeps.mAhead == sNoRow) {
             return false;
+        }
         const std::span<const osg::Image* const> ahead = mAheads[keeps.mAhead].mImages.in(mAheadImages.getAll());
         return std::ranges::find(ahead, image) != ahead.end();
     };
@@ -341,8 +364,9 @@ TextureIndex MaterialResolver::takeTexture(
                 Crash::contract(oldest != mTextureOf.end(), "a worn image the mirror does not hold");
                 mTextureOf.drop(oldest);
                 ++stats.mWornBeyondKept;
-            } else
+            } else {
                 ++worn->mCount;
+            }
 
             worn->mImages[worn->mNext] = image;
             worn->mNext = static_cast<std::uint8_t>((worn->mNext + 1) % Worn::sMost);
@@ -354,20 +378,23 @@ TextureIndex MaterialResolver::takeTexture(
 }
 
 const ImageFacts* MaterialResolver::takenFacts(const osg::Image* const image) {
-    if (image == nullptr)
+    if (image == nullptr) {
         return nullptr;
+    }
 
     // Asked only of an image `takeTexture` already met, which is the only way a material can
     // come to name one. Anything else is a texture this cannot answer for, and a material
     // keeps the answers that leave it traced as an untextured one would be.
     const auto known = mTextureOf.find(image);
-    if (known == mTextureOf.end())
+    if (known == mTextureOf.end()) {
         return nullptr;
+    }
 
     // Kept by the slot, so the frames after the first find it without the name.
     const ImageFacts*& facts = known->second.mFacts;
-    if (facts == nullptr)
+    if (facts == nullptr) {
         facts = &mThread.factsOf(*image);
+    }
 
     return facts;
 }
@@ -379,8 +406,9 @@ MaterialResolver::Described MaterialResolver::readMaterial(std::span<const Shadi
     // Nothing read ahead: the answers about the map are asked of the images here, where the
     // walk is, and kept against the next material that names them.
     MaterialReading reading;
-    if (!describeSurface(shading, reading.mDescribed.emplace()))
+    if (!describeSurface(shading, reading.mDescribed.emplace())) {
         reading.mDescribed.reset();
+    }
 
     std::array<FlippedMap, sFlipbooksMost> flipped;
     const std::size_t turned = reading.mDescribed.has_value()
@@ -415,9 +443,11 @@ MaterialResolver::Described MaterialResolver::describe(
     if (described->getUnread() != 0) {
         const osg::Image* const named = described->getTexture(SurfaceMap::Diffuse);
         const std::string_view name = named != nullptr ? SceneUtil::EmbeddedImage::nameOf(*named) : std::string_view();
-        for (const UnreadState state : sUnreadStates)
-            if (described->isUnread(state))
+        for (const UnreadState state : sUnreadStates) {
+            if (described->isUnread(state)) {
                 mScene.refusals().refuse(Refused::Surface, name, whyUnread(state));
+            }
+        }
     }
 
     // Kept, because the medium test below asks about the same image and asking the description
@@ -525,8 +555,9 @@ MaterialResolver::Described MaterialResolver::describe(
     if (material.isBlended() && material.mDiffuse != sNoRow) {
         if (const ImageFacts* const facts
             = reading.mDiffuseFacts.has_value() ? &*reading.mDiffuseFacts : takenFacts(diffuse);
-            facts != nullptr)
+            facts != nullptr) {
             takeBlendFact(*facts, material);
+        }
     }
 
     return read;
@@ -562,11 +593,14 @@ void MaterialResolver::release(HeldMaterial& held) {
 }
 
 void MaterialResolver::release(HeldTexture& held) {
-    for (std::array<TextureHold, sTextureWrapCount>& slots : held.mSlots)
-        for (TextureHold& slot : slots)
+    for (std::array<TextureHold, sTextureWrapCount>& slots : held.mSlots) {
+        for (TextureHold& slot : slots) {
             mScene.drop(std::move(slot));
-    for (HeldTexture::OtherPair& pair : held.mOtherPairs)
+        }
+    }
+    for (HeldTexture::OtherPair& pair : held.mOtherPairs) {
         mScene.drop(std::move(pair.mSlot));
+    }
     held.mOtherPairs.clear();
 }
 

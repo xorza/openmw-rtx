@@ -45,8 +45,9 @@ void ItemSelectionDialog::openContainer(const MWWorld::Ptr& container) {
     mSortModel = sortModel.get();
     mItemView->setModel(std::move(sortModel));
     mItemView->resetScrollBars();
-    if (Settings::gui().mControllerMenus)
+    if (Settings::gui().mControllerMenus) {
         mItemView->setActiveControllerWindow(true);
+    }
 }
 
 void ItemSelectionDialog::setCategory(std::int32_t category) {
@@ -69,10 +70,11 @@ void ItemSelectionDialog::onCancelButtonClicked(MyGUI::Widget* /*sender*/) {
 }
 
 bool ItemSelectionDialog::onControllerButtonEvent(const SDL_GamepadButtonEvent& arg) {
-    if (arg.button == SDL_GAMEPAD_BUTTON_EAST)
+    if (arg.button == SDL_GAMEPAD_BUTTON_EAST) {
         onCancelButtonClicked(nullptr);
-    else
+    } else {
         mItemView->onControllerButton(arg.button);
+    }
 
     return true;
 }

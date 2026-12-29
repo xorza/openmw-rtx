@@ -47,8 +47,9 @@ namespace
 {
 
 bool isRightHandWeapon(const MWWorld::Ptr& item) {
-    if (item.getClass().getType() != ESM::Weapon::sRecordId)
+    if (item.getClass().getType() != ESM::Weapon::sRecordId) {
         return false;
+    }
     std::vector<std::int32_t> equipmentSlots = item.getClass().getEquipmentSlots(item).first;
     return (!equipmentSlots.empty() && equipmentSlots.front() == MWWorld::InventoryStore::Slot_CarriedRight);
 }
@@ -163,9 +164,9 @@ void InventoryWindow::updatePlayer() {
     auto tradeModel = std::make_unique<TradeItemModel>(std::make_unique<InventoryItemModel>(mPtr), MWWorld::Ptr());
     mTradeModel = tradeModel.get();
 
-    if (mSortModel) // reuse existing SortModel when possible to keep previous category/filter settings
+    if (mSortModel) { // reuse existing SortModel when possible to keep previous category/filter settings
         mSortModel->setSourceModel(std::move(tradeModel));
-    else {
+    } else {
         auto sortModel = std::make_unique<SortFilterItemModel>(std::move(tradeModel));
         mSortModel = sortModel.get();
         mItemView->setModel(std::move(sortModel));
@@ -218,15 +219,17 @@ void InventoryWindow::toggleMaximized() {
 }
 
 void InventoryWindow::setGuiMode(GuiMode mode) {
-    if (Settings::gui().mControllerMenus && mGuiMode == mode && isVisible())
+    if (Settings::gui().mControllerMenus && mGuiMode == mode && isVisible()) {
         return;
+    }
 
     mGuiMode = mode;
     setPinButtonVisible(
         mode != GM_Container && mode != GM_Companion && mode != GM_Barter && !Settings::gui().mControllerMenus);
 
-    if (placeForMode())
+    if (placeForMode()) {
         updatePreviewSize();
+    }
 }
 
 bool InventoryWindow::placeForMode() {
@@ -270,8 +273,9 @@ ItemModel* InventoryWindow::getModel() {
 }
 
 void InventoryWindow::onBackgroundSelected() {
-    if (mDragAndDrop->mIsOnDragAndDrop)
+    if (mDragAndDrop->mIsOnDragAndDrop) {
         mDragAndDrop->drop(mTradeModel, mItemView);
+    }
 }
 
 void InventoryWindow::onItemSelected(std::int32_t index) {
@@ -291,8 +295,9 @@ void InventoryWindow::onItemSelectedFromSourceModel(std::int32_t index) {
     std::size_t count = item.mCount;
     bool shift = MyGUI::InputManager::getInstance().isShiftPressed();
 
-    if (MyGUI::InputManager::getInstance().isControlPressed())
+    if (MyGUI::InputManager::getInstance().isControlPressed()) {
         count = 1;
+    }
 
     if (mTrading) {
         // Can't give conjured items to a merchant
@@ -327,39 +332,42 @@ void InventoryWindow::onItemSelectedFromSourceModel(std::int32_t index) {
     if (count > 1 && !shift && mPendingControllerAction != ControllerAction::Use) {
         CountDialog* dialog = MWBase::Environment::get().getWindowManager()->getCountDialog();
         std::string message = "#{sTake}";
-        if (mTrading || mPendingControllerAction == ControllerAction::Sell)
+        if (mTrading || mPendingControllerAction == ControllerAction::Sell) {
             message = "#{sQuanityMenuMessage01}";
-        else if (mPendingControllerAction == ControllerAction::Drop)
+        } else if (mPendingControllerAction == ControllerAction::Drop) {
             message = "#{sDrop}";
+        }
         std::string name{ object.getClass().getName(object) };
         name += MWGui::ToolTips::getSoulString(object.getCellRef());
         dialog->openCountDialog(name, message, static_cast<std::int32_t>(count));
         dialog->eventOkClicked.clear();
-        if (mTrading || mPendingControllerAction == ControllerAction::Sell)
+        if (mTrading || mPendingControllerAction == ControllerAction::Sell) {
             dialog->eventOkClicked += MyGUI::newDelegate(this, &InventoryWindow::sellItem);
-        else if (mPendingControllerAction == ControllerAction::Drop)
+        } else if (mPendingControllerAction == ControllerAction::Drop) {
             dialog->eventOkClicked += MyGUI::newDelegate(this, &InventoryWindow::dropItem);
-        else if (MyGUI::InputManager::getInstance().isAltPressed()
-            || mPendingControllerAction == ControllerAction::Transfer)
+        } else if (MyGUI::InputManager::getInstance().isAltPressed()
+            || mPendingControllerAction == ControllerAction::Transfer) {
             dialog->eventOkClicked += MyGUI::newDelegate(this, &InventoryWindow::transferItem);
-        else
+        } else {
             dialog->eventOkClicked += MyGUI::newDelegate(this, &InventoryWindow::dragItem);
+        }
 
         mSelectedItem = index;
     } else {
         mSelectedItem = index;
 
-        if (mTrading || mPendingControllerAction == ControllerAction::Sell)
+        if (mTrading || mPendingControllerAction == ControllerAction::Sell) {
             sellItem(nullptr, count);
-        else if (mPendingControllerAction == ControllerAction::Use)
+        } else if (mPendingControllerAction == ControllerAction::Use) {
             equipItem(count);
-        else if (mPendingControllerAction == ControllerAction::Drop)
+        } else if (mPendingControllerAction == ControllerAction::Drop) {
             dropItem(nullptr, count);
-        else if (MyGUI::InputManager::getInstance().isAltPressed()
-            || mPendingControllerAction == ControllerAction::Transfer)
+        } else if (MyGUI::InputManager::getInstance().isAltPressed()
+            || mPendingControllerAction == ControllerAction::Transfer) {
             transferItem(nullptr, count);
-        else
+        } else {
             dragItem(nullptr, count);
+        }
     }
 
     mPendingControllerAction = ControllerAction::None;
@@ -385,8 +393,9 @@ void InventoryWindow::ensureSelectedItemUnequipped(std::int32_t count) {
                 }
             }
 
-            if (newIndex == -1)
+            if (newIndex == -1) {
                 throw std::runtime_error("Can't find restacked item");
+            }
 
             mSelectedItem = newIndex;
         }
@@ -426,15 +435,18 @@ void InventoryWindow::sellItem(MyGUI::Widget* /*sender*/, std::size_t count) {
 }
 
 void InventoryWindow::dropItem(MyGUI::Widget* sender, std::size_t count) {
-    if (mGuiMode != MWGui::GM_Inventory)
+    if (mGuiMode != MWGui::GM_Inventory) {
         return;
+    }
 
-    if (!mDragAndDrop->mIsOnDragAndDrop)
+    if (!mDragAndDrop->mIsOnDragAndDrop) {
         dragItem(sender, count);
+    }
 
     // Drop the item into the gameworld
-    if (mDragAndDrop->mIsOnDragAndDrop)
+    if (mDragAndDrop->mIsOnDragAndDrop) {
         MWBase::Environment::get().getWindowManager()->getHud()->dropDraggedItem(0.5f, 0.5f);
+    }
 }
 
 void InventoryWindow::equipItem(std::size_t count) {
@@ -446,13 +458,15 @@ void InventoryWindow::equipItem(std::size_t count) {
 
     const bool wasEquipped = item.mType == ItemStack::Type_Equipped;
     // Drop the item on the avatar to activate or equip it.
-    if (!wasEquipped)
+    if (!wasEquipped) {
         onAvatarClicked(nullptr);
+    }
 
     // Drop the item to unequip it or drop any remaining items back in inventory.
     // This is needed when clicking on a stack of items; we only want to use the first item.
-    if (mDragAndDrop->mIsOnDragAndDrop)
+    if (mDragAndDrop->mIsOnDragAndDrop) {
         mDragAndDrop->drop(mTradeModel, mItemView, wasEquipped);
+    }
 }
 
 void InventoryWindow::updateItemView() {
@@ -466,8 +480,9 @@ void InventoryWindow::updateItemView() {
 void InventoryWindow::onOpen() {
     // Reset the filter focus when opening the window
     MyGUI::Widget* focus = MyGUI::InputManager::getInstance().getKeyFocusWidget();
-    if (focus == mFilterEdit)
+    if (focus == mFilterEdit) {
         MWBase::Environment::get().getWindowManager()->setKeyFocusWidget(nullptr);
+    }
 
     if (!mPtr.isEmpty()) {
         updateEncumbranceBar();
@@ -507,13 +522,15 @@ void InventoryWindow::onWindowResize(MyGUI::Window* sender) {
 }
 
 void InventoryWindow::updateArmorRating() {
-    if (mPtr.isEmpty())
+    if (mPtr.isEmpty()) {
         return;
+    }
 
     auto rating = MyGUI::utility::toString(static_cast<std::int32_t>(mPtr.getClass().getArmorRating(mPtr, true)));
     mArmorRating->setCaptionWithReplacing("#{sArmor}: " + rating);
-    if (mArmorRating->getTextSize().width > mArmorRating->getSize().width)
+    if (mArmorRating->getTextSize().width > mArmorRating->getSize().width) {
         mArmorRating->setCaptionWithReplacing(rating);
+    }
 }
 
 void InventoryWindow::updatePreviewSize() {
@@ -531,16 +548,17 @@ void InventoryWindow::onNameFilterChanged(MyGUI::EditBox* sender) {
 }
 
 void InventoryWindow::onFilterChanged(MyGUI::Widget* sender) {
-    if (sender == mFilterAll)
+    if (sender == mFilterAll) {
         mSortModel->setCategory(SortFilterItemModel::Category_All);
-    else if (sender == mFilterWeapon)
+    } else if (sender == mFilterWeapon) {
         mSortModel->setCategory(SortFilterItemModel::Category_Weapon);
-    else if (sender == mFilterApparel)
+    } else if (sender == mFilterApparel) {
         mSortModel->setCategory(SortFilterItemModel::Category_Apparel);
-    else if (sender == mFilterMagic)
+    } else if (sender == mFilterMagic) {
         mSortModel->setCategory(SortFilterItemModel::Category_Magic);
-    else if (sender == mFilterMisc)
+    } else if (sender == mFilterMisc) {
         mSortModel->setCategory(SortFilterItemModel::Category_Misc);
+    }
     mFilterAll->setStateSelected(false);
     mFilterWeapon->setStateSelected(false);
     mFilterApparel->setStateSelected(false);
@@ -559,12 +577,13 @@ void InventoryWindow::onPinToggled() {
 }
 
 void InventoryWindow::onTitleDoubleClicked() {
-    if (Settings::gui().mControllerMenus && mGuiMode == GM_Inventory)
+    if (Settings::gui().mControllerMenus && mGuiMode == GM_Inventory) {
         return;
-    else if (MyGUI::InputManager::getInstance().isShiftPressed())
+    } else if (MyGUI::InputManager::getInstance().isShiftPressed()) {
         toggleMaximized();
-    else if (!mPinned)
+    } else if (!mPinned) {
         MWBase::Environment::get().getWindowManager()->toggleVisible(GW_Inventory);
+    }
 }
 
 void InventoryWindow::useItem(const MWWorld::Ptr& ptr, bool force) {
@@ -588,8 +607,9 @@ void InventoryWindow::useItem(const MWWorld::Ptr& ptr, bool force) {
     // In vanilla, broken armor or weapons cannot be equipped
     // tools with 0 charges is equippable
     if (isBroken && isWeaponOrArmor) {
-        if (isFromDragAndDrop)
+        if (isFromDragAndDrop) {
             mDragAndDrop->drop(mTradeModel, mItemView);
+        }
         MWBase::Environment::get().getWindowManager()->messageBox(canEquipMsg);
         return;
     }
@@ -600,11 +620,13 @@ void InventoryWindow::useItem(const MWWorld::Ptr& ptr, bool force) {
     if (!script.empty() && willEquip) {
         // Ingredients, books and repair hammers must not have OnPCEquip set to 1 here
         bool isBook = type == ESM::Book::sRecordId;
-        if (!isBook && type != ESM::Ingredient::sRecordId && type != ESM::Repair::sRecordId)
+        if (!isBook && type != ESM::Ingredient::sRecordId && type != ESM::Repair::sRecordId) {
             ptr.getRefData().getLocals().setVarByInt(script, "onpcequip", 1);
+        }
         // Books must have PCSkipEquip set to 1 instead
-        else if (isBook)
+        else if (isBook) {
             ptr.getRefData().getLocals().setVarByInt(script, "pcskipequip", 1);
+        }
     }
 
     std::unique_ptr<MWWorld::Action> action = ptr.getClass().use(ptr, force);
@@ -612,8 +634,9 @@ void InventoryWindow::useItem(const MWWorld::Ptr& ptr, bool force) {
     // An ingredient without effects cannot be consumed
     // Don't finish draganddrop; the stack on cursor doesn't change
     if (type == ESM::Ingredient::sRecordId && action->isNullAction()) {
-        if (isFromDragAndDrop)
+        if (isFromDragAndDrop) {
             mDragAndDrop->update();
+        }
         return;
     }
 
@@ -626,25 +649,28 @@ void InventoryWindow::useItem(const MWWorld::Ptr& ptr, bool force) {
 
     if (!eqSlots.empty()) {
         MWWorld::ContainerStoreIterator it = invStore.getSlot(eqSlots.front());
-        if (it != invStore.end() && it->getCellRef().getRefId() == ptr.getCellRef().getRefId())
+        if (it != invStore.end() && it->getCellRef().getRefId() == ptr.getCellRef().getRefId()) {
             useCount += it->getCellRef().getCount();
+        }
     }
 
     action->execute(player, !willEquip);
 
     // Partial equipping
     std::int32_t excess = ptr.getCellRef().getCount() - useCount;
-    if (excess > 0 && canStack)
+    if (excess > 0 && canStack) {
         invStore.unequipItemQuantity(ptr, excess);
+    }
 
     if (isFromDragAndDrop) {
         // Feature: Don't finish draganddrop if potion or ingredient was used
-        if (isConsumable)
+        if (isConsumable) {
             mDragAndDrop->onItemConsumed();
-        else if (!willEquip)
+        } else if (!willEquip) {
             mDragAndDrop->drop(mTradeModel, mItemView);
-        else
+        } else {
             mDragAndDrop->finish();
+        }
     }
 
     if (isVisible()) {
@@ -669,8 +695,9 @@ void InventoryWindow::onAvatarClicked(MyGUI::Widget* /*sender*/) {
         MyGUI::IntPoint relPos = mousePos - mAvatarImage->getAbsolutePosition();
 
         MWWorld::Ptr itemSelected = getAvatarSelectedItem(relPos.left, relPos.top);
-        if (itemSelected.isEmpty())
+        if (itemSelected.isEmpty()) {
             return;
+        }
 
         for (std::size_t i = 0; i < mTradeModel->getItemCount(); ++i) {
             if (mTradeModel->getItem(static_cast<ItemModel::ModelIndex>(i)).mBase == itemSelected) {
@@ -686,14 +713,16 @@ MWWorld::Ptr InventoryWindow::getAvatarSelectedItem(std::int32_t x, std::int32_t
     const osg::Vec2i viewportCoords = mapPreviewWindowToViewport(x, y);
     std::int32_t slot = mPreview->getSlotSelected(viewportCoords.x(), viewportCoords.y());
 
-    if (slot == -1)
+    if (slot == -1) {
         return MWWorld::Ptr();
+    }
 
     MWWorld::InventoryStore& invStore = mPtr.getClass().getInventoryStore(mPtr);
     if (invStore.getSlot(slot) != invStore.end()) {
         MWWorld::Ptr item = *invStore.getSlot(slot);
-        if (!item.getClass().showsInInventory(item))
+        if (!item.getClass().showsInInventory(item)) {
             return MWWorld::Ptr();
+        }
         return item;
     }
 
@@ -748,35 +777,41 @@ void InventoryWindow::notifyContentChanged() {
 
 void InventoryWindow::pickUpObject(MWWorld::Ptr object) {
     // If the inventory is not yet enabled, don't pick anything up
-    if (!MWBase::Environment::get().getWindowManager()->isAllowed(GW_Inventory))
+    if (!MWBase::Environment::get().getWindowManager()->isAllowed(GW_Inventory)) {
         return;
+    }
     // make sure the object is of a type that can be picked up
     auto type = object.getType();
     if ((type != ESM::Apparatus::sRecordId) && (type != ESM::Armor::sRecordId) && (type != ESM::Book::sRecordId)
         && (type != ESM::Clothing::sRecordId) && (type != ESM::Ingredient::sRecordId) && (type != ESM::Light::sRecordId)
         && (type != ESM::Miscellaneous::sRecordId) && (type != ESM::Lockpick::sRecordId)
         && (type != ESM::Probe::sRecordId) && (type != ESM::Repair::sRecordId) && (type != ESM::Weapon::sRecordId)
-        && (type != ESM::Potion::sRecordId))
+        && (type != ESM::Potion::sRecordId)) {
         return;
+    }
 
     // An object that can be picked up must have a tooltip.
-    if (!object.getClass().hasToolTip(object))
+    if (!object.getClass().hasToolTip(object)) {
         return;
+    }
 
     std::int32_t count = object.getCellRef().getCount();
-    if (object.getClass().isGold(object))
+    if (object.getClass().isGold(object)) {
         count *= object.getClass().getValue(object);
+    }
 
     MWWorld::Ptr player = MWMechanics::getPlayer();
     MWBase::Environment::get().getWorld()->breakInvisibility(player);
 
-    if (!object.getRefData().activate())
+    if (!object.getRefData().activate()) {
         return;
+    }
 
     // Player must not be paralyzed, knocked down, or dead to pick up an item.
     const MWMechanics::NpcStats& playerStats = player.getClass().getNpcStats(player);
-    if (playerStats.isParalyzed() || playerStats.getKnockedDown() || playerStats.isDead())
+    if (playerStats.isParalyzed() || playerStats.getKnockedDown() || playerStats.isDead()) {
         return;
+    }
 
     std::unique_ptr<MWWorld::Action> werewolfAction = object.getClass().getWerewolfRefusalAction(player);
     if (werewolfAction) {
@@ -797,14 +832,17 @@ void InventoryWindow::pickUpObject(MWWorld::Ptr object) {
     mTradeModel->update();
     std::size_t i = 0;
     for (; i < mTradeModel->getItemCount(); ++i) {
-        if (mTradeModel->getItem(static_cast<ItemModel::ModelIndex>(i)).mBase == newObject)
+        if (mTradeModel->getItem(static_cast<ItemModel::ModelIndex>(i)).mBase == newObject) {
             break;
+        }
     }
-    if (i == mTradeModel->getItemCount())
+    if (i == mTradeModel->getItemCount()) {
         throw std::runtime_error("Added item not found");
+    }
 
-    if (mDragAndDrop->mIsOnDragAndDrop)
+    if (mDragAndDrop->mIsOnDragAndDrop) {
         mDragAndDrop->finish();
+    }
 
     if (MyGUI::InputManager::getInstance().isAltPressed()) {
         const MWWorld::Ptr item = mTradeModel->getItem(static_cast<ItemModel::ModelIndex>(i)).mBase;
@@ -821,32 +859,37 @@ void InventoryWindow::pickUpObject(MWWorld::Ptr object) {
 void InventoryWindow::cycle(bool next) {
     MWWorld::Ptr player = MWMechanics::getPlayer();
 
-    if (MWBase::Environment::get().getMechanicsManager()->isAttackingOrSpell(player))
+    if (MWBase::Environment::get().getMechanicsManager()->isAttackingOrSpell(player)) {
         return;
+    }
 
     const MWMechanics::CreatureStats& stats = player.getClass().getCreatureStats(player);
-    if (stats.isParalyzed() || stats.getKnockedDown() || stats.isDead() || stats.getHitRecovery())
+    if (stats.isParalyzed() || stats.getKnockedDown() || stats.isDead() || stats.getHitRecovery()) {
         return;
+    }
 
     ItemModel::ModelIndex selected = -1;
     // not using mSortFilterModel as we only need sorting, not filtering
     SortFilterItemModel model(std::make_unique<InventoryItemModel>(player));
     model.setSortByType(false);
     model.update();
-    if (model.getItemCount() == 0)
+    if (model.getItemCount() == 0) {
         return;
+    }
 
     for (ItemModel::ModelIndex i = 0; std::cmp_less(i, model.getItemCount()); ++i) {
         MWWorld::Ptr item = model.getItem(i).mBase;
-        if (model.getItem(i).mType & ItemStack::Type_Equipped && isRightHandWeapon(item))
+        if (model.getItem(i).mType & ItemStack::Type_Equipped && isRightHandWeapon(item)) {
             selected = i;
+        }
     }
 
     std::int32_t incr = next ? 1 : -1;
     bool found = false;
     ESM::RefId lastId;
-    if (selected != -1)
+    if (selected != -1) {
         lastId = model.getItem(selected).mBase.getCellRef().getRefId();
+    }
     ItemModel::ModelIndex cycled = selected;
     for (std::size_t i = 0; i < model.getItemCount(); ++i) {
         cycled += incr;
@@ -857,8 +900,9 @@ void InventoryWindow::cycle(bool next) {
 
         // skip different stacks of the same item, or we will get stuck as stacking/unstacking them may change their
         // relative ordering
-        if (lastId == item.getCellRef().getRefId())
+        if (lastId == item.getCellRef().getRefId()) {
             continue;
+        }
 
         lastId = item.getCellRef().getRefId();
 
@@ -869,8 +913,9 @@ void InventoryWindow::cycle(bool next) {
         }
     }
 
-    if (!found || selected == cycled)
+    if (!found || selected == cycled) {
         return;
+    }
 
     useItem(model.getItem(cycled).mBase);
 }
@@ -880,8 +925,9 @@ void InventoryWindow::rebuildAvatar() {
 }
 
 void InventoryWindow::onInventoryUpdate(const MWWorld::Ptr& ptr) {
-    if (ptr == mPtr)
+    if (ptr == mPtr) {
         mUpdateNextFrame = true;
+    }
 }
 
 MyGUI::IntSize InventoryWindow::getPreviewViewportSize() const {
@@ -941,12 +987,13 @@ bool InventoryWindow::onControllerButtonEvent(const SDL_GamepadButtonEvent& arg)
     if (arg.button == SDL_GAMEPAD_BUTTON_EAST) {
         MWBase::Environment::get().getWindowManager()->exitCurrentGuiMode();
     } else if (arg.button == SDL_GAMEPAD_BUTTON_SOUTH) {
-        if (mGuiMode == MWGui::GM_Inventory)
+        if (mGuiMode == MWGui::GM_Inventory) {
             mPendingControllerAction = ControllerAction::Use;
-        else if (mGuiMode == MWGui::GM_Companion || mGuiMode == MWGui::GM_Container)
+        } else if (mGuiMode == MWGui::GM_Companion || mGuiMode == MWGui::GM_Container) {
             mPendingControllerAction = ControllerAction::Transfer;
-        else if (mGuiMode == MWGui::GM_Barter)
+        } else if (mGuiMode == MWGui::GM_Barter) {
             mPendingControllerAction = ControllerAction::Sell;
+        }
 
         mItemView->onControllerButton(SDL_GAMEPAD_BUTTON_SOUTH);
     } else if (arg.button == SDL_GAMEPAD_BUTTON_WEST) {
@@ -967,28 +1014,30 @@ bool InventoryWindow::onControllerButtonEvent(const SDL_GamepadButtonEvent& arg)
             tradeWindow->onControllerButtonEvent(arg);
         }
     } else if (arg.button == SDL_GAMEPAD_BUTTON_LEFT_SHOULDER) {
-        if (mFilterAll->getStateSelected())
+        if (mFilterAll->getStateSelected()) {
             onFilterChanged(mFilterMisc);
-        else if (mFilterWeapon->getStateSelected())
+        } else if (mFilterWeapon->getStateSelected()) {
             onFilterChanged(mFilterAll);
-        else if (mFilterApparel->getStateSelected())
+        } else if (mFilterApparel->getStateSelected()) {
             onFilterChanged(mFilterWeapon);
-        else if (mFilterMagic->getStateSelected())
+        } else if (mFilterMagic->getStateSelected()) {
             onFilterChanged(mFilterApparel);
-        else if (mFilterMisc->getStateSelected())
+        } else if (mFilterMisc->getStateSelected()) {
             onFilterChanged(mFilterMagic);
+        }
         MWBase::Environment::get().getWindowManager()->playSound(ESM::RefId::stringRefId("Menu Click"));
     } else if (arg.button == SDL_GAMEPAD_BUTTON_RIGHT_SHOULDER) {
-        if (mFilterAll->getStateSelected())
+        if (mFilterAll->getStateSelected()) {
             onFilterChanged(mFilterWeapon);
-        else if (mFilterWeapon->getStateSelected())
+        } else if (mFilterWeapon->getStateSelected()) {
             onFilterChanged(mFilterApparel);
-        else if (mFilterApparel->getStateSelected())
+        } else if (mFilterApparel->getStateSelected()) {
             onFilterChanged(mFilterMagic);
-        else if (mFilterMagic->getStateSelected())
+        } else if (mFilterMagic->getStateSelected()) {
             onFilterChanged(mFilterMisc);
-        else if (mFilterMisc->getStateSelected())
+        } else if (mFilterMisc->getStateSelected()) {
             onFilterChanged(mFilterAll);
+        }
         MWBase::Environment::get().getWindowManager()->playSound(ESM::RefId::stringRefId("Menu Click"));
     } else {
         mItemView->onControllerButton(arg.button);
@@ -998,8 +1047,9 @@ bool InventoryWindow::onControllerButtonEvent(const SDL_GamepadButtonEvent& arg)
 }
 
 void InventoryWindow::setActiveControllerWindow(bool active) {
-    if (!Settings::gui().mControllerMenus)
+    if (!Settings::gui().mControllerMenus) {
         return;
+    }
 
     MWBase::WindowManager* winMgr = MWBase::Environment::get().getWindowManager();
     if (winMgr->getMode() == MWGui::GM_Inventory) {

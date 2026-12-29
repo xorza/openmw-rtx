@@ -34,16 +34,18 @@ Batch::~Batch() {
     // Through `tearDown`, because this runs while an exception unwinds, and a reset the driver
     // refuses would end the process there. A hold whose release failed is kept from the pool.
     tearDown("a batch would not give back what it held", [&] {
-        if (mCommands != VK_NULL_HANDLE)
+        if (mCommands != VK_NULL_HANDLE) {
             mPool.discard(std::exchange(mCommands, VK_NULL_HANDLE));
+        }
         release();
         mPool.giveHold(mHold);
     });
 }
 
 VkCommandBuffer Batch::getCommands() {
-    if (mCommands == VK_NULL_HANDLE)
+    if (mCommands == VK_NULL_HANDLE) {
         mCommands = mPool.beginBatch();
+    }
 
     return mCommands;
 }
@@ -91,16 +93,18 @@ void Batch::stageRuns(
         assert(run.mTo + run.mSize <= into.getSize() && "a run past the end of the buffer it is written into");
         bytes += run.mSize;
     }
-    if (bytes == 0)
+    if (bytes == 0) {
         return;
+    }
 
     const StagingLend lent = reserve(bytes, StagedFor::Buffer);
     std::vector<VkBufferCopy>& regions = mPool.holdAt(mHold).mRegions;
     regions.clear();
     VkDeviceSize packed = 0;
     for (const CopyRun& run : runs) {
-        if (run.mSize == 0)
+        if (run.mSize == 0) {
             continue;
+        }
 
         const std::span<const std::byte> from = source.subspan(run.mFrom, run.mSize);
         std::copy(from.begin(), from.end(), lent.mBytes.begin() + static_cast<std::ptrdiff_t>(packed));
@@ -125,8 +129,9 @@ void Batch::release() {
 
     // Under the same value a burial is, for the same reason.
     const std::uint64_t readUntil = getMakers().getTimeline().getNext();
-    for (const std::size_t block : hold.mBlocks)
+    for (const std::size_t block : hold.mBlocks) {
         mPool.getStaging().give(block, readUntil);
+    }
     hold.mBlocks.clear();
     mFilled = 0;
     mStaged = 0;
@@ -139,30 +144,34 @@ void Batch::flush() {
     // burial covers that too.
     release();
 
-    if (mCommands != VK_NULL_HANDLE)
+    if (mCommands != VK_NULL_HANDLE) {
         mPool.endAndWait(std::exchange(mCommands, VK_NULL_HANDLE));
+    }
 }
 
 void Batch::defer() {
     // Buried under the next submit, which is the one the pool puts this batch ahead of.
     release();
 
-    if (mCommands != VK_NULL_HANDLE)
+    if (mCommands != VK_NULL_HANDLE) {
         mPool.defer(std::exchange(mCommands, VK_NULL_HANDLE));
+    }
 }
 
 void Batch::abandon() {
     release();
 
-    if (mCommands != VK_NULL_HANDLE)
+    if (mCommands != VK_NULL_HANDLE) {
         mPool.discard(std::exchange(mCommands, VK_NULL_HANDLE));
+    }
 }
 
 void Batch::stageInto(const Buffer& into, const VkDeviceSize offset, const std::span<const std::byte> bytes) {
     // **A copy of no bytes is no copy**: Vulkan refuses one (`VkBufferCopy::size` is above nought), and a scene
     // with no lamp, a deformer with no run and a ground with no layer each ask for one.
-    if (bytes.empty())
+    if (bytes.empty()) {
         return;
+    }
 
     const StagingRun staged = stage(bytes, StagedFor::Buffer);
     const VkBufferCopy region{
@@ -201,8 +210,9 @@ Buffer uploadTable(CommandPool& pool, const std::span<const std::byte> bytes, co
 
 void uploadImage(Batch& batch, Image& image, std::span<const std::byte> bytes, std::span<VkBufferImageCopy> regions) {
     const StagingRun staged = batch.stage(bytes, StagedFor::Image);
-    for (VkBufferImageCopy& region : regions)
+    for (VkBufferImageCopy& region : regions) {
         region.bufferOffset += staged.mOffset;
+    }
 
     const VkCommandBuffer commands = batch.getCommands();
 

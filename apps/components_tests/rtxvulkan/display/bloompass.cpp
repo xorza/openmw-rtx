@@ -136,14 +136,17 @@ TEST_F(RtxBloomPassTest, oneBrightSquareSpreadsAndFallsAwayWithDistance) {
     constexpr std::uint32_t sBlock = 16;
 
     std::vector<float> square(std::size_t{ sWidth } * sHeight * 4);
-    for (std::size_t at = 3; at < square.size(); at += 4)
+    for (std::size_t at = 3; at < square.size(); at += 4) {
         square[at] = 1.0f;
+    }
 
     const std::uint32_t left = sWidth / 2 - sBlock / 2;
     const std::uint32_t top = sHeight / 2 - sBlock / 2;
-    for (std::uint32_t y = top; y < top + sBlock; ++y)
-        for (std::uint32_t x = left; x < left + sBlock; ++x)
+    for (std::uint32_t y = top; y < top + sBlock; ++y) {
+        for (std::uint32_t x = left; x < left + sBlock; ++x) {
             square[(std::size_t{ y } * sWidth + x) * 4] = sBright;
+        }
+    }
 
     Bloomed run(device, sWidth, sHeight);
     const std::vector<float> spread = run.over(device, square);
@@ -154,8 +157,9 @@ TEST_F(RtxBloomPassTest, oneBrightSquareSpreadsAndFallsAwayWithDistance) {
     const std::uint32_t middle = sHeight / 4;
     const std::uint32_t edge = left / 2;
 
-    for (std::size_t at = 0; at < spread.size(); at += 4)
+    for (std::size_t at = 0; at < spread.size(); at += 4) {
         ASSERT_LE(spread[at], sBright) << "an average of the frame cannot exceed it, at " << at;
+    }
 
     const float centre = redAt(spread, across, across / 2, middle);
     EXPECT_LT(centre, sBright) << "a square that spread nothing is a bloom that did nothing";
@@ -192,19 +196,22 @@ TEST_F(RtxBloomPassTest, everyLevelStandsOnItsSourcesCorners) {
     ASSERT_EQ(run.mBloom.getLevelCount(), 2u) << "16 high halves to 8 and 4, and no further";
 
     std::vector<float> ramp(std::size_t{ width } * height * 4);
-    for (std::uint32_t y = 0; y < height; ++y)
+    for (std::uint32_t y = 0; y < height; ++y) {
         for (std::uint32_t x = 0; x < width; ++x) {
             ramp[(std::size_t{ y } * width + x) * 4] = static_cast<float>(x);
             ramp[(std::size_t{ y } * width + x) * 4 + 3] = 1.0f;
         }
+    }
 
     const std::vector<float> spread = run.over(device, ramp);
     constexpr std::uint32_t across = width / 2;
     ASSERT_EQ(spread.size(), std::size_t{ across } * (height / 2) * 4);
-    for (std::uint32_t q = 8; q <= 30; ++q)
-        for (std::uint32_t y = 0; y < height / 2; ++y)
+    for (std::uint32_t q = 8; q <= 30; ++q) {
+        for (std::uint32_t y = 0; y < height / 2; ++y) {
             ASSERT_NEAR(redAt(spread, across, q, y), 2.0f * static_cast<float>(q) + 0.5f, 1.0e-3f)
                 << "level-0 texel " << q << ", row " << y;
+        }
+    }
 }
 
 /// The frame's halving is the Karis average, the device's to the host's.
@@ -225,7 +232,7 @@ TEST_F(RtxBloomPassTest, theFramesHalvingIsTheKarisAverage) {
     constexpr std::int32_t size = 8;
     constexpr std::int32_t half = size / 2;
     std::vector<float> frame(std::size_t{ size } * size * 4);
-    for (std::int32_t y = 0; y < size; ++y)
+    for (std::int32_t y = 0; y < size; ++y) {
         for (std::int32_t x = 0; x < size; ++x) {
             float* const texel = &frame[(static_cast<std::size_t>(y) * size + static_cast<std::size_t>(x)) * 4];
             texel[0] = static_cast<float>((x * 5 + y * 3) % 8) / 8.0f;
@@ -233,6 +240,7 @@ TEST_F(RtxBloomPassTest, theFramesHalvingIsTheKarisAverage) {
             texel[2] = static_cast<float>((x + y * 5) % 8) / 8.0f;
             texel[3] = 1.0f;
         }
+    }
     frame[(std::size_t{ 3 } * size + 4) * 4] = 50.0f;
 
     const auto at = [&](std::int32_t x, std::int32_t y, std::int32_t channel) {
@@ -264,9 +272,11 @@ TEST_F(RtxBloomPassTest, theFramesHalvingIsTheKarisAverage) {
         float total = 0.0f;
         for (const Square& square : squares) {
             std::array<float, 3> mean{};
-            for (const auto& [dx, dy] : square.mTaps)
-                for (std::int32_t c = 0; c < 3; ++c)
+            for (const auto& [dx, dy] : square.mTaps) {
+                for (std::int32_t c = 0; c < 3; ++c) {
                     mean[static_cast<std::size_t>(c)] += 0.25f * tap(cx + dx, cy + dy, c);
+                }
+            }
             const float luminance = 0.2126f * mean[0] + 0.7152f * mean[1] + 0.0722f * mean[2];
             const float weight = square.mShare / (1.0f + luminance * exposure);
             weighed += weight * mean[static_cast<std::size_t>(channel)];
@@ -281,8 +291,8 @@ TEST_F(RtxBloomPassTest, theFramesHalvingIsTheKarisAverage) {
         ASSERT_EQ(run.mBloom.getLevelCount(), 1u);
         const std::vector<float> level = run.over(device, frame);
         ASSERT_EQ(level.size(), std::size_t{ half } * half * 4);
-        for (std::int32_t py = 0; py < half; ++py)
-            for (std::int32_t px = 0; px < half; ++px)
+        for (std::int32_t py = 0; py < half; ++py) {
+            for (std::int32_t px = 0; px < half; ++px) {
                 for (std::int32_t c = 0; c < 3; ++c) {
                     const float expected = halved(px, py, c, exposure);
                     EXPECT_NEAR(level[(static_cast<std::size_t>(py) * half + static_cast<std::size_t>(px)) * 4
@@ -290,10 +300,15 @@ TEST_F(RtxBloomPassTest, theFramesHalvingIsTheKarisAverage) {
                         expected, 1.0e-3f * expected + 1.0e-4f)
                         << "texel " << px << ", " << py << " channel " << c << " at an exposure of " << exposure;
                 }
-        for (std::int32_t py = 0; py < half; ++py)
-            for (std::int32_t px = 0; px < half; ++px)
-                if (px != 2 || py != 1)
+            }
+        }
+        for (std::int32_t py = 0; py < half; ++py) {
+            for (std::int32_t px = 0; px < half; ++px) {
+                if (px != 2 || py != 1) {
                     beside[exposure > 0.0f ? 1 : 0] += halved(px, py, 0, exposure);
+                }
+            }
+        }
     }
 
     // The reference at 15.80 plain and 14.33 weighed, which the device met texel by texel.
@@ -333,8 +348,9 @@ TEST_F(RtxBloomPassTest, aFrameTooSmallToHalveGetsNoPyramid) {
     });
     GpuZones zones;
     timer.resolve(zones);
-    if (zones.spans().empty())
+    if (zones.spans().empty()) {
         GTEST_SKIP() << "this device cannot write timestamps";
+    }
     ASSERT_EQ(zones.spans().size(), 2u);
     EXPECT_EQ(zones.spans()[0].mZone, FrameZone::Bloom);
     EXPECT_EQ(zones.spans()[1].mZone, FrameZone::Tone);

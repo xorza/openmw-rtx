@@ -17,11 +17,13 @@ constexpr std::string_view esm3ExteriorCellRefIdPrefix = "Esm3ExteriorCell:";
 
 template <class T>
 std::size_t getDecIntegralCapacity(T value) {
-    if (value == 0)
+    if (value == 0) {
         return 1;
+    }
     constexpr std::size_t lastDigit = 1;
-    if (value > 0)
+    if (value > 0) {
         return static_cast<std::size_t>(std::numeric_limits<T>::digits10) + lastDigit;
+    }
     constexpr std::size_t sign = 1;
     return static_cast<std::size_t>(std::numeric_limits<T>::digits10) + lastDigit + sign;
 }
@@ -31,8 +33,9 @@ std::size_t getHexIntegralSize(T value) {
     static_assert(!std::is_signed_v<T>);
     std::size_t result = sizeof(T) * 2;
     while (true) {
-        if (result == 1 || (value & static_cast<T>(0xf) << ((result - 1) * 4)) != 0)
+        if (result == 1 || (value & static_cast<T>(0xf) << ((result - 1) * 4)) != 0) {
             break;
+        }
         --result;
     }
     return result;
@@ -51,8 +54,9 @@ inline void serializeRefIdPrefix(std::size_t valueSize, std::string_view prefix,
 template <class T>
 std::size_t serializeDecIntegral(T value, std::size_t shift, std::string& out) {
     const auto r = std::to_chars(out.data() + shift, out.data() + out.size(), value, 10);
-    if (r.ec != std::errc())
+    if (r.ec != std::errc()) {
         throw std::system_error(std::make_error_code(r.ec), "Failed to serialize ESM::RefId dec integral value");
+    }
     return static_cast<std::size_t>(r.ptr - out.data());
 }
 
@@ -62,8 +66,9 @@ void serializeHexIntegral(T value, std::size_t shift, std::string& out) {
     out[shift] = '0';
     out[shift + 1] = 'x';
     const auto r = std::to_chars(out.data() + shift + 2, out.data() + out.size(), value, 16);
-    if (r.ec != std::errc())
+    if (r.ec != std::errc()) {
         throw std::system_error(std::make_error_code(r.ec), "Failed to serialize ESM::RefId hex integral value");
+    }
 }
 
 template <class T>
@@ -77,10 +82,11 @@ template <class T>
 T deserializeDecIntegral(std::size_t shift, std::size_t end, std::string_view value) {
     T result{};
     const auto r = std::from_chars(value.data() + shift, value.data() + end, result, 10);
-    if (r.ec != std::errc())
+    if (r.ec != std::errc()) {
         throw std::system_error(std::make_error_code(r.ec),
             "Failed to deserialize ESM::RefId dec integral value: \""
                 + std::string(value.data() + shift, value.data() + end) + '"');
+    }
     return result;
 }
 
@@ -89,10 +95,11 @@ T deserializeHexIntegral(std::size_t shift, std::string_view value) {
     static_assert(!std::is_signed_v<T>);
     T result{};
     const auto r = std::from_chars(value.data() + shift + 2, value.data() + value.size(), result, 16);
-    if (r.ec != std::errc())
+    if (r.ec != std::errc()) {
         throw std::system_error(std::make_error_code(r.ec),
             "Failed to deserialize ESM::RefId hex integral value: \""
                 + std::string(value.data() + shift + 2, value.data() + value.size()) + '"');
+    }
     return result;
 }
 } // namespace ESM

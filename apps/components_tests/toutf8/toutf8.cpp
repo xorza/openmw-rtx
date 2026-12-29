@@ -40,8 +40,9 @@ TEST(Utf8EncoderTest, getUtf8ShouldReturnEmptyAsIs) {
 
 TEST(Utf8EncoderTest, getUtf8ShouldReturnAsciiOnlyAsIs) {
     std::string input;
-    for (std::int32_t c = 1; c <= 127; ++c)
+    for (std::int32_t c = 1; c <= 127; ++c) {
         input.push_back(static_cast<char>(c));
+    }
     Utf8Encoder encoder(FromType::CP437);
     const std::string_view result = encoder.getUtf8(input);
     EXPECT_EQ(result.data(), input.data());
@@ -86,8 +87,9 @@ TEST(Utf8EncoderTest, getLegacyEncShouldReturnEmptyAsIs) {
 
 TEST(Utf8EncoderTest, getLegacyEncShouldReturnAsciiOnlyAsIs) {
     std::string input;
-    for (std::int32_t c = 1; c <= 127; ++c)
+    for (std::int32_t c = 1; c <= 127; ++c) {
         input.push_back(static_cast<char>(c));
+    }
     Utf8Encoder encoder(FromType::CP437);
     const std::string_view result = encoder.getLegacyEnc(input);
     EXPECT_EQ(result.data(), input.data());

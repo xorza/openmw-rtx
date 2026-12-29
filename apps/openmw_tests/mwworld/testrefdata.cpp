@@ -70,8 +70,9 @@ TEST(MWWorldRefDataTest, movesSmallerThanAFloatsStepAddUp) {
     const float offset = 1.0f / 64.0f;
     ASSERT_EQ(data.getPosition().pos[0] + offset, data.getPosition().pos[0]);
 
-    for (std::int32_t move = 0; move < 64; ++move)
+    for (std::int32_t move = 0; move < 64; ++move) {
         data.setWorldPosition(data.getWorldPosition() + osg::Vec3d(double{ offset }, 0.0, 0.0));
+    }
 
     EXPECT_EQ(data.getWorldPosition(), Misc::WorldPosition(-966933.375, 0.0, 0.0));
     EXPECT_EQ(data.getPosition().pos[0], -966933.375f);

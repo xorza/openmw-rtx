@@ -123,8 +123,9 @@ private:
 
         /// Holds `shape`'s callbacks, and none past them.
         void hold(const ChainShape& shape) {
-            for (std::size_t at = 0; at < mCallbacks.size(); ++at)
+            for (std::size_t at = 0; at < mCallbacks.size(); ++at) {
                 mCallbacks[at] = at < shape.mCount ? shape.mCallbacks[at] : nullptr;
+            }
             mCount = shape.mCount;
             mUpdates = shape.mUpdates;
             mWhole = shape.mWhole;

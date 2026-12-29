@@ -36,8 +36,9 @@ template <class Serialize>
 std::vector<std::string> generateSerializedRefIds(const std::vector<ESM::RefId>& generated, Serialize&& serialize) {
     std::vector<std::string> result;
     result.reserve(generated.size());
-    for (ESM::RefId refId : generated)
+    for (ESM::RefId refId : generated) {
         result.push_back(serialize(refId));
+    }
     return result;
 }
 
@@ -98,8 +99,9 @@ void serializeRefId(benchmark::State& state) {
     std::size_t i = 0;
     for ([[maybe_unused]] auto _ : state) {
         benchmark::DoNotOptimize(refIds[i].serialize());
-        if (++i >= refIds.size())
+        if (++i >= refIds.size()) {
             i = 0;
+        }
     }
 }
 
@@ -112,8 +114,9 @@ void deserializeRefId(benchmark::State& state) {
     std::size_t i = 0;
     for ([[maybe_unused]] auto _ : state) {
         benchmark::DoNotOptimize(ESM::RefId::deserialize(serializedRefIds[i]));
-        if (++i >= serializedRefIds.size())
+        if (++i >= serializedRefIds.size()) {
             i = 0;
+        }
     }
 }
 
@@ -125,8 +128,9 @@ void serializeTextStringRefId(benchmark::State& state) {
     std::size_t i = 0;
     for ([[maybe_unused]] auto _ : state) {
         benchmark::DoNotOptimize(refIds[i].serializeText());
-        if (++i >= refIds.size())
+        if (++i >= refIds.size()) {
             i = 0;
+        }
     }
 }
 
@@ -139,8 +143,9 @@ void deserializeTextStringRefId(benchmark::State& state) {
     std::size_t i = 0;
     for ([[maybe_unused]] auto _ : state) {
         benchmark::DoNotOptimize(ESM::RefId::deserializeText(serializedRefIds[i]));
-        if (++i >= serializedRefIds.size())
+        if (++i >= serializedRefIds.size()) {
             i = 0;
+        }
     }
 }
 
@@ -152,8 +157,9 @@ void serializeTextGeneratedRefId(benchmark::State& state) {
     std::size_t i = 0;
     for ([[maybe_unused]] auto _ : state) {
         benchmark::DoNotOptimize(refIds[i].serializeText());
-        if (++i >= refIds.size())
+        if (++i >= refIds.size()) {
             i = 0;
+        }
     }
 }
 
@@ -166,8 +172,9 @@ void deserializeTextGeneratedRefId(benchmark::State& state) {
     std::size_t i = 0;
     for ([[maybe_unused]] auto _ : state) {
         benchmark::DoNotOptimize(ESM::RefId::deserializeText(serializedRefIds[i]));
-        if (++i >= serializedRefIds.size())
+        if (++i >= serializedRefIds.size()) {
             i = 0;
+        }
     }
 }
 
@@ -179,8 +186,9 @@ void serializeTextIndexRefId(benchmark::State& state) {
     std::size_t i = 0;
     for ([[maybe_unused]] auto _ : state) {
         benchmark::DoNotOptimize(refIds[i].serializeText());
-        if (++i >= refIds.size())
+        if (++i >= refIds.size()) {
             i = 0;
+        }
     }
 }
 
@@ -193,8 +201,9 @@ void deserializeTextIndexRefId(benchmark::State& state) {
     std::size_t i = 0;
     for ([[maybe_unused]] auto _ : state) {
         benchmark::DoNotOptimize(ESM::RefId::deserializeText(serializedRefIds[i]));
-        if (++i >= serializedRefIds.size())
+        if (++i >= serializedRefIds.size()) {
             i = 0;
+        }
     }
 }
 
@@ -206,8 +215,9 @@ void serializeTextESM3ExteriorCellRefId(benchmark::State& state) {
     std::size_t i = 0;
     for ([[maybe_unused]] auto _ : state) {
         benchmark::DoNotOptimize(refIds[i].serializeText());
-        if (++i >= refIds.size())
+        if (++i >= refIds.size()) {
             i = 0;
+        }
     }
 }
 
@@ -220,8 +230,9 @@ void deserializeTextESM3ExteriorCellRefId(benchmark::State& state) {
     std::size_t i = 0;
     for ([[maybe_unused]] auto _ : state) {
         benchmark::DoNotOptimize(ESM::RefId::deserializeText(serializedRefIds[i]));
-        if (++i >= serializedRefIds.size())
+        if (++i >= serializedRefIds.size()) {
             i = 0;
+        }
     }
 }
 } // namespace

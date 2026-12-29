@@ -61,8 +61,9 @@ Raster rasterOf(MyGUI::IFont& font) {
 
 std::array<Raster, sFonts.size()> rastersNow() {
     std::array<Raster, sFonts.size()> rasters;
-    for (std::size_t at = 0; at < sFonts.size(); ++at)
+    for (std::size_t at = 0; at < sFonts.size(); ++at) {
         rasters[at] = rasterOf(fontNamed(sFonts[at]));
+    }
     return rasters;
 }
 
@@ -145,8 +146,9 @@ TEST(FontFitTest, aFitToAnotherFontSizeSetsEachFontAtItAsALoadAtThatSizeHasIt) {
 TEST(FontFitTest, aFontIsRasterizedAgainOnlyWhereItsResolutionMoves) {
     Rtx::Testing::GuiInstance gui({ .mScale = 1.0f });
     std::array<Rtx::GuiSlot, sFonts.size()> slots;
-    for (std::size_t at = 0; at < sFonts.size(); ++at)
+    for (std::size_t at = 0; at < sFonts.size(); ++at) {
         slots[at] = slotOf(fontNamed(sFonts[at]));
+    }
 
     const std::uint32_t asked = gui.getRenderer().mGuiAsked;
     gui.getFonts().fit(gui.getFonts().getFit());

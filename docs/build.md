@@ -112,7 +112,8 @@ How the tree is configured, built, formatted and shipped, as decisions. The CMak
 - **clang-format at one exact version**, as its layout moves between versions
   ([cfe-dev](https://lists.llvm.org/pipermail/cfe-dev/2017-June/054351.html)), with upstream's `.clang-format` but for
   the include blocks, a namespace's contents, which are not indented and whose end names it, and the braces of a
-  function and a control statement, which stand on its line; **gersemi**, pinned likewise, for the CMake files.
+  function and a control statement, which stand on its line and are written round a body of one statement as well;
+  **gersemi**, pinned likewise, for the CMake files.
 - **C++ and GLSL are LF on every clone**, so Windows formats byte for byte as Linux.
 - **A merge across a reformat**: `omw merge-file` lays out base, ours and theirs before merging, so an upstream edit
   conflicts only where it does.

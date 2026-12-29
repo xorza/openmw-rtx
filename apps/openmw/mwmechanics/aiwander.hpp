@@ -107,8 +107,9 @@ public:
     osg::Vec3f getDestination(const MWWorld::Ptr& actor) const override;
 
     osg::Vec3f getDestination() const override {
-        if (!mHasDestination)
+        if (!mHasDestination) {
             return osg::Vec3f(0, 0, 0);
+        }
 
         return mDestination;
     }

@@ -93,24 +93,27 @@ void getSettingMinMax(MyGUI::Widget* widget, T& min, T& max) {
     const char* settingMax = "SettingMax";
     min = 0;
     max = 1;
-    if (!widget->getUserString(settingMin).empty())
+    if (!widget->getUserString(settingMin).empty()) {
         min = MyGUI::utility::parseValue<T>(widget->getUserString(settingMin));
-    if (!widget->getUserString(settingMax).empty())
+    }
+    if (!widget->getUserString(settingMax).empty()) {
         max = MyGUI::utility::parseValue<T>(widget->getUserString(settingMax));
+    }
 }
 
 void updateAnisotropyComboBox(MyGUI::ComboBox* box) {
     const std::int32_t anisotropy = Settings::general().mAnisotropy;
-    if (anisotropy <= 1)
+    if (anisotropy <= 1) {
         box->setIndexSelected(0);
-    else if (anisotropy <= 2)
+    } else if (anisotropy <= 2) {
         box->setIndexSelected(1);
-    else if (anisotropy <= 4)
+    } else if (anisotropy <= 4) {
         box->setIndexSelected(2);
-    else if (anisotropy <= 8)
+    } else if (anisotropy <= 8) {
         box->setIndexSelected(3);
-    else
+    } else {
         box->setIndexSelected(4);
+    }
 }
 
 void updateSliderLabel(MyGUI::ScrollBar* scroller, MyGUI::TextBox* textBox,
@@ -140,8 +143,9 @@ static_assert(Rtx::followsMenu(sUpscalerLabels, Rtx::sUpscalerMenu));
 
 template <class Enum>
 void addMenuItems(MyGUI::ComboBox* box, std::span<const Rtx::MenuLabel<Enum>> labels) {
-    for (const Rtx::MenuLabel<Enum>& label : labels)
+    for (const Rtx::MenuLabel<Enum>& label : labels) {
         box->addItem(MyGUI::LanguageManager::getInstance().replaceTags(label.mLabel));
+    }
 }
 } // namespace
 
@@ -158,8 +162,9 @@ void SettingsWindow::configureWidgets(MyGUI::Widget* widget, bool init) {
                 ? "#{Interface:On}"
                 : "#{Interface:Off}";
             current->castType<MyGUI::Button>()->setCaptionWithReplacing(initialValue);
-            if (init)
+            if (init) {
                 current->eventMouseButtonClick += MyGUI::newDelegate(this, &SettingsWindow::onButtonToggled);
+            }
         }
         if (type == sliderType) {
             auto* scroll = current->castType<MyGUI::ScrollBar>();
@@ -204,11 +209,13 @@ void SettingsWindow::configureWidgets(MyGUI::Widget* widget, bool init) {
             }
             if (init) {
                 scroll->eventScrollChangePosition += MyGUI::newDelegate(this, &SettingsWindow::onSliderChangePosition);
-                if (auto* const settling = scroll->castType<Gui::SettlingScrollBar>(false))
+                if (auto* const settling = scroll->castType<Gui::SettlingScrollBar>(false)) {
                     settling->eventScrollSettled += MyGUI::newDelegate(this, &SettingsWindow::onSliderSettled);
+                }
             }
-            if (scroll->getVisible())
+            if (scroll->getVisible()) {
                 updateSliderLabel(scroll, getSliderLabel(scroll), argNames, args);
+            }
         }
 
         configureWidgets(current, init);
@@ -218,13 +225,15 @@ void SettingsWindow::configureWidgets(MyGUI::Widget* widget, bool init) {
 void SettingsWindow::onFrame(float duration) {
     if (mScriptView->getVisible()) {
         const auto scriptsSize = mScriptAdapter->getSize();
-        if (mScriptView->getCanvasSize() != scriptsSize)
+        if (mScriptView->getCanvasSize() != scriptsSize) {
             mScriptView->setCanvasSize(scriptsSize);
+        }
     }
 
     // The window can be dragged to another display, and the system's HDR switched, with this open.
-    if (mRenderer.offersHdr() != mHdrOffered)
+    if (mRenderer.offersHdr() != mHdrOffered) {
         updateHdrButton();
+    }
 }
 
 MyGUI::TextBox* SettingsWindow::getSliderLabel(MyGUI::ScrollBar* scroller) const {
@@ -332,9 +341,10 @@ SettingsWindow::SettingsWindow(Files::ConfigurationManager& cfgMgr, const MWRend
     mResolutionList->addItem(
         MyGUI::LanguageManager::getInstance().replaceTags("#{OMWEngine:ResolutionNative}"), std::pair(0, 0));
     for (const SDLUtil::DisplayResolution& mode :
-        SDLUtil::displayResolutions(SDLUtil::displayAt(Settings::video().mScreen)))
+        SDLUtil::displayResolutions(SDLUtil::displayAt(Settings::video().mScreen))) {
         mResolutionList->addItem(
             Misc::getResolutionText(mode.mWidth, mode.mHeight), std::pair(mode.mWidth, mode.mHeight));
+    }
     highlightCurrentResolution();
 
     updateAnisotropyComboBox(mAnisotropy);
@@ -355,18 +365,22 @@ SettingsWindow::SettingsWindow(Files::ConfigurationManager& cfgMgr, const MWRend
     for (const auto& path : vfs->getRecursiveDirectoryIterator(l10n)) {
         if (path.extension() == "yaml") {
             std::string_view localeName(path.stem());
-            if (localeName == "gmst")
+            if (localeName == "gmst") {
                 continue; // fake locale to get gmst strings from content files
-            if (std::find(availableLanguages.begin(), availableLanguages.end(), localeName) == availableLanguages.end())
+            }
+            if (std::find(availableLanguages.begin(), availableLanguages.end(), localeName)
+                == availableLanguages.end()) {
                 availableLanguages.emplace_back(localeName);
+            }
         }
     }
 
     std::sort(availableLanguages.begin(), availableLanguages.end());
 
     std::vector<std::string> currentLocales = Settings::general().mPreferredLocales;
-    if (currentLocales.empty())
+    if (currentLocales.empty()) {
         currentLocales.push_back("en");
+    }
 
     icu::Locale primaryLocale(currentLocales[0].c_str());
 
@@ -389,10 +403,12 @@ SettingsWindow::SettingsWindow(Files::ConfigurationManager& cfgMgr, const MWRend
         mPrimaryLanguage->addItem(localeString, language);
         mSecondaryLanguage->addItem(localeString, language);
 
-        if (language == currentLocales[0])
+        if (language == currentLocales[0]) {
             mPrimaryLanguage->setIndexSelected(i);
-        if (currentLocales.size() > 1 && language == currentLocales[1])
+        }
+        if (currentLocales.size() > 1 && language == currentLocales[1]) {
             mSecondaryLanguage->setIndexSelected(i + 1);
+        }
 
         i++;
     }
@@ -411,8 +427,9 @@ void SettingsWindow::onOkButtonClicked(MyGUI::Widget* /*sender*/) {
 }
 
 void SettingsWindow::onResolutionSelected(MyGUI::ListBox* /*sender*/, std::size_t index) {
-    if (index == MyGUI::ITEM_NONE)
+    if (index == MyGUI::ITEM_NONE) {
         return;
+    }
 
     ConfirmationDialog* dialog = MWBase::Environment::get().getWindowManager()->getConfirmationDialog();
     dialog->askForConfirmation("#{OMWEngine:ConfirmResolution}");
@@ -455,8 +472,9 @@ void SettingsWindow::highlightCurrentResolution() {
 }
 
 void SettingsWindow::onLanguageChanged(std::size_t langPriority, MyGUI::ComboBox* sender, std::size_t pos) {
-    if (pos == MyGUI::ITEM_NONE)
+    if (pos == MyGUI::ITEM_NONE) {
         return;
+    }
 
     sender->setCaptionWithReplacing(sender->getItemNameAt(sender->getIndexSelected()));
 
@@ -464,14 +482,16 @@ void SettingsWindow::onLanguageChanged(std::size_t langPriority, MyGUI::ComboBox
         "#{OMWEngine:ChangeRequiresRestart}", { "#{Interface:OK}" }, true);
 
     std::vector<std::string> currentLocales = Settings::general().mPreferredLocales;
-    if (currentLocales.size() <= langPriority)
+    if (currentLocales.size() <= langPriority) {
         currentLocales.resize(langPriority + 1, "en");
+    }
 
     const auto& languageCode = *sender->getItemDataAt<std::string>(pos);
-    if (!languageCode.empty())
+    if (!languageCode.empty()) {
         currentLocales[langPriority] = languageCode;
-    else
+    } else {
         currentLocales.resize(1);
+    }
 
     Settings::general().mPreferredLocales.set(currentLocales);
 }
@@ -482,8 +502,9 @@ void SettingsWindow::onGmstOverridesL10nChanged(MyGUI::Widget*) {
 }
 
 void SettingsWindow::onVSyncModeChanged(MyGUI::ComboBox* sender, std::size_t pos) {
-    if (pos == MyGUI::ITEM_NONE)
+    if (pos == MyGUI::ITEM_NONE) {
         return;
+    }
 
     Settings::video().mVsyncMode.set(static_cast<SDLUtil::VSyncMode>(sender->getIndexSelected()));
     apply();
@@ -491,20 +512,23 @@ void SettingsWindow::onVSyncModeChanged(MyGUI::ComboBox* sender, std::size_t pos
 
 void SettingsWindow::onRayTracingUpscaleChanged(MyGUI::ComboBox* sender, std::size_t pos) {
     const std::optional<Rtx::Upscale> chosen = Rtx::menuValue(Rtx::sUpscaleMenu, pos);
-    if (!chosen.has_value())
+    if (!chosen.has_value()) {
         return;
+    }
 
     Settings::rtx().mUpscale.set(*chosen);
     apply();
 }
 
 void SettingsWindow::onRayTracingUpscalerChanged(MyGUI::ComboBox* sender, std::size_t pos) {
-    if (pos >= mUpscalers.size())
+    if (pos >= mUpscalers.size()) {
         return;
+    }
 
     const Rtx::UpscalerChoice chosen = mUpscalers[pos];
-    if (Settings::rtx().mUpscaler.get() == chosen)
+    if (Settings::rtx().mUpscaler.get() == chosen) {
         return;
+    }
 
     Settings::rtx().mUpscaler.set(chosen);
     updateUpscaleList();
@@ -514,14 +538,16 @@ void SettingsWindow::onRayTracingUpscalerChanged(MyGUI::ComboBox* sender, std::s
 }
 
 void SettingsWindow::onWindowModeChanged(MyGUI::ComboBox* sender, std::size_t pos) {
-    if (pos == MyGUI::ITEM_NONE)
+    if (pos == MyGUI::ITEM_NONE) {
         return;
+    }
 
     const auto windowMode = static_cast<Settings::WindowMode>(sender->getIndexSelected());
-    if (windowMode == Settings::WindowMode::Windowed)
+    if (windowMode == Settings::WindowMode::Windowed) {
         mWindowBorderButton->setEnabled(true);
-    else
+    } else {
         mWindowBorderButton->setEnabled(false);
+    }
 
     Settings::video().mWindowMode.set(windowMode);
     apply();
@@ -548,8 +574,9 @@ void SettingsWindow::onButtonToggled(MyGUI::Widget* sender) {
 }
 
 void SettingsWindow::onAnisotropyChanged(MyGUI::ComboBox* /*sender*/, std::size_t pos) {
-    if (pos == MyGUI::ITEM_NONE)
+    if (pos == MyGUI::ITEM_NONE) {
         return;
+    }
 
     auto& generalSettings = Settings::general();
     switch (pos) {
@@ -582,14 +609,16 @@ void SettingsWindow::onResChange(std::int32_t /*width*/, std::int32_t /*height*/
 }
 
 void SettingsWindow::onSliderChangePosition(MyGUI::ScrollBar* scroller, std::size_t pos) {
-    if (getSettingType(scroller) != "Slider")
+    if (getSettingType(scroller) != "Slider") {
         return;
+    }
 
     // A bar that settles writes its setting where it is left, and shows the value while it moves.
     const bool settles = scroller->castType<Gui::SettlingScrollBar>(false) != nullptr;
     takeSliderPosition(scroller, pos, !settles);
-    if (!settles)
+    if (!settles) {
         apply();
+    }
 }
 
 void SettingsWindow::onSliderSettled(MyGUI::ScrollBar* scroller, std::size_t pos) {
@@ -608,8 +637,9 @@ void SettingsWindow::takeSliderPosition(MyGUI::ScrollBar* scroller, std::size_t 
         getSettingMinMax(scroller, min, max);
         value = min + (max - min) * value;
 
-        if (write)
+        if (write) {
             Settings::get<float>(getSettingCategory(scroller), getSettingName(scroller)).set(value);
+        }
         if (valueType == "Cell") {
             argNames.emplace_back("cells");
             args.emplace_back(value / Constants::CellSizeInUnits);
@@ -621,14 +651,16 @@ void SettingsWindow::takeSliderPosition(MyGUI::ScrollBar* scroller, std::size_t 
         std::int32_t min = 0, max = 0;
         getSettingMinMax(scroller, min, max);
         const std::int32_t value = min + static_cast<std::int32_t>(pos);
-        if (write)
+        if (write) {
             Settings::get<std::int32_t>(getSettingCategory(scroller), getSettingName(scroller)).set(value);
+        }
         argNames.emplace_back("value");
         args.emplace_back(value);
     } else {
         auto intValue = static_cast<std::int32_t>(pos);
-        if (write)
+        if (write) {
             Settings::get<std::int32_t>(getSettingCategory(scroller), getSettingName(scroller)).set(intValue);
+        }
         argNames.emplace_back("value");
         args.emplace_back(intValue);
     }
@@ -646,8 +678,9 @@ void SettingsWindow::apply() {
 }
 
 void SettingsWindow::onKeyboardSwitchClicked(MyGUI::Widget* /*sender*/) {
-    if (mKeyboardMode)
+    if (mKeyboardMode) {
         return;
+    }
     mKeyboardMode = true;
     mKeyboardSwitch->setStateSelected(true);
     mControllerSwitch->setStateSelected(false);
@@ -656,8 +689,9 @@ void SettingsWindow::onKeyboardSwitchClicked(MyGUI::Widget* /*sender*/) {
 }
 
 void SettingsWindow::onControllerSwitchClicked(MyGUI::Widget* /*sender*/) {
-    if (!mKeyboardMode)
+    if (!mKeyboardMode) {
         return;
+    }
     mKeyboardMode = false;
     mKeyboardSwitch->setStateSelected(false);
     mControllerSwitch->setStateSelected(true);
@@ -666,8 +700,9 @@ void SettingsWindow::onControllerSwitchClicked(MyGUI::Widget* /*sender*/) {
 }
 
 void SettingsWindow::updateControlsBox() {
-    while (mControlsBox->getChildCount())
+    while (mControlsBox->getChildCount()) {
         MyGUI::Gui::getInstance().destroyWidget(mControlsBox->getChildAt(0));
+    }
 
     MWBase::Environment::get().getWindowManager()->removeStaticMessageBox();
     const auto inputManager = MWBase::Environment::get().getInputManager();
@@ -676,14 +711,16 @@ void SettingsWindow::updateControlsBox() {
 
     for (const std::int32_t& action : actions) {
         std::string desc{ inputManager->getActionDescription(action) };
-        if (desc.empty())
+        if (desc.empty()) {
             continue;
+        }
 
         std::string binding;
-        if (mKeyboardMode)
+        if (mKeyboardMode) {
             binding = inputManager->getActionKeyBindingName(action);
-        else
+        } else {
             binding = inputManager->getActionControllerBindingName(action);
+        }
 
         auto* leftText = mControlsBox->createWidget<Gui::SharedStateButton>(
             "SandTextButton", MyGUI::IntCoord(), MyGUI::Align::Default);
@@ -786,10 +823,12 @@ void SettingsWindow::renderScriptSettings() {
         std::size_t mHintWeight;
 
         constexpr bool operator<(const WeightedPage& rhs) const {
-            if (mNameWeight != rhs.mNameWeight)
+            if (mNameWeight != rhs.mNameWeight) {
                 return mNameWeight > rhs.mNameWeight;
-            if (mHintWeight != rhs.mHintWeight)
+            }
+            if (mHintWeight != rhs.mHintWeight) {
                 return mHintWeight > rhs.mHintWeight;
+            }
             return mName < rhs.mName;
         }
     };
@@ -801,12 +840,14 @@ void SettingsWindow::renderScriptSettings() {
         LuaUi::ScriptSettingsPage page = LuaUi::scriptSettingsPageAt(i);
         std::size_t nameWeight = weightedSearch(page.mName, patternArray);
         std::size_t hintWeight = weightedSearch(page.mSearchHints, patternArray);
-        if ((nameWeight + hintWeight) > 0)
+        if ((nameWeight + hintWeight) > 0) {
             weightedPages.push_back({ i, page.mName, nameWeight, hintWeight });
+        }
     }
     std::sort(weightedPages.begin(), weightedPages.end());
-    for (const WeightedPage& weightedPage : weightedPages)
+    for (const WeightedPage& weightedPage : weightedPages) {
         mScriptList->addItem(weightedPage.mName, weightedPage.mIndex);
+    }
 
     // Hide script settings when the game world isn't loaded
     bool disabled = LuaUi::scriptSettingsPageCount() == 0;
@@ -843,12 +884,13 @@ void SettingsWindow::onRebindAction(MyGUI::Widget* sender) {
 }
 
 void SettingsWindow::onInputTabMouseWheel(MyGUI::Widget* /*sender*/, std::int32_t rel) {
-    if (static_cast<float>(mControlsBox->getViewOffset().top) + static_cast<float>(rel) * 0.3f > 0)
+    if (static_cast<float>(mControlsBox->getViewOffset().top) + static_cast<float>(rel) * 0.3f > 0) {
         mControlsBox->setViewOffset(MyGUI::IntPoint(0, 0));
-    else
+    } else {
         mControlsBox->setViewOffset(MyGUI::IntPoint(0,
             static_cast<std::int32_t>(
                 static_cast<float>(mControlsBox->getViewOffset().top) + static_cast<float>(rel) * 0.3f)));
+    }
 }
 
 void SettingsWindow::onResetDefaultBindings(MyGUI::Widget* /*sender*/) {
@@ -860,10 +902,11 @@ void SettingsWindow::onResetDefaultBindings(MyGUI::Widget* /*sender*/) {
 }
 
 void SettingsWindow::onResetDefaultBindingsAccept() {
-    if (mKeyboardMode)
+    if (mKeyboardMode) {
         MWBase::Environment::get().getInputManager()->resetToDefaultKeyBindings();
-    else
+    } else {
         MWBase::Environment::get().getInputManager()->resetToDefaultControllerBindings();
+    }
     updateControlsBox();
 }
 

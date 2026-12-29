@@ -103,16 +103,21 @@ void PersuasionDialog::onCancel(MyGUI::Widget* /*sender*/) {
 
 void PersuasionDialog::onPersuade(MyGUI::Widget* sender) {
     const MWBase::MechanicsManager::PersuasionType type = [&] {
-        if (sender == mAdmireButton)
+        if (sender == mAdmireButton) {
             return MWBase::MechanicsManager::PT_Admire;
-        if (sender == mIntimidateButton)
+        }
+        if (sender == mIntimidateButton) {
             return MWBase::MechanicsManager::PT_Intimidate;
-        if (sender == mTauntButton)
+        }
+        if (sender == mTauntButton) {
             return MWBase::MechanicsManager::PT_Taunt;
-        if (sender == mBribe10Button)
+        }
+        if (sender == mBribe10Button) {
             return MWBase::MechanicsManager::PT_Bribe10;
-        if (sender == mBribe100Button)
+        }
+        if (sender == mBribe100Button) {
             return MWBase::MechanicsManager::PT_Bribe100;
+        }
         return MWBase::MechanicsManager::PT_Bribe1000;
     }();
 
@@ -135,10 +140,11 @@ void PersuasionDialog::onOpen() {
     mGoldLabel->setCaptionWithReplacing("#{sGold}: " + MyGUI::utility::toString(playerGold));
 
     std::int32_t diff = mGoldLabel->getRequestedSize().width - mInitialGoldLabelWidth;
-    if (diff > 0)
+    if (diff > 0) {
         mMainWidget->setSize(mInitialMainWidgetWidth + diff, mMainWidget->getSize().height);
-    else
+    } else {
         mMainWidget->setSize(mInitialMainWidgetWidth, mMainWidget->getSize().height);
+    }
 
     if (Settings::gui().mControllerMenus) {
         mControllerFocus = 0;
@@ -146,15 +152,19 @@ void PersuasionDialog::onOpen() {
         mButtons.push_back(mAdmireButton);
         mButtons.push_back(mIntimidateButton);
         mButtons.push_back(mTauntButton);
-        if (mBribe10Button->getEnabled())
+        if (mBribe10Button->getEnabled()) {
             mButtons.push_back(mBribe10Button);
-        if (mBribe100Button->getEnabled())
+        }
+        if (mBribe100Button->getEnabled()) {
             mButtons.push_back(mBribe100Button);
-        if (mBribe1000Button->getEnabled())
+        }
+        if (mBribe1000Button->getEnabled()) {
             mButtons.push_back(mBribe1000Button);
+        }
 
-        for (std::size_t i = 0; i < mButtons.size(); i++)
+        for (std::size_t i = 0; i < mButtons.size(); i++) {
             mButtons[i]->setStateSelected(i == 0);
+        }
     }
 
     WindowModal::onOpen();
@@ -168,9 +178,9 @@ bool PersuasionDialog::onControllerButtonEvent(const SDL_GamepadButtonEvent& arg
     if (arg.button == SDL_GAMEPAD_BUTTON_SOUTH) {
         onPersuade(mButtons[mControllerFocus]);
         MWBase::Environment::get().getWindowManager()->playSound(ESM::RefId::stringRefId("Menu Click"));
-    } else if (arg.button == SDL_GAMEPAD_BUTTON_EAST)
+    } else if (arg.button == SDL_GAMEPAD_BUTTON_EAST) {
         onCancel(mCancelButton);
-    else if (arg.button == SDL_GAMEPAD_BUTTON_DPAD_UP) {
+    } else if (arg.button == SDL_GAMEPAD_BUTTON_DPAD_UP) {
         setControllerFocus(mButtons, mControllerFocus, false);
         mControllerFocus = wrap(mControllerFocus, mButtons.size(), -1);
         setControllerFocus(mButtons, mControllerFocus, true);
@@ -230,8 +240,9 @@ void Response::write(std::shared_ptr<BookTypesetter> typesetter, const MWDialogu
         pos = token.mEnd;
 
         auto value = topicLinks.find(token.mTopicId);
-        if (value != topicLinks.end())
+        if (value != topicLinks.end()) {
             tokens.emplace_back(text.size() - displayName.size(), text.size(), value->second.get());
+        }
     }
     text.append(pos, mText.end());
 
@@ -241,8 +252,9 @@ void Response::write(std::shared_ptr<BookTypesetter> typesetter, const MWDialogu
 
     std::size_t i = 0;
     for (const Token& token : tokens) {
-        if (i < token.mStart)
+        if (i < token.mStart) {
             typesetter->write(textStyle, i, token.mStart);
+        }
 
         auto id = reinterpret_cast<TypesetBook::InteractiveId>(token.mTopic);
         BookTypesetter::Style* linkStyle
@@ -251,8 +263,9 @@ void Response::write(std::shared_ptr<BookTypesetter> typesetter, const MWDialogu
         i = token.mEnd;
     }
 
-    if (i < text.size())
+    if (i < text.size()) {
         typesetter->write(textStyle, i, text.size());
+    }
 }
 
 Message::Message(std::string_view text) {
@@ -349,8 +362,9 @@ bool DialogueWindow::exit() {
 
 void DialogueWindow::onWindowResize(MyGUI::Window* sender) {
     // if the window has only been moved, not resized, we don't need to update
-    if (mCurrentWindowSize == sender->getSize())
+    if (mCurrentWindowSize == sender->getSize()) {
         return;
+    }
 
     redrawTopicsList();
     updateHistory();
@@ -358,8 +372,9 @@ void DialogueWindow::onWindowResize(MyGUI::Window* sender) {
 }
 
 void DialogueWindow::onMouseWheel(MyGUI::Widget* /*sender*/, std::int32_t rel) {
-    if (!mScrollBar->getVisible() || mScrollBar->getScrollRange() == 0)
+    if (!mScrollBar->getVisible() || mScrollBar->getScrollRange() == 0) {
         return;
+    }
     const auto step = static_cast<std::int32_t>(0.3f * static_cast<float>(rel));
     const std::int32_t newPos = static_cast<std::int32_t>(mScrollBar->getScrollPosition()) - step;
     const std::int32_t maxPos = static_cast<std::int32_t>(mScrollBar->getScrollRange()) - 1;
@@ -376,8 +391,9 @@ void DialogueWindow::onByeClicked(MyGUI::Widget* /*sender*/) {
 void DialogueWindow::onSelectListItem(const std::string& topic) {
     MWBase::DialogueManager* dialogueManager = MWBase::Environment::get().getDialogueManager();
 
-    if (mGoodbye || dialogueManager->isInChoice())
+    if (mGoodbye || dialogueManager->isInChoice()) {
         return;
+    }
 
     const MWWorld::Store<ESM::GameSetting>& gmst = MWBase::Environment::get().getESMStore()->get<ESM::GameSetting>();
 
@@ -395,35 +411,39 @@ void DialogueWindow::onSelectListItem(const std::string& topic) {
         && topic != sSpellMakingMenuTitle && topic != sEnchanting && topic != sServiceTrainingTitle
         && topic != sRepair) {
         onTopicActivated(topic);
-        if (mGoodbyeButton->getEnabled())
+        if (mGoodbyeButton->getEnabled()) {
             MWBase::Environment::get().getWindowManager()->setKeyFocusWidget(mGoodbyeButton);
-    } else if (topic == sPersuasion)
+        }
+    } else if (topic == sPersuasion) {
         mPersuasionDialog.setVisible(true);
-    else if (topic == sCompanionShare)
+    } else if (topic == sCompanionShare) {
         MWBase::Environment::get().getWindowManager()->pushGuiMode(GM_Companion, mPtr);
-    else if (!dialogueManager->checkServiceRefused(mCallback.get())) {
-        if (topic == sBarter && !dialogueManager->checkServiceRefused(mCallback.get(), MWBase::DialogueManager::Barter))
+    } else if (!dialogueManager->checkServiceRefused(mCallback.get())) {
+        if (topic == sBarter
+            && !dialogueManager->checkServiceRefused(mCallback.get(), MWBase::DialogueManager::Barter)) {
             MWBase::Environment::get().getWindowManager()->pushGuiMode(GM_Barter, mPtr);
-        else if (topic == sSpells
-            && !dialogueManager->checkServiceRefused(mCallback.get(), MWBase::DialogueManager::Spells))
+        } else if (topic == sSpells
+            && !dialogueManager->checkServiceRefused(mCallback.get(), MWBase::DialogueManager::Spells)) {
             MWBase::Environment::get().getWindowManager()->pushGuiMode(GM_SpellBuying, mPtr);
-        else if (topic == sTravel
-            && !dialogueManager->checkServiceRefused(mCallback.get(), MWBase::DialogueManager::Travel))
+        } else if (topic == sTravel
+            && !dialogueManager->checkServiceRefused(mCallback.get(), MWBase::DialogueManager::Travel)) {
             MWBase::Environment::get().getWindowManager()->pushGuiMode(GM_Travel, mPtr);
-        else if (topic == sSpellMakingMenuTitle
-            && !dialogueManager->checkServiceRefused(mCallback.get(), MWBase::DialogueManager::Spellmaking))
+        } else if (topic == sSpellMakingMenuTitle
+            && !dialogueManager->checkServiceRefused(mCallback.get(), MWBase::DialogueManager::Spellmaking)) {
             MWBase::Environment::get().getWindowManager()->pushGuiMode(GM_SpellCreation, mPtr);
-        else if (topic == sEnchanting
-            && !dialogueManager->checkServiceRefused(mCallback.get(), MWBase::DialogueManager::Enchanting))
+        } else if (topic == sEnchanting
+            && !dialogueManager->checkServiceRefused(mCallback.get(), MWBase::DialogueManager::Enchanting)) {
             MWBase::Environment::get().getWindowManager()->pushGuiMode(GM_Enchanting, mPtr);
-        else if (topic == sServiceTrainingTitle
-            && !dialogueManager->checkServiceRefused(mCallback.get(), MWBase::DialogueManager::Training))
+        } else if (topic == sServiceTrainingTitle
+            && !dialogueManager->checkServiceRefused(mCallback.get(), MWBase::DialogueManager::Training)) {
             MWBase::Environment::get().getWindowManager()->pushGuiMode(GM_Training, mPtr);
-        else if (topic == sRepair
-            && !dialogueManager->checkServiceRefused(mCallback.get(), MWBase::DialogueManager::Repair))
+        } else if (topic == sRepair
+            && !dialogueManager->checkServiceRefused(mCallback.get(), MWBase::DialogueManager::Repair)) {
             MWBase::Environment::get().getWindowManager()->pushGuiMode(GM_MerchantRepair, mPtr);
-    } else
+        }
+    } else {
         updateTopics();
+    }
 }
 
 void DialogueWindow::setPtr(const MWWorld::Ptr& actor) {
@@ -437,9 +457,10 @@ void DialogueWindow::setPtr(const MWWorld::Ptr& actor) {
         // The history is not reset here
         mKeywords.clear();
         mTopicsList->clear();
-        for (auto& link : mLinks)
+        for (auto& link : mLinks) {
             mDeleteLater.push_back(
                 std::move(link)); // Links are not deleted right away to prevent issues with event handlers
+        }
         mLinks.clear();
     }
 
@@ -452,8 +473,9 @@ void DialogueWindow::setPtr(const MWWorld::Ptr& actor) {
         // If this is a companion, we must show the companion window directly (used by BM_bear_be_unique).
         MWBase::Environment::get().getWindowManager()->removeGuiMode(MWGui::GM_Dialogue);
         mPtr = MWWorld::Ptr();
-        if (isCompanion(actor))
+        if (isCompanion(actor)) {
             MWBase::Environment::get().getWindowManager()->pushGuiMode(MWGui::GM_Companion, actor);
+        }
         return;
     }
 
@@ -496,15 +518,17 @@ void DialogueWindow::deleteLater() {
 }
 
 void DialogueWindow::onClose() {
-    if (MWBase::Environment::get().getWindowManager()->containsMode(GM_Dialogue))
+    if (MWBase::Environment::get().getWindowManager()->containsMode(GM_Dialogue)) {
         return;
+    }
     // Reset history
     mHistoryContents.clear();
 }
 
 bool DialogueWindow::setKeywords(const std::list<std::string>& keyWords) {
-    if (mKeywords == keyWords && isCompanion() == mIsCompanion)
+    if (mKeywords == keyWords && isCompanion() == mIsCompanion) {
         return false;
+    }
     mIsCompanion = isCompanion();
     mKeywords = keyWords;
     updateTopicsPane();
@@ -520,12 +544,14 @@ void DialogueWindow::redrawTopicsList() {
 
 void DialogueWindow::updateTopicsPane() {
     std::string focusedTopic;
-    if (Settings::gui().mControllerMenus && mControllerFocus < mTopicsList->getItemCount())
+    if (Settings::gui().mControllerMenus && mControllerFocus < mTopicsList->getItemCount()) {
         focusedTopic = mTopicsList->getItemNameAt(mControllerFocus);
+    }
 
     mTopicsList->clear();
-    for (auto& linkPair : mTopicLinks)
+    for (auto& linkPair : mTopicLinks) {
         mDeleteLater.push_back(std::move(linkPair.second));
+    }
     mTopicLinks.clear();
     mKeywordSearch.clear();
 
@@ -536,35 +562,45 @@ void DialogueWindow::updateTopicsPane() {
 
     const MWWorld::Store<ESM::GameSetting>& gmst = MWBase::Environment::get().getESMStore()->get<ESM::GameSetting>();
 
-    if (mPtr.getType() == ESM::NPC::sRecordId)
+    if (mPtr.getType() == ESM::NPC::sRecordId) {
         mTopicsList->addItem(gmst.find("sPersuasion")->mValue.getString());
+    }
 
-    if (services & ESM::NPC::AllItems)
+    if (services & ESM::NPC::AllItems) {
         mTopicsList->addItem(gmst.find("sBarter")->mValue.getString());
+    }
 
-    if (services & ESM::NPC::Spells)
+    if (services & ESM::NPC::Spells) {
         mTopicsList->addItem(gmst.find("sSpells")->mValue.getString());
+    }
 
-    if (travel)
+    if (travel) {
         mTopicsList->addItem(gmst.find("sTravel")->mValue.getString());
+    }
 
-    if (services & ESM::NPC::Spellmaking)
+    if (services & ESM::NPC::Spellmaking) {
         mTopicsList->addItem(gmst.find("sSpellmakingMenuTitle")->mValue.getString());
+    }
 
-    if (services & ESM::NPC::Enchanting)
+    if (services & ESM::NPC::Enchanting) {
         mTopicsList->addItem(gmst.find("sEnchanting")->mValue.getString());
+    }
 
-    if (services & ESM::NPC::Training)
+    if (services & ESM::NPC::Training) {
         mTopicsList->addItem(gmst.find("sServiceTrainingTitle")->mValue.getString());
+    }
 
-    if (services & ESM::NPC::Repair)
+    if (services & ESM::NPC::Repair) {
         mTopicsList->addItem(gmst.find("sRepair")->mValue.getString());
+    }
 
-    if (isCompanion())
+    if (isCompanion()) {
         mTopicsList->addItem(gmst.find("sCompanionShare")->mValue.getString());
+    }
 
-    if (mTopicsList->getItemCount() > 0)
+    if (mTopicsList->getItemCount() > 0) {
         mTopicsList->addSeparator();
+    }
 
     MWBase::WindowManager& windowManager = *MWBase::Environment::get().getWindowManager();
     const Translation::Storage& translationStorage = windowManager.getTranslationDataStorage();
@@ -578,15 +614,17 @@ void DialogueWindow::updateTopicsPane() {
         t->eventTopicActivated += MyGUI::newDelegate(this, &DialogueWindow::onTopicActivated);
         mTopicLinks[topicId] = std::move(t);
 
-        if (keyword == focusedTopic)
+        if (keyword == focusedTopic) {
             mControllerFocus = mTopicsList->getItemCount() - 1;
+        }
     }
 
     redrawTopicsList();
     updateHistory();
 
-    if (Settings::gui().mControllerMenus)
+    if (Settings::gui().mControllerMenus) {
         setControllerFocus(mControllerFocus, true);
+    }
 }
 
 void DialogueWindow::updateHistory(bool scrollbar) {
@@ -602,8 +640,9 @@ void DialogueWindow::updateHistory(bool scrollbar) {
     std::shared_ptr<BookTypesetter> typesetter = BookTypesetter::create(mHistory->getWidth(),
         std::numeric_limits<std::int32_t>::max(), MWBase::Environment::get().getWindowManager()->getFontSize());
 
-    for (const auto& text : mHistoryContents)
+    for (const auto& text : mHistoryContents) {
         text->write(typesetter, mKeywordSearch, mTopicLinks);
+    }
 
     BookTypesetter::Style* body = typesetter->createStyle({}, MyGUI::Colour::White, false);
 
@@ -643,9 +682,9 @@ void DialogueWindow::updateHistory(bool scrollbar) {
     std::shared_ptr<TypesetBook> book = typesetter->complete();
     mHistory->showPage(book, 0);
     auto viewHeight = static_cast<std::size_t>(mHistory->getParent()->getHeight());
-    if (!scrollbar && book->getSize().second > viewHeight)
+    if (!scrollbar && book->getSize().second > viewHeight) {
         updateHistory(true);
-    else if (scrollbar) {
+    } else if (scrollbar) {
         mHistory->setSize(MyGUI::IntSize(mHistory->getWidth(), static_cast<std::int32_t>(book->getSize().second)));
         // Scroll range should be >= 2 to enable scrolling and prevent a crash
         std::size_t range = std::max(book->getSize().second - viewHeight, static_cast<std::size_t>(2));
@@ -662,8 +701,9 @@ void DialogueWindow::updateHistory(bool scrollbar) {
     bool goodbyeEnabled = !MWBase::Environment::get().getDialogueManager()->isInChoice() || mGoodbye;
     bool goodbyeWasEnabled = mGoodbyeButton->getEnabled();
     mGoodbyeButton->setEnabled(goodbyeEnabled);
-    if (goodbyeEnabled && !goodbyeWasEnabled)
+    if (goodbyeEnabled && !goodbyeWasEnabled) {
         MWBase::Environment::get().getWindowManager()->setKeyFocusWidget(mGoodbyeButton);
+    }
 
     bool topicsEnabled = !MWBase::Environment::get().getDialogueManager()->isInChoice() && !mGoodbye;
     mTopicsList->setEnabled(topicsEnabled);
@@ -674,8 +714,9 @@ void DialogueWindow::notifyLinkClicked(TypesetBook::InteractiveId link) {
 }
 
 void DialogueWindow::onTopicActivated(const std::string& topicId) {
-    if (mGoodbye)
+    if (mGoodbye) {
         return;
+    }
 
     MWBase::Environment::get().getDialogueManager()->keywordSelected(topicId, mCallback.get());
     updateTopics();
@@ -717,8 +758,9 @@ void DialogueWindow::updateDisposition() {
         // restore original disposition immediately.
         MWMechanics::NpcStats& npcStats = mPtr.getClass().getNpcStats(mPtr);
         if (npcStats.getCrimeId() != -1 && npcStats.getCrimeDispositionModifier() != 0) {
-            if (npcStats.getCrimeId() <= MWBase::Environment::get().getWorld()->getPlayer().getCrimeId())
+            if (npcStats.getCrimeId() <= MWBase::Environment::get().getWorld()->getPlayer().getCrimeId()) {
                 npcStats.setCrimeDispositionModifier(0);
+            }
         }
 
         dispositionVisible = true;
@@ -744,20 +786,23 @@ void DialogueWindow::onReferenceUnavailable() {
 
 void DialogueWindow::onFrame(float dt) {
     checkReferenceAvailable();
-    if (mPtr.isEmpty())
+    if (mPtr.isEmpty()) {
         return;
+    }
 
     updateDisposition();
     deleteLater();
 
     if (mChoices != MWBase::Environment::get().getDialogueManager()->getChoices()
-        || mGoodbye != MWBase::Environment::get().getDialogueManager()->isGoodbye())
+        || mGoodbye != MWBase::Environment::get().getDialogueManager()->isGoodbye()) {
         updateHistory();
+    }
 }
 
 void DialogueWindow::updateTopicFormat() {
-    if (!Settings::gui().mColorTopicEnable)
+    if (!Settings::gui().mColorTopicEnable) {
         return;
+    }
 
     for (const std::string& keyword : mKeywords) {
         std::int32_t flag
@@ -779,8 +824,9 @@ void DialogueWindow::updateTopicFormat() {
             button->setCaption(oldCaption);
             button->setTextAlign(MyGUI::Align::Left);
             MyGUI::ISubWidgetText* text = button->getSubWidgetText();
-            if (text != nullptr)
+            if (text != nullptr) {
                 text->setWordWrap(true);
+            }
             button->setSize(oldSize);
         }
     }
@@ -788,8 +834,9 @@ void DialogueWindow::updateTopicFormat() {
 
 void DialogueWindow::updateTopics() {
     // Topic formatting needs to be updated regardless of whether the topic list has changed
-    if (!setKeywords(MWBase::Environment::get().getDialogueManager()->getAvailableTopics()))
+    if (!setKeywords(MWBase::Environment::get().getDialogueManager()->getAvailableTopics())) {
         updateTopicFormat();
+    }
 }
 
 bool DialogueWindow::isCompanion() {
@@ -797,8 +844,9 @@ bool DialogueWindow::isCompanion() {
 }
 
 bool DialogueWindow::isCompanion(const MWWorld::Ptr& actor) {
-    if (actor.isEmpty())
+    if (actor.isEmpty()) {
         return false;
+    }
 
     return !actor.getClass().getScript(actor).empty()
         && actor.getRefData().getLocals().getIntVar(actor.getClass().getScript(actor), "companion");
@@ -806,15 +854,17 @@ bool DialogueWindow::isCompanion(const MWWorld::Ptr& actor) {
 
 void DialogueWindow::setControllerFocus(std::size_t index, bool focused) {
     // List is mTopicsList + "Goodbye" button below the list.
-    if (index > mTopicsList->getItemCount())
+    if (index > mTopicsList->getItemCount()) {
         return;
+    }
 
     if (index == mTopicsList->getItemCount()) {
         mGoodbyeButton->setStateSelected(focused);
     } else {
         const std::string& keyword = mTopicsList->getItemNameAt(mControllerFocus);
-        if (keyword.empty())
+        if (keyword.empty()) {
             return;
+        }
 
         MyGUI::Button* button = mTopicsList->getItemWidget(keyword);
         button->setStateSelected(focused);
@@ -825,10 +875,11 @@ void DialogueWindow::setControllerFocus(std::size_t index, bool focused) {
         std::int32_t offset = 0;
         for (std::int32_t i = 6; std::cmp_less(i, index); i++) {
             const std::string& keyword = mTopicsList->getItemNameAt(static_cast<std::size_t>(i));
-            if (keyword.empty())
+            if (keyword.empty()) {
                 offset += 18 + sVerticalPadding * 2;
-            else
+            } else {
                 offset += mTopicsList->getItemWidget(keyword)->getHeight() + sVerticalPadding * 2;
+            }
         }
         mTopicsList->setViewOffset(-offset);
     }
@@ -837,14 +888,16 @@ void DialogueWindow::setControllerFocus(std::size_t index, bool focused) {
 bool DialogueWindow::onControllerButtonEvent(const SDL_GamepadButtonEvent& arg) {
     if (arg.button == SDL_GAMEPAD_BUTTON_SOUTH) {
         if (!mChoices.empty()) {
-            if (mChoices.size() == 1)
+            if (mChoices.size() == 1) {
                 onChoiceActivated(mChoices[0].second);
-            else if (mControllerChoice >= 0 && std::cmp_less(mControllerChoice, mChoices.size()))
+            } else if (mControllerChoice >= 0 && std::cmp_less(mControllerChoice, mChoices.size())) {
                 onChoiceActivated(mChoices[static_cast<std::size_t>(mControllerChoice)].second);
-        } else if (mControllerFocus == mTopicsList->getItemCount())
+            }
+        } else if (mControllerFocus == mTopicsList->getItemCount()) {
             onGoodbyeActivated();
-        else
+        } else {
             onSelectListItem(mTopicsList->getItemNameAt(mControllerFocus));
+        }
         MWBase::Environment::get().getWindowManager()->playSound(ESM::RefId::stringRefId("Menu Click"));
     } else if (arg.button == SDL_GAMEPAD_BUTTON_EAST && mChoices.empty()) {
         onGoodbyeActivated();
@@ -856,12 +909,13 @@ bool DialogueWindow::onControllerButtonEvent(const SDL_GamepadButtonEvent& arg) 
         } else {
             // Number of items is mTopicsList.length+1 because of "Goodbye" button.
             setControllerFocus(mControllerFocus, false);
-            if (mControllerFocus <= 0)
+            if (mControllerFocus <= 0) {
                 mControllerFocus = mTopicsList->getItemCount(); // "Goodbye" button
-            else if (mTopicsList->getItemNameAt(mControllerFocus - 1).empty())
+            } else if (mTopicsList->getItemNameAt(mControllerFocus - 1).empty()) {
                 mControllerFocus -= 2; // Skip separator
-            else
+            } else {
                 mControllerFocus--;
+            }
             setControllerFocus(mControllerFocus, true);
         }
     } else if (arg.button == SDL_GAMEPAD_BUTTON_DPAD_DOWN) {
@@ -872,14 +926,15 @@ bool DialogueWindow::onControllerButtonEvent(const SDL_GamepadButtonEvent& arg) 
         } else {
             // Number of items is mTopicsList.length+1 because of "Goodbye" button.
             setControllerFocus(mControllerFocus, false);
-            if (mControllerFocus >= mTopicsList->getItemCount())
+            if (mControllerFocus >= mTopicsList->getItemCount()) {
                 mControllerFocus = 0;
-            else if (mControllerFocus == mTopicsList->getItemCount() - 1)
+            } else if (mControllerFocus == mTopicsList->getItemCount() - 1) {
                 mControllerFocus = mTopicsList->getItemCount(); // "Goodbye" button
-            else if (mTopicsList->getItemNameAt(mControllerFocus + 1).empty())
+            } else if (mTopicsList->getItemNameAt(mControllerFocus + 1).empty()) {
                 mControllerFocus += 2; // Skip separator
-            else
+            } else {
                 mControllerFocus++;
+            }
             setControllerFocus(mControllerFocus, true);
         }
     } else if (arg.button == SDL_GAMEPAD_BUTTON_LEFT_SHOULDER && mChoices.empty()) {

@@ -19,10 +19,12 @@ struct ImageRegion
 
     /// The smallest rectangle holding both. Either empty one is the other.
     ImageRegion joined(const ImageRegion& other) const {
-        if (empty())
+        if (empty()) {
             return other;
-        if (other.empty())
+        }
+        if (other.empty()) {
             return *this;
+        }
 
         const std::int32_t left = std::min(mX, other.mX);
         const std::int32_t bottom = std::min(mY, other.mY);

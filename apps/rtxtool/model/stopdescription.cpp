@@ -32,14 +32,16 @@ std::string slugOf(std::string_view cell) {
     for (const char letter : cell) {
         const bool plain
             = (letter >= 'a' && letter <= 'z') || (letter >= 'A' && letter <= 'Z') || (letter >= '0' && letter <= '9');
-        if (plain)
+        if (plain) {
             slug += static_cast<char>(std::tolower(static_cast<std::uint8_t>(letter)));
-        else if (!slug.empty() && slug.back() != '-')
+        } else if (!slug.empty() && slug.back() != '-') {
             slug += '-';
+        }
     }
 
-    while (!slug.empty() && slug.back() == '-')
+    while (!slug.empty() && slug.back() == '-') {
         slug.pop_back();
+    }
 
     return slug.empty() ? "new-view" : slug;
 }
@@ -74,8 +76,9 @@ std::string describeId(const Place& place) {
 std::string describeBlock(const Place& place) {
     std::string block = std::format("[{}]\n", describeId(place));
 
-    if (!place.mNote.empty())
+    if (!place.mNote.empty()) {
         block += std::format("note = {}\n", place.mNote);
+    }
 
     const Misc::WorldPosition& eye = *place.mStand.mEye;
     const Misc::WorldPosition look = place.mStand.getLook();
@@ -85,22 +88,27 @@ std::string describeBlock(const Place& place) {
     // Each condition only where the window was not at the file's own, because one written down fixes the place
     // under it: a block from a window flown at dawn in a storm has to bring both, and one from clear noon should
     // leave the view free to be measured under whatever a run names.
-    if (place.mSky.mHour.has_value() && *place.mSky.mHour != sDefaultHour)
+    if (place.mSky.mHour.has_value() && *place.mSky.mHour != sDefaultHour) {
         block += std::format("hour = {}\n", *place.mSky.mHour);
+    }
 
-    if (place.mSky.mWeather.has_value() && *place.mSky.mWeather != sDefaultWeather)
+    if (place.mSky.mWeather.has_value() && *place.mSky.mWeather != sDefaultWeather) {
         block += std::format("weather = {}\n", Rtx::nameOf(*place.mSky.mWeather));
+    }
 
-    if (!place.mStand.mLamps)
+    if (!place.mStand.mLamps) {
         block += "lamps = false\n";
+    }
 
-    if (!place.mStand.mArms.empty())
+    if (!place.mStand.mArms.empty()) {
         block += std::format("arms = {}\n", place.mStand.mArms);
+    }
 
     // Always where it is known, since no air is the file's own: one left out is whatever the
     // run's frames carried it to.
-    if (place.mSky.mAir.has_value())
+    if (place.mSky.mAir.has_value()) {
         block += std::format("air = {}\n", describeAir(*place.mSky.mAir));
+    }
 
     return block;
 }
@@ -117,14 +125,17 @@ std::string describeCommand(const Place& place) {
         place.mSky.mHour.value_or(sDefaultHour), place.mSky.mDay.value_or(0),
         Rtx::nameOf(place.mSky.mWeather.value_or(sDefaultWeather)));
 
-    if (place.mSky.mAir.has_value())
+    if (place.mSky.mAir.has_value()) {
         command += std::format(" --air={}", describeAir(*place.mSky.mAir));
+    }
 
     // What the line has no option for, so a window it opens is known for another picture than the block's.
-    if (!place.mStand.mLamps)
+    if (!place.mStand.mLamps) {
         command += " # the block alone says lamps = false";
-    if (!place.mStand.mArms.empty())
+    }
+    if (!place.mStand.mArms.empty()) {
         command += std::format(" # the block alone says arms = {}", place.mStand.mArms);
+    }
 
     command += '\n';
     return command;

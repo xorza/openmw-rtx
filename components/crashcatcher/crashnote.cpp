@@ -77,16 +77,18 @@ struct Claim
     Claim& operator=(const Claim&) = delete;
 
     ~Claim() {
-        if (mSlot != nullptr)
+        if (mSlot != nullptr) {
             Thread(mSlot->mThread).store(0, std::memory_order_release);
+        }
     }
 };
 
 NoteSlot* claimSlot(std::uint64_t thread) {
     for (NoteSlot& slot : sTable.mSlots) {
         std::uint64_t free = 0;
-        if (Thread(slot.mThread).compare_exchange_strong(free, thread, std::memory_order_acq_rel))
+        if (Thread(slot.mThread).compare_exchange_strong(free, thread, std::memory_order_acq_rel)) {
             return &slot;
+        }
     }
 
     return nullptr;
@@ -97,8 +99,9 @@ NoteSlot* claimSlot(std::uint64_t thread) {
 std::size_t wholeCharacters(std::string_view text) {
     for (std::size_t back = 1; back <= std::min<std::size_t>(4, text.size()); ++back) {
         const auto byte = static_cast<std::uint8_t>(text[text.size() - back]);
-        if ((byte & 0xC0) == 0x80)
+        if ((byte & 0xC0) == 0x80) {
             continue;
+        }
         const std::size_t needs = byte >= 0xF0 ? 4 : byte >= 0xE0 ? 3 : byte >= 0xC0 ? 2 : 1;
         return needs > back ? text.size() - back : text.size();
     }
@@ -156,8 +159,9 @@ NoteScope::NoteScope(std::string_view text) {
 
 void NoteScope::begin(std::string_view text) {
     mSlot = ownSlot();
-    if (mSlot == nullptr)
+    if (mSlot == nullptr) {
         return;
+    }
 
     mFoundLength = lengthOf(*mSlot);
     std::memcpy(mFound, mSlot->mText, mFoundLength);
@@ -168,8 +172,9 @@ void NoteScope::begin(std::string_view text) {
 }
 
 NoteScope::~NoteScope() {
-    if (mSlot == nullptr)
+    if (mSlot == nullptr) {
         return;
+    }
 
     assert(Thread(mSlot->mThread).load(std::memory_order_relaxed) == Platform::Process::currentThreadId()
         && "a note scope ended on a thread other than the one it began on");
@@ -182,15 +187,17 @@ NoteScope::~NoteScope() {
 std::string_view ownNote() {
     // Read without a claim: a thread that never noted has nothing to say, and asking takes no slot.
     const NoteSlot* const slot = ownClaim().mSlot;
-    if (slot == nullptr)
+    if (slot == nullptr) {
         return {};
+    }
 
     return std::string_view(slot->mText, lengthOf(*slot));
 }
 
 void endingReason(std::string_view reason) {
-    if (sEnding.exchange(true, std::memory_order_acq_rel))
+    if (sEnding.exchange(true, std::memory_order_acq_rel)) {
         return;
+    }
 
     sTable.mReason[append(sTable.mReason, 0, reason)] = '\0';
 }
@@ -204,8 +211,9 @@ void readNotes(std::span<const std::byte> table, const std::uint64_t thread, Not
     // size is no table.
     into = NotesRead{};
     into.mThread = thread;
-    if (table.size() != sizeof(Table))
+    if (table.size() != sizeof(Table)) {
         return;
+    }
 
     Table copy{};
     std::memcpy(&copy, table.data(), sizeof(Table));
@@ -218,8 +226,9 @@ void readNotes(std::span<const std::byte> table, const std::uint64_t thread, Not
     // something was being noted.
     const auto take = [&](const NoteSlot& slot) {
         const bool whole = slot.mSequence % 2 == 0;
-        if (whole && slot.mText[0] == '\0')
+        if (whole && slot.mText[0] == '\0') {
             return;
+        }
 
         NoteCopy& note = into.mNotes[into.mCount++];
         note.mThread = slot.mThread;
@@ -228,13 +237,18 @@ void readNotes(std::span<const std::byte> table, const std::uint64_t thread, Not
         note.mWhole = whole;
     };
 
-    if (thread != 0)
-        for (const NoteSlot& slot : copy.mSlots)
-            if (slot.mThread == thread)
+    if (thread != 0) {
+        for (const NoteSlot& slot : copy.mSlots) {
+            if (slot.mThread == thread) {
                 take(slot);
+            }
+        }
+    }
 
-    for (const NoteSlot& slot : copy.mSlots)
-        if (slot.mThread != 0 && slot.mThread != thread)
+    for (const NoteSlot& slot : copy.mSlots) {
+        if (slot.mThread != 0 && slot.mThread != thread) {
             take(slot);
+        }
+    }
 }
 } // namespace Crash

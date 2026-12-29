@@ -105,13 +105,15 @@ public:
     GpuZone(GpuTimer* timer, VkCommandBuffer commands, FrameZone zone)
         : mTimer(timer)
         , mCommands(commands) {
-        if (mTimer != nullptr)
+        if (mTimer != nullptr) {
             mTimer->open(commands, zone);
+        }
     }
 
     ~GpuZone() {
-        if (mTimer != nullptr)
+        if (mTimer != nullptr) {
             mTimer->close(mCommands);
+        }
     }
 
     GpuZone(const GpuZone&) = delete;

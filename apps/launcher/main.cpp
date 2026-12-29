@@ -42,11 +42,13 @@ std::int32_t runLauncher(std::int32_t argc, char* argv[]) {
         Launcher::MainDialog mainWin(configurationManager);
 
         Launcher::FirstRunDialogResult result = mainWin.showFirstRunDialog();
-        if (result == Launcher::FirstRunDialogResultFailure)
+        if (result == Launcher::FirstRunDialogResultFailure) {
             return 0;
+        }
 
-        if (result == Launcher::FirstRunDialogResultContinue)
+        if (result == Launcher::FirstRunDialogResultContinue) {
             mainWin.show();
+        }
 
         std::int32_t exitCode = app.exec();
 

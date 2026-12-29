@@ -55,10 +55,11 @@ struct ResidencyMost
         mSlotsLive = std::max(mSlotsLive, report.mSlots.mSlotsLive);
         mSlotsRetiring = std::max(mSlotsRetiring, report.mSlots.mSlotsRetiring);
         const std::uint64_t unused = report.mSlots.mBytesHeld - report.mSlots.mBytesInSlots;
-        if (mFrames == 0 || report.mSlots.mBytesHeld > mBytesHeld)
+        if (mFrames == 0 || report.mSlots.mBytesHeld > mBytesHeld) {
             mBytesUnusedAtMost = unused;
-        else if (report.mSlots.mBytesHeld == mBytesHeld)
+        } else if (report.mSlots.mBytesHeld == mBytesHeld) {
             mBytesUnusedAtMost = std::min(mBytesUnusedAtMost, unused);
+        }
         mBytesHeld = std::max(mBytesHeld, report.mSlots.mBytesHeld);
         mCapBytesLeast = mFrames == 0 ? report.mCapBytes : std::min(mCapBytesLeast, report.mCapBytes);
         ++mFrames;

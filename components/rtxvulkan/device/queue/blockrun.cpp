@@ -28,21 +28,24 @@ BlockRun::BlockRun(const DeviceMakers makers, const std::uint32_t blockSize, con
 
     // Kept only where a capture could read them: a release build names nothing, and building
     // them is a trip to the heap apiece.
-    if constexpr (sDebugNames)
+    if constexpr (sDebugNames) {
         mName = name;
+    }
 }
 
 bool BlockRun::reserve(Batch& batch, std::uint32_t elements) {
     // **A first block only once a run lands**: a stream no mesh of the scene carries, the second texture
     // coordinates of every picture's scene, holds no block, which no shader reads where no run names it.
     const auto wanted = static_cast<std::uint32_t>(alignUp(elements, mBlockSize) / mBlockSize);
-    if (wanted <= mBlocks.size())
+    if (wanted <= mBlocks.size()) {
         return false;
+    }
 
     while (mBlocks.size() < wanted) {
         std::string name;
-        if constexpr (sDebugNames)
+        if constexpr (sDebugNames) {
             name = mName + " " + std::to_string(mBlocks.size());
+        }
 
         Buffer made = Buffer::deviceLocal(mMakers, getBlockBytes(), mUsage, name);
 

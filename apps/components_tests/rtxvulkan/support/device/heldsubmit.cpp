@@ -22,8 +22,9 @@ HeldSubmit::~HeldSubmit() {
     // Joined first, so what the opener released is known here.
     mOpener = std::jthread();
 
-    if (!mReleased)
+    if (!mReleased) {
         release();
+    }
 }
 
 std::uint64_t HeldSubmit::submit(Recording&& recording) {

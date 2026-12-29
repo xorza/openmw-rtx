@@ -28,8 +28,9 @@ bool FrameTimer::addFrame(const double frameMs) {
     mWorstMs = std::max(mWorstMs, frameMs);
     ++mFrames;
 
-    if (mSummedMs < sSecondMs)
+    if (mSummedMs < sSecondMs) {
         return false;
+    }
 
     mSecondMeanMs = mSummedMs / mFrames;
     mSecondWorstMs = mWorstMs;
@@ -47,12 +48,14 @@ Misc::CStringView FrameTimer::writeTitle(const std::string_view note) {
     mTitle.clear();
 
     std::format_to_n(std::back_inserter(mTitle), room(), "{}", std::string_view(sWindowTitle));
-    if (mSecondMeanMs > 0.0)
+    if (mSecondMeanMs > 0.0) {
         std::format_to_n(std::back_inserter(mTitle), room(), " - {:.0f} fps, {:.1f} ms, worst {:.1f} ms",
             sSecondMs / mSecondMeanMs, mSecondMeanMs, mSecondWorstMs);
+    }
 
-    if (!note.empty())
+    if (!note.empty()) {
         std::format_to_n(std::back_inserter(mTitle), room(), " - {}", note);
+    }
 
     return mTitle;
 }

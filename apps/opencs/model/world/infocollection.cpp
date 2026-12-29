@@ -41,10 +41,11 @@ void CSMWorld::InfoCollection::load(const Info& value, bool base) {
         // old record
         auto record = std::make_unique<Record<Info>>(getRecord(index));
 
-        if (base)
+        if (base) {
             record->mBase = value;
-        else
+        } else {
             record->setModified(value);
+        }
 
         setRecord(index, std::move(record));
     }
@@ -93,16 +94,19 @@ void CSMWorld::InfoCollection::load(
 void CSMWorld::InfoCollection::sort(const InfoOrderByTopic& infoOrders) {
     std::vector<std::int32_t> order;
     order.reserve(static_cast<std::size_t>(getSize()));
-    for (const auto& [topicId, infoOrder] : infoOrders)
-        for (const OrderedInfo& info : infoOrder.getOrderedInfo())
+    for (const auto& [topicId, infoOrder] : infoOrders) {
+        for (const OrderedInfo& info : infoOrder.getOrderedInfo()) {
             order.push_back(getIndex(makeCompositeInfoRefId(topicId, info.mId)));
+        }
+    }
     reorderRowsImp(order);
 }
 
 CSMWorld::InfosRecordPtrByTopic CSMWorld::InfoCollection::getInfosByTopic() const {
     InfosRecordPtrByTopic result;
-    for (const std::unique_ptr<Record<Info>>& record : getRecords())
+    for (const std::unique_ptr<Record<Info>>& record : getRecords()) {
         result[record->get().mTopicId].push_back(record.get());
+    }
     return result;
 }
 
@@ -116,11 +120,13 @@ std::int32_t CSMWorld::InfoCollection::getAppendIndex(const ESM::RefId& id, Univ
 bool CSMWorld::InfoCollection::reorderRows(std::int32_t baseIndex, const std::vector<std::int32_t>& newOrder) {
     const std::int32_t lastIndex = baseIndex + static_cast<std::int32_t>(newOrder.size()) - 1;
 
-    if (lastIndex >= getSize())
+    if (lastIndex >= getSize()) {
         return false;
+    }
 
-    if (getRecord(baseIndex).get().mTopicId != getRecord(lastIndex).get().mTopicId)
+    if (getRecord(baseIndex).get().mTopicId != getRecord(lastIndex).get().mTopicId) {
         return false;
+    }
 
     return reorderRowsImp(baseIndex, newOrder);
 }

@@ -43,8 +43,9 @@ enum class Hands : std::uint8_t
 template <class Equip, class Body>
 void runInParallel(std::string_view name, const std::size_t count, const Hands hands, const std::stop_token& stop,
     Equip equip, const Body& body) {
-    if (count == 0)
+    if (count == 0) {
         return;
+    }
 
     std::atomic<std::size_t> next{ 0 };
     std::mutex kept;
@@ -52,8 +53,9 @@ void runInParallel(std::string_view name, const std::size_t count, const Hands h
 
     const auto keep = [&] {
         const std::scoped_lock hold(kept);
-        if (failed == nullptr)
+        if (failed == nullptr) {
             failed = std::current_exception();
+        }
     };
 
     const auto hand = [&next, &keep, &stop, count](Equip ownEquip, Body ownBody) {
@@ -79,14 +81,16 @@ void runInParallel(std::string_view name, const std::size_t count, const Hands h
 
         std::vector<std::jthread> others;
         others.reserve(taken - 1);
-        for (std::size_t at = 1; at < taken; ++at)
+        for (std::size_t at = 1; at < taken; ++at) {
             others.push_back(
                 Platform::startThread(std::format("{} {}", name, at), [&hand, equip, body] { hand(equip, body); }));
+        }
 
         hand(equip, body);
     }
 
-    if (failed != nullptr)
+    if (failed != nullptr) {
         std::rethrow_exception(failed);
+    }
 }
 } // namespace Rtx

@@ -52,10 +52,11 @@ public:
 
     /// The value's members, or what a pointer points at.
     constexpr auto operator->() const noexcept {
-        if constexpr (std::is_pointer_v<T>)
+        if constexpr (std::is_pointer_v<T>) {
             return mValue;
-        else
+        } else {
             return &mValue;
+        }
     }
 
 private:
@@ -70,8 +71,9 @@ private:
 template <class T>
     requires std::is_final_v<T> && std::is_nothrow_move_constructible_v<T> && std::is_nothrow_destructible_v<T>
 void takeOver(T& into, std::type_identity_t<T>&& from) noexcept {
-    if (&into == &from)
+    if (&into == &from) {
         return;
+    }
     std::destroy_at(&into);
     std::construct_at(&into, std::move(from));
 }

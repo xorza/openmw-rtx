@@ -35,7 +35,7 @@ TEST(RtxSteadyMapTest, aReservationHoldsUnderChurn) {
 
     std::uint32_t filled = 0;
     std::size_t oldest = 0;
-    for (std::uint32_t round = 0; round < 400; ++round)
+    for (std::uint32_t round = 0; round < 400; ++round) {
         for (std::uint32_t at = 0; at < 6400; ++at) {
             map.erase(map.find(live[oldest]));
             live[oldest] = random();
@@ -43,6 +43,7 @@ TEST(RtxSteadyMapTest, aReservationHoldsUnderChurn) {
             map.try_emplace(live[oldest], at);
             oldest = (oldest + 1) % live.size();
         }
+    }
     EXPECT_EQ(filled, 0u);
     EXPECT_EQ(map.max_load(), 8192u);
     EXPECT_EQ(map.size(), 6400u);
@@ -63,8 +64,9 @@ TEST(RtxSteadyMapTest, itHoldsWhatAStandardMapHolds) {
         if (random() % 3 == 0) {
             const auto found = map.find(key);
             ASSERT_EQ(found != map.end(), model.contains(key)) << key;
-            if (found != map.end())
+            if (found != map.end()) {
                 map.erase(found);
+            }
             model.erase(key);
         } else {
             const auto [entry, made] = map.try_emplace(key, step);
@@ -80,8 +82,9 @@ TEST(RtxSteadyMapTest, itHoldsWhatAStandardMapHolds) {
         ASSERT_NE(found, held.end()) << key;
         EXPECT_EQ(found->second, value) << key;
     }
-    for (const auto& [key, value] : map)
+    for (const auto& [key, value] : map) {
         EXPECT_EQ(model.at(key), value) << key;
+    }
 }
 
 /// **A loop that erases as it goes visits every entry once**: an erase answers the entry moved into the hole,
@@ -89,8 +92,9 @@ TEST(RtxSteadyMapTest, itHoldsWhatAStandardMapHolds) {
 TEST(RtxSteadyMapTest, aSweepThatErasesAsItGoesVisitsEachEntryOnce) {
     Map map;
     map.reserve(100);
-    for (std::uint64_t key = 0; key < 100; ++key)
+    for (std::uint64_t key = 0; key < 100; ++key) {
         map.try_emplace(key, key);
+    }
 
     std::uint32_t visited = 0;
     for (auto entry = map.begin(); entry != map.end();) {
@@ -99,8 +103,9 @@ TEST(RtxSteadyMapTest, aSweepThatErasesAsItGoesVisitsEachEntryOnce) {
     }
     EXPECT_EQ(visited, 100u);
     EXPECT_EQ(map.size(), 50u);
-    for (std::uint64_t key = 0; key < 100; ++key)
+    for (std::uint64_t key = 0; key < 100; ++key) {
         EXPECT_EQ(map.contains(key), key % 2 == 1) << key;
+    }
 
     EXPECT_EQ(map.erase_if([](const auto& entry) { return entry.first < 50; }), 25u);
     EXPECT_EQ(map.size(), 25u);
@@ -117,22 +122,25 @@ struct OneHash
 /// twenty gone not found; taken again, all forty stand, and none twice.
 TEST(RtxSteadyMapTest, keysOfOneHashAreEachFoundThroughErasesInTheirRun) {
     SteadyMap<std::uint64_t, std::uint64_t, OneHash> map;
-    for (std::uint64_t key = 0; key < 40; ++key)
+    for (std::uint64_t key = 0; key < 40; ++key) {
         EXPECT_TRUE(map.try_emplace(key, key * 10).second);
-    for (std::uint64_t key = 0; key < 40; key += 2)
+    }
+    for (std::uint64_t key = 0; key < 40; key += 2) {
         map.erase(map.find(key));
+    }
     EXPECT_EQ(map.size(), 20u);
     for (std::uint64_t key = 0; key < 40; ++key) {
         const auto found = map.find(key);
-        if (key % 2 == 0)
+        if (key % 2 == 0) {
             EXPECT_EQ(found, map.end()) << key;
-        else {
+        } else {
             ASSERT_NE(found, map.end()) << key;
             EXPECT_EQ(found->second, key * 10);
         }
     }
-    for (std::uint64_t key = 0; key < 40; ++key)
+    for (std::uint64_t key = 0; key < 40; ++key) {
         EXPECT_EQ(map.try_emplace(key, key).second, key % 2 == 0) << key;
+    }
     EXPECT_EQ(map.size(), 40u);
 }
 
@@ -156,10 +164,12 @@ TEST(RtxSteadyMapTest, theRoomIsTheLoadExactlyAndAClearGivesItBack) {
     map.clear();
     EXPECT_TRUE(map.empty());
     EXPECT_EQ(map.max_load(), 16u);
-    for (std::uint64_t key = 0; key < 9; ++key)
+    for (std::uint64_t key = 0; key < 9; ++key) {
         EXPECT_EQ(map.find(key * 977), map.end()) << key;
-    for (std::uint64_t key = 0; key < 16; ++key)
+    }
+    for (std::uint64_t key = 0; key < 16; ++key) {
         EXPECT_TRUE(map.try_emplace(key * 31 + 5, key).second);
+    }
     EXPECT_EQ(map.max_load(), 16u) << "a cleared map grew before its room";
     for (std::uint64_t key = 0; key < 16; ++key) {
         const auto found = map.find(key * 31 + 5);

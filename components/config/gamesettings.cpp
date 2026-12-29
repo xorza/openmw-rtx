@@ -62,16 +62,18 @@ QString Config::GameSettings::getResourcesVfs() const {
 
 QList<Config::SettingValue> Config::GameSettings::values(
     const QString& key, const QList<SettingValue>& defaultValues) const {
-    if (!mSettings.values(key).isEmpty())
+    if (!mSettings.values(key).isEmpty()) {
         return mSettings.values(key);
+    }
     return defaultValues;
 }
 
 bool Config::GameSettings::containsValue(const QString& key, const QString& value) const {
     auto [itr, end] = mSettings.equal_range(key);
     while (itr != end) {
-        if (itr->value == value)
+        if (itr->value == value) {
             return true;
+        }
         ++itr;
     }
     return false;
@@ -100,8 +102,9 @@ bool Config::GameSettings::readFile(
     while (!stream.atEnd()) {
         QString line = stream.readLine();
 
-        if (line.isEmpty() || line.startsWith("#"))
+        if (line.isEmpty() || line.startsWith("#")) {
             continue;
+        }
 
         QRegularExpressionMatch match = replaceRe.match(line);
         if (match.hasMatch()) {
@@ -109,8 +112,9 @@ bool Config::GameSettings::readFile(
             // Replace composing entries with a replace= line
             if (key == QLatin1String("config") || key == QLatin1String("replace") || key == QLatin1String("data")
                 || key == QLatin1String("fallback-archive") || key == QLatin1String("content")
-                || key == QLatin1String("groundcover") || key == QLatin1String("fallback"))
+                || key == QLatin1String("groundcover") || key == QLatin1String("fallback")) {
                 settings.remove(key);
+            }
         }
     }
 
@@ -119,8 +123,9 @@ bool Config::GameSettings::readFile(
     while (!stream.atEnd()) {
         QString line = stream.readLine();
 
-        if (line.isEmpty() || line.startsWith("#"))
+        if (line.isEmpty() || line.startsWith("#")) {
             continue;
+        }
 
         QRegularExpressionMatch match = keyRe.match(line);
         if (match.hasMatch()) {
@@ -130,8 +135,9 @@ bool Config::GameSettings::readFile(
             // Don't remove composing entries
             if (key != QLatin1String("config") && key != QLatin1String("replace") && key != QLatin1String("data")
                 && key != QLatin1String("fallback-archive") && key != QLatin1String("content")
-                && key != QLatin1String("groundcover") && key != QLatin1String("fallback"))
+                && key != QLatin1String("groundcover") && key != QLatin1String("fallback")) {
                 settings.remove(key);
+            }
 
             if (key == QLatin1String("config") || key == QLatin1String("user-data") || key == QLatin1String("resources")
                 || key == QLatin1String("data") || key == QLatin1String("data-local")
@@ -150,10 +156,11 @@ bool Config::GameSettings::readFile(
                     value.value = "";
 
                     for (QString::const_iterator it = valueOriginal.begin() + 1; it != valueOriginal.end(); ++it) {
-                        if (*it == escape)
+                        if (*it == escape) {
                             ++it;
-                        else if (*it == delim)
+                        } else if (*it == delim) {
                             break;
+                        }
                         value.value += *it;
                     }
                     value.originalRepresentation = value.value;
@@ -161,13 +168,15 @@ bool Config::GameSettings::readFile(
 
                 value = processPathSettingValue(value);
             }
-            if (ignoreContent && (key == QLatin1String("content") || key == QLatin1String("data")))
+            if (ignoreContent && (key == QLatin1String("content") || key == QLatin1String("data"))) {
                 continue;
+            }
 
             auto containsValue = [&](const QMultiMap<QString, SettingValue>& map) {
                 for (auto [itr, end] = map.equal_range(key); itr != end; ++itr) {
-                    if (itr->value == value.value)
+                    if (itr->value == value.value) {
                         return true;
+                    }
                 }
                 return false;
             };
@@ -215,8 +224,9 @@ bool Config::GameSettings::writeFile(QTextStream& stream) {
 
             stream << delim;
             for (auto& it : string) {
-                if (it == delim || it == escape)
+                if (it == delim || it == escape) {
                     stream << escape;
+                }
                 stream << it;
             }
             stream << delim;
@@ -268,8 +278,9 @@ bool Config::GameSettings::writeFileWithComments(QFile& file) {
     stream.seek(0);
 
     // empty file, no comments to keep
-    if (fileCopy.empty())
+    if (fileCopy.empty()) {
         return writeFile(stream);
+    }
 
     QMultiMap<QString, SettingValue> existingSettings;
     QString context = QFileInfo(file).absoluteDir().path();
@@ -331,8 +342,9 @@ bool Config::GameSettings::writeFileWithComments(QFile& file) {
             *iter = QString(); // "ordered" lines to be removed later
         } else if ((*iter).isEmpty() || (*iter).contains(QRegularExpression("^\\s*#"))) {
             // comment line, save in temp buffer
-            if (comments.empty())
+            if (comments.empty()) {
                 commentStart = iter;
+            }
 
             // special removed content processing
             if ((*iter).contains(QRegularExpression("^##content\\s*="))) {
@@ -341,8 +353,9 @@ bool Config::GameSettings::writeFileWithComments(QFile& file) {
                     comments.clear();
                     commentStart = fileCopy.end();
                 }
-            } else
+            } else {
                 comments.push_back(*iter);
+            }
 
             *iter = QString(); // assume to be deleted later
         } else {
@@ -351,9 +364,10 @@ bool Config::GameSettings::writeFileWithComments(QFile& file) {
             // blank or non-"ordered" line, write saved comments
             if (!comments.empty() && match.hasMatch() && settingRegex.captureCount() >= 2
                 && mUserSettings.contains(match.captured(1))) {
-                if (commentStart == fileCopy.end())
+                if (commentStart == fileCopy.end()) {
                     throw std::runtime_error(
                         "Config::GameSettings: failed to parse settings - iterator is past of end of settings file");
+                }
 
                 for (const auto& comment : comments) {
                     *commentStart = comment;
@@ -396,8 +410,9 @@ bool Config::GameSettings::writeFileWithComments(QFile& file) {
 
     // comments at top of file
     for (auto& iter : fileCopy) {
-        if (iter.isNull())
+        if (iter.isNull()) {
             continue;
+        }
 
         // Below is based on readFile() code, if that changes corresponding change may be
         // required (for example duplicates may be inserted if the rules don't match)
@@ -431,26 +446,30 @@ bool Config::GameSettings::writeFileWithComments(QFile& file) {
 
             settingLine += delim;
             for (auto& iter : string) {
-                if (iter == delim || iter == escape)
+                if (iter == delim || iter == escape) {
                     settingLine += escape;
+                }
                 settingLine += iter;
             }
             settingLine += delim;
-        } else
+        } else {
             settingLine = it.key() + "=" + it.value().originalRepresentation;
+        }
 
         QRegularExpressionMatch match = settingRegex.match(settingLine);
         if (match.hasMatch()) {
             auto i = commentsMap.find(match.captured(1) + "=" + match.captured(2));
 
             // check if previous removed content item with comments
-            if (i == commentsMap.end())
+            if (i == commentsMap.end()) {
                 i = commentsMap.find("##" + match.captured(1) + "=" + match.captured(2));
+            }
 
             if (i != commentsMap.end()) {
                 std::vector<QString> cLines = i->second;
-                for (const auto& cLine : cLines)
+                for (const auto& cLine : cLines) {
                     stream << cLine << "\n";
+                }
 
                 commentsMap.erase(i);
             }
@@ -465,8 +484,9 @@ bool Config::GameSettings::writeFileWithComments(QFile& file) {
         for (; i != commentsMap.end(); ++i) {
             if (i->first.contains(QRegularExpression("^\\s*content\\s*="))) {
                 std::vector<QString> cLines = i->second;
-                for (const auto& cLine : cLines)
+                for (const auto& cLine : cLines) {
                     stream << cLine << "\n";
+                }
 
                 // mark the content line entry for future preocessing
                 stream << "##" << i->first << "\n";
@@ -478,8 +498,9 @@ bool Config::GameSettings::writeFileWithComments(QFile& file) {
 
     // flush any end comments
     if (!comments.empty()) {
-        for (const auto& comment : comments)
+        for (const auto& comment : comments) {
             stream << comment << "\n";
+        }
     }
 
     file.resize(file.pos());
@@ -504,14 +525,17 @@ bool Config::GameSettings::hasMaster() {
 void Config::GameSettings::setContentList(
     const QList<SettingValue>& dirNames, const QList<SettingValue>& archiveNames, const QStringList& fileNames) {
     remove(sDirectoryKey);
-    for (auto const& item : dirNames)
+    for (auto const& item : dirNames) {
         setMultiValue(sDirectoryKey, item);
+    }
     remove(sArchiveKey);
-    for (auto const& item : archiveNames)
+    for (auto const& item : archiveNames) {
         setMultiValue(sArchiveKey, item);
+    }
     remove(sContentKey);
-    for (auto const& item : fileNames)
+    for (auto const& item : fileNames) {
         setMultiValue(sContentKey, { item });
+    }
 }
 
 QList<Config::SettingValue> Config::GameSettings::getDataDirs() const {

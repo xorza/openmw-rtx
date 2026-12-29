@@ -50,8 +50,9 @@ struct SelfObject : public LObject
 
     const sol::main_object* getCachedStat(const CachedStat& key) const {
         auto it = mStatsCache.find(key);
-        if (it != mStatsCache.end())
+        if (it != mStatsCache.end()) {
             return &it->second;
+        }
         return nullptr;
     }
     void cacheStat(LuaManager&, CachedStat, sol::main_object);
@@ -105,8 +106,9 @@ public:
         std::string_view interfaceName, std::string_view identifier, const Args&... args) {
         auto player = MWMechanics::getPlayer();
         auto scripts = player.getRefData().getLuaScripts();
-        if (scripts)
+        if (scripts) {
             return scripts->callInterface<T>(interfaceName, identifier, args...);
+        }
 
         return std::nullopt;
     }

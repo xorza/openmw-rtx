@@ -11,8 +11,9 @@ ActionRepair::ActionRepair(const Ptr& item, bool force)
     , mForce(force) {}
 
 void ActionRepair::executeImp(const Ptr& actor) {
-    if (actor != MWMechanics::getPlayer())
+    if (actor != MWMechanics::getPlayer()) {
         return;
+    }
 
     if (!mForce && MWMechanics::isPlayerInCombat()) {
         MWBase::Environment::get().getWindowManager()->messageBox("#{sInventoryMessage2}");

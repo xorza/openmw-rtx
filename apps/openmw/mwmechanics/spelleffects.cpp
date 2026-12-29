@@ -43,8 +43,9 @@ enum Stats
 };
 
 float roll(const ESM::ActiveEffect& effect) {
-    if (effect.mMinMagnitude == effect.mMaxMagnitude)
+    if (effect.mMinMagnitude == effect.mMaxMagnitude) {
         return effect.mMinMagnitude;
+    }
     auto& prng = MWBase::Environment::get().getWorld()->getPrng();
     return effect.mMinMagnitude
         + static_cast<float>(
@@ -53,8 +54,9 @@ float roll(const ESM::ActiveEffect& effect) {
 
 ESM::ActiveEffect::Flags modifyAiSetting(const MWWorld::Ptr& target, const ESM::ActiveEffect& effect,
     ESM::RefId creatureEffect, MWMechanics::AiSetting setting, float magnitude) {
-    if (target == MWMechanics::getPlayer() || (effect.mEffectId == creatureEffect) == target.getClass().isNpc())
+    if (target == MWMechanics::getPlayer() || (effect.mEffectId == creatureEffect) == target.getClass().isNpc()) {
         return ESM::ActiveEffect::Flag_Invalid;
+    }
     auto& creatureStats = target.getClass().getCreatureStats(target);
     auto stat = creatureStats.getAiSetting(setting);
     stat.setModifier(static_cast<std::int32_t>(static_cast<float>(stat.getModifier()) + magnitude));
@@ -83,8 +85,9 @@ void damageAttribute(const MWWorld::Ptr& target, const ESM::ActiveEffect& effect
     auto& creatureStats = target.getClass().getCreatureStats(target);
     auto attribute = effect.getSkillOrAttribute();
     auto attr = creatureStats.getAttribute(attribute);
-    if (effect.mEffectId == ESM::MagicEffect::DamageAttribute)
+    if (effect.mEffectId == ESM::MagicEffect::DamageAttribute) {
         magnitude = std::min(attr.getModified(), magnitude);
+    }
     attr.damage(magnitude);
     creatureStats.setAttribute(attribute, attr);
 }
@@ -108,8 +111,9 @@ void fortifyAttribute(const MWWorld::Ptr& target, const ESM::ActiveEffect& effec
 void damageSkill(const MWWorld::Ptr& target, const ESM::ActiveEffect& effect, float magnitude) {
     auto& npcStats = target.getClass().getNpcStats(target);
     auto& skill = npcStats.getSkill(effect.getSkillOrAttribute());
-    if (effect.mEffectId == ESM::MagicEffect::DamageSkill)
+    if (effect.mEffectId == ESM::MagicEffect::DamageSkill) {
         magnitude = std::min(skill.getModified(), magnitude);
+    }
     skill.damage(magnitude);
 }
 
@@ -132,11 +136,13 @@ bool disintegrateSlot(const MWWorld::Ptr& ptr, std::int32_t slot, float disinteg
     if (item != inv.end()
         && (item.getType() == MWWorld::ContainerStore::Type_Armor
             || item.getType() == MWWorld::ContainerStore::Type_Weapon)) {
-        if (!item->getClass().hasItemHealth(*item))
+        if (!item->getClass().hasItemHealth(*item)) {
             return false;
+        }
         std::int32_t charge = item->getClass().getItemHealth(*item);
-        if (charge == 0)
+        if (charge == 0) {
             return false;
+        }
 
         // Store remainder of disintegrate amount (automatically subtracted if > 1)
         item->getCellRef().applyChargeRemainderToBeSubtracted(disintegrate - std::floor(disintegrate));
@@ -147,10 +153,11 @@ bool disintegrateSlot(const MWWorld::Ptr& ptr, std::int32_t slot, float disinteg
 
         if (charge == 0) {
             // Will unequip the broken item and try to find a replacement
-            if (ptr != MWMechanics::getPlayer())
+            if (ptr != MWMechanics::getPlayer()) {
                 inv.autoEquip();
-            else
+            } else {
                 inv.unequipItem(*item);
+            }
         }
 
         return true;
@@ -161,8 +168,9 @@ bool disintegrateSlot(const MWWorld::Ptr& ptr, std::int32_t slot, float disinteg
 
 std::int32_t getBoundItemSlot(const MWWorld::Ptr& boundPtr) {
     const auto [slots, _] = boundPtr.getClass().getEquipmentSlots(boundPtr);
-    if (!slots.empty())
+    if (!slots.empty()) {
         return slots[0];
+    }
     return -1;
 }
 
@@ -179,21 +187,25 @@ bool addBoundItem(const ESM::RefId& itemId, const MWWorld::Ptr& actor) {
     MWWorld::Ptr newItem;
     auto it = slot >= 0 ? store.getSlot(slot) : store.end();
     // Equip can fail because beast races cannot equip boots/helmets
-    if (it != store.end())
+    if (it != store.end()) {
         newItem = *it;
+    }
 
-    if (newItem.isEmpty() || boundPtr != newItem)
+    if (newItem.isEmpty() || boundPtr != newItem) {
         return false;
+    }
 
     if (actor == MWMechanics::getPlayer()) {
         MWWorld::Player& player = MWBase::Environment::get().getWorld()->getPlayer();
 
         // change draw state only if the item is in player's right hand
-        if (slot == MWWorld::InventoryStore::Slot_CarriedRight)
+        if (slot == MWWorld::InventoryStore::Slot_CarriedRight) {
             player.setDrawState(MWMechanics::DrawState::Weapon);
+        }
 
-        if (prevItem != store.end())
+        if (prevItem != store.end()) {
             player.setPreviousItem(itemId, prevItem->getCellRef().getRefId());
+        }
     }
 
     return true;
@@ -203,36 +215,43 @@ void removeBoundItem(const ESM::RefId& itemId, const MWWorld::Ptr& actor) {
     MWWorld::InventoryStore& store = actor.getClass().getInventoryStore(actor);
     auto item = std::find_if(
         store.begin(), store.end(), [&](const auto& it) { return it.getCellRef().getRefId() == itemId; });
-    if (item == store.end())
+    if (item == store.end()) {
         return;
+    }
     std::int32_t slot = getBoundItemSlot(*item);
 
     auto currentItem = store.getSlot(slot);
 
     bool wasEquipped = currentItem != store.end() && currentItem->getCellRef().getRefId() == itemId;
 
-    if (wasEquipped)
+    if (wasEquipped) {
         store.remove(*currentItem, 1);
-    else
+    } else {
         store.remove(itemId, 1);
+    }
 
     if (actor != MWMechanics::getPlayer()) {
         // Equip a replacement
-        if (!wasEquipped)
+        if (!wasEquipped) {
             return;
+        }
 
         auto type = currentItem->getType();
-        if (type != ESM::Weapon::sRecordId && type != ESM::Armor::sRecordId && type != ESM::Clothing::sRecordId)
+        if (type != ESM::Weapon::sRecordId && type != ESM::Armor::sRecordId && type != ESM::Clothing::sRecordId) {
             return;
+        }
 
-        if (actor.getClass().getCreatureStats(actor).isDead())
+        if (actor.getClass().getCreatureStats(actor).isDead()) {
             return;
+        }
 
-        if (!actor.getClass().hasInventoryStore(actor))
+        if (!actor.getClass().hasInventoryStore(actor)) {
             return;
+        }
 
-        if (actor.getClass().isNpc() && actor.getClass().getNpcStats(actor).isWerewolf())
+        if (actor.getClass().isNpc() && actor.getClass().getNpcStats(actor).isWerewolf()) {
             return;
+        }
 
         actor.getClass().getInventoryStore(actor).autoEquip();
 
@@ -259,8 +278,9 @@ bool isCorprusEffect(const MWMechanics::ActiveSpells::ActiveEffect& effect, bool
         const auto* magicEffect
             = MWBase::Environment::get().getESMStore()->get<ESM::MagicEffect>().find(effect.mEffectId);
         if (magicEffect->mData.mFlags & ESM::MagicEffect::Flags::AppliedOnce
-            && (!harmfulOnly || magicEffect->mData.mFlags & ESM::MagicEffect::Flags::Harmful))
+            && (!harmfulOnly || magicEffect->mData.mFlags & ESM::MagicEffect::Flags::Harmful)) {
             return true;
+        }
     }
     return false;
 }
@@ -281,8 +301,9 @@ void absorbSpell(const MWMechanics::ActiveSpells::ActiveSpellParams& spellParams
         spellCost = MWMechanics::calcSpellCost(*spell);
     } else {
         const ESM::Enchantment* enchantment = esmStore.get<ESM::Enchantment>().search(spellParams.getEnchantment());
-        if (enchantment)
+        if (enchantment) {
             spellCost = MWMechanics::getEffectiveEnchantmentCastCost(*enchantment, caster);
+        }
     }
 
     // Magicka is increased by the cost of the spell
@@ -308,8 +329,9 @@ MWMechanics::MagicApplicationResult::Type applyProtections(const MWWorld::Ptr& t
             auto& prng = MWBase::Environment::get().getWorld()->getPrng();
             for (const auto& activeParam : stats.getActiveSpells()) {
                 for (const auto& activeEffect : activeParam.getEffects()) {
-                    if (!(activeEffect.mFlags & ESM::ActiveEffect::Flag_Applied))
+                    if (!(activeEffect.mFlags & ESM::ActiveEffect::Flag_Applied)) {
                         continue;
+                    }
                     if (activeEffect.mEffectId == ESM::MagicEffect::Reflect) {
                         if (canReflect && static_cast<float>(Misc::Rng::roll0to99(prng)) < activeEffect.mMagnitude) {
                             return MWMechanics::MagicApplicationResult::Type::REFLECTED;
@@ -326,8 +348,9 @@ MWMechanics::MagicApplicationResult::Type applyProtections(const MWWorld::Ptr& t
     }
     // Notify the target actor they've been hit
     bool isHarmful = magicEffect->mData.mFlags & ESM::MagicEffect::Harmful;
-    if (target.getClass().isActor() && target != caster && !caster.isEmpty() && isHarmful)
+    if (target.getClass().isActor() && target != caster && !caster.isEmpty() && isHarmful) {
         target.getClass().onHit(target, {}, {}, caster, true, MWMechanics::DamageSourceType::Magical);
+    }
     // Apply resistances
     if (!(effect.mFlags & ESM::ActiveEffect::Flag_Ignore_Resistances)) {
         const ESM::Spell* spell
@@ -335,10 +358,11 @@ MWMechanics::MagicApplicationResult::Type applyProtections(const MWWorld::Ptr& t
         float magnitudeMult = MWMechanics::getEffectMultiplier(effect.mEffectId, target, caster, spell, &magnitudes);
         if (magnitudeMult == 0) {
             // Fully resisted, show message
-            if (target == MWMechanics::getPlayer())
+            if (target == MWMechanics::getPlayer()) {
                 MWBase::Environment::get().getWindowManager()->messageBox("#{sMagicPCResisted}");
-            else if (caster == MWMechanics::getPlayer())
+            } else if (caster == MWMechanics::getPlayer()) {
                 MWBase::Environment::get().getWindowManager()->messageBox("#{sMagicTargetResisted}");
+            }
             return MWMechanics::MagicApplicationResult::Type::REMOVED;
         } else if (!(magicEffect->mData.mFlags & ESM::MagicEffect::NoMagnitude)) {
             effect.mMinMagnitude *= magnitudeMult;
@@ -394,19 +418,19 @@ ESM::ActiveEffect::Flags applyActorMagicEffect(const MWWorld::Ptr& target, const
     bool& affectedHealth, bool& recalculateMagicka) {
     const auto world = MWBase::Environment::get().getWorld();
     const bool godmode = target == getPlayer() && world->getGodModeState();
-    if (effect.mEffectId == ESM::MagicEffect::CureCommonDisease)
+    if (effect.mEffectId == ESM::MagicEffect::CureCommonDisease) {
         purgePermanent(target, &Spells::purgeCommonDisease, ESM::Spell::ST_Disease);
-    else if (effect.mEffectId == ESM::MagicEffect::CureBlightDisease)
+    } else if (effect.mEffectId == ESM::MagicEffect::CureBlightDisease) {
         purgePermanent(target, &Spells::purgeBlightDisease, ESM::Spell::ST_Blight);
-    else if (effect.mEffectId == ESM::MagicEffect::RemoveCurse)
+    } else if (effect.mEffectId == ESM::MagicEffect::RemoveCurse) {
         purgePermanent(target, &Spells::purgeCurses, ESM::Spell::ST_Curse);
-    else if (effect.mEffectId == ESM::MagicEffect::CureCorprusDisease)
+    } else if (effect.mEffectId == ESM::MagicEffect::CureCorprusDisease) {
         target.getClass().getCreatureStats(target).getActiveSpells().purgeEffect(target, ESM::MagicEffect::Corprus);
-    else if (effect.mEffectId == ESM::MagicEffect::CurePoison)
+    } else if (effect.mEffectId == ESM::MagicEffect::CurePoison) {
         target.getClass().getCreatureStats(target).getActiveSpells().purgeEffect(target, ESM::MagicEffect::Poison);
-    else if (effect.mEffectId == ESM::MagicEffect::CureParalyzation)
+    } else if (effect.mEffectId == ESM::MagicEffect::CureParalyzation) {
         target.getClass().getCreatureStats(target).getActiveSpells().purgeEffect(target, ESM::MagicEffect::Paralyze);
-    else if (effect.mEffectId == ESM::MagicEffect::Dispel)
+    } else if (effect.mEffectId == ESM::MagicEffect::Dispel) {
         // Dispel removes entire spells at once
         target.getClass().getCreatureStats(target).getActiveSpells().purge(
             [magnitude = effect.mMagnitude](const ActiveSpells::ActiveSpellParams& params) {
@@ -420,11 +444,11 @@ ESM::ActiveEffect::Flags applyActorMagicEffect(const MWWorld::Ptr& target, const
                 return false;
             },
             target);
-    else if (effect.mEffectId == ESM::MagicEffect::AlmsiviIntervention
+    } else if (effect.mEffectId == ESM::MagicEffect::AlmsiviIntervention
         || effect.mEffectId == ESM::MagicEffect::DivineIntervention) {
-        if (target != getPlayer())
+        if (target != getPlayer()) {
             return ESM::ActiveEffect::Flag_Invalid;
-        else if (world->isTeleportingEnabled()) {
+        } else if (world->isTeleportingEnabled()) {
             std::string_view marker
                 = (effect.mEffectId == ESM::MagicEffect::DivineIntervention) ? "divinemarker" : "templemarker";
             world->teleportToClosestMarker(target, ESM::RefId::stringRefId(marker));
@@ -439,19 +463,21 @@ ESM::ActiveEffect::Flags applyActorMagicEffect(const MWWorld::Ptr& target, const
                     anim->addEffect(fxModel.value(), "");
                 }
             }
-        } else if (caster == getPlayer())
+        } else if (caster == getPlayer()) {
             MWBase::Environment::get().getWindowManager()->messageBox("#{sTeleportDisabled}");
+        }
     } else if (effect.mEffectId == ESM::MagicEffect::Mark) {
-        if (target != getPlayer())
+        if (target != getPlayer()) {
             return ESM::ActiveEffect::Flag_Invalid;
-        else if (world->isTeleportingEnabled())
+        } else if (world->isTeleportingEnabled()) {
             world->getPlayer().markPosition(target.getCell(), target.getRefData().getPosition());
-        else if (caster == getPlayer())
+        } else if (caster == getPlayer()) {
             MWBase::Environment::get().getWindowManager()->messageBox("#{sTeleportDisabled}");
+        }
     } else if (effect.mEffectId == ESM::MagicEffect::Recall) {
-        if (target != getPlayer())
+        if (target != getPlayer()) {
             return ESM::ActiveEffect::Flag_Invalid;
-        else if (world->isTeleportingEnabled()) {
+        } else if (world->isTeleportingEnabled()) {
             MWWorld::CellStore* markedCell = nullptr;
             ESM::Position markedPosition;
 
@@ -465,20 +491,22 @@ ESM::ActiveEffect::Flags applyActorMagicEffect(const MWWorld::Ptr& target, const
                     anim->removeEffect(effect.mEffectId.getRefIdString());
                 }
             }
-        } else if (caster == getPlayer())
+        } else if (caster == getPlayer()) {
             MWBase::Environment::get().getWindowManager()->messageBox("#{sTeleportDisabled}");
+        }
     } else if (effect.mEffectId == ESM::MagicEffect::CommandCreature
         || effect.mEffectId == ESM::MagicEffect::CommandHumanoid) {
         if (caster.isEmpty() || !caster.getClass().isActor() || target == getPlayer()
-            || (effect.mEffectId == ESM::MagicEffect::CommandCreature) == target.getClass().isNpc())
+            || (effect.mEffectId == ESM::MagicEffect::CommandCreature) == target.getClass().isNpc()) {
             return ESM::ActiveEffect::Flag_Invalid;
-        else if (effect.mMagnitude >= static_cast<float>(target.getClass().getCreatureStats(target).getLevel())) {
+        } else if (effect.mMagnitude >= static_cast<float>(target.getClass().getCreatureStats(target).getLevel())) {
             MWMechanics::AiFollow package(caster, true);
             target.getClass().getCreatureStats(target).getAiSequence().stack(package, target);
         }
     } else if (effect.mEffectId == ESM::MagicEffect::ExtraSpell) {
-        if (!target.getClass().hasInventoryStore(target))
+        if (!target.getClass().hasInventoryStore(target)) {
             return ESM::ActiveEffect::Flag_Invalid;
+        }
         if (target != getPlayer()) {
             auto& store = target.getClass().getInventoryStore(target);
             for (std::int32_t slot = 0; slot < MWWorld::InventoryStore::Slots; ++slot) {
@@ -490,8 +518,9 @@ ESM::ActiveEffect::Flags applyActorMagicEffect(const MWWorld::Ptr& target, const
                         continue;
                     case MWWorld::InventoryStore::Slot_CarriedLeft: {
                         auto carried = store.getSlot(slot);
-                        if (carried == store.end() || carried.getType() != MWWorld::ContainerStore::Type_Armor)
+                        if (carried == store.end() || carried.getType() != MWWorld::ContainerStore::Type_Armor) {
                             continue;
+                        }
                         [[fallthrough]];
                     }
                     default:
@@ -500,39 +529,44 @@ ESM::ActiveEffect::Flags applyActorMagicEffect(const MWWorld::Ptr& target, const
             }
         }
     } else if (effect.mEffectId == ESM::MagicEffect::TurnUndead) {
-        if (target.getClass().isNpc() || target.get<ESM::Creature>()->mBase->mData.mType != ESM::Creature::Undead)
+        if (target.getClass().isNpc() || target.get<ESM::Creature>()->mBase->mData.mType != ESM::Creature::Undead) {
             return ESM::ActiveEffect::Flag_Invalid;
-        else {
+        } else {
             auto& creatureStats = target.getClass().getCreatureStats(target);
             Stat<std::int32_t> stat = creatureStats.getAiSetting(AiSetting::Flee);
             stat.setModifier(static_cast<std::int32_t>(static_cast<float>(stat.getModifier()) + effect.mMagnitude));
             creatureStats.setAiSetting(AiSetting::Flee, stat);
         }
     } else if (effect.mEffectId == ESM::MagicEffect::FrenzyCreature
-        || effect.mEffectId == ESM::MagicEffect::FrenzyHumanoid)
+        || effect.mEffectId == ESM::MagicEffect::FrenzyHumanoid) {
         return modifyAiSetting(target, effect, ESM::MagicEffect::FrenzyCreature, AiSetting::Fight, effect.mMagnitude);
-    else if (effect.mEffectId == ESM::MagicEffect::CalmCreature || effect.mEffectId == ESM::MagicEffect::CalmHumanoid) {
+    } else if (effect.mEffectId == ESM::MagicEffect::CalmCreature
+        || effect.mEffectId == ESM::MagicEffect::CalmHumanoid) {
         ESM::ActiveEffect::Flags applied
             = modifyAiSetting(target, effect, ESM::MagicEffect::CalmCreature, AiSetting::Fight, -effect.mMagnitude);
-        if (applied != ESM::ActiveEffect::Flag_Applied)
+        if (applied != ESM::ActiveEffect::Flag_Applied) {
             return applied;
+        }
         if (effect.mMagnitude > 0) {
             auto& creatureStats = target.getClass().getCreatureStats(target);
             creatureStats.getAiSequence().stopCombat();
         }
     } else if (effect.mEffectId == ESM::MagicEffect::DemoralizeCreature
-        || effect.mEffectId == ESM::MagicEffect::DemoralizeHumanoid)
+        || effect.mEffectId == ESM::MagicEffect::DemoralizeHumanoid) {
         return modifyAiSetting(
             target, effect, ESM::MagicEffect::DemoralizeCreature, AiSetting::Flee, effect.mMagnitude);
-    else if (effect.mEffectId == ESM::MagicEffect::RallyCreature || effect.mEffectId == ESM::MagicEffect::RallyHumanoid)
+    } else if (effect.mEffectId == ESM::MagicEffect::RallyCreature
+        || effect.mEffectId == ESM::MagicEffect::RallyHumanoid) {
         return modifyAiSetting(target, effect, ESM::MagicEffect::RallyCreature, AiSetting::Flee, -effect.mMagnitude);
-    else if (effect.mEffectId == ESM::MagicEffect::Charm) {
-        if (!target.getClass().isNpc())
+    } else if (effect.mEffectId == ESM::MagicEffect::Charm) {
+        if (!target.getClass().isNpc()) {
             return ESM::ActiveEffect::Flag_Invalid;
+        }
     } else if (effect.mEffectId == ESM::MagicEffect::Soultrap) {
         if (target.getClass().isNpc() || target.get<ESM::Creature>()->mBase->mData.mSoul <= 0) {
-            if (caster == getPlayer())
+            if (caster == getPlayer()) {
                 MWBase::Environment::get().getWindowManager()->messageBox("#{sMagicInvalidTarget}");
+            }
             return ESM::ActiveEffect::Flag_Invalid;
         }
     } else if (effect.mEffectId == ESM::MagicEffect::Sound) {
@@ -558,12 +592,14 @@ ESM::ActiveEffect::Flags applyActorMagicEffect(const MWWorld::Ptr& target, const
         || effect.mEffectId == ESM::MagicEffect::SummonBear || effect.mEffectId == ESM::MagicEffect::SummonBonewolf
         || effect.mEffectId == ESM::MagicEffect::SummonCreature04
         || effect.mEffectId == ESM::MagicEffect::SummonCreature05) {
-        if (!target.isInCell())
+        if (!target.isInCell()) {
             return ESM::ActiveEffect::Flag_Invalid;
+        }
         effect.mArg = summonCreature(effect.mEffectId, target);
     } else if (effect.mEffectId == ESM::MagicEffect::BoundGloves) {
-        if (!target.getClass().hasInventoryStore(target))
+        if (!target.getClass().hasInventoryStore(target)) {
             return ESM::ActiveEffect::Flag_Invalid;
+        }
         addBoundItem(
             ESM::RefId::stringRefId(
                 world->getStore().get<ESM::GameSetting>().find("sMagicBoundRightGauntletID")->mValue.getString()),
@@ -577,36 +613,41 @@ ESM::ActiveEffect::Flags applyActorMagicEffect(const MWWorld::Ptr& target, const
         || effect.mEffectId == ESM::MagicEffect::BoundSpear || effect.mEffectId == ESM::MagicEffect::BoundLongbow
         || effect.mEffectId == ESM::MagicEffect::BoundCuirass || effect.mEffectId == ESM::MagicEffect::BoundHelm
         || effect.mEffectId == ESM::MagicEffect::BoundBoots || effect.mEffectId == ESM::MagicEffect::BoundShield) {
-        if (!target.getClass().hasInventoryStore(target))
+        if (!target.getClass().hasInventoryStore(target)) {
             return ESM::ActiveEffect::Flag_Invalid;
+        }
         std::string_view item = getBoundItemsMap().at(effect.mEffectId);
         const MWWorld::Store<ESM::GameSetting>& gmst = world->getStore().get<ESM::GameSetting>();
         const ESM::RefId itemId = ESM::RefId::stringRefId(gmst.find(item)->mValue.getString());
-        if (!addBoundItem(itemId, target))
+        if (!addBoundItem(itemId, target)) {
             effect.mTimeLeft = 0.f;
+        }
     } else if (effect.mEffectId == ESM::MagicEffect::FireDamage || effect.mEffectId == ESM::MagicEffect::ShockDamage
         || effect.mEffectId == ESM::MagicEffect::FrostDamage || effect.mEffectId == ESM::MagicEffect::DamageHealth
         || effect.mEffectId == ESM::MagicEffect::Poison || effect.mEffectId == ESM::MagicEffect::DamageMagicka
         || effect.mEffectId == ESM::MagicEffect::DamageFatigue) {
         if (!godmode) {
             auto targetStat = Stats::Health;
-            if (effect.mEffectId == ESM::MagicEffect::DamageMagicka)
+            if (effect.mEffectId == ESM::MagicEffect::DamageMagicka) {
                 targetStat = Stats::Magicka;
-            else if (effect.mEffectId == ESM::MagicEffect::DamageFatigue)
+            } else if (effect.mEffectId == ESM::MagicEffect::DamageFatigue) {
                 targetStat = Stats::Fatigue;
+            }
             // Damage "Dynamic" abilities reduce the base value
-            if (spellParams.hasFlag(ESM::ActiveSpells::Flag_AffectsBaseValues))
+            if (spellParams.hasFlag(ESM::ActiveSpells::Flag_AffectsBaseValues)) {
                 modDynamicStat(target, targetStat, -effect.mMagnitude);
-            else {
+            } else {
                 adjustDynamicStat(target, targetStat, -effect.mMagnitude,
                     targetStat == Stats::Fatigue && Settings::game().mUncappedDamageFatigue);
-                if (targetStat == Stats::Health)
+                if (targetStat == Stats::Health) {
                     receivedMagicDamage = affectedHealth = true;
+                }
             }
         }
     } else if (effect.mEffectId == ESM::MagicEffect::DamageAttribute) {
-        if (!godmode)
+        if (!godmode) {
             damageAttribute(target, effect, effect.mMagnitude);
+        }
     } else if (effect.mEffectId == ESM::MagicEffect::DamageSkill) {
         if (!godmode && target.getClass().isNpc()) {
             // Damage Skill abilities reduce base skill :todd:
@@ -615,22 +656,24 @@ ESM::ActiveEffect::Flags applyActorMagicEffect(const MWWorld::Ptr& target, const
                 SkillValue& skill = npcStats.getSkill(effect.getSkillOrAttribute());
                 // Damage Skill abilities reduce base skill :todd:
                 skill.setBase(std::max(skill.getBase() - effect.mMagnitude, 0.f));
-            } else
+            } else {
                 damageSkill(target, effect, effect.mMagnitude);
+            }
         }
-    } else if (effect.mEffectId == ESM::MagicEffect::RestoreAttribute)
+    } else if (effect.mEffectId == ESM::MagicEffect::RestoreAttribute) {
         restoreAttribute(target, effect, effect.mMagnitude);
-    else if (effect.mEffectId == ESM::MagicEffect::RestoreSkill) {
-        if (target.getClass().isNpc())
+    } else if (effect.mEffectId == ESM::MagicEffect::RestoreSkill) {
+        if (target.getClass().isNpc()) {
             restoreSkill(target, effect, effect.mMagnitude);
+        }
     } else if (effect.mEffectId == ESM::MagicEffect::RestoreHealth) {
         affectedHealth = true;
         adjustDynamicStat(target, Stats::Health, effect.mMagnitude);
-    } else if (effect.mEffectId == ESM::MagicEffect::RestoreMagicka)
+    } else if (effect.mEffectId == ESM::MagicEffect::RestoreMagicka) {
         adjustDynamicStat(target, Stats::Magicka, effect.mMagnitude);
-    else if (effect.mEffectId == ESM::MagicEffect::RestoreFatigue)
+    } else if (effect.mEffectId == ESM::MagicEffect::RestoreFatigue) {
         adjustDynamicStat(target, Stats::Fatigue, effect.mMagnitude);
-    else if (effect.mEffectId == ESM::MagicEffect::SunDamage) {
+    } else if (effect.mEffectId == ESM::MagicEffect::SunDamage) {
         //// isInCell shouldn't be needed, but updateActor called during game start
         if (!godmode && target.isInCell() && (target.getCell()->isExterior() || target.getCell()->isQuasiExterior())) {
             const float sunRisen = world->getSunPercentage();
@@ -640,49 +683,54 @@ ESM::ActiveEffect::Flags applyActorMagicEffect(const MWWorld::Ptr& target, const
                 = std::clamp(std::max(world->getSunVisibility() * sunRisen, fMagicSunBlockedMult * sunRisen), 0.f, 1.f);
             float damage = effect.mMagnitude * damageScale;
             adjustDynamicStat(target, 0, -damage);
-            if (damage > 0.f)
+            if (damage > 0.f) {
                 receivedMagicDamage = affectedHealth = true;
+            }
         }
     } else if (effect.mEffectId == ESM::MagicEffect::DrainHealth) {
-        if (godmode)
+        if (godmode) {
             return ESM::ActiveEffect::Flag_Remove;
-        else {
+        } else {
             // Unlike Absorb and Damage effects Drain effects can bring stats below zero
             adjustDynamicStat(target, Stats::Health, -effect.mMagnitude, true);
             receivedMagicDamage = affectedHealth = true;
         }
     } else if (effect.mEffectId == ESM::MagicEffect::DrainMagicka) {
-        if (godmode)
+        if (godmode) {
             return ESM::ActiveEffect::Flag_Remove;
-        else {
+        } else {
             // Unlike Absorb and Damage effects Drain effects can bring stats below zero
             adjustDynamicStat(target, Stats::Magicka, -effect.mMagnitude, true);
         }
     } else if (effect.mEffectId == ESM::MagicEffect::DrainFatigue) {
-        if (godmode)
+        if (godmode) {
             return ESM::ActiveEffect::Flag_Remove;
-        else {
+        } else {
             // Unlike Absorb and Damage effects Drain effects can bring stats below zero
             adjustDynamicStat(target, Stats::Fatigue, -effect.mMagnitude, true);
         }
     } else if (effect.mEffectId == ESM::MagicEffect::FortifyHealth) {
-        if (spellParams.hasFlag(ESM::ActiveSpells::Flag_AffectsBaseValues))
+        if (spellParams.hasFlag(ESM::ActiveSpells::Flag_AffectsBaseValues)) {
             modDynamicStat(target, Stats::Health, effect.mMagnitude);
-        else
+        } else {
             adjustDynamicStat(target, Stats::Health, effect.mMagnitude, false, true);
+        }
     } else if (effect.mEffectId == ESM::MagicEffect::FortifyMagicka) {
-        if (spellParams.hasFlag(ESM::ActiveSpells::Flag_AffectsBaseValues))
+        if (spellParams.hasFlag(ESM::ActiveSpells::Flag_AffectsBaseValues)) {
             modDynamicStat(target, Stats::Magicka, effect.mMagnitude);
-        else
+        } else {
             adjustDynamicStat(target, Stats::Magicka, effect.mMagnitude, false, true);
+        }
     } else if (effect.mEffectId == ESM::MagicEffect::FortifyFatigue) {
-        if (spellParams.hasFlag(ESM::ActiveSpells::Flag_AffectsBaseValues))
+        if (spellParams.hasFlag(ESM::ActiveSpells::Flag_AffectsBaseValues)) {
             modDynamicStat(target, Stats::Fatigue, effect.mMagnitude);
-        else
+        } else {
             adjustDynamicStat(target, Stats::Fatigue, effect.mMagnitude, false, true);
+        }
     } else if (effect.mEffectId == ESM::MagicEffect::DrainAttribute) {
-        if (godmode)
+        if (godmode) {
             return ESM::ActiveEffect::Flag_Remove;
+        }
         damageAttribute(target, effect, effect.mMagnitude);
     } else if (effect.mEffectId == ESM::MagicEffect::FortifyAttribute) {
         // Abilities affect base stats, but not for drain
@@ -692,11 +740,13 @@ ESM::ActiveEffect::Flags applyActorMagicEffect(const MWWorld::Ptr& target, const
             AttributeValue attr = creatureStats.getAttribute(attribute);
             attr.setBase(attr.getBase() + effect.mMagnitude);
             creatureStats.setAttribute(attribute, attr);
-        } else
+        } else {
             fortifyAttribute(target, effect, effect.mMagnitude);
+        }
     } else if (effect.mEffectId == ESM::MagicEffect::DrainSkill) {
-        if (godmode || !target.getClass().isNpc())
+        if (godmode || !target.getClass().isNpc()) {
             return ESM::ActiveEffect::Flag_Remove;
+        }
         damageSkill(target, effect, effect.mMagnitude);
     } else if (effect.mEffectId == ESM::MagicEffect::FortifySkill) {
         if (target.getClass().isNpc()) {
@@ -705,15 +755,16 @@ ESM::ActiveEffect::Flags applyActorMagicEffect(const MWWorld::Ptr& target, const
                 auto& npcStats = target.getClass().getNpcStats(target);
                 auto& skill = npcStats.getSkill(effect.getSkillOrAttribute());
                 skill.setBase(skill.getBase() + effect.mMagnitude);
-            } else
+            } else {
                 fortifySkill(target, effect, effect.mMagnitude);
+            }
         }
-    } else if (effect.mEffectId == ESM::MagicEffect::FortifyMaximumMagicka)
+    } else if (effect.mEffectId == ESM::MagicEffect::FortifyMaximumMagicka) {
         recalculateMagicka = true;
-    else if (effect.mEffectId == ESM::MagicEffect::AbsorbHealth) {
-        if (godmode)
+    } else if (effect.mEffectId == ESM::MagicEffect::AbsorbHealth) {
+        if (godmode) {
             return ESM::ActiveEffect::Flag_Remove;
-        else {
+        } else {
             adjustDynamicStat(target, Stats::Health, -effect.mMagnitude);
             if (!caster.isEmpty()) {
                 adjustDynamicStat(caster, Stats::Health, effect.mMagnitude);
@@ -721,41 +772,47 @@ ESM::ActiveEffect::Flags applyActorMagicEffect(const MWWorld::Ptr& target, const
             receivedMagicDamage = affectedHealth = true;
         }
     } else if (effect.mEffectId == ESM::MagicEffect::AbsorbMagicka) {
-        if (godmode)
+        if (godmode) {
             return ESM::ActiveEffect::Flag_Remove;
-        else {
+        } else {
             adjustDynamicStat(target, Stats::Magicka, -effect.mMagnitude);
-            if (!caster.isEmpty())
+            if (!caster.isEmpty()) {
                 adjustDynamicStat(caster, Stats::Magicka, effect.mMagnitude);
+            }
         }
     } else if (effect.mEffectId == ESM::MagicEffect::AbsorbFatigue) {
-        if (godmode)
+        if (godmode) {
             return ESM::ActiveEffect::Flag_Remove;
-        else {
+        } else {
             adjustDynamicStat(target, Stats::Fatigue, -effect.mMagnitude);
-            if (!caster.isEmpty())
+            if (!caster.isEmpty()) {
                 adjustDynamicStat(caster, Stats::Fatigue, effect.mMagnitude);
+            }
         }
     } else if (effect.mEffectId == ESM::MagicEffect::AbsorbAttribute) {
-        if (godmode)
+        if (godmode) {
             return ESM::ActiveEffect::Flag_Remove;
-        else {
+        } else {
             damageAttribute(target, effect, effect.mMagnitude);
-            if (!caster.isEmpty())
+            if (!caster.isEmpty()) {
                 fortifyAttribute(caster, effect, effect.mMagnitude);
+            }
         }
     } else if (effect.mEffectId == ESM::MagicEffect::AbsorbSkill) {
-        if (godmode)
+        if (godmode) {
             return ESM::ActiveEffect::Flag_Remove;
-        else {
-            if (target.getClass().isNpc())
+        } else {
+            if (target.getClass().isNpc()) {
                 damageSkill(target, effect, effect.mMagnitude);
-            if (!caster.isEmpty() && caster.getClass().isNpc())
+            }
+            if (!caster.isEmpty() && caster.getClass().isNpc()) {
                 fortifySkill(caster, effect, effect.mMagnitude);
+            }
         }
     } else if (effect.mEffectId == ESM::MagicEffect::DisintegrateArmor) {
-        if (!target.getClass().hasInventoryStore(target))
+        if (!target.getClass().hasInventoryStore(target)) {
             return ESM::ActiveEffect::Flag_Invalid;
+        }
         if (!godmode) {
             static const std::array<std::int32_t, 9> priorities{
                 MWWorld::InventoryStore::Slot_CarriedLeft,
@@ -769,40 +826,48 @@ ESM::ActiveEffect::Flags applyActorMagicEffect(const MWWorld::Ptr& target, const
                 MWWorld::InventoryStore::Slot_Boots,
             };
             for (const std::int32_t priority : priorities) {
-                if (disintegrateSlot(target, priority, effect.mMagnitude))
+                if (disintegrateSlot(target, priority, effect.mMagnitude)) {
                     break;
+                }
             }
         }
     } else if (effect.mEffectId == ESM::MagicEffect::DisintegrateWeapon) {
-        if (!target.getClass().hasInventoryStore(target))
+        if (!target.getClass().hasInventoryStore(target)) {
             return ESM::ActiveEffect::Flag_Invalid;
-        if (!godmode)
+        }
+        if (!godmode) {
             disintegrateSlot(target, MWWorld::InventoryStore::Slot_CarriedRight, effect.mMagnitude);
+        }
     }
     return ESM::ActiveEffect::Flag_Applied;
 }
 
 bool shouldRemoveEffect(const MWWorld::Ptr& target, const ESM::ActiveEffect& effect) {
-    if (effect.mFlags & ESM::ActiveEffect::Flag_Invalid)
+    if (effect.mFlags & ESM::ActiveEffect::Flag_Invalid) {
         return true;
+    }
     const auto world = MWBase::Environment::get().getWorld();
     if (effect.mEffectId == ESM::MagicEffect::Levitate) {
         if (!world->isLevitationEnabled()) {
-            if (target == getPlayer())
+            if (target == getPlayer()) {
                 MWBase::Environment::get().getWindowManager()->messageBox("#{sLevitateDisabled}");
+            }
             return true;
         }
     } else if (effect.mEffectId == ESM::MagicEffect::DivineIntervention || effect.mEffectId == ESM::MagicEffect::Recall
         || effect.mEffectId == ESM::MagicEffect::AlmsiviIntervention) {
         return effect.mFlags & ESM::ActiveEffect::Flag_Applied;
     } else if (effect.mEffectId == ESM::MagicEffect::WaterWalking) {
-        if (target.getClass().isPureWaterCreature(target) && world->isSwimming(target))
+        if (target.getClass().isPureWaterCreature(target) && world->isSwimming(target)) {
             return true;
-        if (effect.mFlags & ESM::ActiveEffect::Flag_Applied)
+        }
+        if (effect.mFlags & ESM::ActiveEffect::Flag_Applied) {
             return false;
+        }
         if (!world->isWaterWalkingCastableOnTarget(target)) {
-            if (target == getPlayer())
+            if (target == getPlayer()) {
                 MWBase::Environment::get().getWindowManager()->messageBox("#{sMagicInvalidEffect}");
+            }
             return true;
         }
     }
@@ -824,22 +889,24 @@ void removeMagicEffect(
             });
         }
     } else if (effect.mEffectId == ESM::MagicEffect::ExtraSpell) {
-        if (magnitudes.getOrDefault(effect.mEffectId).getMagnitude() <= 0.f && target != getPlayer())
+        if (magnitudes.getOrDefault(effect.mEffectId).getMagnitude() <= 0.f && target != getPlayer()) {
             target.getClass().getInventoryStore(target).autoEquip();
+        }
     } else if (effect.mEffectId == ESM::MagicEffect::TurnUndead) {
         auto& creatureStats = target.getClass().getCreatureStats(target);
         Stat<std::int32_t> stat = creatureStats.getAiSetting(AiSetting::Flee);
         stat.setModifier(static_cast<std::int32_t>(static_cast<float>(stat.getModifier()) - effect.mMagnitude));
         creatureStats.setAiSetting(AiSetting::Flee, stat);
     } else if (effect.mEffectId == ESM::MagicEffect::FrenzyCreature
-        || effect.mEffectId == ESM::MagicEffect::FrenzyHumanoid)
+        || effect.mEffectId == ESM::MagicEffect::FrenzyHumanoid) {
         modifyAiSetting(target, effect, ESM::MagicEffect::FrenzyCreature, AiSetting::Fight, -effect.mMagnitude);
-    else if (effect.mEffectId == ESM::MagicEffect::CalmCreature || effect.mEffectId == ESM::MagicEffect::CalmHumanoid)
+    } else if (effect.mEffectId == ESM::MagicEffect::CalmCreature
+        || effect.mEffectId == ESM::MagicEffect::CalmHumanoid) {
         modifyAiSetting(target, effect, ESM::MagicEffect::CalmCreature, AiSetting::Fight, effect.mMagnitude);
-    else if (effect.mEffectId == ESM::MagicEffect::DemoralizeCreature
-        || effect.mEffectId == ESM::MagicEffect::DemoralizeHumanoid)
+    } else if (effect.mEffectId == ESM::MagicEffect::DemoralizeCreature
+        || effect.mEffectId == ESM::MagicEffect::DemoralizeHumanoid) {
         modifyAiSetting(target, effect, ESM::MagicEffect::DemoralizeCreature, AiSetting::Flee, -effect.mMagnitude);
-    else if (effect.mEffectId == ESM::MagicEffect::NightEye) {
+    } else if (effect.mEffectId == ESM::MagicEffect::NightEye) {
         const MWMechanics::EffectParam nightEye = magnitudes.getOrDefault(effect.mEffectId);
         if (nightEye.getMagnitude() < 0.f && nightEye.getBase() < 0) {
             // The PCVisionBonus functions are different from every other magic effect function in that they
@@ -851,11 +918,12 @@ void removeMagicEffect(
             magnitudes.modifyBase(effect.mEffectId, static_cast<std::int32_t>(delta));
         }
     } else if (effect.mEffectId == ESM::MagicEffect::RallyCreature
-        || effect.mEffectId == ESM::MagicEffect::RallyHumanoid)
+        || effect.mEffectId == ESM::MagicEffect::RallyHumanoid) {
         modifyAiSetting(target, effect, ESM::MagicEffect::RallyCreature, AiSetting::Flee, effect.mMagnitude);
-    else if (effect.mEffectId == ESM::MagicEffect::Sound) {
-        if (magnitudes.getOrDefault(effect.mEffectId).getModifier() <= 0.f && target == getPlayer())
+    } else if (effect.mEffectId == ESM::MagicEffect::Sound) {
+        if (magnitudes.getOrDefault(effect.mEffectId).getModifier() <= 0.f && target == getPlayer()) {
             MWBase::Environment::get().getSoundManager()->stopSound3D(target, ESM::RefId::stringRefId("magic sound"));
+        }
     } else if (effect.mEffectId == ESM::MagicEffect::SummonScamp
         || effect.mEffectId == ESM::MagicEffect::SummonClannfear || effect.mEffectId == ESM::MagicEffect::SummonDaedroth
         || effect.mEffectId == ESM::MagicEffect::SummonDremora
@@ -875,8 +943,9 @@ void removeMagicEffect(
         || effect.mEffectId == ESM::MagicEffect::SummonCreature04
         || effect.mEffectId == ESM::MagicEffect::SummonCreature05) {
         ESM::RefNum actor = effect.getActor();
-        if (actor.isSet())
+        if (actor.isSet()) {
             MWBase::Environment::get().getMechanicsManager()->cleanupSummonedCreature(actor);
+        }
         auto& summons = target.getClass().getCreatureStats(target).getSummonedCreatureMap();
         auto [begin, end] = summons.equal_range(effect.mEffectId);
         for (auto it = begin; it != end; ++it) {
@@ -902,30 +971,33 @@ void removeMagicEffect(
         std::string_view item = getBoundItemsMap().at(effect.mEffectId);
         removeBoundItem(
             ESM::RefId::stringRefId(world->getStore().get<ESM::GameSetting>().find(item)->mValue.getString()), target);
-    } else if (effect.mEffectId == ESM::MagicEffect::DrainHealth)
+    } else if (effect.mEffectId == ESM::MagicEffect::DrainHealth) {
         adjustDynamicStat(target, Stats::Health, effect.mMagnitude);
-    else if (effect.mEffectId == ESM::MagicEffect::DrainMagicka)
+    } else if (effect.mEffectId == ESM::MagicEffect::DrainMagicka) {
         adjustDynamicStat(target, Stats::Magicka, effect.mMagnitude);
-    else if (effect.mEffectId == ESM::MagicEffect::DrainFatigue)
+    } else if (effect.mEffectId == ESM::MagicEffect::DrainFatigue) {
         adjustDynamicStat(target, Stats::Fatigue, effect.mMagnitude);
-    else if (effect.mEffectId == ESM::MagicEffect::FortifyHealth) {
-        if (spellParams.hasFlag(ESM::ActiveSpells::Flag_AffectsBaseValues))
+    } else if (effect.mEffectId == ESM::MagicEffect::FortifyHealth) {
+        if (spellParams.hasFlag(ESM::ActiveSpells::Flag_AffectsBaseValues)) {
             modDynamicStat(target, Stats::Health, -effect.mMagnitude);
-        else
+        } else {
             adjustDynamicStat(target, Stats::Health, -effect.mMagnitude, true);
+        }
     } else if (effect.mEffectId == ESM::MagicEffect::FortifyMagicka) {
-        if (spellParams.hasFlag(ESM::ActiveSpells::Flag_AffectsBaseValues))
+        if (spellParams.hasFlag(ESM::ActiveSpells::Flag_AffectsBaseValues)) {
             modDynamicStat(target, Stats::Magicka, -effect.mMagnitude);
-        else
+        } else {
             adjustDynamicStat(target, Stats::Magicka, -effect.mMagnitude, true);
+        }
     } else if (effect.mEffectId == ESM::MagicEffect::FortifyFatigue) {
-        if (spellParams.hasFlag(ESM::ActiveSpells::Flag_AffectsBaseValues))
+        if (spellParams.hasFlag(ESM::ActiveSpells::Flag_AffectsBaseValues)) {
             modDynamicStat(target, Stats::Fatigue, -effect.mMagnitude);
-        else
+        } else {
             adjustDynamicStat(target, Stats::Fatigue, -effect.mMagnitude, true);
-    } else if (effect.mEffectId == ESM::MagicEffect::DrainAttribute)
+        }
+    } else if (effect.mEffectId == ESM::MagicEffect::DrainAttribute) {
         restoreAttribute(target, effect, effect.mMagnitude);
-    else if (effect.mEffectId == ESM::MagicEffect::FortifyAttribute) {
+    } else if (effect.mEffectId == ESM::MagicEffect::FortifyAttribute) {
         // Abilities affect base stats, but not for drain
         if (spellParams.hasFlag(ESM::ActiveSpells::Flag_AffectsBaseValues)) {
             auto& creatureStats = target.getClass().getCreatureStats(target);
@@ -933,11 +1005,13 @@ void removeMagicEffect(
             AttributeValue attr = creatureStats.getAttribute(attribute);
             attr.setBase(attr.getBase() - effect.mMagnitude);
             creatureStats.setAttribute(attribute, attr);
-        } else
+        } else {
             fortifyAttribute(target, effect, -effect.mMagnitude);
+        }
     } else if (effect.mEffectId == ESM::MagicEffect::DrainSkill) {
-        if (target.getClass().isNpc())
+        if (target.getClass().isNpc()) {
             restoreSkill(target, effect, effect.mMagnitude);
+        }
     } else if (effect.mEffectId == ESM::MagicEffect::FortifySkill) {
         if (target.getClass().isNpc()) {
             // Abilities affect base stats, but not for drain
@@ -945,30 +1019,35 @@ void removeMagicEffect(
                 auto& npcStats = target.getClass().getNpcStats(target);
                 auto& skill = npcStats.getSkill(effect.getSkillOrAttribute());
                 skill.setBase(skill.getBase() - effect.mMagnitude);
-            } else
+            } else {
                 fortifySkill(target, effect, -effect.mMagnitude);
+            }
         }
-    } else if (effect.mEffectId == ESM::MagicEffect::FortifyMaximumMagicka)
+    } else if (effect.mEffectId == ESM::MagicEffect::FortifyMaximumMagicka) {
         target.getClass().getCreatureStats(target).recalculateMagicka();
-    else if (effect.mEffectId == ESM::MagicEffect::AbsorbAttribute) {
+    } else if (effect.mEffectId == ESM::MagicEffect::AbsorbAttribute) {
         const auto caster = worldModel->getPtr(spellParams.getCaster());
         restoreAttribute(target, effect, effect.mMagnitude);
-        if (!caster.isEmpty())
+        if (!caster.isEmpty()) {
             fortifyAttribute(caster, effect, -effect.mMagnitude);
+        }
     } else if (effect.mEffectId == ESM::MagicEffect::AbsorbSkill) {
-        if (target.getClass().isNpc())
+        if (target.getClass().isNpc()) {
             restoreSkill(target, effect, effect.mMagnitude);
+        }
         const auto caster = worldModel->getPtr(spellParams.getCaster());
-        if (!caster.isEmpty() && caster.getClass().isNpc())
+        if (!caster.isEmpty() && caster.getClass().isNpc()) {
             fortifySkill(caster, effect, -effect.mMagnitude);
+        }
     } else if (effect.mEffectId == ESM::MagicEffect::Corprus) {
         std::int32_t worsenings = spellParams.getWorsenings();
         spellParams.resetWorsenings();
         if (worsenings > 0) {
             for (const auto& otherEffect : spellParams.getEffects()) {
                 if (isCorprusEffect(otherEffect, true)) {
-                    for (std::int32_t i = 0; i < worsenings; i++)
+                    for (std::int32_t i = 0; i < worsenings; i++) {
                         removeMagicEffect(target, spellParams, otherEffect);
+                    }
                 }
             }
         }
@@ -991,12 +1070,14 @@ MagicApplicationResult applyMagicEffect(const MWWorld::Ptr& target, const MWWorl
     if (effect.mEffectId == ESM::MagicEffect::Corprus && spellParams.shouldWorsen()) {
         spellParams.worsen();
         for (auto& otherEffect : spellParams.getEffects()) {
-            if (isCorprusEffect(otherEffect))
+            if (isCorprusEffect(otherEffect)) {
                 applyActorMagicEffect(
                     target, caster, spellParams, otherEffect, receivedMagicDamage, affectedHealth, recalculateMagicka);
+            }
         }
-        if (target == getPlayer())
+        if (target == getPlayer()) {
             MWBase::Environment::get().getWindowManager()->messageBox("#{sMagicCorprusWorsens}");
+        }
         return { MagicApplicationResult::Type::APPLIED, receivedMagicDamage, affectedHealth };
     } else if (shouldRemoveEffect(target, effect)) {
         onMagicEffectRemoved(target, spellParams, effect);
@@ -1007,14 +1088,16 @@ MagicApplicationResult applyMagicEffect(const MWWorld::Ptr& target, const MWWorl
         if (magicEffect->mData.mFlags & ESM::MagicEffect::Flags::AppliedOnce) {
             effect.mTimeLeft -= dt;
             return { MagicApplicationResult::Type::APPLIED, receivedMagicDamage, affectedHealth };
-        } else if (!static_cast<bool>(dt))
+        } else if (!static_cast<bool>(dt)) {
             return { MagicApplicationResult::Type::APPLIED, receivedMagicDamage, affectedHealth };
+        }
     }
     if (effect.mEffectId == ESM::MagicEffect::Lock) {
         if (target.getClass().canLock(target)) {
             MWRender::Animation* animation = world->getAnimation(target);
-            if (animation)
+            if (animation) {
                 animation->addSpellCastGlow(magicEffect->getColor());
+            }
             auto magnitude = static_cast<std::int32_t>(roll(effect));
             if (target.getCellRef().getLockLevel()
                 < magnitude) // If the door is not already locked to a higher value, lock it to spell magnitude
@@ -1022,36 +1105,41 @@ MagicApplicationResult applyMagicEffect(const MWWorld::Ptr& target, const MWWorl
                 MWBase::Environment::get().getSoundManager()->playSound3D(
                     target, ESM::RefId::stringRefId("Open Lock"), 1.f, 1.f);
 
-                if (caster == getPlayer())
+                if (caster == getPlayer()) {
                     MWBase::Environment::get().getWindowManager()->messageBox("#{sMagicLockSuccess}");
+                }
                 target.getCellRef().lock(magnitude);
             }
-        } else
+        } else {
             applied |= ESM::ActiveEffect::Flag_Invalid;
+        }
     } else if (effect.mEffectId == ESM::MagicEffect::Open) {
         if (target.getClass().canLock(target)) {
             // Use the player instead of the caster for vanilla crime compatibility
             MWBase::Environment::get().getMechanicsManager()->unlockAttempted(getPlayer(), target);
 
             MWRender::Animation* animation = world->getAnimation(target);
-            if (animation)
+            if (animation) {
                 animation->addSpellCastGlow(magicEffect->getColor());
+            }
             auto magnitude = static_cast<std::int32_t>(roll(effect));
             if (target.getCellRef().getLockLevel() <= magnitude) {
                 if (target.getCellRef().isLocked()) {
                     MWBase::Environment::get().getSoundManager()->playSound3D(
                         target, ESM::RefId::stringRefId("Open Lock"), 1.f, 1.f);
 
-                    if (caster == getPlayer())
+                    if (caster == getPlayer()) {
                         MWBase::Environment::get().getWindowManager()->messageBox("#{sMagicOpenSuccess}");
+                    }
                     target.getCellRef().unlock();
                 }
             } else {
                 MWBase::Environment::get().getSoundManager()->playSound3D(
                     target, ESM::RefId::stringRefId("Open Lock Fail"), 1.f, 1.f);
             }
-        } else
+        } else {
             applied |= ESM::ActiveEffect::Flag_Invalid;
+        }
     } else if (!target.getClass().isActor()) {
         applied |= ESM::ActiveEffect::Flag_Invalid;
     } else {
@@ -1061,25 +1149,28 @@ MagicApplicationResult applyMagicEffect(const MWWorld::Ptr& target, const MWWorl
         if (!static_cast<bool>(dt)
             && (effect.mEffectId == ESM::MagicEffect::Recall || effect.mEffectId == ESM::MagicEffect::DivineIntervention
                 || effect.mEffectId == ESM::MagicEffect::AlmsiviIntervention
-                || effect.mEffectId == ESM::MagicEffect::Invisibility))
+                || effect.mEffectId == ESM::MagicEffect::Invisibility)) {
             return { MagicApplicationResult::Type::APPLIED, receivedMagicDamage, affectedHealth };
+        }
         auto& stats = target.getClass().getCreatureStats(target);
         auto& magnitudes = stats.getMagicEffects();
         if (!spellParams.hasFlag(ESM::ActiveSpells::Flag_AffectsBaseValues)
             && !(effect.mFlags & ESM::ActiveEffect::Flag_Remove)) {
             MagicApplicationResult::Type result = applyProtections(target, caster, spellParams, effect, magicEffect);
-            if (result != MagicApplicationResult::Type::APPLIED)
+            if (result != MagicApplicationResult::Type::APPLIED) {
                 return { result, receivedMagicDamage, affectedHealth };
+            }
         }
         float oldMagnitude = 0.f;
-        if (effect.mFlags & ESM::ActiveEffect::Flag_Applied)
+        if (effect.mFlags & ESM::ActiveEffect::Flag_Applied) {
             oldMagnitude = effect.mMagnitude;
-        else if (!(effect.mFlags & ESM::ActiveEffect::Flag_Remove)) {
+        } else if (!(effect.mFlags & ESM::ActiveEffect::Flag_Remove)) {
             bool isTemporary = spellParams.hasFlag(ESM::ActiveSpells::Flag_Temporary);
             bool isEquipment = spellParams.hasFlag(ESM::ActiveSpells::Flag_Equipment);
 
-            if (!spellParams.hasFlag(ESM::ActiveSpells::Flag_Lua))
+            if (!spellParams.hasFlag(ESM::ActiveSpells::Flag_Lua)) {
                 playEffects(target, *magicEffect, (isTemporary || (isEquipment && playNonLooping)));
+            }
         }
         float magnitude = roll(effect);
         // Note that there's an early out for Flag_Applied AppliedOnce effects so we don't have to exclude them here
@@ -1088,8 +1179,9 @@ MagicApplicationResult applyMagicEffect(const MWWorld::Ptr& target, const MWWorl
                 & (ESM::MagicEffect::Flags::NoMagnitude | ESM::MagicEffect::Flags::AppliedOnce))) {
             if (effect.mDuration != 0) {
                 float mult = dt;
-                if (spellParams.hasFlag(ESM::ActiveSpells::Flag_Temporary))
+                if (spellParams.hasFlag(ESM::ActiveSpells::Flag_Temporary)) {
                     mult = std::min(effect.mTimeLeft, dt);
+                }
                 effect.mMagnitude *= mult;
             }
             if (effect.mMagnitude == 0) {
@@ -1102,9 +1194,10 @@ MagicApplicationResult applyMagicEffect(const MWWorld::Ptr& target, const MWWorl
         if (effect.mEffectId == ESM::MagicEffect::Corprus) {
             spellParams.worsen();
             applied |= ESM::ActiveEffect::Flag_Applied;
-        } else
+        } else {
             applied |= applyActorMagicEffect(
                 target, caster, spellParams, effect, receivedMagicDamage, affectedHealth, recalculateMagicka);
+        }
         effect.mMagnitude = magnitude;
         magnitudes.add(
             EffectKey(effect.mEffectId, effect.getSkillOrAttribute()), EffectParam(effect.mMagnitude - oldMagnitude));
@@ -1113,34 +1206,39 @@ MagicApplicationResult applyMagicEffect(const MWWorld::Ptr& target, const MWWorl
     if (applied & ESM::ActiveEffect::Flag_Invalid) {
         effect.mTimeLeft = 0;
         auto anim = world->getAnimation(target);
-        if (anim)
+        if (anim) {
             anim->removeEffect(effect.mEffectId.getRefIdString());
+        }
         // Note that we can't return REMOVED here because the effect still needs to be detectable
     }
     effect.mFlags |= applied;
-    if (recalculateMagicka)
+    if (recalculateMagicka) {
         target.getClass().getCreatureStats(target).recalculateMagicka();
+    }
     return { MagicApplicationResult::Type::APPLIED, receivedMagicDamage, affectedHealth };
 }
 
 void onMagicEffectRemoved(
     const MWWorld::Ptr& target, ActiveSpells::ActiveSpellParams& spellParams, const ESM::ActiveEffect& effect) {
-    if (!(effect.mFlags & ESM::ActiveEffect::Flag_Applied))
+    if (!(effect.mFlags & ESM::ActiveEffect::Flag_Applied)) {
         return;
+    }
     auto& magnitudes = target.getClass().getCreatureStats(target).getMagicEffects();
     magnitudes.add(EffectKey(effect.mEffectId, effect.getSkillOrAttribute()), EffectParam(-effect.mMagnitude));
     removeMagicEffect(target, spellParams, effect);
     if (magnitudes.getOrDefault(effect.mEffectId).getMagnitude() <= 0.f) {
         auto anim = MWBase::Environment::get().getWorld()->getAnimation(target);
-        if (anim)
+        if (anim) {
             anim->removeEffect(effect.mEffectId.getRefIdString());
+        }
     }
 }
 
 void restoreMagicSound(const MWWorld::Ptr& player) {
     const auto& magnitudes = player.getClass().getCreatureStats(player).getMagicEffects();
     const float modifier = magnitudes.getOrDefault(ESM::MagicEffect::Sound).getModifier();
-    if (modifier > 0.f)
+    if (modifier > 0.f) {
         playMagicSound(player, modifier);
+    }
 }
 } // namespace MWMechanics

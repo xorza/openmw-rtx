@@ -32,8 +32,9 @@ std::shared_ptr<const ESMTerrain::LandObject> TerrainStorage::getLand(ESM::Exter
     // has to wrap the vertices of the last row and column to the next cell, which may be a nonexisting cell
     const std::int32_t index = mData.getLand().searchId(
         ESM::RefId::stringRefId(CSMWorld::Land::createUniqueRecordId(cellLocation.mX, cellLocation.mY)));
-    if (index == -1)
+    if (index == -1) {
         return nullptr;
+    }
 
     const ESM::Land& land = mData.getLand().getRecord(index).get();
     return std::make_shared<const ESMTerrain::LandObject>(
@@ -71,12 +72,14 @@ float TerrainStorage::getSumOfAlteredAndTrueHeight(
     float height = ESM::Land::DEFAULT_HEIGHT;
     const std::int32_t index
         = land.searchId(ESM::RefId::stringRefId(CSMWorld::Land::createUniqueRecordId(cellX, cellY)));
-    if (index == -1) // no land!
+    if (index == -1) { // no land!
         return height;
+    }
 
-    if (const ESM::Land::LandData* landData = land.getRecord(index).get().getLandData(ESM::Land::DATA_VHGT))
+    if (const ESM::Land::LandData* landData = land.getRecord(index).get().getLandData(ESM::Land::DATA_VHGT)) {
         height = landData->mHeights[static_cast<std::size_t>(inCellY) * ESM::Land::LAND_SIZE
             + static_cast<std::size_t>(inCellX)];
+    }
     return mAlteredHeight[static_cast<std::size_t>(inCellY) * ESM::Land::LAND_SIZE + static_cast<std::size_t>(inCellX)]
         + height;
 }
@@ -158,8 +161,9 @@ bool TerrainStorage::rightOrDownIsOverTheLimit(
 
 void TerrainStorage::adjustColor(
     std::int32_t col, std::int32_t row, const ESM::LandData* heightData, osg::Vec4ub& color) const {
-    if (!heightData)
+    if (!heightData) {
         return;
+    }
     // Highlight broken height changes
     std::int32_t heightWarningLimit = 1024;
     if (((col > 0 && row > 0) && leftOrUpIsOverTheLimit(col, row, heightWarningLimit, heightData->getHeights()))

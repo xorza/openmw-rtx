@@ -40,8 +40,9 @@ void VideoWidget::playVideo(const std::string& video) {
     mPlayer->playVideo(std::move(videoStream), video);
 
     osg::ref_ptr<osg::Texture2D> texture = mPlayer->getVideoTexture();
-    if (!texture)
+    if (!texture) {
         return;
+    }
 
     mTexture = MyGUIPlatform::shareTexture(*texture);
 
@@ -88,8 +89,9 @@ bool VideoWidget::hasAudioStream() {
 
 void VideoWidget::autoResize(bool stretch) {
     MyGUI::IntSize screenSize = MyGUI::RenderManager::getInstance().getViewSize();
-    if (getParent())
+    if (getParent()) {
         screenSize = getParent()->getSize();
+    }
 
     if (getVideoHeight() > 0 && !stretch) {
         double imageaspect = static_cast<double>(getVideoWidth()) / getVideoHeight();
@@ -100,8 +102,9 @@ void VideoWidget::autoResize(bool stretch) {
             = std::max(0, static_cast<std::int32_t>(screenSize.height - screenSize.width / imageaspect) / 2);
 
         setCoord(leftPadding, topPadding, screenSize.width - leftPadding * 2, screenSize.height - topPadding * 2);
-    } else
+    } else {
         setCoord(0, 0, screenSize.width, screenSize.height);
+    }
 }
 
 } // namespace MWGui

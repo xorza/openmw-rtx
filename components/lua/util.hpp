@@ -26,7 +26,8 @@ constexpr inline std::int64_t toLuaIndex(std::int64_t i) {
 // ADL-based customization point for sol2 to automatically convert ESM::RefId
 // Empty RefIds are converted to nil, non-empty ones are serialized to strings
 inline std::int32_t sol_lua_push(sol::types<ESM::RefId>, lua_State* state, const ESM::RefId& id) {
-    if (id.empty())
+    if (id.empty()) {
         return sol::stack::push(state, sol::lua_nil);
+    }
     return sol::stack::push(state, id.serializeText());
 }

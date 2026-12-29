@@ -29,8 +29,9 @@ void MadeLayout::lay(const std::span<MipLevel> levels) const {
         levels[level] = MipLevel{ .mOffset = static_cast<std::uint32_t>(held ? offset : 0),
             .mWidth = std::max(mWidth >> level, 1u),
             .mHeight = std::max(mHeight >> level, 1u) };
-        if (held)
+        if (held) {
             offset += laid.levelBytes(levels[level].mWidth, levels[level].mHeight);
+        }
     }
 }
 } // namespace Rtx

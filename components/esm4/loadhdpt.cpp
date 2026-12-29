@@ -79,14 +79,16 @@ void ESM4::HeadPart::load(ESM4::Reader& reader) {
                 std::string file;
                 reader.getZString(file);
 
-                if (!type.has_value())
+                if (!type.has_value()) {
                     throw std::runtime_error(
                         "Failed to read ESM4 HDPT record: subrecord NAM0 does not precede subrecord NAM1: file type is "
                         "unknown");
+                }
 
-                if (*type >= mTriFile.size())
+                if (*type >= mTriFile.size()) {
                     throw std::runtime_error(
                         "Failed to read ESM4 HDPT record: invalid file type: " + std::to_string(*type));
+                }
 
                 mTriFile[*type] = std::move(file);
                 break;
@@ -120,8 +122,9 @@ void ESM4::HeadPart::load(ESM4::Reader& reader) {
                             std::uint32_t size = 0;
                             reader.get(size);
                             remaining -= sizeof(size);
-                            if (remaining < swapTail || size > remaining - swapTail)
+                            if (remaining < swapTail || size > remaining - swapTail) {
                                 break;
+                            }
 
                             TextureSwap& swap = mTextureSwaps.emplace_back();
                             swap.mShape.resize(size);
@@ -130,8 +133,9 @@ void ESM4::HeadPart::load(ESM4::Reader& reader) {
                             reader.get(swap.mIndex);
                             remaining -= size + swapTail;
                         }
-                        if (remaining > 0)
+                        if (remaining > 0) {
                             reader.skipSubRecordData(remaining);
+                        }
                         break;
                     }
                     case ESM::GameFormat::FO4: // FIXME: Material swaps

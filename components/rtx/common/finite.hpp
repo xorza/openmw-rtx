@@ -29,10 +29,13 @@ inline bool isFinite(const osg::Vec4f& value) {
 
 /// Whether every element of `value` is a finite number.
 inline bool isFinite(const osg::Matrixf& value) {
-    for (std::int32_t row = 0; row < 4; ++row)
-        for (std::int32_t column = 0; column < 4; ++column)
-            if (!std::isfinite(value(row, column)))
+    for (std::int32_t row = 0; row < 4; ++row) {
+        for (std::int32_t column = 0; column < 4; ++column) {
+            if (!std::isfinite(value(row, column))) {
                 return false;
+            }
+        }
+    }
     return true;
 }
 } // namespace Rtx

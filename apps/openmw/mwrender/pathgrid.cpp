@@ -52,14 +52,16 @@ bool Pathgrid::toggleRenderMode(std::int32_t mode) {
 
 void Pathgrid::addCell(const MWWorld::CellStore* store) {
     mActiveCells.push_back(store);
-    if (mPathgridEnabled)
+    if (mPathgridEnabled) {
         enableCellPathgrid(store);
+    }
 }
 
 void Pathgrid::removeCell(const MWWorld::CellStore* store) {
     mActiveCells.erase(std::remove(mActiveCells.begin(), mActiveCells.end(), store), mActiveCells.end());
-    if (mPathgridEnabled)
+    if (mPathgridEnabled) {
         disableCellPathgrid(store);
+    }
 }
 
 void Pathgrid::togglePathgrid() {
@@ -90,8 +92,9 @@ void Pathgrid::enableCellPathgrid(const MWWorld::CellStore* store) {
     MWBase::World* world = MWBase::Environment::get().getWorld();
 
     const ESM::Pathgrid* pathgrid = world->getStore().get<ESM::Pathgrid>().search(*store->getCell());
-    if (!pathgrid)
+    if (!pathgrid) {
         return;
+    }
 
     osg::Vec3f cellPathGridPos(0, 0, 0);
     Misc::makeCoordinateConverter(*store->getCell()).toWorld(cellPathGridPos);

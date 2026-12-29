@@ -107,10 +107,11 @@ void EditEffectDialog::onOpen() {
 }
 
 bool EditEffectDialog::exit() {
-    if (mEditing)
+    if (mEditing) {
         eventEffectModified(mOldEffect);
-    else
+    } else {
         eventEffectRemoved(mEffect);
+    }
     return true;
 }
 
@@ -124,10 +125,12 @@ void EditEffectDialog::newEffect(const ESM::MagicEffect* effect) {
     mDeleteButton->setVisible(false);
 
     mEffect.mRange = ESM::RT_Self;
-    if (!allowSelf)
+    if (!allowSelf) {
         mEffect.mRange = ESM::RT_Touch;
-    if (!allowTouch)
+    }
+    if (!allowTouch) {
         mEffect.mRange = ESM::RT_Target;
+    }
     mEffect.mMagnMin = 1;
     mEffect.mMagnMax = 1;
     mEffect.mDuration = 1;
@@ -177,12 +180,13 @@ void EditEffectDialog::editEffect(ESM::ENAMstruct effect) {
     mAreaSlider->setScrollPosition(static_cast<std::size_t>(effect.mArea));
     mDurationSlider->setScrollPosition(static_cast<std::size_t>(effect.mDuration - 1));
 
-    if (mEffect.mRange == ESM::RT_Self)
+    if (mEffect.mRange == ESM::RT_Self) {
         mRangeButton->setCaptionWithReplacing("#{sRangeSelf}");
-    else if (mEffect.mRange == ESM::RT_Target)
+    } else if (mEffect.mRange == ESM::RT_Target) {
         mRangeButton->setCaptionWithReplacing("#{sRangeTarget}");
-    else if (mEffect.mRange == ESM::RT_Touch)
+    } else if (mEffect.mRange == ESM::RT_Touch) {
         mRangeButton->setCaptionWithReplacing("#{sRangeTouch}");
+    }
 
     onMagnitudeMinChanged(mMagnitudeMinSlider, static_cast<std::size_t>(effect.mMagnMin - 1));
     onMagnitudeMaxChanged(mMagnitudeMinSlider, static_cast<std::size_t>(effect.mMagnMax - 1));
@@ -245,12 +249,15 @@ void EditEffectDialog::updateBoxes() {
             mButtons.emplace_back(mMagnitudeMinValue);
             mButtons.emplace_back(mMagnitudeMaxValue);
         }
-        if (mDurationBox->getVisible())
+        if (mDurationBox->getVisible()) {
             mButtons.emplace_back(mDurationValue);
-        if (mAreaBox->getVisible())
+        }
+        if (mAreaBox->getVisible()) {
             mButtons.emplace_back(mAreaValue);
-        if (mDeleteButton->getVisible())
+        }
+        if (mDeleteButton->getVisible()) {
             mButtons.emplace_back(mDeleteButton);
+        }
         mButtons.emplace_back(mOkButton);
         mButtons.emplace_back(mCancelButton);
     }
@@ -265,24 +272,28 @@ void EditEffectDialog::onRangeButtonClicked(MyGUI::Widget* /*sender*/) {
     bool allowSelf = (mMagicEffect->mData.mFlags & ESM::MagicEffect::CastSelf) != 0 || mConstantEffect;
     bool allowTouch = (mMagicEffect->mData.mFlags & ESM::MagicEffect::CastTouch) && !mConstantEffect;
     bool allowTarget = (mMagicEffect->mData.mFlags & ESM::MagicEffect::CastTarget) && !mConstantEffect;
-    if (mEffect.mRange == ESM::RT_Self && !allowSelf)
+    if (mEffect.mRange == ESM::RT_Self && !allowSelf) {
         mEffect.mRange = (mEffect.mRange + 1) % 3;
-    if (mEffect.mRange == ESM::RT_Touch && !allowTouch)
+    }
+    if (mEffect.mRange == ESM::RT_Touch && !allowTouch) {
         mEffect.mRange = (mEffect.mRange + 1) % 3;
-    if (mEffect.mRange == ESM::RT_Target && !allowTarget)
+    }
+    if (mEffect.mRange == ESM::RT_Target && !allowTarget) {
         mEffect.mRange = (mEffect.mRange + 1) % 3;
+    }
 
     if (mEffect.mRange == ESM::RT_Self) {
         mAreaSlider->setScrollPosition(0);
         onAreaChanged(mAreaSlider, 0);
     }
 
-    if (mEffect.mRange == ESM::RT_Self)
+    if (mEffect.mRange == ESM::RT_Self) {
         mRangeButton->setCaptionWithReplacing("#{sRangeSelf}");
-    else if (mEffect.mRange == ESM::RT_Target)
+    } else if (mEffect.mRange == ESM::RT_Target) {
         mRangeButton->setCaptionWithReplacing("#{sRangeTarget}");
-    else if (mEffect.mRange == ESM::RT_Touch)
+    } else if (mEffect.mRange == ESM::RT_Touch) {
         mRangeButton->setCaptionWithReplacing("#{sRangeTouch}");
+    }
 
     updateBoxes();
     eventEffectModified(mEffect);
@@ -357,34 +368,37 @@ bool EditEffectDialog::onControllerButtonEvent(const SDL_GamepadButtonEvent& arg
     MyGUI::TextBox* button = mButtons[static_cast<std::size_t>(mControllerFocus)];
 
     if (arg.button == SDL_GAMEPAD_BUTTON_SOUTH) {
-        if (button == mRangeButton)
+        if (button == mRangeButton) {
             onRangeButtonClicked(mRangeButton);
-        else if (button == mCancelButton)
+        } else if (button == mCancelButton) {
             onCancelButtonClicked(mCancelButton);
-        else if (button == mOkButton)
+        } else if (button == mOkButton) {
             onOkButtonClicked(mOkButton);
-        else if (button == mDeleteButton)
+        } else if (button == mDeleteButton) {
             onDeleteButtonClicked(mDeleteButton);
+        }
         MWBase::Environment::get().getWindowManager()->playSound(ESM::RefId::stringRefId("Menu Click"));
-    } else if (arg.button == SDL_GAMEPAD_BUTTON_EAST)
+    } else if (arg.button == SDL_GAMEPAD_BUTTON_EAST) {
         onCancelButtonClicked(mCancelButton);
-    else if (arg.button == SDL_GAMEPAD_BUTTON_WEST) {
+    } else if (arg.button == SDL_GAMEPAD_BUTTON_WEST) {
         onOkButtonClicked(mOkButton);
         MWBase::Environment::get().getWindowManager()->playSound(ESM::RefId::stringRefId("Menu Click"));
     } else if (arg.button == SDL_GAMEPAD_BUTTON_DPAD_UP) {
-        if (mControllerFocus == 0)
+        if (mControllerFocus == 0) {
             mControllerFocus = static_cast<std::int32_t>(mButtons.size()) - 2;
-        else if (button == mCancelButton && mDeleteButton->getVisible())
+        } else if (button == mCancelButton && mDeleteButton->getVisible()) {
             mControllerFocus -= 3;
-        else if (button == mCancelButton || (button == mOkButton && mDeleteButton->getVisible()))
+        } else if (button == mCancelButton || (button == mOkButton && mDeleteButton->getVisible())) {
             mControllerFocus -= 2;
-        else
+        } else {
             mControllerFocus = std::max(mControllerFocus - 1, 0);
+        }
     } else if (arg.button == SDL_GAMEPAD_BUTTON_DPAD_DOWN) {
-        if (button == mDeleteButton || button == mOkButton || button == mCancelButton)
+        if (button == mDeleteButton || button == mOkButton || button == mCancelButton) {
             mControllerFocus = 0;
-        else
+        } else {
             mControllerFocus++;
+        }
     } else if (arg.button == SDL_GAMEPAD_BUTTON_LEFT_SHOULDER) {
         if (button == mMagnitudeMinValue) {
             mMagnitudeMinSlider->setScrollPosition(0);
@@ -414,14 +428,16 @@ bool EditEffectDialog::onControllerButtonEvent(const SDL_GamepadButtonEvent& arg
             onAreaChanged(nullptr, mAreaSlider->getScrollPosition());
         }
     } else if (arg.button == SDL_GAMEPAD_BUTTON_DPAD_LEFT) {
-        if (button == mRangeButton)
+        if (button == mRangeButton) {
             onRangeButtonClicked(mRangeButton);
+        }
         // Each branch states its own case, kept apart to be read and changed as its own.
         // NOLINTBEGIN(bugprone-branch-clone)
-        else if (button == mCancelButton)
+        else if (button == mCancelButton) {
             mControllerFocus--;
-        else if (button == mOkButton && mDeleteButton->getVisible())
+        } else if (button == mOkButton && mDeleteButton->getVisible()) {
             mControllerFocus--;
+        }
         // NOLINTEND(bugprone-branch-clone)
         else if (button == mMagnitudeMinValue) {
             mMagnitudeMinSlider->setScrollPosition(mMagnitudeMinSlider->getScrollPosition() - 1);
@@ -438,14 +454,16 @@ bool EditEffectDialog::onControllerButtonEvent(const SDL_GamepadButtonEvent& arg
             onAreaChanged(nullptr, mAreaSlider->getScrollPosition());
         }
     } else if (arg.button == SDL_GAMEPAD_BUTTON_DPAD_RIGHT) {
-        if (button == mRangeButton)
+        if (button == mRangeButton) {
             onRangeButtonClicked(mRangeButton);
+        }
         // Each branch states its own case, kept apart to be read and changed as its own.
         // NOLINTBEGIN(bugprone-branch-clone)
-        else if (button == mDeleteButton)
+        else if (button == mDeleteButton) {
             mControllerFocus++;
-        else if (button == mOkButton)
+        } else if (button == mOkButton) {
             mControllerFocus++;
+        }
         // NOLINTEND(bugprone-branch-clone)
         else if (button == mMagnitudeMinValue) {
             mMagnitudeMinSlider->setScrollPosition(
@@ -463,8 +481,9 @@ bool EditEffectDialog::onControllerButtonEvent(const SDL_GamepadButtonEvent& arg
         }
     }
 
-    if (prevFocus != mControllerFocus)
+    if (prevFocus != mControllerFocus) {
         updateControllerFocus(prevFocus, mControllerFocus);
+    }
 
     return true;
 }
@@ -523,8 +542,9 @@ SpellCreationDialog::SpellCreationDialog()
 }
 
 void SpellCreationDialog::setPtr(const MWWorld::Ptr& actor) {
-    if (actor.isEmpty() || !actor.getClass().isActor())
+    if (actor.isEmpty() || !actor.getClass().isActor()) {
         throw std::runtime_error("Invalid argument in SpellCreationDialog::setPtr");
+    }
 
     mPtr = actor;
     mNameEdit->setCaption({});
@@ -616,8 +636,9 @@ void SpellCreationDialog::notifyEffectsChanged() {
     for (const ESM::ENAMstruct& effect : mEffects) {
         y += std::max(1.f, MWMechanics::calcEffectCost(effect, nullptr, MWMechanics::EffectCostMethod::PlayerSpell));
 
-        if (effect.mRange == ESM::RT_Target)
+        if (effect.mRange == ESM::RT_Target) {
             y *= 1.5f;
+        }
     }
 
     mSpell.mEffects.populate(mEffects);
@@ -648,8 +669,9 @@ bool SpellCreationDialog::onControllerButtonEvent(const SDL_GamepadButtonEvent& 
     } else if (arg.button == SDL_GAMEPAD_BUTTON_WEST) {
         onBuyButtonClicked(mBuyButton);
         return true;
-    } else
+    } else {
         return EffectEditorBase::onControllerButtonEvent(arg);
+    }
 }
 
 // ------------------------------------------------------------------------------------------------
@@ -682,8 +704,9 @@ void EffectEditorBase::startEditing() {
 
     for (const ESM::Spell* spell : spells) {
         // only normal spells count
-        if (spell->mData.mType != ESM::Spell::ST_Spell)
+        if (spell->mData.mType != ESM::Spell::ST_Spell) {
             continue;
+        }
 
         for (const ESM::IndexedENAMstruct& effectInfo : spell->mEffects.mList) {
             const ESM::MagicEffect* effect
@@ -692,15 +715,17 @@ void EffectEditorBase::startEditing() {
             // skip effects that do not allow spellmaking/enchanting
             std::int32_t requiredFlags
                 = (mType == Spellmaking) ? ESM::MagicEffect::AllowSpellmaking : ESM::MagicEffect::AllowEnchanting;
-            if (!(effect->mData.mFlags & requiredFlags))
+            if (!(effect->mData.mFlags & requiredFlags)) {
                 continue;
+            }
             if (effect->mName.empty()) {
                 Log(Debug::Warning) << "Cannot render nameless magic effect " << effect->mId;
                 continue;
             }
 
-            if (std::find(knownEffects.begin(), knownEffects.end(), effect) == knownEffects.end())
+            if (std::find(knownEffects.begin(), knownEffects.end(), effect) == knownEffects.end()) {
                 knownEffects.push_back(effect);
+            }
         }
     }
 
@@ -708,8 +733,9 @@ void EffectEditorBase::startEditing() {
 
     mAvailableEffectsList->clear();
 
-    for (const auto effect : knownEffects)
+    for (const auto effect : knownEffects) {
         mAvailableEffectsList->addItem(effect->mName);
+    }
     mAvailableEffectsList->adjustSize();
     mAvailableEffectsList->scrollToTop();
 
@@ -732,8 +758,9 @@ void EffectEditorBase::startEditing() {
         if (!mAvailableButtons.empty()) {
             MWBase::WindowManager& winMgr = *MWBase::Environment::get().getWindowManager();
             mAvailableButtons[0]->setStateSelected(true);
-            if (winMgr.getControllerTooltipVisible())
+            if (winMgr.getControllerTooltipVisible()) {
                 MWBase::Environment::get().getInputManager()->warpMouseToWidget(mAvailableButtons[0]);
+            }
         }
     }
 }
@@ -764,10 +791,12 @@ void EffectEditorBase::onSelectSkill() {
 }
 
 void EffectEditorBase::onAttributeOrSkillCancel() {
-    if (mSelectSkillDialog != nullptr)
+    if (mSelectSkillDialog != nullptr) {
         MWBase::Environment::get().getWindowManager()->removeDialog(std::move(mSelectSkillDialog));
-    if (mSelectAttributeDialog != nullptr)
+    }
+    if (mSelectAttributeDialog != nullptr) {
         MWBase::Environment::get().getWindowManager()->removeDialog(std::move(mSelectAttributeDialog));
+    }
 }
 
 void EffectEditorBase::onAvailableEffectClicked(MyGUI::Widget* sender) {
@@ -785,8 +814,9 @@ void EffectEditorBase::onAvailableEffectClicked(MyGUI::Widget* sender) {
     bool allowTouch = (effect->mData.mFlags & ESM::MagicEffect::CastTouch) && !mConstantEffect;
     bool allowTarget = (effect->mData.mFlags & ESM::MagicEffect::CastTarget) && !mConstantEffect;
 
-    if (!allowSelf && !allowTouch && !allowTarget)
+    if (!allowSelf && !allowTouch && !allowTarget) {
         return; // TODO: Show an error message popup?
+    }
 
     if (effect->mData.mFlags & ESM::MagicEffect::TargetSkill) {
         mSelectSkillDialog = std::make_unique<SelectSkillDialog>();
@@ -890,9 +920,11 @@ void EffectEditorBase::onEditEffect(MyGUI::Widget* sender) {
 
 void EffectEditorBase::setConstantEffect(bool constant) {
     mAddEffectDialog.setConstantEffect(constant);
-    if (!mConstantEffect && constant)
-        for (ESM::ENAMstruct& effect : mEffects)
+    if (!mConstantEffect && constant) {
+        for (ESM::ENAMstruct& effect : mEffects) {
             effect.mRange = ESM::RT_Self;
+        }
+    }
     mConstantEffect = constant;
 }
 
@@ -912,59 +944,69 @@ bool EffectEditorBase::onControllerButtonEvent(const SDL_GamepadButtonEvent& arg
         winMgr->setControllerTooltipEnabled(!winMgr->getControllerTooltipEnabled());
     } else if (arg.button == SDL_GAMEPAD_BUTTON_DPAD_UP) {
         if (mRightColumn && !mEffectButtons.empty()) {
-            if (mEffectFocus < mEffectButtons.size())
+            if (mEffectFocus < mEffectButtons.size()) {
                 mEffectButtons[mEffectFocus].first->setStateSelected(false);
+            }
             mEffectFocus = wrap(mEffectFocus, mEffectButtons.size(), -1);
             mEffectButtons[mEffectFocus].first->setStateSelected(true);
         } else if (!mRightColumn && !mAvailableButtons.empty()) {
-            if (mAvailableFocus < mAvailableButtons.size())
+            if (mAvailableFocus < mAvailableButtons.size()) {
                 mAvailableButtons[mAvailableFocus]->setStateSelected(false);
+            }
             mAvailableFocus = wrap(mAvailableFocus, mAvailableButtons.size(), -1);
             mAvailableButtons[mAvailableFocus]->setStateSelected(true);
         }
     } else if (arg.button == SDL_GAMEPAD_BUTTON_DPAD_DOWN) {
         if (mRightColumn && !mEffectButtons.empty()) {
-            if (mEffectFocus < mEffectButtons.size())
+            if (mEffectFocus < mEffectButtons.size()) {
                 mEffectButtons[mEffectFocus].first->setStateSelected(false);
+            }
             mEffectFocus = wrap(mEffectFocus, mEffectButtons.size(), 1);
             mEffectButtons[mEffectFocus].first->setStateSelected(true);
         } else if (!mRightColumn && !mAvailableButtons.empty()) {
-            if (mAvailableFocus < mAvailableButtons.size())
+            if (mAvailableFocus < mAvailableButtons.size()) {
                 mAvailableButtons[mAvailableFocus]->setStateSelected(false);
+            }
             mAvailableFocus = wrap(mAvailableFocus, mAvailableButtons.size(), 1);
             mAvailableButtons[mAvailableFocus]->setStateSelected(true);
         }
     } else if (arg.button == SDL_GAMEPAD_BUTTON_DPAD_LEFT && mRightColumn) {
         mRightColumn = false;
-        if (mEffectFocus < mEffectButtons.size())
+        if (mEffectFocus < mEffectButtons.size()) {
             mEffectButtons[mEffectFocus].first->setStateSelected(false);
-        if (mAvailableFocus < mAvailableButtons.size())
+        }
+        if (mAvailableFocus < mAvailableButtons.size()) {
             mAvailableButtons[mAvailableFocus]->setStateSelected(true);
+        }
 
         winMgr->setControllerTooltipVisible(Settings::gui().mControllerTooltips);
     } else if (arg.button == SDL_GAMEPAD_BUTTON_DPAD_RIGHT && !mRightColumn && !mEffectButtons.empty()) {
         mRightColumn = true;
-        if (mAvailableFocus < mAvailableButtons.size())
+        if (mAvailableFocus < mAvailableButtons.size()) {
             mAvailableButtons[mAvailableFocus]->setStateSelected(false);
-        if (mEffectFocus < mEffectButtons.size())
+        }
+        if (mEffectFocus < mEffectButtons.size()) {
             mEffectButtons[mEffectFocus].first->setStateSelected(true);
+        }
 
         winMgr->setControllerTooltipVisible(false);
-    } else
+    } else {
         return true;
+    }
 
     // Scroll the list to keep the active item in view
-    if (mAvailableFocus <= 5)
+    if (mAvailableFocus <= 5) {
         mAvailableEffectsList->setViewOffset(0);
-    else {
+    } else {
         const std::int32_t lineHeight = MWBase::Environment::get().getWindowManager()->getFontSize() + 3;
         mAvailableEffectsList->setViewOffset(-lineHeight * static_cast<std::int32_t>(mAvailableFocus - 5));
     }
 
     if (!mRightColumn && mAvailableFocus < mAvailableButtons.size()) {
         // Warp the mouse to the selected spell to show the tooltip
-        if (winMgr->getControllerTooltipVisible())
+        if (winMgr->getControllerTooltipVisible()) {
             MWBase::Environment::get().getInputManager()->warpMouseToWidget(mAvailableButtons[mAvailableFocus]);
+        }
     }
 
     return true;

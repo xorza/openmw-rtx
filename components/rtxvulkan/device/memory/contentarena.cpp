@@ -24,11 +24,12 @@ namespace
 /// requirements allow.
 ArenaIndex arenaAmong(const std::uint32_t types, const std::uint32_t content) {
     const std::uint32_t allowed = types & content;
-    if (allowed == 0)
+    if (allowed == 0) {
         throw Unsupported(
             std::format("no memory type of video memory alone takes the content's resources: "
                         "the resource takes types {:#x}, video memory alone is {:#x}",
                 types, content));
+    }
     return static_cast<ArenaIndex>(std::countr_zero(allowed));
 }
 } // namespace
@@ -54,14 +55,18 @@ ContentArena::ContentArena(const DeviceMakers makers)
 }
 
 ContentArena::~ContentArena() {
-    for (std::optional<Block>& block : mBlocks)
-        if (block.has_value())
+    for (std::optional<Block>& block : mBlocks) {
+        if (block.has_value()) {
             mSupply.give(std::move(block->mMemory));
+        }
+    }
 
     // What a `collect` that raised had taken and not yet stood.
-    for (BlockMade& made : mMade)
-        if (made.mMemory.has_value())
+    for (BlockMade& made : mMade) {
+        if (made.mMemory.has_value()) {
             mSupply.give(std::move(*made.mMemory));
+        }
+    }
 }
 
 void ContentArena::acquire(const BlockIndex block, const ArenaIndex arena, const VkDeviceSize bytes) {

@@ -74,42 +74,48 @@ bool startsFromSave(const ToolLine::Places& places) {
 const View* findChosenView(const ToolLine::Places& places, std::vector<View>& views) {
     std::string name = places.mView;
     if (name.empty()) {
-        if (!places.mCell.empty() || startsFromSave(places))
+        if (!places.mCell.empty() || startsFromSave(places)) {
             return nullptr;
+        }
 
         name = sDefaultView;
     }
 
     views = loadViews(viewsFile());
     const View* const chosen = findView(views, name);
-    if (chosen == nullptr)
+    if (chosen == nullptr) {
         throw LineRefused(describeUnknownView(name));
+    }
     return chosen;
 }
 
 /// The views the line names (`chooseViews`), whose fault an unknown one is.
 std::vector<View> viewsNamed(const std::vector<View>& views, const std::vector<std::string>& named) {
     Result<std::vector<View>, std::string> chosen = chooseViews(views, named);
-    if (!chosen.isOk())
+    if (!chosen.isOk()) {
         throw LineRefused(chosen.error());
+    }
     return std::move(chosen.value());
 }
 
 /// The views a suite names, whose file's fault an unknown one is.
 std::vector<View> viewsOfSuite(const std::vector<View>& views, const std::vector<std::string>& named) {
     Result<std::vector<View>, std::string> chosen = chooseViews(views, named);
-    if (!chosen.isOk())
+    if (!chosen.isOk()) {
         throw std::runtime_error(chosen.error());
+    }
     return std::move(chosen.value());
 }
 
 /// Has `request` write its frames' hashes into `out` and read a reference's from `against`,
 /// each where it is named.
 void hashInto(SessionRequest& request, const std::filesystem::path& out, const std::filesystem::path& against) {
-    if (!out.empty())
+    if (!out.empty()) {
         std::get<Flies>(request.mPurpose).mFiles.mHashes = out / sRunHashes;
-    if (!against.empty())
+    }
+    if (!against.empty()) {
         request.mAgainst = against / sRunHashes;
+    }
 }
 
 /// What `policy` does to one place: the route and the track a command does not follow go, the clock stops
@@ -123,8 +129,9 @@ void applyPolicy(const VerbPolicy& policy, Stop& stop) {
     const bool held = route != nullptr && route->mWorldHeld;
     const bool flown = route != nullptr && (policy.mFliesRoutes || held);
     const bool followed = schedule.getTrack() != nullptr && policy.mFollowsTracks;
-    if (!flown && !followed)
+    if (!flown && !followed) {
         schedule.mMotion = Stands{};
+    }
 
     schedule.mFrozen = policy.mFreezes && (!flown || held);
     stop.mSchedule.mFreeCamera = policy.mPlayed;
@@ -155,8 +162,9 @@ Stop stageOnePlace(const Command& command, const Framed& framed) {
         staged.mPlace.mSky.mHour = sky.mHour;
         staged.mPlace.mSky.mWeather = sky.mWeather;
         staged.mPlace.mSky.mAir = sky.mAir;
-        if (command.mLine.mFrame.mDay.mNamed)
+        if (command.mLine.mFrame.mDay.mNamed) {
             staged.mPlace.mSky.mDay = framed.mDay;
+        }
     } else {
         const View view = found != nullptr ? *found : View{ .mPlace = { .mStand = { .mCell = cell } } };
         staged = stopFor(view, skyGiven(sky, framed));
@@ -164,11 +172,13 @@ Stop stageOnePlace(const Command& command, const Framed& framed) {
 
     // Anything given on the command line wins over the view, which is the rule `stopFor`
     // already follows for the hour and the sky.
-    if (places.mPos.has_value())
+    if (places.mPos.has_value()) {
         staged.mPlace.mStand.mEye = places.mPos;
+    }
 
-    if (places.mLook.has_value() && !staged.mPlace.mStand.lookAt(*places.mLook))
+    if (places.mLook.has_value() && !staged.mPlace.mStand.lookAt(*places.mLook)) {
         throw LineRefused("--look faces the camera from an eye, and neither --pos nor the view names one");
+    }
 
     return staged;
 }
@@ -183,13 +193,15 @@ std::vector<Stop> stagePlaces(const Command& command, const Framed& framed, cons
 
     // A place named beside `--views` was refused as the line was read (`ToolOptions::read`).
     std::vector<Stop> stops;
-    if (!named.has_value())
+    if (!named.has_value()) {
         stops.push_back(stageOnePlace(command, framed));
-    else
+    } else {
         stops = stopsFrom(viewsNamed(loadViews(viewsFile()), *named), command.mLine, framed);
+    }
 
-    for (Stop& stop : stops)
+    for (Stop& stop : stops) {
         measureFrames(stop, frames);
+    }
 
     return stops;
 }
@@ -200,8 +212,9 @@ std::vector<Stop> stopsFrom(const std::vector<View>& views, const ToolLine& line
 
     std::vector<Stop> stops;
     stops.reserve(views.size());
-    for (const View& view : views)
+    for (const View& view : views) {
         stops.push_back(stopFor(view, given));
+    }
 
     return stops;
 }
@@ -214,8 +227,9 @@ HostedRun sessionFor(const Command& command, Framed framed, std::vector<Stop> st
     const ToolLine::Session& line = command.mLine.mSession;
 
     const VerbPolicy& policy = policyOf(command.mVerb);
-    for (Stop& stop : stops)
+    for (Stop& stop : stops) {
         applyPolicy(policy, stop);
+    }
 
     HostedRun hosted{ .mWindow = framed.mWindow, .mRequest = {}, .mAsks = framed.mAsks };
     SessionRequest& request = hosted.mRequest;
@@ -257,19 +271,23 @@ SuiteRun chooseBenchViews(const ToolLine& line, const std::string_view ownSuite,
         const BenchSuite* suite = findSuite(suites, run.mSuite);
         if (suite == nullptr) {
             std::string known;
-            for (const BenchSuite& candidate : suites)
+            for (const BenchSuite& candidate : suites) {
                 known += "\n  " + candidate.mName + "   " + candidate.mNote;
+            }
 
             throw LineRefused("no suite is called \"" + run.mSuite + "\". These are:" + known);
         }
 
         wanted = suite->mViews;
-        if (suite->mSettled.has_value())
+        if (suite->mSettled.has_value()) {
             framed.mSetup.mSettled = suite->mSettled;
-        if (suite->mReach.has_value() && !line.mFrame.mDistantCells.has_value())
+        }
+        if (suite->mReach.has_value() && !line.mFrame.mDistantCells.has_value()) {
             framed.mSetup.mMirror.mReach.mCells = *suite->mReach;
-    } else
+        }
+    } else {
         wanted = *places.mViews;
+    }
 
     run.mViews = places.mViews.has_value() ? viewsNamed(views, wanted) : viewsOfSuite(views, wanted);
     return run;
@@ -321,10 +339,12 @@ ShotPlan planShot(const Command& command, Framed framed) {
         };
 
         stop.mActions.mCapture = Actions::Capture{ .mFile = file("", frameRule) };
-        if (!doll.empty())
+        if (!doll.empty()) {
             stop.mActions.mDoll = Actions::Doll{ .mWho = doll, .mFile = file("-doll", PictureRule::Denoised) };
-        if (line.mMap)
+        }
+        if (line.mMap) {
             stop.mActions.mMapTile = file("-map", PictureRule::Denoised);
+        }
     }
 
     plan.mRun = sessionFor(command, std::move(framed), std::move(stops));
@@ -337,9 +357,11 @@ std::vector<WrittenPicture> picturesStood(
     const std::span<const ShotPlan::Asked> asked, const std::span<const std::string> passedOver) {
     std::vector<WrittenPicture> stood;
     stood.reserve(asked.size());
-    for (const ShotPlan::Asked& picture : asked)
-        if (std::ranges::find(passedOver, picture.mStop) == passedOver.end())
+    for (const ShotPlan::Asked& picture : asked) {
+        if (std::ranges::find(passedOver, picture.mStop) == passedOver.end()) {
             stood.push_back(picture.mPicture);
+        }
+    }
     return stood;
 }
 
@@ -358,8 +380,9 @@ HostedRun planBench(const Command& command, Framed framed) {
     // device. `--out` is where its hashes go, and its pictures where asked.
     const std::filesystem::path out = command.mLine.mOut.value_or(std::filesystem::path());
     const std::filesystem::path& against = command.mLine.mAgainst;
-    if (line.mPictures && out.empty())
+    if (line.mPictures && out.empty()) {
         throw LineRefused("--pictures writes into --out, and no --out was named");
+    }
     const bool hashing = !out.empty() || !against.empty();
 
     const std::filesystem::path& frameTimes = line.mFrameTimes;
@@ -367,8 +390,9 @@ HostedRun planBench(const Command& command, Framed framed) {
         stop.mSchedule.mSpec = spec;
         stop.mSchedule.mTurnThrough = turn;
         stop.mActions.mHash = hashing;
-        if (!frameTimes.empty())
+        if (!frameTimes.empty()) {
             stop.mActions.mFrameTimes = frameTimes / (stop.mPlace.mName + ".txt");
+        }
     }
 
     HostedRun hosted = sessionFor(command, std::move(framed), std::move(stops));
@@ -376,11 +400,14 @@ HostedRun planBench(const Command& command, Framed framed) {
     request.mSuite = run.mSuite;
     std::get<Flies>(request.mPurpose).mFiles.mJson = line.mJson;
     hashInto(request, out, against);
-    if (line.mPictures)
+    if (line.mPictures) {
         request.mPictures = out;
-    for (const std::filesystem::path& folder : { out, frameTimes })
-        if (!folder.empty())
+    }
+    for (const std::filesystem::path& folder : { out, frameTimes }) {
+        if (!folder.empty()) {
             hosted.mFolders.push_back(folder);
+        }
+    }
     request.mPerfControl = line.mPerfControl;
     return hosted;
 }
@@ -411,8 +438,9 @@ HostedRun planView(const Command& command, Framed framed) {
 }
 
 HostedRun planCheck(const Command& command, Framed framed) {
-    if (!command.mLine.mFrame.mHold.mNamed)
+    if (!command.mLine.mFrame.mHold.mNamed) {
         framed.mSetup.mRun.mProfile.mStressOverlapMs = sCheckHoldMs;
+    }
 
     const SuiteRun run = chooseBenchViews(command.mLine, "check", framed);
     std::vector<Stop> stops = stopsFrom(run.mViews, command.mLine, framed);
@@ -430,13 +458,16 @@ HostedRun planCheck(const Command& command, Framed framed) {
     for (Stop& stop : stops) {
         measureFrames(stop);
 
-        for (const Check check : every)
-            if (canAsk(check, stop, framed.mSetup.mRun.mProfile))
+        for (const Check check : every) {
+            if (canAsk(check, stop, framed.mSetup.mRun.mProfile)) {
                 stop.mActions.mChecks.push_back(check);
+            }
+        }
 
         // A route runs for as long as the line says, and ends where it arrives.
-        if (stop.mSchedule.getRoute() != nullptr)
+        if (stop.mSchedule.getRoute() != nullptr) {
             stop.mSchedule.mSpec.mRun = BenchSpan::seconds(command.mLine.mBench.mSeconds);
+        }
     }
 
     HostedRun hosted = sessionFor(command, std::move(framed), std::move(stops));
@@ -478,16 +509,18 @@ NoiseRun planNoiseRun(const Command& command, Framed framed) {
 
 FilmRun planFilmRun(const Command& command, Framed framed) {
     const std::filesystem::path& keys = command.mLine.mKeys;
-    if (keys.empty())
+    if (keys.empty()) {
         throw LineRefused("a film needs --keys=<file>, the keys `view --keys` appends on Home");
+    }
 
     // **The step is the run's, and the film counts every length in it**: the world moves a
     // frame of film between two frames.
     FilmPacing pacing = command.mLine.mFilm.mPacing;
     framed.mStep = pacing.mStep;
     framed.mSetup.mSettled = true;
-    if (framed.mSetup.mRun.mProfile.mUpscaler == Rtx::UpscalerChoice::Off)
+    if (framed.mSetup.mRun.mProfile.mUpscaler == Rtx::UpscalerChoice::Off) {
         throw LineRefused("a film is made under an upscaler, at native: name --upscaler=fsr or dlss");
+    }
     framed.mSetup.mRun.mProfile.mUpscale = sFilmUpscale;
 
     pacing.mFieldOfView = framed.mWindow.mFieldOfView;
@@ -510,10 +543,13 @@ HostedRun planTourRun(const Command& command, Framed framed, std::function<World
 
     // The rooms a person named as mattering, the interiors of the suite that measures them.
     const std::vector<BenchSuite> suites = loadSuites(suitesFile());
-    if (const BenchSuite* interiors = findSuite(suites, "interiors"))
-        for (const View& view : viewsOfSuite(loadViews(viewsFile()), interiors->mViews))
-            if (const CellAddress& cell = view.mPlace.mStand.mCell; !cell.empty() && !cell.isExterior())
+    if (const BenchSuite* interiors = findSuite(suites, "interiors")) {
+        for (const View& view : viewsOfSuite(loadViews(viewsFile()), interiors->mViews)) {
+            if (const CellAddress& cell = view.mPlace.mStand.mCell; !cell.empty() && !cell.isExterior()) {
                 pacing.mNamedRooms.push_back(cell.getSpelling());
+            }
+        }
+    }
 
     framed.mSetup.mHeadless = !command.mLine.mBench.mWindow;
     // **Unsettled, as the game streams**: a stated step settles a run, whose every hand-over then pours all it
@@ -526,8 +562,9 @@ HostedRun planTourRun(const Command& command, Framed framed, std::function<World
     framed.mSetup.mSteppedExpiry = MWRender::SteppedExpiry::AsTheGame;
     // The rate the step was made from and not one over the step, which rounds to 59.9999962.
     assert(pacing.mStep == sStepSeconds && "a tour steps at the measured rate, which its limit is held to");
-    if (line.mPaced)
+    if (line.mPaced) {
         framed.mWindow.mFramerateLimit = sStepRate;
+    }
 
     // What the tour writes, each after every leg: its record and its findings, the pictures Home marks, and each
     // leg's frames where asked.
@@ -546,12 +583,13 @@ HostedRun planTourRun(const Command& command, Framed framed, std::function<World
     request.mWhenAStopFails = WhenAStopFails::GoesOn;
     // **A plan states no path**: it flies nothing, so the last tour's record, findings and marks stand as they
     // were, and no folder is made for it.
-    if (line.mPlan)
+    if (line.mPlan) {
         request.mPurpose = PlansOnly{};
-    else {
+    } else {
         hosted.mFolders = { out };
-        if (!frameTimes.empty())
+        if (!frameTimes.empty()) {
             hosted.mFolders.push_back(frameTimes);
+        }
         request.mPurpose = Flies{ .mFiles = { .mJson = out / "tour.jsonl", .mHashes = {} } };
         request.mWatching = SessionRequest::Watching{ .mFailOn = line.mFailOn,
             .mPaced = line.mPaced,
@@ -567,23 +605,28 @@ HostedRun planTourRun(const Command& command, Framed framed, std::function<World
         const std::chrono::duration<double> read = std::chrono::steady_clock::now() - reading;
         const TourPlan plan = planTour(map, pacing);
         const Result<std::vector<std::size_t>, std::string> legs = line.mLegs.pick(plan);
-        if (!legs.isOk())
+        if (!legs.isOk()) {
             throw LineRefused(legs.error());
+        }
         Debug::getRawStdout() << describePlan(plan, legs.value(), line.mFrameMs)
                               << std::format("  the content's map read in {:.2f} s\n", read.count()) << std::flush;
-        if (line.mPlan)
+        if (line.mPlan) {
             return std::vector<Stop>{};
+        }
 
         // Every claim a leg can answer, asked at its end.
         std::vector<Stop> stops = stopsFor(plan, legs.value());
         for (Stop& stop : stops) {
             applyPolicy(policy, stop);
-            for (const Check check : everyCheck())
-                if (canAsk(check, stop, profile))
+            for (const Check check : everyCheck()) {
+                if (canAsk(check, stop, profile)) {
                     stop.mActions.mChecks.push_back(check);
+                }
+            }
             // A leg's name is the cell's spelling, which a file name may not hold.
-            if (!frameTimes.empty())
+            if (!frameTimes.empty()) {
                 stop.mActions.mFrameTimes = frameTimes / (stopNameOf(stop.mPlace.mName) + ".txt");
+            }
         }
         return stops;
     };

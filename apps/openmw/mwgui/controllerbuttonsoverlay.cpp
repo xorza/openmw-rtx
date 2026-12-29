@@ -53,10 +53,11 @@ ControllerButtonsOverlay::ControllerButtonsOverlay()
         getWidget(mButtons[i].mText, "Btn" + std::string(sButtonDefs[i].mName) + "Text");
         getWidget(mButtons[i].mHBox, "Btn" + std::string(sButtonDefs[i].mName));
 
-        if (sButtonDefs[i].mInputType == InputType_Axis)
+        if (sButtonDefs[i].mInputType == InputType_Axis) {
             setIcon(mButtons[i].mImage, inputMgr->getControllerAxisIcon(sButtonDefs[i].mId.mAxis));
-        else
+        } else {
             setIcon(mButtons[i].mImage, inputMgr->getControllerButtonIcon(sButtonDefs[i].mId.mButton));
+        }
     }
 
     getWidget(mHBox, "ButtonBox");
@@ -70,8 +71,9 @@ std::int32_t ControllerButtonsOverlay::getHeight() {
 void ControllerButtonsOverlay::setButtons(ControllerButtons* buttons) {
     std::int32_t buttonCount = 0;
     if (buttons != nullptr) {
-        for (const auto& row : sButtonDefs)
+        for (const auto& row : sButtonDefs) {
             buttonCount += updateButton(row.mButton, buttons->*(row.mField));
+        }
 
         mHBox->notifyChildrenSizeChanged();
     }
@@ -80,8 +82,9 @@ void ControllerButtonsOverlay::setButtons(ControllerButtons* buttons) {
 }
 
 void ControllerButtonsOverlay::setIcon(MyGUI::ImageBox* image, const std::string& imagePath) {
-    if (!imagePath.empty())
+    if (!imagePath.empty()) {
         image->setImageTexture(imagePath);
+    }
 }
 
 std::int32_t ControllerButtonsOverlay::updateButton(

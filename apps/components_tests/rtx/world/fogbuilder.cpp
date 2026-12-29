@@ -151,8 +151,9 @@ constexpr std::uint32_t sHaltonCount = 1000000;
 const std::vector<float>& shapes() {
     static const std::vector<float> taken = [] {
         std::vector<float> values(sHaltonCount);
-        for (std::uint32_t index = 1; index <= sHaltonCount; ++index)
+        for (std::uint32_t index = 1; index <= sHaltonCount; ++index) {
             values[index - 1] = shapeAt(sFogNoise, haltonAt(index));
+        }
 
         return values;
     }();
@@ -222,9 +223,11 @@ TEST(RtxFogNoiseTest, theTailTheStorageCannotHoldIsNegligible) {
 
     std::size_t clipped = 0;
     const auto count = std::size_t{ 2 } * sSize * sSize * sSize;
-    for (std::size_t at = 0; at < count; ++at)
-        if (noise[at] == 0 || noise[at] == 255)
+    for (std::size_t at = 0; at < count; ++at) {
+        if (noise[at] == 0 || noise[at] == 255) {
             ++clipped;
+        }
+    }
 
     EXPECT_LT(static_cast<double>(clipped) / static_cast<double>(count), 0.001)
         << clipped << " of " << count << " texels clamped";
@@ -251,30 +254,35 @@ TEST(RtxFogNoiseTest, theTileWrapsWithNoSeamAcrossAnyFace) {
 
     double inside = 0.0;
     std::size_t insideCount = 0;
-    for (std::int32_t z = 0; z < sSize; ++z)
-        for (std::int32_t y = 0; y < sSize; ++y)
+    for (std::int32_t z = 0; z < sSize; ++z) {
+        for (std::int32_t y = 0; y < sSize; ++y) {
             for (std::int32_t x = texelsPerCell - 1; x + 1 < sSize; x += texelsPerCell) {
                 inside += double{ std::abs(texelAt(noise, 0, x, y, z).x() - texelAt(noise, 0, x + 1, y, z).x()) };
                 ++insideCount;
             }
+        }
+    }
 
     const double typical = inside / static_cast<double>(insideCount);
 
     // The three faces, each against the slice that meets it on the other side.
     for (std::int32_t axis = 0; axis < 3; ++axis) {
         double across = 0.0;
-        for (std::int32_t a = 0; a < sSize; ++a)
+        for (std::int32_t a = 0; a < sSize; ++a) {
             for (std::int32_t b = 0; b < sSize; ++b) {
                 const auto pick = [&](std::int32_t along) {
-                    if (axis == 0)
+                    if (axis == 0) {
                         return texelAt(noise, 0, along, a, b);
-                    if (axis == 1)
+                    }
+                    if (axis == 1) {
                         return texelAt(noise, 0, a, along, b);
+                    }
                     return texelAt(noise, 0, a, b, along);
                 };
 
                 across += double{ std::abs(pick(sSize - 1).x() - pick(0).x()) };
             }
+        }
 
         across /= static_cast<double>(std::size_t{ sSize } * sSize);
 
@@ -300,8 +308,9 @@ TEST(RtxFogNoiseTest, theTileWrapsWithNoSeamAcrossAnyFace) {
 /// tile.
 TEST(RtxFogNoiseTest, theCoverageBandLeavesTheShareTheDensityIsDividedBy) {
     double total = 0.0;
-    for (const float shape : shapes())
+    for (const float shape : shapes()) {
         total += double{ smoothstep(Shaders::FOG_CLEARING, Shaders::FOG_SOLID, shape) };
+    }
 
     const double coverage = total / static_cast<double>(sHaltonCount);
 
@@ -331,16 +340,18 @@ TEST(RtxFogNoiseTest, everyLevelAMarchMayReadClearsTheShareTheDensityIsDividedBy
 
     const auto coverageAt = [&](std::int32_t level) {
         double total = 0.0;
-        for (std::uint32_t index = 1; index <= count; ++index)
+        for (std::uint32_t index = 1; index <= count; ++index) {
             total += double{ smoothstep(
                 Shaders::FOG_CLEARING, Shaders::FOG_SOLID, shapeAt(noise, haltonAt(index), level)) };
+        }
 
         return total / count;
     };
 
-    for (std::int32_t level = 0; level <= cap; ++level)
+    for (std::int32_t level = 0; level <= cap; ++level) {
         EXPECT_NEAR(coverageAt(level), double{ Shaders::FOG_COVERAGE }, 0.05 * double{ Shaders::FOG_COVERAGE })
             << "level " << level;
+    }
 
     // The single texel is the whole field's own mean, and the band maps a mean to about half
     // what it leaves of the field itself. That is the collapse the cap stays in front of.

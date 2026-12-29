@@ -31,8 +31,9 @@ inline constexpr std::uint32_t sMaxZoneCounters = 16;
 /// `GpuTimer` holds each to.
 inline constexpr std::uint32_t sMaxGpuZones = [] {
     std::uint32_t most = 0;
-    for (std::size_t zone = 0; zone < sFrameZoneCount; ++zone)
+    for (std::size_t zone = 0; zone < sFrameZoneCount; ++zone) {
         most += frameOpensMax(static_cast<FrameZone>(zone));
+    }
     return most;
 }();
 
@@ -119,14 +120,16 @@ public:
     /// Adds `stores` against `kernel`, beside what it holds already, and where they were first stored: the
     /// first a kernel came with is kept, the frame before's over the frame after's.
     void add(std::string_view kernel, std::uint32_t stores, std::optional<NotFiniteAt> first = std::nullopt) {
-        if (stores == 0)
+        if (stores == 0) {
             return;
+        }
 
         for (std::uint32_t at = 0; at < mCount; ++at) {
             if (mKernels[at].mKernel == kernel) {
                 mKernels[at].mStores += stores;
-                if (!mKernels[at].mFirst.has_value())
+                if (!mKernels[at].mFirst.has_value()) {
                     mKernels[at].mFirst = first;
+                }
                 return;
             }
         }
@@ -136,22 +139,26 @@ public:
     }
 
     void add(const NotFinite& more) {
-        for (const NotFiniteStores& kernel : more.kernels())
+        for (const NotFiniteStores& kernel : more.kernels()) {
             add(kernel.mKernel, kernel.mStores, kernel.mFirst);
+        }
     }
 
     std::uint32_t total() const {
         std::uint32_t sum = 0;
-        for (const NotFiniteStores& kernel : kernels())
+        for (const NotFiniteStores& kernel : kernels()) {
             sum += kernel.mStores;
+        }
         return sum;
     }
 
     /// What `kernel` wrote, or nought where it wrote nothing.
     std::uint32_t of(std::string_view kernel) const {
-        for (const NotFiniteStores& held : kernels())
-            if (held.mKernel == kernel)
+        for (const NotFiniteStores& held : kernels()) {
+            if (held.mKernel == kernel) {
                 return held.mStores;
+            }
+        }
         return 0;
     }
 

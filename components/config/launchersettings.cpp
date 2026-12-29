@@ -73,16 +73,18 @@ bool parseBool(const QString& value, bool& out) {
 bool parseInt(const QString& value, std::int32_t& out) {
     bool ok = false;
     const std::int32_t converted = value.toInt(&ok);
-    if (ok)
+    if (ok) {
         out = converted;
+    }
     return ok;
 }
 
 bool parseProfilePart(
     const QString& key, const QString& value, std::map<QString, LauncherSettings::Profile>& profiles) {
     const auto separator = static_cast<std::int32_t>(key.lastIndexOf('/'));
-    if (separator == -1)
+    if (separator == -1) {
         return false;
+    }
 
     const QString profileName = key.mid(0, separator);
     const QString suffix = key.mid(separator + 1);
@@ -112,8 +114,9 @@ bool parseSettingsSection(const QString& key, const QString& value, LauncherSett
         settings.mLanguage = value;
         return true;
     }
-    if (key == sWatchdogKey)
+    if (key == sWatchdogKey) {
         return parseBool(value, settings.mWatchdog);
+    }
 
     settings.mUnknown.emplaceBack(key, value);
     return true;
@@ -125,40 +128,49 @@ bool parseProfilesSection(const QString& key, const QString& value, LauncherSett
         return true;
     }
 
-    if (!parseProfilePart(key, value, profiles.mValues))
+    if (!parseProfilePart(key, value, profiles.mValues)) {
         profiles.mUnknown.emplaceBack(key, value);
+    }
     return true;
 }
 
 bool parseGeneralSection(const QString& key, const QString& value, LauncherSettings::General& general) {
-    if (key == sFirstRunKey)
+    if (key == sFirstRunKey) {
         return parseBool(value, general.mFirstRun);
-    if (key == sMainWindowWidthKey)
+    }
+    if (key == sMainWindowWidthKey) {
         return parseInt(value, general.mMainWindow.mWidth);
-    if (key == sMainWindowHeightKey)
+    }
+    if (key == sMainWindowHeightKey) {
         return parseInt(value, general.mMainWindow.mHeight);
-    if (key == sMainWindowPosXKey)
+    }
+    if (key == sMainWindowPosXKey) {
         return parseInt(value, general.mMainWindow.mPosX);
-    if (key == sMainWindowPosYKey)
+    }
+    if (key == sMainWindowPosYKey) {
         return parseInt(value, general.mMainWindow.mPosY);
+    }
 
     general.mUnknown.emplaceBack(key, value);
     return true;
 }
 
 bool parseImporterSection(const QString& key, const QString& value, LauncherSettings::Importer& importer) {
-    if (key == sImportContentSetupKey)
+    if (key == sImportContentSetupKey) {
         return parseBool(value, importer.mImportContentSetup);
-    if (key == sImportFontSetupKey)
+    }
+    if (key == sImportFontSetupKey) {
         return parseBool(value, importer.mImportFontSetup);
+    }
 
     importer.mUnknown.emplaceBack(key, value);
     return true;
 }
 
 void writeUnknownKeys(const LauncherSettings::UnknownKeys& values, QTextStream& stream) {
-    for (const auto& [key, value] : values)
+    for (const auto& [key, value] : values) {
         stream << key << '=' << value << '\n';
+    }
 }
 
 template <std::size_t size>
@@ -183,8 +195,9 @@ void writeKeyValue(const char (&key)[size], std::int32_t value, QTextStream& str
 
 template <std::size_t size>
 void writeKeyValues(const QString& prefix, const char (&suffix)[size], const QStringList& values, QTextStream& stream) {
-    for (const auto& v : values)
+    for (const auto& v : values) {
         stream << prefix << '/' << suffix << '=' << v << '\n';
+    }
 }
 
 void writeSettings(const LauncherSettings::Settings& value, QTextStream& stream) {
@@ -249,8 +262,9 @@ void Config::LauncherSettings::removeContentList(const QString& value) {
 QStringList Config::LauncherSettings::getContentLists() {
     QStringList result;
     result.reserve(static_cast<qsizetype>(mProfiles.mValues.size()));
-    for (const auto& [k, v] : mProfiles.mValues)
+    for (const auto& [k, v] : mProfiles.mValues) {
         result.push_back(k);
+    }
     return result;
 }
 
@@ -264,14 +278,16 @@ void Config::LauncherSettings::setContentList(const GameSettings& gameSettings) 
     const QList<SettingValue> archivesOriginal(gameSettings.getArchiveList());
     QStringList archives;
     for (const auto& archive : archivesOriginal) {
-        if (gameSettings.isUserSetting(archive))
+        if (gameSettings.isUserSetting(archive)) {
             archives.push_back(archive.value);
+        }
     }
     const QList<SettingValue> filesOriginal(gameSettings.getContentList());
     QStringList files;
     for (const auto& file : filesOriginal) {
-        if (gameSettings.isUserSetting(file))
+        if (gameSettings.isUserSetting(file)) {
             files.push_back(file.value);
+        }
     }
 
     // if openmw.cfg has no content, exit so we don't create an empty content list.
@@ -297,14 +313,17 @@ void Config::LauncherSettings::setContentList(const GameSettings& gameSettings) 
             return dir.originalRepresentation == listDir
                 || QDir::cleanPath(dir.originalRepresentation).compare(QDir::cleanPath(listDir), caseSensitivity) == 0;
         };
-        if (!std::ranges::equal(dirs, listDirs, compareDataDirectories))
+        if (!std::ranges::equal(dirs, listDirs, compareDataDirectories)) {
             continue;
+        }
         constexpr auto compareFiles
             = [](const QString& a, const QString& b) { return a.compare(b, Qt::CaseInsensitive) == 0; };
-        if (!std::ranges::equal(files, getContentListFiles(listName), compareFiles))
+        if (!std::ranges::equal(files, getContentListFiles(listName), compareFiles)) {
             continue;
-        if (!std::ranges::equal(archives, getArchiveList(listName), compareFiles))
+        }
+        if (!std::ranges::equal(archives, getArchiveList(listName), compareFiles)) {
             continue;
+        }
         setCurrentContentListName(listName);
         return;
     }
@@ -313,8 +332,9 @@ void Config::LauncherSettings::setContentList(const GameSettings& gameSettings) 
     QString newContentListName(makeNewContentListName());
     setCurrentContentListName(newContentListName);
     QStringList newListDirs;
-    for (const auto& dir : dirs)
+    for (const auto& dir : dirs) {
         newListDirs.push_back(dir.originalRepresentation);
+    }
     setContentList(newContentListName, newListDirs, archives, files, {});
 }
 
@@ -329,41 +349,49 @@ void Config::LauncherSettings::setContentList(const QString& contentListName, co
 
 QStringList Config::LauncherSettings::getUserFilesInOrder(const QString& contentListName) const {
     const Profile* profile = findProfile(contentListName);
-    if (profile == nullptr)
+    if (profile == nullptr) {
         return {};
+    }
     return profile->mUserFilesInOrder;
 }
 
 QStringList Config::LauncherSettings::getDataDirectoryList(const QString& contentListName) const {
     const Profile* profile = findProfile(contentListName);
-    if (profile == nullptr)
+    if (profile == nullptr) {
         return {};
+    }
     return profile->mData;
 }
 
 QStringList Config::LauncherSettings::getArchiveList(const QString& contentListName) const {
     const Profile* profile = findProfile(contentListName);
-    if (profile == nullptr)
+    if (profile == nullptr) {
         return {};
+    }
     return profile->mArchives;
 }
 
 QStringList Config::LauncherSettings::getContentListFiles(const QString& contentListName) const {
     const Profile* profile = findProfile(contentListName);
-    if (profile == nullptr)
+    if (profile == nullptr) {
         return {};
+    }
     return profile->mContent;
 }
 
 bool Config::LauncherSettings::setValue(const QString& sectionPrefix, const QString& key, const QString& value) {
-    if (sectionPrefix == sSettingsSection)
+    if (sectionPrefix == sSettingsSection) {
         return parseSettingsSection(key, value, mSettings);
-    if (sectionPrefix == sProfilesSection)
+    }
+    if (sectionPrefix == sProfilesSection) {
         return parseProfilesSection(key, value, mProfiles);
-    if (sectionPrefix == sGeneralSection)
+    }
+    if (sectionPrefix == sGeneralSection) {
         return parseGeneralSection(key, value, mGeneral);
-    if (sectionPrefix == sImporterSection)
+    }
+    if (sectionPrefix == sImporterSection) {
         return parseImporterSection(key, value, mImporter);
+    }
 
     mUnknownSections[sectionPrefix].emplaceBack(key, value);
     return true;
@@ -380,8 +408,9 @@ void Config::LauncherSettings::readFile(QTextStream& stream, bool missingOnly) {
     while (!stream.atEnd()) {
         const QString line = stream.readLine();
 
-        if (line.isEmpty() || line.startsWith("#"))
+        if (line.isEmpty() || line.startsWith("#")) {
             continue;
+        }
 
         const QRegularExpressionMatch sectionMatch = sectionRe.match(line);
         if (sectionMatch.hasMatch()) {
@@ -389,34 +418,39 @@ void Config::LauncherSettings::readFile(QTextStream& stream, bool missingOnly) {
             continue;
         }
 
-        if (section.isEmpty())
+        if (section.isEmpty()) {
             continue;
+        }
 
         const QRegularExpressionMatch keyMatch = keyRe.match(line);
-        if (!keyMatch.hasMatch())
+        if (!keyMatch.hasMatch()) {
             continue;
+        }
 
         const QString key = keyMatch.captured(1).trimmed();
         const QString value = keyMatch.captured(2).trimmed();
 
         const QString id = "[" + section + "]." + key;
-        if (missingOnly && mReadKeys.contains(id))
+        if (missingOnly && mReadKeys.contains(id)) {
             continue;
+        }
 
-        if (!setValue(section, key, value))
+        if (!setValue(section, key, value)) {
             Log(Debug::Warning) << "Invalid value in the launcher config file: section: "
                                 << section.toUtf8().constData() << " key: " << key.toUtf8().constData()
                                 << " value: " << value.toUtf8().constData();
-        else
+        } else {
             readKeys.insert(id);
+        }
     }
     mReadKeys.unite(readKeys);
 }
 
 const Config::LauncherSettings::Profile* Config::LauncherSettings::findProfile(const QString& name) const {
     const auto it = mProfiles.mValues.find(name);
-    if (it == mProfiles.mValues.end())
+    if (it == mProfiles.mValues.end()) {
         return nullptr;
+    }
     return &it->second;
 }
 
@@ -430,16 +464,19 @@ void Config::LauncherSettings::clear() {
 }
 
 QString Config::encodingOfLanguage(const QString& language) {
-    if (language == QLatin1String("Polish"))
+    if (language == QLatin1String("Polish")) {
         return QStringLiteral("win1250");
-    if (language == QLatin1String("Russian"))
+    }
+    if (language == QLatin1String("Russian")) {
         return QStringLiteral("win1251");
+    }
     return QStringLiteral("win1252");
 }
 
 QString Config::languageForEncoding(const QStringList& languages, const QString& stored, const QString& encoding) {
-    if (languages.contains(stored) && encodingOfLanguage(stored) == encoding)
+    if (languages.contains(stored) && encodingOfLanguage(stored) == encoding) {
         return stored;
+    }
     const auto reads = std::find_if(languages.begin(), languages.end(),
         [&](const QString& language) { return encodingOfLanguage(language) == encoding; });
     return reads != languages.end() ? *reads : stored;

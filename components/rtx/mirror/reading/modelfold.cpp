@@ -17,11 +17,14 @@ ModelFold::ModelFold(const ModelFold& copy, const osg::CopyOp& op)
 
 const ModelFold* ModelFold::of(const osg::Geometry& geometry) {
     const osg::UserDataContainer* const user = geometry.getUserDataContainer();
-    if (user == nullptr)
+    if (user == nullptr) {
         return nullptr;
-    for (std::uint32_t at = 0; at < user->getNumUserObjects(); ++at)
-        if (const auto* const fold = dynamic_cast<const ModelFold*>(user->getUserObject(at)))
+    }
+    for (std::uint32_t at = 0; at < user->getNumUserObjects(); ++at) {
+        if (const auto* const fold = dynamic_cast<const ModelFold*>(user->getUserObject(at))) {
             return fold;
+        }
+    }
     return nullptr;
 }
 

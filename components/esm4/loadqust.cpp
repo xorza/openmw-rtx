@@ -58,8 +58,9 @@ void ESM4::Quest::load(ESM4::Reader& reader) {
 
                     // if ((mData.flags & Flag_StartGameEnabled) != 0)
                     // std::cout << "start quest " << mEditorId << std::endl;
-                } else
+                } else {
                     reader.get(mData); // FO3
+                }
 
                 break;
             }
@@ -77,8 +78,9 @@ void ESM4::Quest::load(ESM4::Reader& reader) {
                 } else if (subHdr.dataSize == 28) {
                     TargetCondition cond{};
                     reader.get(cond); // FO3/FNV
-                    if (cond.reference)
+                    if (cond.reference) {
                         reader.adjustFormId(cond.reference);
+                    }
                     mTargetConditions.push_back(cond);
                 } else {
                     // one record with size 20: EDID GenericSupMutBehemoth

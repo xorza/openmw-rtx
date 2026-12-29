@@ -17,15 +17,17 @@ struct ReaderUtils
     static void readAll(ESM4::Reader& reader, RecordInvocable&& recordInvocable, GroupInvocable&& groupInvocable) {
         while (reader.hasMoreRecs()) {
             reader.exitGroupCheck();
-            if (!readItem(reader, recordInvocable, groupInvocable))
+            if (!readItem(reader, recordInvocable, groupInvocable)) {
                 break;
+            }
         }
     }
 
     template <typename RecordInvocable>
     static void readRecord(ESM4::Reader& reader, RecordInvocable&& recordInvocable) {
-        if (!recordInvocable(reader))
+        if (!recordInvocable(reader)) {
             reader.skipRecordData();
+        }
     }
 
     template <typename RecordInvocable, typename GroupInvocable>
@@ -50,8 +52,9 @@ struct ReaderUtils
             case ESM4::Grp_CellVisibleDistChild:
                 reader.adjustGRUPFormId();
                 reader.enterGroup();
-                if (!reader.hasMoreRecs())
+                if (!reader.hasMoreRecs()) {
                     return false;
+                }
                 return readItem(reader, recordInvocable, groupInvocable);
         }
 
@@ -62,13 +65,15 @@ struct ReaderUtils
 
     template <typename RecordInvocable, typename GroupInvocable>
     static bool readItem(ESM4::Reader& reader, RecordInvocable&& recordInvocable, GroupInvocable&& groupInvocable) {
-        if (!reader.hasMoreRecs() || !reader.getRecordHeader())
+        if (!reader.hasMoreRecs() || !reader.getRecordHeader()) {
             return false;
+        }
 
         const ESM4::RecordHeader& header = reader.hdr();
 
-        if (header.record.typeId == ESM4::REC_GRUP)
+        if (header.record.typeId == ESM4::REC_GRUP) {
             return readGroup(reader, recordInvocable, groupInvocable);
+        }
 
         readRecord(reader, recordInvocable);
         return true;

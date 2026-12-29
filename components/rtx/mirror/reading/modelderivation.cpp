@@ -48,15 +48,17 @@ public:
 
     void apply(osg::Drawable& drawable) override {
         const DrawableRead read = readDrawable(drawable, mKinds.of(drawable), {});
-        if (read.mGeometry == nullptr || ModelFold::of(*read.mGeometry) != nullptr)
+        if (read.mGeometry == nullptr || ModelFold::of(*read.mGeometry) != nullptr) {
             return;
+        }
 
         MeshReading reading;
         const Result<MeshRead, std::string> readMesh = mReader.read(mContent, read, modelOf(getNodePath()), reading);
         // A face its reader refuses, or one with no triangle, is refused or skipped by every reader again,
         // and carries nothing.
-        if (!readMesh.isOk() || readMesh.value() == MeshRead::Empty)
+        if (!readMesh.isOk() || readMesh.value() == MeshRead::Empty) {
             return;
+        }
 
         const osg::ref_ptr<ModelFold> fold = new ModelFold;
         fold->mInput = reading.mShapeKey;

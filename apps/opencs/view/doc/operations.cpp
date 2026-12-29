@@ -29,11 +29,12 @@ CSVDoc::Operations::Operations() {
 }
 
 void CSVDoc::Operations::setProgress(std::int32_t current, std::int32_t max, std::int32_t type, std::int32_t threads) {
-    for (auto& eachOperation : mOperations)
+    for (auto& eachOperation : mOperations) {
         if (eachOperation->getType() == type) {
             eachOperation->setProgress(current, max, threads);
             return;
         }
+    }
 
     auto* operation = new Operation(type, this);
     connect(operation, qOverload<std::int32_t>(&Operation::abortOperation), this, &Operations::abortOperation);
@@ -49,7 +50,7 @@ void CSVDoc::Operations::setProgress(std::int32_t current, std::int32_t max, std
 }
 
 void CSVDoc::Operations::quitOperation(std::int32_t type) {
-    for (auto iter(mOperations.begin()); iter != mOperations.end(); ++iter)
+    for (auto iter(mOperations.begin()); iter != mOperations.end(); ++iter) {
         if ((*iter)->getType() == type) {
             mLayout->removeItem((*iter)->getLayout());
 
@@ -57,11 +58,13 @@ void CSVDoc::Operations::quitOperation(std::int32_t type) {
             mOperations.erase(iter);
 
             auto newCount = static_cast<std::int32_t>(mOperations.size());
-            if (newCount > 0)
+            if (newCount > 0) {
                 setFixedHeight(operationLineHeight * newCount);
-            else
+            } else {
                 setVisible(false);
+            }
 
             break;
         }
+    }
 }

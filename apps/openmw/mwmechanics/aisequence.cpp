@@ -27,8 +27,9 @@ namespace MWMechanics
 {
 
 void AiSequence::copy(const AiSequence& sequence) {
-    for (const auto& package : sequence.mPackages)
+    for (const auto& package : sequence.mPackages) {
         mPackages.push_back(package->clone());
+    }
 
     // We need to keep an AiWander storage, if present - it has a state machine.
     // Not sure about another temporary storages
@@ -64,10 +65,11 @@ AiSequence::~AiSequence() {
 }
 
 void AiSequence::onPackageAdded(const AiPackage& package) {
-    if (package.getTypeId() == AiPackageTypeId::Combat)
+    if (package.getTypeId() == AiPackageTypeId::Combat) {
         mNumCombatPackages++;
-    else if (package.getTypeId() == AiPackageTypeId::Pursue)
+    } else if (package.getTypeId() == AiPackageTypeId::Pursue) {
         mNumPursuitPackages++;
+    }
 
     assert(mNumCombatPackages >= 0);
     assert(mNumPursuitPackages >= 0);
@@ -76,25 +78,29 @@ void AiSequence::onPackageAdded(const AiPackage& package) {
 void AiSequence::onPackageRemoved(const AiPackage& package) {
     if (package.getTypeId() == AiPackageTypeId::Combat) {
         mNumCombatPackages--;
-        if (mNumCombatPackages == 0)
+        if (mNumCombatPackages == 0) {
             mResetFriendlyHits = true;
-    } else if (package.getTypeId() == AiPackageTypeId::Pursue)
+        }
+    } else if (package.getTypeId() == AiPackageTypeId::Pursue) {
         mNumPursuitPackages--;
+    }
 
     assert(mNumCombatPackages >= 0);
     assert(mNumPursuitPackages >= 0);
 }
 
 AiPackageTypeId AiSequence::getTypeId() const {
-    if (mPackages.empty())
+    if (mPackages.empty()) {
         return AiPackageTypeId::None;
+    }
 
     return mPackages.front()->getTypeId();
 }
 
 bool AiSequence::getCombatTarget(MWWorld::Ptr& targetActor) const {
-    if (getTypeId() != AiPackageTypeId::Combat)
+    if (getTypeId() != AiPackageTypeId::Combat) {
         return false;
+    }
 
     targetActor = mPackages.front()->getTarget();
 
@@ -105,8 +111,9 @@ bool AiSequence::getCombatTargets(std::vector<MWWorld::Ptr>& targetActors) const
     for (const auto& package : mPackages) {
         if (package->getTypeId() == MWMechanics::AiPackageTypeId::Combat) {
             const MWWorld::Ptr target = package->getTarget();
-            if (!target.isEmpty())
+            if (!target.isEmpty()) {
                 targetActors.push_back(target);
+            }
         }
     }
 
@@ -130,22 +137,25 @@ bool AiSequence::isInPursuit() const {
 }
 
 bool AiSequence::isFleeing() const {
-    if (!isInCombat())
+    if (!isInCombat()) {
         return false;
+    }
 
     const AiCombatStorage* storage = mAiState.getPtr<AiCombatStorage>();
     return storage && storage->isFleeing();
 }
 
 bool AiSequence::isEngagedWithActor() const {
-    if (!isInCombat())
+    if (!isInCombat()) {
         return false;
+    }
 
     for (const auto& package : mPackages) {
         if (package->getTypeId() == AiPackageTypeId::Combat) {
             MWWorld::Ptr target2 = package->getTarget();
-            if (!target2.isEmpty() && target2.getClass().isNpc())
+            if (!target2.isEmpty() && target2.getClass().isNpc()) {
                 return true;
+            }
         }
     }
     return false;
@@ -158,13 +168,15 @@ bool AiSequence::hasPackage(AiPackageTypeId typeId) const {
 }
 
 bool AiSequence::isInCombat(const MWWorld::Ptr& actor) const {
-    if (!isInCombat())
+    if (!isInCombat()) {
         return false;
+    }
 
     for (const auto& package : mPackages) {
         if (package->getTypeId() == AiPackageTypeId::Combat) {
-            if (package->targetIs(actor))
+            if (package->targetIs(actor)) {
                 return true;
+            }
         }
     }
     return false;
@@ -174,8 +186,9 @@ void AiSequence::removePackagesById(AiPackageTypeId id) {
     for (auto it = mPackages.begin(); it != mPackages.end();) {
         if ((*it)->getTypeId() == id) {
             it = erase(it);
-        } else
+        } else {
             ++it;
+        }
     }
 }
 
@@ -188,8 +201,9 @@ void AiSequence::stopCombat(const std::vector<MWWorld::Ptr>& targets) {
         if ((*it)->getTypeId() == AiPackageTypeId::Combat
             && std::find(targets.begin(), targets.end(), (*it)->getTarget()) != targets.end()) {
             it = erase(it);
-        } else
+        } else {
             ++it;
+        }
     }
 }
 
@@ -226,13 +240,15 @@ void AiSequence::execute(
     }
 
     auto* package = mPackages.front().get();
-    if (!package->alwaysActive() && outOfRange)
+    if (!package->alwaysActive() && outOfRange) {
         return;
+    }
 
     auto packageTypeId = package->getTypeId();
     // workaround ai packages not being handled as in the vanilla engine
-    if (isActualAiPackage(packageTypeId))
+    if (isActualAiPackage(packageTypeId)) {
         mLastAiPackage = packageTypeId;
+    }
     // if active package is combat one, choose nearest target
     if (packageTypeId == AiPackageTypeId::Combat) {
         auto itActualCombat = mPackages.end();
@@ -243,8 +259,9 @@ void AiSequence::execute(
         bool foundFightable = false;
 
         for (auto it = mPackages.begin(); it != mPackages.end();) {
-            if ((*it)->getTypeId() != AiPackageTypeId::Combat)
+            if ((*it)->getTypeId() != AiPackageTypeId::Combat) {
                 break;
+            }
 
             MWWorld::Ptr target = (*it)->getTarget();
 
@@ -257,8 +274,9 @@ void AiSequence::execute(
                 float distTo = (targetPos.asVec3() - vActorPos).length2();
 
                 // Small threshold for changing target
-                if (it == mPackages.begin())
+                if (it == mPackages.begin()) {
                     distTo = std::max(0.f, distTo - 2500.f);
+                }
 
                 // Pick the closest fightable target
                 // If none are fightable, pick the closest target
@@ -278,8 +296,9 @@ void AiSequence::execute(
             }
         }
 
-        if (mPackages.empty())
+        if (mPackages.empty()) {
             return;
+        }
 
         if (nearestDist < std::numeric_limits<float>::max() && mPackages.begin() != itActualCombat) {
             assert(itActualCombat != mPackages.end());
@@ -307,8 +326,9 @@ void AiSequence::execute(
 
             erase(activePackageIt);
 
-            if (isActualAiPackage(packageTypeId))
+            if (isActualAiPackage(packageTypeId)) {
                 mDone = true;
+            }
         } else {
             mDone = false;
         }
@@ -324,8 +344,9 @@ void AiSequence::clear() {
 }
 
 void AiSequence::stack(const AiPackage& package, const MWWorld::Ptr& actor, bool cancelOther) {
-    if (actor == getPlayer())
+    if (actor == getPlayer()) {
         throw std::runtime_error("Can't add AI packages to player");
+    }
 
     // Stop combat when a non-combat AI package is added
     if (isActualAiPackage(package.getTypeId())) {
@@ -334,10 +355,12 @@ void AiSequence::stack(const AiPackage& package, const MWWorld::Ptr& actor, bool
             const auto& mechanicsManager = MWBase::Environment::get().getMechanicsManager();
             std::vector<MWWorld::Ptr> newAllies = mechanicsManager->getActorsSidingWith(package.getTarget());
             std::vector<MWWorld::Ptr> allies = mechanicsManager->getActorsSidingWith(actor);
-            for (const auto& ally : allies)
+            for (const auto& ally : allies) {
                 ally.getClass().getCreatureStats(ally).getAiSequence().stopCombat(newAllies);
-            for (const auto& ally : newAllies)
+            }
+            for (const auto& ally : newAllies) {
                 ally.getClass().getCreatureStats(ally).getAiSequence().stopCombat(allies);
+            }
         }
         stopCombat();
     }
@@ -367,8 +390,9 @@ void AiSequence::stack(const AiPackage& package, const MWWorld::Ptr& actor, bool
         for (auto it = mPackages.begin(); it != mPackages.end();) {
             if ((*it)->canCancel()) {
                 it = erase(it);
-            } else
+            } else {
                 ++it;
+            }
         }
     }
 
@@ -382,13 +406,15 @@ void AiSequence::stack(const AiPackage& package, const MWWorld::Ptr& actor, bool
         }
 
         if ((*it)->getPriority() <= package.getPriority()) {
-            if (cancelOther && isActualAiPackage((*it)->getTypeId()))
+            if (cancelOther && isActualAiPackage((*it)->getTypeId())) {
                 mAiState.reset();
+            }
             onPackageAdded(package);
             it = mPackages.insert(it, package.clone());
             if (newTypeId == MWMechanics::AiPackageTypeId::Follow) {
-                for (++it; it != mPackages.end(); ++it)
+                for (++it; it != mPackages.end(); ++it) {
                     (*it)->resetInitialPosition();
+                }
             }
             return;
         }
@@ -398,8 +424,9 @@ void AiSequence::stack(const AiPackage& package, const MWWorld::Ptr& actor, bool
     mPackages.push_back(package.clone());
 
     // Make sure that temporary storage is empty
-    if (cancelOther)
+    if (cancelOther) {
         mAiState.reset();
+    }
 }
 
 bool MWMechanics::AiSequence::isEmpty() const {
@@ -407,8 +434,9 @@ bool MWMechanics::AiSequence::isEmpty() const {
 }
 
 const AiPackage& MWMechanics::AiSequence::getActivePackage() const {
-    if (mPackages.empty())
+    if (mPackages.empty()) {
         throw std::runtime_error(std::string("No AI Package!"));
+    }
     return *mPackages.front();
 }
 
@@ -419,8 +447,9 @@ void AiSequence::fill(const ESM::AIPackageList& list) {
             ESM::AIWander data = esmPackage.mWander;
             std::vector<std::uint8_t> idles;
             idles.reserve(8);
-            for (std::uint8_t i : data.mIdle)
+            for (std::uint8_t i : data.mIdle) {
                 idles.push_back(i);
+            }
             package = std::make_unique<MWMechanics::AiWander>(
                 data.mDistance, data.mDuration, data.mTimeOfDay, idles, data.mShouldRepeat != 0);
         } else if (esmPackage.mType == ESM::AI_Escort) {
@@ -447,15 +476,17 @@ void AiSequence::fill(const ESM::AIPackageList& list) {
 }
 
 void AiSequence::writeState(ESM::AiSequence::AiSequence& sequence) const {
-    for (const auto& package : mPackages)
+    for (const auto& package : mPackages) {
         package->writeState(sequence);
+    }
 
     sequence.mLastAiPackage = static_cast<std::int32_t>(mLastAiPackage);
 }
 
 void AiSequence::readState(const ESM::AiSequence::AiSequence& sequence) {
-    if (!sequence.mPackages.empty())
+    if (!sequence.mPackages.empty()) {
         clear();
+    }
 
     // Load packages
     for (auto& container : sequence.mPackages) {
@@ -469,10 +500,11 @@ void AiSequence::readState(const ESM::AiSequence::AiSequence& sequence) {
             }
             case ESM::AiSequence::Ai_Travel: {
                 const auto& source = static_cast<const ESM::AiSequence::AiTravel&>(*container.mPackage);
-                if (source.mHidden)
+                if (source.mHidden) {
                     package = std::make_unique<AiInternalTravel>(&source);
-                else
+                } else {
                     package = std::make_unique<AiTravel>(&source);
+                }
                 break;
             }
             case ESM::AiSequence::Ai_Escort: {
@@ -508,11 +540,13 @@ void AiSequence::readState(const ESM::AiSequence::AiSequence& sequence) {
                 break;
         }
 
-        if (!package.get())
+        if (!package.get()) {
             continue;
-        if (hasTarget && sequence.mActorIdConverter)
+        }
+        if (hasTarget && sequence.mActorIdConverter) {
             sequence.mActorIdConverter->convert(
                 package->mTargetActor, static_cast<std::int32_t>(package->mTargetActor.mIndex));
+        }
 
         onPackageAdded(*package);
         mPackages.push_back(std::move(package));

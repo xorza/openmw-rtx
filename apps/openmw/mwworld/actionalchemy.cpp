@@ -11,8 +11,9 @@ ActionAlchemy::ActionAlchemy(bool force)
     , mForce(force) {}
 
 void ActionAlchemy::executeImp(const Ptr& actor) {
-    if (actor != MWMechanics::getPlayer())
+    if (actor != MWMechanics::getPlayer()) {
         return;
+    }
 
     if (!mForce && MWMechanics::isPlayerInCombat()) { // Ensure we're not in combat
         MWBase::Environment::get().getWindowManager()->messageBox("#{sInventoryMessage3}");

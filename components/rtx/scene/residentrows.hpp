@@ -48,9 +48,11 @@ public:
 
     /// Says the device stands no row (`SceneDesc::standNothing`).
     void standNothing() {
-        for (std::uint32_t at = 0; at < this->size(); ++at)
-            if (const I row(at); this->isLive(row))
+        for (std::uint32_t at = 0; at < this->size(); ++at) {
+            if (const I row(at); this->isLive(row)) {
                 this->rowAt(row).mStands = false;
+            }
+        }
     }
 
     /// The rows that rest, oldest first (`RestQueue`): how many, and the order, each row's `mRest.mAfter`
@@ -64,9 +66,11 @@ public:
     template <std::predicate<const Row&> Releasable>
     I oldestResting(Releasable releasable) {
         settleResting();
-        for (I row = mResting.first(); row != sNoRow; row = this->rowAt(row).mRest.mAfter)
-            if (releasable(std::as_const(this->rowAt(row))))
+        for (I row = mResting.first(); row != sNoRow; row = this->rowAt(row).mRest.mAfter) {
+            if (releasable(std::as_const(this->rowAt(row)))) {
                 return row;
+            }
+        }
         return sNoRow;
     }
 
@@ -81,8 +85,9 @@ protected:
     /// `HeldRows::takeRow`.
     I takeRow(Row row) {
         const I index = Held::takeRow(std::move(row));
-        if (index.at() == mGenerations.size())
+        if (index.at() == mGenerations.size()) {
             mGenerations.push_back(0);
+        }
         return index;
     }
 

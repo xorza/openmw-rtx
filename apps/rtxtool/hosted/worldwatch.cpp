@@ -64,8 +64,9 @@ FindingPlace WorldWatch::read(const std::string_view leg, const std::uint32_t fr
     mNote.take(air);
     const MWBase::World& world = *MWBase::Environment::get().getWorld();
     FindingPlace place{ .mLeg = std::string(leg), .mFrame = frame };
-    if (const Place* stood = mNote.getLeft())
+    if (const Place* stood = mNote.getLeft()) {
         place.mStood = *stood;
+    }
     FindingSky sky;
     sky.mLeft = Rtx::weatherOfScriptId(world.getCurrentWeatherScriptId()).value_or(Rtx::Weather::Clear);
     sky.mArriving = Rtx::weatherOfScriptId(world.getNextWeatherScriptId()).value_or(sky.mLeft);

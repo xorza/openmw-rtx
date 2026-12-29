@@ -16,10 +16,12 @@ SPTTextureMap readTextureMap(SPTStream& stream) {
     SPTTextureMap map;
     while (true) {
         const std::int32_t section = stream.readSection();
-        if (section == 70001)
+        if (section == 70001) {
             return map;
-        if (section < 70002 || section > 70008)
+        }
+        if (section < 70002 || section > 70008) {
             throw std::runtime_error(std::format("Unknown section {} in texture map", section));
+        }
         map.mLayers[static_cast<std::size_t>(section - 70002)] = stream.readIntString();
     }
 }
@@ -33,8 +35,9 @@ std::vector<SPTTextureMap> readTextureMaps(SPTStream& stream, std::int32_t count
     // more maps than a tree carries, and a longer list grows as it is read.
     constexpr std::uint32_t maxReserved = 64;
     maps.reserve(std::min(count, maxReserved));
-    for (std::uint32_t i = 0; i < count; ++i)
+    for (std::uint32_t i = 0; i < count; ++i) {
         maps.push_back(readTextureMap(stream));
+    }
     return maps;
 }
 } // namespace
@@ -47,8 +50,9 @@ void SPTLeafLodData::read(SPTStream& stream) {
         stream.expectSection(7002);
         std::int32_t section = 0;
         while ((section = stream.readSection()) != 7003) {
-            if (section != 7004)
+            if (section != 7004) {
                 throw std::runtime_error(std::format("Expected section 7004, got {}", section));
+            }
             SPTLeafLodCard& card = cards.emplace_back();
             stream.expectSection(7006);
             stream.read(card.mUnknown7006);
@@ -77,10 +81,12 @@ void SPTLeafLodData::read(SPTStream& stream) {
 void SPTLightSeamData::read(SPTStream& stream) {
     while (true) {
         const std::int32_t section = stream.readSection();
-        if (section == 23001)
+        if (section == 23001) {
             return;
-        if (section != 23002)
+        }
+        if (section != 23002) {
             throw std::runtime_error(std::format("Expected section 23002, got {}", section));
+        }
         SPTLightSeamEntry entry;
         stream.read(entry.mUnknown23002);
         stream.expectSection(23003);
@@ -100,8 +106,9 @@ void SPTLeafPlacementData::read(SPTStream& stream) {
 void SPTSupplementalFrondData::read(SPTStream& stream) {
     while (true) {
         const std::int32_t section = stream.readSection();
-        if (section == 25001)
+        if (section == 25001) {
             return;
+        }
         switch (section) {
             case 25002:
                 stream.read(mGenerationDistance);
@@ -130,8 +137,9 @@ void SPTSupplementalFrondData::read(SPTStream& stream) {
 void SPTFloorData::read(SPTStream& stream) {
     while (true) {
         const std::int32_t section = stream.readSection();
-        if (section == 27001)
+        if (section == 27001) {
             return;
+        }
         switch (section) {
             case 27002:
                 stream.read(mEnabled);
@@ -157,8 +165,9 @@ void SPTFloorData::read(SPTStream& stream) {
 void SPTLeafSmoothingData::read(SPTStream& stream) {
     while (true) {
         const std::int32_t section = stream.readSection();
-        if (section == 28001)
+        if (section == 28001) {
             return;
+        }
         switch (section) {
             case 28002:
                 stream.read(mEnabled);
@@ -178,8 +187,9 @@ void SPTLeafSmoothingData::read(SPTStream& stream) {
 void SPTStandardShaderData::read(SPTStream& stream) {
     while (true) {
         const std::int32_t section = stream.readSection();
-        if (section == 30001)
+        if (section == 30001) {
             return;
+        }
         switch (section) {
             case 30002:
                 stream.read(mBranchLightScalar);
@@ -214,10 +224,12 @@ void SPTStandardShaderData::read(SPTStream& stream) {
 void SPTTexCoordData::read(SPTStream& stream) {
     while (true) {
         std::int32_t section = stream.readSection();
-        if (section == 50001)
+        if (section == 50001) {
             return;
-        if (section != 50002)
+        }
+        if (section != 50002) {
             throw std::runtime_error(std::format("Expected section 50002, got {}", section));
+        }
         SPTTexCoordControls& layer = mLayers.emplace_back();
         while ((section = stream.readSection()) != 50003) {
             switch (section) {
@@ -345,10 +357,12 @@ void SPTMeshInfo::read(SPTStream& stream) {
 void SPTLeafMeshData::read(SPTStream& stream) {
     while (true) {
         std::int32_t section = stream.readSection();
-        if (section == 72004)
+        if (section == 72004) {
             return;
-        if (section != 7000)
+        }
+        if (section != 7000) {
             throw std::runtime_error(std::format("Expected section 7000, got {}", section));
+        }
         SPTLeafMeshEntry& entry = mEntries.emplace_back();
         while ((section = stream.readSection()) != 7001) {
             switch (section) {
@@ -377,14 +391,17 @@ void SPTLeafMeshData::read(SPTStream& stream) {
 void SPTCollisionExtraData::read(SPTStream& stream) {
     while (true) {
         std::int32_t section = stream.readSection();
-        if (section == 73001)
+        if (section == 73001) {
             return;
-        if (section != 73002)
+        }
+        if (section != 73002) {
             throw std::runtime_error(std::format("Expected section 73002, got {}", section));
+        }
         osg::Vec3f& object = mObjects.emplace_back();
         while ((section = stream.readSection()) != 73003) {
-            if (section < 73004 || section > 73006)
+            if (section < 73004 || section > 73006) {
                 throw std::runtime_error(std::format("Unknown section {} in collision extra block", section));
+            }
             stream.read(object[section - 73004]);
         }
     }
@@ -393,8 +410,9 @@ void SPTCollisionExtraData::read(SPTStream& stream) {
 void SPTLodFadeData::read(SPTStream& stream) {
     while (true) {
         const std::int32_t section = stream.readSection();
-        if (section == 75001)
+        if (section == 75001) {
             return;
+        }
         switch (section) {
             case 75002:
                 stream.read(mBranchFadeDistance);

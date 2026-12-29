@@ -123,7 +123,7 @@ void CSVRender::CellArrow::buildShape() {
     const std::int32_t arrowHeight = 300;
 
     auto* vertices = new osg::Vec3Array;
-    for (std::int32_t i2 = 0; i2 < 2; ++i2)
+    for (std::int32_t i2 = 0; i2 < 2; ++i2) {
         for (std::int32_t i = 0; i < 2; ++i) {
             float height = i ? -arrowHeight / 2 : arrowHeight / 2;
             // A whole-number division on purpose.
@@ -134,6 +134,7 @@ void CSVRender::CellArrow::buildShape() {
             vertices->push_back(osg::Vec3f(height, arrowWidth / 2, 0));
             vertices->push_back(osg::Vec3f(height, 0, arrowLength));
         }
+    }
 
     geometry->setVertexArray(vertices);
 
@@ -179,10 +180,12 @@ void CSVRender::CellArrow::buildShape() {
 
     auto* colours = new osg::Vec4Array;
 
-    for (std::int32_t i = 0; i < 6; ++i)
+    for (std::int32_t i = 0; i < 6; ++i) {
         colours->push_back(osg::Vec4f(0.11f, 0.6f, 0.95f, 1.0f));
-    for (std::int32_t i = 0; i < 6; ++i)
+    }
+    for (std::int32_t i = 0; i < 6; ++i) {
         colours->push_back(osg::Vec4f(0.08f, 0.44f, 0.7f, 1.0f));
+    }
 
     geometry->setColorArray(colours, osg::Array::BIND_PER_VERTEX);
 

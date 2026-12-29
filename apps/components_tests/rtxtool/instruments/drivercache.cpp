@@ -84,8 +84,9 @@ TEST(RtxDriverCacheTest, aChangedShaderMovesTheCacheAndTheSweepLeavesOnlyTheNewO
 
     std::vector<std::filesystem::path> left;
     for (const std::filesystem::directory_entry& entry :
-        std::filesystem::directory_iterator(after.getDirectory().parent_path()))
+        std::filesystem::directory_iterator(after.getDirectory().parent_path())) {
         left.push_back(entry.path());
+    }
     EXPECT_EQ(left, std::vector<std::filesystem::path>{ after.getDirectory() });
     EXPECT_TRUE(std::filesystem::is_directory(other));
     EXPECT_TRUE(std::filesystem::exists(root / "rtxtool" / "views.cfg"));

@@ -27,8 +27,9 @@ class ValueInterpolator
                 ++mLastLowKey;
                 ++mLastHighKey;
             }
-            if (mLastHighKey != mKeys->mKeys.end() && time >= mLastLowKey->first && time <= mLastHighKey->first)
+            if (mLastHighKey != mKeys->mKeys.end() && time >= mLastLowKey->first && time <= mLastHighKey->first) {
                 return mLastHighKey;
+            }
         }
 
         return std::lower_bound(mKeys->mKeys.begin(), mKeys->mKeys.end(), time,
@@ -48,8 +49,9 @@ public:
                                         std::is_same<ValueT, bool>, std::is_same<ValueT, osg::Vec4f>>,
             std::is_same<decltype(T::mDefaultValue), ValueT>>)
         : mDefaultVal(interpolator->mDefaultValue) {
-        if (interpolator->mData.empty())
+        if (interpolator->mData.empty()) {
             return;
+        }
         mKeys = interpolator->mData->mKeyList;
         if (mKeys) {
             mLastLowKey = mKeys->mKeys.end();
@@ -69,19 +71,22 @@ public:
 
     /// The heap its key list takes, at the list's capacity, where `seen` meets the list for the first time.
     std::uint64_t getKeyBytes(Resource::SeenBlocks& seen) const {
-        if (!seen.meets(mKeys.get()))
+        if (!seen.meets(mKeys.get())) {
             return 0;
+        }
         return sizeof(MapT) + std::uint64_t{ mKeys->mKeys.capacity() } * sizeof(typename MapT::MapType::value_type);
     }
 
     ValueT interpKey(float time) const {
-        if (empty())
+        if (empty()) {
             return mDefaultVal;
+        }
 
         const typename MapT::MapType& keys = mKeys->mKeys;
 
-        if (time <= keys.front().first)
+        if (time <= keys.front().first) {
             return keys.front().second.mValue;
+        }
 
         auto it = retrieveKey(time);
 
@@ -93,8 +98,9 @@ public:
 
             const float highTime = mLastHighKey->first;
             const float lowTime = mLastLowKey->first;
-            if (highTime == lowTime)
+            if (highTime == lowTime) {
                 return mLastLowKey->second.mValue;
+            }
 
             const float a = (time - lowTime) / (highTime - lowTime);
 

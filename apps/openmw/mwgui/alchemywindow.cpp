@@ -140,11 +140,12 @@ void AlchemyWindow::createPotions(std::int32_t count) {
             break;
         case MWMechanics::Alchemy::Result_Success:
             winMgr->playSound(ESM::RefId::stringRefId("potion success"));
-            if (count == 1)
+            if (count == 1) {
                 winMgr->messageBox("#{sPotionSuccess}");
-            else
+            } else {
                 winMgr->messageBox(
                     "#{sPotionSuccess} " + mNameEdit->getCaption().asUTF8() + " (" + std::to_string(count) + ")");
+            }
             break;
         case MWMechanics::Alchemy::Result_NoEffects:
         case MWMechanics::Alchemy::Result_RandomFailure:
@@ -154,12 +155,14 @@ void AlchemyWindow::createPotions(std::int32_t count) {
     }
 
     // remove ingredient slots that have been fully used up
-    for (std::size_t i = 0; i < mIngredients.size(); ++i)
+    for (std::size_t i = 0; i < mIngredients.size(); ++i) {
         if (mIngredients[i]->isUserString("ToolTipType")) {
             MWWorld::Ptr ingred = *mIngredients[i]->getUserData<MWWorld::Ptr>();
-            if (ingred.getCellRef().getCount() == 0)
+            if (ingred.getCellRef().getCount() == 0) {
                 mAlchemy->removeIngredient(i);
+            }
         }
+    }
 
     update();
     updateFilters();
@@ -170,12 +173,14 @@ void AlchemyWindow::initFilter() {
     std::string_view ingredient = wm->getGameSettingString("sIngredients", "Ingredients");
 
     if (mFilterType->getCaption() == ingredient) {
-        if (Settings::gui().mControllerMenus)
+        if (Settings::gui().mControllerMenus) {
             switchFilterType(mFilterType);
-        else
+        } else {
             mCurrentFilter = FilterType::ByName;
-    } else
+        }
+    } else {
         mCurrentFilter = FilterType::ByEffect;
+    }
     mFilterValue->clearIndexSelected();
     updateFilters();
 }
@@ -203,8 +208,9 @@ void AlchemyWindow::updateFilters() {
     std::set<std::string> itemNames, itemEffects;
     for (std::size_t i = 0; i < mModel->getItemCount(); ++i) {
         MWWorld::Ptr item = mModel->getItem(static_cast<ItemModel::ModelIndex>(i)).mBase;
-        if (item.getType() != ESM::Ingredient::sRecordId)
+        if (item.getType() != ESM::Ingredient::sRecordId) {
             continue;
+        }
 
         itemNames.emplace(item.getClass().getName(item));
 
@@ -216,8 +222,9 @@ void AlchemyWindow::updateFilters() {
     }
 
     const std::set<std::string>& shown = mCurrentFilter == FilterType::ByName ? itemNames : itemEffects;
-    if (Gui::replaceComboBoxItems(*mFilterValue, std::vector<std::string>(shown.begin(), shown.end())))
+    if (Gui::replaceComboBoxItems(*mFilterValue, std::vector<std::string>(shown.begin(), shown.end()))) {
         applyFilter({}); // The selected entry is gone, e.g. its last ingredient was used up
+    }
 }
 
 void AlchemyWindow::applyFilter(const std::string& filter) {
@@ -235,8 +242,9 @@ void AlchemyWindow::applyFilter(const std::string& filter) {
 void AlchemyWindow::onFilterChanged(MyGUI::ComboBox* sender, std::size_t index) {
     // ignore spurious event fired when one edit the content after selection.
     // onFilterEdited will handle it.
-    if (index != MyGUI::ITEM_NONE)
+    if (index != MyGUI::ITEM_NONE) {
         applyFilter(sender->getItemNameAt(index));
+    }
 }
 
 void AlchemyWindow::onFilterEdited(MyGUI::EditBox* sender) {
@@ -275,8 +283,9 @@ void AlchemyWindow::onOpen() {
 
     MWBase::Environment::get().getWindowManager()->setKeyFocusWidget(mNameEdit);
 
-    if (Settings::gui().mControllerMenus)
+    if (Settings::gui().mControllerMenus) {
         mItemView->setActiveControllerWindow(true);
+    }
 }
 
 void AlchemyWindow::onIngredientSelected(MyGUI::Widget* sender) {
@@ -346,8 +355,9 @@ void AlchemyWindow::onApparatusSelected(MyGUI::Widget* sender) {
         const auto& widget = mApparatus[i];
         mAlchemy->removeApparatus(i);
 
-        if (widget->getChildCount())
+        if (widget->getChildCount()) {
             MyGUI::Gui::getInstance().destroyWidget(widget->getChildAt(0));
+        }
 
         widget->clearUserStrings();
         widget->setItem(MWWorld::Ptr());
@@ -388,18 +398,21 @@ void AlchemyWindow::update() {
             ++it;
         }
 
-        if (!item.isEmpty())
+        if (!item.isEmpty()) {
             mSortModel->addDragItem(item, static_cast<std::size_t>(item.getCellRef().getCount()));
+        }
 
-        if (ingredient->getChildCount())
+        if (ingredient->getChildCount()) {
             MyGUI::Gui::getInstance().destroyWidget(ingredient->getChildAt(0));
+        }
 
         ingredient->clearUserStrings();
 
         ingredient->setItem(item);
 
-        if (item.isEmpty())
+        if (item.isEmpty()) {
             continue;
+        }
 
         ingredient->setUserString("ToolTipType", "ItemPtr");
         ingredient->setUserData(MWWorld::Ptr(item));
@@ -417,10 +430,11 @@ void AlchemyWindow::update() {
         params.mEffectID = effectKey.mId;
         const ESM::MagicEffect* magicEffect
             = MWBase::Environment::get().getESMStore()->get<ESM::MagicEffect>().find(effectKey.mId);
-        if (magicEffect->mData.mFlags & ESM::MagicEffect::TargetSkill)
+        if (magicEffect->mData.mFlags & ESM::MagicEffect::TargetSkill) {
             params.mSkill = effectKey.mArg;
-        else if (magicEffect->mData.mFlags & ESM::MagicEffect::TargetAttribute)
+        } else if (magicEffect->mData.mFlags & ESM::MagicEffect::TargetAttribute) {
             params.mAttribute = effectKey.mArg;
+        }
         params.mIsConstant = true;
         params.mNoTarget = true;
         params.mNoMagnitude = true;
@@ -431,8 +445,9 @@ void AlchemyWindow::update() {
         ++effectIndex;
     }
 
-    while (mEffectsBox->getChildCount())
+    while (mEffectsBox->getChildCount()) {
         MyGUI::Gui::getInstance().destroyWidget(mEffectsBox->getChildAt(0));
+    }
 
     MyGUI::IntCoord coord(0, 0, mEffectsBox->getWidth(), 24);
     auto effectsWidget = mEffectsBox->createWidget<Widgets::MWEffectList>(
@@ -466,10 +481,11 @@ void AlchemyWindow::onDecreaseButtonPressed(
 }
 
 void AlchemyWindow::onRepeatClick(MyGUI::Widget* widget, MyGUI::ControllerItem* controller) {
-    if (widget == mIncreaseButton)
+    if (widget == mIncreaseButton) {
         onIncreaseButtonTriggered();
-    else if (widget == mDecreaseButton)
+    } else if (widget == mDecreaseButton) {
         onDecreaseButtonTriggered();
+    }
 }
 
 void AlchemyWindow::onCountButtonReleased(
@@ -485,16 +501,18 @@ void AlchemyWindow::onIncreaseButtonTriggered() {
     std::int32_t currentCount = mBrewCountEdit->getValue();
 
     // prevent overflows
-    if (currentCount == std::numeric_limits<std::int32_t>::max())
+    if (currentCount == std::numeric_limits<std::int32_t>::max()) {
         return;
+    }
 
     mBrewCountEdit->setValue(currentCount + 1);
 }
 
 void AlchemyWindow::onDecreaseButtonTriggered() {
     std::int32_t currentCount = mBrewCountEdit->getValue();
-    if (currentCount > 1)
+    if (currentCount > 1) {
         mBrewCountEdit->setValue(currentCount - 1);
+    }
 }
 
 void AlchemyWindow::filterListButtonHandler(const SDL_GamepadButtonEvent& arg) {
@@ -512,10 +530,11 @@ void AlchemyWindow::filterListButtonHandler(const SDL_GamepadButtonEvent& arg) {
         mFilterValue->clearIndexSelected();
         onFilterEdited(mFilterValue);
         MWBase::Environment::get().getWindowManager()->setKeyFocusWidget(mNameEdit);
-    } else if (arg.button == SDL_GAMEPAD_BUTTON_DPAD_UP)
+    } else if (arg.button == SDL_GAMEPAD_BUTTON_DPAD_UP) {
         MWBase::Environment::get().getWindowManager()->injectKeyPress(MyGUI::KeyCode::ArrowUp, 0, false);
-    else if (arg.button == SDL_GAMEPAD_BUTTON_DPAD_DOWN)
+    } else if (arg.button == SDL_GAMEPAD_BUTTON_DPAD_DOWN) {
         MWBase::Environment::get().getWindowManager()->injectKeyPress(MyGUI::KeyCode::ArrowDown, 0, false);
+    }
 }
 
 bool AlchemyWindow::onControllerButtonEvent(const SDL_GamepadButtonEvent& arg) {
@@ -539,9 +558,9 @@ bool AlchemyWindow::onControllerButtonEvent(const SDL_GamepadButtonEvent& arg) {
         }
         // If the ingredients list is empty, B closes the menu.
         onCancelButtonClicked(mCancelButton);
-    } else if (arg.button == SDL_GAMEPAD_BUTTON_WEST)
+    } else if (arg.button == SDL_GAMEPAD_BUTTON_WEST) {
         onCreateButtonClicked(mCreateButton);
-    else if (arg.button == SDL_GAMEPAD_BUTTON_NORTH && mFilterValue->getItemCount() > 0) {
+    } else if (arg.button == SDL_GAMEPAD_BUTTON_NORTH && mFilterValue->getItemCount() > 0) {
         // Magical effects/ingredients filter
         if (mFilterValue->getIndexSelected() != MyGUI::ITEM_NONE) {
             // Clear the active filter
@@ -553,12 +572,13 @@ bool AlchemyWindow::onControllerButtonEvent(const SDL_GamepadButtonEvent& arg) {
             MWBase::Environment::get().getWindowManager()->injectKeyPress(MyGUI::KeyCode::ArrowDown, 0, false);
         }
         MWBase::Environment::get().getWindowManager()->playSound(ESM::RefId::stringRefId("Menu Click"));
-    } else if (arg.button == SDL_GAMEPAD_BUTTON_LEFT_SHOULDER)
+    } else if (arg.button == SDL_GAMEPAD_BUTTON_LEFT_SHOULDER) {
         onDecreaseButtonTriggered();
-    else if (arg.button == SDL_GAMEPAD_BUTTON_RIGHT_SHOULDER)
+    } else if (arg.button == SDL_GAMEPAD_BUTTON_RIGHT_SHOULDER) {
         onIncreaseButtonTriggered();
-    else
+    } else {
         mItemView->onControllerButton(arg.button);
+    }
 
     return true;
 }

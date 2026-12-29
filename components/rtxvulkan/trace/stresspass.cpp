@@ -27,10 +27,12 @@ std::uint32_t ticksFor(const PhysicalDevice& device, const double milliseconds) 
     // The quotient rounds before the ceiling, so it can stand a tick either side of the
     // least count; the steps settle it against the one reading every check takes.
     auto ticks = static_cast<std::uint64_t>(std::ceil(milliseconds * 1.0e6 / period));
-    while (ticks > 0 && device.timestampMs(ticks - 1) >= milliseconds)
+    while (ticks > 0 && device.timestampMs(ticks - 1) >= milliseconds) {
         --ticks;
-    while (device.timestampMs(ticks) < milliseconds)
+    }
+    while (device.timestampMs(ticks) < milliseconds) {
         ++ticks;
+    }
 
     assert(ticks <= std::numeric_limits<std::uint32_t>::max() && "a hold past the loop's 32-bit count");
     return static_cast<std::uint32_t>(ticks);

@@ -19,21 +19,26 @@ inline constexpr char extensionSeparator = '.';
 }
 
 [[nodiscard]] inline constexpr bool isNormalized(std::string_view name) {
-    if (name.empty())
+    if (name.empty()) {
         return true;
+    }
 
-    if (name.front() != normalize(name.front()))
+    if (name.front() != normalize(name.front())) {
         return false;
+    }
 
-    if (name.front() == separator)
+    if (name.front() == separator) {
         return false;
+    }
 
     for (std::size_t i = 1, n = name.size(); i < n; ++i) {
-        if (name[i] != normalize(name[i]))
+        if (name[i] != normalize(name[i])) {
             return false;
+        }
 
-        if (name[i] == separator && name[i - 1] == name[i])
+        if (name[i] == separator && name[i - 1] == name[i]) {
             return false;
+        }
     }
 
     return true;
@@ -44,8 +49,9 @@ inline constexpr char extensionSeparator = '.';
 }
 
 [[nodiscard]] inline auto removeLeadingSeparator(auto begin, auto end) {
-    if (begin != end && *begin == separator)
+    if (begin != end && *begin == separator) {
         return begin + 1;
+    }
     return begin;
 }
 
@@ -86,8 +92,9 @@ public:
 
     constexpr explicit ExtensionView(const char* value)
         : mValue(value) {
-        if (!isExtension(mValue))
+        if (!isExtension(mValue)) {
             throw std::invalid_argument("ExtensionView value is invalid extension: \"" + std::string(mValue) + "\"");
+        }
     }
 
     constexpr std::string_view value() const noexcept { return mValue; }
@@ -125,8 +132,9 @@ public:
 
     constexpr explicit NormalizedView(const char* value)
         : mValue(value) {
-        if (!isNormalized(mValue))
+        if (!isNormalized(mValue)) {
             throw std::invalid_argument("NormalizedView value is not normalized: \"" + std::string(mValue) + "\"");
+        }
     }
 
     // A view of a normalized path converts from the path, as a string view does from a string.
@@ -162,29 +170,33 @@ public:
     NormalizedView parent() const {
         NormalizedView p;
         const std::size_t pos = mValue.find_last_of(separator);
-        if (pos != std::string_view::npos)
+        if (pos != std::string_view::npos) {
             p.mValue = mValue.substr(0, pos);
+        }
         return p;
     }
 
     NormalizedView filename() const {
         NormalizedView result(*this);
-        if (const std::size_t position = mValue.find_last_of(separator); position != std::string_view::npos)
+        if (const std::size_t position = mValue.find_last_of(separator); position != std::string_view::npos) {
             result.mValue.remove_prefix(position + 1);
+        }
         return result;
     }
 
     std::string_view stem() const {
         std::string_view stem = filename().value();
-        if (const std::size_t pos = stem.find_last_of(extensionSeparator); pos != std::string_view::npos)
+        if (const std::size_t pos = stem.find_last_of(extensionSeparator); pos != std::string_view::npos) {
             stem = stem.substr(0, pos);
+        }
         return stem;
     }
 
     constexpr ExtensionView extension() const {
         ExtensionView result;
-        if (const std::size_t position = mValue.find_last_of(extensionSeparator); position != std::string_view::npos)
+        if (const std::size_t position = mValue.find_last_of(extensionSeparator); position != std::string_view::npos) {
             result.mValue = mValue.substr(position + 1);
+        }
         return result;
     }
 
@@ -235,8 +247,9 @@ public:
 
     bool changeExtension(ExtensionView extension) {
         const auto it = findSeparatorOrExtensionSeparator(mValue.rbegin(), mValue.rend());
-        if (it == mValue.rend() || *it == separator)
+        if (it == mValue.rend() || *it == separator) {
             return false;
+        }
         const std::string::difference_type pos = mValue.rend() - it;
         mValue.replace(static_cast<std::size_t>(pos), mValue.size(), extension.value());
         return true;
@@ -249,8 +262,9 @@ public:
     void append(NormalizedView value) {
         const bool isEmpty = mValue.empty();
         mValue.reserve(mValue.size() + static_cast<std::size_t>(!isEmpty) + value.value().size());
-        if (!isEmpty)
+        if (!isEmpty) {
             mValue += separator;
+        }
         mValue += value.value();
     }
 
@@ -259,8 +273,9 @@ public:
     void append(std::string_view value) {
         const bool isEmpty = mValue.empty();
         mValue.reserve(mValue.size() + static_cast<std::size_t>(!isEmpty) + value.size());
-        if (!isEmpty)
+        if (!isEmpty) {
             mValue += separator;
+        }
         const std::size_t offset = mValue.size();
         mValue += value;
         const auto [begin, end]

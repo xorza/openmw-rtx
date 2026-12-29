@@ -43,11 +43,14 @@ public:
 template <class T>
 T* findUserData(osg::Object& object) {
     osg::UserDataContainer* container = object.getUserDataContainer();
-    if (container == nullptr)
+    if (container == nullptr) {
         return nullptr;
-    for (std::uint32_t i = 0; i < container->getNumUserObjects(); ++i)
-        if (auto* data = dynamic_cast<UserData<T>*>(container->getUserObject(i)))
+    }
+    for (std::uint32_t i = 0; i < container->getNumUserObjects(); ++i) {
+        if (auto* data = dynamic_cast<UserData<T>*>(container->getUserObject(i))) {
             return &data->mValue;
+        }
+    }
     return nullptr;
 }
 
@@ -57,11 +60,14 @@ T* findUserData(osg::Object& object) {
 template <class T, class F>
 void forEachUserData(osg::Object& object, F&& f) {
     osg::UserDataContainer* container = object.getUserDataContainer();
-    if (container == nullptr)
+    if (container == nullptr) {
         return;
-    for (std::uint32_t i = 0; i < container->getNumUserObjects(); ++i)
-        if (auto* data = dynamic_cast<UserData<T>*>(container->getUserObject(i)))
+    }
+    for (std::uint32_t i = 0; i < container->getNumUserObjects(); ++i) {
+        if (auto* data = dynamic_cast<UserData<T>*>(container->getUserObject(i))) {
             f(data->mValue);
+        }
+    }
 }
 
 template <class T>

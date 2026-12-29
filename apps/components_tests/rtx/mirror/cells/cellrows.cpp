@@ -36,8 +36,9 @@ Row& holdAt(CellRows<Row>& rows, const osg::Vec2i& cell) {
 
 std::vector<std::pair<std::int32_t, std::int32_t>> cellsOf(const CellRows<Row>& rows) {
     std::vector<std::pair<std::int32_t, std::int32_t>> cells;
-    for (const Row& row : rows)
+    for (const Row& row : rows) {
         cells.emplace_back(row.mCell.x(), row.mCell.y());
+    }
     return cells;
 }
 

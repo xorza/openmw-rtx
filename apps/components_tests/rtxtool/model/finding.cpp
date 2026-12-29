@@ -132,8 +132,9 @@ TEST(RtxFindingTest, aHitchIsKeyedByItsLegAndItsLeadingStretch) {
 /// does; a cost never takes a fault's room, and a fault dropped fails the run.
 TEST(RtxFindingTest, pastItsBoundAFindingIsCountedAsDropped) {
     FindingTable table;
-    for (std::size_t at = 0; at < FindingTable::sMost + 3; ++at)
+    for (std::size_t at = 0; at < FindingTable::sMost + 3; ++at) {
         table.add(FindingKind::Hitch, std::to_string(at), placeAt("leg-1", 0));
+    }
     EXPECT_EQ(table.getFindings().size(), FindingTable::sMost);
     EXPECT_EQ(table.getDropped(FindingKind::Hitch), 3u);
     EXPECT_FALSE(table.takesPlace(FindingKind::Hitch, "a hitch past the bound", 500.0));
@@ -148,8 +149,9 @@ TEST(RtxFindingTest, pastItsBoundAFindingIsCountedAsDropped) {
     EXPECT_EQ(table.getFindings().size(), FindingTable::sMost + 1);
 
     FindingTable faults;
-    for (std::size_t at = 0; at < FindingTable::sMost + 2; ++at)
+    for (std::size_t at = 0; at < FindingTable::sMost + 2; ++at) {
         faults.add(FindingKind::Refused, std::to_string(at), placeAt("leg-1", 0));
+    }
     faults.add(FindingKind::NotFinite, "bounce", placeAt("leg-2", 0));
     EXPECT_EQ(faults.getDropped(FindingKind::Refused), 2u);
     EXPECT_EQ(faults.getDropped(FindingKind::NotFinite), 1u) << "dropped by its own kind";
@@ -174,8 +176,9 @@ TEST(RtxFindingTest, aFaultFailsTheRunAndACostWhereNamed) {
 
     // A cost the line names fails where it was only counted past the bound.
     FindingTable full;
-    for (std::size_t at = 0; at <= FindingTable::sMost; ++at)
+    for (std::size_t at = 0; at <= FindingTable::sMost; ++at) {
         full.add(FindingKind::Mark, std::to_string(at), placeAt("leg-1", 0));
+    }
     full.add(FindingKind::Hitch, "past the bound", placeAt("leg-2", 0), FindingMet{ .mMs = 120.0 });
     EXPECT_EQ(full.getDropped(FindingKind::Hitch), 1u);
     EXPECT_EQ(full.statusUnder({}), ExitStatus::Passed);
@@ -223,8 +226,9 @@ TEST(RtxFindingTest, whatTheContentIsKnownToMeetFailsNoRun) {
     for (const std::string& broken : { std::string("[no detail]\nkind = refused\n"),
              std::string("[a field it has not]\nkind = refused\ndetail = a mesh\nwhy = x\n"),
              std::string("[no such kind]\nkind = refusal\ndetail = a mesh\n"),
-             std::string("[one]\nkind = refused\ndetail = a mesh\n[two]\nkind = refused\ndetail = a mesh\n") })
+             std::string("[one]\nkind = refused\ndetail = a mesh\n[two]\nkind = refused\ndetail = a mesh\n") }) {
         EXPECT_THROW(read(broken), std::runtime_error) << broken;
+    }
 }
 
 /// **The report puts the faults first and the costs worst first**, each once with its count and where it is
@@ -243,8 +247,9 @@ TEST(RtxFindingTest, theReportPutsTheFaultsFirst) {
     table.add(FindingKind::Hitch, "led by update on leg-2-land-0,1", hitch,
         FindingMet{ .mMs = 90.0, .mNote = "90.0 ms after 20.0: 3 meshes arrived, update 80.0" });
     table.add(FindingKind::LegFailed, "leg-3: stalled", placeAt("leg-3", 0));
-    for (std::size_t at = 0; at < FindingTable::sMost; ++at)
+    for (std::size_t at = 0; at < FindingTable::sMost; ++at) {
         table.add(FindingKind::LogWarning, std::to_string(at), placeAt("leg-1", 0));
+    }
     table.add(FindingKind::LogWarning, "past", placeAt("leg-1", 0));
 
     const std::string text = describeFindings(table);

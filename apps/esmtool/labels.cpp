@@ -52,8 +52,9 @@ std::string_view bodyPartLabel(std::int32_t idx) {
             "Tail",
         };
         return bodyPartLabels[idx];
-    } else
+    } else {
         return "Invalid";
+    }
 }
 
 std::string_view meshPartLabel(std::int32_t idx) {
@@ -76,8 +77,9 @@ std::string_view meshPartLabel(std::int32_t idx) {
             "Tail",
         };
         return meshPartLabels[idx];
-    } else
+    } else {
         return "Invalid";
+    }
 }
 
 std::string_view meshTypeLabel(std::int32_t idx) {
@@ -88,8 +90,9 @@ std::string_view meshTypeLabel(std::int32_t idx) {
             "Armor",
         };
         return meshTypeLabels[idx];
-    } else
+    } else {
         return "Invalid";
+    }
 }
 
 std::string_view clothingTypeLabel(std::int32_t idx) {
@@ -107,8 +110,9 @@ std::string_view clothingTypeLabel(std::int32_t idx) {
             "Amulet",
         };
         return clothingTypeLabels[idx];
-    } else
+    } else {
         return "Invalid";
+    }
 }
 
 std::string_view armorTypeLabel(std::int32_t idx) {
@@ -127,8 +131,9 @@ std::string_view armorTypeLabel(std::int32_t idx) {
             "Right Bracer",
         };
         return armorTypeLabels[idx];
-    } else
+    } else {
         return "Invalid";
+    }
 }
 
 std::string_view dialogTypeLabel(std::int32_t idx) {
@@ -141,10 +146,11 @@ std::string_view dialogTypeLabel(std::int32_t idx) {
             "Journal",
         };
         return dialogTypeLabels[idx];
-    } else if (idx == -1)
+    } else if (idx == -1) {
         return "Deleted";
-    else
+    } else {
         return "Invalid";
+    }
 }
 
 std::string_view questStatusLabel(std::int32_t idx) {
@@ -157,8 +163,9 @@ std::string_view questStatusLabel(std::int32_t idx) {
             "Deleted",
         };
         return questStatusLabels[idx];
-    } else
+    } else {
         return "Invalid";
+    }
 }
 
 std::string_view creatureTypeLabel(std::int32_t idx) {
@@ -170,8 +177,9 @@ std::string_view creatureTypeLabel(std::int32_t idx) {
             "Humanoid",
         };
         return creatureTypeLabels[idx];
-    } else
+    } else {
         return "Invalid";
+    }
 }
 
 std::string_view soundTypeLabel(std::int32_t idx) {
@@ -187,8 +195,9 @@ std::string_view soundTypeLabel(std::int32_t idx) {
             "Land",
         };
         return soundTypeLabels[idx];
-    } else
+    } else {
         return "Invalid";
+    }
 }
 
 std::string_view weaponTypeLabel(std::int32_t idx) {
@@ -210,8 +219,9 @@ std::string_view weaponTypeLabel(std::int32_t idx) {
             "Bolt",
         };
         return weaponTypeLabels[idx];
-    } else
+    } else {
         return "Invalid";
+    }
 }
 
 std::string_view aiTypeLabel(ESM::AiPackageType type) {
@@ -243,8 +253,9 @@ std::string_view spellTypeLabel(std::int32_t idx) {
             "Powers",
         };
         return spellTypeLabels[idx];
-    } else
+    } else {
         return "Invalid";
+    }
 }
 
 std::string_view specializationLabel(std::int32_t idx) {
@@ -255,8 +266,9 @@ std::string_view specializationLabel(std::int32_t idx) {
             "Stealth",
         };
         return specializationLabels[idx];
-    } else
+    } else {
         return "Invalid";
+    }
 }
 
 std::string_view apparatusTypeLabel(std::int32_t idx) {
@@ -268,8 +280,9 @@ std::string_view apparatusTypeLabel(std::int32_t idx) {
             "Retort",
         };
         return apparatusTypeLabels[idx];
-    } else
+    } else {
         return "Invalid";
+    }
 }
 
 std::string_view rangeTypeLabel(std::int32_t idx) {
@@ -280,8 +293,9 @@ std::string_view rangeTypeLabel(std::int32_t idx) {
             "Target",
         };
         return rangeTypeLabels[idx];
-    } else
+    } else {
         return "Invalid";
+    }
 }
 
 std::string_view schoolLabel(std::int32_t idx) {
@@ -295,8 +309,9 @@ std::string_view schoolLabel(std::int32_t idx) {
             "Restoration",
         };
         return schoolLabels[idx];
-    } else
+    } else {
         return "Invalid";
+    }
 }
 
 std::string_view enchantTypeLabel(std::int32_t idx) {
@@ -308,8 +323,9 @@ std::string_view enchantTypeLabel(std::int32_t idx) {
             "Constant Effect",
         };
         return enchantTypeLabels[idx];
-    } else
+    } else {
         return "Invalid";
+    }
 }
 
 std::string_view ruleFunction(std::int32_t idx) {
@@ -392,8 +408,9 @@ std::string_view ruleFunction(std::int32_t idx) {
             "Werewolf Kills",
         };
         return ruleFunctions[idx];
-    } else
+    } else {
         return "Invalid";
+    }
 }
 
 // The "unused flag bits" should probably be defined alongside the
@@ -402,339 +419,442 @@ std::string_view ruleFunction(std::int32_t idx) {
 
 std::string bodyPartFlags(std::int32_t flags) {
     std::string properties;
-    if (flags == 0)
+    if (flags == 0) {
         properties += "[None] ";
-    if (flags & ESM::BodyPart::BPF_Female)
+    }
+    if (flags & ESM::BodyPart::BPF_Female) {
         properties += "Female ";
-    if (flags & ESM::BodyPart::BPF_NotPlayable)
+    }
+    if (flags & ESM::BodyPart::BPF_NotPlayable) {
         properties += "NotPlayable ";
+    }
     auto unused
         = static_cast<std::int32_t>((0xFFFFFFFF ^ (ESM::BodyPart::BPF_Female | ESM::BodyPart::BPF_NotPlayable)));
-    if (flags & unused)
+    if (flags & unused) {
         properties += "Invalid ";
+    }
     properties += std::format("(0x{:08X})", flags);
     return properties;
 }
 
 std::string cellFlags(std::int32_t flags) {
     std::string properties;
-    if (flags == 0)
+    if (flags == 0) {
         properties += "[None] ";
-    if (flags & ESM::Cell::HasWater)
+    }
+    if (flags & ESM::Cell::HasWater) {
         properties += "HasWater ";
-    if (flags & ESM::Cell::Interior)
+    }
+    if (flags & ESM::Cell::Interior) {
         properties += "Interior ";
-    if (flags & ESM::Cell::NoSleep)
+    }
+    if (flags & ESM::Cell::NoSleep) {
         properties += "NoSleep ";
-    if (flags & ESM::Cell::QuasiEx)
+    }
+    if (flags & ESM::Cell::QuasiEx) {
         properties += "QuasiEx ";
+    }
     // This used value is not in the ESM component.
-    if (flags & 0x00000040)
+    if (flags & 0x00000040) {
         properties += "Unknown ";
+    }
     auto unused = static_cast<std::int32_t>(0xFFFFFFFF
         ^ (ESM::Cell::HasWater | ESM::Cell::Interior | ESM::Cell::NoSleep | ESM::Cell::QuasiEx | 0x00000040));
-    if (flags & unused)
+    if (flags & unused) {
         properties += "Invalid ";
+    }
     properties += std::format("(0x{:08X})", flags);
     return properties;
 }
 
 std::string containerFlags(std::int32_t flags) {
     std::string properties;
-    if (flags == 0)
+    if (flags == 0) {
         properties += "[None] ";
-    if (flags & ESM::Container::Unknown)
+    }
+    if (flags & ESM::Container::Unknown) {
         properties += "Unknown ";
-    if (flags & ESM::Container::Organic)
+    }
+    if (flags & ESM::Container::Organic) {
         properties += "Organic ";
-    if (flags & ESM::Container::Respawn)
+    }
+    if (flags & ESM::Container::Respawn) {
         properties += "Respawn ";
+    }
     auto unused = static_cast<std::int32_t>(
         (0xFFFFFFFF ^ (ESM::Container::Unknown | ESM::Container::Organic | ESM::Container::Respawn)));
-    if (flags & unused)
+    if (flags & unused) {
         properties += "Invalid ";
+    }
     properties += std::format("(0x{:08X})", flags);
     return properties;
 }
 
 std::string creatureFlags(std::int32_t flags) {
     std::string properties;
-    if (flags == 0)
+    if (flags == 0) {
         properties += "[None] ";
-    if (flags & ESM::Creature::Base)
+    }
+    if (flags & ESM::Creature::Base) {
         properties += "Base ";
-    if (flags & ESM::Creature::Walks)
+    }
+    if (flags & ESM::Creature::Walks) {
         properties += "Walks ";
-    if (flags & ESM::Creature::Swims)
+    }
+    if (flags & ESM::Creature::Swims) {
         properties += "Swims ";
-    if (flags & ESM::Creature::Flies)
+    }
+    if (flags & ESM::Creature::Flies) {
         properties += "Flies ";
-    if (flags & ESM::Creature::Bipedal)
+    }
+    if (flags & ESM::Creature::Bipedal) {
         properties += "Bipedal ";
-    if (flags & ESM::Creature::Respawn)
+    }
+    if (flags & ESM::Creature::Respawn) {
         properties += "Respawn ";
-    if (flags & ESM::Creature::Weapon)
+    }
+    if (flags & ESM::Creature::Weapon) {
         properties += "Weapon ";
-    if (flags & ESM::Creature::Essential)
+    }
+    if (flags & ESM::Creature::Essential) {
         properties += "Essential ";
+    }
     auto unused = static_cast<std::int32_t>(0xFFFFFFFF
         ^ (ESM::Creature::Base | ESM::Creature::Walks | ESM::Creature::Swims | ESM::Creature::Flies
             | ESM::Creature::Bipedal | ESM::Creature::Respawn | ESM::Creature::Weapon | ESM::Creature::Essential));
-    if (flags & unused)
+    if (flags & unused) {
         properties += "Invalid ";
+    }
     properties += std::format("(0x{:02X})", flags);
     return properties;
 }
 
 std::string enchantmentFlags(std::int32_t flags) {
     std::string properties;
-    if (flags == 0)
+    if (flags == 0) {
         properties += "[None] ";
-    if (flags & ESM::Enchantment::Autocalc)
+    }
+    if (flags & ESM::Enchantment::Autocalc) {
         properties += "Autocalc ";
-    if (static_cast<std::uint32_t>(flags) & (0xFFFFFFFF ^ ESM::Enchantment::Autocalc))
+    }
+    if (static_cast<std::uint32_t>(flags) & (0xFFFFFFFF ^ ESM::Enchantment::Autocalc)) {
         properties += "Invalid ";
+    }
     properties += std::format("(0x{:08X})", flags);
     return properties;
 }
 
 std::string factionFlags(std::int32_t flags) {
     std::string properties;
-    if (flags == 0)
+    if (flags == 0) {
         properties += "[None] ";
-    if (flags & ESM::Faction::Hidden)
+    }
+    if (flags & ESM::Faction::Hidden) {
         properties += "Hidden ";
+    }
     properties += std::format("(0x{:08X})", flags);
     return properties;
 }
 
 std::string landFlags(std::uint32_t flags) {
     std::string properties;
-    if (flags == 0)
+    if (flags == 0) {
         properties += "[None] ";
-    if (flags & ESM::Land::Flag_HeightsNormals)
+    }
+    if (flags & ESM::Land::Flag_HeightsNormals) {
         properties += "HeightsNormals ";
-    if (flags & ESM::Land::Flag_Colors)
+    }
+    if (flags & ESM::Land::Flag_Colors) {
         properties += "Colors ";
-    if (flags & ESM::Land::Flag_Textures)
+    }
+    if (flags & ESM::Land::Flag_Textures) {
         properties += "Textures ";
+    }
     auto unused = static_cast<std::int32_t>(
         0xFFFFFFFF ^ (ESM::Land::Flag_HeightsNormals | ESM::Land::Flag_Colors | ESM::Land::Flag_Textures));
-    if (flags & static_cast<std::uint32_t>(unused))
+    if (flags & static_cast<std::uint32_t>(unused)) {
         properties += "Invalid ";
+    }
     properties += std::format("(0x{:08X})", flags);
     return properties;
 }
 
 std::string itemListFlags(std::int32_t flags) {
     std::string properties;
-    if (flags == 0)
+    if (flags == 0) {
         properties += "[None] ";
-    if (flags & ESM::ItemLevList::AllLevels)
+    }
+    if (flags & ESM::ItemLevList::AllLevels) {
         properties += "AllLevels ";
-    if (flags & ESM::ItemLevList::Each)
+    }
+    if (flags & ESM::ItemLevList::Each) {
         properties += "Each ";
+    }
     auto unused = static_cast<std::int32_t>((0xFFFFFFFF ^ (ESM::ItemLevList::AllLevels | ESM::ItemLevList::Each)));
-    if (flags & unused)
+    if (flags & unused) {
         properties += "Invalid ";
+    }
     properties += std::format("(0x{:08X})", flags);
     return properties;
 }
 
 std::string creatureListFlags(std::int32_t flags) {
     std::string properties;
-    if (flags == 0)
+    if (flags == 0) {
         properties += "[None] ";
-    if (flags & ESM::CreatureLevList::AllLevels)
+    }
+    if (flags & ESM::CreatureLevList::AllLevels) {
         properties += "AllLevels ";
+    }
     auto unused = static_cast<std::int32_t>((0xFFFFFFFF ^ ESM::CreatureLevList::AllLevels));
-    if (flags & unused)
+    if (flags & unused) {
         properties += "Invalid ";
+    }
     properties += std::format("(0x{:08X})", flags);
     return properties;
 }
 
 std::string lightFlags(std::int32_t flags) {
     std::string properties;
-    if (flags == 0)
+    if (flags == 0) {
         properties += "[None] ";
-    if (flags & ESM::Light::Dynamic)
+    }
+    if (flags & ESM::Light::Dynamic) {
         properties += "Dynamic ";
-    if (flags & ESM::Light::Fire)
+    }
+    if (flags & ESM::Light::Fire) {
         properties += "Fire ";
-    if (flags & ESM::Light::Carry)
+    }
+    if (flags & ESM::Light::Carry) {
         properties += "Carry ";
-    if (flags & ESM::Light::Flicker)
+    }
+    if (flags & ESM::Light::Flicker) {
         properties += "Flicker ";
-    if (flags & ESM::Light::FlickerSlow)
+    }
+    if (flags & ESM::Light::FlickerSlow) {
         properties += "FlickerSlow ";
-    if (flags & ESM::Light::Pulse)
+    }
+    if (flags & ESM::Light::Pulse) {
         properties += "Pulse ";
-    if (flags & ESM::Light::PulseSlow)
+    }
+    if (flags & ESM::Light::PulseSlow) {
         properties += "PulseSlow ";
-    if (flags & ESM::Light::Negative)
+    }
+    if (flags & ESM::Light::Negative) {
         properties += "Negative ";
-    if (flags & ESM::Light::OffDefault)
+    }
+    if (flags & ESM::Light::OffDefault) {
         properties += "OffDefault ";
+    }
     auto unused = static_cast<std::int32_t>(0xFFFFFFFF
         ^ (ESM::Light::Dynamic | ESM::Light::Fire | ESM::Light::Carry | ESM::Light::Flicker | ESM::Light::FlickerSlow
             | ESM::Light::Pulse | ESM::Light::PulseSlow | ESM::Light::Negative | ESM::Light::OffDefault));
-    if (flags & unused)
+    if (flags & unused) {
         properties += "Invalid ";
+    }
     properties += std::format("(0x{:08X})", flags);
     return properties;
 }
 
 std::string magicEffectFlags(std::int32_t flags) {
     std::string properties;
-    if (flags == 0)
+    if (flags == 0) {
         properties += "[None] ";
-    if (flags & ESM::MagicEffect::TargetAttribute)
+    }
+    if (flags & ESM::MagicEffect::TargetAttribute) {
         properties += "TargetAttribute ";
-    if (flags & ESM::MagicEffect::TargetSkill)
+    }
+    if (flags & ESM::MagicEffect::TargetSkill) {
         properties += "TargetSkill ";
-    if (flags & ESM::MagicEffect::NoDuration)
+    }
+    if (flags & ESM::MagicEffect::NoDuration) {
         properties += "NoDuration ";
-    if (flags & ESM::MagicEffect::NoMagnitude)
+    }
+    if (flags & ESM::MagicEffect::NoMagnitude) {
         properties += "NoMagnitude ";
-    if (flags & ESM::MagicEffect::Harmful)
+    }
+    if (flags & ESM::MagicEffect::Harmful) {
         properties += "Harmful ";
-    if (flags & ESM::MagicEffect::ContinuousVfx)
+    }
+    if (flags & ESM::MagicEffect::ContinuousVfx) {
         properties += "ContinuousVFX ";
-    if (flags & ESM::MagicEffect::CastSelf)
+    }
+    if (flags & ESM::MagicEffect::CastSelf) {
         properties += "CastSelf ";
-    if (flags & ESM::MagicEffect::CastTouch)
+    }
+    if (flags & ESM::MagicEffect::CastTouch) {
         properties += "CastTouch ";
-    if (flags & ESM::MagicEffect::CastTarget)
+    }
+    if (flags & ESM::MagicEffect::CastTarget) {
         properties += "CastTarget ";
-    if (flags & ESM::MagicEffect::AppliedOnce)
+    }
+    if (flags & ESM::MagicEffect::AppliedOnce) {
         properties += "AppliedOnce ";
-    if (flags & ESM::MagicEffect::Stealth)
+    }
+    if (flags & ESM::MagicEffect::Stealth) {
         properties += "Stealth ";
-    if (flags & ESM::MagicEffect::NonRecastable)
+    }
+    if (flags & ESM::MagicEffect::NonRecastable) {
         properties += "NonRecastable ";
-    if (flags & ESM::MagicEffect::IllegalDaedra)
+    }
+    if (flags & ESM::MagicEffect::IllegalDaedra) {
         properties += "IllegalDaedra ";
-    if (flags & ESM::MagicEffect::Unreflectable)
+    }
+    if (flags & ESM::MagicEffect::Unreflectable) {
         properties += "Unreflectable ";
-    if (flags & ESM::MagicEffect::CasterLinked)
+    }
+    if (flags & ESM::MagicEffect::CasterLinked) {
         properties += "CasterLinked ";
-    if (flags & ESM::MagicEffect::AllowSpellmaking)
+    }
+    if (flags & ESM::MagicEffect::AllowSpellmaking) {
         properties += "AllowSpellmaking ";
-    if (flags & ESM::MagicEffect::AllowEnchanting)
+    }
+    if (flags & ESM::MagicEffect::AllowEnchanting) {
         properties += "AllowEnchanting ";
-    if (flags & ESM::MagicEffect::NegativeLight)
+    }
+    if (flags & ESM::MagicEffect::NegativeLight) {
         properties += "NegativeLight ";
+    }
 
-    if (static_cast<std::uint32_t>(flags) & 0xFFFC0000)
+    if (static_cast<std::uint32_t>(flags) & 0xFFFC0000) {
         properties += "Invalid ";
+    }
     properties += std::format("(0x{:08X})", flags);
     return properties;
 }
 
 std::string npcFlags(std::int32_t flags) {
     std::string properties;
-    if (flags == 0)
+    if (flags == 0) {
         properties += "[None] ";
-    if (flags & ESM::NPC::Base)
+    }
+    if (flags & ESM::NPC::Base) {
         properties += "Base ";
-    if (flags & ESM::NPC::Autocalc)
+    }
+    if (flags & ESM::NPC::Autocalc) {
         properties += "Autocalc ";
-    if (flags & ESM::NPC::Female)
+    }
+    if (flags & ESM::NPC::Female) {
         properties += "Female ";
-    if (flags & ESM::NPC::Respawn)
+    }
+    if (flags & ESM::NPC::Respawn) {
         properties += "Respawn ";
-    if (flags & ESM::NPC::Essential)
+    }
+    if (flags & ESM::NPC::Essential) {
         properties += "Essential ";
+    }
     // Whether corpses persist is a bit that is unaccounted for,
     // however relatively few NPCs have this bit set.
     std::int32_t unused
         = (0xFF ^ (ESM::NPC::Base | ESM::NPC::Autocalc | ESM::NPC::Female | ESM::NPC::Respawn | ESM::NPC::Essential));
-    if (flags & unused)
+    if (flags & unused) {
         properties += "Invalid ";
+    }
     properties += std::format("(0x{:02X})", flags);
     return properties;
 }
 
 std::string raceFlags(std::int32_t flags) {
     std::string properties;
-    if (flags == 0)
+    if (flags == 0) {
         properties += "[None] ";
+    }
     // All races have the playable flag set in Bethesda files.
-    if (flags & ESM::Race::Playable)
+    if (flags & ESM::Race::Playable) {
         properties += "Playable ";
-    if (flags & ESM::Race::Beast)
+    }
+    if (flags & ESM::Race::Beast) {
         properties += "Beast ";
+    }
     auto unused = static_cast<std::int32_t>((0xFFFFFFFF ^ (ESM::Race::Playable | ESM::Race::Beast)));
-    if (flags & unused)
+    if (flags & unused) {
         properties += "Invalid ";
+    }
     properties += std::format("(0x{:08X})", flags);
     return properties;
 }
 
 std::string spellFlags(std::int32_t flags) {
     std::string properties;
-    if (flags == 0)
+    if (flags == 0) {
         properties += "[None] ";
-    if (flags & ESM::Spell::F_Autocalc)
+    }
+    if (flags & ESM::Spell::F_Autocalc) {
         properties += "Autocalc ";
-    if (flags & ESM::Spell::F_PCStart)
+    }
+    if (flags & ESM::Spell::F_PCStart) {
         properties += "PCStart ";
-    if (flags & ESM::Spell::F_Always)
+    }
+    if (flags & ESM::Spell::F_Always) {
         properties += "Always ";
+    }
     auto unused = static_cast<std::int32_t>(
         (0xFFFFFFFF ^ (ESM::Spell::F_Autocalc | ESM::Spell::F_PCStart | ESM::Spell::F_Always)));
-    if (flags & unused)
+    if (flags & unused) {
         properties += "Invalid ";
+    }
     properties += std::format("(0x{:08X})", flags);
     return properties;
 }
 
 std::string weaponFlags(std::int32_t flags) {
     std::string properties;
-    if (flags == 0)
+    if (flags == 0) {
         properties += "[None] ";
+    }
     // The interpretation of the flags are still unclear to me.
     // Apparently you can't be Silver without being Magical?  Many of
     // the "Magical" weapons don't have enchantments of any sort.
-    if (flags & ESM::Weapon::Magical)
+    if (flags & ESM::Weapon::Magical) {
         properties += "Magical ";
-    if (flags & ESM::Weapon::Silver)
+    }
+    if (flags & ESM::Weapon::Silver) {
         properties += "Silver ";
+    }
     auto unused = static_cast<std::int32_t>((0xFFFFFFFF ^ (ESM::Weapon::Magical | ESM::Weapon::Silver)));
-    if (flags & unused)
+    if (flags & unused) {
         properties += "Invalid ";
+    }
     properties += std::format("(0x{:08X})", flags);
     return properties;
 }
 
 std::string recordFlags(std::uint32_t flags) {
     std::string properties;
-    if (flags == 0)
+    if (flags == 0) {
         properties += "[None] ";
-    if (flags & ESM::FLAG_Deleted)
+    }
+    if (flags & ESM::FLAG_Deleted) {
         properties += "Deleted ";
-    if (flags & ESM::FLAG_Persistent)
+    }
+    if (flags & ESM::FLAG_Persistent) {
         properties += "Persistent ";
-    if (flags & ESM::FLAG_Ignored)
+    }
+    if (flags & ESM::FLAG_Ignored) {
         properties += "Ignored ";
-    if (flags & ESM::FLAG_Blocked)
+    }
+    if (flags & ESM::FLAG_Blocked) {
         properties += "Blocked ";
+    }
     std::int32_t unused = ~(ESM::FLAG_Deleted | ESM::FLAG_Persistent | ESM::FLAG_Ignored | ESM::FLAG_Blocked);
-    if (flags & static_cast<std::uint32_t>(unused))
+    if (flags & static_cast<std::uint32_t>(unused)) {
         properties += "Invalid ";
+    }
     properties += std::format("(0x{:08X})", flags);
     return properties;
 }
 
 std::string potionFlags(std::int32_t flags) {
     std::string properties;
-    if (flags == 0)
+    if (flags == 0) {
         properties += "[None] ";
-    if (flags & ESM::Potion::Autocalc)
+    }
+    if (flags & ESM::Potion::Autocalc) {
         properties += "Autocalc ";
-    if (static_cast<std::uint32_t>(flags) & (0xFFFFFFFF ^ ESM::Enchantment::Autocalc))
+    }
+    if (static_cast<std::uint32_t>(flags) & (0xFFFFFFFF ^ ESM::Enchantment::Autocalc)) {
         properties += "Invalid ";
+    }
     properties += std::format("(0x{:08X})", flags);
     return properties;
 }

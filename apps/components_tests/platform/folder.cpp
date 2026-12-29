@@ -28,13 +28,15 @@ TEST(PlatformFolderTest, aFolderIsListedWholeAndAMissingOneIsNothing) {
     const std::optional<std::vector<std::filesystem::directory_entry>> listed = Platform::listFolder(folder);
     ASSERT_TRUE(listed.has_value());
     std::vector<std::string> names;
-    for (const std::filesystem::directory_entry& entry : *listed)
+    for (const std::filesystem::directory_entry& entry : *listed) {
         names.push_back(Files::pathToUnicodeString(entry.path().filename()));
+    }
     std::ranges::sort(names);
     EXPECT_EQ(names, (std::vector<std::string>{ "inner", "one", "two" }));
 
-    for (const std::filesystem::directory_entry& entry : *listed)
+    for (const std::filesystem::directory_entry& entry : *listed) {
         std::filesystem::remove_all(entry.path());
+    }
     EXPECT_EQ(Platform::listFolder(folder)->size(), 0u);
 
     std::filesystem::remove(folder);
@@ -51,8 +53,9 @@ TEST(PlatformFolderTest, aFolderIsRemovedABoundedStepAtATime) {
     const auto plant = [&] {
         std::filesystem::create_directories(folder / "five");
         std::filesystem::create_directories(folder / "two");
-        for (const char* const name : { "five/a", "five/b", "five/c", "five/d", "five/e", "two/a", "two/b", "top" })
+        for (const char* const name : { "five/a", "five/b", "five/c", "five/d", "five/e", "two/a", "two/b", "top" }) {
             std::ofstream(folder / name) << "1";
+        }
     };
 
     plant();
@@ -95,8 +98,9 @@ TEST(PlatformFolderTest, aFolderIsRemovedABoundedStepAtATime) {
     // of sixteen keeps its last, which the step does not open, and with it every folder that one stands in.
     const auto chain = [&](const std::uint32_t under) {
         std::filesystem::path deepest = folder;
-        for (std::uint32_t at = 0; at < under; ++at)
+        for (std::uint32_t at = 0; at < under; ++at) {
             deepest /= "d";
+        }
         std::filesystem::create_directories(deepest);
     };
     ASSERT_EQ(Platform::sRemoveDepthMost, 16u);

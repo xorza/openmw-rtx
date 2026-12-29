@@ -57,12 +57,15 @@ template <typename T>
 inline std::optional<T> toNumeric(std::string_view s) {
     T result{};
     const auto [ptr, ec] = std::from_chars(s.data(), s.data() + s.size(), result);
-    if (ec != std::errc())
+    if (ec != std::errc()) {
         return std::nullopt;
+    }
 
-    if constexpr (std::is_floating_point_v<T>)
-        if (!std::isfinite(result))
+    if constexpr (std::is_floating_point_v<T>) {
+        if (!std::isfinite(result)) {
             return std::nullopt;
+        }
+    }
 
     return result;
 }
@@ -82,8 +85,9 @@ inline std::string toHex(std::string_view value) {
     for (const char v : value) {
         const auto space = static_cast<std::ptrdiff_t>(static_cast<std::uint8_t>(v) <= 0xf);
         const auto [ptr, ec] = std::to_chars(out + space, out + space + 2, static_cast<std::uint8_t>(v), 16);
-        if (ec != std::errc())
+        if (ec != std::errc()) {
             throw std::system_error(std::make_error_code(ec));
+        }
         out += 2;
     }
     return buffer;

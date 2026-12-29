@@ -11,8 +11,9 @@
 void CSVWidget::SceneToolbar::focusInEvent(QFocusEvent* event) {
     QWidget::focusInEvent(event);
 
-    if (mLayout->count())
+    if (mLayout->count()) {
         dynamic_cast<QWidgetItem&>(*mLayout->itemAt(0)).widget()->setFocus();
+    }
 }
 
 CSVWidget::SceneToolbar::SceneToolbar(std::int32_t buttonSize, QWidget* parent)
@@ -33,9 +34,9 @@ CSVWidget::SceneToolbar::SceneToolbar(std::int32_t buttonSize, QWidget* parent)
 }
 
 void CSVWidget::SceneToolbar::addTool(SceneTool* tool, SceneTool* insertPoint) {
-    if (!insertPoint)
+    if (!insertPoint) {
         mLayout->addWidget(tool, 0, Qt::AlignTop);
-    else {
+    } else {
         std::int32_t index = mLayout->indexOf(insertPoint);
         mLayout->insertWidget(index + 1, tool, 0, Qt::AlignTop);
     }

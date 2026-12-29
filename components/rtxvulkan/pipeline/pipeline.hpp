@@ -164,9 +164,10 @@ protected:
         : Pipeline(layout, std::move(handle), bindPoint) {
         assert(layout.getPushRange().size == pushRangeOf<Constants>(pushStagesOf(bindPoint)).size
             && "a pipeline made against a layout of another push block");
-        if (layout.getPushRange().size > 0)
+        if (layout.getPushRange().size > 0) {
             assert(layout.getPushRange().stageFlags == pushStagesOf(bindPoint)
                 && "a layout whose push range names other stages");
+        }
     }
 };
 
@@ -194,8 +195,9 @@ inline void bindSets(VkCommandBuffer commands, const BindTarget& target, const S
     const std::array<VkDescriptorSet, Shaders::SET_COUNT> sets = shared.byNumber();
     const std::uint32_t count = target.mLayout.getSetCount();
     assert(count > first && "a bind for a pipeline that reads no shared set");
-    for (std::uint32_t set = first; set < Shaders::SET_COUNT; ++set)
+    for (std::uint32_t set = first; set < Shaders::SET_COUNT; ++set) {
         assert((sets[set] != VK_NULL_HANDLE) == (set < count) && "a bind of other sets than the layout names");
+    }
 
     vkCmdBindDescriptorSets(
         commands, target.mPoint, target.mLayout.getHandle(), first, count - first, sets.data() + first, 0, nullptr);

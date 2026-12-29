@@ -27,9 +27,10 @@ namespace
 /// and one that does not parse, with nought, and the game draws a quad of no extent for
 /// that; an error for a size below nought, or one that is not finite.
 Result<float, std::string> radiusOf(Moon moon, float size) {
-    if (!(size >= 0.0f) || !std::isfinite(size))
+    if (!(size >= 0.0f) || !std::isfinite(size)) {
         return Err{ "Moons_" + std::string(sMoonNames.name(moon)) + "_Size is " + std::to_string(size)
             + ", which is no size" };
+    }
 
     return moonAngularRadius(size);
 }
@@ -40,8 +41,9 @@ MoonFaces addMoonFaces(SceneDesc& scene, Resource::ImageManager& images, const M
     // A moon of a size that is no size is refused and not drawn.
     const auto drawnWidth = [&](Moon moon, float size) {
         const Result<float, std::string> radius = radiusOf(moon, size);
-        if (radius.isOk())
+        if (radius.isOk()) {
             return radius.value();
+        }
 
         scene.refusals().refuse(Refused::Moon, sMoonNames.name(moon), radius.error());
         return 0.0f;
@@ -66,8 +68,9 @@ MoonFaces addMoonFaces(SceneDesc& scene, Resource::ImageManager& images, const M
         }
         ReadingHold held = takeSkySheet(scene, path, *image.value(), TextureWrap::Clamp);
         face.mSlot = held.get();
-        if (face.mSlot == sNoRow)
+        if (face.mSlot == sNoRow) {
             continue;
+        }
 
         holds.push_back(std::move(held));
         face.mMean = thread.factsOf(*image.value()).mMean.opaque();

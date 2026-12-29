@@ -91,10 +91,12 @@ struct MeshTile
     TilePosition mPosition;
 
     friend bool operator<(const MeshTile& lhs, const MeshTile& rhs) noexcept {
-        if (lhs.mNavMeshCacheItem.owner_before(rhs.mNavMeshCacheItem))
+        if (lhs.mNavMeshCacheItem.owner_before(rhs.mNavMeshCacheItem)) {
             return true;
-        if (rhs.mNavMeshCacheItem.owner_before(lhs.mNavMeshCacheItem))
+        }
+        if (rhs.mNavMeshCacheItem.owner_before(lhs.mNavMeshCacheItem)) {
             return false;
+        }
         return lhs.mPosition < rhs.mPosition;
     }
 };

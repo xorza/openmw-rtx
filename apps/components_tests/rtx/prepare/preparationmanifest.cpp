@@ -68,8 +68,9 @@ T valueAt(const Misc::ByteBuffer& bytes, const std::size_t at) {
 
 std::size_t countOf(std::string_view text, std::string_view part) {
     std::size_t count = 0;
-    for (std::size_t at = text.find(part); at != std::string_view::npos; at = text.find(part, at + 1))
+    for (std::size_t at = text.find(part); at != std::string_view::npos; at = text.find(part, at + 1)) {
         ++count;
+    }
     return count;
 }
 
@@ -148,8 +149,9 @@ TEST(RtxKeptStampsTest, twoThreadsHaveOneStampOfAPath) {
         std::optional<FileStamp> stampOf(VFS::Path::NormalizedView path) override {
             const std::uint64_t asked = mAsked.fetch_add(1, std::memory_order_relaxed);
             std::this_thread::yield();
-            if (path.value() == "textures/7.dds")
+            if (path.value() == "textures/7.dds") {
                 return std::nullopt;
+            }
             return FileStamp{ .mStamp = asked + 1 };
         }
         std::atomic<std::uint64_t> mAsked{ 0 };
@@ -161,7 +163,7 @@ TEST(RtxKeptStampsTest, twoThreadsHaveOneStampOfAPath) {
     std::array<std::vector<std::uint64_t>, 2> stamps;
     {
         std::array<std::jthread, 2> threads;
-        for (std::size_t at = 0; at < 2; ++at)
+        for (std::size_t at = 0; at < 2; ++at) {
             threads[at] = std::jthread([&, at] {
                 both.arrive_and_wait();
                 for (std::size_t index = 0; index < paths; ++index) {
@@ -170,6 +172,7 @@ TEST(RtxKeptStampsTest, twoThreadsHaveOneStampOfAPath) {
                     stamps[at].push_back(stamp.has_value() ? stamp->mStamp : 0);
                 }
             });
+        }
     }
     EXPECT_EQ(stamps[0], stamps[1]);
     ASSERT_EQ(stamps[0].size(), paths);
@@ -262,12 +265,13 @@ struct FixedStamps final : FileStamps
 TEST(RtxPreparationManifestTest, aModelStandsOnlyWhereTheStoreHoldsEveryKeyItFiled) {
     FixedStamps stamps;
     ContentStore::Store store(TestingOpenMW::currentTestDirPath() / "store", sContentStorePolicy);
-    for (const StoredKey& key : { sShared, sOwn })
+    for (const StoredKey& key : { sShared, sOwn }) {
         store.write(ContentStore::Filed{ .mKey = key.mKey,
             .mKind = storeKindOf(ContentPassId::FileFacts),
             .mVersion = FileFactsPass::sVersion,
             .mPayload = Misc::ByteBuffer{ std::byte{ 1 } },
             .mSegmentEnds = {} });
+    }
     store.flush();
 
     const std::vector<std::string> files{ "meshes/m.nif" };
@@ -390,8 +394,9 @@ TEST(RtxPreparationManifestTest, aFileWithTooManyOrRepeatedEntriesForAModelReads
     EXPECT_EQ(sizeOfSealed(path, std::move(repeated)), 0u);
 
     PreparationManifest full;
-    for (std::uint64_t digest = 1; digest <= sRecordsPerKeyMost; ++digest)
+    for (std::uint64_t digest = 1; digest <= sRecordsPerKeyMost; ++digest) {
         full.keep("m", PreparationManifest::Entry{ .mDigest = digest, .mFiles = { "f" } }, 0);
+    }
     // One entry more, a copy of the last with a digest of its own, and the count of entries one up.
     Misc::ByteBuffer more = writeAt(path, full);
     const std::size_t countAt = more.size() - sRecordsPerKeyMost * entryBytes - 1;

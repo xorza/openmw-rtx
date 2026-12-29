@@ -82,12 +82,13 @@ const Shaders::FsrConstants& FsrFrame::advance(const Frame& frame) {
     // A change of the phase count walks the count a step a frame, as the SDK's lock logic wants.
     assert(frame.mJitterPhases > 0 && "an upscaled frame whose jitter has no period");
     const auto phases = static_cast<float>(frame.mJitterPhases);
-    if (reset || at.mJitterPhases == 0.0f)
+    if (reset || at.mJitterPhases == 0.0f) {
         at.mJitterPhases = phases;
-    else if (phases > at.mJitterPhases)
+    } else if (phases > at.mJitterPhases) {
         at.mJitterPhases += 1.0f;
-    else if (phases < at.mJitterPhases)
+    } else if (phases < at.mJitterPhases) {
         at.mJitterPhases -= 1.0f;
+    }
 
     at.mDeltaTime = std::clamp(frame.mSeconds, 0.0f, 1.0f);
     at.mFrameIndex = reset ? 0.0f : at.mFrameIndex + 1.0f;

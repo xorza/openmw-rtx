@@ -21,18 +21,21 @@ void CSVWidget::SceneToolToggle2::adjustToolTip() {
 
     bool first = true;
 
-    for (const auto& [button, description] : mButtons)
+    for (const auto& [button, description] : mButtons) {
         if (button->isChecked()) {
-            if (!first)
+            if (!first) {
                 toolTip += ", ";
-            else
+            } else {
                 first = false;
+            }
 
             toolTip += description.mName;
         }
+    }
 
-    if (first)
+    if (first) {
         toolTip += "none";
+    }
 
     toolTip += "<p>(left click to alter selection)";
 
@@ -42,9 +45,11 @@ void CSVWidget::SceneToolToggle2::adjustToolTip() {
 void CSVWidget::SceneToolToggle2::adjustIcon() {
     std::uint32_t buttonIds = 0;
 
-    for (const auto& [button, description] : mButtons)
-        if (button->isChecked())
+    for (const auto& [button, description] : mButtons) {
+        if (button->isChecked()) {
             buttonIds |= description.mButtonId;
+        }
+    }
 
     std::ostringstream stream;
     stream << mCompositeIcon << buttonIds;
@@ -73,8 +78,9 @@ void CSVWidget::SceneToolToggle2::showPanel(const QPoint& position) {
     mPanel->move(position);
     mPanel->show();
 
-    if (mFirst)
+    if (mFirst) {
         mFirst->setFocus(Qt::OtherFocusReason);
+    }
 }
 
 void CSVWidget::SceneToolToggle2::addButton(
@@ -89,8 +95,9 @@ void CSVWidget::SceneToolToggle2::addButton(
     button->setIconSize(QSize(mIconSize, mIconSize));
     button->setFixedSize(mButtonSize, mButtonSize);
 
-    if (disabled)
+    if (disabled) {
         button->setDisabled(true);
+    }
 
     mLayout->addWidget(button);
 
@@ -104,23 +111,27 @@ void CSVWidget::SceneToolToggle2::addButton(
 
     connect(button, &QPushButton::clicked, this, &SceneToolToggle2::selected);
 
-    if (mButtons.size() == 1 && !disabled)
+    if (mButtons.size() == 1 && !disabled) {
         mFirst = button;
+    }
 }
 
 std::uint32_t CSVWidget::SceneToolToggle2::getSelectionMask() const {
     std::uint32_t selection = 0;
 
-    for (const auto& [button, description] : mButtons)
-        if (button->isChecked())
+    for (const auto& [button, description] : mButtons) {
+        if (button->isChecked()) {
             selection |= description.mMask;
+        }
+    }
 
     return selection;
 }
 
 void CSVWidget::SceneToolToggle2::setSelectionMask(std::uint32_t selection) {
-    for (auto& [button, description] : mButtons)
+    for (auto& [button, description] : mButtons) {
         button->setChecked(selection & description.mMask);
+    }
 
     adjustToolTip();
     adjustIcon();
@@ -130,8 +141,9 @@ void CSVWidget::SceneToolToggle2::selected() {
     auto iter = mButtons.find(dynamic_cast<PushButton*>(sender()));
 
     if (iter != mButtons.end()) {
-        if (!iter->first->hasKeepOpen())
+        if (!iter->first->hasKeepOpen()) {
             mPanel->hide();
+        }
 
         adjustToolTip();
         adjustIcon();

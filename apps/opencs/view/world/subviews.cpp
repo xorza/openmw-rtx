@@ -53,9 +53,10 @@ void CSVWorld::addSubViewFactories(CSVDoc::SubViewFactoryManager& manager) {
         CSMWorld::UniversalId::Type_None,
     };
 
-    for (std::int32_t i = 0; sTableTypes[i] != CSMWorld::UniversalId::Type_None; ++i)
+    for (std::int32_t i = 0; sTableTypes[i] != CSMWorld::UniversalId::Type_None; ++i) {
         manager.add(
             sTableTypes[i], new CSVDoc::SubViewFactoryWithCreator<TableSubView, CreatorFactory<GenericCreator>>);
+    }
 
     manager.add(CSMWorld::UniversalId::Type_BodyParts,
         new CSVDoc::SubViewFactoryWithCreator<TableSubView, CreatorFactory<BodyPartCreator>>);
@@ -147,9 +148,10 @@ void CSVWorld::addSubViewFactories(CSVDoc::SubViewFactoryManager& manager) {
         CSMWorld::UniversalId::Type_None,
     };
 
-    for (std::int32_t i = 0; sTableTypes2[i] != CSMWorld::UniversalId::Type_None; ++i)
+    for (std::int32_t i = 0; sTableTypes2[i] != CSMWorld::UniversalId::Type_None; ++i) {
         manager.add(sTableTypes2[i],
             new CSVDoc::SubViewFactoryWithCreator<DialogueSubView, CreatorFactory<GenericCreator>>(false));
+    }
 
     manager.add(CSMWorld::UniversalId::Type_BodyPart,
         new CSVDoc::SubViewFactoryWithCreator<DialogueSubView, CreatorFactory<BodyPartCreator>>(false));

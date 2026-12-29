@@ -40,8 +40,9 @@ struct ReadNiSkinDataBoneInfo
 
         const auto numVertices = stream.get<std::uint16_t>();
 
-        if (!mHasVertexWeights)
+        if (!mHasVertexWeights) {
             return;
+        }
 
         stream.readVectorOfRecords(numVertices, readNiSkinDataVertWeight, value.mWeights);
     }
@@ -64,14 +65,16 @@ struct ReadNiAdditionalGeometryDataDataBlock
 
     void operator()(NIFStream& stream, NiAdditionalGeometryData::DataBlock& value) const {
         stream.read(value.mValid);
-        if (!value.mValid)
+        if (!value.mValid) {
             return;
+        }
         stream.read(value.mBlockSize);
         stream.readVector(value.mBlockOffsets, stream.get<std::uint32_t>());
         stream.readVector(value.mDataSizes, stream.get<std::uint32_t>());
         stream.readVector(value.mData, value.mDataSizes.size() * value.mBlockSize);
-        if (!mBSPacked)
+        if (!mBSPacked) {
             return;
+        }
 
         stream.read(value.mShaderIndex);
         stream.read(value.mTotalSize);
@@ -80,8 +83,9 @@ struct ReadNiAdditionalGeometryDataDataBlock
 } // namespace
 
 void NiGeometryData::read(NIFStream* nif) {
-    if (nif->getVersion() >= NIFStream::generateVersion(10, 1, 0, 114))
+    if (nif->getVersion() >= NIFStream::generateVersion(10, 1, 0, 114)) {
         nif->read(mGroupId);
+    }
 
     nif->read(mNumVertices);
 
@@ -102,15 +106,17 @@ void NiGeometryData::read(NIFStream* nif) {
         nif->read(mCompressFlags);
     }
 
-    if (nif->get<bool>() && hasData)
+    if (nif->get<bool>() && hasData) {
         nif->readVector(mVertices, mNumVertices);
+    }
 
     if (nif->getVersion() >= NIFStream::generateVersion(10, 0, 1, 0)) {
         nif->read(mDataFlags);
 
         if (nif->getVersion() == NIFFile::NIFVersion::VER_BGS
-            && nif->getBethVersion() > NIFFile::BethVersion::BETHVER_FO3)
+            && nif->getBethVersion() > NIFFile::BethVersion::BETHVER_FO3) {
             nif->read(mMaterialHash);
+        }
     }
 
     if (nif->get<bool>() && hasData) {
@@ -123,21 +129,25 @@ void NiGeometryData::read(NIFStream* nif) {
 
     nif->read(mBoundingSphere);
 
-    if (nif->get<bool>() && hasData)
+    if (nif->get<bool>() && hasData) {
         nif->readVector(mColors, mNumVertices);
+    }
 
-    if (nif->getVersion() <= NIFStream::generateVersion(4, 2, 2, 0))
+    if (nif->getVersion() <= NIFStream::generateVersion(4, 2, 2, 0)) {
         nif->read(mDataFlags);
+    }
 
     // In 4.0.0.2 the flags field corresponds to the number of UV sets.
     // In later revisions the part that corresponds to the number is narrower.
     std::uint16_t numUVs = mDataFlags;
     if (nif->getVersion() > NIFFile::NIFVersion::VER_MW) {
         numUVs &= DataFlag_NumUVsMask;
-        if (nif->getVersion() == NIFFile::NIFVersion::VER_BGS && nif->getBethVersion() > 0)
+        if (nif->getVersion() == NIFFile::NIFVersion::VER_BGS && nif->getBethVersion() > 0) {
             numUVs &= DataFlag_HasUV;
-    } else if (!nif->get<bool>())
+        }
+    } else if (!nif->get<bool>()) {
         numUVs = 0;
+    }
 
     if (hasData) {
         const ReadNiGeometryDataUVSet readUVSet{ .mNumVertices = mNumVertices };
@@ -146,8 +156,9 @@ void NiGeometryData::read(NIFStream* nif) {
 
     if (nif->getVersion() >= NIFStream::generateVersion(10, 0, 1, 0)) {
         nif->read(mConsistencyType);
-        if (nif->getVersion() >= NIFStream::generateVersion(20, 0, 0, 4))
+        if (nif->getVersion() >= NIFStream::generateVersion(20, 0, 0, 4)) {
             nif->skip(4); // Additional data
+        }
     }
 }
 
@@ -162,8 +173,9 @@ void NiTriShapeData::read(NIFStream* nif) {
 
     std::uint32_t numIndices = 0;
     nif->read(numIndices);
-    if (nif->getVersion() > NIFFile::NIFVersion::VER_OB_OLD && !nif->get<bool>())
+    if (nif->getVersion() > NIFFile::NIFVersion::VER_OB_OLD && !nif->get<bool>()) {
         numIndices = 0;
+    }
     nif->readVector(mTriangles, numIndices);
     nif->readVectorOfRecords<std::uint16_t>(readNiTriShapeDataMatchGroup, mMatchGroups);
 }
@@ -177,8 +189,9 @@ void NiTriStripsData::read(NIFStream* nif) {
     nif->readVector(lengths, numStrips);
     if (nif->getVersion() <= NIFFile::NIFVersion::VER_OB_OLD || nif->get<bool>()) {
         mStrips.reserve(numStrips);
-        for (std::size_t i = 0; i < numStrips; ++i)
+        for (std::size_t i = 0; i < numStrips; ++i) {
             nif->readVector(mStrips.emplace_back(), lengths[i]);
+        }
     }
 }
 
@@ -188,8 +201,9 @@ void NiLinesData::read(NIFStream* nif) {
     std::vector<std::uint8_t> flags;
     nif->readVector(flags, mNumVertices);
     // Can't construct a line from a single vertex.
-    if (mNumVertices < 2)
+    if (mNumVertices < 2) {
         return;
+    }
     // There can't be more than 2 indices for each vertex
     mLines.reserve(static_cast<std::size_t>(mNumVertices) * 2);
     // Convert connectivity flags into usable geometry. The last element needs special handling.
@@ -230,18 +244,21 @@ void NiPixelFormat::read(NIFStream* nif) {
         nif->readArray(mColorMasks);
         nif->read(mBitsPerPixel);
         nif->readArray(mCompareBits);
-        if (nif->getVersion() >= NIFStream::generateVersion(10, 1, 0, 0))
+        if (nif->getVersion() >= NIFStream::generateVersion(10, 1, 0, 0)) {
             nif->read(mPixelTiling);
+        }
     } else {
         mBitsPerPixel = nif->get<std::uint8_t>();
         nif->read(mRendererHint);
         nif->read(mExtraData);
         nif->read(mFlags);
         nif->read(mPixelTiling);
-        if (nif->getVersion() >= NIFStream::generateVersion(20, 3, 0, 4))
+        if (nif->getVersion() >= NIFStream::generateVersion(20, 3, 0, 4)) {
             nif->read(mUseSrgb);
-        for (std::int32_t i = 0; i < 4; i++)
+        }
+        for (std::int32_t i = 0; i < 4; i++) {
             mChannels[static_cast<std::size_t>(i)].read(nif);
+        }
     }
 }
 
@@ -265,8 +282,9 @@ void NiPixelData::read(NIFStream* nif) {
     nif->read(mBytesPerPixel);
     nif->readVectorOfRecords(mipmapsCount, mMipmaps);
     const auto numPixels = nif->get<std::uint32_t>();
-    if (nif->getVersion() >= NIFStream::generateVersion(10, 4, 0, 2))
+    if (nif->getVersion() >= NIFStream::generateVersion(10, 4, 0, 2)) {
         nif->read(mNumFaces);
+    }
     nif->readVector(mData, static_cast<std::size_t>(numPixels) * mNumFaces);
 }
 
@@ -292,8 +310,9 @@ void NiVisData::read(NIFStream* nif) {
 
 void NiSkinInstance::read(NIFStream* nif) {
     mData.read(nif);
-    if (nif->getVersion() >= NIFStream::generateVersion(10, 1, 0, 101))
+    if (nif->getVersion() >= NIFStream::generateVersion(10, 1, 0, 101)) {
         mPartitions.read(nif);
+    }
     mRoot.read(nif);
     readRecordList(nif, mBones);
 }
@@ -304,25 +323,29 @@ void NiSkinInstance::post(Reader& nif) {
     mRoot.post(nif);
     postRecordList(nif, mBones);
 
-    if (mData.empty() || mRoot.empty())
+    if (mData.empty() || mRoot.empty()) {
         throw Nif::Exception("NiSkinInstance missing root or data", nif.getFilename());
+    }
 
-    if (mBones.size() != mData->mBones.size())
+    if (mBones.size() != mData->mBones.size()) {
         throw Nif::Exception("Mismatch in NiSkinData bone count", nif.getFilename());
+    }
 
     for (auto& bone : mBones) {
-        if (bone.empty())
+        if (bone.empty()) {
             throw Nif::Exception("Oops: Missing bone! Don't know how to handle this.", nif.getFilename());
+        }
         bone->setBone();
     }
 }
 
 const Nif::NiSkinPartition* NiSkinInstance::getPartitions() const {
     const Nif::NiSkinPartition* partitions = nullptr;
-    if (!mPartitions.empty())
+    if (!mPartitions.empty()) {
         partitions = mPartitions.getPtr();
-    else if (!mData.empty() && !mData->mPartitions.empty())
+    } else if (!mData.empty() && !mData->mPartitions.empty()) {
         partitions = mData->mPartitions.getPtr();
+    }
 
     return partitions;
 }
@@ -349,15 +372,18 @@ void BSSkinInstance::post(Reader& nif) {
     mRoot.post(nif);
     mData.post(nif);
     postRecordList(nif, mBones);
-    if (mData.empty() || mRoot.empty())
+    if (mData.empty() || mRoot.empty()) {
         throw Nif::Exception("BSSkin::Instance missing root or data", nif.getFilename());
+    }
 
-    if (mBones.size() != mData->mBones.size())
+    if (mBones.size() != mData->mBones.size()) {
         throw Nif::Exception("Mismatch in BSSkin::BoneData bone count", nif.getFilename());
+    }
 
     for (auto& bone : mBones) {
-        if (bone.empty())
+        if (bone.empty()) {
             throw Nif::Exception("Oops: Missing bone! Don't know how to handle this.", nif.getFilename());
+        }
         bone->setBone();
     }
 }
@@ -368,11 +394,13 @@ void NiSkinData::read(NIFStream* nif) {
     const auto numBones = nif->get<std::uint32_t>();
     bool hasVertexWeights = true;
     if (nif->getVersion() >= NIFFile::NIFVersion::VER_MW) {
-        if (nif->getVersion() <= NIFStream::generateVersion(10, 1, 0, 0))
+        if (nif->getVersion() <= NIFStream::generateVersion(10, 1, 0, 0)) {
             mPartitions.read(nif);
+        }
 
-        if (nif->getVersion() >= NIFStream::generateVersion(4, 2, 1, 0))
+        if (nif->getVersion() >= NIFStream::generateVersion(4, 2, 1, 0)) {
             nif->read(hasVertexWeights);
+        }
     }
 
     const ReadNiSkinDataBoneInfo readBoneInfo{ .mHasVertexWeights = hasVertexWeights };
@@ -402,8 +430,9 @@ void NiSkinPartition::read(NIFStream* nif) {
 
         std::uint32_t numVertices = mDataSize / mVertexSize;
         mVertexData.reserve(numVertices);
-        for (std::uint32_t i = 0; i < numVertices; ++i)
+        for (std::uint32_t i = 0; i < numVertices; ++i) {
             mVertexData.emplace_back().read(nif, mVertexDesc.mFlags);
+        }
     }
 
     nif->readVectorOfRecords(numPartitions, mPartitions);
@@ -418,22 +447,27 @@ void NiSkinPartition::Partition::read(NIFStream* nif) {
     nif->read(bonesPerVertex);
     nif->readVector(mBones, numBones);
     bool hasPresenceFlags = nif->getVersion() >= NIFStream::generateVersion(10, 1, 0, 0);
-    if (!hasPresenceFlags || nif->get<bool>())
+    if (!hasPresenceFlags || nif->get<bool>()) {
         nif->readVector(mVertexMap, numVertices);
-    if (!hasPresenceFlags || nif->get<bool>())
+    }
+    if (!hasPresenceFlags || nif->get<bool>()) {
         nif->readVector(mWeights, static_cast<std::size_t>(numVertices) * bonesPerVertex);
+    }
     std::vector<std::uint16_t> stripLengths;
     nif->readVector(stripLengths, numStrips);
     if (!hasPresenceFlags || nif->get<bool>()) {
         if (numStrips) {
             mStrips.reserve(numStrips);
-            for (std::size_t i = 0; i < numStrips; ++i)
+            for (std::size_t i = 0; i < numStrips; ++i) {
                 nif->readVector(mStrips.emplace_back(), stripLengths[i]);
-        } else
+            }
+        } else {
             nif->readVector(mTriangles, static_cast<std::size_t>(numTriangles) * 3);
+        }
     }
-    if (nif->get<std::uint8_t>() != 0)
+    if (nif->get<std::uint8_t>() != 0) {
         nif->readVector(mBoneIndices, static_cast<std::size_t>(numVertices) * bonesPerVertex);
+    }
     if (nif->getBethVersion() > NIFFile::BethVersion::BETHVER_FO3) {
         nif->read(mLODLevel);
         nif->read(mGlobalVB);
@@ -447,13 +481,16 @@ void NiSkinPartition::Partition::read(NIFStream* nif) {
     if (mTrueTriangles.empty() && !mVertexMap.empty()) {
         if (!mStrips.empty()) {
             mTrueStrips = mStrips;
-            for (auto& strip : mTrueStrips)
-                for (auto& index : strip)
+            for (auto& strip : mTrueStrips) {
+                for (auto& index : strip) {
                     index = mVertexMap[index];
+                }
+            }
         } else if (!mTriangles.empty()) {
             mTrueTriangles = mTriangles;
-            for (std::uint16_t& index : mTrueTriangles)
+            for (std::uint16_t& index : mTrueTriangles) {
                 index = mVertexMap[index];
+            }
         }
     }
 }
@@ -471,8 +508,9 @@ void NiKeyframeData::read(NIFStream* nif) {
     mRotations = std::make_shared<QuaternionKeyMap>();
     mRotations->read(nif);
     if (mRotations->mInterpolationType == InterpolationType_XYZ) {
-        if (nif->getVersion() <= NIFStream::generateVersion(10, 1, 0, 0))
+        if (nif->getVersion() <= NIFStream::generateVersion(10, 1, 0, 0)) {
             mAxisOrder = static_cast<AxisOrder>(nif->get<std::uint32_t>());
+        }
         mXRotations = std::make_shared<FloatKeyMap>();
         mYRotations = std::make_shared<FloatKeyMap>();
         mZRotations = std::make_shared<FloatKeyMap>();
@@ -493,16 +531,18 @@ void NiPalette::read(NIFStream* nif) {
     for (std::uint32_t i = 0; i < numEntries; i++) {
         const auto color = nif->get<std::uint32_t>();
         // Indices past 255 are always unused
-        if (i < 256)
+        if (i < 256) {
             mColors[i] = color | alphaMask;
+        }
     }
 }
 
 void NiStringPalette::read(NIFStream* nif) {
     mPalette = nif->getStringPalette();
-    if (nif->get<std::uint32_t>() != mPalette.size())
+    if (nif->get<std::uint32_t>() != mPalette.size()) {
         Log(Debug::Warning) << "NIFFile Warning: Failed size check in NiStringPalette. File: "
                             << nif->getFile().getFilename();
+    }
 }
 
 void NiBoolData::read(NIFStream* nif) {

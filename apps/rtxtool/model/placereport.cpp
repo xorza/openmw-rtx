@@ -55,8 +55,9 @@ std::string describeNotFinite(const Rtx::NotFinite& wrote) {
     std::string_view separator = ": ";
     for (const Rtx::NotFiniteStores& kernel : wrote.kernels()) {
         text += std::format("{}{} in {}", separator, kernel.mStores, kernel.mKernel);
-        if (kernel.mFirst.has_value())
+        if (kernel.mFirst.has_value()) {
             text += std::format(" (first at {}, {})", kernel.mFirst->mX, kernel.mFirst->mY);
+        }
         separator = ", ";
     }
     return text;
@@ -69,15 +70,17 @@ std::string describeNotFiniteFrame(const Rtx::NotFiniteFrame& kept) {
 
     for (const Rtx::NotFiniteImage& image : kept.mImages) {
         text += image.mName;
-        if (image.mWords)
+        if (image.mWords) {
             text += ": words, not searched\n";
-        else if (image.mFirst.has_value())
+        } else if (image.mFirst.has_value()) {
             text += std::format(": first not finite at {}, {}\n", image.mFirst->mX, image.mFirst->mY);
-        else
+        } else {
             text += ": none not finite\n";
+        }
 
-        if (!kept.mCentre.has_value())
+        if (!kept.mCentre.has_value()) {
             continue;
+        }
 
         constexpr auto sRadius = static_cast<std::int64_t>(Rtx::NotFiniteImage::sRadius);
         const std::int64_t left = std::int64_t{ kept.mCentre->mX } - sRadius;
@@ -98,11 +101,12 @@ std::string describeNotFiniteFrame(const Rtx::NotFiniteFrame& kept) {
                 }
 
                 const std::array<std::uint32_t, 4>& texel = image.mTexels[row * Rtx::NotFiniteImage::sSide + column];
-                if (image.mWords)
+                if (image.mWords) {
                     text += std::format("{:#010x} {:#010x} {:#010x} {:#010x}", texel[0], texel[1], texel[2], texel[3]);
-                else
+                } else {
                     text += std::format("{} {} {} {}", std::bit_cast<float>(texel[0]), std::bit_cast<float>(texel[1]),
                         std::bit_cast<float>(texel[2]), std::bit_cast<float>(texel[3]));
+                }
             }
             text += '\n';
         }
@@ -114,8 +118,9 @@ std::string describeHostHeld(const Rtx::ContentMemory& content) {
     // The host's side of the device's question: runs a freed mesh left as holes, which nothing moves to close,
     // and what the cell reader keeps of models it no longer lends.
     const Rtx::ReaderMemory& reader = content.mReader;
-    if (content.mVertexEnd == 0 && reader.mLentModels + reader.mSpareModels + reader.mFiledModels == 0)
+    if (content.mVertexEnd == 0 && reader.mLentModels + reader.mSpareModels + reader.mFiledModels == 0) {
         return {};
+    }
 
     return std::format(
         "  host  vertices {:.2f} M placed, {:.2f} M resting, {:.2f} M in holes of {:.2f} M reached   indices "
@@ -135,8 +140,9 @@ std::string describeHostHeld(const Rtx::ContentMemory& content) {
 }
 
 std::string describeGameHeld(const GameHeld& game) {
-    if (game.mLoadedCells + game.mPreloadedCells == 0)
+    if (game.mLoadedCells + game.mPreloadedCells == 0) {
         return {};
+    }
     return std::format("  game  cell stores {} loaded, {} preloaded\n", game.mLoadedCells, game.mPreloadedCells);
 }
 
@@ -145,8 +151,9 @@ std::string describeRingStanding(const Rtx::RingStanding& ring) {
     std::string out;
     for (std::size_t distance = 0; distance < Rtx::sRingDistances; ++distance) {
         const Rtx::RingDistance& at = ring.mByDistance[distance];
-        if (at.mPlacements == 0)
+        if (at.mPlacements == 0) {
             continue;
+        }
         out += std::format("   {}{}: placements {} of {}, meshes {} of {}, {:.2f} of {:.2f} M vertices", distance,
             distance + 1 == Rtx::sRingDistances ? " and past" : "", at.mPlacementsStanding, at.mPlacements,
             at.mMeshesStanding, at.mMeshes, static_cast<double>(at.mVerticesStanding) / 1e6,
@@ -156,8 +163,9 @@ std::string describeRingStanding(const Rtx::RingStanding& ring) {
 }
 
 std::string describeResidency(const ResidencyMost& most) {
-    if (most.mFrames == 0)
+    if (most.mFrames == 0) {
         return {};
+    }
     return std::format(
         "  residency at most   ops {}   uploaded {:.1f} MiB   copied {:.1f} MiB   below want {}   "
         "stand-ins {}, {} of them deferred   meshes missing {}   starved {} textures {} meshes   slots {} live {} "
@@ -182,8 +190,9 @@ std::string describeHostMemory(const HostMemory& host) {
 
 std::string describeTraffic(
     const std::string_view lead, const Rtx::ResidencyTotals& residency, const Rtx::DeviceTraffic& device) {
-    if (residency == Rtx::ResidencyTotals{} && device == Rtx::DeviceTraffic{})
+    if (residency == Rtx::ResidencyTotals{} && device == Rtx::DeviceTraffic{}) {
         return {};
+    }
     return std::format(
         "{} over {} frames: residency issued {} ops, uploaded {:.1f} MiB, {:.1f} of it a level that had stood, "
         "copied {:.1f} MiB, built {} triangles and copied {} structures tight, with {} blocks refused and {} "
@@ -197,8 +206,9 @@ std::string describeTraffic(
 }
 
 std::string describeStore(const std::string_view lead, const ContentStore::Stats& store) {
-    if (store.mFound + store.mMissed + store.mWritten + store.mDropped + store.mRefused == 0)
+    if (store.mFound + store.mMissed + store.mWritten + store.mDropped + store.mRefused == 0) {
         return {};
+    }
     return std::format(
         "{} found {} entries and read {:.1f} MiB of them, missed {}, wrote {} of {:.1f} MiB, dropped {} and "
         "refused {}\n",
@@ -219,14 +229,16 @@ std::string describeSpent(const std::string_view lead, const Platform::Process::
     // Each of the two a system may say without the other: the storage's own traffic stands alone where no call
     // is counted.
     const auto traffic = [&]() -> std::string {
-        if (spent.mCalls.has_value())
+        if (spent.mCalls.has_value()) {
             return std::format(", read {:.1f} MiB in {} calls{} and wrote {:.1f} MiB in {} calls{}",
                 Rtx::mebibytes(spent.mCalls->mReadBytes), spent.mCalls->mReadCalls,
                 storage("of it from storage", &Usage::Storage::mReadBytes), Rtx::mebibytes(spent.mCalls->mWrittenBytes),
                 spent.mCalls->mWriteCalls, storage("owed to storage", &Usage::Storage::mWrittenBytes));
-        if (spent.mStorage.has_value())
+        }
+        if (spent.mStorage.has_value()) {
             return std::format(", read {:.1f} MiB from storage and owed it {:.1f} MiB",
                 Rtx::mebibytes(spent.mStorage->mReadBytes), Rtx::mebibytes(spent.mStorage->mWrittenBytes));
+        }
         return {};
     };
     return std::format(
@@ -242,18 +254,22 @@ std::string describeSpent(const std::string_view lead, const Platform::Process::
 
 std::string describeCounted(const std::string_view lead, const Counters& spent, const CachesHeld& held) {
     std::string under;
-    if (spent.mMachine.has_value())
+    if (spent.mMachine.has_value()) {
         under += describeStalled("  the machine meanwhile", *spent.mMachine);
+    }
     under += describeTraffic("  to the device", spent.mResidency, spent.mDevice);
     under += describeTexelReads(spent.mTexelReads);
-    if (spent.mStore.has_value())
+    if (spent.mStore.has_value()) {
         under += describeStore("  the content store", *spent.mStore);
-    if (!spent.mCaches.mResources.empty() || spent.mCaches.mNavigatorAsks > 0)
+    }
+    if (!spent.mCaches.mResources.empty() || spent.mCaches.mNavigatorAsks > 0) {
         under += "  caches  " + describeCaches(held, spent.mCaches) + '\n';
+    }
 
     // The span is named once, by the process's line or alone above what a system that says no process spent.
-    if (spent.mProcess.has_value())
+    if (spent.mProcess.has_value()) {
         return describeSpent(lead, *spent.mProcess) + under;
+    }
     return under.empty() ? under : std::format("{}:\n", lead) + under;
 }
 
@@ -263,8 +279,9 @@ std::string describeStalled(const std::string_view lead, const Platform::Process
     constexpr std::uint64_t swapShown = (std::uint64_t{ 1 } << 20) / 20;
     if (stalled.mMemorySome < stallShown && stalled.mMemoryFull < stallShown && stalled.mStorageSome < stallShown
         && stalled.mStorageFull < stallShown && stalled.mSwappedInBytes < swapShown
-        && stalled.mSwappedOutBytes < swapShown)
+        && stalled.mSwappedOutBytes < swapShown) {
         return {};
+    }
     return std::format(
         "{} stalled {:.3f} s on memory, {:.3f} of it every task, and {:.3f} s on storage, {:.3f} of "
         "it every task, and swapped {:.1f} MiB in and {:.1f} MiB out\n",
@@ -276,15 +293,19 @@ std::string describeStalled(const std::string_view lead, const Platform::Process
 std::string describeTexelReads(const Rtx::TexelReads& reads) {
     // Said only where a header was asked at all: a renderer that reads no file through one asks nothing.
     std::uint64_t asked = 0;
-    for (const std::uint32_t count : reads.mCounts)
+    for (const std::uint32_t count : reads.mCounts) {
         asked += count;
-    if (asked == 0)
+    }
+    if (asked == 0) {
         return {};
+    }
 
     std::string out = "  texels asked";
-    for (const auto& [why, name] : { std::pair{ Rtx::TexelRead::File, "file" },
-             std::pair{ Rtx::TexelRead::Partner, "partner" }, std::pair{ Rtx::TexelRead::Preparation, "preparation" } })
+    for (const auto& [why, name] :
+        { std::pair{ Rtx::TexelRead::File, "file" }, std::pair{ Rtx::TexelRead::Partner, "partner" },
+            std::pair{ Rtx::TexelRead::Preparation, "preparation" } }) {
         out += std::format("   {} {} ({:.1f} MiB)", name, reads.count(why), Rtx::mebibytes(reads.bytes(why)));
+    }
     out += std::format("   chains found whole {}   cancelled {}\n", reads.mChainsFoundWhole, reads.mCancelled);
     return out;
 }
@@ -296,52 +317,61 @@ std::string describePlace(const BenchPlace& place, const FrameUse use) {
     // built scene, and a row of empty quotes and zeroes reads as a measurement of nothing.
     if (!place.mView.empty()) {
         out += '\n' + place.mView;
-        if (!place.mNote.empty())
+        if (!place.mNote.empty()) {
             out += " — " + place.mNote;
+        }
 
         out += '\n';
     }
 
-    if (!place.mCell.empty())
+    if (!place.mCell.empty()) {
         out += std::format("  cell {} at {} in {}   {}\n", place.mCell, describeHour(place.mHour), place.mWeather,
             Rtx::describeSceneHeld(place.mHeld.mScene));
+    }
 
     // Under the scene's line, because it is the same fact from the device's side: the line above says what the
     // content came to, this what the card gave up for it, which a card with a small host-visible heap runs out
     // of first.
     const PlaceHeld& held = place.mHeld;
     out += Rtx::describeMemory(held.mDevice);
-    if (held.mDriver.has_value())
+    if (held.mDriver.has_value()) {
         out += std::format(
             "  the driver: vram {:.1f} of {:.1f} MiB standing, gtt {:.1f} of {:.1f}, moved out of the device's "
             "reach {:.1f}\n",
             Rtx::mebibytes(held.mDriver->mResidentVram), Rtx::mebibytes(held.mDriver->mTotalVram),
             Rtx::mebibytes(held.mDriver->mResidentGtt), Rtx::mebibytes(held.mDriver->mTotalGtt),
             Rtx::mebibytes(held.mDriver->mResidentCpu));
+    }
 
-    if (held.mHost.has_value())
+    if (held.mHost.has_value()) {
         out += describeHostMemory(*held.mHost);
-    if (held.mMachine.mAvailable.has_value() || held.mMachine.mFileCache.has_value())
+    }
+    if (held.mMachine.mAvailable.has_value() || held.mMachine.mFileCache.has_value()) {
         out += std::format("  the machine left the process {} and held {} of files' pages\n",
             describeBudget(held.mMachine.mAvailable), describeBudget(held.mMachine.mFileCache));
+    }
     out += describeHostHeld(held.mContent);
     out += describeRingStanding(held.mContent.mRing);
     out += describeGameHeld(held.mGame);
     out += describeResidency(place.mPeak.mResidency);
 
     // How much of the frame hit something is what tells "the cell rendered" from "the camera faced away".
-    if (place.mHitPercentLeast.has_value())
+    if (place.mHitPercentLeast.has_value()) {
         out += std::format("  {:.1f}% of primary rays hit at the least\n", *place.mHitPercentLeast);
+    }
 
-    if (place.mOverlap.mFrames > 0)
+    if (place.mOverlap.mFrames > 0) {
         out += std::format("  {:.2f} frames in flight at a submit, {} at the least\n", place.mOverlap.getMean(),
             place.mOverlap.mLeast);
+    }
 
-    if (use == FrameUse::Looked)
+    if (use == FrameUse::Looked) {
         out += "  not a measurement: this command draws its frames to look at them, and times them as it goes\n";
-    if (use == FrameUse::Filmed)
+    }
+    if (use == FrameUse::Filmed) {
         out += "  not a measurement: this command reads every frame back and writes it, and times them as it "
                    "goes\n";
+    }
     out += describeTimings(place.mRows);
 
     // The device's own account of the same frame, one figure each: six distributions would be a wall, and this
@@ -358,24 +388,27 @@ std::string describePlace(const BenchPlace& place, const FrameUse use) {
 
     // Only for a route. The worst is the one to read: a crossing is a dropped frame, and an average over six
     // hundred frames of which four were expensive hides exactly the thing.
-    if (place.mCrossings.mCount > 0)
+    if (place.mCrossings.mCount > 0) {
         out += std::format("  {} crossings, {} of them rebuilds — {:.0f} ms worst, {:.1f} s over the run{}\n",
             place.mCrossings.mCount, place.mCrossings.mRebuilds, place.mCrossings.mWorstMs,
             place.mCrossings.mTotalMs / 1000.0,
             place.mTravelled < 1.0 ? std::format(", {:.0f}% of the route flown", place.mTravelled * 100.0) : "");
+    }
 
     // The arrivals beside the crossings, at every place: a crossing is a route's, but a mesh arrives wherever an
     // actor walks in, and what the worst frames carried says whether the tail is theirs.
-    if (place.mArrivals.mFrames > 0)
+    if (place.mArrivals.mFrames > 0) {
         out += std::format(
             "  {} frames extended the scene with {} meshes — {:.1f} ms worst, {:.1f} mean against "
             "the {:.1f} median\n",
             place.mArrivals.mFrames, place.mArrivals.mMeshes, place.mArrivals.mWorstMs, place.mArrivals.getMeanMs(),
             place.at(Rtx::Timing::Frame).mMedian);
+    }
     if (const std::span<const WorstFrame> worst = place.mArrivals.mWorst.get(); !worst.empty()) {
         out += "  worst frames:";
-        for (std::size_t at = 0; at < worst.size(); ++at)
+        for (std::size_t at = 0; at < worst.size(); ++at) {
             out += std::format("{} {}", at == 0 ? "" : ",", describeWorst(worst[at]));
+        }
         out += '\n';
     }
 
@@ -386,8 +419,9 @@ std::string describePlace(const BenchPlace& place, const FrameUse use) {
 }
 
 std::string describeTotal(std::span<const BenchPlace> places) {
-    if (places.size() < 2)
+    if (places.size() < 2) {
         return {};
+    }
 
     std::uint32_t frames = 0;
     double lasted = 0.0;

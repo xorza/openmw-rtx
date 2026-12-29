@@ -22,8 +22,9 @@ public:
         std::size_t space = mStack.size() - getUsedSize();
         void* top = mTop;
         const auto itemSize = 2 * sizeof(std::size_t) + size;
-        if (rcUnlikely(!std::align(sizeof(std::size_t), itemSize, top, space)))
+        if (rcUnlikely(!std::align(sizeof(std::size_t), itemSize, top, space))) {
             return nullptr;
+        }
         setTempPtrBufferType(top, BufferType_temp);
         setTempPtrPrev(top, mPrev);
         mTop = static_cast<char*>(top) + itemSize;
@@ -32,8 +33,9 @@ public:
     }
 
     void free(void* ptr) {
-        if (rcUnlikely(!ptr))
+        if (rcUnlikely(!ptr)) {
             return;
+        }
         assert(BufferType_temp == getDataPtrBufferType(ptr));
         if (!mPrev || getTempDataPtrStackPtr(ptr) != mPrev) {
             setDataPtrBufferType(ptr, BufferType_unused);

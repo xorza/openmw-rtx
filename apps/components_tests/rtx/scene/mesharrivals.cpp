@@ -17,10 +17,12 @@ void arrive(MeshArrivals& arrivals, const MeshIndex mesh, const std::uint32_t ve
     const std::uint32_t indices = 3) {
     const MeshArrivals::Filling into
         = arrivals.add(mesh, MeshArrivals::Lengths{ .mVertices = vertices, .mIndices = indices });
-    for (osg::Vec3f& position : into.mPositions)
+    for (osg::Vec3f& position : into.mPositions) {
         position = osg::Vec3f(x, 0.0f, 0.0f);
-    for (std::uint32_t at = 0; at < indices; ++at)
+    }
+    for (std::uint32_t at = 0; at < indices; ++at) {
         into.mIndices[at] = at;
+    }
 }
 
 /// **Each slot answers its last arrival's runs**: two meshes laid end to end read back their own, a slot that

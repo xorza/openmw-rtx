@@ -13,8 +13,9 @@ void DoorState::load(ESMReader& esm) {
 
     mDoorState = 0;
     esm.getHNOT(mDoorState, "ANIM");
-    if (mDoorState < 0 || mDoorState > 2)
+    if (mDoorState < 0 || mDoorState > 2) {
         Log(Debug::Warning) << "Dropping invalid door state (" << mDoorState << ") for door " << mRef.mRefID;
+    }
 }
 
 void DoorState::save(ESMWriter& esm, bool inInventory) const {
@@ -25,8 +26,9 @@ void DoorState::save(ESMWriter& esm, bool inInventory) const {
         return;
     }
 
-    if (mDoorState != 0)
+    if (mDoorState != 0) {
         esm.writeHNT("ANIM", mDoorState);
+    }
 }
 
 } // namespace ESM

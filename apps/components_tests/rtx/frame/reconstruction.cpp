@@ -302,13 +302,14 @@ TEST(RtxReconstructionTest, aPictureIsOneDenoisedFrameWithNothingMovedInsideItsP
 
 /// **The trace composes the frame only where nothing comes after it**: no filter.
 TEST(RtxReconstructionTest, aTraceComposesOnlyWhereNothingFollows) {
-    for (const bool denoise : { false, true })
+    for (const bool denoise : { false, true }) {
         for (const Upscale upscale : { Upscale::Off, Upscale::Quality }) {
             const Reconstruction resolved = Reconstruction::resolve(upscale, UpscalerInput::Filtered,
                 ReconstructionRequest{ .mDenoise = denoise }, upscale == Upscale::Off ? sUnscaled : sHalved);
             const char* const asked = denoise ? "filtered" : "unfiltered";
             EXPECT_EQ(resolved.mFilter, denoise ? LightFilter::Renderer : LightFilter::None) << asked;
         }
+    }
 
     EXPECT_TRUE(ReconstructionRequest{}.mFilters.mAntilag);
     EXPECT_TRUE(Reconstruction::resolve(Upscale::Off, UpscalerInput::Filtered, ReconstructionRequest{}, sUnscaled)
@@ -359,8 +360,9 @@ TEST(RtxReconstructionTest, aTraceComposesOnlyWhereNothingFollows) {
     EXPECT_EQ(turned.unfiltered(), ReconstructionRequest{}.unfiltered());
     for (const ReconstructionRequest& traced :
         { ReconstructionRequest{ .mJitter = true }, ReconstructionRequest{ .mNoise = NoiseSource::WhiteHash },
-            ReconstructionRequest{ .mLevelEpsilon = 0.5f } })
+            ReconstructionRequest{ .mLevelEpsilon = 0.5f } }) {
         EXPECT_NE(traced.unfiltered(), ReconstructionRequest{}.unfiltered());
+    }
 }
 
 /// The spellings a report and a command line write, and `auto` left to the harness as its

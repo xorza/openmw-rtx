@@ -18,17 +18,21 @@ namespace
 {
 
 bool stacks(const MWWorld::Ptr& left, const MWWorld::Ptr& right) {
-    if (left == right)
+    if (left == right) {
         return true;
+    }
 
     // If one of the items is in an inventory and currently equipped, we need to check stacking both ways to be sure
-    if (left.getContainerStore() && right.getContainerStore())
+    if (left.getContainerStore() && right.getContainerStore()) {
         return left.getContainerStore()->stacks(left, right) && right.getContainerStore()->stacks(left, right);
+    }
 
-    if (left.getContainerStore())
+    if (left.getContainerStore()) {
         return left.getContainerStore()->stacks(left, right);
-    if (right.getContainerStore())
+    }
+    if (right.getContainerStore()) {
         return right.getContainerStore()->stacks(left, right);
+    }
 
     MWWorld::ContainerStore store;
     return store.stacks(left, right);
@@ -58,8 +62,9 @@ ContainerItemModel::ContainerItemModel(const MWWorld::Ptr& source)
 }
 
 bool ContainerItemModel::allowedToUseItems() const {
-    if (mItemSources.empty())
+    if (mItemSources.empty()) {
         return true;
+    }
 
     MWWorld::Ptr ptr = MWMechanics::getPlayer();
     MWWorld::Ptr victim;
@@ -70,10 +75,12 @@ bool ContainerItemModel::allowedToUseItems() const {
 }
 
 ItemStack ContainerItemModel::getItem(ModelIndex index) {
-    if (index < 0)
+    if (index < 0) {
         throw std::runtime_error("Invalid index supplied");
-    if (mItems.size() <= static_cast<std::size_t>(index))
+    }
+    if (mItems.size() <= static_cast<std::size_t>(index)) {
         throw std::runtime_error("Item index out of range");
+    }
     return mItems[static_cast<std::size_t>(index)];
 }
 
@@ -84,8 +91,9 @@ std::size_t ContainerItemModel::getItemCount() {
 ItemModel::ModelIndex ContainerItemModel::getIndex(const ItemStack& item) {
     ModelIndex i = 0;
     for (ItemStack& itemStack : mItems) {
-        if (itemStack == item)
+        if (itemStack == item) {
             return i;
+        }
         ++i;
     }
     return -1;
@@ -94,16 +102,18 @@ ItemModel::ModelIndex ContainerItemModel::getIndex(const ItemStack& item) {
 MWWorld::Ptr ContainerItemModel::addItem(const ItemStack& item, std::size_t count, bool allowAutoEquip) {
     auto& source = mItemSources[0];
     MWWorld::ContainerStore& store = source.first.getClass().getContainerStore(source.first);
-    if (item.mBase.getContainerStore() == &store)
+    if (item.mBase.getContainerStore() == &store) {
         throw std::runtime_error("Item to add needs to be from a different container!");
+    }
     return *store.add(item.mBase, static_cast<std::int32_t>(count), allowAutoEquip);
 }
 
 MWWorld::Ptr ContainerItemModel::copyItem(const ItemStack& item, std::size_t count, bool allowAutoEquip) {
     auto& source = mItemSources[0];
     MWWorld::ContainerStore& store = source.first.getClass().getContainerStore(source.first);
-    if (item.mBase.getContainerStore() == &store)
+    if (item.mBase.getContainerStore() == &store) {
         throw std::runtime_error("Item to copy needs to be from a different container!");
+    }
     MWWorld::ManualRef newRef(*MWBase::Environment::get().getESMStore(), item.mBase, static_cast<std::int32_t>(count));
     return *store.add(newRef.getPtr(), static_cast<std::int32_t>(count), allowAutoEquip);
 }
@@ -118,25 +128,29 @@ void ContainerItemModel::removeItem(const ItemStack& item, std::size_t count) {
             if (stacks(*it, item.mBase)) {
                 std::int32_t quantity = it->mRef->mRef.getCount(false);
                 // If this is a restocking quantity, just don't remove it
-                if (quantity < 0 && mTrading)
+                if (quantity < 0 && mTrading) {
                     toRemove += quantity;
-                else
+                } else {
                     toRemove -= store.remove(*it, toRemove);
-                if (toRemove <= 0)
+                }
+                if (toRemove <= 0) {
                     return;
+                }
             }
         }
     }
     for (MWWorld::Ptr& source : mWorldItems) {
         if (stacks(source, item.mBase)) {
             std::int32_t refCount = source.getCellRef().getCount();
-            if (refCount - toRemove <= 0)
+            if (refCount - toRemove <= 0) {
                 MWBase::Environment::get().getWorld()->deleteObject(source);
-            else
+            } else {
                 source.getCellRef().setCount(std::max(0, refCount - toRemove));
+            }
             toRemove -= refCount;
-            if (toRemove <= 0)
+            if (toRemove <= 0) {
                 return;
+            }
         }
     }
 
@@ -149,8 +163,9 @@ void ContainerItemModel::update() {
         MWWorld::ContainerStore& store = source.first.getClass().getContainerStore(source.first);
 
         for (MWWorld::ContainerStoreIterator it = store.begin(); it != store.end(); ++it) {
-            if (!(*it).getClass().showsInInventory(*it))
+            if (!(*it).getClass().showsInInventory(*it)) {
                 continue;
+            }
 
             bool found = false;
             for (ItemStack& itemStack : mItems) {
@@ -188,13 +203,15 @@ void ContainerItemModel::update() {
     }
 }
 bool ContainerItemModel::onDropItem(const MWWorld::Ptr& item, std::int32_t count) {
-    if (mItemSources.empty())
+    if (mItemSources.empty()) {
         return false;
+    }
 
     MWWorld::Ptr target = mItemSources[0].first;
 
-    if (target.getType() != ESM::Container::sRecordId)
+    if (target.getType() != ESM::Container::sRecordId) {
         return true;
+    }
 
     // Check container organic flag
     MWWorld::LiveCellRef<ESM::Container>* ref = target.get<ESM::Container>();
@@ -223,14 +240,16 @@ bool ContainerItemModel::onDropItem(const MWWorld::Ptr& item, std::int32_t count
 }
 
 bool ContainerItemModel::onTakeItem(const MWWorld::Ptr& item, std::int32_t count) {
-    if (mItemSources.empty())
+    if (mItemSources.empty()) {
         return false;
+    }
 
     MWWorld::Ptr target = mItemSources[0].first;
 
     // Looting a dead corpse is considered OK
-    if (target.getClass().isActor() && target.getClass().getCreatureStats(target).isDead())
+    if (target.getClass().isActor() && target.getClass().getCreatureStats(target).isDead()) {
         return true;
+    }
 
     MWWorld::Ptr player = MWMechanics::getPlayer();
     MWBase::Environment::get().getMechanicsManager()->itemTaken(player, item, target, count);
@@ -240,8 +259,9 @@ bool ContainerItemModel::onTakeItem(const MWWorld::Ptr& item, std::int32_t count
 
 bool ContainerItemModel::usesContainer(const MWWorld::Ptr& container) {
     for (const auto& source : mItemSources) {
-        if (source.first == container)
+        if (source.first == container) {
             return true;
+        }
     }
     return false;
 }

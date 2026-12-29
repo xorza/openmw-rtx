@@ -11,16 +11,18 @@ namespace
 template <typename T>
 bool checkNumber(sol::state_view& lua, const std::string& inputData, T requiredValue) {
     sol::object result = LuaUtil::loadYaml(inputData, lua);
-    if (result.get_type() != sol::type::number)
+    if (result.get_type() != sol::type::number) {
         return false;
+    }
 
     return result.as<T>() == requiredValue;
 }
 
 bool checkBool(sol::state_view& lua, const std::string& inputData, bool requiredValue) {
     sol::object result = LuaUtil::loadYaml(inputData, lua);
-    if (result.get_type() != sol::type::boolean)
+    if (result.get_type() != sol::type::boolean) {
         return false;
+    }
 
     return result.as<bool>() == requiredValue;
 }
@@ -32,24 +34,27 @@ bool checkNil(sol::state_view& lua, const std::string& inputData) {
 
 bool checkNan(sol::state_view& lua, const std::string& inputData) {
     sol::object result = LuaUtil::loadYaml(inputData, lua);
-    if (result.get_type() != sol::type::number)
+    if (result.get_type() != sol::type::number) {
         return false;
+    }
 
     return std::isnan(result.as<double>());
 }
 
 bool checkString(sol::state_view& lua, const std::string& inputData, const std::string& requiredValue) {
     sol::object result = LuaUtil::loadYaml(inputData, lua);
-    if (result.get_type() != sol::type::string)
+    if (result.get_type() != sol::type::string) {
         return false;
+    }
 
     return result.as<std::string>() == requiredValue;
 }
 
 bool checkString(sol::state_view& lua, const std::string& inputData) {
     sol::object result = LuaUtil::loadYaml(inputData, lua);
-    if (result.get_type() != sol::type::string)
+    if (result.get_type() != sol::type::string) {
         return false;
+    }
 
     return result.as<std::string>() == inputData;
 }

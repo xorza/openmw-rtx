@@ -29,8 +29,9 @@ Misc::ScopeGuarded<StringsSet>& getRefIds() {
 Misc::NotNullPtr<const std::string> getOrInsertString(std::string_view id) {
     const auto locked = getRefIds().lock();
     auto it = locked->find(id);
-    if (it == locked->end())
+    if (it == locked->end()) {
         it = locked->emplace(id).first;
+    }
     return &*it;
 }
 
@@ -41,8 +42,9 @@ void addHex(std::uint8_t value, std::string& result) {
     result[shift] = '\\';
     result[shift + 1] = 'x';
     const auto [end, ec] = std::to_chars(result.data() + shift + 2, result.data() + result.size(), value, 16);
-    if (ec != std::errc())
+    if (ec != std::errc()) {
         throw std::system_error(std::make_error_code(ec));
+    }
 }
 } // namespace
 
@@ -80,10 +82,11 @@ std::string StringRefId::toDebugString() const {
     const auto* const end = reinterpret_cast<const std::uint8_t*>(mValue->data() + mValue->size());
     while (ptr != end) {
         if (Utf8Stream::isAscii(*ptr)) {
-            if (std::isprint(*ptr) && *ptr != '\t' && *ptr != '\n' && *ptr != '\r')
+            if (std::isprint(*ptr) && *ptr != '\t' && *ptr != '\n' && *ptr != '\r') {
                 result.push_back(static_cast<char>(*ptr));
-            else
+            } else {
                 addHex(*ptr, result);
+            }
             ++ptr;
             continue;
         }
@@ -118,8 +121,9 @@ bool StringRefId::contains(std::string_view subString) const {
 std::optional<StringRefId> StringRefId::deserializeExisting(std::string_view value) {
     const auto locked = getRefIds().lock();
     auto it = locked->find(value);
-    if (it == locked->end())
+    if (it == locked->end()) {
         return {};
+    }
     StringRefId id;
     id.mValue = &*it;
     return id;

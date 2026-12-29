@@ -68,10 +68,10 @@ TEST(RtxFieldsTest, aRowOfFiveIsStoredAsTwoHalvesOfThreeByHand) {
 /// odd width leaves, and each pixel is in the half its field names, where `storedInField` of
 /// its own field puts it.
 TEST(RtxFieldsTest, everyPixelIsStoredOnceInItsFieldsHalfAndReadBackAsItself) {
-    for (std::uint32_t width = 1; width <= 9; ++width)
+    for (std::uint32_t width = 1; width <= 9; ++width) {
         for (std::uint32_t swap = 0; swap < 2; ++swap) {
             std::set<std::pair<std::uint32_t, std::uint32_t>> filled;
-            for (std::uint32_t y = 0; y < 3; ++y)
+            for (std::uint32_t y = 0; y < 3; ++y) {
                 for (std::uint32_t x = 0; x < width; ++x) {
                     const uvec2 pixel(x, y);
                     const uvec2 stored = storedOf(pixel, swap, width);
@@ -83,10 +83,12 @@ TEST(RtxFieldsTest, everyPixelIsStoredOnceInItsFieldsHalfAndReadBackAsItself) {
                     EXPECT_TRUE(filled.emplace(stored[0], stored[1]).second)
                         << "two pixels stored at " << stored[0] << ", " << stored[1];
                 }
+            }
 
             const std::uint32_t empty = (width % 2) * 3;
             EXPECT_EQ(filled.size() + empty, storedWidth(width) * 3) << width << " wide";
         }
+    }
 }
 } // namespace
 } // namespace Rtx

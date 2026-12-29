@@ -110,8 +110,9 @@ void DragAndDrop::drop(ItemModel* targetModel, ItemView* targetView, bool playSo
     mSourceModel->update();
 
     finish();
-    if (targetView)
+    if (targetView) {
         targetView->update();
+    }
 
     MWBase::Environment::get().getWindowManager()->getInventoryWindow()->updateItemView();
 
@@ -124,20 +125,23 @@ void DragAndDrop::update() {
 }
 
 void DragAndDrop::onItemConsumed() {
-    if (!mIsOnDragAndDrop || mDraggedCount == 0)
+    if (!mIsOnDragAndDrop || mDraggedCount == 0) {
         return;
+    }
 
     updateDraggedCount(mDraggedCount - 1);
 }
 
 void DragAndDrop::updateDraggedCount(std::size_t desiredCount) {
-    if (!mIsOnDragAndDrop)
+    if (!mIsOnDragAndDrop) {
         return;
+    }
 
     const std::size_t physicalCount = mItem.mBase.getCellRef().getAbsCount();
     const std::size_t draggedCount = std::min(desiredCount, physicalCount);
-    if (draggedCount == mDraggedCount)
+    if (draggedCount == mDraggedCount) {
         return;
+    }
 
     mDraggedCount = draggedCount;
     if (mDraggedCount == 0) {
@@ -151,8 +155,9 @@ void DragAndDrop::updateDraggedCount(std::size_t desiredCount) {
 }
 
 void DragAndDrop::onFrame() {
-    if (mIsOnDragAndDrop && mItem.mBase.getCellRef().getCount() == 0)
+    if (mIsOnDragAndDrop && mItem.mBase.getCellRef().getCount() == 0) {
         finish();
+    }
 }
 
 void DragAndDrop::finish() {

@@ -33,8 +33,9 @@ TEST(RtxMarkerRingTest, aMarkerNamesItsCheckpointUntilTheRingComesRound) {
     EXPECT_EQ(named(3), zones[2]);
 
     // Numbers 4 to 256: 255 after the first, which is still named, and the last free place.
-    for (std::uint32_t at = 4; at <= MarkerRing::sKept; ++at)
+    for (std::uint32_t at = 4; at <= MarkerRing::sKept; ++at) {
         ring.mark(zones[2]);
+    }
     EXPECT_EQ(named(1), zones[0]);
 
     // Number 257 takes the first's place.

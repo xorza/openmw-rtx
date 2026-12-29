@@ -128,8 +128,9 @@ public:
         freshen();
 
         Value& held = entry->second;
-        if (held.mReach.mHolds++ != 0)
+        if (held.mReach.mHolds++ != 0) {
             return;
+        }
 
         ++mHeld;
         mReached -= held.mReach.mEpoch == mPass.mEpoch ? 1 : 0;
@@ -144,8 +145,9 @@ public:
 
         Value& held = entry->second;
         assert(held.mReach.mHolds > 0 && "an entry given back more often than it was held");
-        if (--held.mReach.mHolds != 0)
+        if (--held.mReach.mHolds != 0) {
             return;
+        }
 
         --mHeld;
         mReached += held.mReach.mEpoch == mPass.mEpoch ? 1 : 0;
@@ -205,8 +207,9 @@ public:
     bool whole() const {
         // A count from an earlier epoch says nothing about this one, which has reached nothing
         // yet: only a map with nothing unheld in it is whole then.
-        if (mCountedEpoch != mPass.mEpoch)
+        if (mCountedEpoch != mPass.mEpoch) {
             return mKnown.size() == mHeld;
+        }
 
         return !mAbandoned && mReached + mHeld == mKnown.size();
     }
@@ -250,8 +253,9 @@ public:
     /// goes does with what its entries hold on the scene.
     template <class Drop>
     void clear(Drop drop) {
-        for (auto& entry : mKnown)
+        for (auto& entry : mKnown) {
             drop(entry.second);
+        }
 
         mKnown.clear();
         mHeld = 0;
@@ -264,8 +268,9 @@ private:
 
     /// Starts the count again where the epoch has moved on since it was last touched.
     void freshen() {
-        if (mCountedEpoch == mPass.mEpoch)
+        if (mCountedEpoch == mPass.mEpoch) {
             return;
+        }
 
         mCountedEpoch = mPass.mEpoch;
         mReached = 0;

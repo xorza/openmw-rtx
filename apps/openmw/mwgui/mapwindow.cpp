@@ -87,16 +87,18 @@ MyGUI::IntRect createRect(const MyGUI::IntPoint& center, std::int32_t radius) {
 }
 
 std::int32_t getLocalViewingDistance(const MWRender::LocalMap& map) {
-    if (!Settings::map().mAllowZooming)
+    if (!Settings::map().mAllowZooming) {
         return Constants::CellGridRadius;
+    }
     const auto viewingDistanceInCells = static_cast<std::int32_t>(map.getGroundReach() / Constants::CellSizeInUnits);
     return std::clamp(
         viewingDistanceInCells, Constants::CellGridRadius, Settings::map().mMaxLocalViewingDistance.get());
 }
 
 ESM::RefId getCellIdInWorldSpace(const MWWorld::Cell& cell, std::int32_t x, std::int32_t y) {
-    if (cell.isExterior())
+    if (cell.isExterior()) {
         return ESM::Cell::generateIdForCell(true, {}, x, y);
+    }
     return cell.getId();
 }
 
@@ -107,8 +109,9 @@ void setCanvasSize(MyGUI::ScrollView* scrollView, const MyGUI::IntRect& grid, st
 
 void CustomMarkerCollection::addMarker(const ESM::CustomMarker& marker, bool triggerEvent) {
     mMarkers.insert(std::make_pair(marker.mCell, marker));
-    if (triggerEvent)
+    if (triggerEvent) {
         eventMarkersChanged();
+    }
 }
 
 void CustomMarkerCollection::deleteMarker(const ESM::CustomMarker& marker) {
@@ -200,8 +203,9 @@ void LocalMapBase::init(MyGUI::ScrollView* widget, MyGUI::ImageBox* compass, std
     mCompass->setNeedMouseFocus(false);
 
     std::int32_t numCells = (mGrid.width() + 1) * (mGrid.height() + 1);
-    for (std::int32_t i = 0; i < numCells; ++i)
+    for (std::int32_t i = 0; i < numCells; ++i) {
         addMapEntry();
+    }
 }
 
 bool LocalMapBase::toggleFogOfWar() {
@@ -243,8 +247,9 @@ MyGUI::IntPoint LocalMapBase::getMarkerPosition(float worldX, float worldY, Mark
         nX = (worldX - static_cast<float>(cellSize * cellIndex.x())) / cellSize;
         // Image space is -Y up, cells are Y up
         nY = 1 - (worldY - static_cast<float>(cellSize * cellIndex.y())) / cellSize;
-    } else
+    } else {
         mLocalMapRender->worldToInteriorMapPosition({ worldX, worldY }, nX, nY, cellIndex.x(), cellIndex.y());
+    }
 
     markerPos.cellX = cellIndex.x();
     markerPos.cellY = cellIndex.y();
@@ -297,11 +302,13 @@ std::vector<MarkerWidget*>& LocalMapBase::currentDoorMarkersWidgets() {
 }
 
 void LocalMapBase::updateCustomMarkers() {
-    for (MyGUI::Widget* widget : mCustomMarkerWidgets)
+    for (MyGUI::Widget* widget : mCustomMarkerWidgets) {
         MyGUI::Gui::getInstance().destroyWidget(widget);
+    }
     mCustomMarkerWidgets.clear();
-    if (!mActiveCell)
+    if (!mActiveCell) {
         return;
+    }
     auto updateMarkers = [this](CustomMarkerCollection::RangeType markers) {
         for (auto it = markers.first; it != markers.second; ++it) {
             const ESM::CustomMarker& marker = it->second;
@@ -327,21 +334,24 @@ void LocalMapBase::updateCustomMarkers() {
                 updateMarkers(mCustomMarkers.getMarkers(cellRefId));
             }
         }
-    } else
+    } else {
         updateMarkers(mCustomMarkers.getMarkers(mActiveCell->getId()));
+    }
 
     redraw();
 }
 
 void LocalMapBase::setActiveCell(const MWWorld::Cell& cell) {
-    if (&cell == mActiveCell)
+    if (&cell == mActiveCell) {
         return; // don't do anything if we're still in the same cell
+    }
 
     // Remove all interior door markers
     mDoorMarkersToRecycle.insert(
         mDoorMarkersToRecycle.end(), mInteriorDoorMarkerWidgets.begin(), mInteriorDoorMarkerWidgets.end());
-    for (MarkerWidget* widget : mInteriorDoorMarkerWidgets)
+    for (MarkerWidget* widget : mInteriorDoorMarkerWidgets) {
         widget->setVisible(false);
+    }
     mInteriorDoorMarkerWidgets.clear();
 
     const std::int32_t x = cell.getGridX();
@@ -351,9 +361,10 @@ void LocalMapBase::setActiveCell(const MWWorld::Cell& cell) {
 
     if (cell.isExterior()) {
         std::optional<MyGUI::IntRect> previousActiveGrid;
-        if (mActiveCell && mActiveCell->isExterior())
+        if (mActiveCell && mActiveCell->isExterior()) {
             previousActiveGrid
                 = createRect({ mActiveCell->getGridX(), mActiveCell->getGridY() }, Constants::CellGridRadius);
+        }
         mGrid = createRect({ x, y }, getLocalViewingDistance(*mLocalMapRender));
         const MyGUI::IntRect activeGrid = createRect({ x, y }, Constants::CellGridRadius);
 
@@ -367,8 +378,9 @@ void LocalMapBase::setActiveCell(const MWWorld::Cell& cell) {
             if (!mGrid.inside(pos)
                 || (previousActiveGrid && !previousActiveGrid->inside(pos) && activeGrid.inside(pos))) {
                 mDoorMarkersToRecycle.insert(mDoorMarkersToRecycle.end(), doors.begin(), doors.end());
-                for (MarkerWidget* widget : doors)
+                for (MarkerWidget* widget : doors) {
                     widget->setVisible(false);
+                }
                 it = mExteriorDoorsByCell.erase(it);
             } else {
                 mExteriorDoorMarkerWidgets.insert(mExteriorDoorMarkerWidgets.end(), doors.begin(), doors.end());
@@ -379,8 +391,9 @@ void LocalMapBase::setActiveCell(const MWWorld::Cell& cell) {
         if (mActiveCell && mActiveCell->isExterior()) {
             for (std::int32_t cx = prevGrid.left; cx <= prevGrid.right; ++cx) {
                 for (std::int32_t cy = prevGrid.top; cy <= prevGrid.bottom; ++cy) {
-                    if (!mGrid.inside({ cx, cy }))
+                    if (!mGrid.inside({ cx, cy })) {
                         mLocalMapRender->removeExteriorCell(cx, cy);
+                    }
                 }
             }
         }
@@ -389,8 +402,9 @@ void LocalMapBase::setActiveCell(const MWWorld::Cell& cell) {
         // Remove all exterior door markers
         mDoorMarkersToRecycle.insert(
             mDoorMarkersToRecycle.end(), mExteriorDoorMarkerWidgets.begin(), mExteriorDoorMarkerWidgets.end());
-        for (MarkerWidget* widget : mExteriorDoorMarkerWidgets)
+        for (MarkerWidget* widget : mExteriorDoorMarkerWidgets) {
             widget->setVisible(false);
+        }
         mExteriorDoorMarkerWidgets.clear();
         mExteriorDoorsByCell.clear();
     }
@@ -425,15 +439,17 @@ void LocalMapBase::setActiveCell(const MWWorld::Cell& cell) {
         resetEntry(mMaps[i], false, nullptr);
     }
 
-    if (prevGrid.width() != mGrid.width() || prevGrid.height() != mGrid.height())
+    if (prevGrid.width() != mGrid.width() || prevGrid.height() != mGrid.height()) {
         updateLocalMap();
+    }
 
     // Delay the door markers update until scripts have been given a chance to run.
     // If we don't do this, door markers that should be disabled will still appear on the map.
     mNeedDoorMarkersUpdate = true;
 
-    for (MyGUI::Widget* widget : currentDoorMarkersWidgets())
+    for (MyGUI::Widget* widget : currentDoorMarkersWidgets()) {
         updateMarkerCoordinates(widget, 8);
+    }
 
     updateMagicMarkers();
     updateCustomMarkers();
@@ -475,8 +491,9 @@ void LocalMapBase::setPlayerPos(std::int32_t cellX, std::int32_t cellY, const fl
 }
 
 void LocalMapBase::setPlayerDir(const float x, const float y) {
-    if (x == mLastDirectionX && y == mLastDirectionY)
+    if (x == mLastDirectionX && y == mLastDirectionY) {
         return;
+    }
 
     notifyPlayerUpdate();
 
@@ -494,8 +511,9 @@ void LocalMapBase::addDetectionMarkers(std::int32_t type) {
     std::vector<MWWorld::Ptr> markers;
     MWBase::World* world = MWBase::Environment::get().getWorld();
     world->listDetectedReferences(world->getPlayerPtr(), markers, MWBase::World::DetectionType(type));
-    if (markers.empty())
+    if (markers.empty()) {
         return;
+    }
 
     std::string_view markerTexture;
     if (type == MWBase::World::Detect_Creature) {
@@ -550,13 +568,15 @@ bool widgetCropped(MyGUI::Widget* widget, MyGUI::Widget* cropTo) {
 void LocalMapBase::updateRequiredMaps() {
     bool needRedraw = false;
     for (MapEntry& entry : mMaps) {
-        if (!entry.mMapWidget->getVisible() || widgetCropped(entry.mMapWidget, mLocalMap))
+        if (!entry.mMapWidget->getVisible() || widgetCropped(entry.mMapWidget, mLocalMap)) {
             continue;
+        }
 
         if (!entry.mMapView) {
-            if (mActiveCell->isExterior())
+            if (mActiveCell->isExterior()) {
                 requestMapRender(&MWBase::Environment::get().getWorldModel()->getExterior(
                     ESM::ExteriorCellLocation(entry.mCellX, entry.mCellY, ESM::Cell::sDefaultWorldspaceId)));
+            }
 
             if (std::shared_ptr<MWRender::OffscreenView> view
                 = mLocalMapRender->getMapView(entry.mCellX, entry.mCellY)) {
@@ -573,16 +593,18 @@ void LocalMapBase::updateRequiredMaps() {
                 entry.mFogWidget->setRenderItemTexture(entry.mFogTexture->get());
                 // For inexplicable historical reasons the fog texture is Y-down so this UV is *not* inverted
                 entry.mFogWidget->getSubWidgetMain()->_setUVSet(MyGUI::FloatRect(0.f, 0.f, 1.f, 1.f));
-            } else
+            } else {
                 entry.mFogWidget->setImageTexture("black");
+            }
             needRedraw = true;
             // Newly uncovered chunk, make sure to draw door markers right away instead of waiting for a cell
             // transition
             mNeedDoorMarkersUpdate = true;
         }
     }
-    if (needRedraw)
+    if (needRedraw) {
         redraw();
+    }
 }
 
 void LocalMapBase::updateDoorMarkers() {
@@ -595,10 +617,12 @@ void LocalMapBase::updateDoorMarkers() {
         world->getDoorMarkers(cell, doors);
     } else {
         for (MapEntry& entry : mMaps) {
-            if (!entry.mMapWidget->getVisible() || widgetCropped(entry.mMapWidget, mLocalMap))
+            if (!entry.mMapWidget->getVisible() || widgetCropped(entry.mMapWidget, mLocalMap)) {
                 continue;
-            if (mExteriorDoorsByCell.contains({ entry.mCellX, entry.mCellY }))
+            }
+            if (mExteriorDoorsByCell.contains({ entry.mCellX, entry.mCellY })) {
                 continue;
+            }
             ESM::ExteriorCellLocation id(entry.mCellX, entry.mCellY, ESM::Cell::sDefaultWorldspaceId);
             world->getDoorMarkers(worldModel->getExterior(id), doors);
         }
@@ -608,8 +632,9 @@ void LocalMapBase::updateDoorMarkers() {
     for (MWBase::World::DoorMarker& marker : doors) {
         std::vector<std::string> destNotes;
         CustomMarkerCollection::RangeType markers = mCustomMarkers.getMarkers(marker.dest);
-        for (auto iter = markers.first; iter != markers.second; ++iter)
+        for (auto iter = markers.first; iter != markers.second; ++iter) {
             destNotes.push_back(iter->second.mNote);
+        }
 
         MarkerWidget* markerWidget = nullptr;
         MarkerUserData* data = nullptr;
@@ -630,18 +655,21 @@ void LocalMapBase::updateDoorMarkers() {
         }
 
         currentDoorMarkersWidgets().push_back(markerWidget);
-        if (mActiveCell->isExterior())
+        if (mActiveCell->isExterior()) {
             mExteriorDoorsByCell[{ data->cellX, data->cellY }].push_back(markerWidget);
+        }
     }
 
-    for (MyGUI::Widget* widget : currentDoorMarkersWidgets())
+    for (MyGUI::Widget* widget : currentDoorMarkersWidgets()) {
         updateMarkerCoordinates(widget, 8);
+    }
 }
 
 void LocalMapBase::updateMagicMarkers() {
     // clear all previous markers
-    for (MyGUI::Widget* widget : mMagicMarkerWidgets)
+    for (MyGUI::Widget* widget : mMagicMarkerWidgets) {
         MyGUI::Gui::getInstance().destroyWidget(widget);
+    }
     mMagicMarkerWidgets.clear();
 
     addDetectionMarkers(MWBase::World::Detect_Creature);
@@ -673,24 +701,27 @@ void LocalMapBase::updateLocalMap() {
     const auto size = MyGUI::IntSize(
         static_cast<std::int32_t>(std::ceil(mapWidgetSize)), static_cast<std::int32_t>(std::ceil(mapWidgetSize)));
     for (auto& entry : mMaps) {
-        if (!entry.mMapWidget->getVisible())
+        if (!entry.mMapWidget->getVisible()) {
             continue;
+        }
         const auto position = getPosition(entry.mCellX, entry.mCellY, 0, 0);
         entry.mMapWidget->setCoord({ position, size });
         entry.mFogWidget->setCoord({ position, size });
     }
 
     MarkerUserData markerPos(mLocalMapRender);
-    for (MyGUI::Widget* widget : currentDoorMarkersWidgets())
+    for (MyGUI::Widget* widget : currentDoorMarkersWidgets()) {
         updateMarkerCoordinates(widget, 8);
+    }
 
     for (MyGUI::Widget* widget : mCustomMarkerWidgets) {
         const auto& marker = *widget->getUserData<ESM::CustomMarker>();
         widget->setCoord(getMarkerCoordinates(marker.mWorldX, marker.mWorldY, markerPos, 16));
     }
 
-    for (MyGUI::Widget* widget : mMagicMarkerWidgets)
+    for (MyGUI::Widget* widget : mMagicMarkerWidgets) {
         updateMarkerCoordinates(widget, 8);
+    }
 }
 
 // ------------------------------------------------------------------------------------------
@@ -747,16 +778,18 @@ MapWindow::MapWindow(CustomMarkerCollection& customMarkers, DragAndDrop* drag, M
 
     const bool allowZooming = Settings::map().mAllowZooming;
 
-    if (allowZooming)
+    if (allowZooming) {
         mEventBoxGlobal->eventMouseWheel += MyGUI::newDelegate(this, &MapWindow::onMapZoomed);
+    }
     mEventBoxGlobal->setDepth(Global_ExploreOverlayLayer);
 
     getWidget(mEventBoxLocal, "EventBoxLocal");
     mEventBoxLocal->eventMouseDrag += MyGUI::newDelegate(this, &MapWindow::onMouseDrag);
     mEventBoxLocal->eventMouseButtonPressed += MyGUI::newDelegate(this, &MapWindow::onDragStart);
     mEventBoxLocal->eventMouseButtonDoubleClick += MyGUI::newDelegate(this, &MapWindow::onMapDoubleClicked);
-    if (allowZooming)
+    if (allowZooming) {
         mEventBoxLocal->eventMouseWheel += MyGUI::newDelegate(this, &MapWindow::onMapZoomed);
+    }
 
     LocalMapBase::init(mLocalMap, mPlayerArrowLocal, getLocalViewingDistance(*mLocalMapRender));
 
@@ -767,15 +800,16 @@ MapWindow::MapWindow(CustomMarkerCollection& customMarkers, DragAndDrop* drag, M
         mControllerButtons.mB = "#{Interface:Back}";
         mControllerButtons.mX = global ? "#{Interface:Local}" : "#{Interface:World}";
         mControllerButtons.mY = "#{Interface:Center}";
-        if (!Settings::map().mAllowZooming)
+        if (!Settings::map().mAllowZooming) {
             mControllerButtons.mDpad = "#{Interface:Move}";
+        }
     }
 }
 
 void MapWindow::onNoteEditOk() {
-    if (mEditNoteDialog.getDeleteButtonShown())
+    if (mEditNoteDialog.getDeleteButtonShown()) {
         mCustomMarkers.updateMarker(mEditingMarker, mEditNoteDialog.getText());
-    else {
+    } else {
         mEditingMarker.mNote = mEditNoteDialog.getText();
         mCustomMarkers.addMarker(mEditingMarker);
     }
@@ -877,8 +911,9 @@ void MapWindow::onMapZoomed(MyGUI::Widget* /*sender*/, std::int32_t rel) {
             return;
         }
 
-        if (zoomOut)
+        if (zoomOut) {
             mNeedDoorMarkersUpdate = true;
+        }
     }
     zoomOnCursor(speedDiff);
 }
@@ -984,8 +1019,9 @@ MyGUI::Widget* MapWindow::createMarker(const std::string& name, float x, float y
         MyGUI::Colour::parse(MyGUI::LanguageManager::getInstance().replaceTags("#{fontcolour=normal}")));
     markerWidget->setDepth(Global_MarkerLayer);
     markerWidget->eventMouseDrag += MyGUI::newDelegate(this, &MapWindow::onMouseDrag);
-    if (Settings::map().mAllowZooming)
+    if (Settings::map().mAllowZooming) {
         markerWidget->eventMouseWheel += MyGUI::newDelegate(this, &MapWindow::onMapZoomed);
+    }
     markerWidget->eventMouseButtonPressed += MyGUI::newDelegate(this, &MapWindow::onDragStart);
 
     return markerWidget;
@@ -1039,8 +1075,9 @@ void MapWindow::setGlobalMapMarkerTooltip(MyGUI::Widget* markerWidget, std::int3
     ESM::RefId cellRefId = ESM::RefId::esm3ExteriorCell(x, y);
     CustomMarkerCollection::RangeType markers = mCustomMarkers.getMarkers(cellRefId);
     std::vector<std::string> destNotes;
-    for (auto it = markers.first; it != markers.second; ++it)
+    for (auto it = markers.first; it != markers.second; ++it) {
         destNotes.push_back(it->second.mNote);
+    }
 
     if (!destNotes.empty()) {
         MarkerUserData data(nullptr);
@@ -1055,9 +1092,10 @@ void MapWindow::setGlobalMapMarkerTooltip(MyGUI::Widget* markerWidget, std::int3
 
 float MapWindow::getMarkerSize(std::size_t agregatedWeight) const {
     float markerSize = 12.f * mGlobalMapZoom;
-    if (mGlobalMapZoom < 1)
+    if (mGlobalMapZoom < 1) {
         return static_cast<float>(
             static_cast<double>(markerSize) * std::sqrt(agregatedWeight)); // we want to see agregated object
+    }
     return agregatedWeight ? 0 : markerSize; // we want to see only original markers (i.e. non agregated)
 }
 
@@ -1077,28 +1115,32 @@ void MapWindow::worldPosToGlobalMapImageSpace(float x, float y, float& imageX, f
 void MapWindow::updateCustomMarkers() {
     LocalMapBase::updateCustomMarkers();
 
-    for (auto& [widgetPair, ignore] : mGlobalMapMarkers)
+    for (auto& [widgetPair, ignore] : mGlobalMapMarkers) {
         setGlobalMapMarkerTooltip(widgetPair.widget, static_cast<std::int32_t>(widgetPair.position.x()),
             static_cast<std::int32_t>(widgetPair.position.y()));
+    }
 }
 
 void MapWindow::onDragStart(MyGUI::Widget* /*sender*/, std::int32_t left, std::int32_t top, MyGUI::MouseButton id) {
-    if (id != MyGUI::MouseButton::Left)
+    if (id != MyGUI::MouseButton::Left) {
         return;
+    }
     mLastDragPos = MyGUI::IntPoint(left, top);
 }
 
 void MapWindow::onMouseDrag(MyGUI::Widget* /*sender*/, std::int32_t left, std::int32_t top, MyGUI::MouseButton id) {
-    if (id != MyGUI::MouseButton::Left)
+    if (id != MyGUI::MouseButton::Left) {
         return;
+    }
 
     MyGUI::IntPoint diff = MyGUI::IntPoint(left, top) - mLastDragPos;
 
     if (!Settings::map().mGlobal) {
         mNeedDoorMarkersUpdate = true;
         mLocalMap->setViewOffset(mLocalMap->getViewOffset() + diff);
-    } else
+    } else {
         mGlobalMap->setViewOffset(mGlobalMap->getViewOffset() + diff);
+    }
 
     mLastDragPos = MyGUI::IntPoint(left, top);
 }
@@ -1123,12 +1165,13 @@ void MapWindow::onPinToggled() {
 }
 
 void MapWindow::onTitleDoubleClicked() {
-    if (Settings::gui().mControllerMenus)
+    if (Settings::gui().mControllerMenus) {
         return;
-    else if (MyGUI::InputManager::getInstance().isShiftPressed())
+    } else if (MyGUI::InputManager::getInstance().isShiftPressed()) {
         MWBase::Environment::get().getWindowManager()->toggleMaximized(this);
-    else if (!mPinned)
+    } else if (!mPinned) {
         MWBase::Environment::get().getWindowManager()->toggleVisible(GW_Map);
+    }
 }
 
 void MapWindow::onOpen() {
@@ -1200,8 +1243,9 @@ void MapWindow::clear() {
     mGlobalMapRender->clear();
     mActiveCell = nullptr;
 
-    for (auto& widgetPair : mGlobalMapMarkers)
+    for (auto& widgetPair : mGlobalMapMarkers) {
         MyGUI::Gui::getInstance().destroyWidget(widgetPair.first.widget);
+    }
     mGlobalMapMarkers.clear();
     mGlobalMapMarkersByName.clear();
 }
@@ -1227,8 +1271,9 @@ void MapWindow::readRecord(ESM::ESMReader& reader, std::uint32_t type) {
         for (const ESM::GlobalMap::CellId& cellId : map.mMarkers) {
             const ESM::Cell* cell
                 = MWBase::Environment::get().getESMStore()->get<ESM::Cell>().search(cellId.first, cellId.second);
-            if (cell && !cell->mName.empty())
+            if (cell && !cell->mName.empty()) {
                 addVisitedLocation(cell->mName, cellId.first, cellId.second);
+            }
         }
     }
 }
@@ -1244,15 +1289,17 @@ void MapWindow::customMarkerCreated(MyGUI::Widget* marker) {
     marker->eventMouseDrag += MyGUI::newDelegate(this, &MapWindow::onMouseDrag);
     marker->eventMouseButtonPressed += MyGUI::newDelegate(this, &MapWindow::onDragStart);
     marker->eventMouseButtonDoubleClick += MyGUI::newDelegate(this, &MapWindow::onCustomMarkerDoubleClicked);
-    if (Settings::map().mAllowZooming)
+    if (Settings::map().mAllowZooming) {
         marker->eventMouseWheel += MyGUI::newDelegate(this, &MapWindow::onMapZoomed);
+    }
 }
 
 void MapWindow::doorMarkerCreated(MyGUI::Widget* marker) {
     marker->eventMouseDrag += MyGUI::newDelegate(this, &MapWindow::onMouseDrag);
     marker->eventMouseButtonPressed += MyGUI::newDelegate(this, &MapWindow::onDragStart);
-    if (Settings::map().mAllowZooming)
+    if (Settings::map().mAllowZooming) {
         marker->eventMouseWheel += MyGUI::newDelegate(this, &MapWindow::onMapZoomed);
+    }
 }
 
 void MapWindow::asyncPrepareSaveMap() {
@@ -1260,29 +1307,31 @@ void MapWindow::asyncPrepareSaveMap() {
 }
 
 bool MapWindow::onControllerButtonEvent(const SDL_GamepadButtonEvent& arg) {
-    if (arg.button == SDL_GAMEPAD_BUTTON_EAST)
+    if (arg.button == SDL_GAMEPAD_BUTTON_EAST) {
         MWBase::Environment::get().getWindowManager()->exitCurrentGuiMode();
-    else if (arg.button == SDL_GAMEPAD_BUTTON_WEST) {
+    } else if (arg.button == SDL_GAMEPAD_BUTTON_WEST) {
         onWorldButtonClicked(mButton);
         MWBase::Environment::get().getWindowManager()->playSound(ESM::RefId::stringRefId("Menu Click"));
     } else if (arg.button == SDL_GAMEPAD_BUTTON_NORTH) {
         centerView();
         MWBase::Environment::get().getWindowManager()->playSound(ESM::RefId::stringRefId("Menu Click"));
-    } else if (arg.button == SDL_GAMEPAD_BUTTON_DPAD_UP)
+    } else if (arg.button == SDL_GAMEPAD_BUTTON_DPAD_UP) {
         shiftMap(0, 100);
-    else if (arg.button == SDL_GAMEPAD_BUTTON_DPAD_DOWN)
+    } else if (arg.button == SDL_GAMEPAD_BUTTON_DPAD_DOWN) {
         shiftMap(0, -100);
-    else if (arg.button == SDL_GAMEPAD_BUTTON_DPAD_LEFT)
+    } else if (arg.button == SDL_GAMEPAD_BUTTON_DPAD_LEFT) {
         shiftMap(100, 0);
-    else if (arg.button == SDL_GAMEPAD_BUTTON_DPAD_RIGHT)
+    } else if (arg.button == SDL_GAMEPAD_BUTTON_DPAD_RIGHT) {
         shiftMap(-100, 0);
+    }
 
     return true;
 }
 
 void MapWindow::shiftMap(std::int32_t dx, std::int32_t dy) {
-    if (dx == 0 && dy == 0)
+    if (dx == 0 && dy == 0) {
         return;
+    }
 
     if (!Settings::map().mGlobal) {
         mNeedDoorMarkersUpdate = true;
@@ -1375,33 +1424,37 @@ void EditNoteDialog::onDeleteButtonClicked(MyGUI::Widget* /*sender*/) {
 }
 
 ControllerButtons* EditNoteDialog::getControllerButtons() {
-    if (getDeleteButtonShown())
+    if (getDeleteButtonShown()) {
         mControllerButtons.mX = "#{Interface:Delete}";
-    else
+    } else {
         mControllerButtons.mX.clear();
+    }
     return &mControllerButtons;
 }
 
 bool EditNoteDialog::onControllerButtonEvent(const SDL_GamepadButtonEvent& arg) {
     if (arg.button == SDL_GAMEPAD_BUTTON_SOUTH) {
         if (getDeleteButtonShown()) {
-            if (mControllerFocus == 0)
+            if (mControllerFocus == 0) {
                 onDeleteButtonClicked(mDeleteButton);
-            else if (mControllerFocus == 1)
+            } else if (mControllerFocus == 1) {
                 onOkButtonClicked(mOkButton);
-            else
+            } else {
                 onCancelButtonClicked(mCancelButton);
+            }
         } else {
-            if (mControllerFocus == 0)
+            if (mControllerFocus == 0) {
                 onOkButtonClicked(mOkButton);
-            else
+            } else {
                 onCancelButtonClicked(mCancelButton);
+            }
         }
     } else if (arg.button == SDL_GAMEPAD_BUTTON_EAST) {
         onCancelButtonClicked(mCancelButton);
     } else if (arg.button == SDL_GAMEPAD_BUTTON_WEST) {
-        if (getDeleteButtonShown())
+        if (getDeleteButtonShown()) {
             onDeleteButtonClicked(mDeleteButton);
+        }
     } else if (arg.button == SDL_GAMEPAD_BUTTON_DPAD_LEFT) {
         if (getDeleteButtonShown()) {
             mControllerFocus = wrap(mControllerFocus, 3, -1);
@@ -1430,8 +1483,9 @@ bool EditNoteDialog::onControllerButtonEvent(const SDL_GamepadButtonEvent& arg) 
 }
 
 bool LocalMapBase::MarkerUserData::isPositionExplored() const {
-    if (!mLocalMapRender)
+    if (!mLocalMapRender) {
         return true;
+    }
     return mLocalMapRender->isPositionExplored(nX, nY, cellX, cellY);
 }
 

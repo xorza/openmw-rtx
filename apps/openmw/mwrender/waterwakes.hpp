@@ -48,11 +48,14 @@ public:
     /// hidden water drops them. Stands until the next call.
     template <std::predicate<const MWWorld::ConstPtr&> Wades>
     std::span<const WaterRing> decide(const WaterState& water, const bool simulated, Wades wades) {
-        if (!beginRings(water, simulated))
+        if (!beginRings(water, simulated)) {
             return mRings;
-        for (const MWWorld::ConstPtr& actor : mActors)
-            if (actor.isInCell() && wades(actor))
+        }
+        for (const MWWorld::ConstPtr& actor : mActors) {
+            if (actor.isInCell() && wades(actor)) {
                 press(actor.getRefData().getWorldPosition());
+            }
+        }
         pressStrikes(water);
         return mRings;
     }

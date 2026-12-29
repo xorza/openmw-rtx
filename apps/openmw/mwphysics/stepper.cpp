@@ -16,11 +16,13 @@ namespace MWPhysics
 namespace
 {
 bool canStepDown(const ActorTracer& stepper) {
-    if (!stepper.mHitObject)
+    if (!stepper.mHitObject) {
         return false;
+    }
     static const float sMaxSlopeCos = std::cos(osg::DegreesToRadians(Constants::sMaxSlope));
-    if (stepper.mPlaneNormal.z() <= sMaxSlopeCos)
+    if (stepper.mPlaneNormal.z() <= sMaxSlopeCos) {
         return false;
+    }
 
     return stepper.mHitObject->getBroadphaseHandle()->m_collisionFilterGroup != CollisionType_Actor;
 }
@@ -32,8 +34,9 @@ Stepper::Stepper(const btCollisionWorld* colWorld, const btCollisionObject* colO
 
 bool Stepper::step(
     osg::Vec3d& position, osg::Vec3f& velocity, float& remainingTime, const bool& onGround, bool firstIteration) {
-    if (velocity.x() == 0.0 && velocity.y() == 0.0)
+    if (velocity.x() == 0.0 && velocity.y() == 0.0) {
         return false;
+    }
 
     // Stairstepping algorithms work by moving up to avoid the step, moving forwards, then moving back down onto the
     // ground. This algorithm has a couple of minor problems, but they don't cause problems for sane geometry, and
@@ -43,11 +46,11 @@ bool Stepper::step(
         mColObj, position, position + osg::Vec3f(0.0f, 0.0f, Constants::sStepSizeUp), mColWorld, onGround);
 
     float upDistance = 0;
-    if (!mUpStepper.mHitObject)
+    if (!mUpStepper.mHitObject) {
         upDistance = Constants::sStepSizeUp;
-    else if (mUpStepper.mFraction * Constants::sStepSizeUp > sCollisionMargin)
+    } else if (mUpStepper.mFraction * Constants::sStepSizeUp > sCollisionMargin) {
         upDistance = mUpStepper.mFraction * Constants::sStepSizeUp - sCollisionMargin;
-    else {
+    } else {
         return false;
     }
 
@@ -68,9 +71,9 @@ bool Stepper::step(
     while (attempt < 3) {
         attempt++;
 
-        if (attempt == 1)
+        if (attempt == 1) {
             tracerDest = tracerPos + toMove;
-        else if (!sDoExtraStairHacks) // early out if we have extra hacks disabled
+        } else if (!sDoExtraStairHacks) // early out if we have extra hacks disabled
         {
             return false;
         } else if (attempt == 2) {
@@ -111,10 +114,11 @@ bool Stepper::step(
             }
         }
 
-        if (attempt > 2) // do not allow stepping down below original height for attempt 3
+        if (attempt > 2) { // do not allow stepping down below original height for attempt 3
             downStepSize = upDistance;
-        else
+        } else {
             downStepSize = moveDistance + upDistance + sStepSizeDown;
+        }
         mDownStepper.doTrace(
             mColObj, tracerDest, tracerDest + osg::Vec3f(0.0f, 0.0f, -downStepSize), mColWorld, onGround);
 
@@ -143,16 +147,19 @@ bool Stepper::step(
 
     // note: can't downstep onto actors so no need to pick safety margin
     float downDistance = 0;
-    if (mDownStepper.mFraction * downStepSize > sCollisionMargin)
+    if (mDownStepper.mFraction * downStepSize > sCollisionMargin) {
         downDistance = mDownStepper.mFraction * downStepSize - sCollisionMargin;
+    }
 
-    if (downDistance - sCollisionMargin - sGroundOffset > upDistance && !onGround)
+    if (downDistance - sCollisionMargin - sGroundOffset > upDistance && !onGround) {
         return false;
+    }
 
     auto newpos = tracerDest + osg::Vec3f(0.0f, 0.0f, -downDistance);
 
-    if ((position - newpos).length2() < sCollisionMargin * sCollisionMargin)
+    if ((position - newpos).length2() < sCollisionMargin * sCollisionMargin) {
         return false;
+    }
 
     if (mTracer.mHitObject) {
         auto planeNormal = mTracer.mPlaneNormal;

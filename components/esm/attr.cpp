@@ -29,15 +29,17 @@ static const RefId sAttributes[Attribute::Length] = {
 };
 
 RefId Attribute::indexToRefId(std::int32_t index) {
-    if (index < 0 || index >= Length)
+    if (index < 0 || index >= Length) {
         return RefId();
+    }
     return sAttributes[index];
 }
 
 std::int32_t Attribute::refIdToIndex(RefId id) {
     for (std::int32_t i = 0; i < Length; ++i) {
-        if (sAttributes[i] == id)
+        if (sAttributes[i] == id) {
             return i;
+        }
     }
     return -1;
 }

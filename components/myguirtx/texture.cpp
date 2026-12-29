@@ -93,8 +93,9 @@ void* Texture::lock(const MyGUI::TextureUsage access) {
     // (`SlotTexture::take`) though MyGUI still fills the whole surface it locked, a font's atlas past the
     // device's side among them. Held between a lock and its unlock alone, where a 1024 square atlas held two
     // megabytes for as long as the texture stood.
-    if (mNumElemBytes == 4 && !getSlot().isNone())
+    if (mNumElemBytes == 4 && !getSlot().isNone()) {
         return mRenderer.lendGuiTexture(getSlot(), whole()).data();
+    }
 
     mPixels.assign(static_cast<std::size_t>(getWidth()) * static_cast<std::size_t>(getHeight()) * mNumElemBytes, 0);
     return mPixels.data();
@@ -110,8 +111,9 @@ void Texture::unlock() {
         return;
     }
 
-    if (!getSlot().isNone())
+    if (!getSlot().isNone()) {
         widen();
+    }
     Rtx::letGoOf(mPixels);
 }
 

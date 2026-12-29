@@ -33,8 +33,9 @@ std::int32_t CSMWorld::CellSelection::getSize() const {
 }
 
 CSMWorld::CellCoordinates CSMWorld::CellSelection::getCentre() const {
-    if (mCells.empty())
+    if (mCells.empty()) {
         throw std::logic_error("call of getCentre on empty cell selection");
+    }
 
     double x = 0;
     double y = 0;
@@ -68,8 +69,9 @@ CSMWorld::CellCoordinates CSMWorld::CellSelection::getCentre() const {
 void CSMWorld::CellSelection::move(std::int32_t x, std::int32_t y) {
     Container moved;
 
-    for (auto entry : *this)
+    for (auto entry : *this) {
         moved.insert(entry.move(x, y));
+    }
 
     mCells.swap(moved);
 }

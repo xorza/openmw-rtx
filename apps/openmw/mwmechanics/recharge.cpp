@@ -23,8 +23,9 @@ namespace MWMechanics
 
 bool rechargeItem(const MWWorld::Ptr& item, const float maxCharge, const float duration) {
     float charge = item.getCellRef().getEnchantmentCharge();
-    if (charge == -1 || charge == maxCharge)
+    if (charge == -1 || charge == maxCharge) {
         return false;
+    }
 
     static const float fMagicItemRechargePerSecond = MWBase::Environment::get()
                                                          .getESMStore()
@@ -37,8 +38,9 @@ bool rechargeItem(const MWWorld::Ptr& item, const float maxCharge, const float d
 }
 
 bool rechargeItem(const MWWorld::Ptr& item, const MWWorld::Ptr& gem) {
-    if (!gem.getCellRef().getCount())
+    if (!gem.getCellRef().getCount()) {
         return false;
+    }
 
     MWWorld::Ptr player = MWMechanics::getPlayer();
     MWMechanics::CreatureStats& stats = player.getClass().getCreatureStats(player);
@@ -46,8 +48,9 @@ bool rechargeItem(const MWWorld::Ptr& item, const MWWorld::Ptr& gem) {
     MWBase::Environment::get().getWorld()->breakInvisibility(player);
 
     float luckTerm = 0.1f * stats.getAttribute(ESM::Attribute::Luck).getModified();
-    if (luckTerm < 1 || luckTerm > 10)
+    if (luckTerm < 1 || luckTerm > 10) {
         luckTerm = 1;
+    }
 
     float intelligenceTerm = 0.2f * stats.getAttribute(ESM::Attribute::Intelligence).getModified();
 
@@ -92,8 +95,9 @@ bool rechargeItem(const MWWorld::Ptr& item, const MWWorld::Ptr& gem) {
 
         const ESM::RefId soulGemAzura = ESM::RefId::stringRefId("Misc_SoulGem_Azura");
         // special case: readd Azura's Star
-        if (gem.get<ESM::Miscellaneous>()->mBase->mId == soulGemAzura)
+        if (gem.get<ESM::Miscellaneous>()->mBase->mId == soulGemAzura) {
             player.getClass().getContainerStore(player).add(soulGemAzura, 1);
+        }
     }
 
     return true;

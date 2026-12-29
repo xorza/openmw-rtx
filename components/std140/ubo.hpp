@@ -92,8 +92,9 @@ private:
 
     static constexpr std::size_t roundUpRemainder(std::size_t x, std::size_t multiple) {
         std::size_t remainder = x % multiple;
-        if (remainder == 0)
+        if (remainder == 0) {
             return 0;
+        }
         return multiple - remainder;
     }
 
@@ -139,10 +140,11 @@ public:
             constexpr std::size_t offset = getOffset<std::decay_t<decltype(v)>>();
             using Value = std::decay_t<decltype(v.mValue)>;
             // OSG's matrix declares a copy of its own, so its floats are copied from where they stand.
-            if constexpr (std::is_trivially_copyable_v<Value>)
+            if constexpr (std::is_trivially_copyable_v<Value>) {
                 std::memcpy(buffer.data() + offset, &v.mValue, sizeof(v.mValue));
-            else
+            } else {
                 std::memcpy(buffer.data() + offset, v.mValue.ptr(), sizeof(v.mValue));
+            }
         };
 
         std::apply([&](const auto&... v) { (copy(v), ...); }, mData);

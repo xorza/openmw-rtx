@@ -43,20 +43,23 @@ void Header::load(ESMReader& esm) {
     if (esm.isNextSub("SCRD")) {
         esm.getSubHeader();
         mSCRD.resize(esm.getSubSize());
-        if (!mSCRD.empty())
+        if (!mSCRD.empty()) {
             esm.getExact(mSCRD.data(), mSCRD.size());
+        }
     }
     if (esm.isNextSub("SCRS")) {
         esm.getSubHeader();
         mSCRS.resize(esm.getSubSize());
-        if (!mSCRS.empty())
+        if (!mSCRS.empty()) {
             esm.getExact(mSCRS.data(), mSCRS.size());
+        }
     }
 }
 
 void Header::save(ESMWriter& esm) {
-    if (mFormatVersion > DefaultFormatVersion)
+    if (mFormatVersion > DefaultFormatVersion) {
         esm.writeHNT("FORM", mFormatVersion);
+    }
 
     esm.startSubRecord("HEDR");
     esm.writeT(mData.version);

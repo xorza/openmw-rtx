@@ -35,8 +35,9 @@ void putPayload(Misc::ByteBuffer& into, const std::uint16_t& payload) {
 
 bool takeKey(std::span<const std::byte>& from, std::string& key) {
     std::vector<char> name;
-    if (!ContentBytes::takeRun(from, name))
+    if (!ContentBytes::takeRun(from, name)) {
         return false;
+    }
     key.assign(name.begin(), name.end());
     return true;
 }
@@ -48,15 +49,17 @@ bool takePayload(std::span<const std::byte>& from, std::uint16_t& payload) {
 std::optional<Records> decoded(const Misc::ByteBuffer& bytes) {
     std::span<const std::byte> from = bytes;
     std::optional<Records> read = Records::decode(from, takeKey, takePayload);
-    if (read.has_value() && !from.empty())
+    if (read.has_value() && !from.empty()) {
         return std::nullopt;
+    }
     return read;
 }
 
 std::vector<std::uint64_t> stampsOf(const Records& records, const std::string_view key) {
     std::vector<std::uint64_t> stamps;
-    for (const Records::Record& record : records.of(key))
+    for (const Records::Record& record : records.of(key)) {
         stamps.push_back(record.mStamp);
+    }
     return stamps;
 }
 
@@ -71,8 +74,9 @@ TEST(RtxStampedRecordsTest, aKeyHoldsARecordAStampToABoundAndAnAge) {
     static_assert(sRecordUnnamedDaysMost == 30);
     Records records;
     EXPECT_FALSE(records.isChanged());
-    for (std::uint32_t at = 0; at < 5; ++at)
+    for (std::uint32_t at = 0; at < 5; ++at) {
         records.file("a", 10 + at, static_cast<std::uint16_t>(at), 100 + at);
+    }
     EXPECT_TRUE(records.isChanged());
     EXPECT_EQ(records.size(), 4u);
     EXPECT_EQ(stampsOf(records, "a"), (std::vector<std::uint64_t>{ 11, 12, 13, 14 }));
@@ -92,8 +96,9 @@ TEST(RtxStampedRecordsTest, aKeyHoldsARecordAStampToABoundAndAnAge) {
     EXPECT_TRUE(records.isChanged()) << "named on another day";
 
     Records sameDay;
-    for (const std::uint64_t stamp : std::array<std::uint64_t, 4>{ 1, 2, 3, 4 })
+    for (const std::uint64_t stamp : std::array<std::uint64_t, 4>{ 1, 2, 3, 4 }) {
         sameDay.file("k", stamp, 0, 50);
+    }
     sameDay.file("k", 1, 0, 50);
     sameDay.file("k", 5, 0, 50);
     EXPECT_EQ(stampsOf(sameDay, "k"), (std::vector<std::uint64_t>{ 3, 4, 1, 5 }))
@@ -204,8 +209,9 @@ TEST(RtxRecordFileTest, aFileIsItsKindsUnderItsSignatureWholeOrNone) {
              RecordFileKind{ .mMagic = kind.mMagic + 1, .mFormat = 3, .mName = "test" },
              RecordFileKind{ .mMagic = kind.mMagic, .mFormat = 4, .mName = "test" },
              RecordFileKind{ .mMagic = kind.mMagic, .mFormat = 3, .mName = "tess" },
-         })
+         }) {
         EXPECT_FALSE(RecordFile::bodyOf(file, other, 77).has_value()) << other.mMagic << ' ' << other.mFormat;
+    }
     Misc::ByteBuffer changed = file;
     changed[17] ^= std::byte{ 1 };
     EXPECT_FALSE(RecordFile::bodyOf(changed, kind, 77).has_value()) << "a byte of the body changed";

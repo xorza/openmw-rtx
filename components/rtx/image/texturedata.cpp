@@ -10,8 +10,9 @@ namespace Rtx
 std::size_t MipPyramid::layOutTo1x1(const std::uint32_t width, const std::uint32_t height, const TexelLayout& laid) {
     mLevels.clear();
 
-    if (width == 0 || height == 0)
+    if (width == 0 || height == 0) {
         return 0;
+    }
 
     // Exactly, because a bake that grew this vector as it walked reached the heap once a level
     // — which is what `aScratchTheCallerKeepsAnswersForEachImageAndAllocatesForNone` counts.
@@ -22,8 +23,9 @@ std::size_t MipPyramid::layOutTo1x1(const std::uint32_t width, const std::uint32
         mLevels.push_back(level);
         bytes += laid.levelBytes(level.mWidth, level.mHeight);
 
-        if (level.mWidth == 1 && level.mHeight == 1)
+        if (level.mWidth == 1 && level.mHeight == 1) {
             break;
+        }
 
         assert(bytes <= std::numeric_limits<std::uint32_t>::max() && "a level laid out past a 32-bit offset");
         level = MipLevel{
@@ -67,8 +69,9 @@ std::size_t TextureData::bytesFrom(const std::uint32_t level) const {
     assert(level < mLevels.size() && "a level past the end of the chain");
     const TexelLayout layout = layoutOf(mFormat);
     std::size_t bytes = 0;
-    for (const MipLevel& from : mLevels.subspan(level))
+    for (const MipLevel& from : mLevels.subspan(level)) {
         bytes += layout.levelBytes(from.mWidth, from.mHeight);
+    }
     return bytes;
 }
 } // namespace Rtx

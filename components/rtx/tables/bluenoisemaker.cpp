@@ -49,7 +49,7 @@ struct Field
         : mKernel(static_cast<std::size_t>(sSide) * sSide)
         , mOnes(sCount, 0)
         , mEnergy(sCount, 0.0f) {
-        for (std::int32_t dy = -sRadius; dy <= sRadius; ++dy)
+        for (std::int32_t dy = -sRadius; dy <= sRadius; ++dy) {
             for (std::int32_t dx = -sRadius; dx <= sRadius; ++dx) {
                 // In double and rounded once: two libraries' `exp` may differ in a double's last
                 // place, which a float `exp` cannot absorb at a tie, and a kernel an ulp apart
@@ -61,6 +61,7 @@ struct Field
                 mKernel[static_cast<std::size_t>((dy + sRadius) * sSide + (dx + sRadius))]
                     = static_cast<float>(std::exp(-squared / (2.0 * sigma * sigma)));
             }
+        }
     }
 
     void set(std::size_t at, bool one) {
@@ -74,11 +75,12 @@ struct Field
 
         for (std::int32_t dy = -sRadius; dy <= sRadius; ++dy) {
             const std::size_t row = static_cast<std::size_t>((cy + dy + extent) % extent) * sExtent;
-            for (std::int32_t dx = -sRadius; dx <= sRadius; ++dx)
+            for (std::int32_t dx = -sRadius; dx <= sRadius; ++dx) {
                 mEnergy[row + static_cast<std::size_t>((cx + dx + extent) % extent)]
                     // An index from signed steps, whole and in range before it is widened.
                     // NOLINTNEXTLINE(bugprone-misplaced-widening-cast)
                     += sign * mKernel[static_cast<std::size_t>((dy + sRadius) * sSide + (dx + sRadius))];
+            }
         }
     }
 
@@ -86,11 +88,12 @@ struct Field
     std::size_t tightestCluster() const {
         std::size_t found = 0;
         float most = -std::numeric_limits<float>::infinity();
-        for (std::size_t i = 0; i < sCount; ++i)
+        for (std::size_t i = 0; i < sCount; ++i) {
             if (mOnes[i] != 0 && mEnergy[i] > most) {
                 most = mEnergy[i];
                 found = i;
             }
+        }
 
         return found;
     }
@@ -107,11 +110,12 @@ struct Field
     std::size_t largestVoid() const {
         std::size_t found = 0;
         float least = std::numeric_limits<float>::infinity();
-        for (std::size_t i = 0; i < sCount; ++i)
+        for (std::size_t i = 0; i < sCount; ++i) {
             if (mOnes[i] == 0 && mEnergy[i] < least) {
                 least = mEnergy[i];
                 found = i;
             }
+        }
 
         return found;
     }
@@ -135,8 +139,9 @@ std::vector<std::uint32_t> rankMatrix(std::uint32_t seed) {
         const auto pick = static_cast<std::size_t>((std::uint64_t{ words() } * (last + 1)) >> 32);
         std::swap(order[last], order[pick]);
     }
-    for (std::size_t i = 0; i < sInitialOnes; ++i)
+    for (std::size_t i = 0; i < sInitialOnes; ++i) {
         field.set(order[i], true);
+    }
 
     // Settle: move the most crowded sample into the emptiest hole until the two are the same
     // place, which is the definition of nothing left to improve. Ulichney proves it stops;
@@ -191,9 +196,10 @@ std::vector<std::uint32_t> makeBlueNoise() {
 
         // The centre of stratum r is (2r + 1) / (2 * count). With a power-of-two count,
         // the odd numerator recovers every bit of the float.
-        for (std::uint32_t pixel = 0; pixel < sCount; ++pixel)
+        for (std::uint32_t pixel = 0; pixel < sCount; ++pixel) {
             words[Shaders::blueNoiseIndex(pixel, channel)] |= (2u * rank[pixel] + 1u)
                 << Shaders::blueNoiseShift(channel);
+        }
     }
 
     return words;

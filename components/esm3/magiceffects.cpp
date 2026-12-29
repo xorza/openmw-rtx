@@ -24,14 +24,16 @@ void MagicEffects::load(ESMReader& esm) {
             std::int32_t id = 0;
             esm.getHT(id);
             effectId = ESM::MagicEffect::indexToRefId(id);
-        } else
+        } else {
             effectId = esm.getRefId();
+        }
         std::pair<std::int32_t, float> params;
         esm.getHNT(params.first, "BASE");
-        if (esm.getFormatVersion() <= MaxClearModifiersFormatVersion)
+        if (esm.getFormatVersion() <= MaxClearModifiersFormatVersion) {
             params.second = 0.f;
-        else
+        } else {
             esm.getHNT(params.second, "MODI");
+        }
         mEffects.emplace(effectId, params);
     }
 }

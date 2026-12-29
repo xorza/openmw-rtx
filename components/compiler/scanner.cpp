@@ -26,8 +26,9 @@ bool validComparisonOperatorCharacter(const Compiler::MultiChar& c) {
 namespace Compiler
 {
 bool Scanner::get(MultiChar& c) {
-    if (!c.getFrom(mStream))
+    if (!c.getFrom(mStream)) {
         return false;
+    }
 
     mPrevLoc = mLoc;
 
@@ -114,8 +115,9 @@ bool Scanner::scanToken(Parser& parser) {
             if (c == '\n') {
                 putback(c);
                 break;
-            } else
+            } else {
                 c.appendTo(comment);
+            }
         }
 
         TokenLoc loc(mLoc);
@@ -209,16 +211,17 @@ bool Scanner::scanFloat(const std::string& intValue, Parser& parser, bool& cont)
         if (c.isDigit()) {
             c.appendTo(value);
             empty = false;
-        } else if (c.isAlpha() || c == '_')
+        } else if (c.isAlpha() || c == '_') {
             error = true;
-        else {
+        } else {
             putback(c);
             break;
         }
     }
 
-    if (empty || error)
+    if (empty || error) {
         return false;
+    }
 
     TokenLoc loc(mLoc);
     mLoc.mLiteral.clear();
@@ -253,10 +256,11 @@ const char* sKeywords[] = {
 bool Scanner::scanName(MultiChar& c, Parser& parser, bool& cont, std::string name) {
     c.appendTo(name);
 
-    if (!scanName(name))
+    if (!scanName(name)) {
         return false;
-    else if (name.empty())
+    } else if (name.empty()) {
         return true;
+    }
 
     TokenLoc loc(mLoc);
     mLoc.mLiteral.clear();
@@ -275,20 +279,22 @@ bool Scanner::scanName(MultiChar& c, Parser& parser, bool& cont, std::string nam
 
     std::string lowerCase = Misc::StringUtils::lowerCase(name);
     bool isKeyword = false;
-    for (; sKeywords[i]; ++i)
+    for (; sKeywords[i]; ++i) {
         if (lowerCase == sKeywords[i]) {
             isKeyword = true;
             break;
         }
+    }
 
     // Russian localization and some mods use a quirk - add newline character directly
     // to compiled bytecode via HEX-editor to implement multiline messageboxes.
     // Of course, original editor can not compile such script.
     // Allow messageboxes to bypass the "incomplete string or name" error.
-    if (lowerCase == "messagebox")
+    if (lowerCase == "messagebox") {
         enableIgnoreNewlines();
-    else if (isKeyword)
+    } else if (isKeyword) {
         mIgnoreNewline = false;
+    }
 
     if (sKeywords[i]) {
         cont = parser.parseKeyword(i, loc, *this);
@@ -328,15 +334,15 @@ bool Scanner::scanName(std::string& name) {
             //                    }
             //                }
             else if (c == '\n') {
-                if (mIgnoreNewline)
+                if (mIgnoreNewline) {
                     mErrorHandler.warning("string contains newline character, make sure that it is intended", mLoc);
-                else {
+                } else {
                     bool allWhitespace = true;
                     for (std::size_t i = 1; i < name.size(); i++) {
                         // ignore comments
-                        if (name[i] == ';')
+                        if (name[i] == ';') {
                             break;
-                        else if (name[i] != '\t' && name[i] != ' ' && name[i] != '\r') {
+                        } else if (name[i] != '\t' && name[i] != ' ' && name[i] != '\r') {
                             allWhitespace = false;
                             break;
                         }
@@ -371,9 +377,9 @@ bool Scanner::scanSpecial(MultiChar& c, Parser& parser, bool& cont) {
     mExpectName = false;
     std::int32_t special = -1;
 
-    if (c == '\n')
+    if (c == '\n') {
         special = S_newline;
-    else if (mIgnoreSpecial) {
+    } else if (mIgnoreSpecial) {
         // Ignore junk special characters
         TokenLoc loc = mLoc;
         while (get(c)) {
@@ -386,18 +392,19 @@ bool Scanner::scanSpecial(MultiChar& c, Parser& parser, bool& cont) {
         mErrorHandler.warning("Stray special character at start of line", loc);
         cont = true;
         return true;
-    } else if (c == '(' || c == '[') /// \todo option to disable the use of [ as alias for (
+    } else if (c == '(' || c == '[') { /// \todo option to disable the use of [ as alias for (
         special = S_open;
-    else if (c == ')' || c == ']') /// \todo option to disable the use of ] as alias for )
+    } else if (c == ')' || c == ']') { /// \todo option to disable the use of ] as alias for )
         special = S_close;
-    else if (c == '.') {
+    } else if (c == '.') {
         MultiChar next;
         // check, if this starts a float literal
         if (get(next)) {
             putback(next);
 
-            if (next.isDigit())
+            if (next.isDigit()) {
                 return scanFloat("", parser, cont);
+            }
         }
 
         special = S_member;
@@ -406,44 +413,51 @@ bool Scanner::scanSpecial(MultiChar& c, Parser& parser, bool& cont) {
         std::string op;
         c.appendTo(op);
         while (get(c)) {
-            if (validComparisonOperatorCharacter(c))
+            if (validComparisonOperatorCharacter(c)) {
                 c.appendTo(op);
-            else {
+            } else {
                 putback(c);
                 break;
             }
         }
         std::size_t end = op.size();
-        while (end > 0 && (op[end - 1] == '\t' || op[end - 1] == ' '))
+        while (end > 0 && (op[end - 1] == '\t' || op[end - 1] == ' ')) {
             --end;
+        }
         switch (op[0]) {
             case '=':
                 special = S_cmpEQ;
-                if (end != 2 || op[1] != '=')
+                if (end != 2 || op[1] != '=') {
                     mErrorHandler.warning("invalid operator " + op.substr(0, end) + ", treating it as ==", loc);
+                }
                 break;
             case '<':
                 special = S_cmpLT;
                 if (op[1] == '=') {
                     special = S_cmpLE;
-                    if (end != 2)
+                    if (end != 2) {
                         mErrorHandler.warning("invalid operator " + op.substr(0, end) + ", treating it as <=", loc);
-                } else if (end != 1)
+                    }
+                } else if (end != 1) {
                     mErrorHandler.warning("invalid operator " + op.substr(0, end) + ", treating it as <", loc);
+                }
                 break;
             case '>':
                 special = S_cmpGT;
                 if (op[1] == '=') {
                     special = S_cmpGE;
-                    if (end != 2)
+                    if (end != 2) {
                         mErrorHandler.warning("invalid operator " + op.substr(0, end) + ", treating it as >=", loc);
-                } else if (end != 1)
+                    }
+                } else if (end != 1) {
                     mErrorHandler.warning("invalid operator " + op.substr(0, end) + ", treating it as >", loc);
+                }
                 break;
             case '!':
                 special = S_cmpNE;
-                if (end != 2 || op[1] != '=')
+                if (end != 2 || op[1] != '=') {
                     mErrorHandler.warning("invalid operator " + op.substr(0, end) + ", treating it as !=", loc);
+                }
                 break;
             default:
                 return false;
@@ -451,26 +465,28 @@ bool Scanner::scanSpecial(MultiChar& c, Parser& parser, bool& cont) {
     } else if (c.isMinusSign()) {
         MultiChar next;
         if (get(next)) {
-            if (next == '>')
+            if (next == '>') {
                 special = S_ref;
-            else {
+            } else {
                 putback(next);
                 special = S_minus;
             }
-        } else
+        } else {
             special = S_minus;
-    } else if (c == '+')
+        }
+    } else if (c == '+') {
         special = S_plus;
-    else if (c == '*')
+    } else if (c == '*') {
         special = S_mult;
-    else if (c == '/')
+    } else if (c == '/') {
         special = S_div;
-    else
+    } else {
         return false;
+    }
 
-    if (special == S_newline)
+    if (special == S_newline) {
         mLoc.mLiteral = "<newline>";
-    else if (expectName && (special == S_member || special == S_minus)) {
+    } else if (expectName && (special == S_member || special == S_minus)) {
         bool tolerant = mTolerantNames;
         mTolerantNames = true;
         bool out = scanName(c, parser, cont);
@@ -492,8 +508,9 @@ bool Scanner::isStringCharacter(MultiChar& c, bool lookAhead) {
         /// responsible for allowing it in the first place and meet up with that person in
         /// a dark alley.
         MultiChar next;
-        if (next.peek(mStream) && isStringCharacter(next, false))
+        if (next.peek(mStream) && isStringCharacter(next, false)) {
             return true;
+        }
     }
 
     return c.isAlpha() || c.isDigit() || c == '_' ||
@@ -554,11 +571,13 @@ void Scanner::putbackKeyword(std::int32_t keyword, const TokenLoc& loc) {
 }
 
 void Scanner::listKeywords(std::vector<std::string>& keywords) {
-    for (std::int32_t i = 0; Compiler::sKeywords[i]; ++i)
+    for (std::int32_t i = 0; Compiler::sKeywords[i]; ++i) {
         keywords.emplace_back(Compiler::sKeywords[i]);
+    }
 
-    if (mExtensions)
+    if (mExtensions) {
         mExtensions->listKeywords(keywords);
+    }
 }
 
 void Scanner::enableIgnoreNewlines() {

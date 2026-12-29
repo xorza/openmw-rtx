@@ -22,17 +22,19 @@ bool CSMDoc::SavingState::hasError() const {
 void CSMDoc::SavingState::start(Document& document, bool project) {
     mProjectFile = project;
 
-    if (mStream.is_open())
+    if (mStream.is_open()) {
         mStream.close();
+    }
 
     mStream.clear();
 
     mSubRecords.clear();
 
-    if (project)
+    if (project) {
         mPath = mProjectPath;
-    else
+    } else {
         mPath = document.getSavePath();
+    }
 
     std::filesystem::path file(mPath.filename().u8string() + u8".tmp");
 
@@ -63,8 +65,9 @@ bool CSMDoc::SavingState::isProjectFile() const {
 
 const std::deque<std::int32_t>* CSMDoc::SavingState::findSubRecord(const ESM::RefId& refId) const {
     const auto it = mSubRecords.find(refId);
-    if (it == mSubRecords.end())
+    if (it == mSubRecords.end()) {
         return nullptr;
+    }
     return &it->second;
 }
 

@@ -29,8 +29,9 @@ SensorManager::~SensorManager() {
 }
 
 void SensorManager::correctGyroscopeAxes() {
-    if (!Settings::input().mEnableGyroscope)
+    if (!Settings::input().mEnableGyroscope) {
         return;
+    }
 
     // Treat setting from config as axes for landscape mode.
     // If the device does not support orientation change, do nothing.
@@ -81,10 +82,10 @@ void SensorManager::updateSensors() {
 
                 // FIXME: SDL does not provide a way to configure a sensor update frequency so far.
                 SDL_Sensor* sensor = SDL_OpenSensor(id);
-                if (sensor == nullptr)
+                if (sensor == nullptr) {
                     Log(Debug::Error) << "Couldn't open sensor " << SDL_GetSensorNameForID(id) << ": "
                                       << SDL_GetError();
-                else {
+                } else {
                     mGyroscope = sensor;
                     break;
                 }
@@ -102,8 +103,9 @@ void SensorManager::updateSensors() {
 
 void SensorManager::processChangedSettings(const Settings::CategorySettingVector& changed) {
     for (const auto& setting : changed) {
-        if (setting.first == "Input" && setting.second == "enable gyroscope")
+        if (setting.first == "Input" && setting.second == "enable gyroscope") {
             init();
+        }
     }
 }
 
@@ -112,8 +114,9 @@ void SensorManager::displayOrientationChanged() {
 }
 
 void SensorManager::sensorUpdated(const SDL_SensorEvent& arg) {
-    if (!Settings::input().mEnableGyroscope)
+    if (!Settings::input().mEnableGyroscope) {
         return;
+    }
 
     SDL_Sensor* sensor = SDL_GetSensorFromID(arg.which);
     if (!sensor) {

@@ -25,8 +25,9 @@ namespace Rtx
 {
 GroundFlattening GroundAdopter::flatteningOf(
     const osg::Vec2i& cell, const Material& ground, const WorldAround& around) {
-    if (ground.mLayers.mCount <= 1)
+    if (ground.mLayers.mCount <= 1) {
         return GroundFlattening::None;
+    }
 
     return inActiveGrid(cell, around.mActiveGrid) ? GroundFlattening::Undetailed : GroundFlattening::Every;
 }
@@ -34,8 +35,9 @@ GroundFlattening GroundAdopter::flatteningOf(
 void GroundAdopter::adopt(const PreparedGround& ground, const osg::Vec2i& cell, HeldGround& stands,
     const WorldAround& around, ExtractionStats& stats) {
     assert(!stands.mStands && "a ground adopted over one still held");
-    if (!ground.mStands)
+    if (!ground.mStands) {
         return;
+    }
 
     stands.mStands = true;
     mLayerScratch.clear();
@@ -71,8 +73,9 @@ void GroundAdopter::adopt(const PreparedGround& ground, const osg::Vec2i& cell, 
         }
 
         // A `_diffusespec` is an authored albedo and its roughness (`Shaders::LAYER_AUTHORED`).
-        if (layer.mDiffuseSpec)
+        if (layer.mDiffuseSpec) {
             row.mFlags |= Shaders::LAYER_AUTHORED;
+        }
 
         mapped = mapped || row.mNormal != Shaders::NO_TEXTURE || row.mFlags != 0;
 
@@ -99,8 +102,9 @@ void GroundAdopter::adopt(const PreparedGround& ground, const osg::Vec2i& cell, 
     material.mVertexColour = VertexColour::Tint;
     material.mLayersMapped = mapped;
     material.mRelief = relief;
-    if (!mLayerScratch.empty())
+    if (!mLayerScratch.empty()) {
         material.mLayers = mScene.materials().addLayers(mLayerScratch);
+    }
     material.mFlatten = flatteningOf(cell, material, around);
     stands.mStood.mMaterial = mScene.addMaterial(material);
 
@@ -117,8 +121,9 @@ void GroundAdopter::adopt(const PreparedGround& ground, const osg::Vec2i& cell, 
 }
 
 void GroundAdopter::retier(HeldGround& ground, const HoldTier tier) {
-    if (!ground.mStands || ground.mMeshHold.getTier() == tier)
+    if (!ground.mStands || ground.mMeshHold.getTier() == tier) {
         return;
+    }
     assert(ground.mMaterialHold.getTier() == ground.mMeshHold.getTier() && "a ground held at two tiers");
 
     MeshHold mesh = mScene.holdMesh(ground.mStood.mMesh, tier);

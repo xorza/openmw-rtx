@@ -18,17 +18,20 @@ std::optional<std::filesystem::path> Files::pathInside(
         if (named) {
             const std::filesystem::path step = pathFromUnicodeString(part);
             // A drive on Windows, which would take the place of all before it.
-            if (step.has_root_path())
+            if (step.has_root_path()) {
                 return std::nullopt;
+            }
             inside /= step;
         } else if (part == "..") {
-            if (inside.empty())
+            if (inside.empty()) {
                 return std::nullopt;
+            }
             inside = inside.parent_path();
         }
     }
 
-    if (!named)
+    if (!named) {
         return std::nullopt;
+    }
     return folder / inside;
 }

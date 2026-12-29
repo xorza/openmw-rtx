@@ -62,8 +62,9 @@ constexpr std::int32_t sHalvings = 60;
 /// The colour at Oklab `lightness` and the hue of (`a`, `b`), at their chroma where sRGB holds
 /// it and at the most sRGB holds there where it does not.
 Linear atLightness(double lightness, double a, double b) {
-    if (inGamut(linearOfOklab(lightness, a, b)))
+    if (inGamut(linearOfOklab(lightness, a, b))) {
         return linearOfOklab(lightness, a, b);
+    }
     double held = 0.0;
     double lost = 1.0;
     for (std::int32_t at = 0; at < sHalvings; ++at) {
@@ -106,8 +107,9 @@ QRgb mixLinear(QRgb from, QRgb to, double amount) {
 }
 
 QRgb liftedToClear(QRgb ink, QRgb ground, double floor) {
-    if (contrast(ink, ground) >= floor)
+    if (contrast(ink, ground) >= floor) {
         return ink;
+    }
     assert(luminance(ink) > luminance(ground) && "a lift for an ink darker than its ground");
     assert(contrast(qRgb(255, 255, 255), ground) >= floor && "a floor not even white clears");
 
@@ -125,8 +127,9 @@ QRgb liftedToClear(QRgb ink, QRgb ground, double floor) {
     for (std::int32_t step = 0; clears + sStep * static_cast<double>(step) <= 1.0 + sStep; ++step) {
         const double lightness = clears + sStep * static_cast<double>(step);
         const QRgb rounded = opaqueOf(atLightness(std::min(lightness, 1.0), lab[1], lab[2]));
-        if (contrast(rounded, ground) >= floor)
+        if (contrast(rounded, ground) >= floor) {
             return rounded;
+        }
     }
     return qRgb(255, 255, 255);
 }

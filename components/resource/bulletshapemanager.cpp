@@ -41,9 +41,10 @@ struct GetTriangleFunctor
     void inline operator()(const osg::Vec3& v1, const osg::Vec3& v2, const osg::Vec3& v3,
         bool /*temp*/ = false) // Note: unused temp argument left here for OSG versions less than 3.5.6
     {
-        if (mTriMesh)
+        if (mTriMesh) {
             mTriMesh->addTriangle(Misc::Convert::toBullet(mMatrix.preMult(v1)),
                 Misc::Convert::toBullet(mMatrix.preMult(v2)), Misc::Convert::toBullet(mMatrix.preMult(v3)));
+        }
     }
 
     btTriangleMesh* mTriMesh;
@@ -59,8 +60,9 @@ public:
         , mTriangleMesh(nullptr) {}
 
     void apply(osg::Drawable& drawable) override {
-        if (!mTriangleMesh)
+        if (!mTriangleMesh) {
             mTriangleMesh = std::make_unique<btTriangleMesh>();
+        }
 
         osg::Matrixf worldMat = osg::computeLocalToWorld(getNodePath());
         osg::TriangleFunctor<GetTriangleFunctor> functor;
@@ -70,8 +72,9 @@ public:
     }
 
     std::shared_ptr<BulletShape> getShape() {
-        if (!mTriangleMesh || mTriangleMesh->getNumTriangles() == 0)
+        if (!mTriangleMesh || mTriangleMesh->getNumTriangles() == 0) {
             return std::shared_ptr<BulletShape>();
+        }
 
         auto shape = std::make_shared<BulletShape>();
 
@@ -142,8 +145,9 @@ Loaded<std::shared_ptr<const BulletShape>> BulletShapeManager::load(VFS::Path::N
             NodeToShapeVisitor visitor;
             node->accept(visitor);
             shape = visitor.getShape();
-            if (!shape)
+            if (!shape) {
                 return {};
+            }
         }
 
         if (shape != nullptr) {
@@ -158,20 +162,23 @@ Loaded<std::shared_ptr<const BulletShape>> BulletShapeManager::load(VFS::Path::N
 
 std::shared_ptr<BulletShapeInstance> BulletShapeManager::cacheInstance(VFS::Path::NormalizedView name) {
     std::shared_ptr<BulletShapeInstance> instance = createInstance(name);
-    if (instance != nullptr)
+    if (instance != nullptr) {
         mInstanceCache->addEntryToObjectCache(name, instance);
+    }
     return instance;
 }
 
 std::shared_ptr<BulletShapeInstance> BulletShapeManager::getInstance(VFS::Path::NormalizedView name) {
-    if (std::shared_ptr<BulletShapeInstance> cached = mInstanceCache->takeFromObjectCache(name))
+    if (std::shared_ptr<BulletShapeInstance> cached = mInstanceCache->takeFromObjectCache(name)) {
         return cached;
+    }
     return createInstance(name);
 }
 
 std::shared_ptr<BulletShapeInstance> BulletShapeManager::createInstance(VFS::Path::NormalizedView name) {
-    if (std::shared_ptr<const BulletShape> shape = getShape(name))
+    if (std::shared_ptr<const BulletShape> shape = getShape(name)) {
         return makeInstance(std::move(shape));
+    }
     return std::shared_ptr<BulletShapeInstance>();
 }
 

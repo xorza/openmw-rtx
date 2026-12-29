@@ -96,8 +96,9 @@ void ESM4::Land::load(ESM4::Reader& reader) {
     assignDefaultTextures(*this);
 
     layer.texture.formId = 0;
-    for (auto& texture : mTextures)
+    for (auto& texture : mTextures) {
         texture.base.formId = 0;
+    }
 
     while (reader.getSubRecordHeader()) {
         const ESM4::SubRecordHeader& subHdr = reader.subRecordHeader();
@@ -127,11 +128,13 @@ void ESM4::Land::load(ESM4::Reader& reader) {
             case ESM::fourCC("BTXT"): {
                 BTXT base{};
                 if (reader.getExact(base)) {
-                    if (base.quadrant >= 4)
+                    if (base.quadrant >= 4) {
                         throw std::runtime_error("base texture quadrant index error");
+                    }
 
-                    if (base.formId != 0)
+                    if (base.formId != 0) {
                         reader.adjustFormId(base.formId);
+                    }
                     mTextures[base.quadrant].base = base;
                 }
                 break;
@@ -143,37 +146,44 @@ void ESM4::Land::load(ESM4::Reader& reader) {
                     layer.data.back().position = 0; // this corner
                     layer.data.back().opacity = 0.f; // transparent
 
-                    if (layer.texture.layerIndex != mTextures[currentAddQuad].layers.size())
+                    if (layer.texture.layerIndex != mTextures[currentAddQuad].layers.size()) {
                         throw std::runtime_error("ESM4::LAND additional texture skipping layer");
+                    }
 
                     mTextures[currentAddQuad].layers.push_back(layer);
                 }
 
                 reader.get(layer.texture);
-                if (layer.texture.formId != 0)
+                if (layer.texture.formId != 0) {
                     reader.adjustFormId(layer.texture.formId);
-                if (layer.texture.quadrant >= 4)
+                }
+                if (layer.texture.quadrant >= 4) {
                     throw std::runtime_error("ESM4::LAND additional texture quadrant index error");
+                }
 
                 currentAddQuad = static_cast<std::int8_t>(layer.texture.quadrant);
                 break;
             }
             case ESM::fourCC("VTXT"): {
-                if (currentAddQuad == -1)
+                if (currentAddQuad == -1) {
                     throw std::runtime_error("VTXT without ATXT found");
+                }
 
                 const std::uint16_t count = reader.subRecordHeader().dataSize / sizeof(ESM4::Land::VTXT);
-                if ((reader.subRecordHeader().dataSize % sizeof(ESM4::Land::VTXT)) != 0)
+                if ((reader.subRecordHeader().dataSize % sizeof(ESM4::Land::VTXT)) != 0) {
                     throw std::runtime_error("ESM4::LAND VTXT data size error");
+                }
 
                 if (count) {
                     layer.data.resize(count);
-                    for (ESM4::Land::VTXT& vtxt : layer.data)
+                    for (ESM4::Land::VTXT& vtxt : layer.data) {
                         reader.get(vtxt);
+                    }
                 }
 
-                if (layer.texture.layerIndex != mTextures[currentAddQuad].layers.size())
+                if (layer.texture.layerIndex != mTextures[currentAddQuad].layers.size()) {
                     throw std::runtime_error("ESM4::LAND additional texture skipping layer");
+                }
 
                 mTextures[currentAddQuad].layers.push_back(layer);
 
@@ -184,13 +194,15 @@ void ESM4::Land::load(ESM4::Reader& reader) {
             case ESM::fourCC("VTEX"): // only in Oblivion?
             {
                 const std::uint16_t count = reader.subRecordHeader().dataSize / sizeof(ESM::FormId32);
-                if ((reader.subRecordHeader().dataSize % sizeof(ESM::FormId32)) != 0)
+                if ((reader.subRecordHeader().dataSize % sizeof(ESM::FormId32)) != 0) {
                     throw std::runtime_error("ESM4::LAND VTEX data size error");
+                }
 
                 if (count) {
                     mIds.resize(count);
-                    for (ESM::FormId& id : mIds)
+                    for (ESM::FormId& id : mIds) {
                         reader.getFormId(id);
+                    }
                 }
                 break;
             }

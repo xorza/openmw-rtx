@@ -78,10 +78,11 @@ void ESM4::Script::load(ESM4::Reader& reader) {
                 break;
             }
             case ESM::fourCC("SCVR"): // assumed always pair with SLSD
-                if (!mScript.localVarData.empty())
+                if (!mScript.localVarData.empty()) {
                     reader.getZString(mScript.localVarData.back().variableName);
-                else
+                } else {
                     reader.skipSubRecordData();
+                }
 
                 break;
             case ESM::fourCC("SCRV"): {

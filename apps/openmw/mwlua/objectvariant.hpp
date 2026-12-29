@@ -12,14 +12,15 @@ class ObjectVariant
 {
 public:
     explicit ObjectVariant(const sol::object& obj) {
-        if (obj.is<SelfObject>())
+        if (obj.is<SelfObject>()) {
             mVariant.emplace<SelfObject*>(obj.as<SelfObject*>());
-        else if (obj.is<LObject>())
+        } else if (obj.is<LObject>()) {
             mVariant.emplace<LObject>(obj.as<LObject>());
-        else if (obj.is<GObject>())
+        } else if (obj.is<GObject>()) {
             mVariant.emplace<GObject>(obj.as<GObject>());
-        else
+        } else {
             throw std::runtime_error("Expected game object, got: " + LuaUtil::toString(obj));
+        }
     }
 
     bool isSelfObject() const { return std::holds_alternative<SelfObject*>(mVariant); }
@@ -27,8 +28,9 @@ public:
     bool isGObject() const { return std::holds_alternative<GObject>(mVariant); }
 
     SelfObject* asSelfObject() const {
-        if (!isSelfObject())
+        if (!isSelfObject()) {
             throw std::runtime_error("Allowed only in local scripts for 'openmw.self'.");
+        }
         return std::get<SelfObject*>(mVariant);
     }
 
@@ -36,10 +38,11 @@ public:
         return std::visit(
             [](auto&& variant) -> const MWWorld::Ptr& {
                 using T = std::decay_t<decltype(variant)>;
-                if constexpr (std::is_same_v<T, SelfObject*>)
+                if constexpr (std::is_same_v<T, SelfObject*>) {
                     return variant->ptr();
-                else
+                } else {
                     return variant.ptr();
+                }
             },
             mVariant);
     }

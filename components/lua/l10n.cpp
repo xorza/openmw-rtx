@@ -26,9 +26,9 @@ void getICUArgs(std::string_view messageId, const sol::table& table, std::vector
         // Note: While we pass all numbers as doubles, they still seem to be handled appropriately.
         // Numbers can be forced to be integers using the argType number and argStyle integer
         //     E.g. {var, number, integer}
-        else if (value.is<double>())
+        else if (value.is<double>()) {
             args.push_back(icu::Formattable(LuaUtil::cast<double>(value)));
-        else {
+        } else {
             Log(Debug::Error) << "Unrecognized argument type for key \"" << LuaUtil::cast<std::string>(key)
                               << "\" when formatting message \"" << messageId << "\"";
         }
@@ -58,16 +58,18 @@ sol::function initL10nLoader(lua_State* state, L10n::Manager* manager) {
         = [](const L10nContext& ctx, std::string_view key, sol::optional<sol::table> args) {
               std::vector<icu::Formattable> argValues;
               std::vector<icu::UnicodeString> argNames;
-              if (args)
+              if (args) {
                   getICUArgs(key, *args, argNames, argValues);
+              }
               return ctx.mData->formatMessage(key, argNames, argValues);
           };
 
     return sol::make_object(lua, [manager](std::string_view contextName, sol::optional<std::string> fallbackLocale) {
-        if (fallbackLocale)
+        if (fallbackLocale) {
             return L10nContext{ manager->getContext(contextName, *fallbackLocale) };
-        else
+        } else {
             return L10nContext{ manager->getContext(contextName) };
+        }
     });
 }
 } // namespace LuaUtil

@@ -47,8 +47,9 @@ char stateOf(pid_t id) {
     std::array<char, 1024> buffer{};
     const std::string path = "/proc/" + std::to_string(id) + "/stat";
     const std::optional<std::string_view> text = Platform::KernelFile::read(path.c_str(), buffer);
-    if (!text.has_value())
+    if (!text.has_value()) {
         return 0;
+    }
     const std::optional<Platform::LinuxText::ProcessStat> stat = Platform::LinuxText::processStat(*text);
     return stat.has_value() ? stat->mState : 0;
 }
@@ -63,8 +64,9 @@ struct Waiting
 
 Waiting startWaiting() {
     std::array<std::int32_t, 2> pipeEnds{};
-    if (pipe(pipeEnds.data()) != 0)
+    if (pipe(pipeEnds.data()) != 0) {
         return Waiting{};
+    }
     const pid_t child = fork();
     if (child == 0) {
         close(pipeEnds[1]);
@@ -141,11 +143,13 @@ TEST(PlatformProcessHoldTest, aWaitAsLongAsADurationHoldsWaitsForTheEnd) {
 /// ends it with its own number.
 [[noreturn]] void endWithTheLastThread(Way way) {
     std::array<std::int32_t, 2> pipeEnds{};
-    if (pipe(pipeEnds.data()) != 0)
+    if (pipe(pipeEnds.data()) != 0) {
         std::_Exit(1);
+    }
     const pid_t grandchild = fork();
-    if (grandchild == -1)
+    if (grandchild == -1) {
         std::_Exit(1);
+    }
     if (grandchild == 0) {
         close(pipeEnds[1]);
         std::thread([end = pipeEnds[0]] {
@@ -159,23 +163,29 @@ TEST(PlatformProcessHoldTest, aWaitAsLongAsADurationHoldsWaitsForTheEnd) {
     close(pipeEnds[0]);
 
     const Platform::ProcessHold held = holdBy(way, grandchild);
-    if (!held.isOpen())
+    if (!held.isOpen()) {
         std::_Exit(2);
+    }
 
     for (std::int32_t waited = 0; stateOf(grandchild) != 'Z'; ++waited) {
-        if (waited == 1000)
+        if (waited == 1000) {
             std::_Exit(3);
+        }
         std::this_thread::sleep_for(std::chrono::milliseconds(1));
     }
 
-    if (held.waitForEnd(std::chrono::milliseconds(50)))
+    if (held.waitForEnd(std::chrono::milliseconds(50))) {
         std::_Exit(4);
-    if (write(pipeEnds[1], "x", 1) != 1)
+    }
+    if (write(pipeEnds[1], "x", 1) != 1) {
         std::_Exit(5);
-    if (!held.waitForEnd(std::chrono::seconds(10)))
+    }
+    if (!held.waitForEnd(std::chrono::seconds(10))) {
         std::_Exit(6);
-    if (waitpid(grandchild, nullptr, 0) != grandchild)
+    }
+    if (waitpid(grandchild, nullptr, 0) != grandchild) {
         std::_Exit(7);
+    }
     std::_Exit(0);
 }
 

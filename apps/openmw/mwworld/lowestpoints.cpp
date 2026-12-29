@@ -26,8 +26,9 @@ void LowestPoints::set(const MWPhysics::Object* object, float z) {
 
 void LowestPoints::remove(const MWPhysics::Object* object) {
     const auto found = mHeightOf.find(object);
-    if (found == mHeightOf.end())
+    if (found == mHeightOf.end()) {
         return;
+    }
     mHeights.erase(found->second);
     mHeightOf.erase(found);
 }

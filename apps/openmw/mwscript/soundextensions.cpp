@@ -40,8 +40,9 @@ public:
 
         MWBase::Environment::get().getSoundManager()->say(ptr, Misc::ResourceHelpers::correctSoundPath(file));
 
-        if (Settings::gui().mSubtitles)
+        if (Settings::gui().mSubtitles) {
             context.messageBox(text);
+        }
     }
 };
 

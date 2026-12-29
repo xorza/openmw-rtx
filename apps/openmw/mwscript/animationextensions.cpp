@@ -37,8 +37,9 @@ public:
     void execute(Interpreter::Runtime& runtime, std::uint32_t arg0) override {
         MWWorld::Ptr ptr = R()(runtime);
 
-        if (!ptr.getRefData().isEnabled())
+        if (!ptr.getRefData().isEnabled()) {
             return;
+        }
 
         std::string_view group = runtime.getStringLiteral(runtime[0].mInteger);
         runtime.pop();
@@ -49,8 +50,9 @@ public:
             mode = runtime[0].mInteger;
             runtime.pop();
 
-            if (mode < 0 || mode > 2)
+            if (mode < 0 || mode > 2) {
                 throw std::runtime_error("animation mode out of range");
+            }
         }
 
         MWBase::Environment::get().getMechanicsManager()->playAnimationGroup(
@@ -65,8 +67,9 @@ public:
     void execute(Interpreter::Runtime& runtime, std::uint32_t arg0) override {
         MWWorld::Ptr ptr = R()(runtime);
 
-        if (!ptr.getRefData().isEnabled())
+        if (!ptr.getRefData().isEnabled()) {
             return;
+        }
 
         std::string_view group = runtime.getStringLiteral(runtime[0].mInteger);
         runtime.pop();
@@ -74,8 +77,9 @@ public:
         Interpreter::Type_Integer loops = runtime[0].mInteger;
         runtime.pop();
 
-        if (loops < 0)
+        if (loops < 0) {
             throw std::runtime_error("number of animation loops must be non-negative");
+        }
 
         Interpreter::Type_Integer mode = 0;
 
@@ -83,8 +87,9 @@ public:
             mode = runtime[0].mInteger;
             runtime.pop();
 
-            if (mode < 0 || mode > 2)
+            if (mode < 0 || mode > 2) {
                 throw std::runtime_error("animation mode out of range");
+            }
         }
 
         MWBase::Environment::get().getMechanicsManager()->playAnimationGroup(

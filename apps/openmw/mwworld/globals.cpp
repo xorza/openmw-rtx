@@ -14,8 +14,9 @@ namespace MWWorld
 Globals::Collection::const_iterator Globals::find(std::string_view name) const {
     auto iter = mVariables.find(name);
 
-    if (iter == mVariables.end())
+    if (iter == mVariables.end()) {
         throw std::runtime_error("unknown global variable: " + std::string{ name });
+    }
 
     return iter;
 }
@@ -23,8 +24,9 @@ Globals::Collection::const_iterator Globals::find(std::string_view name) const {
 Globals::Collection::iterator Globals::find(std::string_view name) {
     auto iter = mVariables.find(name);
 
-    if (iter == mVariables.end())
+    if (iter == mVariables.end()) {
         throw std::runtime_error("unknown global variable: " + std::string{ name });
+    }
 
     return iter;
 }
@@ -50,8 +52,9 @@ ESM::Variant& Globals::operator[](GlobalVariableName name) {
 char Globals::getType(GlobalVariableName name) const {
     auto iter = mVariables.find(name.getValue());
 
-    if (iter == mVariables.end())
+    if (iter == mVariables.end()) {
         return ' ';
+    }
 
     switch (iter->second.mValue.getType()) {
         case ESM::VT_Short:
@@ -87,8 +90,9 @@ bool Globals::readRecord(ESM::ESMReader& reader, std::uint32_t type) {
         // Deleted globals can't appear there, so isDeleted will be ignored here.
         global.load(reader, isDeleted);
 
-        if (const auto iter = mVariables.find(global.mId); iter != mVariables.end())
+        if (const auto iter = mVariables.find(global.mId); iter != mVariables.end()) {
             iter->second = std::move(global);
+        }
 
         return true;
     }

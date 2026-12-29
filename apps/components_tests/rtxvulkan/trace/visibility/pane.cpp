@@ -134,9 +134,10 @@ TEST_F(RtxVisibilityTest, aPanesFirstFilteredFrameIsTheComposedFrame) {
     const Frame composed = shoot(scene, {}, camera, sSize);
     const Frame filtered = shoot(scene, {}, camera, sSize, filteredRun(1, 2000));
     ASSERT_GT(composed.mean(0), 0.0f) << "a pane that is lit by nothing proves nothing";
-    for (std::size_t value = 0; value < composed.mRadiance.size(); ++value)
+    for (std::size_t value = 0; value < composed.mRadiance.size(); ++value) {
         ASSERT_LT(std::abs(filtered.at(value) - composed.at(value)), roundingRoomOf(composed.at(value)))
             << "value " << value << ": composed " << composed.at(value) << ", filtered " << filtered.at(value);
+    }
 }
 
 /// A pane follows an ambient whose light halves (`historyclamp.comp`). The grey pane at half its opacity
@@ -162,10 +163,11 @@ TEST_F(RtxVisibilityTest, aPaneFollowsAnAmbientWhoseLightHalves) {
                 .mAntilag = antilag,
                 .mSetScene = false });
         const float share = after.mean(1) / (0.5f * before.mean(1));
-        if (antilag)
+        if (antilag) {
             EXPECT_LT(share, 1.05f) << "the clamp did not follow the ambient down";
-        else
+        } else {
             EXPECT_GT(share, 1.05f) << "the history followed the ambient without the clamp, so this proves nothing";
+        }
     }
 }
 
@@ -233,8 +235,9 @@ TEST_F(RtxVisibilityTest, aPanesHistoryIsItsOwnAndGoesWhereThePaneGoes) {
     const auto goneAfterSixteen = [&](bool another, bool filtered) {
         SceneIdentities identities;
         PaneUnderLamps lit = paneUnderLamps(identities);
-        if (another)
+        if (another) {
             addPane(lit.mScene, uprightQuadAt(4000.0f, 300.0f), osg::Vec4f(0.5f, 0.5f, 0.5f, 0.5f));
+        }
         shoot(lit.mScene, {}, camera, sSize, filteredRun(16, 2000));
         lit.mScene.placements().move(
             lit.mPane, WorldTransform(osg::Matrixf::translate(0.0f, -1000.0f, 0.0f)), Stander::Walk);
@@ -244,14 +247,16 @@ TEST_F(RtxVisibilityTest, aPanesHistoryIsItsOwnAndGoesWhereThePaneGoes) {
     const Frame raw = goneAfterSixteen(true, false);
     const Frame filtered = goneAfterSixteen(true, true);
     ASSERT_GT(raw.mean(0), 0.0f) << "a pane that shows nothing proves nothing";
-    for (std::size_t value = 0; value < raw.mRadiance.size(); ++value)
+    for (std::size_t value = 0; value < raw.mRadiance.size(); ++value) {
         EXPECT_LT(std::abs(filtered.at(value) - raw.at(value)), roundingRoomOf(raw.at(value)))
             << "value " << value << " carried the old pane's light: raw " << raw.at(value) << ", filtered "
             << filtered.at(value);
+    }
 
     const Frame gone = goneAfterSixteen(false, true);
-    for (std::size_t channel = 0; channel < 3; ++channel)
+    for (std::size_t channel = 0; channel < 3; ++channel) {
         EXPECT_EQ(gone.mean(channel), 0.0f) << "channel " << channel << " kept the pane's light";
+    }
 }
 
 /// A pane the eye walks toward keeps its history. Ten units nearer the pane 200 ahead: the pane's own
@@ -352,16 +357,18 @@ TEST_F(RtxVisibilityTest, aPanesLobeIsComposedAndNotFiltered) {
 
     std::vector<float> pane;
     mProbe.readChannel(Channel::Pane, pane);
-    for (std::size_t value = 0; value < pane.size(); ++value)
+    for (std::size_t value = 0; value < pane.size(); ++value) {
         ASSERT_EQ(value % 4 == 3 ? 0.0f : pane[value], 0.0f) << "value " << value << " of a pane with no diffuse half";
+    }
 
     // Nor is that nought divided by one: what puts it back is held at `PANE_ALBEDO_FLOOR`
     // from below, as a half rounds it, `2^-11` of the value.
     std::vector<float> paneAlbedo;
     mProbe.readChannel(Channel::PaneAlbedo, paneAlbedo);
     for (std::size_t value = 0; value < paneAlbedo.size(); ++value) {
-        if (value % 4 == 3)
+        if (value % 4 == 3) {
             continue;
+        }
         ASSERT_NEAR(paneAlbedo[value], Shaders::PANE_ALBEDO_FLOOR, Shaders::PANE_ALBEDO_FLOOR * 0x1p-11f)
             << "value " << value << " of a pane with no diffuse half";
     }
@@ -370,8 +377,9 @@ TEST_F(RtxVisibilityTest, aPanesLobeIsComposedAndNotFiltered) {
     const Frame raw = shoot(scene, textures, camera, sSize, { .mSetScene = false });
     ASSERT_GT(raw.mean(1), 0.0f) << "a pane that reflects nothing proves nothing";
     for (std::size_t value = 0; value < raw.mRadiance.size(); ++value) {
-        if (value % 4 == 3)
+        if (value % 4 == 3) {
             continue;
+        }
         ASSERT_LE(std::abs(filtered.at(value) - raw.at(value)), std::abs(raw.at(value)) * 0x1p-10f + 1e-7f)
             << "value " << value;
     }
@@ -416,12 +424,13 @@ TEST_F(RtxVisibilityTest, aGrazingPaneKeepsItsHistoryWhileTheEyeWalksOverIt) {
         { 800.0f, osg::Vec3f(0.0f, 0.0f, 40000.0f) },
         { 1600.0f, osg::Vec3f(40000.0f, 40000.0f, 0.0f) },
     } };
-    for (const auto& [ahead, intensity] : lamps)
+    for (const auto& [ahead, intensity] : lamps) {
         scene.addLight(Light{
             .mPosition = osg::Vec3f(0.0f, ahead, 40.0f),
             .mIntensity = intensity,
             .mReach = 4000.0f,
         });
+    }
 
     const Shaders::VisibilityConstants before = darkEyeAt(osg::Vec3f());
     Shaders::VisibilityConstants after = darkEyeAt(osg::Vec3f(0.0f, 10.0f, 0.0f));
@@ -438,13 +447,14 @@ TEST_F(RtxVisibilityTest, aGrazingPaneKeepsItsHistoryWhileTheEyeWalksOverIt) {
     const auto farError = [&](const Frame& frame, std::size_t channel) {
         float squares = 0.0f;
         std::size_t counted = 0;
-        for (std::size_t row = sSize / 2; row < sSize * 3 / 4; ++row)
+        for (std::size_t row = sSize / 2; row < sSize * 3 / 4; ++row) {
             for (std::size_t column = 0; column < sSize; ++column) {
                 const std::size_t value = (row * sSize + column) * 4 + channel;
                 const float difference = frame.mRadiance[value] - averaged.mRadiance[value];
                 squares += difference * difference;
                 ++counted;
             }
+        }
         return std::sqrt(squares / static_cast<float>(counted));
     };
 
@@ -534,8 +544,9 @@ TEST_F(RtxVisibilityTest, aLayerLyingOnTheSolidBehindItIsTheSolidsPaint) {
         std::array<osg::Vec3f, 4> decal = uprightQuadAt(halfExtent, 0.0f);
         const osg::Matrixf placed = osg::Matrixf::rotate(osg::DegreesToRadians(turn), osg::Vec3f(0.0f, 0.0f, 1.0f))
             * osg::Matrixf::translate(0.0f, -gap, 0.0f);
-        for (osg::Vec3f& corner : decal)
+        for (osg::Vec3f& corner : decal) {
             corner = corner * placed;
+        }
         addPane(scene, decal, paint);
         return scene;
     };
@@ -603,8 +614,9 @@ TEST_F(RtxVisibilityTest, aLayerPastItsOwnRaysTakesTheFillTheAirSeesWithNoPuffIn
                 osg::Vec3f(side, half, half), osg::Vec3f(side, -half, half) };
             addQuad(scene, wall);
         }
-        for (const float away : { 5.0f, 10.0f, 15.0f, 20.0f, 25.0f, 30.0f })
+        for (const float away : { 5.0f, 10.0f, 15.0f, 20.0f, 25.0f, 30.0f }) {
             addPane(scene, uprightQuadAt(20.0f, away), osg::Vec4f(1.0f, 1.0f, 1.0f, 0.5f), 1.0f, true);
+        }
         if (puff) {
             const std::array<Sprite, 1> sprites{ Sprite{ .mPosition = osg::Vec3f(0.0f, -20.0f, 0.0f),
                 .mRadius = 0.5f,

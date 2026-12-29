@@ -94,23 +94,26 @@ VkDeviceSize frameAt(const Device& device, const std::uint32_t width, const std:
     const VkExtent2D render{ extents.mRenderWidth, extents.mRenderHeight };
     VkDeviceSize bytes = PresentTarget::bytesAt(device, output, range) + DisplayChain::bytesAt(device, width, height)
         + FrameTracer::bytesAt(device, FrameTracer::shapeOf(render, output, profile, upscaler), upscaler, declared);
-    if (pictures.width > 0)
+    if (pictures.width > 0) {
         bytes += PictureTracer::bytesAt(
             device, PictureTracer::shapeAt(pictures, profile.mRadianceWidth, upscaler.getMasks()));
+    }
 
     // **Only a run at the reference's width sums** (`RadianceWidth`): room for the sum is room a
     // player's textures would stand smaller for, 251 MB at 7680 by 2160 in the quality mode.
-    if (profile.mRadianceWidth == RadianceWidth::Summed)
+    if (profile.mRadianceWidth == RadianceWidth::Summed) {
         bytes
             += TraceChain::sumBytesAt(device, render.width, render.height) + PresentTarget::deepBytesAt(device, output);
+    }
     return bytes;
 }
 
 /// The headless instance's extensions plus whatever SDL asks for, the surface's among them, which
 /// is what tells the device to take a swapchain.
 std::vector<const char*> surfaceExtensionsFor(const RendererOptions& options) {
-    if (options.mWindow == nullptr)
+    if (options.mWindow == nullptr) {
         return {};
+    }
 
     return Surface::getInstanceExtensions();
 }
@@ -122,8 +125,9 @@ bool measured(const RendererOptions& options) {
 
 /// Whether a queue family presents to `surface`, or nothing to ask for no window.
 PhysicalDevice::PresentQuery presentsTo(const Surface* surface) {
-    if (surface == nullptr)
+    if (surface == nullptr) {
         return {};
+    }
 
     return [surface](VkPhysicalDevice device, std::uint32_t family) {
         // A surface lost while the device is chosen presents nothing yet.
@@ -172,13 +176,16 @@ VulkanRenderer::VulkanRenderer(const RendererOptions& options)
 
     // **NGX's hazards between its own commands on its own resources are not the renderer's to answer
     // for** (seen in Ray Reconstruction 310.9.16: a clear after its own layout transition).
-    if (ValidationLog* const log = mInstance.getValidationLog())
-        if (const std::optional<std::string_view> runtime = mUpscaler.getRuntimeResources())
+    if (ValidationLog* const log = mInstance.getValidationLog()) {
+        if (const std::optional<std::string_view> runtime = mUpscaler.getRuntimeResources()) {
             log->disown(std::string(*runtime));
+        }
+    }
 
-    if (options.mWindow != nullptr)
+    if (options.mWindow != nullptr) {
         mPresenter = std::make_unique<Presenter>(
             mDevice, std::move(mSurface), options.mWindow, options.mVerticalSync, mProfile.mHdr);
+    }
 
     createTargets(options.mWidth, options.mHeight);
 }
@@ -202,10 +209,12 @@ void VulkanRenderer::drain() {
 }
 
 void VulkanRenderer::setUpscale(Upscale upscale) {
-    if (mProfile.mUpscaler == UpscalerChoice::Off)
+    if (mProfile.mUpscaler == UpscalerChoice::Off) {
         assert(upscale == Upscale::Off && "a mode under no upscaler");
-    if (upscale == mProfile.mUpscale)
+    }
+    if (upscale == mProfile.mUpscale) {
         return;
+    }
 
     mProfile.mUpscale = upscale;
 
@@ -232,8 +241,9 @@ void VulkanRenderer::createTargets(const std::uint32_t width, const std::uint32_
     // A frame of a different size is not one this one can be reprojected against, nor is one traced through a
     // chain made again; a mode that traces and shows at the sizes the last did, through the chain it did, keeps
     // every history.
-    if (moves.losesPast())
+    if (moves.losesPast()) {
         mDescriber.lose(FramePast::resized());
+    }
 
     // **Logged where the frame differs from the last one logged or anything is made again**: the mode
     // alone, Native against Off, moves no extent, and keeps the chain and every history wherever one filter
@@ -244,9 +254,10 @@ void VulkanRenderer::createTargets(const std::uint32_t width, const std::uint32_
             100.0 * render.width / output.width,
             mUpscaler.getChoice() == UpscalerChoice::Off ? "no upscaler" : sUpscalerNames.name(mUpscaler.getChoice()),
             rendererFilters(mProfile.mUpscale, mUpscaler.getInput()) ? "renderer" : "upscaler");
-    if (frame != mFrameLogged || moves.mTrace || moves.mUpscaler)
+    if (frame != mFrameLogged || moves.mTrace || moves.mUpscaler) {
         Log(Debug::Info) << "Frame: " << frame << ", the trace chain " << (moves.mTrace ? "made again" : "kept")
                          << ", the upscaler's targets " << (moves.mUpscaler ? "made again" : "kept");
+    }
     // What a report of a crash after this says the frame was.
     Crash::annotate("frame", frame);
     mFrameLogged = std::move(frame);
@@ -263,11 +274,13 @@ void VulkanRenderer::createTargets(const std::uint32_t width, const std::uint32_
         if (shownMoves) {
             mTarget.release();
             // Which holds nothing of the range, and keeps the eye's exposure over a change of it.
-            if (moves.mOutputExtent)
+            if (moves.mOutputExtent) {
                 mDisplay.release();
+            }
         }
-        if (picturesMove)
+        if (picturesMove) {
             mPictures.release();
+        }
         mShownRadiance = nullptr;
         mDevice.getPool().collectIdle();
     }
@@ -283,8 +296,9 @@ void VulkanRenderer::createTargets(const std::uint32_t width, const std::uint32_
     // Over the output extent: the upscaler's output where one runs, the trace itself where none does.
     mDisplay.resize(width, height, PresentTarget::formatOf(range));
 
-    if (mPictureRoom.width > 0)
+    if (mPictureRoom.width > 0) {
         mPictures.resize(mPictureRoom);
+    }
 }
 
 void VulkanRenderer::reserveFrame(
@@ -307,21 +321,25 @@ void VulkanRenderer::reserveFrame(
     // hundreds of megabytes the driver takes outside the allocator. Made after the exact reserve alone, a larger
     // mode on a full card was refused by the driver, where FSR's targets, the allocator's, found the room made.
     memory.holdOutside(mUpscaler.getHeldOutside());
-    if (upscales(mProfile.mUpscale) && !mUpscaler.isAt(render, output))
+    if (upscales(mProfile.mUpscale) && !mUpscaler.isAt(render, output)) {
         if (const VkDeviceSize ahead
             = frameAt(mDevice, width, height, range, mPictureRoom, mProfile, mUpscaler, declared);
-            ahead > reserved)
+            ahead > reserved) {
             reserve(ahead);
+        }
+    }
 
     // The feature's bytes are exact only once it stands. Each mode the run moves to is measured once at this
     // output (`Upscaler::measure`).
-    if (upscales(mProfile.mUpscale))
+    if (upscales(mProfile.mUpscale)) {
         mUpscaler.prepare(mProfile.mUpscale, render, output);
-    for (const Upscale mode : mReservedUpscales)
+    }
+    for (const Upscale mode : mReservedUpscales) {
         if (upscales(mode) && mode != mProfile.mUpscale) {
             const FrameExtents its = mUpscaler.extentsFor(width, height, mode);
             mUpscaler.measure(mode, VkExtent2D{ its.mRenderWidth, its.mRenderHeight }, output);
         }
+    }
     memory.holdOutside(mUpscaler.getHeldOutside());
 
     // **Room for the running mode's targets, not for the most any mode would take**: native's are about
@@ -434,8 +452,9 @@ DeviceEpoch VulkanRenderer::handOver(
     // in the barrier `Uploads::order` records. It opens the frame it lands in, since `beginFrame` clears the
     // timer and a zone opened before it would be forgotten.
     GpuTimer* timer = nullptr;
-    if (slot.isWorld())
+    if (slot.isWorld()) {
         timer = &mRing.begin().mTimer;
+    }
 
     mDevice.getMemory().refreshBudget(mDevice.getTimeline().getNext());
 
@@ -515,8 +534,9 @@ void VulkanRenderer::place(const SceneSlot slot, const SceneDesc& scene) {
 
     // A picture of this copy recorded and carried by nothing yet is carried first
     // (`DeviceScene::pictureRides`); only three placements of one scene in a frame get here.
-    if (held.pictureRides(into, mDevice.getTimeline().getNext()))
+    if (held.pictureRides(into, mDevice.getTimeline().getNext())) {
         mDevice.getPool().finishDeferred();
+    }
 
     // Whatever last read or wrote this copy on the queue is waited for here: usually the frame before
     // last's trace, which `collectFrame` has already waited out, so this is a comparison. Where the
@@ -549,10 +569,11 @@ void VulkanRenderer::place(const SceneSlot slot, const SceneDesc& scene) {
     // Nothing recorded is nothing carried, as for the world's below.
     if (!slot.isWorld()) {
         Batch placement(mDevice.getPool());
-        if (placeInto(placement.getCommands(), nullptr))
+        if (placeInto(placement.getCommands(), nullptr)) {
             placement.defer();
-        else
+        } else {
             placement.abandon();
+        }
         return;
     }
 
@@ -567,10 +588,11 @@ void VulkanRenderer::place(const SceneSlot slot, const SceneDesc& scene) {
 
     // **Submitted where anything waits to go**, the placement's own or what the hand-over deferred, so the epoch
     // the operations ride is one the queue is given and finishes.
-    if (placed || mDevice.getPool().hasDeferred())
+    if (placed || mDevice.getPool().hasDeferred()) {
         std::move(placement).submit();
-    else
+    } else {
         std::move(placement).end();
+    }
 
     mMedia.keepRipples(scene);
     mLampChanges.see(scene.lights(), scene.getOrigin());
@@ -603,8 +625,9 @@ DeviceTraffic VulkanRenderer::getTraffic() const {
 void VulkanRenderer::setVerticalSync(VerticalSync mode) {
     // Headless: `shot`, `bench` and `check` present to nothing, and a run with no surface has
     // no refresh to meet.
-    if (mPresenter == nullptr)
+    if (mPresenter == nullptr) {
         return;
+    }
 
     // The drain runs only where a rebuild follows: most settings change no present mode, and the
     // drain is a submit and a wait.
@@ -612,8 +635,9 @@ void VulkanRenderer::setVerticalSync(VerticalSync mode) {
 }
 
 void VulkanRenderer::setAnisotropy(const std::uint32_t anisotropy) {
-    if (anisotropy == mProfile.mAnisotropy)
+    if (anisotropy == mProfile.mAnisotropy) {
         return;
+    }
 
     // Drained first, so every scene writes its sets now, which no submit then binds: a menu change, as a
     // change of the vertical sync is.
@@ -640,14 +664,16 @@ bool VulkanRenderer::offersHdr() const {
 }
 
 void VulkanRenderer::followDisplay() {
-    if (mPresenter == nullptr)
+    if (mPresenter == nullptr) {
         return;
+    }
 
     mPresenter->followDisplay(mProfile.mHdr, [this] { drain(); });
 
     // Whichever moved it: the display, or a surface made again that takes another format than the lost one.
-    if (const VkExtent2D output = mTarget.getExtent(); mTarget.isOpen() && !mTarget.isAt(output, rangeShown()))
+    if (const VkExtent2D output = mTarget.getExtent(); mTarget.isOpen() && !mTarget.isAt(output, rangeShown())) {
         createTargets(output.width, output.height);
+    }
 }
 
 PictureRange VulkanRenderer::rangeShown() const {
@@ -678,8 +704,9 @@ void VulkanRenderer::setBounceRays(const std::uint32_t rays) {
 }
 
 void VulkanRenderer::skipFrame() {
-    if (mRing.isOpen())
+    if (mRing.isOpen()) {
         mRing.skip();
+    }
 }
 
 std::uint64_t VulkanRenderer::getFrameCount() const {
@@ -695,15 +722,17 @@ std::optional<FrameResult> VulkanRenderer::collectFrame() {
 }
 
 void VulkanRenderer::resize(std::uint32_t width, std::uint32_t height) {
-    if (width == mTarget.getExtent().width && height == mTarget.getExtent().height)
+    if (width == mTarget.getExtent().width && height == mTarget.getExtent().height) {
         return;
+    }
 
     createTargets(width, height);
 }
 
 void VulkanRenderer::showIn(std::uint32_t width, std::uint32_t height) {
-    if (mPresenter == nullptr)
+    if (mPresenter == nullptr) {
         return;
+    }
 
     // Asked before anything is drained, because `RtxWindow::fit` calls this every settled frame;
     // remaking a swapchain waits the device idle (`Presenter::wantsResize` says what a no-op costs).
@@ -739,8 +768,9 @@ void VulkanRenderer::drawGui(std::span<const GuiVertex> vertices, std::span<cons
     // **Recorded into the present's own submit where one follows** (`GuiDrawer::present`). A renderer with no
     // window submits it here.
     mGui.prepare(vertices, batches);
-    if (mPresenter == nullptr)
+    if (mPresenter == nullptr) {
         mGui.submit(mTarget.getPicture(), mTarget.getShown());
+    }
     mTarget.showInterface();
 }
 
@@ -748,16 +778,18 @@ void VulkanRenderer::presentFrame() {
     assert(mPresenter != nullptr && "presentFrame on a renderer that was given no window");
     assert(mTarget.isOpen());
 
-    if (!mTarget.isShownCurrent())
+    if (!mTarget.isShownCurrent()) {
         mGui.prepare({}, {});
+    }
 
     mGui.present(*mPresenter, mTarget.getPicture(), mTarget.getShown());
     mTarget.spendShown();
 }
 
 void VulkanRenderer::awaitPresented() {
-    if (mPresenter != nullptr)
+    if (mPresenter != nullptr) {
         mPresenter->awaitLatency();
+    }
 }
 
 FrameExtents VulkanRenderer::getExtents() const {
@@ -808,8 +840,9 @@ void VulkanRenderer::traceFrame(
     const Shaders::VisibilityConstants& camera, const FrameOptions& options, const WorldOptions& described) {
     // A frame that handed nothing over gives the ring a block back where an arrival grew it past what
     // it keeps (`StagingRing::shed`).
-    if (!std::exchange(mHandedOver, false))
+    if (!std::exchange(mHandedOver, false)) {
         mDevice.getPool().getStaging().shed(sStagingKept, mDevice.getTimeline().getKnownFinished());
+    }
 
     const DeviceScene* const held = mScenes.find(SceneSlot::world());
     assert(held != nullptr && "renderFrame before standScene");
@@ -842,8 +875,9 @@ void VulkanRenderer::traceFrame(
     // reprojection would fetch one room onto another. Spent here, by the frame it describes. The frame after
     // an eye lost is not said: it follows every such loss, whose own line stands a frame above it.
     const FramePast past = mDescriber.takePast(options.mLoss);
-    if (past.losesAny() && past != FramePast::afterEyeLost())
+    if (past.losesAny() && past != FramePast::afterEyeLost()) {
         Log(Debug::Verbose) << "History reset by " << describe(past);
+    }
 
     const std::optional<FrameBefore> before = mDescriber.reprojectingFrom(past, camera, world.getOrigin());
     Shaders::VisibilityConstants sampled = sampleFrame(
@@ -860,14 +894,17 @@ void VulkanRenderer::traceFrame(
         .mCounts = frame.mCounts,
         .mSunGlare = mDisplay.getGlareCounts() });
 
-    if (past.mReprojectionLost)
+    if (past.mReprojectionLost) {
         mUpscaler.reset();
-    if (past.mEyeLost)
+    }
+    if (past.mEyeLost) {
         mDisplay.loseEye();
-    else if (past.mExposureLost)
+    } else if (past.mExposureLost) {
         mDisplay.loseExposure();
-    if (past.mWaterLost)
+    }
+    if (past.mWaterLost) {
         mMedia.resetRipples();
+    }
 
     GpuTimer& timer = frame.mTimer;
 
@@ -936,7 +973,7 @@ void VulkanRenderer::traceFrame(
 
         const DigestImages images(
             digested, inFields, denoiser, VkExtent2D{ sampled.mEyes.mWorld.mWidth, sampled.mEyes.mWorld.mHeight });
-        if (options.mReadBack)
+        if (options.mReadBack) {
             mRing.readDigest(frame, commands, images, sampled.mFrame,
                 FrameDigest{
                     .mJitterX = sampled.mEyes.mWorld.mJitter.x(),
@@ -945,15 +982,18 @@ void VulkanRenderer::traceFrame(
                     .mReset = reconstruction.upscaled() && mUpscaler.isFresh() ? 1u : 0u,
                 },
                 &timer);
-        if (mRing.keepsNotFinite())
+        }
+        if (mRing.keepsNotFinite()) {
             mRing.keepNotFinite(commands, images, sampled.mFrame);
+        }
     }
 
     // The rest of the frame runs over the reconstruction where something upscales and over the trace's
     // own composite where nothing does; the picture is the output's extent either way.
     const HandedImage shown = [&] {
-        if (!reconstruction.upscaled())
+        if (!reconstruction.upscaled()) {
             return traced.mColour;
+        }
 
         return mUpscaler.record(commands,
             UpscaleInputs{
@@ -999,12 +1039,14 @@ void VulkanRenderer::traceFrame(
             });
 
     // The picture as the curve left it and before the interface.
-    if (options.mReadBack)
+    if (options.mReadBack) {
         mRing.readPicture(frame, commands, mTarget);
+    }
 
     // After the picture and inside the frame's trace, so the hold is the last thing the frame did.
-    if (mStress != nullptr)
+    if (mStress != nullptr) {
         mStress->record(commands, frame.mCounts, &timer);
+    }
 
     // Submitted and not waited for: `finishFrame` or `collectFrame` brings the counts and the
     // report back a frame or two late.
@@ -1017,8 +1059,9 @@ void VulkanRenderer::traceFrame(
 
 void VulkanRenderer::reservePicture(const std::uint32_t width, const std::uint32_t height) {
     assert(width > 0 && height > 0);
-    if (width <= mPictureRoom.width && height <= mPictureRoom.height)
+    if (width <= mPictureRoom.width && height <= mPictureRoom.height) {
         return;
+    }
 
     // **Made with the frame's targets and counted with them**, so the room content stands in is what
     // is left beside them.
@@ -1047,8 +1090,9 @@ bool VulkanRenderer::tracePicture(const GuiSlot texture, const SceneSlot scene,
     assert(mGui.getTextures().holds(texture) && "a trace into a slot nothing holds");
 
     const VkExtent2D extent{ camera.mEyes.mWorld.mWidth, camera.mEyes.mWorld.mHeight };
-    if (extent.width == 0 || extent.height == 0)
+    if (extent.width == 0 || extent.height == 0) {
         return false;
+    }
 
     assert(mPictures.holds(extent) && "a picture past the room its view reserved");
     mPictures.trace(PictureTracer::Picture{ .mTexture = texture,

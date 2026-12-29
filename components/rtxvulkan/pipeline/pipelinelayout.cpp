@@ -43,19 +43,23 @@ PipelineLayout::PipelineLayout(const Device& device, std::span<const VkDescripto
 
     std::array<VkDescriptorSetLayout, Shaders::SET_COUNT> sets{};
     const std::array<const SetLayout*, Shaders::SET_COUNT> named = shared.byNumber();
-    for (std::uint32_t set = 0; set < Shaders::SET_COUNT; ++set)
+    for (std::uint32_t set = 0; set < Shaders::SET_COUNT; ++set) {
         if (named[set] != nullptr) {
             sets[set] = named[set]->get();
             mShared[set] = named[set]->getBindings();
         }
+    }
     sets[Shaders::SET_PASS] = mSetLayout.get();
 
-    for (std::uint32_t set = 0; set < Shaders::SET_COUNT; ++set)
-        if (sets[set] != VK_NULL_HANDLE)
+    for (std::uint32_t set = 0; set < Shaders::SET_COUNT; ++set) {
+        if (sets[set] != VK_NULL_HANDLE) {
             mSetCount = set + 1;
+        }
+    }
 
-    for (std::uint32_t set = 0; set < mSetCount; ++set)
+    for (std::uint32_t set = 0; set < mSetCount; ++set) {
         assert(sets[set] != VK_NULL_HANDLE && "a shared set below one the pipeline reads, with no layout to name it");
+    }
 
     const bool pushes = push.size > 0;
     const VkPipelineLayoutCreateInfo pipelineLayout{
@@ -73,9 +77,11 @@ PipelineLayout::PipelineLayout(const Device& device, std::span<const VkDescripto
 
 SetTables PipelineLayout::getSetTables() const {
     SetTables tables{};
-    for (std::uint32_t set = 0; set < Shaders::SET_COUNT; ++set)
-        if (mShared[set].has_value())
+    for (std::uint32_t set = 0; set < Shaders::SET_COUNT; ++set) {
+        if (mShared[set].has_value()) {
             tables[set] = &*mShared[set];
+        }
+    }
     tables[Shaders::SET_PASS] = &mOwn;
     return tables;
 }

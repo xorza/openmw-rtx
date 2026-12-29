@@ -1299,8 +1299,9 @@ MWWorld::Weather windy(const float windSpeed, const bool rains) {
     MWWorld::Weather weather;
     weather.blank();
     weather.mWindSpeed = windSpeed;
-    if (rains)
+    if (rains) {
         weather.mRainEffect = VFS::Path::Normalized("meshes/raindrop.nif");
+    }
     return weather;
 }
 

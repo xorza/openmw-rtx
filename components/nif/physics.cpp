@@ -38,8 +38,9 @@ void bhkWorldObjectCInfo::read(NIFStream* nif) {
 }
 
 void HavokMaterial::read(NIFStream* nif) {
-    if (nif->getVersion() <= NIFFile::NIFVersion::VER_OB_OLD)
+    if (nif->getVersion() <= NIFFile::NIFVersion::VER_OB_OLD) {
         nif->skip(4); // Unknown
+    }
     nif->read(mMaterial);
 }
 
@@ -64,18 +65,21 @@ void bhkEntityCInfo::read(NIFStream* nif) {
 void hkpMoppCode::read(NIFStream* nif) {
     std::uint32_t dataSize = 0;
     nif->read(dataSize);
-    if (nif->getVersion() >= NIFStream::generateVersion(10, 1, 0, 0))
+    if (nif->getVersion() >= NIFStream::generateVersion(10, 1, 0, 0)) {
         nif->read(mOffset);
-    if (nif->getBethVersion() > NIFFile::BethVersion::BETHVER_FO3)
+    }
+    if (nif->getBethVersion() > NIFFile::BethVersion::BETHVER_FO3) {
         nif->read(mBuildType);
+    }
     nif->readVector(mData, dataSize);
 }
 
 void TriangleData::read(NIFStream* nif) {
     nif->readArray(mTriangle);
     nif->read(mWeldingInfo);
-    if (nif->getVersion() <= NIFFile::NIFVersion::VER_OB)
+    if (nif->getVersion() <= NIFFile::NIFVersion::VER_OB) {
         nif->read(mNormal);
+    }
 }
 
 void bhkMeshMaterial::read(NIFStream* nif) {
@@ -111,15 +115,17 @@ void bhkRigidBodyCInfo::read(NIFStream* nif) {
         mHavokFilter.read(nif);
         nif->skip(4); // Unused
         if (nif->getBethVersion() != NIFFile::BethVersion::BETHVER_FO4) {
-            if (nif->getBethVersion() >= 83)
+            if (nif->getBethVersion() >= 83) {
                 nif->skip(4); // Unused
+            }
             mResponseType = static_cast<HkResponseType>(nif->get<std::uint8_t>());
             nif->skip(1); // Unused
             nif->read(mProcessContactDelay);
         }
     }
-    if (nif->getBethVersion() < 83)
+    if (nif->getBethVersion() < 83) {
         nif->skip(4); // Unused
+    }
     nif->read(mTranslation);
     nif->read(mRotation);
     nif->read(mLinearVelocity);
@@ -134,25 +140,29 @@ void bhkRigidBodyCInfo::read(NIFStream* nif) {
     nif->read(mLinearDamping);
     nif->read(mAngularDamping);
     if (nif->getBethVersion() >= 83) {
-        if (nif->getBethVersion() != NIFFile::BethVersion::BETHVER_FO4)
+        if (nif->getBethVersion() != NIFFile::BethVersion::BETHVER_FO4) {
             nif->read(mTimeFactor);
+        }
         nif->read(mGravityFactor);
     }
     nif->read(mFriction);
-    if (nif->getBethVersion() >= 83)
+    if (nif->getBethVersion() >= 83) {
         nif->read(mRollingFrictionMult);
+    }
     nif->read(mRestitution);
     if (nif->getVersion() >= NIFStream::generateVersion(10, 1, 0, 0)) {
         nif->read(mMaxLinearVelocity);
         nif->read(mMaxAngularVelocity);
-        if (nif->getBethVersion() != NIFFile::BethVersion::BETHVER_FO4)
+        if (nif->getBethVersion() != NIFFile::BethVersion::BETHVER_FO4) {
             nif->read(mPenetrationDepth);
+        }
     }
     mMotionType = static_cast<HkMotionType>(nif->get<std::uint8_t>());
-    if (nif->getBethVersion() < 83)
+    if (nif->getBethVersion() < 83) {
         mDeactivatorType = static_cast<HkDeactivatorType>(nif->get<std::uint8_t>());
-    else
+    } else {
         nif->read(mEnableDeactivation);
+    }
     mSolverDeactivation = static_cast<HkSolverDeactivation>(nif->get<std::uint8_t>());
     if (nif->getBethVersion() == NIFFile::BethVersion::BETHVER_FO4) {
         nif->skip(1);
@@ -170,10 +180,11 @@ void bhkRigidBodyCInfo::read(NIFStream* nif) {
         nif->read(mNumContactPointShapeKeys);
         nif->read(mForceCollidedOntoPPU);
     }
-    if (nif->getBethVersion() == NIFFile::BethVersion::BETHVER_FO4)
+    if (nif->getBethVersion() == NIFFile::BethVersion::BETHVER_FO4) {
         nif->skip(3); // Unused
-    else
+    } else {
         nif->skip(12); // Unused
+    }
 }
 
 void bhkConstraintCInfo::read(NIFStream* nif) {
@@ -258,8 +269,9 @@ void bhkRagdollConstraintCInfo::read(NIFStream* nif) {
     nif->read(mTwistMinAngle);
     nif->read(mTwistMaxAngle);
     nif->read(mMaxFriction);
-    if (nif->getVersion() >= NIFFile::NIFVersion::VER_BGS && nif->getBethVersion() > 16)
+    if (nif->getVersion() >= NIFFile::NIFVersion::VER_BGS && nif->getBethVersion() > 16) {
         mMotor.read(nif);
+    }
 }
 
 void bhkHingeConstraintCInfo::read(NIFStream* nif) {
@@ -303,8 +315,9 @@ void bhkLimitedHingeConstraintCInfo::read(NIFStream* nif) {
     nif->read(mMinAngle);
     nif->read(mMaxAngle);
     nif->read(mMaxFriction);
-    if (nif->getVersion() >= NIFFile::NIFVersion::VER_BGS && nif->getBethVersion() > 16)
+    if (nif->getVersion() >= NIFFile::NIFVersion::VER_BGS && nif->getBethVersion() > 16) {
         mMotor.read(nif);
+    }
 }
 
 void bhkBallAndSocketConstraintCInfo::read(NIFStream* nif) {
@@ -341,8 +354,9 @@ void bhkPrismaticConstraintCInfo::read(NIFStream* nif) {
     nif->read(mMinDistance);
     nif->read(mMaxDistance);
     nif->read(mFriction);
-    if (nif->getVersion() >= NIFFile::NIFVersion::VER_BGS && nif->getBethVersion() >= 17)
+    if (nif->getVersion() >= NIFFile::NIFVersion::VER_BGS && nif->getBethVersion() >= 17) {
         mMotor.read(nif);
+    }
 }
 
 void bhkMalleableConstraintCInfo::read(NIFStream* nif) {
@@ -448,8 +462,9 @@ void bhkBlendCollisionObject::read(NIFStream* nif) {
     nif->read(mHeirGain);
     nif->read(mVelGain);
 
-    if (nif->getBethVersion() <= 8)
+    if (nif->getBethVersion() <= 8) {
         nif->skip(8); // Unknown
+    }
 }
 
 void bhkPhysicsSystem::read(NIFStream* nif) {
@@ -462,8 +477,9 @@ void bhkRagdollSystem::read(NIFStream* nif) {
 
 void bhkWorldObject::read(NIFStream* nif) {
     mShape.read(nif);
-    if (nif->getVersion() <= NIFFile::NIFVersion::VER_OB_OLD)
+    if (nif->getVersion() <= NIFFile::NIFVersion::VER_OB_OLD) {
         nif->skip(4); // Unknown
+    }
     mHavokFilter.read(nif);
     mWorldObjectInfo.read(nif);
 }
@@ -499,8 +515,9 @@ void bhkNiTriStripsShape::read(NIFStream* nif) {
     nif->read(mRadius);
     nif->skip(20); // Unused
     nif->read(mGrowBy);
-    if (nif->getVersion() >= NIFStream::generateVersion(10, 1, 0, 0))
+    if (nif->getVersion() >= NIFStream::generateVersion(10, 1, 0, 0)) {
         nif->read(mScale);
+    }
     readRecordList(nif, mData);
     nif->readVectorOfRecords<std::uint32_t>(mHavokFilters);
 }
@@ -510,8 +527,9 @@ void bhkNiTriStripsShape::post(Reader& nif) {
 }
 
 void bhkPackedNiTriStripsShape::read(NIFStream* nif) {
-    if (nif->getVersion() <= NIFFile::NIFVersion::VER_OB)
+    if (nif->getVersion() <= NIFFile::NIFVersion::VER_OB) {
         nif->readVectorOfRecords<std::uint16_t>(mSubshapes);
+    }
     nif->read(mUserData);
     nif->skip(4); // Unused
     nif->read(mRadius);
@@ -530,14 +548,17 @@ void hkPackedNiTriStripsData::read(NIFStream* nif) {
     std::uint32_t numVertices = 0;
     nif->read(numVertices);
     bool compressed = false;
-    if (nif->getVersion() >= NIFFile::NIFVersion::VER_BGS)
+    if (nif->getVersion() >= NIFFile::NIFVersion::VER_BGS) {
         nif->read(compressed);
-    if (!compressed)
+    }
+    if (!compressed) {
         nif->readVector(mVertices, numVertices);
-    else
+    } else {
         nif->skip(std::size_t{ 6 } * numVertices); // Half-precision vectors are not currently supported
-    if (nif->getVersion() >= NIFFile::NIFVersion::VER_BGS)
+    }
+    if (nif->getVersion() >= NIFFile::NIFVersion::VER_BGS) {
         nif->readVectorOfRecords<std::uint16_t>(mSubshapes);
+    }
 }
 
 void bhkSphereRepShape::read(NIFStream* nif) {
@@ -715,10 +736,11 @@ void bhkRigidBody::read(NIFStream* nif) {
 
     mInfo.read(nif);
     readRecordList(nif, mConstraints);
-    if (nif->getBethVersion() < 76)
+    if (nif->getBethVersion() < 76) {
         nif->read(mBodyFlags);
-    else
+    } else {
         mBodyFlags = nif->get<std::uint16_t>();
+    }
 }
 
 void bhkAabbPhantom::read(NIFStream* nif) {
@@ -772,9 +794,10 @@ void bhkBallAndSocketConstraint::read(NIFStream* nif) {
 
 void bhkBallSocketConstraintChain::read(NIFStream* nif) {
     auto numPivots = nif->get<std::uint32_t>();
-    if (numPivots % 2 != 0)
+    if (numPivots % 2 != 0) {
         throw Nif::Exception(
             "Invalid number of constraints in bhkBallSocketConstraintChain", nif->getFile().getFilename());
+    }
     nif->readVectorOfRecords(numPivots / 2, mConstraints);
     nif->read(mTau);
     nif->read(mDamping);

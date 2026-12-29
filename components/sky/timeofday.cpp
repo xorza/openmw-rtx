@@ -27,8 +27,9 @@ T TimeOfDayInterpolator<T>::getValue(
     float postSunsetTime = setting.mPostSunsetTime;
 
     // night
-    if (gameHour < timeSettings.mNightEnd - preSunriseTime || gameHour > timeSettings.mNightStart + postSunsetTime)
+    if (gameHour < timeSettings.mNightEnd - preSunriseTime || gameHour > timeSettings.mNightStart + postSunsetTime) {
         return mNightValue;
+    }
     // sunrise
     else if (gameHour >= timeSettings.mNightEnd - preSunriseTime
         && gameHour <= timeSettings.mDayStart + postSunriseTime) {
@@ -39,21 +40,24 @@ T TimeOfDayInterpolator<T>::getValue(
             // fade in
             float advance = middle - gameHour;
             float factor = 0.f;
-            if (duration > 0)
+            if (duration > 0) {
                 factor = advance / duration * 2;
+            }
             return lerp(mSunriseValue, mNightValue, factor);
         } else {
             // fade out
             float advance = gameHour - middle;
             float factor = 1.f;
-            if (duration > 0)
+            if (duration > 0) {
                 factor = advance / duration * 2;
+            }
             return lerp(mSunriseValue, mDayValue, factor);
         }
     }
     // day
-    else if (gameHour > timeSettings.mDayStart + postSunriseTime && gameHour < timeSettings.mDayEnd - preSunsetTime)
+    else if (gameHour > timeSettings.mDayStart + postSunriseTime && gameHour < timeSettings.mDayEnd - preSunsetTime) {
         return mDayValue;
+    }
     // sunset
     else if (gameHour >= timeSettings.mDayEnd - preSunsetTime
         && gameHour <= timeSettings.mNightStart + postSunsetTime) {
@@ -64,15 +68,17 @@ T TimeOfDayInterpolator<T>::getValue(
             // fade in
             float advance = middle - gameHour;
             float factor = 0.f;
-            if (duration > 0)
+            if (duration > 0) {
                 factor = advance / duration * 2;
+            }
             return lerp(mSunsetValue, mDayValue, factor);
         } else {
             // fade out
             float advance = gameHour - middle;
             float factor = 1.f;
-            if (duration > 0)
+            if (duration > 0) {
                 factor = advance / duration * 2;
+            }
             return lerp(mSunsetValue, mNightValue, factor);
         }
     }

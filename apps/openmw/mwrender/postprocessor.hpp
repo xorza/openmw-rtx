@@ -150,13 +150,15 @@ public:
 
     template <class T>
     void setUniform(const std::shared_ptr<Fx::Technique>& technique, const std::string& name, const T& value) {
-        if (!isEnabled())
+        if (!isEnabled()) {
             return;
+        }
 
         auto it = technique->findUniform(name);
 
-        if (it == technique->getUniformMap().end())
+        if (it == technique->getUniformMap().end()) {
             return;
+        }
 
         if ((*it)->mStatic) {
             Log(Debug::Warning) << "Attempting to set a configration variable [" << name << "] as a uniform";
@@ -170,8 +172,9 @@ public:
         const std::shared_ptr<Fx::Technique>& technique, const std::string& name) {
         auto it = technique->findUniform(name);
 
-        if (it == technique->getUniformMap().end())
+        if (it == technique->getUniformMap().end()) {
             return std::nullopt;
+        }
 
         return (*it)->getNumElements();
     }

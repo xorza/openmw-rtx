@@ -16,8 +16,9 @@ bool Compiler::QuickFileParser::parseName(const std::string& name, const TokenLo
 }
 
 bool Compiler::QuickFileParser::parseKeyword(std::int32_t keyword, const TokenLoc& loc, Scanner& scanner) {
-    if (keyword == Scanner::K_end)
+    if (keyword == Scanner::K_end) {
         return false;
+    }
 
     if (keyword == Scanner::K_short || keyword == Scanner::K_long || keyword == Scanner::K_float) {
         mDeclarationParser.reset();

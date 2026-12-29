@@ -39,8 +39,9 @@ namespace Fg
 Egm readEgm(Files::IStreamPtr&& stream) {
     Stream egm(std::move(stream));
 
-    if (egm.readFileType() != FileType::Egm)
+    if (egm.readFileType() != FileType::Egm) {
         throw std::runtime_error("Fg::readEgm: not a known EGM file type");
+    }
 
     Egm result;
     result.mNumVertices = egm.read<std::uint32_t>();

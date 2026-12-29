@@ -51,22 +51,27 @@ void CompressedBSAFile::readHeader(std::istream& input) {
 
     const std::streamsize fsize = Files::getStreamSizeLeft(input);
 
-    if (fsize < 36) // Header is 36 bytes
+    if (fsize < 36) { // Header is 36 bytes
         fail("File too small to be a valid BSA archive");
+    }
 
     input.read(reinterpret_cast<char*>(&mHeader), sizeof(mHeader));
 
-    if (mHeader.mFormat != static_cast<std::uint32_t>(BsaVersion::Compressed)) // BSA
+    if (mHeader.mFormat != static_cast<std::uint32_t>(BsaVersion::Compressed)) { // BSA
         fail("Unrecognized compressed BSA format");
-    if (mHeader.mVersion != Version_TES4 && mHeader.mVersion != Version_FO3 && mHeader.mVersion != Version_SSE)
+    }
+    if (mHeader.mVersion != Version_TES4 && mHeader.mVersion != Version_FO3 && mHeader.mVersion != Version_SSE) {
         fail("Unrecognized compressed BSA version");
+    }
 
-    if (mHeader.mVersion == Version_TES4)
+    if (mHeader.mVersion == Version_TES4) {
         mHeader.mFlags &= (static_cast<std::uint32_t>(~ArchiveFlag_EmbeddedNames));
+    }
 
     input.seekg(mHeader.mFoldersOffset);
-    if (input.fail())
+    if (input.fail()) {
         fail("Failed to read compressed BSA folder record offset: " + std::generic_category().message(errno));
+    }
 
     struct FlatFolderRecord
     {
@@ -93,16 +98,18 @@ void CompressedBSAFile::readHeader(std::istream& input) {
             input.read(reinterpret_cast<char*>(&folder.mOffset), 4);
         }
 
-        if (input.fail())
+        if (input.fail()) {
             fail(
                 std::format("Failed to read compressed BSA folder record: {}", std::generic_category().message(errno)));
+        }
 
         folders.emplace_back(std::move(folder), std::vector<FileRecord>());
     }
 
     // file record blocks
-    if ((mHeader.mFlags & ArchiveFlag_FolderNames) == 0)
+    if ((mHeader.mFlags & ArchiveFlag_FolderNames) == 0) {
         mHeader.mFolderCount = 1; // TODO: not tested - unit test necessary
+    }
 
     for (auto& [folder, filelist] : folders) {
         if ((mHeader.mFlags & ArchiveFlag_FolderNames) != 0) {
@@ -111,12 +118,14 @@ void CompressedBSAFile::readHeader(std::istream& input) {
             if (size > 0) {
                 folder.mName.resize(size);
                 input.getline(folder.mName.data(), size, '\0');
-                if (input.gcount() != static_cast<std::streamsize>(size))
+                if (input.gcount() != static_cast<std::streamsize>(size)) {
                     fail("Folder name size mismatch: " + std::to_string(input.gcount()) + " bytes read, expected "
                         + std::to_string(size));
-                if (mHeader.mFolderNamesLength < size)
+                }
+                if (mHeader.mFolderNamesLength < size) {
                     fail("Failed to read folder names: " + std::to_string(mHeader.mFolderNamesLength) + " < "
                         + std::to_string(size));
+                }
                 folder.mName.resize(size - 1);
             }
             mHeader.mFolderNamesLength -= size;
@@ -131,19 +140,22 @@ void CompressedBSAFile::readHeader(std::istream& input) {
             input.read(reinterpret_cast<char*>(&file.mSize), 4);
             input.read(reinterpret_cast<char*>(&file.mOffset), 4);
 
-            if (input.fail())
+            if (input.fail()) {
                 fail(std::format(
                     "Failed to read compressed BSA folder file record: {}", std::generic_category().message(errno)));
+            }
 
             filelist.push_back(std::move(file));
         }
     }
 
-    if (mHeader.mFolderNamesLength != 0)
+    if (mHeader.mFolderNamesLength != 0) {
         input.ignore(mHeader.mFolderNamesLength);
+    }
 
-    if (input.fail())
+    if (input.fail()) {
         fail(std::format("Failed to read compressed BSA file records: {}", std::generic_category().message(errno)));
+    }
 
     if ((mHeader.mFlags & ArchiveFlag_FileNames) != 0) {
         for (auto& [folder, filelist] : folders) {
@@ -151,14 +163,17 @@ void CompressedBSAFile::readHeader(std::istream& input) {
                 auto& name = file.mName;
                 name.resize(256);
                 input.getline(name.data(), 256, '\0');
-                if (input.gcount() <= 1)
+                if (input.gcount() <= 1) {
                     fail("Failed to read a filename: filename is empty");
-                if (mHeader.mFileNamesLength < input.gcount())
+                }
+                if (mHeader.mFileNamesLength < input.gcount()) {
                     fail("Failed to read file names: " + std::to_string(mHeader.mFileNamesLength) + " < "
                         + std::to_string(input.gcount()));
+                }
                 name.resize(static_cast<std::size_t>(input.gcount()));
-                if (name.back() != '\0')
+                if (name.back() != '\0') {
                     fail("Failed to read a filename: filename is too long");
+                }
                 mHeader.mFileNamesLength -= static_cast<std::uint32_t>(input.gcount());
                 file.mName.insert(file.mName.begin(), folder.mName.begin(), folder.mName.end());
                 file.mName.insert(file.mName.begin() + static_cast<std::ptrdiff_t>(folder.mName.size()), '\\');
@@ -166,17 +181,20 @@ void CompressedBSAFile::readHeader(std::istream& input) {
         }
     }
 
-    if (mHeader.mFileNamesLength != 0)
+    if (mHeader.mFileNamesLength != 0) {
         input.ignore(mHeader.mFileNamesLength);
+    }
 
-    if (input.fail())
+    if (input.fail()) {
         fail(std::format("Failed to read compressed BSA filenames: {}", std::generic_category().message(errno)));
+    }
 
     for (auto& [folder, filelist] : folders) {
         std::map<std::uint64_t, FileRecord> fileMap;
 
-        for (auto& file : filelist)
+        for (auto& file : filelist) {
             fileMap[file.mHash] = std::move(file);
+        }
 
         mFolders[folder.mHash] = FolderRecord{ folder.mCount, folder.mOffset, folder.mName, std::move(fileMap) };
     }
@@ -210,8 +228,9 @@ CompressedBSAFile::FileRecord CompressedBSAFile::getFileRecord(std::string_view 
     std::uint64_t folderHash = generateHash(folder, {});
 
     auto it = mFolders.find(folderHash);
-    if (it == mFolders.end())
+    if (it == mFolders.end()) {
         return FileRecord();
+    }
 
     const std::string_view file = path.filename().value();
     std::string_view ext;
@@ -223,8 +242,9 @@ CompressedBSAFile::FileRecord CompressedBSAFile::getFileRecord(std::string_view 
 
     std::uint64_t fileHash = generateHash(stem, ext);
     auto iter = it->second.mFiles.find(fileHash);
-    if (iter == it->second.mFiles.end())
+    if (iter == it->second.mFiles.end()) {
         return FileRecord();
+    }
 
     return iter->second;
 }
@@ -282,13 +302,15 @@ Files::IStreamPtr CompressedBSAFile::getFile(const FileRecord& fileRecord) {
             LZ4F_decompressOptions_t options = {};
             LZ4F_errorCode_t errorCode
                 = LZ4F_decompress(context, memoryStreamPtr->getRawData(), &resultSize, buffer.data(), &size, &options);
-            if (LZ4F_isError(errorCode))
+            if (LZ4F_isError(errorCode)) {
                 fail("LZ4 decompression error (file " + Files::pathToUnicodeString(mFilepath)
                     + "): " + LZ4F_getErrorName(errorCode));
+            }
             errorCode = LZ4F_freeDecompressionContext(context);
-            if (LZ4F_isError(errorCode))
+            if (LZ4F_isError(errorCode)) {
                 fail("LZ4 decompression error (file " + Files::pathToUnicodeString(mFilepath)
                     + "): " + LZ4F_getErrorName(errorCode));
+            }
         }
     } else {
         streamPtr->read(memoryStreamPtr->getRawData(), static_cast<std::streamsize>(size));
@@ -298,39 +320,46 @@ Files::IStreamPtr CompressedBSAFile::getFile(const FileRecord& fileRecord) {
 }
 
 std::uint64_t CompressedBSAFile::generateHash(std::string_view str, std::string_view extension) {
-    if (str.empty())
+    if (str.empty()) {
         return 0;
+    }
     const auto at = [&](std::size_t i) -> std::uint8_t {
         const char c = str[i];
-        if (c == '/')
+        if (c == '/') {
             return '\\';
+        }
         return static_cast<std::uint8_t>(c);
     };
     const std::size_t len = str.length();
     std::uint64_t result = at(len - 1);
-    if (len >= 3)
+    if (len >= 3) {
         result |= static_cast<std::uint64_t>(at(len - 2) << 8);
+    }
     result |= len << 16;
     result |= static_cast<std::uint32_t>(at(0) << 24);
     if (len >= 4) {
         std::uint32_t hash = 0;
-        for (std::size_t i = 1; i <= len - 3; ++i)
+        for (std::size_t i = 1; i <= len - 3; ++i) {
             hash = hash * 0x1003f + at(i);
+        }
         result += static_cast<std::uint64_t>(hash) << 32;
     }
-    if (extension.empty())
+    if (extension.empty()) {
         return result;
-    if (extension == ".kf")
+    }
+    if (extension == ".kf") {
         result |= 0x80;
-    else if (extension == ".nif")
+    } else if (extension == ".nif") {
         result |= 0x8000;
-    else if (extension == ".dds")
+    } else if (extension == ".dds") {
         result |= 0x8080;
-    else if (extension == ".wav")
+    } else if (extension == ".wav") {
         result |= 0x80000000;
+    }
     std::uint32_t hash = 0;
-    for (const char c : extension)
+    for (const char c : extension) {
         hash = hash * 0x1003f + static_cast<std::uint8_t>(c);
+    }
     result += static_cast<std::uint64_t>(hash) << 32;
     return result;
 }

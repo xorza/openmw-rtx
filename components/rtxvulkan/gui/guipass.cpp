@@ -91,11 +91,13 @@ GuiPass::GuiPass(const Device& device, const VkFormat target, ShaderCode&& code)
     , mSampler(makeTargetSampler(device.getGraveyard(), "gui")) {}
 
 const GraphicsPipeline<NoConstants>& GuiPass::pipelineFor(const GuiDraw& draw) const {
-    if (draw.mBlend == Blend::None)
+    if (draw.mBlend == Blend::None) {
         return mReplace;
+    }
 
-    if (draw.mSource == AlphaForm::Premultiplied)
+    if (draw.mSource == AlphaForm::Premultiplied) {
         return draw.mBlend == Blend::Additive ? mAdditivePremultiplied : mOverPremultiplied;
+    }
 
     return draw.mBlend == Blend::Additive ? mAdditive : mOver;
 }

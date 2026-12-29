@@ -24,9 +24,9 @@ struct ScriptCreatingVisitor
         ESM::GlobalScript script;
         script.mRunning = false;
         if (!ptr.isEmpty()) {
-            if (MWBase::Environment::get().getWorld()->getPlayerPtr() == ptr)
+            if (MWBase::Environment::get().getWorld()->getPlayerPtr() == ptr) {
                 script.mTargetId = ptr.getCellRef().getRefId();
-            else if (ptr.getCellRef().getRefNum().isSet()) {
+            } else if (ptr.getCellRef().getRefNum().isSet()) {
                 script.mTargetId = ptr.getCellRef().getRefId();
                 script.mTargetRef = ptr.getCellRef().getRefNum();
             }
@@ -55,10 +55,11 @@ struct PtrResolvingVisitor
     MWWorld::Ptr operator()(const MWWorld::Ptr& ptr) const { return ptr; }
 
     MWWorld::Ptr operator()(const std::pair<ESM::RefNum, ESM::RefId>& pair) const {
-        if (pair.first.isSet())
+        if (pair.first.isSet()) {
             return MWBase::Environment::get().getWorldModel()->getPtr(pair.first);
-        else if (pair.second.empty())
+        } else if (pair.second.empty()) {
             return MWWorld::Ptr();
+        }
         return MWBase::Environment::get().getWorld()->searchPtr(pair.second, false);
     }
 };
@@ -79,8 +80,9 @@ public:
 struct IdGettingVisitor
 {
     ESM::RefId operator()(const MWWorld::Ptr& ptr) const {
-        if (ptr.isEmpty())
+        if (ptr.isEmpty()) {
             return ESM::RefId();
+        }
         return ptr.mRef->mRef.getRefId();
     }
 
@@ -134,15 +136,17 @@ void GlobalScripts::addScript(const ESM::RefId& name, const MWWorld::Ptr& target
 void GlobalScripts::removeScript(const ESM::RefId& name) {
     const auto iter = mScripts.find(name);
 
-    if (iter != mScripts.end())
+    if (iter != mScripts.end()) {
         iter->second->mRunning = false;
+    }
 }
 
 bool GlobalScripts::isRunning(const ESM::RefId& name) const {
     const auto iter = mScripts.find(name);
 
-    if (iter == mScripts.end())
+    if (iter == mScripts.end()) {
         return false;
+    }
 
     return iter->second->mRunning;
 }
@@ -151,8 +155,9 @@ void GlobalScripts::run() {
     for (const auto& script : mScripts) {
         if (script.second->mRunning) {
             MWScript::InterpreterContext context(script.second);
-            if (!MWBase::Environment::get().getScriptManager()->run(script.first, context))
+            if (!MWBase::Environment::get().getScriptManager()->run(script.first, context)) {
                 script.second->mRunning = false;
+            }
         }
     }
 }
@@ -225,8 +230,9 @@ bool GlobalScripts::readRecord(ESM::ESMReader& reader, std::uint32_t type) {
 
                     return true;
                 }
-            } else // script does not exist anymore
+            } else { // script does not exist anymore
                 return true;
+            }
         }
 
         iter->second->mRunning = script.mRunning;
@@ -255,16 +261,18 @@ Locals& GlobalScripts::getLocals(const ESM::RefId& name) {
 
 const GlobalScriptDesc* GlobalScripts::getScriptIfPresent(const ESM::RefId& name) const {
     auto iter = mScripts.find(name);
-    if (iter == mScripts.end())
+    if (iter == mScripts.end()) {
         return nullptr;
+    }
     return iter->second.get();
 }
 
 void GlobalScripts::updatePtrs(const MWWorld::Ptr& base, const MWWorld::Ptr& updated) {
     MatchPtrVisitor visitor(base);
     for (const auto& script : mScripts) {
-        if (std::visit(visitor, script.second->mTarget))
+        if (std::visit(visitor, script.second->mTarget)) {
             script.second->mTarget = updated;
+        }
     }
 }
 } // namespace MWScript

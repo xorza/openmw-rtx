@@ -61,9 +61,9 @@ public:
 
     std::shared_ptr<CursorResource> registerCursor(CursorData data) {
         if (data.mName.empty()) {
-            do
+            do {
                 data.mName = "lua_cursor_" + std::to_string(++mNextCursorId);
-            while (findCursor(data.mName, false));
+            } while (findCursor(data.mName, false));
         }
         auto cursor = std::make_shared<CursorResource>(std::move(data));
         mCursors.insert_or_assign(cursor->resourceName(), cursor);
@@ -73,30 +73,34 @@ public:
     std::vector<std::string> cursorNames() const {
         std::vector<std::string> result;
         result.reserve(mCursors.size());
-        for (const auto& [_, cursor] : mCursors)
+        for (const auto& [_, cursor] : mCursors) {
             result.push_back(cursor->resourceName());
+        }
         return result;
     }
 
     std::vector<std::string> gameCursorNames() const {
         std::vector<std::string> result;
         for (const auto& [_, cursor] : mCursors) {
-            if (!cursor->mPersistent)
+            if (!cursor->mPersistent) {
                 result.push_back(cursor->resourceName());
+            }
         }
         return result;
     }
 
     std::shared_ptr<CursorResource> findCursor(std::string_view name) const {
-        if (auto it = mCursors.find(name); it != mCursors.end())
+        if (auto it = mCursors.find(name); it != mCursors.end()) {
             return it->second;
+        }
         return nullptr;
     }
 
     std::shared_ptr<CursorResource> findCursor(std::string_view name, bool menu) const {
         if (!menu) {
-            if (auto cursor = findCursor(CursorResource::resourceName(name, false)))
+            if (auto cursor = findCursor(CursorResource::resourceName(name, false))) {
                 return cursor;
+            }
         }
         return findCursor(CursorResource::resourceName(name, true));
     }

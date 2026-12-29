@@ -20,8 +20,9 @@ CopyOp::CopyOp() {
 }
 
 osg::Node* CopyOp::operator()(const osg::Node* node) const {
-    if (const auto* processor = dynamic_cast<const osgParticle::ParticleProcessor*>(node))
+    if (const auto* processor = dynamic_cast<const osgParticle::ParticleProcessor*>(node)) {
         return operator()(processor);
+    }
     if (const auto* updater = dynamic_cast<const osgParticle::ParticleSystemUpdater*>(node)) {
         auto* cloned = new osgParticle::ParticleSystemUpdater(*updater, osg::CopyOp::SHALLOW_COPY);
         mUpdaterToOldPs[cloned] = updater->getParticleSystem(0);
@@ -29,8 +30,9 @@ osg::Node* CopyOp::operator()(const osg::Node* node) const {
     }
 
     osg::Node* cloned = osg::CopyOp::operator()(node);
-    if (cloned)
+    if (cloned) {
         mClonedNodes[node] = cloned;
+    }
 
     return cloned;
 }
@@ -38,15 +40,17 @@ osg::Node* CopyOp::operator()(const osg::Node* node) const {
 osg::Callback* CopyOp::operator()(const osg::Callback* callback) const {
     osg::Callback* cloned = osg::CopyOp::operator()(callback);
     for (osg::Callback* cb = cloned; cb != nullptr; cb = cb->getNestedCallback()) {
-        if (auto* ctrl = dynamic_cast<Controller*>(cb))
+        if (auto* ctrl = dynamic_cast<Controller*>(cb)) {
             mControllersToRemap.push_back(ctrl);
+        }
     }
     return cloned;
 }
 
 osg::Drawable* CopyOp::operator()(const osg::Drawable* drawable) const {
-    if (const auto* partsys = dynamic_cast<const osgParticle::ParticleSystem*>(drawable))
+    if (const auto* partsys = dynamic_cast<const osgParticle::ParticleSystem*>(drawable)) {
         return operator()(partsys);
+    }
 
     if (dynamic_cast<const SceneUtil::RigGeometry*>(drawable) || dynamic_cast<const SceneUtil::MorphGeometry*>(drawable)
         || dynamic_cast<const osgAnimation::RigGeometry*>(drawable)
@@ -99,8 +103,9 @@ osg::Node* CopyOp::getClonedNode(const osg::Node* original) const {
 }
 
 void CopyOp::remapControllerTargets() const {
-    for (Controller* ctrl : mControllersToRemap)
+    for (Controller* ctrl : mControllersToRemap) {
         ctrl->remapTargets(*this);
+    }
 }
 
 } // namespace SceneUtil

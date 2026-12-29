@@ -30,29 +30,36 @@ namespace
 osg::Shader::Type getShaderType(const std::string& templateName) {
     std::string_view ext = Misc::getFileExtension(templateName);
 
-    if (ext == "vert")
+    if (ext == "vert") {
         return osg::Shader::VERTEX;
-    if (ext == "frag")
+    }
+    if (ext == "frag") {
         return osg::Shader::FRAGMENT;
-    if (ext == "geom")
+    }
+    if (ext == "geom") {
         return osg::Shader::GEOMETRY;
-    if (ext == "comp")
+    }
+    if (ext == "comp") {
         return osg::Shader::COMPUTE;
-    if (ext == "tese")
+    }
+    if (ext == "tese") {
         return osg::Shader::TESSEVALUATION;
-    if (ext == "tesc")
+    }
+    if (ext == "tesc") {
         return osg::Shader::TESSCONTROL;
+    }
 
     throw std::runtime_error("unrecognized shader template name: " + templateName);
 }
 
 std::string_view getRootPrefix(std::string_view path) {
-    if (path.starts_with("lib"))
+    if (path.starts_with("lib")) {
         return "lib";
-    else if (path.starts_with("compatibility"))
+    } else if (path.starts_with("compatibility")) {
         return "compatibility";
-    else if (path.starts_with("core"))
+    } else if (path.starts_with("core")) {
         return "core";
+    }
     return {};
 }
 
@@ -79,14 +86,16 @@ bool addLineDirectivesAfterConditionalBlocks(std::string& source) {
         foundPos = std::min(foundPos, source.find("#elif", position));
         foundPos = std::min(foundPos, source.find("#else", position));
 
-        if (foundPos == std::string::npos)
+        if (foundPos == std::string::npos) {
             break;
+        }
 
         foundPos = source.find_first_of("\n\r", foundPos);
         foundPos = source.find_first_not_of("\n\r", foundPos);
 
-        if (foundPos == std::string::npos)
+        if (foundPos == std::string::npos) {
             break;
+        }
 
         std::int32_t lineNumber = getLineNumber(source, foundPos, 1, -1);
 
@@ -131,9 +140,10 @@ bool parseIncludes(const std::filesystem::path& shaderPath, std::string& source,
         // Check if this include is a relative path
         // TODO: We shouldn't be relying on soft-coded root prefixes, just check if the path exists and fallback to
         // searching root if it doesn't
-        if (getRootPrefix(includeFilename).empty())
+        if (getRootPrefix(includeFilename).empty()) {
             includeFilename
                 = Files::pathToUnicodeString(std::filesystem::path(fileName).parent_path() / includeFilename);
+        }
 
         std::filesystem::path includePath = shaderPath / includeFilename;
 
@@ -211,8 +221,9 @@ struct HotReloadManager
             if (writeTime.time_since_epoch() > mLastAutoRecompileTime.time_since_epoch()) {
                 if (!threadsRunningToStop) {
                     threadsRunningToStop = viewer.areThreadsRunning();
-                    if (threadsRunningToStop)
+                    if (threadsRunningToStop) {
                         viewer.stopThreading();
+                    }
                 }
 
                 for (const auto& [templateName, shaderDefines] : shaderKeys) {
@@ -257,8 +268,9 @@ struct HotReloadManager
                 }
             }
         }
-        if (threadsRunningToStop)
+        if (threadsRunningToStop) {
             viewer.startThreading();
+        }
         mLastAutoRecompileTime = std::filesystem::file_time_type::clock::now();
     }
 };
@@ -291,8 +303,9 @@ bool parseForeachDirective(std::string& source, const std::string& templateName,
     }
     std::string_view list = std::string_view(source).substr(listStart, listEnd - listStart);
     std::vector<std::string> listElements;
-    if (!list.empty())
+    if (!list.empty()) {
         Misc::StringUtils::split(list, listElements, ",");
+    }
 
     std::size_t contentStart = source.find_first_not_of("\n\r", listEnd);
     constexpr std::string_view directiveEnd = "$endforeach";
@@ -311,8 +324,9 @@ bool parseForeachDirective(std::string& source, const std::string& templateName,
     for (const std::string& element : listElements) {
         std::string contentInstance(content);
         std::size_t foundIterator = 0;
-        while ((foundIterator = contentInstance.find(iteratorName)) != std::string::npos)
+        while ((foundIterator = contentInstance.find(iteratorName)) != std::string::npos) {
             contentInstance.replace(foundIterator, iteratorName.length(), element);
+        }
         replacement += contentInstance;
     }
     replacement += "\n#line " + std::to_string(lineNumber);
@@ -350,11 +364,13 @@ bool parseLinkDirective(
 
     if (hasCondition) {
         bool condition = !(linkConditionExpression.empty() || linkConditionExpression == "0");
-        if (linkMatch[3].str() == "!")
+        if (linkMatch[3].str() == "!") {
             condition = !condition;
+        }
 
-        if (!condition)
+        if (!condition) {
             linkTarget.clear();
+        }
     }
 
     source.replace(foundPos, lineEnd - foundPos, "");
@@ -375,14 +391,17 @@ bool parseDirectives(std::string& source, std::vector<std::string>& linkedShader
         }
         std::string_view directive = std::string_view(source).substr(foundPos + 1, endPos - (foundPos + 1));
         if (directive == "foreach") {
-            if (!parseForeachDirective(source, templateName, foundPos))
+            if (!parseForeachDirective(source, templateName, foundPos)) {
                 return false;
+            }
         } else if (directive == "link") {
             std::string linkTarget;
-            if (!parseLinkDirective(source, linkTarget, templateName, foundPos))
+            if (!parseLinkDirective(source, linkTarget, templateName, foundPos)) {
                 return false;
-            if (!linkTarget.empty() && linkTarget != templateName)
+            }
+            if (!linkTarget.empty() && linkTarget != templateName) {
                 linkedShaderTemplateNames.push_back(std::move(linkTarget));
+            }
         } else {
             Log(Debug::Error) << "Shader " << templateName << " error: Unknown shader directive: $" << directive;
             return false;
@@ -420,8 +439,9 @@ bool parseDefines(std::string& source, const ShaderManager::DefineMap& defines,
             if (forIterators.empty()) {
                 Log(Debug::Error) << "Shader " << templateName << " error: endforeach without foreach";
                 return false;
-            } else
+            } else {
                 forIterators.pop_back();
+            }
         }
         // Each branch states its own case, kept apart to be read and changed as its own.
         // NOLINTBEGIN(bugprone-branch-clone)
@@ -454,8 +474,9 @@ osg::ref_ptr<osg::Shader> ShaderManager::getShaderInternal(
     std::string templateName, const ShaderManager::DefineMap& defines, std::optional<osg::Shader::Type> type) {
     // TODO: Implement mechanism to switch to core or compatibility profile shaders.
     // This logic is temporary until core support is supported.
-    if (getRootPrefix(templateName).empty())
+    if (getRootPrefix(templateName).empty()) {
         templateName = "compatibility/" + templateName;
+    }
 
     // read the template if we haven't already
     auto templateIt = mShaderTemplates.find(templateName);
@@ -476,8 +497,9 @@ osg::ref_ptr<osg::Shader> ShaderManager::getShaderInternal(
         std::int32_t fileNumber = 1;
         std::string source = buffer.str();
         if (!addLineDirectivesAfterConditionalBlocks(source)
-            || !parseIncludes(mPath, source, templateName, fileNumber, {}, insertedPaths))
+            || !parseIncludes(mPath, source, templateName, fileNumber, {}, insertedPaths)) {
             return nullptr;
+        }
         mHotReloadManager->templateIncludedFiles[templateName] = std::move(insertedPaths);
         templateIt = mShaderTemplates.insert(std::make_pair(templateName, source)).first;
     }
@@ -536,17 +558,20 @@ private:
 } // namespace
 
 SamplerProgram::SamplerProgram(const ShaderManager::SamplerBindingMap& samplers) {
-    for (const auto& [name, unit] : samplers)
+    for (const auto& [name, unit] : samplers) {
         mSamplers.emplace_back(new osg::Uniform(name.c_str(), unit));
+    }
 }
 
 SamplerProgram::SamplerProgram(
     const ShaderManager::SamplerBindingMap& samplers, const osg::Program& other, const osg::CopyOp& copyop)
     : osg::Program(other, copyop) {
-    for (const auto& [name, index] : other.getUniformBlockBindingList())
+    for (const auto& [name, index] : other.getUniformBlockBindingList()) {
         addBindUniformBlock(name, index);
-    for (const auto& [name, unit] : samplers)
+    }
+    for (const auto& [name, unit] : samplers) {
         mSamplers.emplace_back(new osg::Uniform(name.c_str(), unit));
+    }
 }
 
 SamplerProgram::SamplerProgram(const SamplerProgram& other, const osg::CopyOp& copyop)
@@ -555,14 +580,16 @@ SamplerProgram::SamplerProgram(const SamplerProgram& other, const osg::CopyOp& c
 }
 
 bool SamplerProgram::hasSamplers(const ShaderManager::SamplerBindingMap& samplers) const {
-    if (mSamplers.size() != samplers.size())
+    if (mSamplers.size() != samplers.size()) {
         return false;
+    }
     for (const osg::ref_ptr<osg::Uniform>& sampler : mSamplers) {
         std::int32_t unit = -1;
         sampler->get(unit);
         const auto it = samplers.find(sampler->getName());
-        if (it == samplers.end() || it->second != unit)
+        if (it == samplers.end() || it->second != unit) {
             return false;
+        }
     }
     return true;
 }
@@ -573,15 +600,18 @@ void SamplerProgram::apply(osg::State& state) const {
 
     osg::Program::apply(state);
 
-    if (state.getLastAppliedProgramObject() != pcp)
+    if (state.getLastAppliedProgramObject() != pcp) {
         return;
+    }
 
     const PerContextProgram*& applied = mApplied[state.getContextID()];
-    if (applied == pcp && !relink)
+    if (applied == pcp && !relink) {
         return;
+    }
 
-    for (const osg::ref_ptr<osg::Uniform>& sampler : mSamplers)
+    for (const osg::ref_ptr<osg::Uniform>& sampler : mSamplers) {
         pcp->apply(*sampler);
+    }
     applied = pcp;
 }
 
@@ -595,8 +625,9 @@ osg::ref_ptr<osg::Program> ShaderManager::getProgram(const std::string& template
     auto vert = getShader(templateName + ".vert", defines);
     auto frag = getShader(templateName + ".frag", defines);
 
-    if (!vert || !frag)
+    if (!vert || !frag) {
         throw std::runtime_error("failed initializing shader: " + templateName);
+    }
 
     return getProgram(vert, frag, programTemplate, samplers);
 }
@@ -607,8 +638,9 @@ osg::ref_ptr<osg::Program> ShaderManager::getProgram(const osg::ref_ptr<osg::Sha
     std::scoped_lock lock(mMutex);
     auto found = mPrograms.find(std::make_pair(vertexShader, fragmentShader));
     if (found == mPrograms.end()) {
-        if (!programTemplate)
+        if (!programTemplate) {
             programTemplate = mProgramTemplate;
+        }
         osg::ref_ptr<SamplerProgram> program = programTemplate
             ? new SamplerProgram(samplers, *programTemplate, osg::CopyOp::SHALLOW_COPY)
             : new SamplerProgram(samplers);
@@ -617,15 +649,17 @@ osg::ref_ptr<osg::Program> ShaderManager::getProgram(const osg::ref_ptr<osg::Sha
         addLinkedShaders(vertexShader, program);
         addLinkedShaders(fragmentShader, program);
         found = mPrograms.insert(std::make_pair(std::make_pair(vertexShader, fragmentShader), program)).first;
-    } else
+    } else {
         assert(static_cast<SamplerProgram*>(found->second.get())->hasSamplers(samplers));
+    }
     return found->second;
 }
 
 osg::ref_ptr<osg::Program> ShaderManager::cloneProgram(const osg::Program* src) {
     osg::ref_ptr<osg::Program> program = static_cast<osg::Program*>(src->clone(osg::CopyOp::SHALLOW_COPY));
-    for (auto& [name, idx] : src->getUniformBlockBindingList())
+    for (auto& [name, idx] : src->getUniformBlockBindingList()) {
         program->addBindUniformBlock(name, idx);
+    }
     return program;
 }
 
@@ -639,26 +673,29 @@ void ShaderManager::setGlobalDefines(DefineMap& globalDefines) {
     // clear out linked dependencies - changing defines may make them obsolete
     for (const auto& [pair, program] : mPrograms) {
         for (std::uint32_t i = 0; i < program->getNumShaders();) {
-            if (program->getShader(i) != pair.first && program->getShader(i) != pair.second)
+            if (program->getShader(i) != pair.first && program->getShader(i) != pair.second) {
                 program->removeShader(program->getShader(i));
-            else
+            } else {
                 ++i;
+            }
         }
     }
     for (const auto& [key, shader] : mShaders) {
         std::string templateId = key.first;
         ShaderManager::DefineMap defines = key.second;
-        if (shader == nullptr)
+        if (shader == nullptr) {
             // I'm not sure how to handle a shader that was already broken as there's no way to get a potential
             // replacement to the nodes that need it.
             continue;
+        }
         std::string shaderSource = mShaderTemplates[templateId];
         std::vector<std::string> linkedShaderNames;
-        if (!createSourceFromTemplate(shaderSource, linkedShaderNames, templateId, defines))
+        if (!createSourceFromTemplate(shaderSource, linkedShaderNames, templateId, defines)) {
             // We just broke the shader and there's no way to force existing objects back to fixed-function mode as
             // we would when creating the shader. If we put a nullptr in the shader map, we just lose the ability to
             // put a working one in later.
             continue;
+        }
         shader->setShaderSource(shaderSource);
 
         getLinkedShaders(shader, linkedShaderNames, defines);
@@ -672,52 +709,62 @@ void ShaderManager::setGlobalDefines(DefineMap& globalDefines) {
 void ShaderManager::releaseGLObjects(osg::State* state) {
     std::scoped_lock lock(mMutex);
     for (const auto& [_, shader] : mShaders) {
-        if (shader != nullptr)
+        if (shader != nullptr) {
             shader->releaseGLObjects(state);
+        }
     }
-    for (const auto& [_, program] : mPrograms)
+    for (const auto& [_, program] : mPrograms) {
         program->releaseGLObjects(state);
+    }
 }
 
 bool ShaderManager::createSourceFromTemplate(std::string& source, std::vector<std::string>& linkedShaderTemplateNames,
     const std::string& templateName, const ShaderManager::DefineMap& defines) {
-    if (!parseDefines(source, defines, mGlobalDefines, templateName))
+    if (!parseDefines(source, defines, mGlobalDefines, templateName)) {
         return false;
-    if (!parseDirectives(source, linkedShaderTemplateNames, defines, mGlobalDefines, templateName))
+    }
+    if (!parseDirectives(source, linkedShaderTemplateNames, defines, mGlobalDefines, templateName)) {
         return false;
+    }
     return true;
 }
 
 void ShaderManager::getLinkedShaders(const osg::ref_ptr<osg::Shader>& shader,
     const std::vector<std::string>& linkedShaderNames, const DefineMap& defines) {
     mLinkedShaders.erase(shader);
-    if (linkedShaderNames.empty())
+    if (linkedShaderNames.empty()) {
         return;
+    }
 
     for (auto& linkedShaderName : linkedShaderNames) {
         auto linkedShader = getShaderInternal(linkedShaderName, defines, shader->getType());
-        if (linkedShader)
+        if (linkedShader) {
             mLinkedShaders[shader].emplace_back(linkedShader);
+        }
     }
 }
 
 void ShaderManager::addLinkedShaders(
     const osg::ref_ptr<osg::Shader>& shader, const osg::ref_ptr<osg::Program>& program) {
     auto linkedIt = mLinkedShaders.find(shader);
-    if (linkedIt != mLinkedShaders.end())
-        for (const auto& linkedShader : linkedIt->second)
+    if (linkedIt != mLinkedShaders.end()) {
+        for (const auto& linkedShader : linkedIt->second) {
             program->addShader(linkedShader);
+        }
+    }
 }
 
 std::int32_t ShaderManager::reserveGlobalTextureUnits(Slot slot, std::int32_t count) {
     // TODO: Reuse units when count increase forces reallocation
     // TODO: Warn if trampling on the ~8 units needed by model textures
     auto unit = mReservedTextureUnitsBySlot[static_cast<std::size_t>(static_cast<std::int32_t>(slot))];
-    if (unit.index >= 0 && unit.count >= count)
+    if (unit.index >= 0 && unit.count >= count) {
         return unit.index;
+    }
 
-    if (getAvailableTextureUnits() < count + 1)
+    if (getAvailableTextureUnits() < count + 1) {
         throw std::runtime_error("Can't reserve texture unit; no available units");
+    }
     mReservedTextureUnits += count;
 
     unit.index = mMaxTextureUnits - mReservedTextureUnits;
@@ -742,11 +789,12 @@ std::int32_t ShaderManager::reserveGlobalTextureUnits(Slot slot, std::int32_t co
         default:
             slotDescr = "UNKNOWN";
     }
-    if (unit.count == 1)
+    if (unit.count == 1) {
         Log(Debug::Info) << "Reserving texture unit for " << slotDescr << ": " << unit.index;
-    else
+    } else {
         Log(Debug::Info) << "Reserving texture units for " << slotDescr << ": " << unit.index << ".."
                          << (unit.index + count - 1);
+    }
 
     return unit.index;
 }

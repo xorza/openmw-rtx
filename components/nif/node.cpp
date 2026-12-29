@@ -22,8 +22,9 @@ void triBasedGeomToBtTriangleMesh(btTriangleMesh& mesh, const Nif::NiTriBasedGeo
     // FIXME: copying vertices/indices individually is unreasonable
     const std::vector<osg::Vec3f>& vertices = data.mVertices;
     mesh.preallocateVertices(static_cast<std::int32_t>(vertices.size()));
-    for (const osg::Vec3f& vertex : vertices)
+    for (const osg::Vec3f& vertex : vertices) {
         mesh.findOrAddVertex(Misc::Convert::toBullet(vertex), false);
+    }
 
     mesh.preallocateIndices(static_cast<std::int32_t>(data.mNumTriangles) * 3);
 }
@@ -41,14 +42,16 @@ void bsVertDataToBtTriangleMesh(
 }
 
 void trianglesToBtTriangleMesh(btTriangleMesh& mesh, const std::vector<std::uint16_t>& triangles) {
-    for (std::size_t i = 0; i < triangles.size(); i += 3)
+    for (std::size_t i = 0; i < triangles.size(); i += 3) {
         mesh.addTriangleIndices(triangles[i + 0], triangles[i + 1], triangles[i + 2]);
+    }
 }
 
 void stripsToBtTriangleMesh(btTriangleMesh& mesh, const std::vector<std::vector<std::uint16_t>>& strips) {
     for (const auto& strip : strips) {
-        if (strip.size() < 3)
+        if (strip.size() < 3) {
             continue;
+        }
 
         std::uint16_t a = 0;
         std::uint16_t b = strip[0];
@@ -57,12 +60,14 @@ void stripsToBtTriangleMesh(btTriangleMesh& mesh, const std::vector<std::vector<
             a = b;
             b = c;
             c = strip[i];
-            if (a == b || b == c || a == c)
+            if (a == b || b == c || a == c) {
                 continue;
-            if (i % 2 == 0)
+            }
+            if (i % 2 == 0) {
                 mesh.addTriangleIndices(a, b, c);
-            else
+            } else {
                 mesh.addTriangleIndices(a, c, b);
+            }
         }
     }
 }
@@ -120,8 +125,9 @@ void BoundingVolume::read(NIFStream* nif) {
         }
         case HALFSPACE_BV: {
             mHalfSpace.mPlane = osg::Plane(nif->get<osg::Vec4f>());
-            if (nif->getVersion() >= NIFStream::generateVersion(4, 2, 1, 0))
+            if (nif->getVersion() >= NIFStream::generateVersion(4, 2, 1, 0)) {
                 nif->read(mHalfSpace.mOrigin);
+            }
             break;
         }
         default: {
@@ -134,21 +140,26 @@ void BoundingVolume::read(NIFStream* nif) {
 void NiAVObject::read(NIFStream* nif) {
     NiObjectNET::read(nif);
 
-    if (nif->getBethVersion() <= 26)
+    if (nif->getBethVersion() <= 26) {
         mFlags = nif->get<std::uint16_t>();
-    else
+    } else {
         nif->read(mFlags);
+    }
     nif->read(mTransform.mTranslation);
     nif->read(mTransform.mRotation);
     nif->read(mTransform.mScale);
-    if (nif->getVersion() <= NIFStream::generateVersion(4, 2, 2, 0))
+    if (nif->getVersion() <= NIFStream::generateVersion(4, 2, 2, 0)) {
         nif->read(mVelocity);
-    if (nif->getBethVersion() <= NIFFile::BethVersion::BETHVER_FO3)
+    }
+    if (nif->getBethVersion() <= NIFFile::BethVersion::BETHVER_FO3) {
         readRecordList(nif, mProperties);
-    if (nif->getVersion() <= NIFStream::generateVersion(4, 2, 2, 0) && nif->get<bool>())
+    }
+    if (nif->getVersion() <= NIFStream::generateVersion(4, 2, 2, 0) && nif->get<bool>()) {
         mBounds.read(nif);
-    if (nif->getVersion() >= NIFStream::generateVersion(10, 0, 1, 0))
+    }
+    if (nif->getVersion() >= NIFStream::generateVersion(10, 0, 1, 0)) {
         mCollision.read(nif);
+    }
 }
 
 void NiAVObject::post(Reader& nif) {
@@ -166,12 +177,14 @@ void NiNode::read(NIFStream* nif) {
     NiAVObject::read(nif);
 
     readRecordList(nif, mChildren);
-    if (nif->getBethVersion() < NIFFile::BethVersion::BETHVER_FO4)
+    if (nif->getBethVersion() < NIFFile::BethVersion::BETHVER_FO4) {
         readRecordList(nif, mEffects);
+    }
 
     // FIXME: stopgap solution until we figure out what Oblivion does if it does anything
-    if (nif->getVersion() > NIFFile::NIFVersion::VER_MW && nif->getVersion() < NIFFile::NIFVersion::VER_BGS)
+    if (nif->getVersion() > NIFFile::NIFVersion::VER_MW && nif->getVersion() < NIFFile::NIFVersion::VER_BGS) {
         return;
+    }
 
     // Discard transformations for the root node, otherwise some meshes
     // occasionally get wrong orientation. Only for NiNode-s for now, but
@@ -192,26 +205,31 @@ void NiNode::post(Reader& nif) {
 
     for (auto& child : mChildren) {
         // Why would a unique list of children contain empty refs?
-        if (!child.empty())
+        if (!child.empty()) {
             child->mParents.push_back(this);
+        }
     }
 }
 
 const NiNode* NiNode::findRootCollisionNode(bool recursive) const {
     // Yes, this search needs to be reversed
     for (auto child : std::views::reverse(mChildren)) {
-        if (child.empty())
+        if (child.empty()) {
             continue;
+        }
 
-        if (child->mRecordType == Nif::RC_RootCollisionNode)
+        if (child->mRecordType == Nif::RC_RootCollisionNode) {
             return static_cast<const NiNode*>(child.getPtr());
+        }
 
         if (recursive) {
             const auto* childNode = dynamic_cast<const NiNode*>(child.getPtr());
-            if (!childNode)
+            if (!childNode) {
                 continue;
-            if (const NiNode* found = childNode->findRootCollisionNode(recursive))
+            }
+            if (const NiNode* found = childNode->findRootCollisionNode(recursive)) {
                 return found;
+            }
         }
     }
 
@@ -219,27 +237,32 @@ const NiNode* NiNode::findRootCollisionNode(bool recursive) const {
 }
 
 void NiGeometry::MaterialData::read(NIFStream* nif) {
-    if (nif->getVersion() < NIFStream::generateVersion(10, 0, 1, 0))
+    if (nif->getVersion() < NIFStream::generateVersion(10, 0, 1, 0)) {
         return;
+    }
     std::uint32_t numNames = 0;
-    if (nif->getVersion() >= NIFStream::generateVersion(20, 2, 0, 5))
+    if (nif->getVersion() >= NIFStream::generateVersion(20, 2, 0, 5)) {
         numNames = nif->get<std::uint32_t>();
-    else if (nif->getVersion() <= NIFStream::generateVersion(20, 1, 0, 3))
+    } else if (nif->getVersion() <= NIFStream::generateVersion(20, 1, 0, 3)) {
         numNames = nif->get<bool>();
+    }
     nif->readVector(mNames, numNames);
     nif->readVector(mExtra, numNames);
-    if (nif->getVersion() >= NIFStream::generateVersion(20, 2, 0, 5))
+    if (nif->getVersion() >= NIFStream::generateVersion(20, 2, 0, 5)) {
         nif->read(mActive);
-    if (nif->getVersion() >= NIFFile::NIFVersion::VER_BGS)
+    }
+    if (nif->getVersion() >= NIFFile::NIFVersion::VER_BGS) {
         nif->read(mNeedsUpdate);
+    }
 }
 
 void NiGeometry::read(NIFStream* nif) {
     NiAVObject::read(nif);
 
     mData.read(nif);
-    if (nif->getVersion() >= NIFStream::generateVersion(3, 3, 0, 13))
+    if (nif->getVersion() >= NIFStream::generateVersion(3, 3, 0, 13)) {
         mSkin.read(nif);
+    }
     mMaterial.read(nif);
     if (nif->getVersion() == NIFFile::NIFVersion::VER_BGS
         && nif->getBethVersion() > NIFFile::BethVersion::BETHVER_FO3) {
@@ -255,28 +278,33 @@ void NiGeometry::post(Reader& nif) {
     mSkin.post(nif);
     mShaderProperty.post(nif);
     mAlphaProperty.post(nif);
-    if (mRecordType != RC_NiParticles && !mSkin.empty())
+    if (mRecordType != RC_NiParticles && !mSkin.empty()) {
         nif.setUseSkinning(true);
+    }
 
     if (!mData.empty()) {
         switch (mRecordType) {
             case RC_NiTriShape:
             case RC_BSLODTriShape:
             case RC_BSSegmentedTriShape:
-                if (mData->mRecordType != RC_NiTriShapeData)
+                if (mData->mRecordType != RC_NiTriShapeData) {
                     mData = NiGeometryDataPtr(nullptr);
+                }
                 break;
             case RC_NiTriStrips:
-                if (mData->mRecordType != RC_NiTriStripsData)
+                if (mData->mRecordType != RC_NiTriStripsData) {
                     mData = NiGeometryDataPtr(nullptr);
+                }
                 break;
             case RC_NiParticles:
-                if (mData->mRecordType != RC_NiParticlesData)
+                if (mData->mRecordType != RC_NiParticlesData) {
                     mData = NiGeometryDataPtr(nullptr);
+                }
                 break;
             case RC_NiLines:
-                if (mData->mRecordType != RC_NiLinesData)
+                if (mData->mRecordType != RC_NiLinesData) {
                     mData = NiGeometryDataPtr(nullptr);
+                }
                 break;
             default:
                 break;
@@ -285,15 +313,17 @@ void NiGeometry::post(Reader& nif) {
 }
 
 std::unique_ptr<btCollisionShape> NiTriShape::getCollisionShape() const {
-    if (mData.empty() || mData->mVertices.empty())
+    if (mData.empty() || mData->mVertices.empty()) {
         return nullptr;
+    }
 
     std::vector<const std::vector<std::uint16_t>*> triangleLists;
     std::vector<const std::vector<std::vector<std::uint16_t>>*> stripsLists;
     auto data = static_cast<const NiTriShapeData*>(mData.getPtr());
     const Nif::NiSkinPartition* partitions = nullptr;
-    if (!mSkin.empty())
+    if (!mSkin.empty()) {
         partitions = mSkin->getPartitions();
+    }
 
     if (partitions) {
         triangleLists.reserve(partitions->mPartitions.size());
@@ -302,19 +332,23 @@ std::unique_ptr<btCollisionShape> NiTriShape::getCollisionShape() const {
             triangleLists.push_back(&partition.mTrueTriangles);
             stripsLists.push_back(&partition.mTrueStrips);
         }
-    } else if (data->mNumTriangles != 0)
+    } else if (data->mNumTriangles != 0) {
         triangleLists.push_back(&data->mTriangles);
+    }
 
     // This makes a perhaps dangerous assumption that NiSkinPartition will never have more than 65536 triangles.
     auto mesh = std::make_unique<btTriangleMesh>();
     triBasedGeomToBtTriangleMesh(*mesh, *data);
-    for (const auto triangles : triangleLists)
+    for (const auto triangles : triangleLists) {
         trianglesToBtTriangleMesh(*mesh, *triangles);
-    for (const auto strips : stripsLists)
+    }
+    for (const auto strips : stripsLists) {
         stripsToBtTriangleMesh(*mesh, *strips);
+    }
 
-    if (mesh->getNumTriangles() == 0)
+    if (mesh->getNumTriangles() == 0) {
         return nullptr;
+    }
 
     auto shape = std::make_unique<Resource::TriangleMeshShape>(mesh.get(), true);
     std::ignore = mesh.release();
@@ -323,15 +357,17 @@ std::unique_ptr<btCollisionShape> NiTriShape::getCollisionShape() const {
 }
 
 std::unique_ptr<btCollisionShape> NiTriStrips::getCollisionShape() const {
-    if (mData.empty() || mData->mVertices.empty())
+    if (mData.empty() || mData->mVertices.empty()) {
         return nullptr;
+    }
 
     std::vector<const std::vector<std::uint16_t>*> triangleLists;
     std::vector<const std::vector<std::vector<std::uint16_t>>*> stripsLists;
     auto data = static_cast<const NiTriStripsData*>(mData.getPtr());
     const Nif::NiSkinPartition* partitions = nullptr;
-    if (!mSkin.empty())
+    if (!mSkin.empty()) {
         partitions = mSkin->getPartitions();
+    }
 
     if (partitions) {
         triangleLists.reserve(partitions->mPartitions.size());
@@ -340,18 +376,22 @@ std::unique_ptr<btCollisionShape> NiTriStrips::getCollisionShape() const {
             triangleLists.push_back(&partition.mTrueTriangles);
             stripsLists.push_back(&partition.mTrueStrips);
         }
-    } else if (data->mNumTriangles != 0)
+    } else if (data->mNumTriangles != 0) {
         stripsLists.push_back(&data->mStrips);
+    }
 
     auto mesh = std::make_unique<btTriangleMesh>();
     triBasedGeomToBtTriangleMesh(*mesh, *data);
-    for (const auto triangles : triangleLists)
+    for (const auto triangles : triangleLists) {
         trianglesToBtTriangleMesh(*mesh, *triangles);
-    for (const auto strips : stripsLists)
+    }
+    for (const auto strips : stripsLists) {
         stripsToBtTriangleMesh(*mesh, *strips);
+    }
 
-    if (mesh->getNumTriangles() == 0)
+    if (mesh->getNumTriangles() == 0) {
         return nullptr;
+    }
 
     auto shape = std::make_unique<Resource::TriangleMeshShape>(mesh.get(), true);
     std::ignore = mesh.release();
@@ -388,16 +428,18 @@ void BSLODTriShape::read(NIFStream* nif) {
 void NiCamera::read(NIFStream* nif) {
     NiAVObject::read(nif);
 
-    if (nif->getVersion() >= NIFStream::generateVersion(10, 1, 0, 0))
+    if (nif->getVersion() >= NIFStream::generateVersion(10, 1, 0, 0)) {
         nif->read(mCameraFlags);
+    }
     nif->read(mLeft);
     nif->read(mRight);
     nif->read(mTop);
     nif->read(mBottom);
     nif->read(mNearDist);
     nif->read(mFarDist);
-    if (nif->getVersion() >= NIFStream::generateVersion(10, 1, 0, 0))
+    if (nif->getVersion() >= NIFStream::generateVersion(10, 1, 0, 0)) {
         nif->read(mOrthographic);
+    }
     nif->read(mVLeft);
     nif->read(mVRight);
     nif->read(mVTop);
@@ -405,8 +447,9 @@ void NiCamera::read(NIFStream* nif) {
     nif->read(mLODAdjust);
     mScene.read(nif);
     nif->skip(4); // Unused
-    if (nif->getVersion() >= NIFStream::generateVersion(4, 2, 1, 0))
+    if (nif->getVersion() >= NIFStream::generateVersion(4, 2, 1, 0)) {
         nif->skip(4); // Unused
+    }
 }
 
 void NiCamera::post(Reader& nif) {
@@ -418,8 +461,9 @@ void NiCamera::post(Reader& nif) {
 void NiSwitchNode::read(NIFStream* nif) {
     NiNode::read(nif);
 
-    if (nif->getVersion() >= NIFStream::generateVersion(10, 1, 0, 0))
+    if (nif->getVersion() >= NIFStream::generateVersion(10, 1, 0, 0)) {
         nif->read(mSwitchFlags);
+    }
     nif->read(mInitialIndex);
 }
 
@@ -436,8 +480,9 @@ void NiLODNode::read(NIFStream* nif) {
         return;
     }
 
-    if (nif->getVersion() >= NIFFile::NIFVersion::VER_MW)
+    if (nif->getVersion() >= NIFFile::NIFVersion::VER_MW) {
         nif->read(mLODCenter);
+    }
 
     nif->readVectorOfRecords<std::uint32_t>(mLODLevels);
 }
@@ -452,8 +497,9 @@ void NiSortAdjustNode::read(NIFStream* nif) {
     NiNode::read(nif);
 
     mMode = static_cast<SortingMode>(nif->get<std::uint32_t>());
-    if (nif->getVersion() <= NIFStream::generateVersion(20, 0, 0, 3))
+    if (nif->getVersion() <= NIFStream::generateVersion(20, 0, 0, 3)) {
         mSubSorter.read(nif);
+    }
 }
 
 void NiSortAdjustNode::post(Reader& nif) {
@@ -465,24 +511,27 @@ void NiSortAdjustNode::post(Reader& nif) {
 void NiBillboardNode::read(NIFStream* nif) {
     NiNode::read(nif);
 
-    if (nif->getVersion() >= NIFStream::generateVersion(10, 1, 0, 0))
+    if (nif->getVersion() >= NIFStream::generateVersion(10, 1, 0, 0)) {
         mMode = static_cast<BillboardMode>(nif->get<std::uint16_t>() & 0x7);
-    else
+    } else {
         mMode = static_cast<BillboardMode>((mFlags >> 5) & 0x3);
+    }
 }
 
 void NiDefaultAVObjectPalette::read(NIFStream* nif) {
     mScene.read(nif);
     std::uint32_t numObjects = 0;
     nif->read(numObjects);
-    for (std::uint32_t i = 0; i < numObjects; i++)
+    for (std::uint32_t i = 0; i < numObjects; i++) {
         mObjects[nif->getSizedString()].read(nif);
+    }
 }
 
 void NiDefaultAVObjectPalette::post(Reader& nif) {
     mScene.post(nif);
-    for (auto& object : mObjects)
+    for (auto& object : mObjects) {
         object.second.post(nif);
+    }
 }
 
 void BSTreeNode::read(NIFStream* nif) {
@@ -503,8 +552,9 @@ void BSMultiBoundNode::read(NIFStream* nif) {
     NiNode::read(nif);
 
     mMultiBound.read(nif);
-    if (nif->getBethVersion() >= NIFFile::BethVersion::BETHVER_SKY)
+    if (nif->getBethVersion() >= NIFFile::BethVersion::BETHVER_SKY) {
         mCullingType = static_cast<BSCPCullingType>(nif->get<std::uint32_t>());
+    }
 }
 
 void BSMultiBoundNode::post(Reader& nif) {
@@ -517,8 +567,9 @@ void BSTriShape::read(NIFStream* nif) {
     NiAVObject::read(nif);
 
     nif->read(mBoundingSphere);
-    if (nif->getBethVersion() >= NIFFile::BethVersion::BETHVER_F76)
+    if (nif->getBethVersion() >= NIFFile::BethVersion::BETHVER_F76) {
         nif->readArray(mBoundMinMax);
+    }
 
     mSkin.read(nif);
     mShaderProperty.read(nif);
@@ -526,16 +577,18 @@ void BSTriShape::read(NIFStream* nif) {
     mVertDesc.read(nif);
 
     std::size_t numTriangleIndices = 0;
-    if (nif->getBethVersion() >= NIFFile::BethVersion::BETHVER_FO4)
+    if (nif->getBethVersion() >= NIFFile::BethVersion::BETHVER_FO4) {
         numTriangleIndices = static_cast<std::size_t>(nif->get<std::uint32_t>()) * 3;
-    else
+    } else {
         numTriangleIndices = static_cast<std::size_t>(nif->get<std::uint16_t>()) * 3;
+    }
     nif->read(mNumVertices);
     mVertData.reserve(mNumVertices);
     nif->read(mDataSize);
     if (mDataSize > 0) {
-        for (std::uint16_t i = 0; i < mNumVertices; ++i)
+        for (std::uint16_t i = 0; i < mNumVertices; ++i) {
             mVertData.emplace_back().read(nif, mVertDesc.mFlags);
+        }
         nif->readVector(mTriangles, numTriangleIndices);
     }
 
@@ -555,8 +608,9 @@ void BSTriShape::post(Reader& nif) {
     mSkin.post(nif);
     mShaderProperty.post(nif);
     mAlphaProperty.post(nif);
-    if (!mSkin.empty())
+    if (!mSkin.empty()) {
         nif.setUseSkinning(true);
+    }
 }
 
 std::unique_ptr<btCollisionShape> BSTriShape::getCollisionShape() const {
@@ -565,8 +619,10 @@ std::unique_ptr<btCollisionShape> BSTriShape::getCollisionShape() const {
     std::vector<const std::vector<std::uint16_t>*> triangleLists;
 
     const NiSkinPartition* partitions = nullptr;
-    if (!mSkin.empty() && (mSkin->mRecordType == RC_NiSkinInstance || mSkin->mRecordType == RC_BSDismemberSkinInstance))
+    if (!mSkin.empty()
+        && (mSkin->mRecordType == RC_NiSkinInstance || mSkin->mRecordType == RC_BSDismemberSkinInstance)) {
         partitions = static_cast<const NiSkinInstance*>(mSkin.getPtr())->getPartitions();
+    }
 
     // Skinned SSE
     if (partitions != nullptr && !partitions->mVertexData.empty()) {
@@ -574,31 +630,38 @@ std::unique_ptr<btCollisionShape> BSTriShape::getCollisionShape() const {
         vertDesc = &partitions->mVertexDesc;
 
         triangleLists.reserve(partitions->mPartitions.size());
-        for (const auto& partition : partitions->mPartitions)
+        for (const auto& partition : partitions->mPartitions) {
             triangleLists.push_back(&partition.mTrueTriangles);
+        }
     }
     // FO4 and unskinned SSE
-    else
+    else {
         triangleLists.push_back(&mTriangles);
+    }
 
-    if (!(vertDesc->mFlags & BSVertexDesc::VertexAttribute::Vertex))
+    if (!(vertDesc->mFlags & BSVertexDesc::VertexAttribute::Vertex)) {
         return nullptr;
+    }
 
     std::size_t numIndices = 0;
-    for (const auto* triangles : triangleLists)
+    for (const auto* triangles : triangleLists) {
         numIndices += triangles->size();
-    if (numIndices < 3)
+    }
+    if (numIndices < 3) {
         return nullptr;
+    }
 
     auto mesh = std::make_unique<btTriangleMesh>();
     const bool fullPrecision = vertDesc->mFlags & BSVertexDesc::VertexAttribute::Full_Precision;
     bsVertDataToBtTriangleMesh(*mesh, *vertData, fullPrecision, static_cast<std::int32_t>(numIndices));
 
-    for (const auto* triangles : triangleLists)
+    for (const auto* triangles : triangleLists) {
         trianglesToBtTriangleMesh(*mesh, *triangles);
+    }
 
-    if (mesh->getNumTriangles() == 0)
+    if (mesh->getNumTriangles() == 0) {
         return nullptr;
+    }
 
     auto shape = std::make_unique<Resource::TriangleMeshShape>(mesh.get(), true);
     std::ignore = mesh.release();
@@ -655,17 +718,19 @@ void BSSubIndexTriShape::Segmentation::read(NIFStream* nif) {
     const auto numSegments = nif->get<std::uint32_t>();
     nif->read(mNumTotalSegments);
     nif->readVectorOfRecords(numSegments, mSegments);
-    if (numSegments < mNumTotalSegments)
+    if (numSegments < mNumTotalSegments) {
         mSubSegmentData.read(nif);
+    }
 }
 
 void BSSubIndexTriShape::read(NIFStream* nif) {
     BSTriShape::read(nif);
 
-    if (nif->getBethVersion() == NIFFile::BethVersion::BETHVER_SSE)
+    if (nif->getBethVersion() == NIFFile::BethVersion::BETHVER_SSE) {
         nif->readVectorOfRecords<std::uint32_t>(mSegments);
-    else if (nif->getBethVersion() >= NIFFile::BethVersion::BETHVER_FO4 && mDataSize > 0)
+    } else if (nif->getBethVersion() >= NIFFile::BethVersion::BETHVER_FO4 && mDataSize > 0) {
         mSegmentation.read(nif);
+    }
 }
 
 void BSVertexDesc::read(NIFStream* nif) {
@@ -682,8 +747,9 @@ void BSVertexDesc::read(NIFStream* nif) {
     mLandscapeDataOffset = static_cast<std::uint8_t>((data & 0xF00000000) >> 0x20);
     mEyeDataOffset = static_cast<std::uint8_t>((data & 0xF000000000) >> 0x24);
     mFlags = static_cast<std::uint16_t>((data & 0xFFF00000000000) >> 0x2C);
-    if (nif->getBethVersion() == NIFFile::BethVersion::BETHVER_SSE)
+    if (nif->getBethVersion() == NIFFile::BethVersion::BETHVER_SSE) {
         mFlags |= BSVertexDesc::VertexAttribute::Full_Precision;
+    }
 }
 
 void BSVertexData::read(NIFStream* nif, std::uint16_t flags) {
@@ -697,31 +763,36 @@ void BSVertexData::read(NIFStream* nif, std::uint16_t flags) {
     bool hasEyeData = flags & BSVertexDesc::VertexAttribute::Eye_Data;
 
     if (hasVertex) {
-        if (fullPrecision)
+        if (fullPrecision) {
             nif->read(mVertex);
-        else
+        } else {
             nif->readArray(mHalfVertex);
+        }
     }
 
-    if (hasUV)
+    if (hasUV) {
         nif->readArray(mUV);
+    }
 
     if (hasNormal) {
         nif->readArray(mNormal);
-        if (hasTangent)
+        if (hasTangent) {
             nif->readArray(mTangent);
+        }
     }
 
-    if (hasVertexColor)
+    if (hasVertexColor) {
         nif->readArray(mVertColor);
+    }
 
     if (hasSkinData) {
         nif->readArray(mBoneWeights);
         nif->readArray(mBoneIndices);
     }
 
-    if (hasEyeData)
+    if (hasEyeData) {
         nif->read(mEyeData);
+    }
 }
 
 void BSValueNode::read(NIFStream* nif) {
@@ -762,16 +833,18 @@ void BSShaderTextureArray::read(NIFStream* nif) {
     nif->skip(1); // Unknown
     const auto numArrays = nif->get<std::uint32_t>();
     mTextureArrays.reserve(numArrays);
-    for (std::uint32_t i = 0; i < numArrays; ++i)
+    for (std::uint32_t i = 0; i < numArrays; ++i) {
         nif->getSizedStrings(mTextureArrays.emplace_back(), nif->get<std::uint32_t>());
+    }
 }
 
 void BSDistantObjectInstancedNode::read(NIFStream* nif) {
     BSMultiBoundNode::read(nif);
 
     nif->readVectorOfRecords<std::uint32_t>(mInstances);
-    for (BSShaderTextureArray& textureArray : mShaderTextureArrays)
+    for (BSShaderTextureArray& textureArray : mShaderTextureArrays) {
         textureArray.read(nif);
+    }
 }
 
 } // namespace Nif

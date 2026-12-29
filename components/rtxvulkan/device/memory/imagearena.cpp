@@ -35,8 +35,9 @@ Laid layOutOn(const LogicalDevice& device, const std::span<const ArenaImage> dec
     // No image an arena holds asks a memory type the others refuse on a device that
     // qualifies — every one is a colour image in optimal tiling — so a device that does is
     // one this was not written for.
-    if (laid.mWhole.memoryTypeBits == 0)
+    if (laid.mWhole.memoryTypeBits == 0) {
         throw Unsupported("no memory type takes every image the frame's arena places");
+    }
 
     laid.mOffsets.resize(declared.size());
     laid.mWhole.size = ImageArena::layOut(laid.mNeeds, laid.mOffsets);
@@ -45,8 +46,9 @@ Laid layOutOn(const LogicalDevice& device, const std::span<const ArenaImage> dec
 } // namespace
 
 ImageArena::ImageArena(const DeviceMakers makers, const std::span<const ArenaImage> declared) {
-    if (declared.empty())
+    if (declared.empty()) {
         return;
+    }
 
     const Laid laid = layOutOn(makers.getDevice(), declared);
     mMemory = makers.getMemory().take(laid.mWhole, MemoryUse::Frame, "the frame's image arena");
@@ -60,17 +62,19 @@ ImageArena::ImageArena(const DeviceMakers makers, const std::span<const ArenaIma
         const VkDeviceSize begin = laid.mOffsets[at];
         const VkDeviceSize end = begin + laid.mNeeds[at].mSize;
         bool aliases = false;
-        for (std::size_t other = 0; other < declared.size(); ++other)
+        for (std::size_t other = 0; other < declared.size(); ++other) {
             aliases = aliases
                 || (laid.mNeeds[other].mSpan.mLast < laid.mNeeds[at].mSpan.mFirst && laid.mOffsets[other] < end
                     && begin < laid.mOffsets[other] + laid.mNeeds[other].mSize);
+        }
         mFirstUses.push_back(aliases ? &Use::sAliased : &Use::sUndefined);
     }
 }
 
 VkDeviceSize ImageArena::bytesFor(const LogicalDevice& device, const std::span<const ArenaImage> declared) {
-    if (declared.empty())
+    if (declared.empty()) {
         return 0;
+    }
     return layOutOn(device, declared).mWhole.size;
 }
 
@@ -95,18 +99,23 @@ VkDeviceSize ImageArena::layOut(const std::span<const ArenaNeed> needs, const st
         VkDeviceSize best = ~VkDeviceSize{ 0 };
         const auto tryAt = [&](const VkDeviceSize candidate) {
             const VkDeviceSize offset = alignUp(candidate, need.mAlignment);
-            if (offset >= best)
+            if (offset >= best) {
                 return;
-            for (const std::size_t other : placed)
+            }
+            for (const std::size_t other : placed) {
                 if (needs[other].mSpan.meets(need.mSpan) && offsets[other] < offset + need.mSize
-                    && offset < offsets[other] + needs[other].mSize)
+                    && offset < offsets[other] + needs[other].mSize) {
                     return;
+                }
+            }
             best = offset;
         };
         tryAt(0);
-        for (const std::size_t other : placed)
-            if (needs[other].mSpan.meets(need.mSpan))
+        for (const std::size_t other : placed) {
+            if (needs[other].mSpan.meets(need.mSpan)) {
                 tryAt(offsets[other] + needs[other].mSize);
+            }
+        }
 
         offsets[at] = best;
         covered = std::max(covered, best + need.mSize);

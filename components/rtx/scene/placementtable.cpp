@@ -31,16 +31,18 @@ void PlacementTable::count(const PlacementIndex slot) {
     const InstanceCounts share = shareOf(mRows.at(slot));
     mCounts += share;
 
-    if (share.mMedium + share.mAdditive > 0)
+    if (share.mMedium + share.mAdditive > 0) {
         mPresent.addMakingRoom(slot);
+    }
 }
 
 void PlacementTable::discount(const PlacementIndex slot) {
     const InstanceCounts share = shareOf(mRows.at(slot));
     mCounts -= share;
 
-    if (share.mMedium + share.mAdditive > 0)
+    if (share.mMedium + share.mAdditive > 0) {
         mPresent.remove(slot);
+    }
 }
 
 PlacementIndex PlacementTable::add(const MeshInstance& instance, const Material::Traversed& worn) {
@@ -64,8 +66,9 @@ PlacementIndex PlacementTable::add(const MeshInstance& instance, const Material:
 template <class Key>
 void PlacementTable::link(const PlacementIndex slot, const Key key, RowVector<PlacementIndex, Key>& heads,
     PlacementLinks PlacementRow::* const links) {
-    if (key == sNoRow)
+    if (key == sNoRow) {
         return;
+    }
 
     // Grown with the materials or the meshes rather than with the slots, on the arrival that
     // first names a key this high: their table grows on the same frame.
@@ -74,31 +77,36 @@ void PlacementTable::link(const PlacementIndex slot, const Key key, RowVector<Pl
     PlacementLinks& at = mRows.at(slot).*links;
     const PlacementIndex first = heads[key];
     at = PlacementLinks{ .mNext = first };
-    if (first != sNoRow)
+    if (first != sNoRow) {
         (mRows.at(first).*links).mPrevious = slot;
+    }
     heads[key] = slot;
 }
 
 template <class Key>
 void PlacementTable::unlink(const PlacementIndex slot, const Key key, RowVector<PlacementIndex, Key>& heads,
     PlacementLinks PlacementRow::* const links) {
-    if (key == sNoRow)
+    if (key == sNoRow) {
         return;
+    }
 
     PlacementLinks& at = mRows.at(slot).*links;
-    if (at.mPrevious != sNoRow)
+    if (at.mPrevious != sNoRow) {
         (mRows.at(at.mPrevious).*links).mNext = at.mNext;
-    else
+    } else {
         heads[key] = at.mNext;
-    if (at.mNext != sNoRow)
+    }
+    if (at.mNext != sNoRow) {
         (mRows.at(at.mNext).*links).mPrevious = at.mPrevious;
+    }
 
     at = PlacementLinks{};
 }
 
 void PlacementTable::rewriteWearing(const MaterialIndex material, const Material::Traversed& worn) {
-    if (!mFirstWearing.holds(material))
+    if (!mFirstWearing.holds(material)) {
         return;
+    }
 
     for (PlacementIndex slot = mFirstWearing[material]; slot != sNoRow; slot = mRows.at(slot).mWearing.mNext) {
         discount(slot);
@@ -113,8 +121,9 @@ void PlacementTable::fade(const PlacementIndex slot, const float opacity) {
     assert(isPlaced(slot) && "a slot nothing stands in");
     assert(row.mInstance.mStander == Stander::Walk && "a fade of a placement the ring stood");
 
-    if (row.mInstance.mOpacity == opacity)
+    if (row.mInstance.mOpacity == opacity) {
         return;
+    }
 
     // Counted again, because whether a cutout is asked its question turns on the opacity.
     discount(slot);
@@ -129,8 +138,9 @@ bool PlacementTable::move(const PlacementIndex slot, const WorldTransform& trans
     assert(isPlaced(slot) && "a slot nothing stands in");
     assert(row.mInstance.mStander == by && "a slot moved by a stander that did not stand it");
 
-    if (row.mInstance.mTransform == transform)
+    if (row.mInstance.mTransform == transform) {
         return false;
+    }
 
     row.mInstance.mTransform = transform;
     mMoved.addMakingRoom(slot);
@@ -177,8 +187,9 @@ void PlacementTable::describePresences(RowSpan<const MeshRange, MeshIndex> meshe
         const InstanceCounts share = shareOf(row);
 
         const osg::BoundingBoxf box = placed.placedBox(meshes[placed.mMesh].mBounds, origin);
-        if (!box.valid())
+        if (!box.valid()) {
             continue;
+        }
 
         into.push_back(Shaders::GpuPresence{
             .mCentre = box.center(),
@@ -198,8 +209,9 @@ void PlacementTable::advance() {
     mSettled.clear();
     for (const PlacementIndex slot : mMoved.getSlots()) {
         PlacementRow& row = mRows.at(slot);
-        if (row.mPrevious == row.mInstance.mTransform)
+        if (row.mPrevious == row.mInstance.mTransform) {
             continue;
+        }
         row.mPrevious = row.mInstance.mTransform;
         mSettled.addMakingRoom(slot);
     }

@@ -64,8 +64,9 @@ Shaders::GpuMaterial toGpu(const Material& material) {
     const Material::Traversed traversed = material.getTraversed();
     // A soft edge's row carries its floor where the reference stands, its cut being the one every soft
     // edge has (`GpuMaterial::mAlphaReference`).
-    if (material.isSoftEdged())
+    if (material.isSoftEdged()) {
         assert(test.mReference == Shaders::ALPHA_BLEND_CUTOFF);
+    }
 
     const std::uint16_t apart = material.getUnitsApart();
     const auto apartAt
@@ -252,8 +253,9 @@ void SceneBuffers::writeMeshes(Uploads& uploads, const SceneDesc& scene, std::sp
     // **Out of the arrivals**, the host's one copy of a mesh, which goes once this hand-over has it.
     for (const MeshIndex mesh : meshes) {
         const MeshRange& range = scene.meshes().getRows()[mesh];
-        if (range.mVertices.empty())
+        if (range.mVertices.empty()) {
             continue;
+        }
 
         const MeshGeometry geometry = scene.meshes().getArrival(mesh);
         if (range.mDeformed.has_value()) {
@@ -268,8 +270,9 @@ void SceneBuffers::writeMeshes(Uploads& uploads, const SceneDesc& scene, std::sp
         mTexCoords.writeAt(uploads, range.mVertices.mOffset, geometry.mTexCoords);
         mColours.writeAt(uploads, range.mVertices.mOffset, geometry.mColours);
 
-        if (!range.mExtraTexCoords.empty())
+        if (!range.mExtraTexCoords.empty()) {
             mExtraTexCoords.writeAt(uploads, range.mExtraTexCoords.mOffset, geometry.mExtraTexCoords);
+        }
     }
 
     mMeshRows.resize(scene.meshes().getRows().size());
@@ -299,8 +302,9 @@ void SceneBuffers::writeMeshes(Uploads& uploads, const SceneDesc& scene, std::sp
     const std::span<const Shaders::GpuMesh> rows = mMeshRows.items();
     for (std::size_t first = 0; first < meshes.size();) {
         std::size_t last = first;
-        while (last + 1 < meshes.size() && meshes[last + 1].at() == meshes[last].at() + 1)
+        while (last + 1 < meshes.size() && meshes[last + 1].at() == meshes[last].at() + 1) {
             ++last;
+        }
         uploads.write(mMeshTable.get(), VkDeviceSize{ meshes[first].at() } * sizeof(Shaders::GpuMesh),
             std::as_bytes(rows.subspan(meshes[first].at(), last - first + 1)));
         first = last + 1;
@@ -328,8 +332,9 @@ std::optional<UnitTransformIndex> SceneBuffers::transformsOf(
     mTransformsOf.growTo(material, UnitTransformIndex());
     UnitTransformIndex& held = mTransformsOf[material];
     if (!written.readsUnitTransforms()) {
-        if (!held.isNone())
+        if (!held.isNone()) {
             mFreeTransforms.free(held);
+        }
         held = UnitTransformIndex();
         return std::nullopt;
     }
@@ -366,11 +371,14 @@ void SceneBuffers::shade(const SceneDesc& scene, const FrameSlot slot, Uploads& 
         mMaterialTable.write(MaterialRecordIndex(Shaders::MATERIAL_ROW_UNTEXTURED)) = sentinelMaterial();
         mMaterialMapTable.write(MaterialRecordIndex(Shaders::MATERIAL_ROW_UNTEXTURED))
             = toGpuMaps(Material{}, std::nullopt);
-        for (const MaterialIndex at : everyRow<MaterialIndex>(materials.size()))
+        for (const MaterialIndex at : everyRow<MaterialIndex>(materials.size())) {
             write(materialRecordOf(at), materials[at]);
-    } else
-        for (const MaterialIndex at : scene.materials().getWritten())
+        }
+    } else {
+        for (const MaterialIndex at : scene.materials().getWritten()) {
             write(materialRecordOf(at), materials[at]);
+        }
+    }
 
     mMaterialTable.sync(slot, uploads);
     mMaterialMapTable.sync(slot, uploads);
@@ -395,13 +403,16 @@ void SceneBuffers::writeMaterialRuns(Uploads& uploads, const SceneDesc& scene, c
     mLayers.ensureKeeping(batch, layers.size() * sizeof(Shaders::GpuLayer));
     mMasks.ensureKeeping(batch, VkDeviceSize{ scene.materials().getMaskRuns().getEnd() } * sizeof(float));
 
-    if (runs == Runs::Whole)
+    if (runs == Runs::Whole) {
         uploads.write(mLayers.get(), 0, std::as_bytes(layers));
-    else
-        for (const Run run : arrived.mLayers)
+    } else {
+        for (const Run run : arrived.mLayers) {
             uploads.write(mLayers.get(), run.mOffset * sizeof(Shaders::GpuLayer), std::as_bytes(run.in(layers)));
-    for (const ArrivedMask& mask : arrived.mMasks)
+        }
+    }
+    for (const ArrivedMask& mask : arrived.mMasks) {
         uploads.write(mMasks.get(), mask.mRun.mOffset * sizeof(float), std::as_bytes(arrived.weightsOf(mask)));
+    }
 
     mStagedRuns = scene.materials().getRunRevision();
 }
@@ -420,8 +431,9 @@ void SceneBuffers::place(const SceneDesc& scene, RowSpan<const InstanceRecord, P
 
     const auto placeRow = [&](const PlacementIndex at) {
         const InstanceRecord& record = records[at];
-        if (!record.mPlaced)
+        if (!record.mPlaced) {
             return;
+        }
 
         Shaders::GpuInstance& row = mInstanceTable.write(at);
         row.mMesh = record.mMesh.at();
@@ -447,20 +459,23 @@ void SceneBuffers::place(const SceneDesc& scene, RowSpan<const InstanceRecord, P
     // thousands of placements and a frame moves hundreds; writing every row to change those was
     // a memcpy of megabytes a frame. Which copies are then behind is the table's own answer,
     // and it is the same answer the acceleration structure's rows get from the same list.
-    for (const PlacementIndex at : rowsBetween<PlacementIndex>(had, records.size()))
+    for (const PlacementIndex at : rowsBetween<PlacementIndex>(had, records.size())) {
         placeRow(at);
+    }
 
-    for (const PlacementIndex at : changed)
+    for (const PlacementIndex at : changed) {
         placeRow(at);
+    }
 
     mInstanceTable.sync(slot, uploads);
 
     mLightGrid.rebuild(scene.lights());
     for (Tables& copy : mTables.live()) {
-        if (mLightGrid.wasMadeAgain())
+        if (mLightGrid.wasMadeAgain()) {
             copy.mLightCellsOwed.oweEverything();
-        else
+        } else {
             copy.mLightCellsOwed.owe(mLightGrid.getRewritten());
+        }
     }
 
     // The tables go over as they lie: the scene's rows are the device's, so a placement is a
@@ -476,10 +491,12 @@ void SceneBuffers::place(const SceneDesc& scene, RowSpan<const InstanceRecord, P
     const std::span<const Shaders::GpuPresence> presences = mPresenceScratch;
 
     tables.mLights.ensure(lights.size_bytes());
-    if (tables.mLightCells.ensure(lightCells.size_bytes()))
+    if (tables.mLightCells.ensure(lightCells.size_bytes())) {
         tables.mLightCellsOwed.oweEverything();
-    if (tables.mLightList.ensure(lightList.size_bytes()))
+    }
+    if (tables.mLightList.ensure(lightList.size_bytes())) {
         tables.mLightCellsOwed.oweEverything();
+    }
     tables.mEmitters.ensure(emitters.size_bytes());
     tables.mSprites.ensure(sprites.size_bytes());
     tables.mPresences.ensure(presences.size_bytes());
@@ -491,8 +508,9 @@ void SceneBuffers::place(const SceneDesc& scene, RowSpan<const InstanceRecord, P
     } else {
         // Each cell owed and its two runs of the list, in order, as one write a table.
         mCellOrder.clear();
-        for (const LightCellIndex cell : tables.mLightCellsOwed.getRows())
+        for (const LightCellIndex cell : tables.mLightCellsOwed.getRows()) {
             mCellOrder.push_back(cell.at());
+        }
         std::sort(mCellOrder.begin(), mCellOrder.end());
         mCellRuns.clear();
         mListRuns.clear();
@@ -519,8 +537,9 @@ void SceneBuffers::place(const SceneDesc& scene, RowSpan<const InstanceRecord, P
     tables.mSpriteCount = static_cast<std::uint32_t>(sprites.size());
     tables.mEmitterCount = static_cast<std::uint32_t>(emitters.size());
     tables.mLitSpriteCount = 0;
-    for (const SpriteEmitter& emitter : emitters)
+    for (const SpriteEmitter& emitter : emitters) {
         tables.mLitSpriteCount += (emitter.mFlags & Shaders::EMITTER_ADDITIVE) == 0u ? emitter.mCount : 0u;
+    }
     uploads.write(tables.mPresences.get(), 0, presences);
     tables.mPresenceCount = static_cast<std::uint32_t>(presences.size());
 
@@ -586,8 +605,9 @@ VkDeviceSize SceneBuffers::getBytes() const {
     VkDeviceSize total = mMeshTable.get().getSize() + mLayers.get().getSize() + mMasks.get().getSize()
         + mInstanceTable.getBytes() + mMaterialTable.getBytes() + mMaterialMapTable.getBytes()
         + mUnitTransformTable.getBytes();
-    for (const Tables& tables : mTables.live())
+    for (const Tables& tables : mTables.live()) {
         total += tables.getBytes();
+    }
 
     return total;
 }

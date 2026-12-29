@@ -34,8 +34,9 @@ public:
 
     template <typename T>
     Log& operator<<(const T& rhs) {
-        if (mShouldLog)
+        if (mShouldLog) {
             std::cout << rhs;
+        }
 
         return *this;
     }

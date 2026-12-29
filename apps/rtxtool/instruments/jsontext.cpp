@@ -26,10 +26,11 @@ std::string jsonString(std::string_view text) {
                 quoted += "\\r";
                 break;
             default:
-                if (static_cast<std::uint8_t>(c) < 0x20)
+                if (static_cast<std::uint8_t>(c) < 0x20) {
                     quoted += std::format("\\u{:04x}", static_cast<std::uint32_t>(c));
-                else
+                } else {
                     quoted += c;
+                }
         }
     }
     return quoted + '"';

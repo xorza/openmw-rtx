@@ -57,8 +57,9 @@ std::optional<osg::Vec3d> groundUnder(osg::Group& root, const double x, const do
     visitor.setTraversalMask(sTerrainMask);
     root.accept(visitor);
 
-    if (!intersector->containsIntersections())
+    if (!intersector->containsIntersections()) {
         return std::nullopt;
+    }
 
     return intersector->getFirstIntersection().getWorldIntersectPoint();
 }
@@ -119,9 +120,10 @@ std::vector<Met> metAlong(osg::Group& root, const osg::Vec3d& from, const osg::V
     std::vector<Met> met;
     for (const osgUtil::LineSegmentIntersector::Intersection& hit : intersector->getIntersections()) {
         Met one{ .mWhere = hit.getWorldIntersectPoint(), .mRefNum = std::nullopt };
-        for (osg::Node* node : hit.nodePath)
+        for (osg::Node* node : hit.nodePath) {
             SceneUtil::forEachUserData<RefnumMarker>(
                 *node, [&](const RefnumMarker& marker) { one.mRefNum = marker.mRefnum; });
+        }
         met.push_back(one);
     }
     return met;
@@ -139,8 +141,9 @@ std::vector<osg::Vec3d> hitsAlong(
     root.accept(visitor);
 
     std::vector<osg::Vec3d> hits;
-    for (const osgUtil::LineSegmentIntersector::Intersection& hit : intersector->getIntersections())
+    for (const osgUtil::LineSegmentIntersector::Intersection& hit : intersector->getIntersections()) {
         hits.push_back(hit.getWorldIntersectPoint());
+    }
     return hits;
 }
 
@@ -308,8 +311,9 @@ TEST(RtxTracedTerrainTest, aLoadedCellAnswersADownwardRayAtTheLandsHeight) {
 /// 2 × 8192 + 2988 = 19372, and in cell 3 at 27564. The nearest alone is cell 2's.
 TEST(RtxTracedTerrainTest, pastTheLoadedCellsARayMeetsTheGroundTheRingStands) {
     Making making;
-    for (std::int32_t x = 0; x <= 4; ++x)
+    for (std::int32_t x = 0; x <= 4; ++x) {
         making.mLand.mWithData.push_back(osg::Vec2i(x, 0));
+    }
     TracedTerrain ground = making.make();
     ground.loadCell(0, 0);
 
@@ -362,16 +366,18 @@ TEST(RtxTracedTerrainTest, pastTheLoadedCellsARayMeetsTheGroundTheRingStands) {
 /// out, and not from the ring once its cell is loaded, whose own nodes answer then.
 TEST(RtxTracedTerrainTest, pastTheLoadedCellsARayMeetsTheStaticsTheRingStands) {
     Making making;
-    for (std::int32_t x = 0; x <= 4; ++x)
+    for (std::int32_t x = 0; x <= 4; ++x) {
         making.mLand.mWithData.push_back(osg::Vec2i(x, 0));
+    }
     TracedTerrain ground = making.make();
 
     constexpr auto cell = static_cast<double>(Rtx::Testing::FakeLand::sCellSize);
     osg::ref_ptr<osg::Geometry> quad = new osg::Geometry;
     osg::ref_ptr<osg::Vec3Array> corners = new osg::Vec3Array;
     for (const osg::Vec3f& corner : { osg::Vec3f(-100.0f, -100.0f, 0.0f), osg::Vec3f(100.0f, -100.0f, 0.0f),
-             osg::Vec3f(100.0f, 100.0f, 0.0f), osg::Vec3f(-100.0f, 100.0f, 0.0f) })
+             osg::Vec3f(100.0f, 100.0f, 0.0f), osg::Vec3f(-100.0f, 100.0f, 0.0f) }) {
         corners->push_back(corner);
+    }
     quad->setVertexArray(corners);
     quad->addPrimitiveSet(new osg::DrawArrays(GL_QUADS, 0, 4));
 
@@ -425,16 +431,18 @@ public:
 /// the source alone.
 TEST(RtxTracedTerrainTest, aDeformingPartTheRingStandsIsMetByItsSource) {
     Making making;
-    for (std::int32_t x = 0; x <= 4; ++x)
+    for (std::int32_t x = 0; x <= 4; ++x) {
         making.mLand.mWithData.push_back(osg::Vec2i(x, 0));
+    }
     TracedTerrain ground = making.make();
 
     constexpr auto cell = static_cast<double>(Rtx::Testing::FakeLand::sCellSize);
     osg::ref_ptr<osg::Geometry> source = new osg::Geometry;
     osg::ref_ptr<osg::Vec3Array> corners = new osg::Vec3Array;
     for (const osg::Vec3f& corner : { osg::Vec3f(-100.0f, -100.0f, 0.0f), osg::Vec3f(100.0f, -100.0f, 0.0f),
-             osg::Vec3f(100.0f, 100.0f, 0.0f), osg::Vec3f(-100.0f, 100.0f, 0.0f) })
+             osg::Vec3f(100.0f, 100.0f, 0.0f), osg::Vec3f(-100.0f, 100.0f, 0.0f) }) {
         corners->push_back(corner);
+    }
     source->setVertexArray(corners);
     source->addPrimitiveSet(new osg::DrawArrays(GL_QUADS, 0, 4));
 

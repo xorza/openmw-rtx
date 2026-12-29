@@ -23,17 +23,21 @@ namespace
 // Populates a weapon struct from a Lua table.
 ESM::Weapon tableToWeapon(const sol::table& rec) {
     ESM::Weapon weapon;
-    if (rec["template"] != sol::nil)
+    if (rec["template"] != sol::nil) {
         weapon = LuaUtil::cast<ESM::Weapon>(rec["template"]);
-    else
+    } else {
         weapon.blank();
+    }
 
-    if (rec["name"] != sol::nil)
+    if (rec["name"] != sol::nil) {
         weapon.mName = rec["name"];
-    if (rec["model"] != sol::nil)
+    }
+    if (rec["model"] != sol::nil) {
         weapon.mModel = Misc::ResourceHelpers::meshPathForESM3(rec["model"].get<std::string_view>());
-    if (rec["icon"] != sol::nil)
+    }
+    if (rec["icon"] != sol::nil) {
         weapon.mIcon = rec["icon"].get<std::string_view>();
+    }
     if (rec["enchant"] != sol::nil) {
         std::string_view enchantId = rec["enchant"].get<std::string_view>();
         weapon.mEnchant = ESM::RefId::deserializeText(enchantId);
@@ -43,49 +47,64 @@ ESM::Weapon tableToWeapon(const sol::table& rec) {
         weapon.mScript = ESM::RefId::deserializeText(scriptId);
     }
     if (auto isMagical = rec["isMagical"]; isMagical != sol::nil) {
-        if (isMagical)
+        if (isMagical) {
             weapon.mData.mFlags |= ESM::Weapon::Magical;
-        else
+        } else {
             weapon.mData.mFlags &= ~ESM::Weapon::Magical;
+        }
     }
     if (auto isSilver = rec["isSilver"]; isSilver != sol::nil) {
-        if (isSilver)
+        if (isSilver) {
             weapon.mData.mFlags |= ESM::Weapon::Silver;
-        else
+        } else {
             weapon.mData.mFlags &= ~ESM::Weapon::Silver;
+        }
     }
 
     if (rec["type"] != sol::nil) {
         std::int32_t weaponType = rec["type"].get<std::int32_t>();
         ESM::RefId weaponTypeId = ESM::Weapon::indexToRefId(weaponType);
-        if (weaponTypeId.empty())
+        if (weaponTypeId.empty()) {
             throw std::runtime_error("Invalid Weapon Type provided: " + std::to_string(weaponType));
+        }
         weapon.mData.mType = weaponTypeId;
     }
-    if (rec["weight"] != sol::nil)
+    if (rec["weight"] != sol::nil) {
         weapon.mData.mWeight = rec["weight"].get<Misc::FiniteFloat>();
-    if (rec["value"] != sol::nil)
+    }
+    if (rec["value"] != sol::nil) {
         weapon.mData.mValue = rec["value"];
-    if (rec["health"] != sol::nil)
+    }
+    if (rec["health"] != sol::nil) {
         weapon.mData.mHealth = rec["health"];
-    if (rec["speed"] != sol::nil)
+    }
+    if (rec["speed"] != sol::nil) {
         weapon.mData.mSpeed = rec["speed"].get<Misc::FiniteFloat>();
-    if (rec["reach"] != sol::nil)
+    }
+    if (rec["reach"] != sol::nil) {
         weapon.mData.mReach = rec["reach"].get<Misc::FiniteFloat>();
-    if (rec["enchantCapacity"] != sol::nil)
+    }
+    if (rec["enchantCapacity"] != sol::nil) {
         weapon.mData.mEnchant = static_cast<std::uint16_t>(std::round(rec["enchantCapacity"].get<float>() * 10));
-    if (rec["chopMinDamage"] != sol::nil)
+    }
+    if (rec["chopMinDamage"] != sol::nil) {
         weapon.mData.mChop[0] = rec["chopMinDamage"];
-    if (rec["chopMaxDamage"] != sol::nil)
+    }
+    if (rec["chopMaxDamage"] != sol::nil) {
         weapon.mData.mChop[1] = rec["chopMaxDamage"];
-    if (rec["slashMinDamage"] != sol::nil)
+    }
+    if (rec["slashMinDamage"] != sol::nil) {
         weapon.mData.mSlash[0] = rec["slashMinDamage"];
-    if (rec["slashMaxDamage"] != sol::nil)
+    }
+    if (rec["slashMaxDamage"] != sol::nil) {
         weapon.mData.mSlash[1] = rec["slashMaxDamage"];
-    if (rec["thrustMinDamage"] != sol::nil)
+    }
+    if (rec["thrustMinDamage"] != sol::nil) {
         weapon.mData.mThrust[0] = rec["thrustMinDamage"];
-    if (rec["thrustMaxDamage"] != sol::nil)
+    }
+    if (rec["thrustMaxDamage"] != sol::nil) {
         weapon.mData.mThrust[1] = rec["thrustMaxDamage"];
+    }
 
     return weapon;
 }

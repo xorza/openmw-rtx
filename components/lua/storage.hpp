@@ -114,8 +114,9 @@ private:
     std::set<const Section*> mRunningCallbacks;
     bool mActive = false;
     void checkIfActive() const {
-        if (!mActive)
+        if (!mActive) {
             throw std::logic_error("Trying to access inactive storage");
+        }
     }
     static void registerLifeTime(LuaUtil::LuaView& view, sol::table& res);
 };

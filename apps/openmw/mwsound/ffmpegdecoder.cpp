@@ -18,8 +18,9 @@
 namespace MWSound
 {
 void AVIOContextDeleter::operator()(AVIOContext* ptr) const {
-    if (ptr->buffer != nullptr)
+    if (ptr->buffer != nullptr) {
         av_freep(static_cast<void*>(&ptr->buffer));
+    }
 
     avio_context_free(&ptr);
 }
@@ -44,13 +45,17 @@ std::int32_t FFmpegDecoder::readPacket(void* userData, std::uint8_t* buf, std::i
         const std::streamoff pos = stream.tellg();
         stream.read(reinterpret_cast<char*>(buf), bufSize);
         std::streamsize count = stream.gcount();
-        if (count == 0)
+        if (count == 0) {
             return AVERROR_EOF;
-        if (count > std::numeric_limits<std::int32_t>::max())
+        }
+        if (count > std::numeric_limits<std::int32_t>::max()) {
             return AVERROR_BUG;
-        for (const auto& [offset, value] : self.mPatchedBytes)
-            if (offset >= pos && offset < pos + count)
+        }
+        for (const auto& [offset, value] : self.mPatchedBytes) {
+            if (offset >= pos && offset < pos + count) {
                 buf[offset - pos] = static_cast<std::uint8_t>(value);
+            }
+        }
         return static_cast<std::int32_t>(count);
     } catch (std::exception&) {
         return AVERROR_UNKNOWN;
@@ -78,14 +83,15 @@ std::int64_t FFmpegDecoder::seek(void* userData, std::int64_t offset, std::int32
         return static_cast<std::int64_t>(size - static_cast<std::size_t>(self.mStreamBase));
     }
 
-    if (whence == SEEK_SET)
+    if (whence == SEEK_SET) {
         stream.seekg(offset + self.mStreamBase, std::ios_base::beg);
-    else if (whence == SEEK_CUR)
+    } else if (whence == SEEK_CUR) {
         stream.seekg(offset, std::ios_base::cur);
-    else if (whence == SEEK_END)
+    } else if (whence == SEEK_END) {
         stream.seekg(offset, std::ios_base::end);
-    else
+    } else {
         return -1;
+    }
 
     return static_cast<std::streamoff>(stream.tellg()) - self.mStreamBase;
 }
@@ -94,15 +100,17 @@ std::int64_t FFmpegDecoder::seek(void* userData, std::int64_t offset, std::int32
  * correct stream. It won't buffer data for streams that the app doesn't have a
  * handle for. */
 bool FFmpegDecoder::getNextPacket() {
-    if (!mStream)
+    if (!mStream) {
         return false;
+    }
 
     std::ptrdiff_t streamIdx = mStream - mFormatCtx->streams;
     while (av_read_frame(mFormatCtx.get(), &mPacket) >= 0) {
         /* Check if the packet belongs to this stream */
         if (streamIdx == mPacket.stream_index) {
-            if (mPacket.pts != AV_NOPTS_VALUE)
+            if (mPacket.pts != AV_NOPTS_VALUE) {
                 mNextPts = av_q2d((*mStream)->time_base) * static_cast<double>(mPacket.pts);
+            }
             return true;
         }
 
@@ -116,27 +124,32 @@ bool FFmpegDecoder::getNextPacket() {
 bool FFmpegDecoder::getAVAudioData() {
     bool gotFrame = false;
 
-    if (mCodecCtx->codec_type != AVMEDIA_TYPE_AUDIO)
+    if (mCodecCtx->codec_type != AVMEDIA_TYPE_AUDIO) {
         return false;
+    }
 
     do {
         /* Decode some data, and check for errors */
         std::int32_t ret = avcodec_receive_frame(mCodecCtx.get(), mFrame.get());
         if (ret == AVERROR(EAGAIN)) {
-            if (mPacket.size == 0 && !getNextPacket())
+            if (mPacket.size == 0 && !getNextPacket()) {
                 return false;
+            }
             ret = avcodec_send_packet(mCodecCtx.get(), &mPacket);
             av_packet_unref(&mPacket);
-            if (ret == 0)
+            if (ret == 0) {
                 continue;
+            }
         }
-        if (ret != 0)
+        if (ret != 0) {
             return false;
+        }
 
         av_packet_unref(&mPacket);
 
-        if (mFrame->nb_samples == 0)
+        if (mFrame->nb_samples == 0) {
             continue;
+        }
         gotFrame = true;
 
         if (mSwr) {
@@ -144,10 +157,11 @@ bool FFmpegDecoder::getAVAudioData() {
                 av_freep(static_cast<void*>(&mDataBuf));
                 if (av_samples_alloc(&mDataBuf, nullptr, mOutputChannelLayout.nb_channels, mFrame->nb_samples,
                         mOutputSampleFormat, 0)
-                    < 0)
+                    < 0) {
                     return false;
-                else
+                } else {
                     mDataBufLen = mFrame->nb_samples;
+                }
             }
 
             if (swr_convert(mSwr, &mDataBuf, mFrame->nb_samples,
@@ -156,8 +170,9 @@ bool FFmpegDecoder::getAVAudioData() {
                 return false;
             }
             mFrameData = &mDataBuf;
-        } else
+        } else {
             mFrameData = &mFrame->data[0];
+        }
 
     } while (!gotFrame);
     mNextPts += static_cast<double>(mFrame->nb_samples) / mCodecCtx->sample_rate;
@@ -171,8 +186,9 @@ std::size_t FFmpegDecoder::readAVAudioData(void* data, std::size_t length) {
     while (dec < length) {
         /* If there's no decoded data, find some */
         if (mFramePos >= mFrameSize) {
-            if (!getAVAudioData())
+            if (!getAVAudioData()) {
                 break;
+            }
             mFramePos = 0;
             mFrameSize = static_cast<std::size_t>(mFrame->nb_samples * mOutputChannelLayout.nb_channels)
                 * static_cast<std::size_t>(av_get_bytes_per_sample(mOutputSampleFormat));
@@ -196,9 +212,11 @@ std::size_t FFmpegDecoder::readAVAudioData(void* data, std::size_t length) {
 namespace
 {
 AVStream** findAudioStream(AVFormatContext& ctx) {
-    for (std::uint32_t j = 0; j < ctx.nb_streams; j++)
-        if (ctx.streams[j]->codecpar->codec_type == AVMEDIA_TYPE_AUDIO)
+    for (std::uint32_t j = 0; j < ctx.nb_streams; j++) {
+        if (ctx.streams[j]->codecpar->codec_type == AVMEDIA_TYPE_AUDIO) {
             return &ctx.streams[j];
+        }
+    }
     return nullptr;
 }
 
@@ -210,14 +228,18 @@ bool hasCompleteAudioParameters(const AVStream& stream) {
 
 const AVInputFormat* guessFormat(VFS::Path::NormalizedView fname) {
     const auto ext = fname.extension();
-    if (ext == "wav")
+    if (ext == "wav") {
         return av_find_input_format("wav");
-    if (ext == "mp3")
+    }
+    if (ext == "mp3") {
         return av_find_input_format("mp3");
-    if (ext == "ogg" || ext == "opus")
+    }
+    if (ext == "ogg" || ext == "opus") {
         return av_find_input_format("ogg");
-    if (ext == "flac")
+    }
+    if (ext == "flac") {
         return av_find_input_format("flac");
+    }
     return nullptr;
 }
 } // namespace
@@ -234,8 +256,9 @@ bool FFmpegDecoder::openContext(const char* name, const AVInputFormat* fmt, bool
     // (the probed path tolerates it, which hid this).
     constexpr std::int32_t ioBufferSize = 8192;
     auto* ioBuffer = static_cast<std::uint8_t*>(av_malloc(ioBufferSize));
-    if (ioBuffer == nullptr)
+    if (ioBuffer == nullptr) {
         throw std::runtime_error("Failed to allocate AVIO buffer");
+    }
     ioCtx.reset(avio_alloc_context(ioBuffer, ioBufferSize, 0, this, readPacket, writePacket, seek));
     if (ioCtx == nullptr) {
         av_freep(static_cast<void*>(&ioBuffer));
@@ -243,8 +266,9 @@ bool FFmpegDecoder::openContext(const char* name, const AVInputFormat* fmt, bool
     }
 
     AVFormatContext* ctx = avformat_alloc_context();
-    if (ctx == nullptr)
+    if (ctx == nullptr) {
         throw std::runtime_error("Failed to allocate context");
+    }
 
     ctx->pb = ioCtx.get();
     if (limitProbe) {
@@ -255,8 +279,9 @@ bool FFmpegDecoder::openContext(const char* name, const AVInputFormat* fmt, bool
     }
 
     // avformat_open_input frees the user supplied AVFormatContext on failure
-    if (avformat_open_input(&ctx, name, fmt, nullptr) != 0)
+    if (avformat_open_input(&ctx, name, fmt, nullptr) != 0) {
         return false;
+    }
 
     formatCtx.reset(std::exchange(ctx, nullptr));
 
@@ -268,8 +293,9 @@ bool FFmpegDecoder::openContext(const char* name, const AVInputFormat* fmt, bool
     // that nothing here reads, costing several milliseconds per wav on the
     // thread that starts the sound (#4880).
     if (stream == nullptr || !hasCompleteAudioParameters(**stream)) {
-        if (avformat_find_stream_info(formatCtx.get(), nullptr) < 0)
+        if (avformat_find_stream_info(formatCtx.get(), nullptr) < 0) {
             return false;
+        }
         stream = findAudioStream(*formatCtx);
     }
 
@@ -300,8 +326,9 @@ void FFmpegDecoder::applyArtShims() {
                 | (static_cast<std::streamoff>(header[8] & 0x7f) << 7) | static_cast<std::streamoff>(header[9] & 0x7f);
             const bool hasFooter = header[3] >= 4 && (header[5] & 0x10) != 0;
             const std::streamoff base = 10 + tagSize + (hasFooter ? 10 : 0);
-            if (base < fileSize)
+            if (base < fileSize) {
                 mStreamBase = base;
+            }
         } else if (std::memcmp(header, "fLaC", 4) == 0) {
             // Metadata blocks: 4-byte headers (is-last bit, 7-bit type,
             // 24-bit length), no checksum over them. Serving PICTURE
@@ -315,12 +342,15 @@ void FFmpegDecoder::applyArtShims() {
             std::uint8_t block[4];
             while (pos < fileSize) {
                 stream.read(reinterpret_cast<char*>(block), sizeof(block));
-                if (stream.gcount() != sizeof(block))
+                if (stream.gcount() != sizeof(block)) {
                     break;
-                if ((block[0] & 0x7f) == picture)
+                }
+                if ((block[0] & 0x7f) == picture) {
                     mPatchedBytes.emplace_back(pos, static_cast<char>((block[0] & 0x80) | padding));
-                if (block[0] & 0x80)
+                }
+                if (block[0] & 0x80) {
                     break;
+                }
                 pos += 4
                     + ((static_cast<std::streamoff>(block[1]) << 16) | (static_cast<std::streamoff>(block[2]) << 8)
                         | static_cast<std::streamoff>(block[3]));
@@ -336,16 +366,18 @@ void FFmpegDecoder::applyArtShims() {
 void FFmpegDecoder::open(VFS::Path::NormalizedView fname) {
     close();
     std::shared_ptr<const HeadBuffer> buffer;
-    if (mHeadCache != nullptr)
+    if (mHeadCache != nullptr) {
         buffer = mHeadCache->lookup(fname);
+    }
 
     const bool record = mHeadCache != nullptr && buffer == nullptr && mRecordHead;
-    if (buffer != nullptr)
+    if (buffer != nullptr) {
         mDataStream = makeHeadStream(std::move(buffer), *mResourceMgr);
-    else if (record)
+    } else if (record) {
         mDataStream = makeRecordingStream(mResourceMgr->get(fname));
-    else
+    } else {
         mDataStream = mResourceMgr->get(fname);
+    }
     applyArtShims();
 
     AVIOContextPtr ioCtx;
@@ -373,43 +405,52 @@ void FFmpegDecoder::open(VFS::Path::NormalizedView fname) {
 
     // A view of a path held whole in a string, terminated where the string is.
     // NOLINTNEXTLINE(bugprone-suspicious-stringview-data-usage)
-    if (!opened && !openContext(fname.value().data(), nullptr, false, ioCtx, formatCtxPtr, stream))
+    if (!opened && !openContext(fname.value().data(), nullptr, false, ioCtx, formatCtxPtr, stream)) {
         throw std::runtime_error("Failed to open input");
+    }
 
     // Opening is done, so the bytes it read are exactly the prefix the next open of this file needs.
-    if (record)
+    if (record) {
         mHeadCache->insert(fname, *mDataStream);
+    }
 
     const AVCodec* codec = avcodec_find_decoder((*stream)->codecpar->codec_id);
-    if (codec == nullptr)
+    if (codec == nullptr) {
         throw std::runtime_error("No codec found for id " + std::to_string((*stream)->codecpar->codec_id));
+    }
 
     AVCodecContext* codecCtx = avcodec_alloc_context3(codec);
-    if (codecCtx == nullptr)
+    if (codecCtx == nullptr) {
         throw std::runtime_error("Failed to allocate codec context");
+    }
 
     avcodec_parameters_to_context(codecCtx, (*stream)->codecpar);
 
     AVCodecContextPtr codecCtxPtr(std::exchange(codecCtx, nullptr));
 
-    if (avcodec_open2(codecCtxPtr.get(), codec, nullptr) < 0)
+    if (avcodec_open2(codecCtxPtr.get(), codec, nullptr) < 0) {
         throw std::runtime_error(std::string("Failed to open audio codec ") + codec->long_name);
+    }
 
     AVFramePtr frame(av_frame_alloc());
-    if (frame == nullptr)
+    if (frame == nullptr) {
         throw std::runtime_error("Failed to allocate frame");
+    }
 
-    if (codecCtxPtr->sample_fmt == AV_SAMPLE_FMT_U8P)
+    if (codecCtxPtr->sample_fmt == AV_SAMPLE_FMT_U8P) {
         mOutputSampleFormat = AV_SAMPLE_FMT_U8;
+    }
     // FIXME: Check for AL_EXT_FLOAT32 support
     // else if (codecCtxPtr->sample_fmt == AV_SAMPLE_FMT_FLT || codecCtxPtr->sample_fmt == AV_SAMPLE_FMT_FLTP)
     //     mOutputSampleFormat = AV_SAMPLE_FMT_S16;
-    else
+    else {
         mOutputSampleFormat = AV_SAMPLE_FMT_S16;
+    }
 
     mOutputChannelLayout = (*stream)->codecpar->ch_layout; // sefault
-    if (mOutputChannelLayout.u.mask == 0)
+    if (mOutputChannelLayout.u.mask == 0) {
         av_channel_layout_default(&mOutputChannelLayout, codecCtxPtr->ch_layout.nb_channels);
+    }
 
     codecCtxPtr->ch_layout = mOutputChannelLayout;
 
@@ -441,16 +482,17 @@ std::string FFmpegDecoder::getName() {
 }
 
 void FFmpegDecoder::getInfo(std::int32_t* samplerate, ChannelConfig* chans, SampleType* type) {
-    if (!mStream)
+    if (!mStream) {
         throw std::runtime_error("No audio stream info");
+    }
 
-    if (mOutputSampleFormat == AV_SAMPLE_FMT_U8)
+    if (mOutputSampleFormat == AV_SAMPLE_FMT_U8) {
         *type = SampleType_UInt8;
-    else if (mOutputSampleFormat == AV_SAMPLE_FMT_S16)
+    } else if (mOutputSampleFormat == AV_SAMPLE_FMT_S16) {
         *type = SampleType_Int16;
-    else if (mOutputSampleFormat == AV_SAMPLE_FMT_FLT)
+    } else if (mOutputSampleFormat == AV_SAMPLE_FMT_FLT) {
         *type = SampleType_Float32;
-    else {
+    } else {
         mOutputSampleFormat = AV_SAMPLE_FMT_S16;
         *type = SampleType_Int16;
     }
@@ -488,8 +530,9 @@ void FFmpegDecoder::getInfo(std::int32_t* samplerate, ChannelConfig* chans, Samp
 
     *samplerate = mCodecCtx->sample_rate;
     AVChannelLayout chLayout = mCodecCtx->ch_layout;
-    if (chLayout.u.mask == 0)
+    if (chLayout.u.mask == 0) {
         av_channel_layout_default(&chLayout, mCodecCtx->ch_layout.nb_channels);
+    }
 
     if (mOutputSampleFormat != mCodecCtx->sample_fmt || mOutputChannelLayout.u.mask != chLayout.u.mask)
 
@@ -503,11 +546,13 @@ void FFmpegDecoder::getInfo(std::int32_t* samplerate, ChannelConfig* chans, Samp
             mCodecCtx->sample_rate, // input sample rate
             0, // logging level offset
             nullptr); // log context
-        if (!mSwr)
+        if (!mSwr) {
             throw std::runtime_error("Couldn't allocate SwrContext");
+        }
         std::int32_t init = swr_init(mSwr);
-        if (init < 0)
+        if (init < 0) {
             throw std::runtime_error("Couldn't initialize SwrContext: " + std::to_string(init));
+        }
     }
 }
 

@@ -28,9 +28,10 @@ void layBone(const Shaders::GpuBone& bone, const std::span<PoseWord> into) {
 
 Shaders::GpuBone readBone(const std::span<const PoseWord> words) {
     Shaders::GpuBone bone;
-    for (std::size_t row = 0; row < 3; ++row)
+    for (std::size_t row = 0; row < 3; ++row) {
         bone.mRows[row]
             = osg::Vec4f(words[row].mValues[0], words[row].mValues[1], words[row].mValues[2], words[row].mValues[3]);
+    }
     return bone;
 }
 } // namespace
@@ -40,16 +41,18 @@ void packRig(
     into.resize(rigPoseWords(static_cast<std::uint32_t>(bones.size())));
     const std::span<PoseWord> words(into);
     layBone(transform, words.first(3));
-    for (std::size_t at = 0; at < bones.size(); ++at)
+    for (std::size_t at = 0; at < bones.size(); ++at) {
         layBone(bones[at], words.subspan((at + 1) * 3, 3));
+    }
 }
 
 void packWeights(const std::span<const float> weights, std::vector<PoseWord>& into) {
     // Zeroed whole and then written, so the padding past the last weight is a value two runs
     // agree on: the compare in `pose` reads the whole run, and the digest hashes it.
     into.assign(morphPoseWords(static_cast<std::uint32_t>(weights.size())), PoseWord{});
-    if (!weights.empty())
+    if (!weights.empty()) {
         std::memcpy(into.data(), weights.data(), weights.size_bytes());
+    }
 }
 
 Shaders::GpuBone boneAt(const std::span<const PoseWord> pose, const std::uint32_t at) {
@@ -72,16 +75,18 @@ Deform kindOf(const Deformer& deformer) {
 }
 
 std::uint32_t vertexCountOf(const Deformer& deformer) {
-    if (const Rig* const rig = std::get_if<Rig>(&deformer.mBy))
+    if (const Rig* const rig = std::get_if<Rig>(&deformer.mBy)) {
         return rig->mRuns.mCount;
+    }
 
     const auto& morph = std::get<Morph>(deformer.mBy);
     return morph.mTargets > 0 ? morph.mOffsets.mCount / morph.mTargets : 0;
 }
 
 std::uint32_t poseWordsOf(const Deformer& deformer) {
-    if (const Rig* const rig = std::get_if<Rig>(&deformer.mBy))
+    if (const Rig* const rig = std::get_if<Rig>(&deformer.mBy)) {
         return rigPoseWords(rig->mBones);
+    }
 
     return morphPoseWords(std::get<Morph>(deformer.mBy).mTargets);
 }
@@ -132,8 +137,9 @@ bool DeformerTable::pose(const DeformedBy& mesh, const std::span<const PoseWord>
 
     // Compared rather than trusted, because the walk poses every rig it meets and cannot know
     // which of them the engine animated.
-    if (mesh.mPosed && std::equal(words.begin(), words.end(), held.begin()))
+    if (mesh.mPosed && std::equal(words.begin(), words.end(), held.begin())) {
         return false;
+    }
 
     std::copy(words.begin(), words.end(), held.begin());
     return true;
@@ -152,16 +158,18 @@ void DeformerTable::release(const DeformedBy& mesh, const std::uint32_t vertices
     // The deformer goes with its last mesh, and its runs with it. Nothing downstream is told: what a backend
     // holds of a deformer is data at an offset, read by no frame once no mesh names it, and the next one to land
     // in the run is what names it again.
-    if (!dropRow(mesh.mDeformer))
+    if (!dropRow(mesh.mDeformer)) {
         return;
+    }
 
     std::visit(
         [&]<class By>(const By& by) {
             if constexpr (std::is_same_v<By, Rig>) {
                 mRuns.release(by.mRuns);
                 mInfluences.release(by.mInfluences);
-            } else
+            } else {
                 mOffsets.release(by.mOffsets);
+            }
         },
         deformer.mBy);
     deformer = Deformer{};

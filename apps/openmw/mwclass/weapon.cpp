@@ -81,8 +81,9 @@ std::pair<std::vector<std::int32_t>, bool> Weapon::getEquipmentSlots(const MWWor
     } else if (weapClass == ESM::WeaponType::Thrown) {
         slots.push_back((MWWorld::InventoryStore::Slot_CarriedRight));
         stack = true;
-    } else
+    } else {
         slots.push_back((MWWorld::InventoryStore::Slot_CarriedRight));
+    }
 
     return std::make_pair(slots, stack);
 }
@@ -139,15 +140,17 @@ MWGui::ToolTipInfo Weapon::getToolTipInfo(const MWWorld::ConstPtr& ptr, std::int
             = store.get<ESM::Skill>().find(MWMechanics::getWeaponType(ref->mBase->mData.mType)->mSkill);
         std::string_view oneOrTwoHanded;
         if (weaponType->mWeaponClass == ESM::WeaponType::Melee) {
-            if (weaponType->mFlags & ESM::WeaponType::TwoHanded)
+            if (weaponType->mFlags & ESM::WeaponType::TwoHanded) {
                 oneOrTwoHanded = "sTwoHanded";
-            else
+            } else {
                 oneOrTwoHanded = "sOneHanded";
+            }
         }
 
         text += skill->mName;
-        if (!oneOrTwoHanded.empty())
+        if (!oneOrTwoHanded.empty()) {
             text += ", " + store.get<ESM::GameSetting>().find(oneOrTwoHanded)->mValue.getString();
+        }
 
         // weapon damage
         if (weaponType->mWeaponClass == ESM::WeaponType::Thrown) {
@@ -199,8 +202,9 @@ MWGui::ToolTipInfo Weapon::getToolTipInfo(const MWWorld::ConstPtr& ptr, std::int
 
     info.enchant = ref->mBase->mEnchant;
 
-    if (!info.enchant.empty())
+    if (!info.enchant.empty()) {
         info.remainingEnchantCharge = static_cast<std::int32_t>(ptr.getCellRef().getEnchantmentCharge());
+    }
 
     if (MWBase::Environment::get().getWindowManager()->getFullHelp()) {
         info.extra += MWGui::ToolTips::getCellRefString(ptr.getCellRef());
@@ -247,18 +251,21 @@ std::pair<std::int32_t, std::string_view> Weapon::canBeEquipped(
             bool activeWeapUsesAmmo = activeWeaponInfo->mWeaponClass == ESM::WeaponType::Class::Ranged;
             bool sameAmmoType = activeWeaponInfo->mAmmoType == type;
             // special case for ammo equipping
-            if ((activeWeapUsesAmmo && !sameAmmoType) || !isAmmo)
+            if ((activeWeapUsesAmmo && !sameAmmoType) || !isAmmo) {
                 return { 0, "#{sCantEquipWeapWarning}" };
+            }
         }
     }
 
-    if (hasItemHealth(ptr) && getItemHealth(ptr) == 0)
+    if (hasItemHealth(ptr) && getItemHealth(ptr) == 0) {
         return { 0, "#{sInventoryMessage1}" };
+    }
 
     std::pair<std::vector<std::int32_t>, bool> slots = getEquipmentSlots(ptr);
 
-    if (slots.first.empty())
+    if (slots.first.empty()) {
         return { 0, {} };
+    }
 
     if (MWMechanics::getWeaponType(type)->mFlags & ESM::WeaponType::TwoHanded) {
         return { 2, {} };

@@ -22,13 +22,15 @@ public:
         : osg::NodeVisitor(TRAVERSE_ALL_CHILDREN) {}
 
     void apply(osg::Drawable& drawable) override {
-        if (!mEmpty)
+        if (!mEmpty) {
             return;
+        }
 
-        if (dynamic_cast<const osgParticle::ParticleSystem*>(&drawable))
+        if (dynamic_cast<const osgParticle::ParticleSystem*>(&drawable)) {
             mEmpty = false;
-        else
+        } else {
             traverse(drawable);
+        }
     }
 
     void apply(osg::Geometry& geometry) override { mEmpty = false; }
@@ -60,26 +62,30 @@ void configureLight(SceneUtil::Light& light, float radius, bool isExterior) {
     static const std::int32_t quadraticMethod = Fallback::Map::getInt("LightAttenuation_QuadraticMethod");
     static const bool outQuadInLin = Fallback::Map::getBool("LightAttenuation_OutQuadInLin");
 
-    if (useConstant)
+    if (useConstant) {
         constantAttenuation = constantValue;
+    }
 
     if (useLinear) {
         linearAttenuation = linearMethod == 0 ? linearValue : 0.01f;
         float r = radius * linearRadiusMult;
-        if (r > 0.f && (linearMethod == 1 || linearMethod == 2))
+        if (r > 0.f && (linearMethod == 1 || linearMethod == 2)) {
             linearAttenuation = linearValue / std::pow(r, static_cast<float>(linearMethod));
+        }
     }
 
     if (useQuadratic && (!outQuadInLin || isExterior)) {
         quadraticAttenuation = quadraticMethod == 0 ? quadraticValue : 0.01f;
         float r = radius * quadraticRadiusMult;
-        if (r > 0.f && (quadraticMethod == 1 || quadraticMethod == 2))
+        if (r > 0.f && (quadraticMethod == 1 || quadraticMethod == 2)) {
             quadraticAttenuation = quadraticValue / std::pow(r, static_cast<float>(quadraticMethod));
+        }
     }
 
     // If the values are still nonsense, try to at least prevent UB and disable attenuation
-    if (constantAttenuation == 0.f && linearAttenuation == 0.f && quadraticAttenuation == 0.f)
+    if (constantAttenuation == 0.f && linearAttenuation == 0.f && quadraticAttenuation == 0.f) {
         constantAttenuation = 1.f;
+    }
 
     light.setConstantAttenuation(constantAttenuation);
     light.setLinearAttenuation(linearAttenuation);
@@ -139,14 +145,18 @@ osg::ref_ptr<LightSource> createLightSource(
     osg::ref_ptr<SceneUtil::LightController> ctrl(new SceneUtil::LightController);
     ctrl->setDiffuse(light.getDiffuse());
     ctrl->setSpecular(light.getSpecular());
-    if (esmLight.mFlicker)
+    if (esmLight.mFlicker) {
         ctrl->setType(SceneUtil::LightController::LT_Flicker);
-    if (esmLight.mFlickerSlow)
+    }
+    if (esmLight.mFlickerSlow) {
         ctrl->setType(SceneUtil::LightController::LT_FlickerSlow);
-    if (esmLight.mPulse)
+    }
+    if (esmLight.mPulse) {
         ctrl->setType(SceneUtil::LightController::LT_Pulse);
-    if (esmLight.mPulseSlow)
+    }
+    if (esmLight.mPulseSlow) {
         ctrl->setType(SceneUtil::LightController::LT_PulseSlow);
+    }
 
     lightSource->setController(ctrl);
 

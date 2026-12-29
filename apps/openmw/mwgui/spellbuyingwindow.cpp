@@ -77,15 +77,17 @@ void SpellBuyingWindow::addSpell(const ESM::Spell& spell) {
     toAdd->setUserString("SpellCost", "true");
     toAdd->eventMouseButtonClick += MyGUI::newDelegate(this, &SpellBuyingWindow::onSpellButtonClick);
     mSpellsWidgetMap.insert(std::make_pair(toAdd, spell.mId));
-    if (price <= playerGold)
+    if (price <= playerGold) {
         mSpellButtons.emplace_back(std::make_pair(toAdd, mSpellsWidgetMap.size()));
+    }
 }
 
 void SpellBuyingWindow::clearSpells() {
     mSpellsView->setViewOffset(MyGUI::IntPoint(0, 0));
     mCurrentY = 0;
-    while (mSpellsView->getChildCount())
+    while (mSpellsView->getChildCount()) {
         MyGUI::Gui::getInstance().destroyWidget(mSpellsView->getChildAt(0));
+    }
     mSpellsWidgetMap.clear();
     mSpellButtons.clear();
 }
@@ -95,8 +97,9 @@ void SpellBuyingWindow::setPtr(const MWWorld::Ptr& actor) {
 }
 
 void SpellBuyingWindow::setPtr(const MWWorld::Ptr& actor, std::int32_t startOffset) {
-    if (actor.isEmpty() || !actor.getClass().isActor())
+    if (actor.isEmpty() || !actor.getClass().isActor()) {
         throw std::runtime_error("Invalid argument in SpellBuyingWindow::setPtr");
+    }
 
     center();
     mPtr = actor;
@@ -107,18 +110,21 @@ void SpellBuyingWindow::setPtr(const MWWorld::Ptr& actor, std::int32_t startOffs
     std::vector<const ESM::Spell*> spellsToSort;
 
     for (const ESM::Spell* spell : merchantSpells) {
-        if (spell->mData.mType != ESM::Spell::ST_Spell)
+        if (spell->mData.mType != ESM::Spell::ST_Spell) {
             continue; // don't try to sell diseases, curses or powers
+        }
 
         if (actor.getClass().isNpc()) {
             const ESM::Race* race
                 = MWBase::Environment::get().getESMStore()->get<ESM::Race>().find(actor.get<ESM::NPC>()->mBase->mRace);
-            if (race->mPowers.exists(spell->mId))
+            if (race->mPowers.exists(spell->mId)) {
                 continue;
+            }
         }
 
-        if (playerHasSpell(spell->mId))
+        if (playerHasSpell(spell->mId)) {
             continue;
+        }
 
         spellsToSort.push_back(spell);
     }
@@ -140,8 +146,9 @@ void SpellBuyingWindow::setPtr(const MWWorld::Ptr& actor, std::int32_t startOffs
 
             MWBase::WindowManager* winMgr = MWBase::Environment::get().getWindowManager();
             winMgr->setControllerTooltipVisible(Settings::gui().mControllerTooltips);
-            if (winMgr->getControllerTooltipVisible())
+            if (winMgr->getControllerTooltipVisible()) {
                 MWBase::Environment::get().getInputManager()->warpMouseToWidget(mSpellButtons[0].first);
+            }
         }
     }
 
@@ -162,8 +169,9 @@ void SpellBuyingWindow::onSpellButtonClick(MyGUI::Widget* sender) {
     std::int32_t price = *sender->getUserData<std::int32_t>();
 
     MWWorld::Ptr player = MWMechanics::getPlayer();
-    if (price > player.getClass().getContainerStore(player).count(MWWorld::ContainerStore::sGoldId))
+    if (price > player.getClass().getContainerStore(player).count(MWWorld::ContainerStore::sGoldId)) {
         return;
+    }
 
     MWMechanics::CreatureStats& stats = player.getClass().getCreatureStats(player);
     MWMechanics::Spells& spells = stats.getSpells();
@@ -202,20 +210,22 @@ void SpellBuyingWindow::onReferenceUnavailable() {
 }
 
 void SpellBuyingWindow::onMouseWheel(MyGUI::Widget* /*sender*/, std::int32_t rel) {
-    if (mSpellsView->getViewOffset().top + rel * 0.3 > 0)
+    if (mSpellsView->getViewOffset().top + rel * 0.3 > 0) {
         mSpellsView->setViewOffset(MyGUI::IntPoint(0, 0));
-    else
+    } else {
         mSpellsView->setViewOffset(MyGUI::IntPoint(0,
             static_cast<std::int32_t>(
                 static_cast<float>(mSpellsView->getViewOffset().top) + static_cast<float>(rel) * 0.3f)));
+    }
 }
 
 bool SpellBuyingWindow::onControllerButtonEvent(const SDL_GamepadButtonEvent& arg) {
     MWBase::WindowManager* winMgr = MWBase::Environment::get().getWindowManager();
 
     if (arg.button == SDL_GAMEPAD_BUTTON_SOUTH) {
-        if (mControllerFocus < mSpellButtons.size())
+        if (mControllerFocus < mSpellButtons.size()) {
             onSpellButtonClick(mSpellButtons[mControllerFocus].first);
+        }
     } else if (arg.button == SDL_GAMEPAD_BUTTON_EAST) {
         onCancelButtonClicked(mCancelButton);
         return true;
@@ -225,8 +235,9 @@ bool SpellBuyingWindow::onControllerButtonEvent(const SDL_GamepadButtonEvent& ar
     } else if (arg.button == SDL_GAMEPAD_BUTTON_DPAD_UP) {
         winMgr->restoreControllerTooltips();
 
-        if (mSpellButtons.size() <= 1)
+        if (mSpellButtons.size() <= 1) {
             return true;
+        }
 
         mSpellButtons[mControllerFocus].first->setStateSelected(false);
         mControllerFocus = wrap(mControllerFocus, mSpellButtons.size(), -1);
@@ -234,28 +245,31 @@ bool SpellBuyingWindow::onControllerButtonEvent(const SDL_GamepadButtonEvent& ar
     } else if (arg.button == SDL_GAMEPAD_BUTTON_DPAD_DOWN) {
         winMgr->restoreControllerTooltips();
 
-        if (mSpellButtons.size() <= 1)
+        if (mSpellButtons.size() <= 1) {
             return true;
+        }
 
         mSpellButtons[mControllerFocus].first->setStateSelected(false);
         mControllerFocus = wrap(mControllerFocus, mSpellButtons.size(), 1);
         mSpellButtons[mControllerFocus].first->setStateSelected(true);
-    } else
+    } else {
         return true;
+    }
 
     if (mControllerFocus < mSpellButtons.size()) {
         // Scroll the list to keep the active item in view
         std::size_t line = mSpellButtons[mControllerFocus].second;
-        if (line <= 5)
+        if (line <= 5) {
             mSpellsView->setViewOffset(MyGUI::IntPoint(0, 0));
-        else {
+        } else {
             const std::int32_t lineHeight = MWBase::Environment::get().getWindowManager()->getFontSize() + 2;
             mSpellsView->setViewOffset(MyGUI::IntPoint(0, -lineHeight * static_cast<std::int32_t>(line - 5)));
         }
 
         // Warp the mouse to the selected spell to show the tooltip
-        if (MWBase::Environment::get().getWindowManager()->getControllerTooltipVisible())
+        if (MWBase::Environment::get().getWindowManager()->getControllerTooltipVisible()) {
             MWBase::Environment::get().getInputManager()->warpMouseToWidget(mSpellButtons[mControllerFocus].first);
+        }
     }
 
     return true;

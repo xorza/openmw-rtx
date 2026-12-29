@@ -37,24 +37,29 @@ public:
     void apply(osg::Group& node) override { traverse(node); }
 
     void apply(osg::Drawable& drawable) override {
-        if (!filterMatches(drawable.getName()))
+        if (!filterMatches(drawable.getName())) {
             return;
+        }
 
         const osg::Node* node = &drawable;
         bool isRig = dynamic_cast<const SceneUtil::RigGeometry*>(node) != nullptr;
-        if (!isRig)
+        if (!isRig) {
             isRig = dynamic_cast<const SceneUtil::RigGeometryHolder*>(node) != nullptr;
-        if (!isRig)
+        }
+        if (!isRig) {
             return;
+        }
 
         for (auto it = getNodePath().rbegin() + 1; it != getNodePath().rend(); ++it) {
             const osg::Node* parent = *it;
-            if (!filterMatches(parent->getName()))
+            if (!filterMatches(parent->getName())) {
                 break;
+            }
             node = parent;
         }
-        if (std::find(mToCopy.begin(), mToCopy.end(), node) == mToCopy.end())
+        if (std::find(mToCopy.begin(), mToCopy.end(), node) == mToCopy.end()) {
             mToCopy.emplace_back(node);
+        }
     }
 
     void doCopy(Resource::SceneManager* sceneManager) {
@@ -66,11 +71,13 @@ public:
 
 private:
     bool filterMatches(std::string_view name) const {
-        if (Misc::StringUtils::ciStartsWith(name, mFilter))
+        if (Misc::StringUtils::ciStartsWith(name, mFilter)) {
             return true;
+        }
         constexpr std::string_view prefix = "tri ";
-        if (Misc::StringUtils::ciStartsWith(name, prefix))
+        if (Misc::StringUtils::ciStartsWith(name, prefix)) {
             return Misc::StringUtils::ciStartsWith(name.substr(prefix.size()), mFilter);
+        }
         return false;
     }
 
@@ -84,15 +91,17 @@ private:
 };
 
 void mergeUserData(const osg::UserDataContainer* source, osg::Object* target) {
-    if (!source)
+    if (!source) {
         return;
+    }
 
-    if (!target->getUserDataContainer())
+    if (!target->getUserDataContainer()) {
         target->setUserDataContainer(osg::clone(source, osg::CopyOp::SHALLOW_COPY));
-    else {
-        for (std::uint32_t i = 0; i < source->getNumUserObjects(); ++i)
+    } else {
+        for (std::uint32_t i = 0; i < source->getNumUserObjects(); ++i) {
             target->getUserDataContainer()->addUserObject(
                 osg::clone(source->getUserObject(i), osg::CopyOp::SHALLOW_COPY));
+        }
     }
 }
 
@@ -139,20 +148,23 @@ osg::ref_ptr<osg::Node> attach(const osg::ref_ptr<const osg::Node>& toAttach, os
 
         if (findBoneOffset.mFoundNode) {
             auto* boneOffset = dynamic_cast<osg::MatrixTransform*>(findBoneOffset.mFoundNode);
-            if (!boneOffset)
+            if (!boneOffset) {
                 throw std::runtime_error("BoneOffset must be a MatrixTransform");
+            }
 
             trans = new osg::PositionAttitudeTransform;
             trans->setPosition(boneOffset->getMatrix().getTrans());
 
             // Now that we used it, get rid of the redundant node.
-            if (boneOffset->getNumChildren() == 0 && boneOffset->getNumParents() == 1)
+            if (boneOffset->getNumChildren() == 0 && boneOffset->getNumParents() == 1) {
                 boneOffset->getParent(0)->removeChild(boneOffset);
+            }
         }
 
         if (attachNode->getName().find("Left") != std::string::npos) {
-            if (!trans)
+            if (!trans) {
                 trans = new osg::PositionAttitudeTransform;
+            }
             trans->setScale(osg::Vec3f(-1.f, 1.f, 1.f));
 
             // Need to invert culling because of the negative scale
@@ -165,8 +177,9 @@ osg::ref_ptr<osg::Node> attach(const osg::ref_ptr<const osg::Node>& toAttach, os
         }
 
         if (attitude) {
-            if (!trans)
+            if (!trans) {
                 trans = new osg::PositionAttitudeTransform;
+            }
             trans->setAttitude(*attitude);
         }
 

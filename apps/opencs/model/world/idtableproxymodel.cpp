@@ -36,9 +36,10 @@ void CSMWorld::IdTableProxyModel::updateColumnMap() {
     mColumnMap.clear();
     if (mFilter) {
         std::vector<std::int32_t> columns = mFilter->getReferencedColumns();
-        for (const auto& columnId : columns)
+        for (const auto& columnId : columns) {
             mColumnMap.insert(std::make_pair(
                 columnId, mSourceModel->searchColumnIndex(static_cast<CSMWorld::Columns::ColumnId>(columnId))));
+        }
     }
 }
 
@@ -50,11 +51,13 @@ bool CSMWorld::IdTableProxyModel::filterAcceptsRow(std::int32_t sourceRow, const
     // because the sourceColumn parameter excludes the hidden columns, i.e. wrong columns can
     // be rejected.  Workaround by disallowing tree branches (nested columns), which are not meant
     // to be visible, from the filter.
-    if (sourceParent.isValid())
+    if (sourceParent.isValid()) {
         return false;
+    }
 
-    if (!mFilter)
+    if (!mFilter) {
         return true;
+    }
 
     return mFilter->test(*mSourceModel, sourceRow, mColumnMap);
 }

@@ -25,22 +25,25 @@ struct MWScriptTest : public ::testing::Test
         try {
             scanner.scan(mParser);
         } catch (...) {
-            if (!shouldFail)
+            if (!shouldFail) {
                 logErrors();
+            }
             throw;
         }
-        if (mErrorHandler.isGood())
+        if (mErrorHandler.isGood()) {
             return CompiledScript(mParser.getProgram(), mParser.getLocals());
-        else if (!shouldFail)
+        } else if (!shouldFail) {
             logErrors();
+        }
         return {};
     }
 
     void logErrors() {
         for (const auto& [error, loc] : mErrorHandler.getErrors()) {
             std::cout << error;
-            if (loc.mLine)
+            if (loc.mLine) {
                 std::cout << " at line" << loc.mLine << " column " << loc.mColumn << " (" << loc.mLiteral << ")";
+            }
             std::cout << "\n";
         }
     }

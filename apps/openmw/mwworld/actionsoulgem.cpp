@@ -15,8 +15,9 @@ ActionSoulgem::ActionSoulgem(const Ptr& object)
     : Action(false, object) {}
 
 void ActionSoulgem::executeImp(const Ptr& actor) {
-    if (actor != MWMechanics::getPlayer())
+    if (actor != MWMechanics::getPlayer()) {
         return;
+    }
 
     if (MWMechanics::isPlayerInCombat()) { // Ensure we're not in combat
         MWBase::Environment::get().getWindowManager()->messageBox("#{sInventoryMessage5}");

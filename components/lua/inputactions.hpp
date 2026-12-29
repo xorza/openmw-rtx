@@ -114,8 +114,9 @@ public:
         auto it = mIds.find(key);
         // The step inside the test is the loop it means.
         // NOLINTNEXTLINE(bugprone-inc-dec-in-conditions)
-        if (it == mIds.end() || ++it == mIds.end())
+        if (it == mIds.end() || ++it == mIds.end()) {
             return std::nullopt;
+        }
         return it->first;
     }
     std::optional<Info> operator[](std::string_view key);

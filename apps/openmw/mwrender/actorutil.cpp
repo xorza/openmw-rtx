@@ -9,23 +9,25 @@ namespace MWRender
 {
 const std::string& getActorSkeleton(bool firstPerson, bool isFemale, bool isBeast, bool isWerewolf) {
     if (!firstPerson) {
-        if (isWerewolf)
+        if (isWerewolf) {
             return Settings::models().mWolfskin.get().value();
-        else if (isBeast)
+        } else if (isBeast) {
             return Settings::models().mBaseanimkna.get().value();
-        else if (isFemale)
+        } else if (isFemale) {
             return Settings::models().mBaseanimfemale.get().value();
-        else
+        } else {
             return Settings::models().mBaseanim.get().value();
+        }
     } else {
-        if (isWerewolf)
+        if (isWerewolf) {
             return Settings::models().mWolfskin1st.get().value();
-        else if (isBeast)
+        } else if (isBeast) {
             return Settings::models().mBaseanimkna1st.get().value();
-        else if (isFemale)
+        } else if (isFemale) {
             return Settings::models().mBaseanimfemale1st.get().value();
-        else
+        } else {
             return Settings::models().mXbaseanim1st.get().value();
+        }
     }
 }
 
@@ -38,8 +40,9 @@ std::string addSuffixBeforeExtension(const std::string& filename, const std::str
     std::size_t dotPos = filename.rfind('.');
 
     // No extension found; return the original filename with suffix appended
-    if (dotPos == std::string::npos)
+    if (dotPos == std::string::npos) {
         return filename + suffix;
+    }
 
     // Insert the suffix before the dot (extension) and return the new filename
     return filename.substr(0, dotPos) + suffix + filename.substr(dotPos);

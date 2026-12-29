@@ -93,12 +93,13 @@ void ExprParser::replaceBinaryOperands() {
     popOperand();
     popOperand();
 
-    if (t1 == t2)
+    if (t1 == t2) {
         mOperands.push_back(t1);
-    else if (t1 == 'f' || t2 == 'f')
+    } else if (t1 == 'f' || t2 == 'f') {
         mOperands.push_back('f');
-    else
+    } else {
         throw std::logic_error("Failed to determine result operand type");
+    }
 }
 
 void ExprParser::pop() {
@@ -172,16 +173,18 @@ void ExprParser::pushFloatLiteral(float value) {
 }
 
 void ExprParser::pushBinaryOperator(char c) {
-    while (!mOperators.empty() && getPriority(getOperator()) >= getPriority(c))
+    while (!mOperators.empty() && getPriority(getOperator()) >= getPriority(c)) {
         pop();
+    }
 
     mOperators.push_back(c);
     mNextOperand = true;
 }
 
 void ExprParser::close() {
-    while (getOperator() != '(')
+    while (getOperator() != '(') {
         pop();
+    }
 
     popOperator();
 }
@@ -222,8 +225,9 @@ ExprParser::ExprParser(
     , mMemberOp(false) {}
 
 bool ExprParser::parseInt(std::int32_t value, const TokenLoc& loc, Scanner& scanner) {
-    if (!mExplicit.empty())
+    if (!mExplicit.empty()) {
         return Parser::parseInt(value, loc, scanner);
+    }
 
     mFirst = false;
 
@@ -240,8 +244,9 @@ bool ExprParser::parseInt(std::int32_t value, const TokenLoc& loc, Scanner& scan
 }
 
 bool ExprParser::parseFloat(float value, const TokenLoc& loc, Scanner& scanner) {
-    if (!mExplicit.empty())
+    if (!mExplicit.empty()) {
         return Parser::parseFloat(value, loc, scanner);
+    }
 
     mFirst = false;
 
@@ -260,8 +265,9 @@ bool ExprParser::parseFloat(float value, const TokenLoc& loc, Scanner& scanner) 
 bool ExprParser::parseName(const std::string& name, const TokenLoc& loc, Scanner& scanner) {
     if (!mExplicit.empty()) {
         if (!mRefOp) {
-            if (mMemberOp && handleMemberAccess(name))
+            if (mMemberOp && handleMemberAccess(name)) {
                 return true;
+            }
 
             return Parser::parseName(name, loc, scanner);
         } else {
@@ -330,8 +336,9 @@ bool ExprParser::parseKeyword(std::int32_t keyword, const TokenLoc& loc, Scanner
         if (isInstruction
             || (mExplicit.empty() && extensions->isFunction(keyword, returnType, argumentType, hasExplicit))) {
             std::string name = loc.mLiteral;
-            if (name.size() >= 2 && name[0] == '"' && name[name.size() - 1] == '"')
+            if (name.size() >= 2 && name[0] == '"' && name[name.size() - 1] == '"') {
                 name = name.substr(1, name.size() - 2);
+            }
             if (isInstruction || mLocals.getType(Misc::StringUtils::lowerCase(name)) != ' ') {
                 // pretend this is not a keyword
                 return parseName(name, loc, scanner);
@@ -438,8 +445,9 @@ bool ExprParser::parseSpecial(std::int32_t code, const TokenLoc& loc, Scanner& s
 
     if (code == Scanner::S_newline) {
         // end marker
-        if (mTokenLoc.mLiteral.empty())
+        if (mTokenLoc.mLiteral.empty()) {
             mTokenLoc = loc;
+        }
         scanner.putbackSpecial(code, loc);
         return false;
     }
@@ -557,8 +565,9 @@ char ExprParser::append(std::vector<Interpreter::Type_Code>& code) {
         return 'l';
     }
 
-    while (!mOperators.empty())
+    while (!mOperators.empty()) {
         pop();
+    }
 
     std::copy(mCode.begin(), mCode.end(), std::back_inserter(code));
 
@@ -584,18 +593,22 @@ std::int32_t ExprParser::parseArguments(const std::string& arguments, Scanner& s
         } else if (argument == 'S' || argument == 'c' || argument == 'x') {
             stringParser.reset();
 
-            if (optional || argument == 'x')
+            if (optional || argument == 'x') {
                 stringParser.setOptional(true);
+            }
 
-            if (argument == 'c')
+            if (argument == 'c') {
                 stringParser.smashCase();
-            if (argument == 'x')
+            }
+            if (argument == 'x') {
                 stringParser.discard();
+            }
             scanner.enableExpectName();
             scanner.scan(stringParser);
 
-            if ((optional || argument == 'x') && stringParser.isEmpty())
+            if ((optional || argument == 'x') && stringParser.isEmpty()) {
                 break;
+            }
 
             if (argument != 'x') {
                 std::vector<Interpreter::Type_Code> tmp;
@@ -603,10 +616,12 @@ std::int32_t ExprParser::parseArguments(const std::string& arguments, Scanner& s
 
                 stack.push(tmp);
 
-                if (optional)
+                if (optional) {
                     ++optionalCount;
-            } else
+                }
+            } else {
                 getErrorHandler().warning("Extra argument", stringParser.getTokenLoc());
+            }
         } else if (argument == 'X') {
             parser.reset();
 
@@ -614,20 +629,22 @@ std::int32_t ExprParser::parseArguments(const std::string& arguments, Scanner& s
 
             scanner.scan(parser);
 
-            if (parser.isEmpty())
+            if (parser.isEmpty()) {
                 break;
-            else
+            } else {
                 getErrorHandler().warning("Extra argument", parser.getTokenLoc());
+            }
         } else if (argument == 'z') {
             discardParser.reset();
             discardParser.setOptional(true);
 
             scanner.scan(discardParser);
 
-            if (discardParser.isEmpty())
+            if (discardParser.isEmpty()) {
                 break;
-            else
+            } else {
                 getErrorHandler().warning("Extra argument", discardParser.getTokenLoc());
+            }
         } else if (argument == 'j') {
             /// \todo disable this when operating in strict mode
             junkParser.reset();
@@ -636,27 +653,32 @@ std::int32_t ExprParser::parseArguments(const std::string& arguments, Scanner& s
         } else {
             parser.reset();
 
-            if (optional)
+            if (optional) {
                 parser.setOptional(true);
-            if (expectNames)
+            }
+            if (expectNames) {
                 scanner.enableExpectName();
+            }
 
             scanner.scan(parser);
 
-            if (optional && parser.isEmpty())
+            if (optional && parser.isEmpty()) {
                 break;
+            }
 
             std::vector<Interpreter::Type_Code> tmp;
 
             char type = parser.append(tmp);
 
-            if (type != argument)
+            if (type != argument) {
                 Generator::convert(tmp, type, argument);
+            }
 
             stack.push(tmp);
 
-            if (optional)
+            if (optional) {
                 ++optionalCount;
+            }
         }
     }
 

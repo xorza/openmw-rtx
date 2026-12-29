@@ -48,10 +48,12 @@ inline float getTileSize(const RecastSettings& settings) {
 
 inline std::int32_t getTilePosition(const RecastSettings& settings, float position) {
     const float v = std::floor(position / getTileSize(settings));
-    if (v < static_cast<float>(std::numeric_limits<std::int32_t>::min()))
+    if (v < static_cast<float>(std::numeric_limits<std::int32_t>::min())) {
         return std::numeric_limits<std::int32_t>::min();
-    if (v > static_cast<float>(std::numeric_limits<std::int32_t>::max() - 1))
+    }
+    if (v > static_cast<float>(std::numeric_limits<std::int32_t>::max() - 1)) {
         return std::numeric_limits<std::int32_t>::max() - 1;
+    }
     return static_cast<std::int32_t>(v);
 }
 

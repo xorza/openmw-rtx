@@ -59,8 +59,9 @@ std::int32_t Ingredient::getValue(const MWWorld::ConstPtr& ptr) const {
 }
 
 std::unique_ptr<MWWorld::Action> Ingredient::use(const MWWorld::Ptr& ptr, bool force) const {
-    if (ptr.get<ESM::Ingredient>()->mBase->mData.mEffectID[0].empty())
+    if (ptr.get<ESM::Ingredient>()->mBase->mData.mEffectID[0].empty()) {
         return std::make_unique<MWWorld::NullAction>();
+    }
     std::unique_ptr<MWWorld::Action> action = std::make_unique<MWWorld::ActionEat>(ptr);
 
     action->setSound(ESM::RefId::stringRefId("Swallow"));
@@ -110,8 +111,9 @@ MWGui::ToolTipInfo Ingredient::getToolTipInfo(const MWWorld::ConstPtr& ptr, std:
 
     MWGui::Widgets::SpellEffectList list;
     for (std::int32_t i = 0; i < 4; ++i) {
-        if (ref->mBase->mData.mEffectID[i].empty())
+        if (ref->mBase->mData.mEffectID[i].empty()) {
             continue;
+        }
         MWGui::Widgets::SpellEffectParams params;
         params.mEffectID = ref->mBase->mData.mEffectID[i];
         params.mAttribute = ref->mBase->mData.mAttributes[i];

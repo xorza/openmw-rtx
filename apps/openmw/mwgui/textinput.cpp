@@ -33,12 +33,13 @@ void TextInputDialog::setNextButtonShow(bool shown) {
     MyGUI::Button* okButton = nullptr;
     getWidget(okButton, "OKButton");
 
-    if (shown)
+    if (shown) {
         okButton->setCaption(
             MyGUI::UString(MWBase::Environment::get().getWindowManager()->getGameSettingString("sNext", {})));
-    else
+    } else {
         okButton->setCaption(
             MyGUI::UString(MWBase::Environment::get().getWindowManager()->getGameSettingString("sOK", {})));
+    }
 }
 
 void TextInputDialog::setTextLabel(std::string_view label) {
@@ -57,8 +58,9 @@ void TextInputDialog::onOkClicked(MyGUI::Widget* /*sender*/) {
     if (mTextEdit->getCaption().empty()) {
         MWBase::Environment::get().getWindowManager()->messageBox("#{sNotifyMessage37}");
         MWBase::Environment::get().getWindowManager()->setKeyFocusWidget(mTextEdit);
-    } else
+    } else {
         eventDone(this);
+    }
 }
 
 void TextInputDialog::onTextAccepted(MyGUI::EditBox* sender) {

@@ -27,10 +27,12 @@ std::shared_ptr<const std::vector<float>> measureTravelledLengths(const Vec3Inte
 
 float getKeyTimeAtLength(const std::vector<float>& travelledLengths, float length) {
     const auto next = std::upper_bound(travelledLengths.begin(), travelledLengths.end(), length);
-    if (next == travelledLengths.begin())
+    if (next == travelledLengths.begin()) {
         return 0.f;
-    if (next == travelledLengths.end())
+    }
+    if (next == travelledLengths.end()) {
         return 1.f;
+    }
     const auto previous = next - 1;
     const float step
         = static_cast<float>(previous - travelledLengths.begin()) + (length - *previous) / (*next - *previous);
@@ -51,20 +53,24 @@ PathInterpolator::PathInterpolator(const Nif::NiPosDataPtr& path, const Nif::NiF
     : mFlags(flags)
     , mFollowAxis(followAxis)
     , mMaxBankAngle(maxBankAngle) {
-    if (path.empty() || percent.empty())
+    if (path.empty() || percent.empty()) {
         return;
+    }
 
     mPath = Vec3Interpolator(path->mKeyList);
     mPercent = FloatInterpolator(percent->mKeyList);
 
-    if (mPath.empty())
+    if (mPath.empty()) {
         return;
+    }
 
     const std::size_t keyCount = path->mKeyList->mKeys.size();
-    if (hasFlag(Nif::NiPathController::Flag_ConstVelocity))
+    if (hasFlag(Nif::NiPathController::Flag_ConstVelocity)) {
         mTravelledLengths = measureTravelledLengths(mPath, keyCount);
-    if (hasFlag(Nif::NiPathController::Flag_Bank) && mMaxBankAngle != 0.f)
+    }
+    if (hasFlag(Nif::NiPathController::Flag_Bank) && mMaxBankAngle != 0.f) {
         mSharpestTurn = getSharpestTurn(keyCount);
+    }
 }
 
 osg::Vec3f PathInterpolator::getTranslation(float time) const {
@@ -72,23 +78,27 @@ osg::Vec3f PathInterpolator::getTranslation(float time) const {
 }
 
 std::optional<osg::Quat> PathInterpolator::getRotation(float time) const {
-    if (!hasFlag(Nif::NiPathController::Flag_Follow))
+    if (!hasFlag(Nif::NiPathController::Flag_Follow)) {
         return std::nullopt;
+    }
 
     const float pathKeyTime = getPathKeyTime(time);
     osg::Vec3f forward = getDirection(pathKeyTime);
-    if (forward.normalize() == 0.f)
+    if (forward.normalize() == 0.f) {
         return std::nullopt;
+    }
     const osg::Quat bank(-getBankAngle(pathKeyTime), forward);
     const bool backwards = hasFlag(Nif::NiPathController::Flag_FlipFollowAxis);
 
     osg::Vec3f side;
-    if (hasFlag(Nif::NiPathController::Flag_AllowFlip))
+    if (hasFlag(Nif::NiPathController::Flag_AllowFlip)) {
         side = getAwayFromBend(pathKeyTime, forward);
+    }
     if (side.normalize() == 0.f) {
         side = osg::Vec3f(osg::Z_AXIS) ^ forward;
-        if (side.normalize() == 0.f)
+        if (side.normalize() == 0.f) {
             side = backwards ? -osg::Y_AXIS : osg::Y_AXIS;
+        }
     }
     side = bank * side;
     if (backwards) {
@@ -119,17 +129,20 @@ std::optional<osg::Quat> PathInterpolator::getRotation(float time) const {
 }
 
 float PathInterpolator::keepOnPath(float position) const {
-    if (hasFlag(Nif::NiPathController::Flag_OpenCurve))
+    if (hasFlag(Nif::NiPathController::Flag_OpenCurve)) {
         return std::clamp(position, 0.f, 1.f);
-    if (position < 0.f || position > 1.f)
+    }
+    if (position < 0.f || position > 1.f) {
         return position - std::floor(position);
+    }
     return position;
 }
 
 float PathInterpolator::getPathKeyTime(float time) const {
     const float percent = keepOnPath(mPercent.interpKey(time));
-    if (mTravelledLengths == nullptr)
+    if (mTravelledLengths == nullptr) {
         return percent;
+    }
     return getKeyTimeAtLength(*mTravelledLengths, percent * mTravelledLengths->back());
 }
 
@@ -146,8 +159,9 @@ osg::Vec3f PathInterpolator::getAwayFromBend(float pathKeyTime, const osg::Vec3f
     const osg::Vec3f change = after - before;
     const osg::Vec3f bend = change - direction * (change * direction);
     constexpr float straight = 1e-4f;
-    if (bend.length() <= straight * (before.length() + after.length()))
+    if (bend.length() <= straight * (before.length() + after.length())) {
         return osg::Vec3f();
+    }
     return -bend;
 }
 
@@ -163,15 +177,17 @@ float PathInterpolator::getTurn(float pathKeyTime) const {
 float PathInterpolator::getSharpestTurn(std::size_t keyCount) const {
     const std::size_t steps = keyCount * SamplesPerKey;
     float sharpest = 0.f;
-    for (std::size_t i = 0; i <= steps; ++i)
+    for (std::size_t i = 0; i <= steps; ++i) {
         sharpest = std::max(sharpest, getTurn(static_cast<float>(i) / static_cast<float>(steps)));
+    }
     return sharpest;
 }
 
 float PathInterpolator::getBankAngle(float pathKeyTime) const {
     constexpr float straight = 1e-3f;
-    if (mSharpestTurn <= straight)
+    if (mSharpestTurn <= straight) {
         return 0.f;
+    }
     // Bends of any size reach the full angle, and paths lean to the same side in left and right turns
     return mMaxBankAngle * std::min(getTurn(pathKeyTime) / mSharpestTurn, 1.f);
 }

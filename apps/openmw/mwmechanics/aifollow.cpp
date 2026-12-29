@@ -18,8 +18,9 @@
 namespace
 {
 osg::Vec3f::value_type getHalfExtents(const MWWorld::ConstPtr& actor) {
-    if (actor.getClass().isNpc())
+    if (actor.getClass().isNpc()) {
         return 64;
+    }
     return MWBase::Environment::get().getWorld()->getHalfExtents(actor).y();
 }
 } // namespace
@@ -93,8 +94,9 @@ bool AiFollow::execute(
 
     // Target is not here right now, wait for it to return
     // Really we should be checking whether the target is currently registered with the MechanicsManager
-    if (target == MWWorld::Ptr() || !target.getCellRef().getCount() || !target.getRefData().isEnabled())
+    if (target == MWWorld::Ptr() || !target.getCellRef().getCount() || !target.getRefData().isEnabled()) {
         return false;
+    }
 
     actor.getClass().getCreatureStats(actor).setDrawState(DrawState::Nothing);
 
@@ -102,8 +104,9 @@ bool AiFollow::execute(
 
     bool& rotate = storage.mTurnActorToTarget;
     if (rotate) {
-        if (zTurn(actor, storage.mTargetAngleRadians))
+        if (zTurn(actor, storage.mTargetAngleRadians)) {
             rotate = false;
+        }
 
         return false;
     }
@@ -134,13 +137,15 @@ bool AiFollow::execute(
         if (storage.mTimer < 0) {
             float activeRange = static_cast<float>(followDistance) + 384.f;
             if (targetDir.length2() < activeRange * activeRange
-                && MWBase::Environment::get().getWorld()->getLOS(actor, target))
+                && MWBase::Environment::get().getWorld()->getLOS(actor, target)) {
                 mActive = true;
+            }
             storage.mTimer = 0.5f;
         }
     }
-    if (!mActive)
+    if (!mActive) {
         return false;
+    }
 
     if (!mAlwaysFollow) // Update if you only follow for a bit
     {
@@ -175,10 +180,11 @@ bool AiFollow::execute(
 
     std::int16_t baseFollowDistance = followDistance;
     std::int16_t threshold = 30; // to avoid constant switching between moving/stopping
-    if (storage.mMoving)
+    if (storage.mMoving) {
         followDistance = static_cast<std::int16_t>(followDistance - threshold);
-    else
+    } else {
         followDistance = static_cast<std::int16_t>(followDistance + threshold);
+    }
 
     if (targetDir.length2() <= static_cast<float>(followDistance * followDistance)) {
         float faceAngleRadians = std::atan2(targetDir.x(), targetDir.y());
@@ -197,14 +203,15 @@ bool AiFollow::execute(
 
     if (storage.mMoving) {
         // Check if you're far away
-        if (targetDir.length2() > 450 * 450)
+        if (targetDir.length2() > 450 * 450) {
             actor.getClass().getCreatureStats(actor).setMovementFlag(
                 MWMechanics::CreatureStats::Flag_Run, true); // Make NPC run
-        else if (targetDir.length2()
-            < 325 * 325) // Have a bit of a dead zone, otherwise npc will constantly flip between running and not
-                         // when right on the edge of the running threshold
+        } else if (targetDir.length2()
+            < 325 * 325) { // Have a bit of a dead zone, otherwise npc will constantly flip between running and not
+                           // when right on the edge of the running threshold
             actor.getClass().getCreatureStats(actor).setMovementFlag(
                 MWMechanics::CreatureStats::Flag_Run, false); // make NPC walk
+        }
     }
 
     return false;
@@ -245,8 +252,9 @@ std::int32_t AiFollow::getFollowIndex() const {
 
 void AiFollow::fastForward(const MWWorld::Ptr& actor, AiState& state) {
     // Update duration counter if this package has a duration
-    if (mDuration > 0)
+    if (mDuration > 0) {
         mRemainingDuration--;
+    }
 }
 
 } // namespace MWMechanics

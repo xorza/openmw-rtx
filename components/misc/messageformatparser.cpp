@@ -12,8 +12,9 @@ std::int32_t parseNumber(std::size_t& i, std::string_view m, std::int32_t fallba
         std::int32_t parsed = 0;
         auto [ptr, ec] = std::from_chars(start, m.data() + m.size(), parsed);
         i += static_cast<std::size_t>(ptr - start);
-        if (ec == std::errc())
+        if (ec == std::errc()) {
             return parsed;
+        }
     }
     return fallback;
 }
@@ -29,8 +30,9 @@ void MessageFormatParser::process(std::string_view m) {
             visitedCharacter(m[i]);
             continue;
         }
-        if (++i == m.size())
+        if (++i == m.size()) {
             break;
+        }
         if (m[i] == '%') {
             visitedCharacter('%');
             continue;
@@ -38,18 +40,19 @@ void MessageFormatParser::process(std::string_view m) {
 
         std::int32_t flags = None;
         while (i < m.size()) {
-            if (m[i] == '-')
+            if (m[i] == '-') {
                 flags |= AlignLeft;
-            else if (m[i] == '+')
+            } else if (m[i] == '+') {
                 flags |= PositiveSign;
-            else if (m[i] == ' ')
+            } else if (m[i] == ' ') {
                 flags |= PositiveSpace;
-            else if (m[i] == '0')
+            } else if (m[i] == '0') {
                 flags |= PrependZero;
-            else if (m[i] == '#')
+            } else if (m[i] == '#') {
                 flags |= AlternateForm;
-            else
+            } else {
                 break;
+            }
             ++i;
         }
 
@@ -63,26 +66,27 @@ void MessageFormatParser::process(std::string_view m) {
             }
 
             if (i < m.size()) {
-                if (m[i] == 'S' || m[i] == 's')
+                if (m[i] == 'S' || m[i] == 's') {
                     visitedPlaceholder(StringPlaceholder, flags, width, precision, Notation::Fixed);
-                else if (m[i] == 'd' || m[i] == 'i')
+                } else if (m[i] == 'd' || m[i] == 'i') {
                     visitedPlaceholder(IntegerPlaceholder, flags, width, precision, Notation::Fixed);
-                else if (m[i] == 'f' || m[i] == 'F')
+                } else if (m[i] == 'f' || m[i] == 'F') {
                     visitedPlaceholder(FloatPlaceholder, flags, width, precision, Notation::Fixed);
-                else if (m[i] == 'e')
+                } else if (m[i] == 'e') {
                     visitedPlaceholder(FloatPlaceholder, flags, width, precision, Notation::ScientificLower);
-                else if (m[i] == 'E')
+                } else if (m[i] == 'E') {
                     visitedPlaceholder(FloatPlaceholder, flags, width, precision, Notation::ScientificUpper);
-                else if (m[i] == 'g')
+                } else if (m[i] == 'g') {
                     visitedPlaceholder(FloatPlaceholder, flags, width, precision, Notation::ShortestLower);
-                else if (m[i] == 'G')
+                } else if (m[i] == 'G') {
                     visitedPlaceholder(FloatPlaceholder, flags, width, precision, Notation::ShortestUpper);
-                else if (m[i] == 'a')
+                } else if (m[i] == 'a') {
                     visitedPlaceholder(FloatPlaceholder, flags, width, precision, Notation::HexLower);
-                else if (m[i] == 'A')
+                } else if (m[i] == 'A') {
                     visitedPlaceholder(FloatPlaceholder, flags, width, precision, Notation::HexUpper);
-                else
+                } else {
                     visitedCharacter(m[i]);
+                }
             }
         }
     }

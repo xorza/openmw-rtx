@@ -21,23 +21,27 @@ namespace MWMechanics
 {
 float rateWeapon(const MWWorld::Ptr& item, const MWWorld::Ptr& actor, const MWWorld::Ptr& enemy, ESM::RefId typeId,
     float arrowRating, float boltRating) {
-    if (enemy.isEmpty() || item.getType() != ESM::Weapon::sRecordId)
+    if (enemy.isEmpty() || item.getType() != ESM::Weapon::sRecordId) {
         return 0.f;
+    }
 
-    if (item.getClass().hasItemHealth(item) && item.getClass().getItemHealth(item) == 0)
+    if (item.getClass().hasItemHealth(item) && item.getClass().getItemHealth(item) == 0) {
         return 0.f;
+    }
 
     const ESM::Weapon* weapon = item.get<ESM::Weapon>()->mBase;
 
-    if (!typeId.empty() && weapon->mData.mType != typeId)
+    if (!typeId.empty() && weapon->mData.mType != typeId) {
         return 0.f;
+    }
 
     const MWBase::World* world = MWBase::Environment::get().getWorld();
     const MWWorld::Store<ESM::GameSetting>& gmst = world->getStore().get<ESM::GameSetting>();
 
     ESM::WeaponType::Class weapclass = MWMechanics::getWeaponType(weapon->mData.mType)->mWeaponClass;
-    if (typeId.empty() && weapclass == ESM::WeaponType::Ammo)
+    if (typeId.empty() && weapclass == ESM::WeaponType::Ammo) {
         return 0.f;
+    }
 
     float rating = 0.f;
     static const float fAIMeleeWeaponMult = gmst.find("fAIMeleeWeaponMult")->mValue.getFloat();
@@ -46,8 +50,9 @@ float rateWeapon(const MWWorld::Ptr& item, const MWWorld::Ptr& actor, const MWWo
     if (weapclass != ESM::WeaponType::Melee) {
         // Underwater ranged combat is impossible
         if (world->isUnderwater(MWWorld::ConstPtr(actor), 0.75f)
-            || world->isUnderwater(MWWorld::ConstPtr(enemy), 0.75f))
+            || world->isUnderwater(MWWorld::ConstPtr(enemy), 0.75f)) {
             return 0.f;
+        }
 
         // Use a higher rating multiplier if the actor is out of enemy's reach, use the normal mult otherwise
         if (getDistanceMinusHalfExtents(actor, enemy) >= getMaxAttackDistance(enemy)) {
@@ -77,15 +82,17 @@ float rateWeapon(const MWWorld::Ptr& item, const MWWorld::Ptr& actor, const MWWo
     } else {
         const ESM::RefId ammotype = MWMechanics::getWeaponType(weapon->mData.mType)->mAmmoType;
         if (ammotype == ESM::WeaponType::Arrow) {
-            if (arrowRating <= 0.f)
+            if (arrowRating <= 0.f) {
                 rating = 0.f;
-            else
+            } else {
                 rating += arrowRating;
+            }
         } else if (ammotype == ESM::WeaponType::Bolt) {
-            if (boltRating <= 0.f)
+            if (boltRating <= 0.f) {
                 rating = 0.f;
-            else
+            } else {
                 rating += boltRating;
+            }
         }
     }
 
@@ -96,18 +103,21 @@ float rateWeapon(const MWWorld::Ptr& item, const MWWorld::Ptr& actor, const MWWo
             float charge = item.getCellRef().getEnchantmentCharge();
 
             if (charge == -1 || charge >= static_cast<float>(castCost) || weapclass == ESM::WeaponType::Thrown
-                || weapclass == ESM::WeaponType::Ammo)
+                || weapclass == ESM::WeaponType::Ammo) {
                 rating += rateEffects(enchantment->mEffects, actor, enemy, false);
+            }
         }
     }
 
     std::int32_t value = 50;
     ESM::RefId skill = item.getClass().getEquipmentSkill(item);
-    if (!skill.empty())
+    if (!skill.empty()) {
         value = static_cast<std::int32_t>(actor.getClass().getSkill(actor, skill));
+    }
     // Prefer hand-to-hand if our skill is 0 (presumably due to magic)
-    if (value <= 0)
+    if (value <= 0) {
         return 0.f;
+    }
     // Note that a creature with a dagger and 0 Stealth will forgo the weapon despite using Combat for hit chance.
     // The same creature will use a sword provided its Combat stat isn't 0. We're using the "skill" value here to
     // decide whether to use the weapon at all, but adjusting the final rating based on actual hit chance - i.e. the
@@ -120,16 +130,18 @@ float rateWeapon(const MWWorld::Ptr& item, const MWWorld::Ptr& actor, const MWWo
     // Take hit chance in account, but do not allow rating become negative.
     rating *= std::clamp(getHitChance(actor, enemy, value) / 100.f, 0.01f, 1.f);
 
-    if (weapclass != ESM::WeaponType::Ammo)
+    if (weapclass != ESM::WeaponType::Ammo) {
         rating *= weapon->mData.mSpeed;
+    }
 
     return rating * ratingMult;
 }
 
 float rateAmmo(const MWWorld::Ptr& actor, const MWWorld::Ptr& enemy, MWWorld::Ptr& bestAmmo, ESM::RefId ammoType) {
     float bestAmmoRating = 0.f;
-    if (!actor.getClass().hasInventoryStore(actor))
+    if (!actor.getClass().hasInventoryStore(actor)) {
         return bestAmmoRating;
+    }
 
     MWWorld::InventoryStore& store = actor.getClass().getInventoryStore(actor);
 
@@ -157,8 +169,9 @@ float vanillaRateWeaponAndAmmo(
     static const float fAIMeleeArmorMult = gmst.find("fAIMeleeArmorMult")->mValue.getFloat();
     static const float fAIRangeMeleeWeaponMult = gmst.find("fAIRangeMeleeWeaponMult")->mValue.getFloat();
 
-    if (weapon.isEmpty())
+    if (weapon.isEmpty()) {
         return 0.f;
+    }
 
     float skillMult = actor.getClass().getSkill(actor, weapon.getClass().getEquipmentSkill(weapon)) * 0.01f;
     float chopMult = fAIMeleeWeaponMult;
@@ -170,8 +183,9 @@ float vanillaRateWeaponAndAmmo(
         if (!ammo.isEmpty() && !MWBase::Environment::get().getWorld()->isSwimming(enemy)) {
             bonusDamage = ammo.get<ESM::Weapon>()->mBase->mData.mChop[1];
             chopMult = fAIRangeMeleeWeaponMult;
-        } else
+        } else {
             chopMult = 0.f;
+        }
     }
 
     float chopRating = (static_cast<float>(esmWeap->mData.mChop[1]) + bonusDamage) * skillMult * chopMult;

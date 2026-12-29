@@ -163,13 +163,15 @@ TEST(RtxLampChangesTest, pastTheMostTheNearestTheEyeAreKept) {
     LampChanges changes;
     std::vector<Light> lamps;
     lamps.reserve(20);
-    for (std::size_t at = 0; at < 20; ++at)
+    for (std::size_t at = 0; at < 20; ++at) {
         lamps.push_back(lampAt(osg::Vec3f(1000.0f * static_cast<float>(at), 0.0f, 0.0f)));
+    }
     changes.see(lamps, SceneOrigin());
     const std::span<const GpuLampChange> came = changes.spend(osg::Vec3f(19000.0f, 0.0f, 0.0f));
     ASSERT_EQ(came.size(), Shaders::LAMP_CHANGES_MOST);
-    for (std::size_t at = 0; at < came.size(); ++at)
+    for (std::size_t at = 0; at < came.size(); ++at) {
         EXPECT_EQ(came[at].mTo.mCentre, osg::Vec3f(-1000.0f * static_cast<float>(at), 0.0f, 0.0f)) << at;
+    }
 }
 
 /// **The share of a lamp's light a change changed, against its light without the window.**

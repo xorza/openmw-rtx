@@ -26,8 +26,9 @@ TEST(PlatformHeapTest, aBlockHeldIsInUseAndGivenBackIsNot) {
     constexpr std::uint64_t sOthers = 64 * 1024;
     const std::optional<HeapHeld> before = heapHeld();
     ASSERT_EQ(before.has_value(), heapReports()) << "an allocator that says other than it states";
-    if (!heapReports())
+    if (!heapReports()) {
         return;
+    }
     {
         std::vector<std::byte> block(sBytes);
         // Written through a volatile view: an allocation nothing observes may be elided, as the standard lets

@@ -57,9 +57,10 @@ void DigestPass::record(const VkCommandBuffer commands, const DigestImages& imag
 
     // The denoiser's images were written by its passes, which the frame's own barriers order
     // for whatever composes the frame and not for this.
-    if (images.getDenoiserTaken() != 0)
+    if (images.getDenoiserTaken() != 0) {
         handOver(commands, BufferUse{ VK_PIPELINE_STAGE_2_COMPUTE_SHADER_BIT, VK_ACCESS_2_SHADER_STORAGE_WRITE_BIT },
             BufferUse{ VK_PIPELINE_STAGE_2_COMPUTE_SHADER_BIT, VK_ACCESS_2_SHADER_STORAGE_READ_BIT });
+    }
 
     const GpuZone timed(timer, commands, FrameZone::Digest);
 
@@ -100,12 +101,14 @@ void DigestPass::record(const VkCommandBuffer commands, const DigestImages& imag
 
 void DigestPass::unpack(const Buffer& lanes, FrameDigest& into) {
     const auto* const words = static_cast<const std::uint32_t*>(lanes.map());
-    for (std::size_t image = 0; image < into.mImages.size(); ++image)
+    for (std::size_t image = 0; image < into.mImages.size(); ++image) {
         into.mImages[image] = wordsAt(words, image);
+    }
 
-    for (std::size_t image = 0; image < into.mDenoiser.size(); ++image)
+    for (std::size_t image = 0; image < into.mDenoiser.size(); ++image) {
         into.mDenoiser[image] = (into.mDenoiserTaken & (1u << image)) != 0
             ? wordsAt(words, lanesOf(Shaders::DIGEST_IMAGES + image))
             : Misc::DigestWords{};
+    }
 }
 } // namespace Rtx

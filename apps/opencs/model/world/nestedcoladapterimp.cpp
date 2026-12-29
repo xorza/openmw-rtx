@@ -47,8 +47,9 @@ void PathgridPointListAdapter::removeRow(Record<Pathgrid>& record, std::int32_t 
 
     ESM::Pathgrid::PointList& points = pathgrid.mPoints;
 
-    if (rowToRemove < 0 || std::cmp_greater_equal(rowToRemove, points.size()))
+    if (rowToRemove < 0 || std::cmp_greater_equal(rowToRemove, points.size())) {
         throw std::runtime_error("index out of range");
+    }
 
     // Do not remove dangling edges, does not work with current undo mechanism
     // Do not automatically adjust indices, what would be done with dangling edges?
@@ -146,8 +147,9 @@ void PathgridEdgeListAdapter::removeRow(Record<Pathgrid>& record, std::int32_t r
 
     ESM::Pathgrid::EdgeList& edges = pathgrid.mEdges;
 
-    if (rowToRemove < 0 || std::cmp_greater_equal(rowToRemove, edges.size()))
+    if (rowToRemove < 0 || std::cmp_greater_equal(rowToRemove, edges.size())) {
         throw std::runtime_error("index out of range");
+    }
 
     edges.erase(edges.begin() + rowToRemove);
 
@@ -171,8 +173,9 @@ QVariant PathgridEdgeListAdapter::getData(
     const Record<Pathgrid>& record, std::int32_t subRowIndex, std::int32_t subColIndex) const {
     const Pathgrid& pathgrid = record.get();
 
-    if (subRowIndex < 0 || std::cmp_greater_equal(subRowIndex, pathgrid.mEdges.size()))
+    if (subRowIndex < 0 || std::cmp_greater_equal(subRowIndex, pathgrid.mEdges.size())) {
         throw std::runtime_error("index out of range");
+    }
 
     ESM::Pathgrid::Edge edge = pathgrid.mEdges[static_cast<std::size_t>(subRowIndex)];
     switch (subColIndex) {
@@ -191,8 +194,9 @@ void PathgridEdgeListAdapter::setData(
     Record<Pathgrid>& record, const QVariant& value, std::int32_t subRowIndex, std::int32_t subColIndex) const {
     Pathgrid pathgrid = record.get();
 
-    if (subRowIndex < 0 || std::cmp_greater_equal(subRowIndex, pathgrid.mEdges.size()))
+    if (subRowIndex < 0 || std::cmp_greater_equal(subRowIndex, pathgrid.mEdges.size())) {
         throw std::runtime_error("index out of range");
+    }
 
     ESM::Pathgrid::Edge edge = pathgrid.mEdges[static_cast<std::size_t>(subRowIndex)];
     switch (subColIndex) {
@@ -237,14 +241,16 @@ void FactionReactionsAdapter::removeRow(Record<ESM::Faction>& record, std::int32
 
     std::map<ESM::RefId, std::int32_t>& reactions = faction.mReactions;
 
-    if (rowToRemove < 0 || std::cmp_greater_equal(rowToRemove, reactions.size()))
+    if (rowToRemove < 0 || std::cmp_greater_equal(rowToRemove, reactions.size())) {
         throw std::runtime_error("index out of range");
+    }
 
     // FIXME: how to ensure that the map entries correspond to table indicies?
     // WARNING: Assumed that the table view has the same order as std::map
     auto iter = reactions.begin();
-    for (std::int32_t i = 0; i < rowToRemove; ++i)
+    for (std::int32_t i = 0; i < rowToRemove; ++i) {
         ++iter;
+    }
     reactions.erase(iter);
 
     record.setModified(faction);
@@ -269,14 +275,16 @@ QVariant FactionReactionsAdapter::getData(
 
     std::map<ESM::RefId, std::int32_t>& reactions = faction.mReactions;
 
-    if (subRowIndex < 0 || std::cmp_greater_equal(subRowIndex, reactions.size()))
+    if (subRowIndex < 0 || std::cmp_greater_equal(subRowIndex, reactions.size())) {
         throw std::runtime_error("index out of range");
+    }
 
     // FIXME: how to ensure that the map entries correspond to table indicies?
     // WARNING: Assumed that the table view has the same order as std::map
     auto iter = reactions.begin();
-    for (std::int32_t i = 0; i < subRowIndex; ++i)
+    for (std::int32_t i = 0; i < subRowIndex; ++i) {
         ++iter;
+    }
     switch (subColIndex) {
         case 0:
             return QString((*iter).first.getRefIdString().c_str());
@@ -293,14 +301,16 @@ void FactionReactionsAdapter::setData(
 
     std::map<ESM::RefId, std::int32_t>& reactions = faction.mReactions;
 
-    if (subRowIndex < 0 || std::cmp_greater_equal(subRowIndex, reactions.size()))
+    if (subRowIndex < 0 || std::cmp_greater_equal(subRowIndex, reactions.size())) {
         throw std::runtime_error("index out of range");
+    }
 
     // FIXME: how to ensure that the map entries correspond to table indicies?
     // WARNING: Assumed that the table view has the same order as std::map
     auto iter = reactions.begin();
-    for (std::int32_t i = 0; i < subRowIndex; ++i)
+    for (std::int32_t i = 0; i < subRowIndex; ++i) {
         ++iter;
+    }
 
     ESM::RefId factionId = (*iter).first;
     std::int32_t reaction = (*iter).second;
@@ -350,8 +360,9 @@ void RegionSoundListAdapter::removeRow(Record<ESM::Region>& record, std::int32_t
 
     std::vector<ESM::Region::SoundRef>& soundList = region.mSoundList;
 
-    if (rowToRemove < 0 || std::cmp_greater_equal(rowToRemove, soundList.size()))
+    if (rowToRemove < 0 || std::cmp_greater_equal(rowToRemove, soundList.size())) {
         throw std::runtime_error("index out of range");
+    }
 
     soundList.erase(soundList.begin() + rowToRemove);
 
@@ -378,8 +389,9 @@ QVariant RegionSoundListAdapter::getData(
     const std::vector<ESM::Region::SoundRef>& soundList = region.mSoundList;
 
     const auto index = static_cast<std::size_t>(subRowIndex);
-    if (subRowIndex < 0 || index >= soundList.size())
+    if (subRowIndex < 0 || index >= soundList.size()) {
         throw std::runtime_error("index out of range");
+    }
 
     const ESM::Region::SoundRef& soundRef = soundList[static_cast<std::size_t>(subRowIndex)];
     switch (subColIndex) {
@@ -407,8 +419,9 @@ void RegionSoundListAdapter::setData(
 
     std::vector<ESM::Region::SoundRef>& soundList = region.mSoundList;
 
-    if (subRowIndex < 0 || std::cmp_greater_equal(subRowIndex, soundList.size()))
+    if (subRowIndex < 0 || std::cmp_greater_equal(subRowIndex, soundList.size())) {
         throw std::runtime_error("index out of range");
+    }
 
     ESM::Region::SoundRef soundRef = soundList[static_cast<std::size_t>(subRowIndex)];
     switch (subColIndex) {
@@ -455,20 +468,22 @@ QVariant InfoListAdapter::getData(
     const Record<Info>& record, std::int32_t subRowIndex, std::int32_t subColIndex) const {
     const Info& info = record.get();
 
-    if (subColIndex == 0)
+    if (subColIndex == 0) {
         return QString(info.mResultScript.c_str());
-    else
+    } else {
         throw std::runtime_error("Trying to access non-existing column in the nested table!");
+    }
 }
 
 void InfoListAdapter::setData(
     Record<Info>& record, const QVariant& value, std::int32_t subRowIndex, std::int32_t subColIndex) const {
     Info info = record.get();
 
-    if (subColIndex == 0)
+    if (subColIndex == 0) {
         info.mResultScript = value.toString().toStdString();
-    else
+    } else {
         throw std::runtime_error("Trying to access non-existing column in the nested table!");
+    }
 
     record.setModified(info);
 }
@@ -500,8 +515,9 @@ void InfoConditionAdapter::removeRow(Record<Info>& record, std::int32_t rowToRem
 
     auto& conditions = info.mSelects;
 
-    if (rowToRemove < 0 || std::cmp_greater_equal(rowToRemove, conditions.size()))
+    if (rowToRemove < 0 || std::cmp_greater_equal(rowToRemove, conditions.size())) {
         throw std::runtime_error("index out of range");
+    }
 
     conditions.erase(conditions.begin() + rowToRemove);
 
@@ -527,8 +543,9 @@ QVariant InfoConditionAdapter::getData(
 
     auto& conditions = info.mSelects;
 
-    if (subRowIndex < 0 || std::cmp_greater_equal(subRowIndex, conditions.size()))
+    if (subRowIndex < 0 || std::cmp_greater_equal(subRowIndex, conditions.size())) {
         throw std::runtime_error("index out of range");
+    }
 
     ConstInfoSelectWrapper infoSelectWrapper(conditions[static_cast<std::size_t>(subRowIndex)]);
 
@@ -537,10 +554,11 @@ QVariant InfoConditionAdapter::getData(
             return infoSelectWrapper.getFunctionName();
         }
         case 1: {
-            if (infoSelectWrapper.hasVariable())
+            if (infoSelectWrapper.hasVariable()) {
                 return QString(infoSelectWrapper.getVariableName().c_str());
-            else
+            } else {
                 return "";
+            }
         }
         case 2: {
             return infoSelectWrapper.getRelationType() - ESM::DialogueCondition::Comp_Eq;
@@ -559,8 +577,9 @@ void InfoConditionAdapter::setData(
 
     auto& conditions = info.mSelects;
 
-    if (subRowIndex < 0 || std::cmp_greater_equal(subRowIndex, conditions.size()))
+    if (subRowIndex < 0 || std::cmp_greater_equal(subRowIndex, conditions.size())) {
         throw std::runtime_error("index out of range");
+    }
 
     InfoSelectWrapper infoSelectWrapper(conditions[static_cast<std::size_t>(subRowIndex)]);
     bool conversionResult = false;
@@ -648,8 +667,9 @@ QVariant RaceAttributeAdapter::getData(
     const Record<ESM::Race>& record, std::int32_t subRowIndex, std::int32_t subColIndex) const {
     const ESM::Race& race = record.get();
     ESM::RefId attribute = ESM::Attribute::indexToRefId(subRowIndex);
-    if (attribute.empty())
+    if (attribute.empty()) {
         throw std::runtime_error("index out of range");
+    }
 
     switch (subColIndex) {
         case 0:
@@ -667,8 +687,9 @@ void RaceAttributeAdapter::setData(
     Record<ESM::Race>& record, const QVariant& value, std::int32_t subRowIndex, std::int32_t subColIndex) const {
     ESM::Race race = record.get();
     ESM::RefId attribute = ESM::Attribute::indexToRefId(subRowIndex);
-    if (attribute.empty())
+    if (attribute.empty()) {
         throw std::runtime_error("index out of range");
+    }
 
     switch (subColIndex) {
         case 0:
@@ -721,8 +742,9 @@ QVariant RaceSkillsBonusAdapter::getData(
     const Record<ESM::Race>& record, std::int32_t subRowIndex, std::int32_t subColIndex) const {
     const ESM::Race& race = record.get();
 
-    if (subRowIndex < 0 || static_cast<std::size_t>(subRowIndex) >= race.mData.mBonus.size())
+    if (subRowIndex < 0 || static_cast<std::size_t>(subRowIndex) >= race.mData.mBonus.size()) {
         throw std::runtime_error("index out of range");
+    }
 
     switch (subColIndex) {
         case 0:
@@ -739,8 +761,9 @@ void RaceSkillsBonusAdapter::setData(
     Record<ESM::Race>& record, const QVariant& value, std::int32_t subRowIndex, std::int32_t subColIndex) const {
     ESM::Race race = record.get();
 
-    if (subRowIndex < 0 || static_cast<std::size_t>(subRowIndex) >= race.mData.mBonus.size())
+    if (subRowIndex < 0 || static_cast<std::size_t>(subRowIndex) >= race.mData.mBonus.size()) {
         throw std::runtime_error("index out of range");
+    }
 
     switch (subColIndex) {
         case 0:
@@ -802,10 +825,11 @@ QVariant CellListAdapter::getData(
         case 4:
             return (isInterior && !behaveLikeExterior) ? cell.mAmbi.mFogDensity : DisableTag::getVariant();
         case 5: {
-            if (isInterior && interiorWater)
+            if (isInterior && interiorWater) {
                 return cell.mWater;
-            else
+            } else {
                 return DisableTag::getVariant();
+            }
         }
         case 6:
             return isInterior ? DisableTag::getVariant() : cell.mMapColor; // TODO: how to select?
@@ -826,57 +850,64 @@ void CellListAdapter::setData(
 
     switch (subColIndex) {
         case 0: {
-            if (value.toBool())
+            if (value.toBool()) {
                 cell.mData.mFlags |= ESM::Cell::Interior;
-            else
+            } else {
                 cell.mData.mFlags &= ~ESM::Cell::Interior;
+            }
             break;
         }
         case 1: {
             if (isInterior && !behaveLikeExterior) {
                 cell.mAmbi.mAmbient = static_cast<ESM::Color>(value.toInt());
                 cell.setHasAmbient(true);
-            } else
+            } else {
                 return; // return without saving
+            }
             break;
         }
         case 2: {
             if (isInterior && !behaveLikeExterior) {
                 cell.mAmbi.mSunlight = static_cast<ESM::Color>(value.toInt());
                 cell.setHasAmbient(true);
-            } else
+            } else {
                 return; // return without saving
+            }
             break;
         }
         case 3: {
             if (isInterior && !behaveLikeExterior) {
                 cell.mAmbi.mFog = static_cast<ESM::Color>(value.toInt());
                 cell.setHasAmbient(true);
-            } else
+            } else {
                 return; // return without saving
+            }
             break;
         }
         case 4: {
             if (isInterior && !behaveLikeExterior) {
                 cell.mAmbi.mFogDensity = value.toFloat();
                 cell.setHasAmbient(true);
-            } else
+            } else {
                 return; // return without saving
+            }
             break;
         }
         case 5: {
             if (isInterior && interiorWater) {
                 cell.mWater = value.toFloat();
                 cell.setHasWaterHeightSub(true);
-            } else
+            } else {
                 return; // return without saving
+            }
             break;
         }
         case 6: {
-            if (!isInterior)
+            if (!isInterior) {
                 cell.mMapColor = value.toInt();
-            else
+            } else {
                 return; // return without saving
+            }
             break;
         }
         default:
@@ -923,8 +954,9 @@ QVariant RegionWeatherAdapter::getData(
         const ESM::RefId id = ESM::Weather::indexToRefId(subRowIndex);
         if (!id.empty()) {
             const auto it = region.mData.mProbabilities.find(id);
-            if (it != region.mData.mProbabilities.end())
+            if (it != region.mData.mProbabilities.end()) {
                 return it->second;
+            }
             return 0;
         }
     }
@@ -939,8 +971,9 @@ void RegionWeatherAdapter::setData(
 
     if (subColIndex == 1) {
         const ESM::RefId id = ESM::Weather::indexToRefId(subRowIndex);
-        if (!id.empty())
+        if (!id.empty()) {
             region.mData.mProbabilities[id] = chance;
+        }
 
         record.setModified(region);
     }

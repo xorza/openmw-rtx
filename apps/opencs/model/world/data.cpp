@@ -62,8 +62,9 @@ namespace
 void removeDialogueInfos(const ESM::RefId& dialogueId, InfoOrderByTopic& infoOrders, InfoCollection& infoCollection) {
     const auto topicInfoOrder = infoOrders.find(dialogueId);
 
-    if (topicInfoOrder == infoOrders.end())
+    if (topicInfoOrder == infoOrders.end()) {
         return;
+    }
 
     std::vector<std::int32_t> erasedRecords;
 
@@ -95,8 +96,9 @@ void CSMWorld::Data::addModel(QAbstractItemModel* model, UniversalId::Type type,
 
     UniversalId::Type type2 = UniversalId::getParentType(type);
 
-    if (type2 != UniversalId::Type_None)
+    if (type2 != UniversalId::Type_None) {
         mModelIndex.insert(std::make_pair(type2, model));
+    }
 
     if (update) {
         connect(model, &QAbstractItemModel::dataChanged, this, &Data::dataChanged);
@@ -114,9 +116,11 @@ void CSMWorld::Data::appendIds(std::vector<ESM::RefId>& ids, const CollectionBas
 std::int32_t CSMWorld::Data::count(RecordBase::State state, const CollectionBase& collection) {
     std::int32_t number = 0;
 
-    for (std::int32_t i = 0; i < collection.getSize(); ++i)
-        if (collection.getRecord(i).mState == state)
+    for (std::int32_t i = 0; i < collection.getSize(); ++i) {
+        if (collection.getRecord(i).mState == state) {
             ++number;
+        }
+    }
 
     return number;
 }
@@ -151,10 +155,12 @@ CSMWorld::Data::Data(ToUTF8::FromType encoding, Files::PathContainer dataPaths,
         = new SceneUtil::LightManager(SceneUtil::LightSettings{}, mResourceSystem.get());
     auto lightDefines = lightManager->getLightDefines();
 
-    for (const auto& define : shadowDefines)
+    for (const auto& define : shadowDefines) {
         defines[define.first] = define.second;
-    for (const auto& define : lightDefines)
+    }
+    for (const auto& define : lightDefines) {
         defines[define.first] = define.second;
+    }
     mResourceSystem->getSceneManager()->getShaderManager().setGlobalDefines(defines);
 
     mResourceSystem->getSceneManager()->setShaderPath(resDir / "shaders");
@@ -178,8 +184,9 @@ CSMWorld::Data::Data(ToUTF8::FromType encoding, Files::PathContainer dataPaths,
     mSkills.addColumn(new FixedRecordTypeColumn<ESM::Skill>(UniversalId::Type_Skill));
     mSkills.addColumn(new AttributeColumn<ESM::Skill>);
     mSkills.addColumn(new SpecialisationColumn<ESM::Skill>);
-    for (std::int32_t i = 0; i < 4; ++i)
+    for (std::int32_t i = 0; i < 4; ++i) {
         mSkills.addColumn(new UseValueColumn<ESM::Skill>(i));
+    }
     mSkills.addColumn(new DescriptionColumn<ESM::Skill>);
 
     mClasses.addColumn(new StringIdColumn<ESM::Class>);
@@ -189,10 +196,12 @@ CSMWorld::Data::Data(ToUTF8::FromType encoding, Files::PathContainer dataPaths,
     mClasses.addColumn(new AttributesColumn<ESM::Class>(0));
     mClasses.addColumn(new AttributesColumn<ESM::Class>(1));
     mClasses.addColumn(new SpecialisationColumn<ESM::Class>);
-    for (std::int32_t i = 0; i < 5; ++i)
+    for (std::int32_t i = 0; i < 5; ++i) {
         mClasses.addColumn(new SkillsColumn<ESM::Class>(i, true, true));
-    for (std::int32_t i = 0; i < 5; ++i)
+    }
+    for (std::int32_t i = 0; i < 5; ++i) {
         mClasses.addColumn(new SkillsColumn<ESM::Class>(i, true, false));
+    }
     mClasses.addColumn(new PlayableColumn<ESM::Class>);
     mClasses.addColumn(new DescriptionColumn<ESM::Class>);
 
@@ -203,8 +212,9 @@ CSMWorld::Data::Data(ToUTF8::FromType encoding, Files::PathContainer dataPaths,
     mFactions.addColumn(new AttributesColumn<ESM::Faction>(0));
     mFactions.addColumn(new AttributesColumn<ESM::Faction>(1));
     mFactions.addColumn(new HiddenColumn<ESM::Faction>);
-    for (std::int32_t i = 0; i < 7; ++i)
+    for (std::int32_t i = 0; i < 7; ++i) {
         mFactions.addColumn(new SkillsColumn<ESM::Faction>(i));
+    }
     // Faction Reactions
     mFactions.addColumn(new NestedParentColumn<ESM::Faction>(Columns::ColumnId_FactionReactions));
     index = mFactions.getColumns() - 1;
@@ -674,8 +684,9 @@ CSMWorld::Data::Data(ToUTF8::FromType encoding, Files::PathContainer dataPaths,
 }
 
 CSMWorld::Data::~Data() {
-    for (auto* model : mModels)
+    for (auto* model : mModels) {
         delete model;
+    }
 }
 
 std::shared_ptr<Resource::ResourceSystem> CSMWorld::Data::getResourceSystem() {
@@ -968,8 +979,9 @@ std::int32_t CSMWorld::Data::getTotalRecords(const std::vector<std::filesystem::
     std::unique_ptr<ESM::ESMReader> reader = std::make_unique<ESM::ESMReader>();
 
     for (const auto& file : files) {
-        if (!std::filesystem::exists(file))
+        if (!std::filesystem::exists(file)) {
             continue;
+        }
 
         reader->open(file);
         records += reader->getRecordCount();
@@ -1045,11 +1057,13 @@ void CSMWorld::Data::loadFallbackEntries() {
 }
 
 bool CSMWorld::Data::continueLoading(CSMDoc::Messages& messages) {
-    if (mReaderIndex == 0)
+    if (mReaderIndex == 0) {
         throw std::logic_error("can't continue loading, because no load has been started");
+    }
     ESM::ReadersCache::BusyItem reader = mReaders.get(mReaderIndex - 1);
-    if (!reader->isOpen())
+    if (!reader->isOpen()) {
         throw std::logic_error("can't continue loading, because no load has been started");
+    }
     reader->setEncoder(&mEncoder);
     reader->setIndex(static_cast<std::int32_t>(mReaderIndex - 1));
     reader->resolveParentFileIndices(mReaders);
@@ -1243,10 +1257,11 @@ bool CSMWorld::Data::continueLoading(CSMDoc::Messages& messages) {
                 break;
             }
 
-            if (mDialogue->mType == ESM::Dialogue::Journal)
+            if (mDialogue->mType == ESM::Dialogue::Journal) {
                 mJournalInfos.load(*reader, mBase, *mDialogue, mJournalInfoOrder);
-            else
+            } else {
                 mTopicInfos.load(*reader, mBase, *mDialogue, mTopicInfoOrder);
+            }
 
             break;
         }
@@ -1382,8 +1397,9 @@ void CSMWorld::Data::assetsChanged() {
 }
 
 void CSMWorld::Data::dataChanged(const QModelIndex& topLeft, const QModelIndex& bottomRight) {
-    if (topLeft.column() <= 0)
+    if (topLeft.column() <= 0) {
         emit idListChanged();
+    }
 }
 
 void CSMWorld::Data::rowsChanged(const QModelIndex& parent, std::int32_t start, std::int32_t end) {

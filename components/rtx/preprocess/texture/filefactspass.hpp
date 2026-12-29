@@ -123,9 +123,11 @@ struct ContentCodec<ImageFacts>
         ContentBytes::put(into, static_cast<std::uint8_t>(facts.mSpecularLayout));
         ContentBytes::put(into, facts.mAlphaRange.mLow);
         ContentBytes::put(into, facts.mAlphaRange.mHigh);
-        for (const osg::Vec3f& colour : { facts.mMean.mColour, facts.mMean.mWhole })
-            for (std::int32_t channel = 0; channel < 3; ++channel)
+        for (const osg::Vec3f& colour : { facts.mMean.mColour, facts.mMean.mWhole }) {
+            for (std::int32_t channel = 0; channel < 3; ++channel) {
                 ContentBytes::put(into, colour[channel]);
+            }
+        }
         ContentBytes::put(into, facts.mMean.mAlpha);
         ContentBytes::put(into, facts.mCutMisstates);
     }
@@ -135,14 +137,19 @@ struct ContentCodec<ImageFacts>
         std::uint8_t layout = 0;
         if (!ContentBytes::take(from, solid) || solid > 1 || !ContentBytes::take(from, layout)
             || layout > static_cast<std::uint8_t>(SpecularLayout::MetalRoughness)
-            || !ContentBytes::take(from, facts.mAlphaRange.mLow) || !ContentBytes::take(from, facts.mAlphaRange.mHigh))
+            || !ContentBytes::take(from, facts.mAlphaRange.mLow)
+            || !ContentBytes::take(from, facts.mAlphaRange.mHigh)) {
             return false;
+        }
         facts.mReachesSolid = solid == 1;
         facts.mSpecularLayout = static_cast<SpecularLayout>(layout);
-        for (osg::Vec3f* colour : { &facts.mMean.mColour, &facts.mMean.mWhole })
-            for (std::int32_t channel = 0; channel < 3; ++channel)
-                if (!ContentBytes::take(from, (*colour)[channel]))
+        for (osg::Vec3f* colour : { &facts.mMean.mColour, &facts.mMean.mWhole }) {
+            for (std::int32_t channel = 0; channel < 3; ++channel) {
+                if (!ContentBytes::take(from, (*colour)[channel])) {
                     return false;
+                }
+            }
+        }
         return ContentBytes::take(from, facts.mMean.mAlpha) && ContentBytes::take(from, facts.mCutMisstates)
             && facts.mCutMisstates >= 0.0f && facts.mCutMisstates <= 1.0f && from.empty();
     }

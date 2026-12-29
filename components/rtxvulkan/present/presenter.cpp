@@ -69,9 +69,11 @@ void Presenter::releaseImageSync() {
     // Waited before the semaphores they guard go. A present holds its wait semaphore until
     // the presentation engine is done, and only these say when that is: the device-idle the
     // caller owes proves the queue is empty and nothing more.
-    for (SwapImage& image : mImages)
-        if (image.mPresented.has_value())
+    for (SwapImage& image : mImages) {
+        if (image.mPresented.has_value()) {
             image.mPresented->settle(mDevice, "the presentation engine letting go of an image");
+        }
+    }
 
     // Given back to the pool, which is what lets the rebuild take a fresh set: one kept here
     // per resize or vsync change would be a few dozen sets over a window's life.
@@ -89,8 +91,9 @@ void Presenter::makeImageSync() {
     // present after it that reports the swapchain stale. Destroying the semaphore is what clears
     // that signal, and `releaseImageSync`, run before this, is where it happens.
     mAcquiring.resize(images);
-    for (Acquisition& acquisition : mAcquiring)
+    for (Acquisition& acquisition : mAcquiring) {
         acquisition.mSemaphore = makeSemaphore(mDevice.getGraveyard());
+    }
     mAcquisition = 0;
 
     // A blit stamp of nought, which the timeline has passed: no image has been blitted onto
@@ -101,32 +104,38 @@ void Presenter::makeImageSync() {
         SwapImage& image = mImages[index];
         image.mRendered = makeSemaphore(mDevice.getGraveyard());
         image.mBlitOn = 0;
-        if (mDevice.getLogical().hasPresentFences())
+        if (mDevice.getLogical().hasPresentFences()) {
             image.mPresented.emplace(mDevice);
+        }
     }
 }
 
 void Presenter::readySwapchain() {
     makeImageSync();
-    if (getHdr().has_value() && !mHdrEncode.has_value())
+    if (getHdr().has_value() && !mHdrEncode.has_value()) {
         mHdrEncode.emplace(mDevice);
+    }
 }
 
 void Presenter::readDisplay() {
     const std::optional<HdrDisplay> now = readHdrDisplay(mWindow);
-    if (now == mDisplay)
+    if (now == mDisplay) {
         return;
+    }
     mDisplay = now;
-    if (mFit != Fit::Lost && !mSwapchain.refreshFormats())
+    if (mFit != Fit::Lost && !mSwapchain.refreshFormats()) {
         surfaceLost();
+    }
 }
 
 bool Presenter::wantsResize(const VkExtent2D extent) {
     // Whatever the extent: a lost surface is made again by the rebuild alone.
-    if (mFit == Fit::Lost)
+    if (mFit == Fit::Lost) {
         return true;
-    if (mFit == Fit::Matches && extent.width == mAsked.width && extent.height == mAsked.height)
+    }
+    if (mFit == Fit::Matches && extent.width == mAsked.width && extent.height == mAsked.height) {
         return false;
+    }
 
     switch (mSwapchain.getSurfaceState()) {
         case SurfaceState::Shown:
@@ -148,16 +157,19 @@ bool Presenter::wantsResize(const VkExtent2D extent) {
 void Presenter::rebuild(const VkExtent2D extent) {
     const Crash::NoteScope noted("rebuilding the swapchain at {}x{}{}", extent.width, extent.height,
         mFit == Fit::Lost ? " on a surface made again" : "");
-    if (extent.width != mAsked.width || extent.height != mAsked.height)
+    if (extent.width != mAsked.width || extent.height != mAsked.height) {
         mSuboptimal = Suboptimal::None;
+    }
     mAsked = extent;
-    if (mFit == Fit::Lost)
+    if (mFit == Fit::Lost) {
         remakeSurface(extent);
-    else
+    } else {
         remake(extent);
+    }
     // A surface lost again on the way stays lost; a stale one matches the swapchain made.
-    if (mFit == Fit::Stale)
+    if (mFit == Fit::Stale) {
         mFit = Fit::Matches;
+    }
 }
 
 void Presenter::suboptimal() {
@@ -177,8 +189,9 @@ void Presenter::suboptimal() {
 }
 
 void Presenter::surfaceLost() {
-    if (mRemade)
+    if (mRemade) {
         deviceFailed("the window's surface was lost again before a frame was shown on the one made after it");
+    }
     mFit = Fit::Lost;
 }
 
@@ -191,14 +204,16 @@ void Presenter::remakeSurface(const VkExtent2D extent) {
     mSurface->remake();
     const std::optional<bool> presents = mSurface->supports(
         mDevice.getLogical().getPhysicalDevice().getHandle(), mDevice.getLogical().getQueueFamily());
-    if (!presents.value_or(true))
+    if (!presents.value_or(true)) {
         deviceFailed("the device's queue does not present to the window's surface made again");
+    }
     Log(Debug::Warning) << "The window's surface was lost and was made again";
 
     mFit = Fit::Matches;
     mRemade = true;
-    if (!mSwapchain.recreate(extent))
+    if (!mSwapchain.recreate(extent)) {
         surfaceLost();
+    }
     readySwapchain();
 }
 
@@ -208,14 +223,16 @@ void Presenter::remake(const VkExtent2D extent) {
     // and destroying a swapchain with a present still reading one is invalid usage.
     mDevice.getPool().waitIdle();
     releaseImageSync();
-    if (!mSwapchain.recreate(extent))
+    if (!mSwapchain.recreate(extent)) {
         surfaceLost();
+    }
     readySwapchain();
 }
 
 std::optional<Presenter::Taken> Presenter::take() {
-    if (mFit == Fit::Lost)
+    if (mFit == Fit::Lost) {
         return std::nullopt;
+    }
 
     // The window was hidden when the swapchain was last made, and the staleness carries the
     // rebuild to the frame it comes back on.
@@ -257,8 +274,9 @@ std::optional<Presenter::Taken> Presenter::take() {
     // And the present itself, which is a different moment: the blit's value says the queue has
     // run the copy, and this says the compositor has let go of what it copied into. Without it
     // the semaphore below is signalled again while a present still waits on it.
-    if (image.mPresented.has_value())
+    if (image.mPresented.has_value()) {
         image.mPresented->settle(mDevice, "the presentation engine letting go of this image");
+    }
 
     return Taken{ .mRecording = mDevice.getPool().begin(mCommands[index]), .mIndex = index, .mAcquisition = slot };
 }
@@ -290,8 +308,9 @@ void Presenter::hand(Taken held, const Image& frame, const ImageUse& frameAt) {
     Barriers taken(commands);
     taken.add(imageBarrier(
         presented, 0, 1, ImageUse{ VK_IMAGE_LAYOUT_UNDEFINED, VK_PIPELINE_STAGE_2_ALL_TRANSFER_BIT, 0 }, firstWrite));
-    if (frameAt != getFrameUse())
+    if (frameAt != getFrameUse()) {
         frame.addTransition(taken, frameAt, getFrameUse());
+    }
     taken.flush();
 
     // Before the blit, which places and scales the frame in the display's own values either way.

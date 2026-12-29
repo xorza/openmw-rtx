@@ -104,8 +104,9 @@ TEST(RtxPlatformProcessTest, whatTheProcessTookGrowsByWhatItDoesBetweenTwoReadin
 
     const Rtx::Testing::WaitBound bound(std::chrono::seconds(10));
     const std::chrono::nanoseconds started = Platform::cpuTimeOfThisThread();
-    while (Platform::cpuTimeOfThisThread() - started < std::chrono::milliseconds(60))
+    while (Platform::cpuTimeOfThisThread() - started < std::chrono::milliseconds(60)) {
         ASSERT_FALSE(bound.passed()) << "ten seconds gave this thread no 60 ms of a processor";
+    }
 
     const std::optional<Usage> after = Platform::Process::usage();
     ASSERT_TRUE(after.has_value());

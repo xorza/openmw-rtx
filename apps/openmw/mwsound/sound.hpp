@@ -104,16 +104,18 @@ public:
         constexpr float minus40Decibel = -4.6f;
 
         // Do nothing if already at the target, unless we need to trigger a stop event
-        if ((mParams.mFadeVolume == targetVolume) && !(flags & Play_StopAtFadeEnd))
+        if ((mParams.mFadeVolume == targetVolume) && !(flags & Play_StopAtFadeEnd)) {
             return;
+        }
 
         mParams.mFadeTarget = targetVolume;
         mParams.mFlags = (mParams.mFlags & ~Play_FadeFlagsMask) | (flags & Play_FadeFlagsMask) | Play_InFade;
         if (duration > 0.0f) {
-            if (mParams.mFlags & Play_FadeExponential)
+            if (mParams.mFlags & Play_FadeExponential) {
                 mParams.mFadeStep = -minus40Decibel / duration;
-            else
+            } else {
                 mParams.mFadeStep = (mParams.mFadeTarget - mParams.mFadeVolume) / duration;
+            }
         } else {
             mParams.mFadeVolume = mParams.mFadeTarget;
             mParams.mFadeStep = 0.0f;
@@ -130,15 +132,17 @@ public:
         // Mark fade as done at this volume difference (-80dB when fading to zero)
         constexpr float minVolumeDifference = 1e-4f;
 
-        if (!getInFade())
+        if (!getInFade()) {
             return true;
+        }
 
         // Perform the actual fade operation
         const float deltaBefore = mParams.mFadeTarget - mParams.mFadeVolume;
-        if (mParams.mFlags & Play_FadeExponential)
+        if (mParams.mFlags & Play_FadeExponential) {
             mParams.mFadeVolume += mParams.mFadeStep * deltaBefore * dt;
-        else
+        } else {
             mParams.mFadeVolume += mParams.mFadeStep * dt;
+        }
         const float deltaAfter = mParams.mFadeTarget - mParams.mFadeVolume;
 
         // Abort fade if we overshot or reached the minimum difference

@@ -227,8 +227,9 @@ struct AccumulateConstants
 /// than the ring (a twig in front of a lit wall) toward the wall's light. On the M[FR] guild's tree the
 /// floor moved no figure of `noise --strafe=150` or `--walk=150`, so it was left out.
 RTX_SHADER float ringHeldLuminance(float lit, float sum, float squares, float count) {
-    if (!(count > 0.0f))
+    if (!(count > 0.0f)) {
         return lit;
+    }
     const float mean = sum / count;
     return min(lit, mean + ACCUMULATE_RING_SPREAD * sqrt(max(squares / count - mean * mean, 0.0f)));
 }

@@ -51,11 +51,13 @@ struct LandGrid
     explicit LandGrid(const std::vector<LandCell>& land) {
         for (const LandCell& cell : land) {
             const auto [placed, added] = mHighest.emplace(std::pair(cell.mCell.x(), cell.mCell.y()), cell.mHighest);
-            if (!added)
+            if (!added) {
                 placed->second = std::max(placed->second, cell.mHighest);
+            }
         }
-        if (land.empty())
+        if (land.empty()) {
             return;
+        }
         mLow = mHigh = land.front().mCell;
         for (const LandCell& cell : land) {
             mLow = osg::Vec2i(std::min(mLow.x(), cell.mCell.x()), std::min(mLow.y(), cell.mCell.y()));
@@ -67,10 +69,12 @@ struct LandGrid
     /// land: the eye flies over water too.
     float highestIn(const std::int32_t x0, const std::int32_t x1, const std::int32_t y0, const std::int32_t y1) const {
         float highest = 0.0f;
-        for (std::int32_t x = x0; x <= x1; ++x)
+        for (std::int32_t x = x0; x <= x1; ++x) {
             for (auto at = mHighest.lower_bound(std::pair(x, y0));
-                at != mHighest.end() && at->first.first == x && at->first.second <= y1; ++at)
+                at != mHighest.end() && at->first.first == x && at->first.second <= y1; ++at) {
                 highest = std::max(highest, at->second);
+            }
+        }
         return highest;
     }
 };
@@ -87,16 +91,19 @@ struct RowRun
 std::vector<RowRun> runsOf(
     const LandGrid& grid, const std::int32_t centre, const std::int32_t radius, const std::int32_t spacing) {
     std::set<std::int32_t> columns;
-    for (const auto& [cell, highest] : grid.mHighest)
-        if (std::abs(cell.second - centre) <= radius)
+    for (const auto& [cell, highest] : grid.mHighest) {
+        if (std::abs(cell.second - centre) <= radius) {
             columns.insert(cell.first);
+        }
+    }
 
     std::vector<RowRun> runs;
     for (const std::int32_t column : columns) {
-        if (!runs.empty() && column - runs.back().mLast - 1 <= spacing)
+        if (!runs.empty() && column - runs.back().mLast - 1 <= spacing) {
             runs.back().mLast = column;
-        else
+        } else {
             runs.push_back(RowRun{ .mFirst = column, .mLast = column });
+        }
     }
     return runs;
 }
@@ -106,14 +113,16 @@ std::vector<RowRun> runsOf(
 void timeFlight(std::vector<KeyTiming>& keys, const CameraPath& path, const Cruise& cruise, const double speed) {
     std::vector<CruiseLeg> legs;
     legs.reserve(path.getSegments());
-    for (std::size_t segment = 0; segment < path.getSegments(); ++segment)
+    for (std::size_t segment = 0; segment < path.getSegments(); ++segment) {
         legs.push_back(CruiseLeg{ .mLength = path.getLength(segment),
             .mFromRest = path.restsAt(segment),
             .mToRest = path.restsAt(segment + 1) });
+    }
 
     double time = 0.0;
-    for (const CruiseLeg& leg : legs)
+    for (const CruiseLeg& leg : legs) {
         time += cruise.timeFor(leg, speed);
+    }
     const double whole = std::max(1.0, std::ceil(time));
     const double flown = cruise.speedFor(legs, whole);
 
@@ -153,8 +162,9 @@ LegKeys landKeys(const LandGrid& grid, const TourPacing& pacing, const std::int3
         keys.mPoints.push_back(PathPoint{ .mEye = Misc::WorldPosition(edge * sCellSize, (centre + 0.5) * sCellSize,
                                               double{ ground + pacing.mClearance }) });
         keys.mTimings.push_back(KeyTiming{ .mRotation = facingAlong(direction, pacing.mPitch) });
-        if (edge == lastEdge)
+        if (edge == lastEdge) {
             break;
+        }
     }
     keys.mPoints.front().mRests = true;
     keys.mPoints.back().mRests = true;
@@ -193,29 +203,35 @@ struct VisitedRoom
 std::vector<VisitedRoom> roomsOf(
     const WorldMap& map, const std::uint32_t file, const std::uint32_t visits, const TourPacing& pacing) {
     std::vector<std::uint32_t> rooms;
-    for (std::uint32_t at = 0; at < map.mRooms.size(); ++at)
-        if (map.mRooms[at].mFile == file)
+    for (std::uint32_t at = 0; at < map.mRooms.size(); ++at) {
+        if (map.mRooms[at].mFile == file) {
             rooms.push_back(at);
+        }
+    }
     // By references, then by name, so the order is the map's and not the store's.
     std::ranges::sort(rooms, [&](const std::uint32_t a, const std::uint32_t b) {
         const Room& left = map.mRooms[a];
         const Room& right = map.mRooms[b];
-        if (left.mReferences != right.mReferences)
+        if (left.mReferences != right.mReferences) {
             return left.mReferences > right.mReferences;
+        }
         return left.mName < right.mName;
     });
 
     std::vector<VisitedRoom> chosen;
     std::map<std::string_view, std::uint32_t> settlements;
     for (const std::uint32_t at : rooms) {
-        if (chosen.size() == visits)
+        if (chosen.size() == visits) {
             break;
+        }
         std::uint32_t& kept = settlements[settlementOf(map.mRooms[at].mName)];
-        if (kept == pacing.mRoomsASettlement)
+        if (kept == pacing.mRoomsASettlement) {
             continue;
+        }
         const std::optional<Misc::WorldPosition> eye = map.mEyeIn(map.mRooms[at].mName);
-        if (!eye.has_value())
+        if (!eye.has_value()) {
             continue;
+        }
         ++kept;
         chosen.push_back(VisitedRoom{ .mRoom = at, .mEye = *eye });
     }
@@ -258,11 +274,12 @@ std::vector<Rtx::Weather> weatherCircuit() {
     while (!stack.empty()) {
         const std::size_t at = stack.back();
         std::size_t next = count;
-        for (std::size_t to = 0; to < count; ++to)
+        for (std::size_t to = 0; to < count; ++to) {
             if (to != at && !used[at][to]) {
                 next = to;
                 break;
             }
+        }
         if (next == count) {
             circuit.push_back(at);
             stack.pop_back();
@@ -280,16 +297,18 @@ std::vector<Rtx::Weather> weatherCircuit() {
 
     std::vector<Rtx::Weather> weathers;
     weathers.reserve(circuit.size());
-    for (const std::size_t weather : circuit)
+    for (const std::size_t weather : circuit) {
         weathers.push_back(static_cast<Rtx::Weather>(weather));
+    }
     return weathers;
 }
 
 std::vector<std::uint32_t> shareRooms(
     const std::vector<std::uint32_t>& rooms, const std::uint32_t total, const std::uint32_t least) {
     std::uint64_t all = 0;
-    for (const std::uint32_t count : rooms)
+    for (const std::uint32_t count : rooms) {
         all += count;
+    }
 
     std::vector<std::uint32_t> shares;
     shares.reserve(rooms.size());
@@ -308,8 +327,9 @@ TourPlan planTour(const WorldMap& map, const TourPacing& pacing) {
     Crash::contract(pacing.mSpeed > 0.0f, "a tour that flies at no speed");
 
     TourPlan plan{ .mPacing = pacing, .mCircuit = weatherCircuit(), .mFiles = map.mFiles };
-    for (const Room& room : map.mRooms)
+    for (const Room& room : map.mRooms) {
         plan.mRoomReferences.push_back(room.mReferences);
+    }
 
     const LandGrid grid(map.mLand);
     plan.mLandCells = grid.mHighest.size();
@@ -324,8 +344,9 @@ TourPlan planTour(const WorldMap& map, const TourPacing& pacing) {
         bool eastward = true;
         for (std::int32_t centre = grid.mLow.y() + radius; centre - radius <= grid.mHigh.y(); centre += spacing) {
             std::vector<RowRun> runs = runsOf(grid, centre, radius, spacing);
-            if (!eastward)
+            if (!eastward) {
                 std::ranges::reverse(runs);
+            }
             for (const RowRun& run : runs) {
                 const std::int32_t from = eastward ? run.mFirst : run.mLast;
                 const std::int32_t to = eastward ? run.mLast : run.mFirst;
@@ -352,14 +373,18 @@ TourPlan planTour(const WorldMap& map, const TourPacing& pacing) {
                     .mPath = CameraPath(keys.mPoints) };
                 leg.mContinues = continues;
 
-                for (std::int32_t column = std::min(from, to); column <= std::max(from, to); ++column)
-                    for (std::int32_t row = centre - radius; row <= centre + radius; ++row)
-                        if (grid.mHighest.contains(std::pair(column, row)))
+                for (std::int32_t column = std::min(from, to); column <= std::max(from, to); ++column) {
+                    for (std::int32_t row = centre - radius; row <= centre + radius; ++row) {
+                        if (grid.mHighest.contains(std::pair(column, row))) {
                             leg.mCells.emplace_back(column, row);
+                        }
+                    }
+                }
 
                 timeFlight(keys.mTimings, leg.mPath, cruise, speed);
-                for (std::size_t segment = 0; segment < leg.mPath.getSegments(); ++segment)
+                for (std::size_t segment = 0; segment < leg.mPath.getSegments(); ++segment) {
                     leg.mLength += leg.mPath.getLength(segment);
+                }
                 leg.mTimings = std::move(keys.mTimings);
                 plan.mLegs.push_back(std::move(leg));
             }
@@ -369,24 +394,30 @@ TourPlan planTour(const WorldMap& map, const TourPacing& pacing) {
 
     // The rooms: each file's share, by references, then the rooms a person named that no share took.
     std::vector<std::uint32_t> roomsAFile(map.mFiles.size(), 0);
-    for (const Room& room : map.mRooms)
+    for (const Room& room : map.mRooms) {
         ++roomsAFile.at(room.mFile);
+    }
     const std::vector<std::uint32_t> shares = shareRooms(roomsAFile, pacing.mRooms, pacing.mRoomsLeast);
 
     std::vector<VisitedRoom> visited;
     for (std::uint32_t file = 0; file < map.mFiles.size(); ++file) {
-        if (roomsAFile[file] == 0)
+        if (roomsAFile[file] == 0) {
             continue;
+        }
         const std::vector<VisitedRoom> chosen = roomsOf(map, file, shares[file], pacing);
         plan.mVisits.push_back(FileVisits{
             .mFile = file, .mRooms = roomsAFile[file], .mVisits = static_cast<std::uint32_t>(chosen.size()) });
         visited.insert(visited.end(), chosen.begin(), chosen.end());
     }
-    for (const std::string& named : pacing.mNamedRooms)
-        for (std::uint32_t at = 0; at < map.mRooms.size(); ++at)
-            if (map.mRooms[at].mName == named && std::ranges::find(visited, at, &VisitedRoom::mRoom) == visited.end())
-                if (const std::optional<Misc::WorldPosition> eye = map.mEyeIn(named))
+    for (const std::string& named : pacing.mNamedRooms) {
+        for (std::uint32_t at = 0; at < map.mRooms.size(); ++at) {
+            if (map.mRooms[at].mName == named && std::ranges::find(visited, at, &VisitedRoom::mRoom) == visited.end()) {
+                if (const std::optional<Misc::WorldPosition> eye = map.mEyeIn(named)) {
                     visited.push_back(VisitedRoom{ .mRoom = at, .mEye = *eye });
+                }
+            }
+        }
+    }
 
     for (const VisitedRoom& room : visited) {
         LegKeys keys = roomKeys(pacing, room.mEye);
@@ -416,10 +447,12 @@ TourPlan planTour(const WorldMap& map, const TourPacing& pacing) {
         const double days = std::floor(hours / 24.0);
         leg.mHour = static_cast<float>(hours - days * 24.0);
         leg.mDay = pacing.mDay + static_cast<std::int32_t>(days);
-        for (KeyTiming& key : leg.mTimings)
+        for (KeyTiming& key : leg.mTimings) {
             key.mHour = leg.mHour;
-        if (leg.mKind != LegKind::Closing)
+        }
+        if (leg.mKind != LegKind::Closing) {
             frame += leg.getFrames();
+        }
     }
 
     return plan;
@@ -428,16 +461,19 @@ TourPlan planTour(const WorldMap& map, const TourPacing& pacing) {
 std::string describePlan(const TourPlan& plan, const std::span<const std::size_t> legs, const float frameMs) {
     const TourPacing& pacing = plan.mPacing;
     std::string text;
-    if (plan.mLegs.empty())
+    if (plan.mLegs.empty()) {
         return "the content gives a tour nothing to fly: no land and no room\n";
+    }
 
     std::size_t cellsFlown = 0;
     std::size_t rooms = 0;
     for (const TourLeg& leg : plan.mLegs) {
-        if (leg.mKind == LegKind::Land)
+        if (leg.mKind == LegKind::Land) {
             cellsFlown += leg.mCells.size();
-        if (leg.mKind == LegKind::Room)
+        }
+        if (leg.mKind == LegKind::Room) {
             ++rooms;
+        }
     }
 
     text += std::format("tour: {} land cells across {} x {}, rows every {} cells at {:.0f} units a second, {} up\n",
@@ -447,8 +483,9 @@ std::string describePlan(const TourPlan& plan, const std::span<const std::size_t
         plan.mLegs.size(), cellsFlown, rooms);
     text += std::format("  the sky through {} crossings of {:g} s, round again; the clock at {:g} times its own\n",
         plan.mCircuit.size(), pacing.mCrossingSeconds, pacing.mClock);
-    if (legs.size() < plan.mLegs.size())
+    if (legs.size() < plan.mLegs.size()) {
         text += std::format("  {} of them flown, as --legs and --every pick\n", legs.size());
+    }
 
     const SkyRun sky = plan.skyRunFrom(0);
     std::uint64_t frames = 0;
@@ -480,12 +517,14 @@ std::string describePlan(const TourPlan& plan, const std::span<const std::size_t
 
     if (!plan.mVisits.empty()) {
         text += "  rooms by file:";
-        for (const FileVisits& visits : plan.mVisits)
+        for (const FileVisits& visits : plan.mVisits) {
             text += std::format(" {} {} of {};", plan.mFiles.at(visits.mFile), visits.mVisits, visits.mRooms);
+        }
         text += '\n';
     }
-    if (plan.mRoomsNoDoorEnters > 0)
+    if (plan.mRoomsNoDoorEnters > 0) {
         text += std::format("  {} rooms no door leads into left out\n", plan.mRoomsNoDoorEnters);
+    }
 
     text += std::format("  {} frames, {:.1f} min at {:g} ms a frame before the loads\n", frames,
         static_cast<double>(frames) * double{ frameMs } / 60000.0, frameMs);
@@ -522,10 +561,11 @@ std::vector<Stop> stopsFor(const TourPlan& plan, const std::span<const std::size
             Cruise{ .mEase = double{ plan.mPacing.mEase } / double{ plan.mPacing.mStep } },
             plan.skyRunFrom(leg.mFirstFrame));
         stop.mActions.mCovers = leg.mCells;
-        if (leg.mKind == LegKind::Closing)
+        if (leg.mKind == LegKind::Closing) {
             stop.mActions.mSoak = Actions::Soak::Again;
-        else if (firstLand != plan.mLegs.end() && &leg == &*firstLand)
+        } else if (firstLand != plan.mLegs.end() && &leg == &*firstLand) {
             stop.mActions.mSoak = Actions::Soak::First;
+        }
     }
     return stops;
 }

@@ -12,8 +12,9 @@ std::string ESM::FormId::toString(std::string_view prefix) const {
     char* buf = res.data() + prefix.size();
     std::uint64_t value = 0;
     if (hasContentFile()) {
-        if ((mIndex & 0xff000000) != 0)
+        if ((mIndex & 0xff000000) != 0) {
             throw std::invalid_argument("Invalid FormId index value: " + std::to_string(mIndex));
+        }
         value = mIndex | (static_cast<std::uint64_t>(mContentFile) << 24);
     } else {
         *(buf++) = '@';
@@ -22,16 +23,19 @@ std::string ESM::FormId::toString(std::string_view prefix) const {
     *(buf++) = '0';
     *(buf++) = 'x';
     const auto r = std::to_chars(buf, res.data() + res.size(), value, 16);
-    if (r.ec != std::errc())
+    if (r.ec != std::errc()) {
         throw std::system_error(std::make_error_code(r.ec), "ESM::FormId::toString failed");
+    }
     res.resize(static_cast<std::size_t>(r.ptr - res.data()));
     return res;
 }
 
 std::uint32_t ESM::FormId::toUint32() const {
-    if (isSet() && !hasContentFile())
+    if (isSet() && !hasContentFile()) {
         throw std::runtime_error("Generated FormId can not be converted to 32bit format");
-    if (mContentFile > 0xfe)
+    }
+    if (mContentFile > 0xfe) {
         throw std::runtime_error("FormId with mContentFile > 0xFE can not be converted to 32bit format");
+    }
     return (mIndex & 0xffffff) | (static_cast<std::uint32_t>((hasContentFile() ? mContentFile : 0xff) << 24));
 }

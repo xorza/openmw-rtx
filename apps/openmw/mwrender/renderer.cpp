@@ -43,8 +43,9 @@ WorldAttachment& WorldAttachment::operator=(WorldAttachment&& other) noexcept {
 }
 
 void WorldAttachment::reset() {
-    if (Renderer* const renderer = std::exchange(mRenderer, nullptr))
+    if (Renderer* const renderer = std::exchange(mRenderer, nullptr)) {
         renderer->detachWorld();
+    }
 }
 
 Renderer::Renderer(const RendererSpec& spec)
@@ -183,8 +184,9 @@ void Renderer::presentIn(const osg::Vec2i& drawable) {
     const osg::Vec2i asked
         = mNative ? osg::Vec2i() : osg::Vec2i(Settings::video().mResolutionX, Settings::video().mResolutionY);
     const Misc::Presentation presentation = Misc::present(asked, drawable, mFrameBounds);
-    if (presentation == mPresentation)
+    if (presentation == mPresentation) {
         return;
+    }
 
     if (const osg::Vec2i wanted = Misc::askedFrame(asked, presentation.mDrawable);
         !mToldBounded && presentation.mFrame != wanted) {
@@ -209,8 +211,9 @@ std::uint32_t Renderer::worldViewMask() const {
 
 void Renderer::showWorld(const bool shown) {
     // Asked every frame by the window manager, and answered on the change alone.
-    if (mWorldShown == shown)
+    if (mWorldShown == shown) {
         return;
+    }
 
     mWorldShown = shown;
     applyWorldShown();
@@ -223,22 +226,26 @@ void Renderer::processChangedSettings(const Settings::CategorySettingVector& cha
     bool resized = false;
     for (const Settings::CategorySetting& setting : changed) {
         resized |= setting.first == "Video" && (setting.second == "resolution x" || setting.second == "resolution y");
-        if (support().declinedSetting(setting.first, setting.second).empty())
+        if (support().declinedSetting(setting.first, setting.second).empty()) {
             honoured.insert(setting);
+        }
     }
 
     // The frame is the size `[Video] resolution x/y` name from here on, whichever renderer
     // draws it, so it is presented again before either is handed what it honours.
-    if (resized)
+    if (resized) {
         presentIn(mPresentation.mDrawable);
+    }
 
-    if (!honoured.empty())
+    if (!honoured.empty()) {
         applyChangedSettings(honoured);
+    }
 }
 
 bool Renderer::toggleRenderMode(const RenderMode mode) {
-    if (mode != Render_Scene)
+    if (mode != Render_Scene) {
         return toggleOwnRenderMode(mode);
+    }
 
     mWorldToggled = !mWorldToggled;
     applyWorldShown();
@@ -259,8 +266,9 @@ SDL_Window* openWindow(const SDL_WindowFlags surfaceFlag, const std::optional<os
     const std::int32_t height = Settings::video().mWindowHeight;
     const bool border = Settings::video().mWindowBorder;
     SDL_WindowFlags flags = surfaceFlag | SDL_WINDOW_HIDDEN | SDL_WINDOW_RESIZABLE | SDL_WINDOW_HIGH_PIXEL_DENSITY;
-    if (!border)
+    if (!border) {
         flags |= SDL_WINDOW_BORDERLESS;
+    }
 
     const SDL_PropertiesID properties = SDL_CreateProperties();
     SDL_SetStringProperty(properties, SDL_PROP_WINDOW_CREATE_TITLE_STRING, sWindowTitle.c_str());

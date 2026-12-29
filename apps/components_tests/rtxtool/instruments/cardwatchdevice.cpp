@@ -42,11 +42,13 @@ std::optional<Rtx::PciAddress> nvidiaCard() {
 /// that loads and finds no card at the renderer's address is a failure.
 TEST_F(RtxNvmlDeviceTest, theLibraryAnswersAClockAndNamesThisProcess) {
     const std::optional<Rtx::PciAddress> card = nvidiaCard();
-    if (!card.has_value())
+    if (!card.has_value()) {
         GTEST_SKIP() << "the renderer's card is no NVIDIA card with an address";
+    }
     Nvml nvml(*card);
-    if (!nvml.isLoaded())
+    if (!nvml.isLoaded()) {
         GTEST_SKIP() << "no driver library on this machine: " << nvml.describeAbsence();
+    }
     ASSERT_TRUE(nvml.isOpen()) << nvml.describeAbsence();
 
     EXPECT_TRUE(nvml.describeAbsence().empty());
@@ -83,8 +85,9 @@ TEST_F(RtxNvmlDeviceTest, theLibraryAnswersAClockAndNamesThisProcess) {
     if (nvml.hasSamples()) {
         std::vector<CardSample> samples;
         nvml.readSamples(samples);
-        for (const CardSample& sample : samples)
+        for (const CardSample& sample : samples) {
             EXPECT_GT(sample.mStamp, 0u);
+        }
     }
 }
 
@@ -96,11 +99,13 @@ TEST_F(RtxNvmlDeviceTest, theLibraryAnswersAClockAndNamesThisProcess) {
 /// took more than two.
 TEST_F(RtxCardWatchDeviceTest, aWatchSamplesAcrossTheWindowAndEveryWindowStartsFromNothing) {
     const std::optional<Rtx::PciAddress> card = nvidiaCard();
-    if (!card.has_value())
+    if (!card.has_value()) {
         GTEST_SKIP() << "the renderer's card is no NVIDIA card with an address";
+    }
     const Nvml probe(*card);
-    if (!probe.isLoaded())
+    if (!probe.isLoaded()) {
         GTEST_SKIP() << "no driver library on this machine";
+    }
     const bool sampled = probe.hasSamples();
 
     // A twentieth of the harness's period: what is claimed is a few turns of the loop, and
@@ -112,8 +117,9 @@ TEST_F(RtxCardWatchDeviceTest, aWatchSamplesAcrossTheWindowAndEveryWindowStartsF
     // own loop, and how long those take is the machine's to say.
     const auto waitFor = [&](std::uint32_t readings) {
         for (const Rtx::Testing::WaitBound bound(std::chrono::seconds(10));
-            watch.getReadings() < readings && !bound.passed();)
+            watch.getReadings() < readings && !bound.passed();) {
             std::this_thread::sleep_for(std::chrono::milliseconds(5));
+        }
     };
 
     waitFor(2);
@@ -126,8 +132,9 @@ TEST_F(RtxCardWatchDeviceTest, aWatchSamplesAcrossTheWindowAndEveryWindowStartsF
     // **Starting a place's window asks and waits on nothing**: the watch's next turn closes
     // the window between places and begins the place's, which is waited for, not timed.
     watch.start();
-    for (const Rtx::Testing::WaitBound bound(std::chrono::seconds(10)); !watch.hasBegun() && !bound.passed();)
+    for (const Rtx::Testing::WaitBound bound(std::chrono::seconds(10)); !watch.hasBegun() && !bound.passed();) {
         std::this_thread::sleep_for(std::chrono::milliseconds(5));
+    }
     ASSERT_TRUE(watch.hasBegun()) << "the watch's loop never began the window";
 
     waitFor(3);

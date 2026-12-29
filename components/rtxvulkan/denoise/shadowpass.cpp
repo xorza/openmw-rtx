@@ -156,10 +156,12 @@ void ShadowPass::recordLevel(VkCommandBuffer commands, const std::uint32_t level
         assert(static_cast<std::uint32_t>(fields[field]->mField) == field && "a field's images at another's index");
         writes.image(Shaders::SHADOW_FILTER_BIND_TILES + field, fields[field]->mTiles.describeStorage());
     }
-    for (std::uint32_t field = 0; field < sShadowFields; ++field)
+    for (std::uint32_t field = 0; field < sShadowFields; ++field) {
         writes.image(Shaders::SHADOW_FILTER_BIND_SOURCE + field, source(*fields[field]).describeStorage());
-    for (std::uint32_t field = 0; field < sShadowFields; ++field)
+    }
+    for (std::uint32_t field = 0; field < sShadowFields; ++field) {
         writes.image(Shaders::SHADOW_FILTER_BIND_FILTERED + field, target(*fields[field]).describeStorage());
+    }
 
     dispatch(commands, filter, writes,
         Shaders::ShadowFilterConstants{ .mEyes = frame.mSampled.mEyes, .mFrame = frame.mSampled.mFrame },

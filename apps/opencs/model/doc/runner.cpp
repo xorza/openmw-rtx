@@ -63,8 +63,9 @@ void CSMDoc::Runner::start(bool delayed) {
         {
             QTextStream stream(mStartup);
 
-            if (!mStartupInstruction.empty())
+            if (!mStartupInstruction.empty()) {
                 stream << QString::fromUtf8(mStartupInstruction.c_str()) << '\n';
+            }
 
             stream << QString::fromUtf8(mProfile.mScriptText.c_str());
         }
@@ -74,10 +75,11 @@ void CSMDoc::Runner::start(bool delayed) {
         QStringList arguments;
         arguments << "--skip-menu";
 
-        if (mProfile.mFlags & ESM::DebugProfile::Flag_BypassNewGame)
+        if (mProfile.mFlags & ESM::DebugProfile::Flag_BypassNewGame) {
             arguments << "--new-game=0";
-        else
+        } else {
             arguments << "--new-game=1";
+        }
 
         arguments << ("--script-run=" + mStartup->fileName());
 
@@ -105,8 +107,9 @@ void CSMDoc::Runner::stop() {
     if (mProcess.state() == QProcess::NotRunning) {
         mRunning = false;
         emit runStateChanged();
-    } else
+    } else {
         mProcess.kill();
+    }
 }
 
 bool CSMDoc::Runner::isRunning() const {
@@ -140,10 +143,11 @@ CSMDoc::SaveWatcher::SaveWatcher(Runner* runner, OperationHolder* operation)
 }
 
 void CSMDoc::SaveWatcher::saveDone(std::int32_t type, bool failed) {
-    if (failed)
+    if (failed) {
         mRunner->stop();
-    else
+    } else {
         mRunner->start();
+    }
 
     deleteLater();
 }

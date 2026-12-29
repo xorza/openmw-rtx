@@ -94,19 +94,21 @@ void addEffectsProperty(sol::state_view& lua, sol::usertype<T>& type) {
         type["effects"] = sol::property([](const T& rec) { return MutableEffectsList{ rec }; },
             [](T& rec, const sol::object& value) {
                 auto& record = rec.find();
-                if (value == sol::nil)
+                if (value == sol::nil) {
                     record.mEffects.mList.clear();
-                else if (value.is<MutableEffectsList>())
+                } else if (value.is<MutableEffectsList>()) {
                     record.mEffects = value.as<MutableEffectsList>().find();
-                else
+                } else {
                     record.mEffects = tableToEffectList(value);
+                }
             });
     } else {
         type["effects"] = sol::readonly_property([lua = lua.lua_state()](const T& rec) -> sol::table {
             sol::table res(lua, sol::create);
-            for (std::size_t i = 0; i < rec.mEffects.mList.size(); ++i)
+            for (std::size_t i = 0; i < rec.mEffects.mList.size(); ++i) {
                 res[LuaUtil::toLuaIndex(static_cast<std::int64_t>(i))]
                     = rec.mEffects.mList[i]; // ESM::IndexedENAMstruct (effect params)
+            }
             return res;
         });
     }
@@ -139,21 +141,24 @@ void addPropertyFromTable(const sol::table& rec, std::string_view key, ESM::RefI
 }
 
 ESM::IndexedENAMstruct tableToEnamStruct(const sol::object& value) {
-    if (value.is<MutableENAMstruct>())
+    if (value.is<MutableENAMstruct>()) {
         return value.as<MutableENAMstruct>().find();
-    else if (value.is<ESM::IndexedENAMstruct>())
+    } else if (value.is<ESM::IndexedENAMstruct>()) {
         return value.as<ESM::IndexedENAMstruct>();
+    }
     sol::lua_table table = value.as<sol::lua_table>();
     ESM::IndexedENAMstruct out;
     addPropertyFromTable(table, "id", out.mData.mEffectID);
     const auto& store = MWBase::Environment::get().getESMStore()->get<ESM::MagicEffect>();
-    if (!store.search(out.mData.mEffectID))
+    if (!store.search(out.mData.mEffectID)) {
         throw std::runtime_error("EffectParams require a valid magic effect id");
+    }
     addPropertyFromTable(table, "affectedSkill", out.mData.mSkill);
     addPropertyFromTable(table, "affectedAttribute", out.mData.mAttribute);
     out.mData.mRange = table.get_or("range", 0);
-    if (out.mData.mRange != ESM::RT_Self && out.mData.mRange != ESM::RT_Touch && out.mData.mRange != ESM::RT_Target)
+    if (out.mData.mRange != ESM::RT_Self && out.mData.mRange != ESM::RT_Touch && out.mData.mRange != ESM::RT_Target) {
         throw std::runtime_error("invalid range type");
+    }
     out.mData.mArea = std::max(table.get_or("area", 0), 0);
     out.mData.mMagnMin = table.get_or("magnitudeMin", 0);
     out.mData.mMagnMax = std::max(table.get_or("magnitudeMax", 0), out.mData.mMagnMin);
@@ -193,23 +198,27 @@ void addEffectsListBindings(sol::state_view& lua) {
     listType[sol::meta_function::index]
         = [](const MutableEffectsList& list, std::uint32_t index) -> std::optional<MutableENAMstruct> {
         const ESM::EffectList& effects = list.find();
-        if (index == 0 || index > effects.mList.size())
+        if (index == 0 || index > effects.mList.size()) {
             return {};
+        }
         return MutableENAMstruct{ list, index - 1 };
     };
     listType[sol::meta_function::new_index] = [](MutableEffectsList& list, std::uint32_t i, const sol::object& value) {
         ESM::EffectList& effects = list.find();
-        if (i == 0 || i > effects.mList.size() + 1)
+        if (i == 0 || i > effects.mList.size() + 1) {
             throw std::runtime_error("index out of range");
+        }
         --i;
         if (value == sol::nil) {
-            if (i >= effects.mList.size())
+            if (i >= effects.mList.size()) {
                 return;
+            }
             effects.mList.erase(effects.mList.begin() + i);
-        } else if (i == effects.mList.size())
+        } else if (i == effects.mList.size()) {
             effects.mList.emplace_back(tableToEnamStruct(value));
-        else
+        } else {
             effects.mList[i] = tableToEnamStruct(value);
+        }
         effects.updateIndexes();
     };
     listType[sol::meta_function::ipairs] = lua["ipairsForArray"].template get<sol::function>();
@@ -266,19 +275,21 @@ void addEnchantmentType(sol::state_view& lua, std::string_view name) {
 
 void setFlagProperty(const sol::table& rec, std::string_view key, std::int32_t& flags, std::int32_t flag) {
     if (rec[key] != sol::nil) {
-        if (rec[key])
+        if (rec[key]) {
             flags |= flag;
-        else
+        } else {
             flags &= ~flag;
+        }
     }
 }
 
 void setReverseFlagProperty(const sol::table& rec, std::string_view key, std::int32_t& flags, std::int32_t flag) {
     if (rec[key] != sol::nil) {
-        if (!rec[key])
+        if (!rec[key]) {
             flags |= flag;
-        else
+        } else {
             flags &= ~flag;
+        }
     }
 }
 
@@ -372,19 +383,24 @@ void addMutableSpellType(sol::state_view& lua) {
 
 ESM::Spell tableToSpell(const sol::table& rec) {
     auto spell = Types::initFromTemplate<ESM::Spell>(rec);
-    if (rec["name"] != sol::nil)
+    if (rec["name"] != sol::nil) {
         spell.mName = rec["name"];
-    if (rec["type"] != sol::nil)
+    }
+    if (rec["type"] != sol::nil) {
         spell.mData.mType = rec["type"];
-    if (spell.mData.mType < ESM::Spell::ST_Spell || spell.mData.mType > ESM::Spell::ST_Power)
+    }
+    if (spell.mData.mType < ESM::Spell::ST_Spell || spell.mData.mType > ESM::Spell::ST_Power) {
         throw std::runtime_error("Invalid spell type");
-    if (rec["cost"] != sol::nil)
+    }
+    if (rec["cost"] != sol::nil) {
         spell.mData.mCost = rec["cost"];
+    }
     setFlagProperty(rec, "alwaysSucceedFlag", spell.mData.mFlags, ESM::Spell::F_Always);
     setFlagProperty(rec, "starterSpellFlag", spell.mData.mFlags, ESM::Spell::F_PCStart);
     setFlagProperty(rec, "isAutocalc", spell.mData.mFlags, ESM::Spell::F_Autocalc);
-    if (rec["effects"] != sol::nil)
+    if (rec["effects"] != sol::nil) {
         spell.mEffects = tableToEffectList(rec["effects"]);
+    }
 
     return spell;
 }
@@ -399,18 +415,23 @@ void addMutableEnchantmentType(sol::state_view& lua) {
 
 ESM::Enchantment tableToEnchantment(const sol::table& rec) {
     auto enchantment = Types::initFromTemplate<ESM::Enchantment>(rec);
-    if (rec["type"] != sol::nil)
+    if (rec["type"] != sol::nil) {
         enchantment.mData.mType = rec["type"];
+    }
     if (enchantment.mData.mType < ESM::Enchantment::CastOnce
-        || enchantment.mData.mType > ESM::Enchantment::ConstantEffect)
+        || enchantment.mData.mType > ESM::Enchantment::ConstantEffect) {
         throw std::runtime_error("Invalid enchantment type");
-    if (rec["cost"] != sol::nil)
+    }
+    if (rec["cost"] != sol::nil) {
         enchantment.mData.mCost = rec["cost"];
-    if (rec["charge"] != sol::nil)
+    }
+    if (rec["charge"] != sol::nil) {
         enchantment.mData.mCharge = rec["charge"];
+    }
     setFlagProperty(rec, "isAutocalc", enchantment.mData.mFlags, ESM::Enchantment::Autocalc);
-    if (rec["effects"] != sol::nil)
+    if (rec["effects"] != sol::nil) {
         enchantment.mEffects = tableToEffectList(rec["effects"]);
+    }
 
     return enchantment;
 }
@@ -449,10 +470,12 @@ void addMutableMagicEffectType(sol::state_view& lua) {
 
 ESM::MagicEffect tableToMagicEffect(const sol::table& rec) {
     auto effect = Types::initFromTemplate<ESM::MagicEffect>(rec);
-    if (rec["icon"] != sol::nil)
+    if (rec["icon"] != sol::nil) {
         effect.mIcon = rec["icon"].get<std::string_view>();
-    if (rec["particle"] != sol::nil)
+    }
+    if (rec["particle"] != sol::nil) {
         effect.mParticle = rec["particle"].get<std::string_view>();
+    }
     setFlagProperty(rec, "continuousVfx", effect.mData.mFlags, ESM::MagicEffect::ContinuousVfx);
     addPropertyFromTable(rec, "areaSound", effect.mAreaSound);
     addPropertyFromTable(rec, "boltSound", effect.mBoltSound);
@@ -462,11 +485,13 @@ ESM::MagicEffect tableToMagicEffect(const sol::table& rec) {
     addPropertyFromTable(rec, "bolt", effect.mBolt);
     addPropertyFromTable(rec, "castStatic", effect.mCasting);
     addPropertyFromTable(rec, "hitStatic", effect.mHit);
-    if (rec["name"] != sol::nil)
+    if (rec["name"] != sol::nil) {
         effect.mName = rec["name"];
+    }
     addPropertyFromTable(rec, "school", effect.mData.mSchool);
-    if (rec["baseCost"] != sol::nil)
+    if (rec["baseCost"] != sol::nil) {
         effect.mData.mBaseCost = rec["baseCost"];
+    }
     if (rec["color"] != sol::nil) {
         const auto color = LuaUtil::cast<Misc::Color>(rec["color"]);
         assignColor(effect, color);
@@ -486,10 +511,12 @@ ESM::MagicEffect tableToMagicEffect(const sol::table& rec) {
     setFlagProperty(rec, "allowsSpellmaking", effect.mData.mFlags, ESM::MagicEffect::AllowSpellmaking);
     setFlagProperty(rec, "allowsEnchanting", effect.mData.mFlags, ESM::MagicEffect::AllowEnchanting);
     setFlagProperty(rec, "negativeLight", effect.mData.mFlags, ESM::MagicEffect::NegativeLight);
-    if (rec["speed"] != sol::nil)
+    if (rec["speed"] != sol::nil) {
         effect.mData.mSpeed = rec["speed"];
-    if (rec["description"] != sol::nil)
+    }
+    if (rec["description"] != sol::nil) {
         effect.mDescription = rec["description"];
+    }
     return effect;
 }
 } // namespace MWLua

@@ -77,8 +77,9 @@ void TraceMedia::stepRipples(const VkCommandBuffer commands, Uploads& uploads, c
 }
 
 void TraceMedia::synthesiseSea(const VkCommandBuffer commands, const osg::Vec2f& seconds, GpuTimer* const timer) {
-    if (!mWaves.holds(seconds))
+    if (!mWaves.holds(seconds)) {
         mWaves.record(commands, seconds, timer);
+    }
 }
 
 void TraceMedia::placeRipples(const SceneOrigin& origin, Shaders::VisibilityConstants& sampled) const {

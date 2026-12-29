@@ -14,8 +14,9 @@ namespace Resource
 namespace
 {
 CollisionShapePtr duplicateCollisionShape(const btCollisionShape* shape) {
-    if (shape == nullptr)
+    if (shape == nullptr) {
         return nullptr;
+    }
 
     if (shape->isCompound()) {
         const auto* comp = static_cast<const btCompoundShape*>(shape);
@@ -47,8 +48,9 @@ CollisionShapePtr duplicateCollisionShape(const btCollisionShape* shape) {
         return CollisionShapePtr(new btBoxShape(*boxshape));
     }
 
-    if (shape->getShapeType() == TERRAIN_SHAPE_PROXYTYPE)
+    if (shape->getShapeType() == TERRAIN_SHAPE_PROXYTYPE) {
         return CollisionShapePtr(new btHeightfieldTerrainShape(static_cast<const btHeightfieldTerrainShape&>(*shape)));
+    }
 
     throw std::logic_error(std::string("Unhandled Bullet shape duplication: ") + shape->getName());
 }
@@ -56,9 +58,11 @@ CollisionShapePtr duplicateCollisionShape(const btCollisionShape* shape) {
 void deleteShape(btCollisionShape* shape) {
     if (shape->isCompound()) {
         auto* compound = static_cast<btCompoundShape*>(shape);
-        for (std::int32_t i = 0, n = compound->getNumChildShapes(); i < n; i++)
-            if (btCollisionShape* child = compound->getChildShape(i))
+        for (std::int32_t i = 0, n = compound->getNumChildShapes(); i < n; i++) {
+            if (btCollisionShape* child = compound->getChildShape(i)) {
                 deleteShape(child);
+            }
+        }
     }
 
     delete shape;
@@ -80,8 +84,9 @@ BulletShape::BulletShape(const BulletShape& other)
 
 void BulletShape::setLocalScaling(const btVector3& scale) {
     mCollisionShape->setLocalScaling(scale);
-    if (mAvoidCollisionShape)
+    if (mAvoidCollisionShape) {
         mAvoidCollisionShape->setLocalScaling(scale);
+    }
 }
 
 std::shared_ptr<BulletShapeInstance> makeInstance(std::shared_ptr<const BulletShape> source) {

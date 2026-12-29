@@ -83,8 +83,9 @@ private:
         , mTileY(tileY) {}
 
     static std::int32_t tileNearest(const double along) {
-        if (!std::isfinite(along))
+        if (!std::isfinite(along)) {
             return 0;
+        }
         const double most{ sTilesMost };
         return static_cast<std::int32_t>(std::clamp(std::floor(along / sTile + 0.5), -most, most));
     }

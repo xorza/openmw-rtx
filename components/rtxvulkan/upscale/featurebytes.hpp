@@ -33,12 +33,14 @@ public:
     /// measured held, nought before the first. **The most known, for the room made ahead of a feature**: the
     /// frame's reserve counts the feature before it stands, so that content gives way first and not the driver.
     VkDeviceSize at(const VkExtent2D render, const VkExtent2D output) const {
-        if (const Measured* const measured = find(render, output))
+        if (const Measured* const measured = find(render, output)) {
             return measured->mBytes;
+        }
 
         VkDeviceSize most = 0;
-        for (const Measured& measured : mMeasured)
+        for (const Measured& measured : mMeasured) {
             most = std::max(most, measured.mBytes);
+        }
         return most;
     }
 

@@ -151,8 +151,9 @@ std::int32_t runNavMeshTool(std::int32_t argc, char* argv[]) {
     Files::PathContainer dataDirs(asPathContainer(variables["data"].as<Files::MaybeQuotedPathContainer>()));
 
     auto local = variables["data-local"].as<Files::MaybeQuotedPathContainer::value_type>();
-    if (!local.empty())
+    if (!local.empty()) {
         dataDirs.push_back(std::move(local));
+    }
 
     config.filterOutNonExistingPaths(dataDirs);
 
@@ -177,8 +178,9 @@ std::int32_t runNavMeshTool(std::int32_t argc, char* argv[]) {
 
     const std::regex worldspaceFilter(variables["worldspace-filter"].as<std::string>());
 
-    if (writeBinaryLog)
+    if (writeBinaryLog) {
         Platform::File::makeStandardErrorBinary();
+    }
 
     Fallback::Map::init(variables["fallback"].as<Fallback::FallbackMap>().mMap);
 
@@ -264,8 +266,9 @@ std::int32_t runNavMeshTool(std::int32_t argc, char* argv[]) {
             Log(Debug::Info) << "Processed worldspace (" << count << "/" << worldspaceCells.size() << ") "
                              << worldspace;
 
-            if (worldspaceStatus != Status::Ok)
+            if (worldspaceStatus != Status::Ok) {
                 break;
+            }
         }
 
         const GenerateTilesResult result = generator.finish();
@@ -280,9 +283,10 @@ std::int32_t runNavMeshTool(std::int32_t argc, char* argv[]) {
 
     Log(Debug::Info) << "Generated navmesh for " << provided << " tiles: " << found << " stored already, " << written
                      << " written";
-    if (unwritten > 0)
+    if (unwritten > 0) {
         Log(Debug::Warning) << unwritten << " navmesh tiles could not be written to "
                             << Files::pathToUnicodeString(storePath) << ", whose first failure is logged above";
+    }
 
     if (collectStats) {
         Log(Debug::Info) << "Stats:";

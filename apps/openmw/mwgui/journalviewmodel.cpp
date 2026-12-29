@@ -108,8 +108,9 @@ struct JournalViewModelImpl : JournalViewModel
                     pos = token.mEnd;
 
                     auto value = mModel->mTopics.find(token.mTopicId);
-                    if (value != mModel->mTopics.end())
+                    if (value != mModel->mTopics.end()) {
                         mTokens.emplace_back(mText.size() - displayName.size(), mText.size(), value->second);
+                    }
                 }
                 mText.append(pos, text.end());
 
@@ -129,13 +130,15 @@ struct JournalViewModelImpl : JournalViewModel
 
             std::size_t i = 0;
             for (const Token& token : mTokens) {
-                if (i < token.mStart)
+                if (i < token.mStart) {
                     visitor(nullptr, i, token.mStart);
+                }
                 visitor(token.mTopic, token.mStart, token.mEnd);
                 i = token.mEnd;
             }
-            if (i < mText.size())
+            if (i < mText.size()) {
                 visitor(nullptr, i, mText.size());
+            }
         }
     };
 
@@ -152,18 +155,21 @@ struct JournalViewModelImpl : JournalViewModel
             // Note that even with Tribunal, some quests still don't have quest names. I'm assuming those are not
             // supposed to appear in the quest book.
             const std::string_view questName = quest.getName();
-            if (questName.empty())
+            if (questName.empty()) {
                 continue;
+            }
             // Don't list the same quest name twice
-            if (!visitedQuests.insert(questName).second)
+            if (!visitedQuests.insert(questName).second) {
                 continue;
+            }
 
             bool isFinished = std::ranges::find_if(journal->getQuests(), [&](const auto& pair) {
                 return pair.second.isFinished() && Misc::StringUtils::ciEqual(questName, pair.second.getName());
             }) != journal->getQuests().end();
 
-            if (activeOnly && isFinished)
+            if (activeOnly && isFinished) {
                 continue;
+            }
 
             visitor(questName, isFinished);
         }
@@ -200,14 +206,16 @@ struct JournalViewModelImpl : JournalViewModel
         if (!questName.empty()) {
             std::vector<MWDialogue::Quest const*> quests;
             for (const auto& [_, quest] : journal->getQuests()) {
-                if (Misc::StringUtils::ciEqual(quest.getName(), questName))
+                if (Misc::StringUtils::ciEqual(quest.getName(), questName)) {
                     quests.push_back(&quest);
+                }
             }
 
             for (const MWDialogue::StampedJournalEntry& journalEntry : journal->getEntries()) {
                 for (const MWDialogue::Quest* quest : quests) {
-                    if (quest->getTopic() != journalEntry.mTopic)
+                    if (quest->getTopic() != journalEntry.mTopic) {
                         continue;
+                    }
                     for (const MWDialogue::Entry& questEntry : *quest) {
                         if (journalEntry.mInfoId == questEntry.mInfoId) {
                             visitor(JournalEntryImpl(this, journalEntry));
@@ -217,8 +225,9 @@ struct JournalViewModelImpl : JournalViewModel
                 }
             }
         } else {
-            for (const MWDialogue::StampedJournalEntry& journalEntry : journal->getEntries())
+            for (const MWDialogue::StampedJournalEntry& journalEntry : journal->getEntries()) {
                 visitor(JournalEntryImpl(this, journalEntry));
+            }
         }
     }
 
@@ -234,8 +243,9 @@ struct JournalViewModelImpl : JournalViewModel
             Utf8Stream stream(topic.getName());
             Utf8Stream::UnicodeChar first = Utf8Stream::toLowerUtf8(stream.peek());
 
-            if (first != Utf8Stream::toLowerUtf8(character))
+            if (first != Utf8Stream::toLowerUtf8(character)) {
                 continue;
+            }
 
             visitor(topic.getName());
         }
@@ -255,8 +265,9 @@ struct JournalViewModelImpl : JournalViewModel
 
     void visitTopicEntries(
         const MWDialogue::Topic& topic, std::function<void(TopicEntry const&)> visitor) const override {
-        for (const MWDialogue::Entry& entry : topic)
+        for (const MWDialogue::Entry& entry : topic) {
             visitor(TopicEntryImpl(this, topic, entry));
+        }
     }
 };
 

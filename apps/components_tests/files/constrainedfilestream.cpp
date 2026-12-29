@@ -26,8 +26,9 @@ char byteAt(std::size_t index) {
 
 std::filesystem::path writeFile() {
     std::string content(sFileSize, '\0');
-    for (std::size_t i = 0; i < sFileSize; ++i)
+    for (std::size_t i = 0; i < sFileSize; ++i) {
         content[i] = byteAt(i);
+    }
     const auto* info = testing::UnitTest::GetInstance()->current_test_info();
     const std::filesystem::path path
         = TestingOpenMW::outputFilePath(std::string(info->test_suite_name()) + "." + info->name());
@@ -37,8 +38,9 @@ std::filesystem::path writeFile() {
 
 std::string expected(std::size_t from, std::size_t count) {
     std::string bytes(count, '\0');
-    for (std::size_t i = 0; i < count; ++i)
+    for (std::size_t i = 0; i < count; ++i) {
         bytes[i] = byteAt(from + i);
+    }
     return bytes;
 }
 
@@ -59,7 +61,7 @@ TEST(FilesConstrainedFileStreamTest, readsItsRangeAndEndsWhereTheRangeDoes) {
 TEST(FilesConstrainedFileStreamTest, aLargeReadIsItsRangesBytesAtEveryBoundary) {
     const std::filesystem::path path = writeFile();
     constexpr std::size_t sBuffer = 8192;
-    for (const std::size_t skip : { std::size_t{ 0 }, std::size_t{ 1 }, std::size_t{ 100 } })
+    for (const std::size_t skip : { std::size_t{ 0 }, std::size_t{ 1 }, std::size_t{ 100 } }) {
         for (const std::size_t count : { sBuffer - 1, sBuffer, sBuffer + 1, sLength - 101, sLength }) {
             SCOPED_TRACE(testing::Message() << "skip " << skip << ", count " << count);
             const Files::IStreamPtr stream = Files::openConstrainedFileStream(path, sStart, sLength);
@@ -71,13 +73,15 @@ TEST(FilesConstrainedFileStreamTest, aLargeReadIsItsRangesBytesAtEveryBoundary) 
             EXPECT_EQ(static_cast<std::size_t>(stream->gcount()), inRange);
             read.resize(inRange);
             EXPECT_EQ(read, expected(sStart + skip, inRange));
-            if (skip + count >= sLength)
+            if (skip + count >= sLength) {
                 continue;
+            }
             const std::size_t small = std::min(std::size_t{ 4 }, sLength - skip - count);
             std::string after(small, '\0');
             stream->read(after.data(), static_cast<std::streamsize>(small));
             EXPECT_EQ(after, expected(sStart + skip + count, small)) << "a small read after a large one";
         }
+    }
 }
 
 TEST(FilesConstrainedFileStreamTest, aFileOfItsOwnRunsToTheFilesEnd) {

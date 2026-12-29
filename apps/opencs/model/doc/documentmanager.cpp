@@ -16,8 +16,9 @@ CSMDoc::DocumentManager::DocumentManager(const Files::ConfigurationManager& conf
     , mEncoding(ToUTF8::WINDOWS_1252) {
     std::filesystem::path projectPath = configuration.getUserDataPath() / "projects";
 
-    if (!std::filesystem::is_directory(projectPath))
+    if (!std::filesystem::is_directory(projectPath)) {
         std::filesystem::create_directories(projectPath);
+    }
 
     mLoader.moveToThread(&mLoaderThread);
     mLoaderThread.start();
@@ -37,8 +38,9 @@ CSMDoc::DocumentManager::~DocumentManager() {
     mLoader.hasThingsToDo().wakeAll();
     mLoaderThread.wait();
 
-    for (auto* document : mDocuments)
+    for (auto* document : mDocuments) {
         delete document;
+    }
 }
 
 bool CSMDoc::DocumentManager::isEmpty() {
@@ -69,16 +71,18 @@ void CSMDoc::DocumentManager::insertDocument(CSMDoc::Document* document) {
 void CSMDoc::DocumentManager::removeDocument(CSMDoc::Document* document) {
     auto iter = std::find(mDocuments.begin(), mDocuments.end(), document);
 
-    if (iter == mDocuments.end())
+    if (iter == mDocuments.end()) {
         throw std::runtime_error("removing invalid document");
+    }
 
     emit documentAboutToBeRemoved(document);
 
     mDocuments.erase(iter);
     document->deleteLater();
 
-    if (mDocuments.empty())
+    if (mDocuments.empty()) {
         emit lastDocumentDeleted();
+    }
 }
 
 void CSMDoc::DocumentManager::setResourceDir(const std::filesystem::path& parResDir) {
@@ -97,8 +101,9 @@ void CSMDoc::DocumentManager::documentLoaded(Document* document) {
 void CSMDoc::DocumentManager::documentNotLoaded(Document* document, const std::string& error) {
     emit loadingStopped(document, false, error);
 
-    if (error.empty()) // do not remove the document yet, if we have an error
+    if (error.empty()) { // do not remove the document yet, if we have an error
         removeDocument(document);
+    }
 }
 
 void CSMDoc::DocumentManager::setFileData(

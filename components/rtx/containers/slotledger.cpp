@@ -60,8 +60,9 @@ std::uint64_t SlotLedger::strideFor(
     std::uint64_t units = std::max<std::uint64_t>(1, ceilDiv(bytes, layout.mUnitBytes));
     const auto octave = static_cast<std::uint32_t>(std::bit_width(units)) - 1;
     const auto stepsLog = static_cast<std::uint32_t>(std::countr_zero(layout.mLadderStepCount));
-    if (octave > stepsLog)
+    if (octave > stepsLog) {
         units = alignUp(units, std::uint64_t{ 1 } << (octave - stepsLog));
+    }
     return alignUp(units * layout.mUnitBytes, std::max<std::uint64_t>(alignment, layout.mUnitBytes));
 }
 
@@ -69,8 +70,9 @@ ClassIndex SlotLedger::classOf(const SlotKind kind, const std::uint64_t bytes, c
     const std::uint64_t stride = strideFor(mLayout, bytes, alignment);
     for (std::uint32_t at = 0; at < mClasses.size(); ++at) {
         const SizeClass& held = mClasses[ClassIndex(at)];
-        if (held.mKind == kind && held.mStride == stride)
+        if (held.mKind == kind && held.mStride == stride) {
             return ClassIndex(at);
+        }
     }
 
     SizeClass made;
@@ -107,8 +109,9 @@ std::uint32_t SlotLedger::getSlotsPerSlab(const ClassIndex of) const {
 }
 
 BlockIndex SlotLedger::takeBlockRow() {
-    if (const BlockIndex free = mFreeBlockRows.take(); !free.isNone())
+    if (const BlockIndex free = mFreeBlockRows.take(); !free.isNone()) {
         return free;
+    }
     mBlocks.push_back(Block{});
     return BlockIndex(static_cast<std::uint32_t>(mBlocks.size() - 1));
 }
@@ -147,10 +150,11 @@ void SlotLedger::blockArrived(const BlockIndex block) {
     --mCounts.mBlocksAsked;
     ++mCounts.mBlocksHeld;
     mCounts.mBytesHeld += held.mBytes;
-    if (held.mUse == BlockUse::Large)
+    if (held.mUse == BlockUse::Large) {
         mClasses[held.mLargeClass].mArrived.push_back(block);
-    else
+    } else {
         mCounts.mPiecesFree += piecesPerChunk();
+    }
 }
 
 void SlotLedger::blockRefused(const BlockIndex block) {
@@ -173,8 +177,9 @@ bool SlotLedger::isFreeChunk(const Block& block) const {
 std::optional<BlockIndex> SlotLedger::freeChunk(const ArenaIndex arena) const {
     for (std::uint32_t at = 0; at < mBlocks.size(); ++at) {
         const Block& block = mBlocks[BlockIndex(at)];
-        if (block.mArena == arena && isFreeChunk(block))
+        if (block.mArena == arena && isFreeChunk(block)) {
             return BlockIndex(at);
+        }
     }
     return std::nullopt;
 }
@@ -190,10 +195,11 @@ void SlotLedger::blockReleased(const BlockIndex block) {
     assert(released.mWhole.isNone() && "a block released with a slab in it");
     assert(std::ranges::all_of(released.mPieces, [](const SlabIndex piece) { return piece.isNone(); })
         && "a chunk released with a slab in it");
-    if (released.mUse == BlockUse::Large)
+    if (released.mUse == BlockUse::Large) {
         std::erase(mClasses[released.mLargeClass].mArrived, block);
-    else
+    } else {
         mCounts.mPiecesFree -= piecesPerChunk();
+    }
     --mCounts.mBlocksHeld;
     mCounts.mBytesHeld -= released.mBytes;
     released = Block{};
@@ -227,13 +233,15 @@ bool SlotLedger::isFreeRun(const Run run, const FreeAs as) const {
     assert(run.mPiece % run.mPieces == 0 && "a run off its own length's multiple");
     assert(run.end() <= piecesPerChunk() && "a run past its chunk");
     if (as == FreeAs::Now
-        && std::ranges::any_of(mEmptying, [&](const Run& emptying) { return emptying.overlaps(run); }))
+        && std::ranges::any_of(mEmptying, [&](const Run& emptying) { return emptying.overlaps(run); })) {
         return false;
+    }
     const Block& block = mBlocks[run.mBlock];
     for (std::uint32_t piece = run.mPiece; piece < run.end(); ++piece) {
         const SlabIndex row = block.mPieces[piece];
-        if (!row.isNone() && (as == FreeAs::Now || mSlabs[row].mState != SlabState::Draining))
+        if (!row.isNone() && (as == FreeAs::Now || mSlabs[row].mState != SlabState::Draining)) {
             return false;
+        }
     }
     return true;
 }
@@ -244,8 +252,9 @@ void SlotLedger::forEachFreeRun(const Run run, const FreeAs as, const Visit& vis
         visit(run);
         return;
     }
-    if (run.mPieces == 1)
+    if (run.mPieces == 1) {
         return;
+    }
     // A buddy's halves, down to a piece: no deeper than a chunk has lengths of run.
     const std::uint32_t half = run.mPieces / 2;
     forEachFreeRun(Run{ .mBlock = run.mBlock, .mPiece = run.mPiece, .mPieces = half }, as, visit);
@@ -260,10 +269,12 @@ SlotLedger::RunCounts SlotLedger::countFreeRuns(const Run run, const FreeAs as) 
 
 SlotLedger::RunCounts SlotLedger::freeRunsOf(const ArenaIndex arena, const FreeAs as) const {
     RunCounts counts{};
-    for (std::uint32_t at = 0; at < mBlocks.size(); ++at)
-        if (isChunkOf(mBlocks[BlockIndex(at)], arena))
+    for (std::uint32_t at = 0; at < mBlocks.size(); ++at) {
+        if (isChunkOf(mBlocks[BlockIndex(at)], arena)) {
             forEachFreeRun(Run{ .mBlock = BlockIndex(at), .mPiece = 0, .mPieces = piecesPerChunk() }, as,
                 [&](const Run& free) { ++counts[orderOf(free.mPieces)]; });
+        }
+    }
     return counts;
 }
 
@@ -275,19 +286,23 @@ std::optional<SlotLedger::Run> SlotLedger::findFreeRun(const ArenaIndex arena, c
     std::uint32_t bestUsed = 0;
     for (std::uint32_t at = 0; at < mBlocks.size(); ++at) {
         const Block& block = mBlocks[BlockIndex(at)];
-        if (!isChunkOf(block, arena))
+        if (!isChunkOf(block, arena)) {
             continue;
+        }
         const auto used = static_cast<std::uint32_t>(
             std::ranges::count_if(block.mPieces, [](const SlabIndex piece) { return !piece.isNone(); }));
-        if (piecesPerChunk() - used < pieces)
+        if (piecesPerChunk() - used < pieces) {
             continue;
+        }
         forEachFreeRun(Run{ .mBlock = BlockIndex(at), .mPiece = 0, .mPieces = piecesPerChunk() }, FreeAs::Now,
             [&](const Run& within) {
-                if (within.mPieces < pieces)
+                if (within.mPieces < pieces) {
                     return;
+                }
                 if (best.has_value()
-                    && (within.mPieces > bestWithin || (within.mPieces == bestWithin && used <= bestUsed)))
+                    && (within.mPieces > bestWithin || (within.mPieces == bestWithin && used <= bestUsed))) {
                     return;
+                }
                 best = Run{ .mBlock = within.mBlock, .mPiece = within.mPiece, .mPieces = pieces };
                 bestWithin = within.mPieces;
                 bestUsed = used;
@@ -298,10 +313,12 @@ std::optional<SlotLedger::Run> SlotLedger::findFreeRun(const ArenaIndex arena, c
 
 bool SlotLedger::hasRoom(const ClassIndex of) const {
     const SizeClass& held = mClasses[of];
-    if (!held.mOpen.empty())
+    if (!held.mOpen.empty()) {
         return true;
-    if (held.mSlabPieces == 0)
+    }
+    if (held.mSlabPieces == 0) {
         return !held.mArrived.empty();
+    }
     return findFreeRun(held.mArena, held.mSlabPieces).has_value();
 }
 
@@ -325,8 +342,9 @@ SlabIndex SlotLedger::openSlab(const ClassIndex of, const BlockIndex block, cons
     slab.mOwners.assign(held.mSlotsPerSlab, SlotOwner{});
     slab.mFree.clear();
     // Descending, so the lowest slot is taken first.
-    for (std::uint32_t at = held.mSlotsPerSlab; at > 0; --at)
+    for (std::uint32_t at = held.mSlotsPerSlab; at > 0; --at) {
         slab.mFree.push_back(static_cast<std::uint16_t>(at - 1));
+    }
     ++mCounts.mSlabsInClass;
     mCounts.mSlotsFree += held.mSlotsPerSlab;
 
@@ -356,8 +374,9 @@ void SlotLedger::closeSlab(const SlabIndex row) {
         // A block of its own emptied is its class's to take again, or the device's to have back.
         held.mArrived.push_back(slab.mBlock);
     } else {
-        for (std::uint32_t at = 0; at < held.mSlabPieces; ++at)
+        for (std::uint32_t at = 0; at < held.mSlabPieces; ++at) {
             block.mPieces[slab.mPiece + at] = sNoRow;
+        }
         mCounts.mPiecesFree += held.mSlabPieces;
         // A run a drain empties is anyone's once no slab stands in it.
         std::erase_if(mEmptying, [&](const Run& run) {
@@ -366,10 +385,11 @@ void SlotLedger::closeSlab(const SlabIndex row) {
                     [](const SlabIndex piece) { return piece.isNone(); });
         });
     }
-    if (slab.mState == SlabState::Draining)
+    if (slab.mState == SlabState::Draining) {
         --mCounts.mSlabsDraining;
-    else
+    } else {
         --mCounts.mSlabsInClass;
+    }
     mCounts.mSlotsFree -= static_cast<std::uint32_t>(slab.mSlots.size());
 
     slab.mState = SlabState::Unused;
@@ -393,9 +413,9 @@ Slot SlotLedger::reserve(const ClassIndex of, const SlotOwner owner) {
             const std::size_t freeB = mSlabs[b].mFree.size();
             return freeA != freeB ? freeA < freeB : a < b;
         });
-    } else if (held.mSlabPieces == 0)
+    } else if (held.mSlabPieces == 0) {
         chosen = openSlab(of, held.mArrived.front(), sWhole);
-    else {
+    } else {
         const Run run = *findFreeRun(held.mArena, held.mSlabPieces);
         chosen = openSlab(of, run.mBlock, static_cast<std::uint8_t>(run.mPiece));
     }
@@ -410,8 +430,9 @@ Slot SlotLedger::reserve(const ClassIndex of, const SlotOwner owner) {
     --mCounts.mSlotsFree;
     ++mCounts.mSlotsReserved;
     mCounts.mBytesInSlots += held.mStride;
-    if (slab.mFree.empty())
+    if (slab.mFree.empty()) {
         std::erase(mClasses[of].mOpen, chosen);
+    }
     return Slot{ .mSlab = chosen, .mAt = at };
 }
 
@@ -445,8 +466,9 @@ void SlotLedger::freeSlot(const Slot slot) {
         closeSlab(slot.mSlab);
         return;
     }
-    if (slab.mState == SlabState::InClass && slab.mFree.size() == 1)
+    if (slab.mState == SlabState::InClass && slab.mFree.size() == 1) {
         mClasses[slab.mClass].mOpen.push_back(slot.mSlab);
+    }
 }
 
 void SlotLedger::unreserve(const Slot slot) {
@@ -506,13 +528,17 @@ bool SlotLedger::isReserved(const Slot slot) const {
 }
 
 bool SlotLedger::isPinned(const Slab& slab, const OwnerSet& pinned) const {
-    if (slab.mReserved > 0)
+    if (slab.mReserved > 0) {
         return true;
-    if (pinned.mValues.empty())
+    }
+    if (pinned.mValues.empty()) {
         return false;
-    for (std::size_t slot = 0; slot < slab.mSlots.size(); ++slot)
-        if (slab.mSlots[slot] == SlotState::Live && pinned.holds(slab.mOwners[slot]))
+    }
+    for (std::size_t slot = 0; slot < slab.mSlots.size(); ++slot) {
+        if (slab.mSlots[slot] == SlotState::Live && pinned.holds(slab.mOwners[slot])) {
             return true;
+        }
+    }
     return false;
 }
 
@@ -521,10 +547,12 @@ bool SlotLedger::fitsElsewhere(RunCounts free) {
     mDrainClasses.clear();
     for (const SlabIndex row : mDrainSlabs) {
         const Slab& slab = mSlabs[row];
-        if (slab.mLive == 0)
+        if (slab.mLive == 0) {
             continue;
-        if (mDrainNeed[slab.mClass.at()] == 0)
+        }
+        if (mDrainNeed[slab.mClass.at()] == 0) {
             mDrainClasses.push_back(slab.mClass);
+        }
         mDrainNeed[slab.mClass.at()] += slab.mLive;
     }
     RunCounts wanted{};
@@ -532,27 +560,34 @@ bool SlotLedger::fitsElsewhere(RunCounts free) {
         const SizeClass& held = mClasses[of];
         const std::uint32_t need = std::exchange(mDrainNeed[of.at()], 0);
         std::uint32_t outside = 0;
-        for (const SlabIndex open : held.mOpen)
-            if (std::ranges::find(mDrainSlabs, open) == mDrainSlabs.end())
+        for (const SlabIndex open : held.mOpen) {
+            if (std::ranges::find(mDrainSlabs, open) == mDrainSlabs.end()) {
                 outside += static_cast<std::uint32_t>(mSlabs[open].mFree.size());
-        if (need > outside)
+            }
+        }
+        if (need > outside) {
             wanted[orderOf(held.mSlabPieces)]
                 += static_cast<std::uint32_t>(ceilDiv(need - outside, held.mSlotsPerSlab));
+        }
     }
 
     // **And what does not, new slabs of its class**: the longest first, each in the shortest free run that holds
     // it, whose other halves stay free.
-    for (std::size_t order = wanted.size(); order-- > 0;)
+    for (std::size_t order = wanted.size(); order-- > 0;) {
         for (std::uint32_t slab = wanted[order]; slab > 0; --slab) {
             std::size_t from = order;
-            while (from < free.size() && free[from] == 0)
+            while (from < free.size() && free[from] == 0) {
                 ++from;
-            if (from == free.size())
+            }
+            if (from == free.size()) {
                 return false;
+            }
             --free[from];
-            for (std::size_t left = order; left < from; ++left)
+            for (std::size_t left = order; left < from; ++left) {
                 ++free[left];
+            }
         }
+    }
     return true;
 }
 
@@ -563,40 +598,47 @@ bool SlotLedger::packingFrees(const ArenaIndex arena, const std::uint32_t pieces
     bool oneMoves = false;
     mDrainClasses.clear();
     for (const Block& block : mBlocks) {
-        if (!isChunkOf(block, arena))
+        if (!isChunkOf(block, arena)) {
             continue;
+        }
         held += perChunk;
         for (std::uint32_t from = 0; from < perChunk; from += pieces) {
             bool moves = true;
             for (std::uint32_t piece = from; piece < from + pieces; ++piece) {
                 const SlabIndex row = block.mPieces[piece];
-                if (row.isNone())
+                if (row.isNone()) {
                     continue;
+                }
                 const Slab& slab = mSlabs[row];
                 // A slab that drains has moved what it held: `drainFor` answers pending while one still moves.
-                if (slab.mState != SlabState::InClass)
+                if (slab.mState != SlabState::InClass) {
                     continue;
+                }
                 const bool fixed = isPinned(slab, pinned);
                 moves = moves && !fixed;
                 // Counted at the first piece of its run, which a run longer than this one begins before.
-                if (slab.mPiece != piece)
+                if (slab.mPiece != piece) {
                     continue;
+                }
                 if (fixed) {
                     packed += mClasses[slab.mClass].mSlabPieces;
                     continue;
                 }
-                if (slab.mLive == 0)
+                if (slab.mLive == 0) {
                     continue;
-                if (mDrainNeed[slab.mClass.at()] == 0)
+                }
+                if (mDrainNeed[slab.mClass.at()] == 0) {
                     mDrainClasses.push_back(slab.mClass);
+                }
                 mDrainNeed[slab.mClass.at()] += slab.mLive;
             }
             oneMoves = oneMoves || moves;
         }
     }
-    for (const ClassIndex of : mDrainClasses)
+    for (const ClassIndex of : mDrainClasses) {
         packed += static_cast<std::uint32_t>(
             ceilDiv(std::exchange(mDrainNeed[of.at()], 0), mClasses[of].mSlotsPerSlab) * mClasses[of].mSlabPieces);
+    }
     return oneMoves && packed + pieces <= held;
 }
 
@@ -604,8 +646,9 @@ DrainAnswer SlotLedger::drainFor(const ArenaIndex arena, const std::uint32_t pie
     assert(std::has_single_bit(pieces) && "a run of no power of two pieces");
     assert(pieces <= piecesPerChunk() && "a run longer than a chunk");
     const RunCounts free = freeRunsOf(arena, FreeAs::Now);
-    if (holdsRun(free, pieces))
+    if (holdsRun(free, pieces)) {
         return DrainAnswer::None;
+    }
 
     // **One drains already**: while a slab still moves nothing is started beside it, whose need would be weighed
     // against the free slots the first is on its way to. A slab whose live slots all moved names nothing to move
@@ -614,13 +657,15 @@ DrainAnswer SlotLedger::drainFor(const ArenaIndex arena, const std::uint32_t pie
     bool moving = false;
     bool drained = false;
     for (const Slab& slab : mSlabs) {
-        if (slab.mState != SlabState::Draining || mClasses[slab.mClass].mArena != arena)
+        if (slab.mState != SlabState::Draining || mClasses[slab.mClass].mArena != arena) {
             continue;
+        }
         moving = moving || slab.mLive > 0;
         drained = true;
     }
-    if (moving || (drained && holdsRun(freeRunsOf(arena, FreeAs::OnceDrained), pieces)))
+    if (moving || (drained && holdsRun(freeRunsOf(arena, FreeAs::OnceDrained), pieces))) {
         return DrainAnswer::Pending;
+    }
 
     const auto mark = [&](const SlabIndex row) {
         Slab& slab = mSlabs[row];
@@ -637,8 +682,9 @@ DrainAnswer SlotLedger::drainFor(const ArenaIndex arena, const std::uint32_t pie
     std::optional<DrainCandidate<Run>> best;
     for (std::uint32_t at = 0; at < mBlocks.size(); ++at) {
         const Block& block = mBlocks[BlockIndex(at)];
-        if (!isChunkOf(block, arena))
+        if (!isChunkOf(block, arena)) {
             continue;
+        }
         for (std::uint32_t from = 0; from < piecesPerChunk(); from += pieces) {
             const Run run{ .mBlock = BlockIndex(at), .mPiece = from, .mPieces = pieces };
             mDrainSlabs.clear();
@@ -646,30 +692,36 @@ DrainAnswer SlotLedger::drainFor(const ArenaIndex arena, const std::uint32_t pie
             bool may = true;
             for (std::uint32_t piece = run.mPiece; piece < run.end(); ++piece) {
                 const SlabIndex row = block.mPieces[piece];
-                if (row.isNone() || (!mDrainSlabs.empty() && mDrainSlabs.back() == row))
+                if (row.isNone() || (!mDrainSlabs.empty() && mDrainSlabs.back() == row)) {
                     continue;
+                }
                 const Slab& slab = mSlabs[row];
                 // A slab that begins before the run holds the whole of it, and was weighed at the run it begins.
                 may = may && slab.mPiece >= run.mPiece && slab.mState == SlabState::InClass && !isPinned(slab, pinned);
                 bytes += std::uint64_t{ slab.mLive } * mClasses[slab.mClass].mStride;
                 mDrainSlabs.push_back(row);
             }
-            if (mDrainSlabs.empty() || !may || (best.has_value() && bytes >= best->mBytes))
+            if (mDrainSlabs.empty() || !may || (best.has_value() && bytes >= best->mBytes)) {
                 continue;
+            }
             // The free runs inside the run are no room for what leaves it.
             const RunCounts inside = countFreeRuns(run, FreeAs::Now);
             RunCounts outside = free;
-            for (std::size_t order = 0; order < outside.size(); ++order)
+            for (std::size_t order = 0; order < outside.size(); ++order) {
                 outside[order] -= inside[order];
-            if (fitsElsewhere(outside))
+            }
+            if (fitsElsewhere(outside)) {
                 best = DrainCandidate<Run>{ .mRow = run, .mBytes = bytes };
+            }
         }
     }
     if (best.has_value()) {
         const Block& block = mBlocks[best->mRow.mBlock];
-        for (std::uint32_t piece = best->mRow.mPiece; piece < best->mRow.end(); ++piece)
-            if (const SlabIndex row = block.mPieces[piece]; !row.isNone() && mSlabs[row].mState == SlabState::InClass)
+        for (std::uint32_t piece = best->mRow.mPiece; piece < best->mRow.end(); ++piece) {
+            if (const SlabIndex row = block.mPieces[piece]; !row.isNone() && mSlabs[row].mState == SlabState::InClass) {
                 mark(row);
+            }
+        }
         mEmptying.push_back(best->mRow);
         return DrainAnswer::Started;
     }
@@ -679,26 +731,34 @@ DrainAnswer SlotLedger::drainFor(const ArenaIndex arena, const std::uint32_t pie
     std::optional<DrainCandidate<SlabIndex>> spare;
     for (std::uint32_t at = 0; at < mSlabs.size(); ++at) {
         const Slab& slab = mSlabs[SlabIndex(at)];
-        if (slab.mState != SlabState::InClass || slab.mPiece == sWhole)
+        if (slab.mState != SlabState::InClass || slab.mPiece == sWhole) {
             continue;
+        }
         const SizeClass& held = mClasses[slab.mClass];
-        if (held.mArena != arena || isPinned(slab, pinned))
+        if (held.mArena != arena || isPinned(slab, pinned)) {
             continue;
+        }
         std::uint32_t outside = 0;
-        for (const SlabIndex open : held.mOpen)
-            if (open != SlabIndex(at))
+        for (const SlabIndex open : held.mOpen) {
+            if (open != SlabIndex(at)) {
                 outside += static_cast<std::uint32_t>(mSlabs[open].mFree.size());
-        if (slab.mLive > outside)
+            }
+        }
+        if (slab.mLive > outside) {
             continue;
+        }
         const std::uint64_t bytes = std::uint64_t{ slab.mLive } * held.mStride;
-        if (!spare.has_value() || bytes < spare->mBytes)
+        if (!spare.has_value() || bytes < spare->mBytes) {
             spare = DrainCandidate<SlabIndex>{ .mRow = SlabIndex(at), .mBytes = bytes };
+        }
     }
-    if (!spare.has_value() || !packingFrees(arena, pieces, pinned))
+    if (!spare.has_value() || !packingFrees(arena, pieces, pinned)) {
         return DrainAnswer::None;
+    }
     // Pieces on their way are what the run wanted waits for: the next weighing counts them free.
-    if (drained)
+    if (drained) {
         return DrainAnswer::Pending;
+    }
     mark(spare->mRow);
     return DrainAnswer::Started;
 }
@@ -706,11 +766,14 @@ DrainAnswer SlotLedger::drainFor(const ArenaIndex arena, const std::uint32_t pie
 std::optional<Slot> SlotLedger::nextToMove() const {
     for (std::uint32_t at = 0; at < mSlabs.size(); ++at) {
         const Slab& slab = mSlabs[SlabIndex(at)];
-        if (slab.mState != SlabState::Draining)
+        if (slab.mState != SlabState::Draining) {
             continue;
-        for (std::size_t slot = 0; slot < slab.mSlots.size(); ++slot)
-            if (slab.mSlots[slot] == SlotState::Live)
+        }
+        for (std::size_t slot = 0; slot < slab.mSlots.size(); ++slot) {
+            if (slab.mSlots[slot] == SlotState::Live) {
                 return Slot{ .mSlab = SlabIndex(at), .mAt = static_cast<std::uint16_t>(slot) };
+            }
+        }
     }
     return std::nullopt;
 }
@@ -718,11 +781,14 @@ std::optional<Slot> SlotLedger::nextToMove() const {
 std::optional<Slot> SlotLedger::nextToMove(const OwnerSet& of) const {
     for (std::uint32_t at = 0; at < mSlabs.size(); ++at) {
         const Slab& slab = mSlabs[SlabIndex(at)];
-        if (slab.mState != SlabState::Draining)
+        if (slab.mState != SlabState::Draining) {
             continue;
-        for (std::size_t slot = 0; slot < slab.mSlots.size(); ++slot)
-            if (slab.mSlots[slot] == SlotState::Live && of.holds(slab.mOwners[slot]))
+        }
+        for (std::size_t slot = 0; slot < slab.mSlots.size(); ++slot) {
+            if (slab.mSlots[slot] == SlotState::Live && of.holds(slab.mOwners[slot])) {
                 return Slot{ .mSlab = SlabIndex(at), .mAt = static_cast<std::uint16_t>(slot) };
+            }
+        }
     }
     return std::nullopt;
 }
@@ -733,13 +799,15 @@ void SlotLedger::abandonDrain(const Slot slot) {
     assert(named.mPiece != sWhole && "a drain of a block of its own");
     const auto giveBack = [&](const SlabIndex row) {
         Slab& slab = mSlabs[row];
-        if (slab.mState != SlabState::Draining)
+        if (slab.mState != SlabState::Draining) {
             return;
+        }
         slab.mState = SlabState::InClass;
         --mCounts.mSlabsDraining;
         ++mCounts.mSlabsInClass;
-        if (!slab.mFree.empty())
+        if (!slab.mFree.empty()) {
             mClasses[slab.mClass].mOpen.push_back(row);
+        }
     };
     const Run stands{ .mBlock = named.mBlock, .mPiece = named.mPiece, .mPieces = mClasses[named.mClass].mSlabPieces };
     const auto emptying = std::ranges::find_if(mEmptying, [&](const Run& run) { return run.overlaps(stands); });
@@ -750,9 +818,11 @@ void SlotLedger::abandonDrain(const Slot slot) {
     // **The run it was emptied for is given up whole**: with one slab of it back in its class the run never
     // empties, and the others moved their slots out for pieces no run came of.
     for (const SlabIndex row :
-        std::span(mBlocks[emptying->mBlock].mPieces).subspan(emptying->mPiece, emptying->mPieces))
-        if (!row.isNone())
+        std::span(mBlocks[emptying->mBlock].mPieces).subspan(emptying->mPiece, emptying->mPieces)) {
+        if (!row.isNone()) {
             giveBack(row);
+        }
+    }
     mEmptying.erase(emptying);
 }
 
@@ -763,14 +833,16 @@ SlotCounts SlotLedger::recount() const {
         if (block.mState == BlockState::Held) {
             ++counts.mBlocksHeld;
             counts.mBytesHeld += block.mBytes;
-            if (block.mUse == BlockUse::Chunk)
+            if (block.mUse == BlockUse::Chunk) {
                 counts.mPiecesFree += static_cast<std::uint32_t>(
                     std::ranges::count_if(block.mPieces, [](const SlabIndex piece) { return piece.isNone(); }));
+            }
         }
     }
     for (const Slab& slab : mSlabs) {
-        if (slab.mState == SlabState::Unused)
+        if (slab.mState == SlabState::Unused) {
             continue;
+        }
         counts.mSlabsInClass += slab.mState == SlabState::InClass ? 1 : 0;
         counts.mSlabsDraining += slab.mState == SlabState::Draining ? 1 : 0;
         for (const SlotState state : slab.mSlots) {
@@ -788,48 +860,63 @@ bool SlotLedger::isConsistent() const {
     std::uint32_t retiring = 0;
     for (std::uint32_t at = 0; at < mSlabs.size(); ++at) {
         const Slab& slab = mSlabs[SlabIndex(at)];
-        if (slab.mState == SlabState::Unused)
+        if (slab.mState == SlabState::Unused) {
             continue;
+        }
         const SizeClass& held = mClasses[slab.mClass];
         const auto free = static_cast<std::uint32_t>(std::ranges::count(slab.mSlots, SlotState::Free));
-        if (slab.mSlots.size() != held.mSlotsPerSlab || free != slab.mFree.size() || free == slab.mSlots.size())
+        if (slab.mSlots.size() != held.mSlotsPerSlab || free != slab.mFree.size() || free == slab.mSlots.size()) {
             return false;
+        }
         if (std::cmp_not_equal(slab.mLive, std::ranges::count(slab.mSlots, SlotState::Live))
-            || std::cmp_not_equal(slab.mReserved, std::ranges::count(slab.mSlots, SlotState::Reserved)))
+            || std::cmp_not_equal(slab.mReserved, std::ranges::count(slab.mSlots, SlotState::Reserved))) {
             return false;
-        for (const std::uint16_t slot : slab.mFree)
-            if (slab.mSlots[slot] != SlotState::Free)
+        }
+        for (const std::uint16_t slot : slab.mFree) {
+            if (slab.mSlots[slot] != SlotState::Free) {
                 return false;
+            }
+        }
         const bool open = std::ranges::find(held.mOpen, SlabIndex(at)) != held.mOpen.end();
-        if (open != (slab.mState == SlabState::InClass && free > 0))
+        if (open != (slab.mState == SlabState::InClass && free > 0)) {
             return false;
+        }
         const Block& block = mBlocks[slab.mBlock];
-        if (block.mState != BlockState::Held)
+        if (block.mState != BlockState::Held) {
             return false;
+        }
         if (slab.mPiece == sWhole) {
-            if (block.mWhole != SlabIndex(at))
+            if (block.mWhole != SlabIndex(at)) {
                 return false;
-        } else
-            for (std::uint32_t piece = 0; piece < held.mSlabPieces; ++piece)
-                if (block.mPieces[slab.mPiece + piece] != SlabIndex(at))
+            }
+        } else {
+            for (std::uint32_t piece = 0; piece < held.mSlabPieces; ++piece) {
+                if (block.mPieces[slab.mPiece + piece] != SlabIndex(at)) {
                     return false;
+                }
+            }
+        }
         retiring += static_cast<std::uint32_t>(std::ranges::count(slab.mSlots, SlotState::Retiring));
     }
     for (const Run& run : mEmptying) {
         const Block& block = mBlocks[run.mBlock];
-        if (block.mState != BlockState::Held || block.mUse != BlockUse::Chunk || run.mPiece % run.mPieces != 0)
+        if (block.mState != BlockState::Held || block.mUse != BlockUse::Chunk || run.mPiece % run.mPieces != 0) {
             return false;
+        }
         bool stands = false;
         for (std::uint32_t piece = run.mPiece; piece < run.end(); ++piece) {
             const SlabIndex row = block.mPieces[piece];
-            if (row.isNone())
+            if (row.isNone()) {
                 continue;
-            if (mSlabs[row].mState != SlabState::Draining)
+            }
+            if (mSlabs[row].mState != SlabState::Draining) {
                 return false;
+            }
             stands = true;
         }
-        if (!stands)
+        if (!stands) {
             return false;
+        }
     }
     return retiring == mRetiring.size() && recount() == mCounts;
 }

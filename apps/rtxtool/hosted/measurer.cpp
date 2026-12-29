@@ -94,8 +94,9 @@ void Measurer::reserve(const std::span<const Stop> stops) {
     std::uint32_t longest = 0;
     for (const Stop& stop : stops) {
         assert(!stop.mSchedule.mHeld.has_value() && "a stop's length read before the session settled it");
-        if (!stop.mSchedule.mSpec.mRun.isUntilClosed())
+        if (!stop.mSchedule.mSpec.mRun.isUntilClosed()) {
             longest = std::max(longest, stop.mSchedule.mSpec.getMeasured(worldStep(mRequest.mStep)));
+        }
     }
 
     mProgress.mSamples.reserve(longest);
@@ -150,12 +151,14 @@ Measurer::Verdict Measurer::frame(
     if (taken.mOpened) {
         // Said where it happened, so a run that took longer to arrive than it was asked to
         // says why. Nothing for a world that stood whole on its first frame.
-        if (window.getWaited() > 1)
+        if (window.getWaited() > 1) {
             mRecord.note(std::format("{}: the world stood whole on its frame {}, and the warm-up ran {} after it\n",
                 stop.mPlace.mName, window.getWaited(), window.getWarmup()));
-        if (window.getWarmedPaused() > 0)
+        }
+        if (window.getWarmedPaused() > 0) {
             mRecord.note(std::format("{}: the world stood paused on {} frames ahead of the measurement, held by {}\n",
                 stop.mPlace.mName, window.getWarmedPaused(), mProgress.mPausedBy));
+        }
 
         // Sampled through the measured frames and not at their ends: the ends of a place agree to within a
         // couple of per cent while the card moves a fifth of its clock between them. Asked for and not opened
@@ -170,14 +173,17 @@ Measurer::Verdict Measurer::frame(
         mProgress.mFirstMeasured = report.mFrame;
     }
 
-    if (report.mResult.has_value())
+    if (report.mResult.has_value()) {
         answered(stop, *report.mResult, renderer);
-    if (!mFailure.empty())
+    }
+    if (!mFailure.empty()) {
         return Verdict::Failed;
+    }
 
     // Named once, on the first paused frame ahead of the measurement, for its note and its failure.
-    if (taken.mFirstPause)
+    if (taken.mFirstPause) {
         mProgress.mPausedBy = Staging::describePause();
+    }
 
     switch (taken.mOutcome) {
         case MeasureWindow::Outcome::Measured:
@@ -200,8 +206,9 @@ Measurer::Verdict Measurer::frame(
 
     // A window that runs until it is closed is looked at and not measured: nothing reads its
     // figures, and every series kept for it grew for as long as the window stood open.
-    if (stop.mSchedule.mSpec.mRun.isUntilClosed())
+    if (stop.mSchedule.mSpec.mRun.isUntilClosed()) {
         return Verdict::Going;
+    }
 
     mProgress.mSamples.add(taken.mClosed.mSpend);
     mProgress.mPlace.mArrivals.add(taken.mClosed.mArrived, taken.mClosed.mSpend);
@@ -210,14 +217,16 @@ Measurer::Verdict Measurer::frame(
     // A measured frame of a paused world is a frame of something else, and nothing in a report says so. A menu
     // a script opens (M[FR]'s hotkey notice), the console, a message box and a script's own tag pause it;
     // `Staging::closeMenus` closes the first kind. Not in a session somebody plays, whose pauses are theirs.
-    if (report.mPaused && !mRequest.mPlayed && Staging::pausedBeyondHold() && mProgress.mPausedFrames++ == 0)
+    if (report.mPaused && !mRequest.mPlayed && Staging::pausedBeyondHold() && mProgress.mPausedFrames++ == 0) {
         mProgress.mPausedBy = Staging::describePause();
+    }
 
     // Counted here and not where the route moved, because a crossing is a dropped frame and only here is what it
     // dropped known (`MeasureWindow::Taken::mClosedCrossing`). The whole frame goes in as the read, because the
     // game gives no split: the ring arrives on the loading threads.
-    if (taken.mClosedCrossing.has_value())
+    if (taken.mClosedCrossing.has_value()) {
         mProgress.mPlace.mCrossings.add(*taken.mClosedCrossing, taken.mClosed.mSpend.at(Rtx::Timing::Frame));
+    }
 
     const std::uint32_t drawn = taken.mDrawn;
 
@@ -232,9 +241,10 @@ Measurer::Verdict Measurer::frame(
 
     // The scene of this frame under the number the backend gave the frame, which is what the
     // picture finds its row by when it comes back. A frame ahead of the measurement has no row.
-    if (stop.mActions.mHash)
+    if (stop.mActions.mHash) {
         mRecord.getHashes().note(
             stop.mPlace.mName, drawn, report.mFrame, mDigester.digest(context.mMirror.getScene(), &report.mConstants));
+    }
 
     return drawn < measured && !arrived ? Verdict::Going : Verdict::Ended;
 }
@@ -242,8 +252,9 @@ Measurer::Verdict Measurer::frame(
 void Measurer::answered(const Stop& stop, const Rtx::FrameResult& finished, Rtx::Renderer& renderer) {
     // The first failure is the one the run ends on: a stop's drain answers for frames after a frame that
     // stopped it, and a later frame that stored one would say another frame's count, with nothing kept.
-    if (!mFailure.empty())
+    if (!mFailure.empty()) {
         return;
+    }
 
     if (std::optional<std::string> stopping = mRequest.stopAt(finished); stopping.has_value()) {
         mFailure = std::move(*stopping);
@@ -253,8 +264,9 @@ void Measurer::answered(const Stop& stop, const Rtx::FrameResult& finished, Rtx:
 
     // A frame ahead of the measurement: its picture has no row and its figures are nobody's.
     if (!mProgress.mWindow.isOpen() || stop.mSchedule.mSpec.mRun.isUntilClosed()
-        || finished.mFrame < mProgress.mFirstMeasured)
+        || finished.mFrame < mProgress.mFirstMeasured) {
         return;
+    }
 
     const Rtx::FrameExtents extents = renderer.getExtents();
     mProgress.mReconstruction = finished.mReconstruction;
@@ -264,8 +276,9 @@ void Measurer::answered(const Stop& stop, const Rtx::FrameResult& finished, Rtx:
 
     // A frame that held, and no other: a run with no hold has no reading to summarise, and a
     // loop that left nothing behind is a frame `QueueHeld` counts as unheld.
-    if (finished.mHeldMs > 0.0)
+    if (finished.mHeldMs > 0.0) {
         mProgress.mHold.add(finished.mHeldMs);
+    }
 
     const double traced = static_cast<double>(extents.mRenderWidth) * extents.mRenderHeight;
     if (traced > 0.0) {
@@ -274,11 +287,13 @@ void Measurer::answered(const Stop& stop, const Rtx::FrameResult& finished, Rtx:
         least = std::min(least.value_or(percent), percent);
     }
 
-    if (stop.mActions.mHash)
+    if (stop.mActions.mHash) {
         keepPicture(finished, extents);
+    }
 
-    if (stop.mActions.mFilm.has_value())
+    if (stop.mActions.mFilm.has_value()) {
         writeFilmFrame(stop, finished, extents);
+    }
 }
 
 void Measurer::writeNotFiniteFrame(Rtx::Renderer& renderer) {
@@ -318,30 +333,35 @@ void Measurer::writeFilmFrame(const Stop& stop, const Rtx::FrameResult& finished
 
     const Result<void, std::string> written = writePng(stop.mActions.mFilm->mDirectory / frameName(number),
         extents.mOutputWidth, extents.mOutputHeight, finished.mPixels);
-    if (!written.isOk())
+    if (!written.isOk()) {
         mFailure = std::format("frame {} of the film: {}", number, written.error());
+    }
 }
 
 void Measurer::keepPicture(const Rtx::FrameResult& finished, const Rtx::FrameExtents& extents) {
-    if (finished.mPixels.empty())
+    if (finished.mPixels.empty()) {
         return;
+    }
 
     const std::optional<FrameHashes::Pictured> row = mRecord.getHashes().picture(finished);
-    if (!row.has_value() || mRequest.mPictures.empty())
+    if (!row.has_value() || mRequest.mPictures.empty()) {
         return;
+    }
 
     const Result<void, std::string> written
         = writePng(mRequest.mPictures / std::format("{}-{}.png", row->mView, row->mFrame), extents.mOutputWidth,
             extents.mOutputHeight, finished.mPixels);
-    if (!written.isOk() && mFailure.empty())
+    if (!written.isOk() && mFailure.empty()) {
         mFailure = written.error();
+    }
 }
 
 std::optional<std::uint32_t> Measurer::probeSample(const Stop& stop) const {
     const std::optional<std::uint32_t> from = mProgress.mWindow.getMeasuredFrom();
     if (!stop.mSchedule.mFrozen || stop.mSchedule.getRoute() != nullptr || !stop.mActions.mHash
-        || mProgress.mReconstruction.mJitter || !from.has_value())
+        || mProgress.mReconstruction.mJitter || !from.has_value()) {
         return std::nullopt;
+    }
 
     // In the stop's own time, as `Session::getSampleFrame` numbers it: from the frame after the whole world.
     return stop.mSchedule.mSampleOffset + (*from - mProgress.mWindow.getStoodAt());
@@ -350,8 +370,9 @@ std::optional<std::uint32_t> Measurer::probeSample(const Stop& stop) const {
 void Measurer::probe(const Stop& stop, Rtx::Renderer& renderer, const std::uint64_t submitted) {
     bool met = false;
     while (const std::optional<Rtx::FrameResult> finished = renderer.finishFrame()) {
-        if (finished->mFrame != submitted)
+        if (finished->mFrame != submitted) {
             continue;
+        }
 
         met = true;
         Crash::contract(finished->mDigest.has_value(), "a still's probe came back without its digest");
@@ -405,27 +426,31 @@ BenchPlace Measurer::finish(const Stop& stop, const MWRender::FrameContext& cont
 
     // What the window before answered is said once, for the first place: a desktop that was drawing while the
     // run loaded was caught in nearly every sample, and every place's own line reads against it.
-    if (!mBeforeSaid && card.mBefore.mViewed)
+    if (!mBeforeSaid && card.mBefore.mViewed) {
         mRecord.note(std::format("before the first stop, {}\n", describeCard(card.mBefore)));
+    }
     mBeforeSaid = true;
 
     // The crossing the stop's last frame saw, which no frame after it closes: at the last frame's own time, the
     // span the move was made in, where every other crossing is read in the span after (`frame`).
-    if (const std::optional<bool> rebuilt = mProgress.mWindow.takePendingCrossing(); rebuilt.has_value())
+    if (const std::optional<bool> rebuilt = mProgress.mWindow.takePendingCrossing(); rebuilt.has_value()) {
         place.mCrossings.add(*rebuilt, report.mSpend.at(Rtx::Timing::Frame));
+    }
 
     const Rtx::FrameExtents extents = renderer.getExtents();
 
     // The last frames' answers are still on the queue: waited out here, where a drain is a
     // stop's to pay and never a frame's, so every measured frame's figures and picture are in
     // the place they belong to.
-    while (const std::optional<Rtx::FrameResult> finished = renderer.finishFrame())
+    while (const std::optional<Rtx::FrameResult> finished = renderer.finishFrame()) {
         answered(stop, *finished, renderer);
+    }
 
     // Drained, so a film frame still numbered is one whose picture will not come: the film
     // stops at that gap, and the run that made it may not end as though it had not.
-    if (stop.mActions.mFilm.has_value() && mProgress.mFilmPending > 0 && mFailure.empty())
+    if (stop.mActions.mFilm.has_value() && mProgress.mFilmPending > 0 && mFailure.empty()) {
         mFailure = std::format("{} of the film's last frames never came back", mProgress.mFilmPending);
+    }
 
     if (mProgress.mPausedFrames > 0) {
         // The same guard over the measured frames, where a pause is no longer the world
@@ -478,8 +503,9 @@ BenchPlace Measurer::finish(const Stop& stop, const MWRender::FrameContext& cont
     place.mWeather = weather.has_value() ? Rtx::nameOf(*weather) : std::string_view();
     place.mFrames = mProgress.mSamples.size();
     place.mWallSeconds = mProgress.mWallMs / 1000.0;
-    for (std::size_t at = 0; at < Rtx::sTimingCount; ++at)
+    for (std::size_t at = 0; at < Rtx::sTimingCount; ++at) {
         place.mRows[at] = summarise(mProgress.mSamples.mRows[at]);
+    }
     place.mTravelled = travelled;
 
     // **Every figure of the place's end read together and timed**, since a flight that goes on from this stop
@@ -495,8 +521,10 @@ BenchPlace Measurer::finish(const Stop& stop, const MWRender::FrameContext& cont
     held.mContent = context.mMirror.getContentMemory();
     held.mGame = readGameHeld();
     held.mCaches = caches.mHeld;
-    if (const std::optional<Platform::Process::MemoryHeld> memory = Platform::Process::memoryHeld(); memory.has_value())
+    if (const std::optional<Platform::Process::MemoryHeld> memory = Platform::Process::memoryHeld();
+        memory.has_value()) {
         held.mHost = HostMemory{ .mMemory = *memory, .mHeap = Platform::heapHeld() };
+    }
     held.mMachine = MachineMemory{ .mAvailable = arbiter.getAvailable(), .mFileCache = Platform::fileCache() };
     place.mPeak.mSystemRead = arbiter.takeSlowestRead();
     place.mCounted = Counters{ .mProcess = Platform::Process::usage(),

@@ -27,9 +27,10 @@ void addActorServicesBindings(sol::usertype<T>& record, const Context& context) 
 
         std::int32_t services = rec.mAiData.mServices;
         if constexpr (std::is_same_v<T, ESM::NPC>) {
-            if (rec.mFlags & ESM::NPC::Autocalc)
+            if (rec.mFlags & ESM::NPC::Autocalc) {
                 services
                     = MWBase::Environment::get().getESMStore()->get<ESM::Class>().find(rec.mClass)->mData.mServices;
+            }
         }
         for (const auto& [flag, name] : MWLua::ServiceNames) {
             providedServices[name] = (services & flag) != 0;
@@ -52,8 +53,9 @@ void addActorServicesBindings(sol::usertype<T>& record, const Context& context) 
                     const ESM::ExteriorCellLocation cellIndex
                         = ESM::positionToExteriorCellLocation(dest.mPos.pos[0], dest.mPos.pos[1]);
                     cellId = ESM::RefId::esm3ExteriorCell(cellIndex.mX, cellIndex.mY);
-                } else
+                } else {
                     cellId = ESM::RefId::stringRefId(dest.mCellName);
+                }
                 travelDest["rotation"] = LuaUtil::asTransform(Misc::Convert::makeGlmQuat(dest.mPos.rot));
                 travelDest["position"] = Misc::Convert::toGlm(dest.mPos.asVec3());
                 travelDest["cellId"] = cellId.serializeText();

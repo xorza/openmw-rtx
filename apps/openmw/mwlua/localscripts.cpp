@@ -61,8 +61,9 @@ void SelfObject::cacheStat(LuaManager& manager, SelfObject::CachedStat key, sol:
         manager.addAction(
             [obj = Object(*this)] {
                 LocalScripts* scripts = obj.ptr().getRefData().getLuaScripts();
-                if (scripts)
+                if (scripts) {
                     scripts->applyStatsCache();
+                }
             },
             "StatUpdateAction");
     }
@@ -128,10 +129,11 @@ void LocalScripts::initializeSelfPackage(const Context& context) {
     });
     aiPackage["target"] = sol::readonly_property([](const AiPackage& p) -> sol::optional<LObject> {
         MWWorld::Ptr target = p.getTarget();
-        if (target.isEmpty())
+        if (target.isEmpty()) {
             return sol::nullopt;
-        else
+        } else {
             return LObject(getId(target));
+        }
     });
     aiPackage["sideWithTarget"] = sol::readonly_property([](const AiPackage& p) { return p.sideWithTarget(); });
     aiPackage["destPosition"] = sol::readonly_property([](const AiPackage& p) { return p.getDestination(); });
@@ -158,18 +160,20 @@ void LocalScripts::initializeSelfPackage(const Context& context) {
     selfAPI["_isFleeing"] = [](SelfObject& self) -> bool {
         const MWWorld::Ptr& ptr = self.ptr();
         MWMechanics::AiSequence& ai = ptr.getClass().getCreatureStats(ptr).getAiSequence();
-        if (ai.isEmpty())
+        if (ai.isEmpty()) {
             return false;
-        else
+        } else {
             return ai.isFleeing();
+        }
     };
     selfAPI["_getActiveAiPackage"] = [](SelfObject& self) -> sol::optional<std::shared_ptr<AiPackage>> {
         const MWWorld::Ptr& ptr = self.ptr();
         MWMechanics::AiSequence& ai = ptr.getClass().getCreatureStats(ptr).getAiSequence();
-        if (ai.isEmpty())
+        if (ai.isEmpty()) {
             return sol::nullopt;
-        else
+        } else {
             return *ai.begin();
+        }
     };
     selfAPI["_iterateAndFilterAiSequence"] = [](SelfObject& self, sol::function callback) {
         const MWWorld::Ptr& ptr = self.ptr();
@@ -177,8 +181,9 @@ void LocalScripts::initializeSelfPackage(const Context& context) {
 
         ai.erasePackagesIf([&](auto& entry) {
             auto result = LuaUtil::call(callback, entry);
-            if (result.get_type() == sol::type::nil || result.return_count() == 0)
+            if (result.get_type() == sol::type::nil || result.return_count() == 0) {
                 return false;
+            }
 
             bool keep = result.template get<bool>();
             return !keep;
@@ -186,8 +191,9 @@ void LocalScripts::initializeSelfPackage(const Context& context) {
     };
     selfAPI["_startAiCombat"] = [](SelfObject& self, const LObject& target, bool cancelOther) {
         const MWWorld::Ptr& targetPtr = target.ptr();
-        if (!targetPtr.getClass().isActor())
+        if (!targetPtr.getClass().isActor()) {
             throw std::runtime_error("Combat target must be an actor");
+        }
 
         const MWWorld::Ptr& ptr = self.ptr();
         MWMechanics::AiSequence& ai = ptr.getClass().getCreatureStats(ptr).getAiSequence();
@@ -203,8 +209,9 @@ void LocalScripts::initializeSelfPackage(const Context& context) {
         const MWWorld::Ptr& ptr = self.ptr();
         MWMechanics::AiSequence& ai = ptr.getClass().getCreatureStats(ptr).getAiSequence();
         std::string_view cellNameId;
-        if (cell)
+        if (cell) {
             cellNameId = cell->mStore->getCell()->getNameId();
+        }
         ai.stack(MWMechanics::AiFollow(getId(target.ptr()), cellNameId, duration, dest.x, dest.y, dest.z, repeat), ptr,
             cancelOther);
     };
@@ -215,8 +222,9 @@ void LocalScripts::initializeSelfPackage(const Context& context) {
         auto gameHoursDuration = static_cast<std::int32_t>(std::ceil(duration / 3600.0));
         auto* esmCell = cell.mStore->getCell();
         std::string_view cellNameId;
-        if (!esmCell->isExterior())
+        if (!esmCell->isExterior()) {
             cellNameId = esmCell->getNameId();
+        }
         ai.stack(
             MWMechanics::AiEscort(getId(target.ptr()), cellNameId, gameHoursDuration, dest.x, dest.y, dest.z, repeat),
             ptr, cancelOther);
@@ -227,8 +235,9 @@ void LocalScripts::initializeSelfPackage(const Context& context) {
         MWMechanics::AiSequence& ai = ptr.getClass().getCreatureStats(ptr).getAiSequence();
         std::vector<std::uint8_t> idle;
         // Lua index starts at 1
-        for (std::size_t i = 1; i <= luaIdle.size(); i++)
+        for (std::size_t i = 1; i <= luaIdle.size(); i++) {
             idle.emplace_back(luaIdle.get<std::uint8_t>(i));
+        }
         ai.stack(MWMechanics::AiWander(distance, duration, 0, idle, repeat), ptr, cancelOther);
     };
     selfAPI["_startAiTravel"] = [](SelfObject& self, const glm::vec3& target, bool repeat, bool cancelOther) {
@@ -260,17 +269,19 @@ LocalScripts::LocalScripts(LuaUtil::LuaState* lua, const LObject& obj, LuaUtil::
 void LocalScripts::setActive(bool active, bool callHandlers) {
     mData.mIsActive = active;
     if (callHandlers) {
-        if (active)
+        if (active) {
             callEngineHandlers(mOnActiveHandlers);
-        else
+        } else {
             callEngineHandlers(mOnInactiveHandlers);
+        }
     }
 }
 
 void LocalScripts::applyStatsCache() {
     const auto& ptr = mData.ptr();
-    for (auto& [stat, value] : mData.mStatsCache)
+    for (auto& [stat, value] : mData.mStatsCache) {
         stat(ptr, value);
+    }
     mData.mStatsCache.clear();
 }
 } // namespace MWLua

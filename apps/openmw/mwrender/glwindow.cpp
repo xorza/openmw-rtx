@@ -19,8 +19,9 @@ namespace MWRender
 namespace
 {
 void checkSDLError(bool succeeded) {
-    if (!succeeded)
+    if (!succeeded) {
         Log(Debug::Error) << "SDL error: " << SDL_GetError();
+    }
 }
 } // namespace
 
@@ -33,8 +34,9 @@ GlWindow::GlWindow(const SDLUtil::VSyncMode vsync) {
     checkSDLError(SDL_GL_SetAttribute(SDL_GL_BLUE_SIZE, 8));
     checkSDLError(SDL_GL_SetAttribute(SDL_GL_ALPHA_SIZE, 0));
     checkSDLError(SDL_GL_SetAttribute(SDL_GL_DEPTH_SIZE, 24));
-    if (Debug::shouldDebugOpenGL())
+    if (Debug::shouldDebugOpenGL()) {
         checkSDLError(SDL_GL_SetAttribute(SDL_GL_CONTEXT_FLAGS, SDL_GL_CONTEXT_DEBUG_FLAG));
+    }
 
     if (antialiasing > 0) {
         checkSDLError(SDL_GL_SetAttribute(SDL_GL_MULTISAMPLEBUFFERS, 1));
@@ -73,8 +75,9 @@ GlWindow::GlWindow(const SDLUtil::VSyncMode vsync) {
         traits->inheritedWindowData = new SDLUtil::GraphicsWindowSDL::WindowData(mWindow.get());
 
         graphicsWindow = new SDLUtil::GraphicsWindowSDL(traits, vsync);
-        if (!graphicsWindow->valid())
+        if (!graphicsWindow->valid()) {
             throw std::runtime_error("Failed to create GraphicsContext");
+        }
 
         if (traits->samples < antialiasing) {
             Log(Debug::Warning) << "Warning: Framebuffer MSAA level is only " << traits->samples << "x instead of "
@@ -87,14 +90,18 @@ GlWindow::GlWindow(const SDLUtil::VSyncMode vsync) {
             continue;
         }
 
-        if (traits->red < 8)
+        if (traits->red < 8) {
             Log(Debug::Warning) << "Warning: Framebuffer only has a " << traits->red << " bit red channel.";
-        if (traits->green < 8)
+        }
+        if (traits->green < 8) {
             Log(Debug::Warning) << "Warning: Framebuffer only has a " << traits->green << " bit green channel.";
-        if (traits->blue < 8)
+        }
+        if (traits->blue < 8) {
             Log(Debug::Warning) << "Warning: Framebuffer only has a " << traits->blue << " bit blue channel.";
-        if (traits->depth < 24)
+        }
+        if (traits->depth < 24) {
             Log(Debug::Warning) << "Warning: Framebuffer only has " << traits->depth << " bits of depth precision.";
+        }
 
         traits->alpha = 0; // set to 0 to stop ScreenCaptureHandler reading the alpha channel
     }
@@ -103,7 +110,8 @@ GlWindow::GlWindow(const SDLUtil::VSyncMode vsync) {
 GlWindow::~GlWindow() {
     // `SDL_GL_DestroyContext` on a window that has already gone is undefined, and the graphics
     // window would otherwise be torn down whenever the renderer's base lets the camera go.
-    if (mGraphics != nullptr)
+    if (mGraphics != nullptr) {
         mGraphics->close();
+    }
 }
 } // namespace MWRender

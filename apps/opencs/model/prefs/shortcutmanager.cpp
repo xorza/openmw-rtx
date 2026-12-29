@@ -44,8 +44,9 @@ bool ShortcutManager::getSequence(std::string_view name, QKeySequence& sequence)
         sequence = item->second;
 
         return true;
-    } else
+    } else {
         return false;
+    }
 }
 
 void ShortcutManager::setSequence(std::string_view name, const QKeySequence& sequence) {
@@ -71,8 +72,9 @@ bool ShortcutManager::getModifier(std::string_view name, std::int32_t& modifier)
         modifier = item->second;
 
         return true;
-    } else
+    } else {
         return false;
+    }
 }
 
 void ShortcutManager::setModifier(std::string_view name, std::int32_t modifier) {
@@ -103,18 +105,24 @@ std::string ShortcutManager::convertToString(const QKeySequence& sequence) const
             auto searchResult = mNames.find(key);
             if (searchResult != mNames.end()) {
                 if (mods && i == 0) {
-                    if (static_cast<std::uint32_t>(mods) & Qt::ControlModifier)
+                    if (static_cast<std::uint32_t>(mods) & Qt::ControlModifier) {
                         result.append("Ctrl+");
-                    if (static_cast<std::uint32_t>(mods) & Qt::ShiftModifier)
+                    }
+                    if (static_cast<std::uint32_t>(mods) & Qt::ShiftModifier) {
                         result.append("Shift+");
-                    if (static_cast<std::uint32_t>(mods) & Qt::AltModifier)
+                    }
+                    if (static_cast<std::uint32_t>(mods) & Qt::AltModifier) {
                         result.append("Alt+");
-                    if (static_cast<std::uint32_t>(mods) & Qt::MetaModifier)
+                    }
+                    if (static_cast<std::uint32_t>(mods) & Qt::MetaModifier) {
                         result.append("Meta+");
-                    if (static_cast<std::uint32_t>(mods) & Qt::KeypadModifier)
+                    }
+                    if (static_cast<std::uint32_t>(mods) & Qt::KeypadModifier) {
                         result.append("Keypad+");
-                    if (static_cast<std::uint32_t>(mods) & Qt::GroupSwitchModifier)
+                    }
+                    if (static_cast<std::uint32_t>(mods) & Qt::GroupSwitchModifier) {
                         result.append("GroupSwitch+");
+                    }
                 } else if (i > 0) {
                     result.append("+");
                 }
@@ -131,8 +139,9 @@ std::string ShortcutManager::convertToString(std::int32_t modifier) const {
     auto searchResult = mNames.find(modifier);
     if (searchResult != mNames.end()) {
         return searchResult->second;
-    } else
+    } else {
         return "";
+    }
 }
 
 std::string ShortcutManager::convertToString(const QKeySequence& sequence, std::int32_t modifier) const {
@@ -180,8 +189,9 @@ void ShortcutManager::convertFromString(std::string_view data, QKeySequence& seq
                 mods = 0;
                 keyPos += 1;
 
-                if (keyPos >= maxKeys)
+                if (keyPos >= maxKeys) {
                     break;
+                }
             }
         }
 

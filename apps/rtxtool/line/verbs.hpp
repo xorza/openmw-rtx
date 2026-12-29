@@ -40,8 +40,9 @@ class VerbSet
 public:
     /// The commands listed, braced at an option's declaration as `{ Verb::Bench, Verb::Check }`.
     constexpr VerbSet(std::initializer_list<Verb> verbs) {
-        for (const Verb verb : verbs)
+        for (const Verb verb : verbs) {
             mBits = static_cast<std::uint16_t>(mBits | bitOf(verb));
+        }
     }
 
     /// Every command, which is what an option nobody restricted is read by.

@@ -72,22 +72,26 @@ struct TestBSAFile final : public BSAFile
 void writeArchive(const Archive& value, std::ostream& stream) {
     stream.write(reinterpret_cast<const char*>(&value.mHeader), sizeof(value.mHeader));
 
-    if (!value.mOffsets.empty())
+    if (!value.mOffsets.empty()) {
         stream.write(reinterpret_cast<const char*>(value.mOffsets.data()),
             static_cast<std::streamsize>(value.mOffsets.size() * sizeof(std::uint32_t)));
+    }
 
-    if (!value.mStringBuffer.empty())
+    if (!value.mStringBuffer.empty()) {
         stream.write(reinterpret_cast<const char*>(value.mStringBuffer.data()),
             static_cast<std::streamsize>(value.mStringBuffer.size()));
+    }
 
-    for (const BSAFile::Hash& hash : value.mHashes)
+    for (const BSAFile::Hash& hash : value.mHashes) {
         stream.write(reinterpret_cast<const char*>(&hash), sizeof(BSAFile::Hash));
+    }
 
     const std::size_t chunkSize = 4096;
     std::vector<char> chunk(chunkSize);
-    for (std::size_t i = 0; i < value.mTailSize; i += chunkSize)
+    for (std::size_t i = 0; i < value.mTailSize; i += chunkSize) {
         stream.write(reinterpret_cast<const char*>(chunk.data()),
             static_cast<std::streamsize>(std::min(chunk.size(), value.mTailSize - i)));
+    }
 }
 
 std::filesystem::path makeOutputPath() {
@@ -124,8 +128,9 @@ Buffer makeBsaBuffer(std::uint32_t fileSize, std::uint32_t fileOffset) {
     const std::size_t capacity = static_cast<std::size_t>(fileSize) + static_cast<std::size_t>(fileOffset) + 34;
     std::unique_ptr<char, Free> buffer(reinterpret_cast<char*>(std::malloc(capacity)));
 
-    if (buffer == nullptr)
+    if (buffer == nullptr) {
         throw std::bad_alloc();
+    }
 
     // A buffer of bytes, not a string.
     // NOLINTNEXTLINE(bugprone-not-null-terminated-result)
@@ -302,8 +307,9 @@ TEST(BSAFileTest, entriesReadAtOnceEachReadTheirOwnBytes) {
         = [](std::size_t entry, std::size_t at) { return static_cast<char>((entry * 31 + at * 7 + at / 253) & 0xFF); };
     const auto entryBytes = [&](std::size_t entry) {
         std::string bytes(entrySize(entry), '\0');
-        for (std::size_t at = 0; at < bytes.size(); ++at)
+        for (std::size_t at = 0; at < bytes.size(); ++at) {
             bytes[at] = byteOf(entry, at);
+        }
         return bytes;
     };
 
@@ -346,11 +352,13 @@ TEST(BSAFileTest, entriesReadAtOnceEachReadTheirOwnBytes) {
     ASSERT_EQ(archive->getList().size(), entryCount);
 
     std::vector<Files::IStreamPtr> streams;
-    for (const BSAFile::FileStruct& entry : archive->getList())
+    for (const BSAFile::FileStruct& entry : archive->getList()) {
         streams.push_back(archive->getFile(&entry));
+    }
     std::vector<std::size_t> entries;
-    for (const BSAFile::FileStruct& entry : archive->getList())
+    for (const BSAFile::FileStruct& entry : archive->getList()) {
         entries.push_back(static_cast<std::size_t>(entry.name()[0] - 'a'));
+    }
 
     // Each thread reads a few bytes at a time, so the reads interleave.
     std::vector<std::string> read(entryCount);
@@ -358,16 +366,19 @@ TEST(BSAFileTest, entriesReadAtOnceEachReadTheirOwnBytes) {
     {
         std::vector<std::jthread> threads;
         threads.reserve(entryCount);
-        for (std::size_t index = 0; index < entryCount; ++index)
+        for (std::size_t index = 0; index < entryCount; ++index) {
             threads.emplace_back([&, index] {
                 start.arrive_and_wait();
                 std::array<char, 97> chunk{};
-                while (streams[index]->read(chunk.data(), chunk.size()) || streams[index]->gcount() > 0)
+                while (streams[index]->read(chunk.data(), chunk.size()) || streams[index]->gcount() > 0) {
                     read[index].append(chunk.data(), static_cast<std::size_t>(streams[index]->gcount()));
+                }
             });
+        }
     }
-    for (std::size_t index = 0; index < entryCount; ++index)
+    for (std::size_t index = 0; index < entryCount; ++index) {
         EXPECT_EQ(read[index], entryBytes(entries[index])) << "entry " << entries[index];
+    }
 
     const Files::IStreamPtr afterwards = archive->getFile(&archive->getList().back());
     const std::size_t lastEntry = entries.back();
@@ -495,8 +506,9 @@ TEST(BSAFileTest, aFileThatCannotBeReadLeavesTheArchiveAsItWas) {
             BSAFile archive;
             archive.open(path);
             std::istringstream entry("hello");
-            if (held)
+            if (held) {
                 archive.addFile("a", entry);
+            }
         }
         const std::uintmax_t size = std::filesystem::file_size(path);
 

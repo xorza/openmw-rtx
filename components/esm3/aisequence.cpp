@@ -41,10 +41,11 @@ void loadActorId(ESMReader& esm, ESM::NAME name, RefNum& refNum) {
     if (esm.getFormatVersion() <= MaxActorIdSaveGameFormatVersion) {
         refNum.mIndex = static_cast<std::uint32_t>(-1);
         esm.getHNOT(refNum.mIndex, name);
-    } else if (esm.peekNextSub(name))
+    } else if (esm.peekNextSub(name)) {
         refNum = esm.getFormId(true, name);
-    else
+    } else {
         refNum = {};
+    }
 }
 } // namespace
 
@@ -59,8 +60,9 @@ void AiWander::load(ESMReader& esm) {
 void AiWander::save(ESMWriter& esm) const {
     esm.writeNamedComposite("DATA", mData);
     esm.writeNamedComposite("STAR", mDurationData); // was mStartTime
-    if (mStoredInitialActorPosition)
+    if (mStoredInitialActorPosition) {
         esm.writeHNT("POS_", mInitialActorPosition.mValues);
+    }
 }
 
 void AiTravel::load(ESMReader& esm) {
@@ -73,8 +75,9 @@ void AiTravel::load(ESMReader& esm) {
 void AiTravel::save(ESMWriter& esm) const {
     esm.writeNamedComposite("DATA", mData);
     esm.writeHNT("HIDD", mHidden);
-    if (mRepeat)
+    if (mRepeat) {
         esm.writeHNT("REPT", mRepeat);
+    }
 }
 
 void AiEscort::load(ESMReader& esm) {
@@ -97,13 +100,16 @@ void AiEscort::load(ESMReader& esm) {
 void AiEscort::save(ESMWriter& esm) const {
     esm.writeNamedComposite("DATA", mData);
     esm.writeHNRefId("TARG", mTargetId);
-    if (esm.getFormatVersion() > MaxActorIdSaveGameFormatVersion)
+    if (esm.getFormatVersion() > MaxActorIdSaveGameFormatVersion) {
         esm.writeFormId(mTargetActor, true, "TAID");
+    }
     esm.writeHNT("DURA", mRemainingDuration);
-    if (!mCellId.empty())
+    if (!mCellId.empty()) {
         esm.writeHNString("CELL", mCellId);
-    if (mRepeat)
+    }
+    if (mRepeat) {
         esm.writeHNT("REPT", mRepeat);
+    }
 }
 
 void AiFollow::load(ESMReader& esm) {
@@ -131,17 +137,21 @@ void AiFollow::load(ESMReader& esm) {
 void AiFollow::save(ESMWriter& esm) const {
     esm.writeNamedComposite("DATA", mData);
     esm.writeHNRefId("TARG", mTargetId);
-    if (esm.getFormatVersion() > MaxActorIdSaveGameFormatVersion)
+    if (esm.getFormatVersion() > MaxActorIdSaveGameFormatVersion) {
         esm.writeFormId(mTargetActor, true, "TAID");
+    }
     esm.writeHNT("DURA", mRemainingDuration);
-    if (!mCellId.empty())
+    if (!mCellId.empty()) {
         esm.writeHNString("CELL", mCellId);
+    }
     esm.writeHNT("ALWY", mAlwaysFollow);
     esm.writeHNT("CMND", mCommanded);
-    if (mActive)
+    if (mActive) {
         esm.writeHNT("ACTV", mActive);
-    if (mRepeat)
+    }
+    if (mRepeat) {
         esm.writeHNT("REPT", mRepeat);
+    }
 }
 
 void AiActivate::load(ESMReader& esm) {
@@ -152,8 +162,9 @@ void AiActivate::load(ESMReader& esm) {
 
 void AiActivate::save(ESMWriter& esm) const {
     esm.writeHNRefId("TARG", mTargetId);
-    if (mRepeat)
+    if (mRepeat) {
         esm.writeHNT("REPT", mRepeat);
+    }
 }
 
 void AiCombat::load(ESMReader& esm) {
@@ -273,16 +284,17 @@ void AiSequence::load(ESMReader& esm) {
 
     if (count > 1 && esm.getFormatVersion() <= MaxOldAiPackageFormatVersion) {
         for (auto& pkg : mPackages) {
-            if (pkg.mType == Ai_Wander)
+            if (pkg.mType == Ai_Wander) {
                 static_cast<AiWander&>(*pkg.mPackage).mData.mShouldRepeat = true;
-            else if (pkg.mType == Ai_Travel)
+            } else if (pkg.mType == Ai_Travel) {
                 static_cast<AiTravel&>(*pkg.mPackage).mRepeat = true;
-            else if (pkg.mType == Ai_Escort)
+            } else if (pkg.mType == Ai_Escort) {
                 static_cast<AiEscort&>(*pkg.mPackage).mRepeat = true;
-            else if (pkg.mType == Ai_Follow)
+            } else if (pkg.mType == Ai_Follow) {
                 static_cast<AiFollow&>(*pkg.mPackage).mRepeat = true;
-            else if (pkg.mType == Ai_Activate)
+            } else if (pkg.mType == Ai_Activate) {
                 static_cast<AiActivate&>(*pkg.mPackage).mRepeat = true;
+            }
         }
     }
 }

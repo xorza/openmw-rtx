@@ -28,8 +28,9 @@ constexpr std::uint32_t placementKeyOf(PlacementKeyKind kind, std::initializer_l
         seed *= 0x100000001b3ull;
     };
     fold(static_cast<std::uint32_t>(kind));
-    for (const std::uint32_t word : words)
+    for (const std::uint32_t word : words) {
         fold(word);
+    }
 
     seed ^= seed >> 29;
     seed *= 0xbf58476d1ce4e5b9ull;

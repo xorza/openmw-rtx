@@ -130,31 +130,37 @@ std::vector<std::string> generateAllStatNames() {
 
     std::vector<std::string> statNames;
 
-    for (std::string_view name : firstPage)
+    for (std::string_view name : firstPage) {
         statNames.emplace_back(name);
+    }
 
     for (std::size_t i = 0; i < std::size(caches); ++i) {
         Resource::addCacheStatsAttibutes(caches[i], statNames);
-        if ((i + 1) % 5 != 0)
+        if ((i + 1) % 5 != 0) {
             statNames.emplace_back();
+        }
     }
 
-    for (std::string_view name : cellPreloader)
+    for (std::string_view name : cellPreloader) {
         statNames.emplace_back(name);
+    }
 
-    while (statNames.size() % itemsPerPage != 0)
+    while (statNames.size() % itemsPerPage != 0) {
         statNames.emplace_back();
+    }
 
-    for (std::string_view name : navMesh)
+    for (std::string_view name : navMesh) {
         statNames.emplace_back(name);
+    }
 
     return statNames;
 }
 
 void setupStatCollection() {
     const char* envList = getenv("OPENMW_OSG_STATS_LIST");
-    if (envList == nullptr)
+    if (envList == nullptr) {
         return;
+    }
 
     std::string_view kwList(envList);
 
@@ -166,25 +172,25 @@ void setupStatCollection() {
         const auto kw = kwList.substr(static_cast<std::size_t>(std::distance(kwList.begin(), kwBegin)),
             static_cast<std::size_t>(std::distance(kwBegin, kwEnd)));
 
-        if (kw == "gpu")
+        if (kw == "gpu") {
             collectStatGPU = true;
-        else if (kw == "event")
+        } else if (kw == "event") {
             collectStatEvent = true;
-        else if (kw == "frame_rate")
+        } else if (kw == "frame_rate") {
             collectStatFrameRate = true;
-        else if (kw == "update")
+        } else if (kw == "update") {
             collectStatUpdate = true;
-        else if (kw == "engine")
+        } else if (kw == "engine") {
             collectStatEngine = true;
-        else if (kw == "rendering")
+        } else if (kw == "rendering") {
             collectStatRendering = true;
-        else if (kw == "cameraobjects")
+        } else if (kw == "cameraobjects") {
             collectStatCameraObjects = true;
-        else if (kw == "viewerobjects")
+        } else if (kw == "viewerobjects") {
             collectStatViewerObjects = true;
-        else if (kw == "resource")
+        } else if (kw == "resource") {
             collectStatResource = true;
-        else if (kw == "times") {
+        } else if (kw == "times") {
             collectStatGPU = true;
             collectStatEvent = true;
             collectStatFrameRate = true;
@@ -193,8 +199,9 @@ void setupStatCollection() {
             collectStatRendering = true;
         }
 
-        if (kwEnd == kwList.end())
+        if (kwEnd == kwList.end()) {
             break;
+        }
 
         kwBegin = std::next(kwEnd);
     }
@@ -280,19 +287,22 @@ bool Profiler::handle(const osgGA::GUIEventAdapter& ea, osgGA::GUIActionAdapter&
     osgViewer::ViewerBase* viewer = nullptr;
 
     bool handled = StatsHandler::handle(ea, aa);
-    if (_initialized && !mInitFonts)
+    if (_initialized && !mInitFonts) {
         setUpFonts();
+    }
 
     auto* view = dynamic_cast<osgViewer::View*>(&aa);
-    if (view)
+    if (view) {
         viewer = view->getViewerBase();
+    }
 
     if (viewer != nullptr) {
         // Add/remove openmw stats to the osd as necessary
         viewer->getViewerStats()->collectStats("engine", _statsType >= StatsHandler::StatsType::VIEWER_STATS);
 
-        if (mOfflineCollect)
+        if (mOfflineCollect) {
             collectStatistics(*viewer);
+        }
     }
     return handled;
 }
@@ -318,25 +328,29 @@ StatsHandler::StatsHandler(bool offlineCollect, const VFS::Manager& vfs)
 }
 
 bool StatsHandler::handle(const osgGA::GUIEventAdapter& ea, osgGA::GUIActionAdapter& aa) {
-    if (ea.getHandled())
+    if (ea.getHandled()) {
         return false;
+    }
 
     switch (ea.getEventType()) {
         case (osgGA::GUIEventAdapter::KEYDOWN): {
             if (ea.getKey() == statsHandlerKey) {
                 auto* const view = dynamic_cast<osgViewer::View*>(&aa);
-                if (view == nullptr)
+                if (view == nullptr) {
                     return false;
+                }
 
                 osgViewer::ViewerBase* const viewer = view->getViewerBase();
 
-                if (viewer == nullptr)
+                if (viewer == nullptr) {
                     return false;
+                }
 
                 toggle(*viewer);
 
-                if (mOfflineCollect)
+                if (mOfflineCollect) {
                     collectStatistics(*viewer);
+                }
 
                 aa.requestRedraw();
                 return true;
@@ -354,8 +368,9 @@ bool StatsHandler::handle(const osgGA::GUIEventAdapter& ea, osgGA::GUIActionAdap
 }
 
 void StatsHandler::setWindowSize(std::int32_t width, std::int32_t height) {
-    if (width <= 0 || height <= 0)
+    if (width <= 0 || height <= 0) {
         return;
+    }
 
     mCamera->setViewport(0, 0, width, height);
     if (std::abs(static_cast<float>(height) * statsWidth) <= std::abs(static_cast<float>(width) * statsHeight)) {
@@ -400,9 +415,9 @@ void StatsHandler::setUpHUDCamera(osgViewer::ViewerBase& viewer) {
         osgViewer::Viewer::Windows windows;
         viewer.getWindows(windows);
 
-        if (!windows.empty())
+        if (!windows.empty()) {
             context = windows.front();
-        else {
+        } else {
             // No GraphicsWindows were found, so let's try to find a GraphicsContext
             context = mCamera->getGraphicsContext();
 
@@ -410,8 +425,9 @@ void StatsHandler::setUpHUDCamera(osgViewer::ViewerBase& viewer) {
                 osgViewer::Viewer::Contexts contexts;
                 viewer.getContexts(contexts);
 
-                if (contexts.empty())
+                if (contexts.empty()) {
                     return;
+                }
 
                 context = contexts.front();
             }
@@ -446,8 +462,9 @@ public:
         , mStatNames(statNames) {}
 
     void drawImplementation(osg::RenderInfo& renderInfo, const osg::Drawable* drawable) const override {
-        if (mStats == nullptr)
+        if (mStats == nullptr) {
             return;
+        }
 
         // OSG hands a draw callback its drawable const and expects it to write the text all the same, as
         // its own `StatsHandler` does.
@@ -464,14 +481,15 @@ public:
         const std::uint32_t frameNumber = renderInfo.getState()->getFrameStamp()->getFrameNumber() - 1;
 
         for (const std::string& statName : mStatNames) {
-            if (statName.empty())
+            if (statName.empty()) {
                 viewStr << std::endl;
-            else {
+            } else {
                 double value = 0.0;
-                if (mStats->getAttribute(frameNumber, statName, value))
+                if (mStats->getAttribute(frameNumber, statName, value)) {
                     viewStr << std::setw(8) << value << std::endl;
-                else
+                } else {
                     viewStr << std::setw(8) << "." << std::endl;
+                }
             }
         }
 
@@ -522,8 +540,9 @@ void StatsHandler::setUpScene(osgViewer::ViewerBase& viewer) {
         viewStr.clear();
         viewStr.setf(std::ios::left, std::ios::adjustfield);
         viewStr.width(static_cast<std::streamsize>(longestSize));
-        for (const std::string& statName : currentStatNames)
+        for (const std::string& statName : currentStatNames) {
             viewStr << statName << std::endl;
+        }
 
         staticText->setText(viewStr.str());
 
@@ -559,24 +578,33 @@ void collectStatistics(osgViewer::ViewerBase& viewer) {
     osgViewer::Viewer::Cameras cameras;
     viewer.getCameras(cameras);
     for (auto* camera : cameras) {
-        if (collectStatGPU)
+        if (collectStatGPU) {
             camera->getStats()->collectStats("gpu", true);
-        if (collectStatRendering)
+        }
+        if (collectStatRendering) {
             camera->getStats()->collectStats("rendering", true);
-        if (collectStatCameraObjects)
+        }
+        if (collectStatCameraObjects) {
             camera->getStats()->collectStats("scene", true);
+        }
     }
-    if (collectStatEvent)
+    if (collectStatEvent) {
         viewer.getViewerStats()->collectStats("event", true);
-    if (collectStatFrameRate)
+    }
+    if (collectStatFrameRate) {
         viewer.getViewerStats()->collectStats("frame_rate", true);
-    if (collectStatUpdate)
+    }
+    if (collectStatUpdate) {
         viewer.getViewerStats()->collectStats("update", true);
-    if (collectStatResource)
+    }
+    if (collectStatResource) {
         viewer.getViewerStats()->collectStats("resource", true);
-    if (collectStatViewerObjects)
+    }
+    if (collectStatViewerObjects) {
         viewer.getViewerStats()->collectStats("scene", true);
-    if (collectStatEngine)
+    }
+    if (collectStatEngine) {
         viewer.getViewerStats()->collectStats("engine", true);
+    }
 }
 } // namespace Resource

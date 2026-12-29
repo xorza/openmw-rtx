@@ -25,16 +25,19 @@ std::vector<const TargetRecord*> withBaseTemplates(
     while (true) {
         const TargetRecord* newRec
             = MWClass::ESM4Impl::resolveLevelled<ESM4::LevelledNpc, ESM4::Npc>(rec->mBaseTemplate, level);
-        if (!newRec || newRec == rec)
+        if (!newRec || newRec == rec) {
             return res;
+        }
         res.push_back(rec = newRec);
     }
 }
 
 const ESM4::Npc* chooseTemplate(const std::vector<const ESM4::Npc*>& recs, std::uint16_t flag) {
-    for (const auto* rec : recs)
-        if (!(rec->getTemplateFlags() & flag))
+    for (const auto* rec : recs) {
+        if (!(rec->getTemplateFlags() & flag)) {
             return rec;
+        }
+    }
     return nullptr;
 }
 } // namespace
@@ -66,8 +69,9 @@ ESM4NpcCustomData& ESM4Npc::getCustomData(const MWWorld::ConstPtr& ptr) {
     // to avoid such workarounds.
     auto& refData = const_cast<MWWorld::RefData&>(ptr.getRefData());
 
-    if (auto* data = refData.getCustomData())
+    if (auto* data = refData.getCustomData()) {
         return data->asESM4NpcCustomData();
+    }
 
     auto data = std::make_unique<ESM4NpcCustomData>();
 
@@ -77,21 +81,24 @@ ESM4NpcCustomData& ESM4Npc::getCustomData(const MWWorld::ConstPtr& ptr) {
 
     data->mTraits = chooseTemplate(npcRecs, ESM4::Npc::Template_UseTraits);
 
-    if (data->mTraits == nullptr)
+    if (data->mTraits == nullptr) {
         Log(Debug::Warning) << "Traits are not found for ESM4 NPC base record: \"" << base->mEditorId << "\" ("
                             << ESM::RefId(base->mId) << ")";
+    }
 
     data->mBaseData = chooseTemplate(npcRecs, ESM4::Npc::Template_UseBaseData);
 
-    if (data->mBaseData == nullptr)
+    if (data->mBaseData == nullptr) {
         Log(Debug::Warning) << "Base data is not found for ESM4 NPC base record: \"" << base->mEditorId << "\" ("
                             << ESM::RefId(base->mId) << ")";
+    }
 
     data->mModelData = chooseTemplate(npcRecs, base->getFaceTemplateFlag());
 
-    if (data->mModelData == nullptr)
+    if (data->mModelData == nullptr) {
         Log(Debug::Warning) << "Model data is not found for ESM4 NPC base record: \"" << base->mEditorId << "\" ("
                             << ESM::RefId(base->mId) << ")";
+    }
 
     if (data->mTraits != nullptr) {
         data->mRace = store->get<ESM4::Race>().find(data->mTraits->mRace);
@@ -101,22 +108,26 @@ ESM4NpcCustomData& ESM4Npc::getCustomData(const MWWorld::ConstPtr& ptr) {
     if (auto inv = chooseTemplate(npcRecs, ESM4::Npc::Template_UseInventory)) {
         for (const ESM4::InventoryItem& item : inv->mInventory) {
             if (auto* armor
-                = ESM4Impl::resolveLevelled<ESM4::LevelledItem, ESM4::Armor>(ESM::FormId::fromUint32(item.item)))
+                = ESM4Impl::resolveLevelled<ESM4::LevelledItem, ESM4::Armor>(ESM::FormId::fromUint32(item.item))) {
                 data->mEquippedArmor.push_back(armor);
-            else if (data->mTraits != nullptr && data->mTraits->mGameFormat == ESM::GameFormat::TES4) {
+            } else if (data->mTraits != nullptr && data->mTraits->mGameFormat == ESM::GameFormat::TES4) {
                 const auto* clothing
                     = ESM4Impl::resolveLevelled<ESM4::LevelledItem, ESM4::Clothing>(ESM::FormId::fromUint32(item.item));
-                if (clothing)
+                if (clothing) {
                     data->mEquippedClothing.push_back(clothing);
+                }
             }
         }
         if (!inv->mDefaultOutfit.isZeroOrUnset()) {
             if (const ESM4::Outfit* outfit = store->get<ESM4::Outfit>().search(inv->mDefaultOutfit)) {
-                for (ESM::FormId itemId : outfit->mInventory)
-                    if (auto* armor = ESM4Impl::resolveLevelled<ESM4::LevelledItem, ESM4::Armor>(itemId))
+                for (ESM::FormId itemId : outfit->mInventory) {
+                    if (auto* armor = ESM4Impl::resolveLevelled<ESM4::LevelledItem, ESM4::Armor>(itemId)) {
                         data->mEquippedArmor.push_back(armor);
-            } else
+                    }
+                }
+            } else {
                 Log(Debug::Error) << "Outfit not found: " << ESM::RefId(inv->mDefaultOutfit);
+            }
         }
     }
 
@@ -151,29 +162,35 @@ bool ESM4Npc::isFemale(const MWWorld::Ptr& ptr) {
 
 VFS::Path::NormalizedView ESM4Npc::getModel(const MWWorld::ConstPtr& ptr) const {
     const ESM4NpcCustomData& data = getCustomData(ptr);
-    if (data.mTraits == nullptr)
+    if (data.mTraits == nullptr) {
         return {};
-    if (data.mModelData != nullptr && !data.mModelData->mModel.empty())
+    }
+    if (data.mModelData != nullptr && !data.mModelData->mModel.empty()) {
         return data.mModelData->mModel.getNormalized(); // TES4/FO3/FNV
-    if (data.mRace == nullptr)
+    }
+    if (data.mRace == nullptr) {
         return {};
+    }
     return data.mIsFemale ? data.mRace->mModelFemale.getNormalized() : data.mRace->mModelMale.getNormalized();
 }
 
 std::string_view ESM4Npc::getName(const MWWorld::ConstPtr& ptr) const {
     const ESM4::Npc* const baseData = getCustomData(ptr).mBaseData;
-    if (baseData == nullptr)
+    if (baseData == nullptr) {
         return {};
+    }
     return baseData->mFullName;
 }
 
 void ESM4Npc::adjustScale(const MWWorld::ConstPtr& ptr, osg::Vec3f& scale, bool rendering) const {
-    if (!rendering)
+    if (!rendering) {
         return;
+    }
 
     const ESM4NpcCustomData& data = getCustomData(ptr);
-    if (data.mTraits == nullptr)
+    if (data.mTraits == nullptr) {
         return;
+    }
 
     const ESM4::Npc& traits = *data.mTraits;
     const ESM4::Race& race = *data.mRace;
@@ -197,13 +214,15 @@ void ESM4Npc::adjustScale(const MWWorld::ConstPtr& ptr, osg::Vec3f& scale, bool 
         // Newer games use height-based uniform scale
         case ESM::GameFormat::FO3:
         case ESM::GameFormat::FNV:
-            if (traitHeight > 0)
+            if (traitHeight > 0) {
                 height = traitHeight;
+            }
             break;
         case ESM::GameFormat::TES5:
         case ESM::GameFormat::FO4:
-            if (traitHeight > 0)
+            if (traitHeight > 0) {
                 height *= traitHeight;
+            }
             break;
         default:
             break;

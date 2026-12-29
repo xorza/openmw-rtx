@@ -74,10 +74,12 @@ World::World(osg::Group* parent, Storage* storage, std::uint32_t nodeMask, ESM::
 }
 
 World::~World() {
-    if (mResourceSystem && mChunkManager)
+    if (mResourceSystem && mChunkManager) {
         mResourceSystem->removeResourceManager(mChunkManager.get());
-    if (mResourceSystem && mTextureManager)
+    }
+    if (mResourceSystem && mTextureManager) {
         mResourceSystem->removeResourceManager(mTextureManager.get());
+    }
 
     mParent->removeChild(mTerrainRoot);
 
@@ -91,22 +93,26 @@ void World::setBordersVisible(bool visible) {
     mBorderVisible = visible;
 
     if (visible) {
-        for (const auto& loadedCell : mLoadedCells)
+        for (const auto& loadedCell : mLoadedCells) {
             mCellBorder->createCellBorderGeometry(loadedCell.first, loadedCell.second);
-    } else
+        }
+    } else {
         mCellBorder->destroyCellBorderGeometry();
+    }
 }
 
 void World::loadCell(std::int32_t x, std::int32_t y) {
-    if (mBorderVisible)
+    if (mBorderVisible) {
         mCellBorder->createCellBorderGeometry(x, y);
+    }
 
     mLoadedCells.insert(std::pair<std::int32_t, std::int32_t>(x, y));
 }
 
 void World::unloadCell(std::int32_t x, std::int32_t y) {
-    if (mBorderVisible)
+    if (mBorderVisible) {
         mCellBorder->destroyCellBorderGeometry(x, y);
+    }
 
     mLoadedCells.erase(std::pair<std::int32_t, std::int32_t>(x, y));
 }
@@ -120,27 +126,32 @@ float World::getHeightAt(const osg::Vec3f& worldPos) {
 }
 
 void World::updateTextureFiltering() {
-    if (mTextureManager)
+    if (mTextureManager) {
         mTextureManager->updateTextureFiltering();
-    if (mChunkManager)
+    }
+    if (mChunkManager) {
         mChunkManager->updateTextureFiltering();
+    }
 }
 
 void World::clearAssociatedCaches() {
-    if (mChunkManager)
+    if (mChunkManager) {
         mChunkManager->clearCache();
+    }
 }
 
 void World::enableHeightCullCallback(bool enable) {
-    if (enable)
+    if (enable) {
         mHeightCullCallback = new HeightCullCallback;
-    else
+    } else {
         mHeightCullCallback = nullptr;
+    }
 }
 
 osg::Callback* World::getHeightCullCallback(float highz, std::uint32_t mask) {
-    if (!mHeightCullCallback || mTerrainRoot->getNumChildren() == 0)
+    if (!mHeightCullCallback || mTerrainRoot->getNumChildren() == 0) {
         return nullptr;
+    }
 
     mHeightCullCallback->setHighZ(highz);
     mHeightCullCallback->setCullMask(mask);

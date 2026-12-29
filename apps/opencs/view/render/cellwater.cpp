@@ -116,8 +116,9 @@ void CellWater::cellDataChanged(const QModelIndex& topLeft, const QModelIndex& b
     for (std::int32_t row = rowStart; row <= rowEnd; ++row) {
         const CSMWorld::Record<CSMWorld::Cell>& cellRecord = cells.getRecord(row);
 
-        if (cellRecord.get().mId == ESM::RefId::stringRefId(mId))
+        if (cellRecord.get().mId == ESM::RefId::stringRefId(mId)) {
             updateCellData(cellRecord);
+        }
     }
 }
 
@@ -135,8 +136,9 @@ void CellWater::recreate() {
         mWaterGeometry = nullptr;
     }
 
-    if (mDeleted || !mHasWater)
+    if (mDeleted || !mHasWater) {
         return;
+    }
 
     float size = NAN;
     std::int32_t segments = 0;

@@ -48,8 +48,9 @@ ESMReader::ESMReader()
 
 void ESMReader::restoreContext(const ESM_Context& rc) {
     // Reopen the file if necessary
-    if (mCtx.filename != rc.filename)
+    if (mCtx.filename != rc.filename) {
         openRaw(rc.filename);
+    }
 
     // Copy the data
     mCtx = rc;
@@ -80,8 +81,9 @@ void ESMReader::resolveParentFileIndices(ReadersCache& readers) {
         const std::string& fname = mast.name;
         std::int32_t index = getIndex();
         for (std::int32_t i = 0; i < getIndex(); i++) {
-            if (readers.getFileSize(static_cast<std::size_t>(i)) == 0)
+            if (readers.getFileSize(static_cast<std::size_t>(i)) == 0) {
                 continue; // Content file in non-ESM format
+            }
             const auto fnamecandidate
                 = Files::pathToUnicodeString(readers.getName(static_cast<std::size_t>(i)).filename());
             if (Misc::StringUtils::ciEqual(fname, fnamecandidate)) {
@@ -96,8 +98,9 @@ void ESMReader::resolveParentFileIndices(ReadersCache& readers) {
 bool ESMReader::applyContentFileMapping(FormId& id) {
     if (mContentFileMapping && id.hasContentFile()) {
         auto iter = mContentFileMapping->find(id.mContentFile);
-        if (iter == mContentFileMapping->end())
+        if (iter == mContentFileMapping->end()) {
             return false;
+        }
         id.mContentFile = iter->second;
     }
     return true;
@@ -132,8 +135,9 @@ void ESMReader::openRaw(const std::filesystem::path& filename) {
 void ESMReader::open(std::unique_ptr<std::istream>&& stream, const std::filesystem::path& name) {
     openRaw(std::move(stream), name);
 
-    if (getRecName() != "TES3")
+    if (getRecName() != "TES3") {
         fail("Not a valid Morrowind file");
+    }
 
     getRecHeader();
 
@@ -145,20 +149,23 @@ void ESMReader::open(const std::filesystem::path& file) {
 }
 
 std::string ESMReader::getHNOString(NAME name) {
-    if (isNextSub(name))
+    if (isNextSub(name)) {
         return getHString();
+    }
     return {};
 }
 
 ESM::RefId ESMReader::getHNORefId(NAME name) {
-    if (isNextSub(name))
+    if (isNextSub(name)) {
         return getRefId();
+    }
     return ESM::RefId();
 }
 
 void ESMReader::skipHNORefId(NAME name) {
-    if (isNextSub(name))
+    if (isNextSub(name)) {
         skipHRefId();
+    }
 }
 
 std::string ESMReader::getHNString(NAME name) {
@@ -178,8 +185,9 @@ std::string ESMReader::getHString() {
 std::string_view ESMReader::getHStringView() {
     getSubHeader();
 
-    if (mHeader.mFormatVersion > MaxStringRefIdFormatVersion)
+    if (mHeader.mFormatVersion > MaxStringRefIdFormatVersion) {
         return getStringView(mCtx.leftSub);
+    }
 
     // Hack to make MultiMark.esp load. Zero-length strings do not
     // occur in any of the official mods, but MultiMark makes use of
@@ -198,8 +206,9 @@ std::string_view ESMReader::getHStringView() {
 }
 
 RefId ESMReader::getRefId() {
-    if (mHeader.mFormatVersion <= MaxStringRefIdFormatVersion)
+    if (mHeader.mFormatVersion <= MaxStringRefIdFormatVersion) {
         return ESM::RefId::stringRefId(getHStringView());
+    }
     getSubHeader();
     return getRefIdImpl(mCtx.leftSub);
 }
@@ -228,23 +237,26 @@ void ESMReader::skipHRefId() {
 
 FormId ESMReader::getFormId(bool wide, NAME tag) {
     FormId res;
-    if (wide)
+    if (wide) {
         getHNT(tag, res.mIndex, res.mContentFile);
-    else
+    } else {
         getHNT(res.mIndex, tag);
+    }
     return res;
 }
 
 // Get the next subrecord name and check if it matches the parameter
 void ESMReader::getSubNameIs(NAME name) {
     getSubName();
-    if (mCtx.subName != name)
+    if (mCtx.subName != name) {
         fail("Expected subrecord " + name.toString() + " but got " + mCtx.subName.toString());
+    }
 }
 
 bool ESMReader::isNextSub(NAME name) {
-    if (!hasMoreSubs())
+    if (!hasMoreSubs()) {
         return false;
+    }
 
     getSubName();
 
@@ -257,8 +269,9 @@ bool ESMReader::isNextSub(NAME name) {
 }
 
 bool ESMReader::peekNextSub(NAME name) {
-    if (!hasMoreSubs())
+    if (!hasMoreSubs()) {
         return false;
+    }
 
     getSubName();
 
@@ -288,8 +301,9 @@ void ESMReader::skipHSub() {
 
 void ESMReader::skipHSubSize(std::size_t size) {
     skipHSub();
-    if (mCtx.leftSub != size)
+    if (mCtx.leftSub != size) {
         reportSubSizeMismatch(mCtx.leftSub, size);
+    }
 }
 
 void ESMReader::skipHSubUntil(NAME name) {
@@ -297,14 +311,16 @@ void ESMReader::skipHSubUntil(NAME name) {
         mCtx.subCached = false;
         skipHSub();
     }
-    if (hasMoreSubs())
+    if (hasMoreSubs()) {
         mCtx.subCached = true;
+    }
 }
 
 void ESMReader::getSubHeader() {
-    if (std::cmp_less(mCtx.leftRec, sizeof(mCtx.leftSub)))
+    if (std::cmp_less(mCtx.leftRec, sizeof(mCtx.leftSub))) {
         fail("End of record while reading sub-record header: " + std::to_string(mCtx.leftRec) + " < "
             + std::to_string(sizeof(mCtx.leftSub)));
+    }
 
     // Get subrecord size
     getUint(mCtx.leftSub);
@@ -315,14 +331,17 @@ void ESMReader::getSubHeader() {
 }
 
 NAME ESMReader::getRecName() {
-    if (!hasMoreRecs())
+    if (!hasMoreRecs()) {
         fail("No more records, getRecName() failed");
-    if (hasMoreSubs())
+    }
+    if (hasMoreSubs()) {
         fail("Previous record contains unread bytes");
+    }
 
     // We went out of the previous record's bounds. Backtrack.
-    if (mCtx.leftRec < 0)
+    if (mCtx.leftRec < 0) {
         mEsm->seekg(mCtx.leftRec, std::ios::cur);
+    }
 
     getName(mCtx.recName);
     mCtx.leftFile -= decltype(mCtx.recName)::sCapacity;
@@ -342,8 +361,9 @@ void ESMReader::skipRecord() {
 }
 
 void ESMReader::getRecHeader(std::uint32_t& flags) {
-    if (std::cmp_less(mCtx.leftFile, 3 * sizeof(std::uint32_t)))
+    if (std::cmp_less(mCtx.leftFile, 3 * sizeof(std::uint32_t))) {
         fail("End of file while reading record header");
+    }
 
     std::uint32_t leftRec = 0;
     getUint(leftRec);
@@ -353,8 +373,9 @@ void ESMReader::getRecHeader(std::uint32_t& flags) {
     mCtx.leftFile -= 3 * sizeof(std::uint32_t);
 
     // Check that sizes add up
-    if (mCtx.leftFile < mCtx.leftRec)
+    if (mCtx.leftFile < mCtx.leftRec) {
         reportSubSizeMismatch(static_cast<std::size_t>(mCtx.leftFile), static_cast<std::size_t>(mCtx.leftRec));
+    }
 
     // Adjust number of bytes mCtx.left in file
     mCtx.leftFile -= mCtx.leftRec;
@@ -370,9 +391,10 @@ std::string ESMReader::getMaybeFixedStringSize(std::size_t size) {
     if (mHeader.mFormatVersion > MaxLimitedSizeStringsFormatVersion) {
         StringSizeType storedSize = 0;
         getT(storedSize);
-        if (storedSize > mCtx.leftSub)
+        if (storedSize > mCtx.leftSub) {
             fail("String does not fit subrecord (" + std::to_string(storedSize) + " > " + std::to_string(mCtx.leftSub)
                 + ")");
+        }
         size = static_cast<std::size_t>(storedSize);
     }
 
@@ -380,19 +402,22 @@ std::string ESMReader::getMaybeFixedStringSize(std::size_t size) {
 }
 
 RefId ESMReader::getMaybeFixedRefIdSize(std::size_t size) {
-    if (mHeader.mFormatVersion <= MaxStringRefIdFormatVersion)
+    if (mHeader.mFormatVersion <= MaxStringRefIdFormatVersion) {
         return RefId::stringRefId(getMaybeFixedStringSize(size));
+    }
     return getRefIdImpl(mCtx.leftSub);
 }
 
 std::string_view ESMReader::getStringView(std::size_t size) {
-    if (size == 0)
+    if (size == 0) {
         return std::string_view();
+    }
 
     if (mBuffer.size() <= size) {
         const std::size_t rest = mFileSize - static_cast<std::size_t>(mEsm->tellg());
-        if (rest < size)
+        if (rest < size) {
             fail(std::format("String size ({}) is bigger than the rest of the file ({})", size, rest));
+        }
         // Add some extra padding to reduce the chance of having to resize
         // again later.
         mBuffer.resize(std::clamp(rest, size + 1, size * 3));
@@ -408,15 +433,17 @@ std::string_view ESMReader::getStringView(std::size_t size) {
     size = strnlen(ptr, size);
 
     // Convert to UTF8 and return
-    if (mEncoder != nullptr)
+    if (mEncoder != nullptr) {
         return mEncoder->getUtf8(std::string_view(ptr, size));
+    }
 
     return std::string_view(ptr, size);
 }
 
 RefId ESMReader::getRefId(std::size_t size) {
-    if (mHeader.mFormatVersion <= MaxStringRefIdFormatVersion)
+    if (mHeader.mFormatVersion <= MaxStringRefIdFormatVersion) {
         return ESM::RefId::stringRefId(getStringView(size));
+    }
     return getRefIdImpl(size);
 }
 
@@ -429,30 +456,34 @@ RefId ESMReader::getRefIdImpl(std::size_t size) {
             return RefId();
         case RefIdType::SizedString: {
             const std::size_t minSize = sizeof(refIdType) + sizeof(StringSizeType);
-            if (size < minSize)
+            if (size < minSize) {
                 fail("Requested RefId record size is too small (" + std::to_string(size) + " < "
                     + std::to_string(minSize) + ")");
+            }
             StringSizeType storedSize = 0;
             getT(storedSize);
             const std::size_t maxSize = size - minSize;
-            if (storedSize > maxSize)
+            if (storedSize > maxSize) {
                 fail("RefId string does not fit subrecord size (" + std::to_string(storedSize) + " > "
                     + std::to_string(maxSize) + ")");
+            }
             return RefId::stringRefId(getStringView(storedSize));
         }
         case RefIdType::UnsizedString:
-            if (size < sizeof(refIdType))
+            if (size < sizeof(refIdType)) {
                 fail("Requested RefId record size is too small (" + std::to_string(size) + " < "
                     + std::to_string(sizeof(refIdType)) + ")");
+            }
             return RefId::stringRefId(getStringView(size - sizeof(refIdType)));
         case RefIdType::FormId: {
             FormId formId{};
             getT(formId.mIndex);
             getT(formId.mContentFile);
-            if (applyContentFileMapping(formId))
+            if (applyContentFileMapping(formId)) {
                 return RefId(formId);
-            else
+            } else {
                 return RefId(); // content file was removed from load order
+            }
         }
         case RefIdType::Generated: {
             std::uint64_t generated{};
@@ -484,8 +515,9 @@ RefId ESMReader::getRefIdImpl(std::size_t size) {
     ss << "\n  File: " << Files::pathToUnicodeString(mCtx.filename);
     ss << "\n  Record: " << mCtx.recName.toStringView();
     ss << "\n  Subrecord: " << mCtx.subName.toStringView();
-    if (mEsm.get())
+    if (mEsm.get()) {
         ss << "\n  Offset: 0x" << std::hex << mEsm->tellg();
+    }
     throw std::runtime_error(ss.str());
 }
 

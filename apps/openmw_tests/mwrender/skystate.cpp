@@ -22,8 +22,9 @@ TEST(MWRenderSkyStateTest, theWeathersNamesStandOnTheSkysOwnCopiesMadeWhereTheyC
         sky.mWeather.mCloudTexture = *record[0];
         sky.mWeather.mNextCloudTexture = *record[1];
         sky.keepNames();
-        for (std::optional<VFS::Path::Normalized>& name : record)
+        for (std::optional<VFS::Path::Normalized>& name : record) {
             name.reset();
+        }
     }
 
     EXPECT_EQ(sky.mWeather.mCloudTexture, "textures/tx_sky_cloudy.dds");

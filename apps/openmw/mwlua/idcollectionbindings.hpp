@@ -12,8 +12,9 @@ sol::table createReadOnlyRefIdTable(lua_State* lua, const C& container, P projec
     sol::table res(lua, sol::create);
     for (const auto& element : container) {
         ESM::RefId id = projection(element);
-        if (!id.empty())
+        if (!id.empty()) {
             res.add(id.serializeText());
+        }
     }
     return LuaUtil::makeReadOnly(res);
 }

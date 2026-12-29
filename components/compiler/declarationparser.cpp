@@ -23,10 +23,11 @@ bool Compiler::DeclarationParser::parseName(const std::string& name, const Token
 
         char type = mLocals.getType(name2);
 
-        if (type != ' ')
+        if (type != ' ') {
             getErrorHandler().warning("Local variable re-declaration", loc);
-        else
+        } else {
             mLocals.declare(mType, name2);
+        }
 
         mState = State_End;
         return true;
@@ -66,8 +67,9 @@ bool Compiler::DeclarationParser::parseKeyword(std::int32_t keyword, const Token
             std::string argumentType;
             bool hasExplicit = false;
             char returnType = 0;
-            if (extensions->isFunction(keyword, returnType, argumentType, hasExplicit))
+            if (extensions->isFunction(keyword, returnType, argumentType, hasExplicit)) {
                 getErrorHandler().warning("Local variable declaration shadows a function", loc);
+            }
         }
 
         return parseName(loc.mLiteral, loc, scanner);

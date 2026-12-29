@@ -56,15 +56,17 @@ void CheckableHeaderView::updateGeometries() {
 
 QSize CheckableHeaderView::sectionSizeFromContents(std::int32_t logicalIndex) const {
     QSize size = QHeaderView::sectionSizeFromContents(logicalIndex);
-    if (logicalIndex == 0)
+    if (logicalIndex == 0) {
         size.rwidth() += sectionLabelOffset(headerMargin());
+    }
 
     return size;
 }
 
 void CheckableHeaderView::paintSection(QPainter* painter, const QRect& rect, std::int32_t logicalIndex) const {
-    if (logicalIndex < 0)
+    if (logicalIndex < 0) {
         return;
+    }
 
     painter->save();
     painter->setClipRect(rect, Qt::ReplaceClip);

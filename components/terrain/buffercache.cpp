@@ -18,8 +18,9 @@ osg::ref_ptr<IndexArrayType> createIndexBuffer(std::uint32_t flags, std::uint32_
     std::size_t lodLevel = 0; //(flags >> (4*4));
 
     std::size_t lodDeltas[4];
-    for (std::int32_t i = 0; i < 4; ++i)
+    for (std::int32_t i = 0; i < 4; ++i) {
         lodDeltas[i] = (flags >> (4 * i)) & (0xf);
+    }
 
     bool anyDeltas = (lodDeltas[Terrain::North] || lodDeltas[Terrain::South] || lodDeltas[Terrain::West]
         || lodDeltas[Terrain::East]);
@@ -74,15 +75,17 @@ osg::ref_ptr<IndexArrayType> createIndexBuffer(std::uint32_t flags, std::uint32_
             indices->push_back(static_cast<IndexType>(verts * col + row));
             indices->push_back(static_cast<IndexType>(verts * (col + outerStep) + row));
             // Make sure not to touch the right edge
-            if (col + outerStep == verts - 1)
+            if (col + outerStep == verts - 1) {
                 indices->push_back(static_cast<IndexType>(verts * (col + outerStep - innerStep) + row + innerStep));
-            else
+            } else {
                 indices->push_back(static_cast<IndexType>(verts * (col + outerStep) + row + innerStep));
+            }
 
             for (std::size_t i = 0; i < outerStep; i += innerStep) {
                 // Make sure not to touch the left or right edges
-                if (col + i == 0 || col + i == verts - 1 - innerStep)
+                if (col + i == 0 || col + i == verts - 1 - innerStep) {
                     continue;
+                }
                 indices->push_back(static_cast<IndexType>(verts * (col) + row));
                 indices->push_back(static_cast<IndexType>(verts * (col + i + innerStep) + row + innerStep));
                 indices->push_back(static_cast<IndexType>(verts * (col + i) + row + innerStep));
@@ -96,15 +99,17 @@ osg::ref_ptr<IndexArrayType> createIndexBuffer(std::uint32_t flags, std::uint32_
             indices->push_back(static_cast<IndexType>(verts * (col + outerStep) + row));
             indices->push_back(static_cast<IndexType>(verts * col + row));
             // Make sure not to touch the left edge
-            if (col == 0)
+            if (col == 0) {
                 indices->push_back(static_cast<IndexType>(verts * (col + innerStep) + row - innerStep));
-            else
+            } else {
                 indices->push_back(static_cast<IndexType>(verts * col + row - innerStep));
+            }
 
             for (std::size_t i = 0; i < outerStep; i += innerStep) {
                 // Make sure not to touch the left or right edges
-                if (col + i == 0 || col + i == verts - 1 - innerStep)
+                if (col + i == 0 || col + i == verts - 1 - innerStep) {
                     continue;
+                }
                 indices->push_back(static_cast<IndexType>(verts * (col + i) + row - innerStep));
                 indices->push_back(static_cast<IndexType>(verts * (col + i + innerStep) + row - innerStep));
                 indices->push_back(static_cast<IndexType>(verts * (col + outerStep) + row));
@@ -118,15 +123,17 @@ osg::ref_ptr<IndexArrayType> createIndexBuffer(std::uint32_t flags, std::uint32_
             indices->push_back(static_cast<IndexType>(verts * col + row + outerStep));
             indices->push_back(static_cast<IndexType>(verts * col + row));
             // Make sure not to touch the top edge
-            if (row + outerStep == verts - 1)
+            if (row + outerStep == verts - 1) {
                 indices->push_back(static_cast<IndexType>(verts * (col + innerStep) + row + outerStep - innerStep));
-            else
+            } else {
                 indices->push_back(static_cast<IndexType>(verts * (col + innerStep) + row + outerStep));
+            }
 
             for (std::size_t i = 0; i < outerStep; i += innerStep) {
                 // Make sure not to touch the top or bottom edges
-                if (row + i == 0 || row + i == verts - 1 - innerStep)
+                if (row + i == 0 || row + i == verts - 1 - innerStep) {
                     continue;
+                }
                 indices->push_back(static_cast<IndexType>(verts * col + row));
                 indices->push_back(static_cast<IndexType>(verts * (col + innerStep) + row + i));
                 indices->push_back(static_cast<IndexType>(verts * (col + innerStep) + row + i + innerStep));
@@ -140,15 +147,17 @@ osg::ref_ptr<IndexArrayType> createIndexBuffer(std::uint32_t flags, std::uint32_
             indices->push_back(static_cast<IndexType>(verts * col + row));
             indices->push_back(static_cast<IndexType>(verts * col + row + outerStep));
             // Make sure not to touch the bottom edge
-            if (row == 0)
+            if (row == 0) {
                 indices->push_back(static_cast<IndexType>(verts * (col - innerStep) + row + innerStep));
-            else
+            } else {
                 indices->push_back(static_cast<IndexType>(verts * (col - innerStep) + row));
+            }
 
             for (std::size_t i = 0; i < outerStep; i += innerStep) {
                 // Make sure not to touch the top or bottom edges
-                if (row + i == 0 || row + i == verts - 1 - innerStep)
+                if (row + i == 0 || row + i == verts - 1 - innerStep) {
                     continue;
+                }
                 indices->push_back(static_cast<IndexType>(verts * col + row + outerStep));
                 indices->push_back(static_cast<IndexType>(verts * (col - innerStep) + row + i + innerStep));
                 indices->push_back(static_cast<IndexType>(verts * (col - innerStep) + row + i));
@@ -200,10 +209,11 @@ osg::ref_ptr<osg::DrawElements> BufferCache::getIndexBuffer(std::uint32_t numVer
 
     osg::ref_ptr<osg::DrawElements> buffer;
 
-    if (numVerts * numVerts <= (0xffffu))
+    if (numVerts * numVerts <= (0xffffu)) {
         buffer = createIndexBuffer<osg::DrawElementsUShort>(flags, numVerts);
-    else
+    } else {
         buffer = createIndexBuffer<osg::DrawElementsUInt>(flags, numVerts);
+    }
 
     // Assign a EBO here to enable state sharing between different Geometries.
     buffer->setElementBufferObject(new osg::ElementBufferObject);
@@ -226,13 +236,15 @@ void BufferCache::clearCache() {
 void BufferCache::releaseGLObjects(osg::State* state) {
     {
         std::scoped_lock lock(mIndexBufferMutex);
-        for (const auto& [_, indexbuffer] : mIndexBufferMap)
+        for (const auto& [_, indexbuffer] : mIndexBufferMap) {
             indexbuffer->releaseGLObjects(state);
+        }
     }
     {
         std::scoped_lock lock(mUvBufferMutex);
-        for (const auto& [_, uvbuffer] : mUvBufferMap)
+        for (const auto& [_, uvbuffer] : mUvBufferMap) {
             uvbuffer->releaseGLObjects(state);
+        }
     }
 }
 

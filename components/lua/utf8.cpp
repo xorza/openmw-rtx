@@ -18,13 +18,15 @@ inline bool isNilOrNone(const sol::stack_proxy arg) {
 
 inline std::int64_t getInteger(const sol::stack_proxy arg, const std::size_t n, std::string_view name) {
     double integer = NAN;
-    if (!arg.is<double>())
+    if (!arg.is<double>()) {
         throw std::runtime_error(std::format("bad argument #{} to '{}' (number expected, got {})", n, name,
             sol::type_name(arg.lua_state(), arg.get_type())));
+    }
 
-    if (std::modf(arg, &integer) != 0)
+    if (std::modf(arg, &integer) != 0) {
         throw std::runtime_error(
             std::format("bad argument #{} to '{}' (number has no integer representation)", n, name));
+    }
 
     return static_cast<std::int64_t>(integer);
 }
@@ -33,8 +35,9 @@ inline std::int64_t getInteger(const sol::stack_proxy arg, const std::size_t n, 
 // where -1 represents the last character position, -2 represents the second-to-last position,
 // and so on. If 'pos' is non-negative, it is used as-is.
 inline void relativePosition(std::int64_t& pos, const std::size_t len) {
-    if (pos < 0)
+    if (pos < 0) {
         pos = std::max<std::int64_t>(0, static_cast<std::int64_t>(static_cast<std::size_t>(pos) + len + 1));
+    }
 }
 
 inline void codepointToUTF8(char32_t codepoint, std::string& str) {
@@ -52,8 +55,9 @@ inline void codepointToUTF8(char32_t codepoint, std::string& str) {
         str.push_back(static_cast<char>(0x80 | ((codepoint & 0x3F000) >> 12)));
         str.push_back(static_cast<char>(0x80 | ((codepoint & 0xFC0) >> 6)));
         str.push_back(static_cast<char>(0x80 | (codepoint & 0x3F)));
-    } else
+    } else {
         throw std::runtime_error("Invalid codepoint");
+    }
 }
 
 // returns: first - character pos in bytes, second - character codepoint
@@ -108,8 +112,9 @@ sol::table initUtf8Package(sol::state_view& lua) {
         std::string result{};
         for (std::size_t i = 0; i < args.size(); ++i) {
             std::int64_t codepoint = getInteger(args[static_cast<std::ptrdiff_t>(i)], (i + 1), "char");
-            if (codepoint < 0 || std::cmp_greater(codepoint, MAXUNICODE))
+            if (codepoint < 0 || std::cmp_greater(codepoint, MAXUNICODE)) {
                 throw std::runtime_error(std::format("bad argument #{} to 'char' (value out of range)", i + 1));
+            }
 
             codepointToUTF8(static_cast<char32_t>(codepoint), result);
         }
@@ -121,8 +126,9 @@ sol::table initUtf8Package(sol::state_view& lua) {
                                     -> sol::optional<std::pair<std::int64_t, std::int64_t>> {
             if (std::cmp_less_equal(posByte.back(), s.size())) {
                 const auto pair = decodeNextUTF8Character(s, posByte);
-                if (pair.second == -1)
+                if (pair.second == -1) {
                     throw std::runtime_error(std::format("Invalid UTF-8 code at position {}", posByte.size()));
+                }
 
                 return pair;
             }
@@ -140,19 +146,23 @@ sol::table initUtf8Package(sol::state_view& lua) {
         relativePosition(iv, len);
         relativePosition(fv, len);
 
-        if (iv <= 0)
+        if (iv <= 0) {
             throw std::runtime_error("bad argument #2 to 'len' (initial position out of bounds)");
-        if (std::cmp_greater(fv, len))
+        }
+        if (std::cmp_greater(fv, len)) {
             throw std::runtime_error("bad argument #3 to 'len' (final position out of bounds)");
+        }
 
-        if (len == 0)
+        if (len == 0) {
             return len;
+        }
 
         std::vector<std::int64_t> posByte = { iv };
 
         while (posByte.back() <= fv) {
-            if (decodeNextUTF8Character(s, posByte).second == -1)
+            if (decodeNextUTF8Character(s, posByte).second == -1) {
                 return std::pair(sol::lua_nil, posByte.back());
+            }
         }
         return posByte.size() - 1;
     };
@@ -166,21 +176,25 @@ sol::table initUtf8Package(sol::state_view& lua) {
         relativePosition(iv, len);
         relativePosition(fv, len);
 
-        if (iv <= 0)
+        if (iv <= 0) {
             throw std::runtime_error("bad argument #2 to 'codepoint' (initial position out of bounds)");
-        if (std::cmp_greater(fv, len))
+        }
+        if (std::cmp_greater(fv, len)) {
             throw std::runtime_error("bad argument #3 to 'codepoint' (final position out of bounds)");
+        }
 
-        if (iv > fv)
+        if (iv > fv) {
             return sol::as_returns(std::vector<std::int64_t>{}); /* empty interval; return nothing */
+        }
 
         std::vector<std::int64_t> posByte = { iv };
         std::vector<std::int64_t> codepoints;
 
         while (posByte.back() <= fv) {
             codepoints.push_back(decodeNextUTF8Character(s, posByte).second);
-            if (codepoints.back() == -1)
+            if (codepoints.back() == -1) {
                 throw std::runtime_error(std::format("Invalid UTF-8 code at position {}", posByte.size()));
+            }
         }
 
         return sol::as_returns(std::move(codepoints));
@@ -192,36 +206,43 @@ sol::table initUtf8Package(sol::state_view& lua) {
         std::int64_t iv = 0;
 
         if (isNilOrNone(args[0])) {
-            if (n >= 0)
+            if (n >= 0) {
                 iv = 1;
-            else
+            } else {
                 iv = static_cast<std::int64_t>(s.size() + 1);
-        } else
+            }
+        } else {
             iv = getInteger(args[0], 3, "offset");
+        }
 
         std::vector<std::int64_t> posByte = { 1 };
 
         relativePosition(iv, len);
 
-        if (iv > static_cast<std::int64_t>(len) + 1)
+        if (iv > static_cast<std::int64_t>(len) + 1) {
             throw std::runtime_error("bad argument #3 to 'offset' (position out of bounds)");
+        }
 
-        while (std::cmp_less_equal(posByte.back(), len))
+        while (std::cmp_less_equal(posByte.back(), len)) {
             decodeNextUTF8Character(s, posByte);
+        }
 
         for (auto it = posByte.begin(); it != posByte.end(); ++it) {
             if (*it == iv) {
-                if (n <= 0 && it + n >= posByte.begin())
+                if (n <= 0 && it + n >= posByte.begin()) {
                     return *(it + n);
-                if (n > 0 && it + n - 1 < posByte.end())
+                }
+                if (n > 0 && it + n - 1 < posByte.end()) {
                     return *(it + n - 1);
+                }
                 break;
             } else if (*it > iv) /* a continuation byte */
             {
-                if (n == 0)
+                if (n == 0) {
                     return *(it - 1); /* special case */
-                else
+                } else {
                     throw std::runtime_error("initial position is a continuation byte");
+                }
             }
         }
 

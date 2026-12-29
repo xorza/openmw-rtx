@@ -78,29 +78,34 @@ std::vector<CSMWorld::UniversalId> CSVWorld::NestedTable::getDraggedRecords() co
 
 std::vector<CSMWorld::UniversalId> CSVWorld::NestedTable::getDropRecords(const QDropEvent& event) const {
     const auto* tableMimeData = dynamic_cast<const CSMWorld::TableMimeData*>(event.mimeData());
-    if (!tableMimeData || !tableMimeData->fromDocument(mDocument))
+    if (!tableMimeData || !tableMimeData->fromDocument(mDocument)) {
         return {};
+    }
 
-    if (mEditLock || !mAddNewRowAction || mModel->columnCount(QModelIndex()) == 0)
+    if (mEditLock || !mAddNewRowAction || mModel->columnCount(QModelIndex()) == 0) {
         return {};
+    }
 
     const auto columns = findNestedDropColumns(*mModel);
-    if (!columns)
+    if (!columns) {
         return {};
+    }
 
     const auto records = tableMimeData->getData();
-    if (columns->mId == CSMWorld::Columns::ColumnId_SpellId)
+    if (columns->mId == CSMWorld::Columns::ColumnId_SpellId) {
         return filterNestedTableDrop(
             mParentType, columns->mId, records, getNestedTableIds(*mModel), mDocument.getData());
+    }
 
     return filterNestedTableDrop(mParentType, columns->mId, records, std::set<std::string>{}, mDocument.getData());
 }
 
 void CSVWorld::NestedTable::dragMoveEvent(QDragMoveEvent* event) {
-    if (getDropRecords(*event).empty())
+    if (getDropRecords(*event).empty()) {
         event->ignore();
-    else
+    } else {
         event->acceptProposedAction();
+    }
 }
 
 void CSVWorld::NestedTable::dropEvent(QDropEvent* event) {
@@ -115,8 +120,9 @@ void CSVWorld::NestedTable::dropEvent(QDropEvent* event) {
 }
 
 void CSVWorld::NestedTable::contextMenuEvent(QContextMenuEvent* event) {
-    if (!mEditIdAction)
+    if (!mEditIdAction) {
         return;
+    }
 
     QModelIndexList selectedRows = selectionModel()->selectedRows();
 
@@ -151,8 +157,9 @@ void CSVWorld::NestedTable::removeRowActionTriggered() {
 void CSVWorld::NestedTable::addNewRowActionTriggered() {
     std::int32_t row = 0;
 
-    if (!selectionModel()->selectedRows().empty())
+    if (!selectionModel()->selectedRows().empty()) {
         row = selectionModel()->selectedRows().back().row() + 1;
+    }
 
     mDocument.getUndoStack().push(
         new CSMWorld::AddNestedCommand(*(mModel->model()), mModel->getParentId(), row, mModel->getParentColumn()));

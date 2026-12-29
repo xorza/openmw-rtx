@@ -90,28 +90,33 @@ ModuleTables tablesOf(const Device& device, const char* module) {
     ModuleTables tables;
     for (std::uint32_t set = 0; set < Shaders::SET_COUNT; ++set) {
         std::vector<VkDescriptorSetLayoutBinding> declared;
-        for (const ModuleBinding& bound : bindings)
-            if (bound.mSet == set && !(set == Shaders::SET_PASS && bound.mBinding == Shaders::BIND_CENSUS))
+        for (const ModuleBinding& bound : bindings) {
+            if (bound.mSet == set && !(set == Shaders::SET_PASS && bound.mBinding == Shaders::BIND_CENSUS)) {
                 declared.push_back(VkDescriptorSetLayoutBinding{ .binding = bound.mBinding,
                     .descriptorType = typeOf(bound.mKind),
                     .descriptorCount = std::max(bound.mCount, 1u),
                     .stageFlags = VK_SHADER_STAGE_ALL,
                     .pImmutableSamplers = nullptr });
+            }
+        }
         std::ranges::sort(declared, {}, &VkDescriptorSetLayoutBinding::binding);
         tables.mTables[set] = BindingTable(declared);
     }
     tables.mPush.size = interface.mPushEnd.value_or(0);
-    for (const ModuleSpecConstant& constant : interface.mSpecConstants)
-        if (constant.mId != Shaders::SPEC_CENSUS_KERNEL)
+    for (const ModuleSpecConstant& constant : interface.mSpecConstants) {
+        if (constant.mId != Shaders::SPEC_CENSUS_KERNEL) {
             tables.mWords.resize(std::max<std::size_t>(tables.mWords.size(), constant.mId + 1));
+        }
+    }
     return tables;
 }
 
 /// The tables of `tables` as a layout names them: every set, and the pass's own.
 SetTables named(const ModuleTables& tables) {
     SetTables sets{};
-    for (std::uint32_t set = 0; set < Shaders::SET_COUNT; ++set)
+    for (std::uint32_t set = 0; set < Shaders::SET_COUNT; ++set) {
         sets[set] = &tables.mTables[set];
+    }
     return sets;
 }
 

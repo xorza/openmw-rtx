@@ -54,10 +54,11 @@ void CSVPrefs::Dialogue::buildContentArea(QSplitter* main) {
 
 CSVPrefs::PageBase* CSVPrefs::Dialogue::makePage(const std::string& key) {
     // special case page code goes here
-    if (key == "Key Bindings")
+    if (key == "Key Bindings") {
         return new KeyBindingPage(CSMPrefs::get()[key], mContent);
-    else
+    } else {
         return new Page(CSMPrefs::get()[key], mContent);
+    }
 }
 
 CSVPrefs::Dialogue::Dialogue() {
@@ -78,8 +79,9 @@ CSVPrefs::Dialogue::Dialogue() {
 
 CSVPrefs::Dialogue::~Dialogue() {
     try {
-        if (isVisible())
+        if (isVisible()) {
             CSMPrefs::State::get().save();
+        }
     } catch (const std::exception& e) {
         Log(Debug::Error) << "Error in the destructor: " << e.what();
     }

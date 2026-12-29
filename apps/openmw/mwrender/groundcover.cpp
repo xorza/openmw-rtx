@@ -50,8 +50,9 @@ osg::Polytope::PlaneList getPlanesCrossingDrawable(const osg::Polytope& drawable
     osg::Polytope::PlaneList planes;
     osg::Polytope::ClippingMask selectorMask = 0x1;
     for (const osg::Plane& plane : drawableFrustum.getPlaneList()) {
-        if (drawableFrustum.getResultMask() & selectorMask)
+        if (drawableFrustum.getResultMask() & selectorMask) {
             planes.push_back(plane);
+        }
         selectorMask <<= 1;
     }
     return planes;
@@ -65,8 +66,9 @@ public:
         : mInstanceMatrices()
         , mInstanceBounds(instanceBounds) {
         mInstanceMatrices.reserve(instances.size());
-        for (const Groundcover::GroundcoverEntry& instance : instances)
+        for (const Groundcover::GroundcoverEntry& instance : instances) {
             mInstanceMatrices.emplace_back(computeInstanceMatrix(instance, chunkPosition));
+        }
     }
 
     bool cull(osg::NodeVisitor* nv, osg::Drawable* drawable, osg::RenderInfo* renderInfo) const override {
@@ -76,11 +78,13 @@ public:
         osg::RefMatrix& matrix = *cullVisitor.getModelViewMatrix();
 
         if (cnfMode != osg::CullSettings::COMPUTE_NEAR_FAR_USING_PRIMITIVES
-            && cnfMode != osg::CullSettings::COMPUTE_NEAR_USING_PRIMITIVES)
+            && cnfMode != osg::CullSettings::COMPUTE_NEAR_USING_PRIMITIVES) {
             return false;
+        }
 
-        if (drawable->isCullingActive() && cullVisitor.isCulled(boundingBox))
+        if (drawable->isCullingActive() && cullVisitor.isCulled(boundingBox)) {
             return true;
+        }
 
         osg::Vec3 lookVector = cullVisitor.getLookVectorLocal();
         std::uint32_t bbCornerFar
@@ -89,11 +93,13 @@ public:
         value_type dNear = distance(boundingBox.corner(bbCornerNear), matrix);
         value_type dFar = distance(boundingBox.corner(bbCornerFar), matrix);
 
-        if (dNear > dFar)
+        if (dNear > dFar) {
             std::swap(dNear, dFar);
+        }
 
-        if (dFar < 0)
+        if (dFar < 0) {
             return true;
+        }
 
         value_type computedZNear = cullVisitor.getCalculatedNearPlane();
         value_type computedZFar = cullVisitor.getCalculatedFarPlane();
@@ -107,8 +113,9 @@ public:
                 auto getPlanesCrossingInstance
                     = [&](const osg::Matrix& instanceMatrix) -> const osg::Polytope::PlaneList& {
                     instancePlanes = drawablePlanes;
-                    for (osg::Plane& plane : instancePlanes)
+                    for (osg::Plane& plane : instancePlanes) {
                         plane.transformProvidingInverse(instanceMatrix);
+                    }
                     return instancePlanes;
                 };
 
@@ -128,19 +135,22 @@ public:
                         value_type instanceDNear = distance(mInstanceBounds.corner(instanceBbCornerNear), fullMatrix);
                         value_type instanceDFar = distance(mInstanceBounds.corner(instanceBbCornerFar), fullMatrix);
 
-                        if (instanceDNear > instanceDFar)
+                        if (instanceDNear > instanceDFar) {
                             std::swap(instanceDNear, instanceDFar);
+                        }
 
-                        if (instanceDFar < 0 || instanceDNear > dNear)
+                        if (instanceDFar < 0 || instanceDNear > dNear) {
                             continue;
+                        }
 
                         const osg::Polytope::PlaneList& planes = getPlanesCrossingInstance(instanceMatrix);
 
                         value_type newNear = cullVisitor.computeNearestPointInFrustum(fullMatrix, planes, *drawable);
                         dNear = std::min(dNear, newNear);
                     }
-                    if (dNear < computedZNear)
+                    if (dNear < computedZNear) {
                         cullVisitor.setCalculatedNearPlane(dNear);
+                    }
                 }
 
                 if (cnfMode == osg::CullSettings::COMPUTE_NEAR_FAR_USING_PRIMITIVES && dFar > computedZFar) {
@@ -154,11 +164,13 @@ public:
                         value_type instanceDNear = distance(mInstanceBounds.corner(instanceBbCornerNear), fullMatrix);
                         value_type instanceDFar = distance(mInstanceBounds.corner(instanceBbCornerFar), fullMatrix);
 
-                        if (instanceDNear > instanceDFar)
+                        if (instanceDNear > instanceDFar) {
                             std::swap(instanceDNear, instanceDFar);
+                        }
 
-                        if (instanceDFar < 0 || instanceDFar < dFar)
+                        if (instanceDFar < 0 || instanceDFar < dFar) {
                             continue;
+                        }
 
                         const osg::Polytope::PlaneList& planes = getPlanesCrossingInstance(instanceMatrix);
 
@@ -166,8 +178,9 @@ public:
                             = cullVisitor.computeFurthestPointInFrustum(instanceMatrix * matrix, planes, *drawable);
                         dFar = std::max(dFar, newFar);
                     }
-                    if (dFar > computedZFar)
+                    if (dFar > computedZFar) {
                         cullVisitor.setCalculatedFarPlane(dFar);
+                    }
                 }
             }
         }
@@ -190,10 +203,11 @@ public:
 
     void apply(osg::Group& group) override {
         for (std::uint32_t i = 0; i < group.getNumChildren();) {
-            if (group.getChild(i)->asDrawable() && !group.getChild(i)->asGeometry())
+            if (group.getChild(i)->asDrawable() && !group.getChild(i)->asGeometry()) {
                 group.removeChild(i);
-            else
+            } else {
                 ++i;
+            }
         }
         traverse(group);
     }
@@ -247,8 +261,9 @@ public:
         : mViewDistance(dist)
         , mBox(box) {}
     void operator()(osg::Node* node, osg::NodeVisitor* nv) {
-        if (Terrain::distance(mBox, nv->getEyePoint()) <= mViewDistance)
+        if (Terrain::distance(mBox, nv->getEyePoint()) <= mViewDistance) {
             traverse(node, nv);
+        }
     }
 
 private:
@@ -258,16 +273,18 @@ private:
 
 inline bool isInChunkBorders(ESM::CellRef& ref, osg::Vec2f& minBound, osg::Vec2f& maxBound) {
     osg::Vec2f size = maxBound - minBound;
-    if (size.x() >= 1 && size.y() >= 1)
+    if (size.x() >= 1 && size.y() >= 1) {
         return true;
+    }
 
     osg::Vec3f pos = ref.mPos.asVec3();
     osg::Vec3f cellPos = pos / ESM::Land::REAL_SIZE;
     if ((minBound.x() > std::floor(minBound.x()) && cellPos.x() < minBound.x())
         || (minBound.y() > std::floor(minBound.y()) && cellPos.y() < minBound.y())
         || (maxBound.x() < std::ceil(maxBound.x()) && cellPos.x() >= maxBound.x())
-        || (maxBound.y() < std::ceil(maxBound.y()) && cellPos.y() >= maxBound.y()))
+        || (maxBound.y() < std::ceil(maxBound.y()) && cellPos.y() >= maxBound.y())) {
         return false;
+    }
 
     return true;
 }
@@ -275,13 +292,14 @@ inline bool isInChunkBorders(ESM::CellRef& ref, osg::Vec2f& minBound, osg::Vec2f
 
 osg::ref_ptr<osg::Node> Groundcover::getChunk(float size, const osg::Vec2f& center, std::uint8_t lod,
     std::uint32_t lodFlags, bool activeGrid, const osg::Vec3f& viewPoint, bool compile) {
-    if (lod > getMaxLodLevel())
+    if (lod > getMaxLodLevel()) {
         return nullptr;
+    }
     GroundcoverChunkId id = std::make_tuple(center, size);
     osg::ref_ptr<osg::Object> obj = mCache->getRefFromObjectCache(id);
-    if (obj)
+    if (obj) {
         return static_cast<osg::Node*>(obj.get());
-    else {
+    } else {
         InstanceMap instances;
         collectInstances(instances, size, center);
         osg::ref_ptr<osg::Node> node = createChunk(instances, center);
@@ -317,8 +335,9 @@ Groundcover::Groundcover(
 Groundcover::~Groundcover() = default;
 
 void Groundcover::collectInstances(InstanceMap& instances, float size, const osg::Vec2f& center) {
-    if (mDensity <= 0.f)
+    if (mDensity <= 0.f) {
         return;
+    }
 
     osg::Vec2f minBound = (center - osg::Vec2f(size / 2.f, size / 2.f));
     osg::Vec2f maxBound = (center + osg::Vec2f(size / 2.f, size / 2.f));
@@ -332,8 +351,9 @@ void Groundcover::collectInstances(InstanceMap& instances, float size, const osg
             ++cellY) {
             ESM::Cell cell;
             mGroundcoverStore.initCell(cell, cellX, cellY);
-            if (cell.mContextList.empty())
+            if (cell.mContextList.empty()) {
                 continue;
+            }
 
             calculator.reset();
             std::map<ESM::RefNum, ESM::CellRef> refs;
@@ -344,10 +364,12 @@ void Groundcover::collectInstances(InstanceMap& instances, float size, const osg
                 ESM::CellRef ref;
                 bool deleted = false;
                 while (cell.getNextRef(*reader, ref, deleted)) {
-                    if (!deleted && !refs.contains(ref.mRefNum) && !calculator.isInstanceEnabled())
+                    if (!deleted && !refs.contains(ref.mRefNum) && !calculator.isInstanceEnabled()) {
                         deleted = true;
-                    if (!deleted && !isInChunkBorders(ref, minBound, maxBound))
+                    }
+                    if (!deleted && !isInChunkBorders(ref, minBound, maxBound)) {
                         deleted = true;
+                    }
 
                     if (deleted) {
                         refs.erase(ref.mRefNum);
@@ -359,11 +381,13 @@ void Groundcover::collectInstances(InstanceMap& instances, float size, const osg
 
             for (auto& [refNum, cellRef] : refs) {
                 const VFS::Path::NormalizedView model = mGroundcoverStore.getGroundcoverModel(cellRef.mRefID);
-                if (model.empty())
+                if (model.empty()) {
                     continue;
+                }
                 auto it = instances.find(model);
-                if (it == instances.end())
+                if (it == instances.end()) {
                     it = instances.emplace_hint(it, VFS::Path::Normalized(model), std::vector<GroundcoverEntry>());
+                }
                 it->second.emplace_back(std::move(cellRef));
             }
         }
@@ -394,8 +418,9 @@ osg::ref_ptr<osg::Node> Groundcover::createChunk(InstanceMap& instances, const o
 
     group->setStateSet(mStateset);
     group->setNodeMask(Mask_Groundcover);
-    if (Settings::groundcover().mPointLighting)
+    if (Settings::groundcover().mPointLighting) {
         group->addCullCallback(new SceneUtil::LightListCallback);
+    }
     mSceneManager->recreateShaders(group, "groundcover", mProgramTemplate);
     mSceneManager->shareState(group);
     group->getBound();

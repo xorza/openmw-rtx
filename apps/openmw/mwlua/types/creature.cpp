@@ -14,51 +14,65 @@ namespace
 ESM::Creature tableToCreature(const sol::table& rec) {
     ESM::Creature crea;
     auto setCreatureFlag = [&](std::string_view key, std::int32_t flag) {
-        if (rec[key] == sol::nil)
+        if (rec[key] == sol::nil) {
             return;
+        }
 
         bool value = rec[key];
-        if (value)
+        if (value) {
             crea.mFlags |= flag;
-        else
+        } else {
             crea.mFlags &= ~flag;
+        }
     };
 
     // Start from template if provided
-    if (rec["template"] != sol::nil)
+    if (rec["template"] != sol::nil) {
         crea = LuaUtil::cast<ESM::Creature>(rec["template"]);
-    else
+    } else {
         crea.blank();
+    }
 
     // Basic fields
-    if (rec["name"] != sol::nil)
+    if (rec["name"] != sol::nil) {
         crea.mName = rec["name"];
-    if (rec["model"] != sol::nil)
+    }
+    if (rec["model"] != sol::nil) {
         crea.mModel = Misc::ResourceHelpers::meshPathForESM3(rec["model"].get<std::string_view>());
-    if (rec["mwscript"] != sol::nil)
+    }
+    if (rec["mwscript"] != sol::nil) {
         crea.mScript = ESM::RefId::deserializeText(rec["mwscript"].get<std::string_view>());
-    if (rec["baseCreature"] != sol::nil)
+    }
+    if (rec["baseCreature"] != sol::nil) {
         crea.mOriginal = ESM::RefId::deserializeText(rec["baseCreature"].get<std::string_view>());
+    }
 
-    if (rec["soulValue"] != sol::nil)
+    if (rec["soulValue"] != sol::nil) {
         crea.mData.mSoul = rec["soulValue"].get<std::int32_t>();
-    if (rec["type"] != sol::nil)
+    }
+    if (rec["type"] != sol::nil) {
         crea.mData.mType = rec["type"].get<std::int32_t>();
-    if (rec["baseGold"] != sol::nil)
+    }
+    if (rec["baseGold"] != sol::nil) {
         crea.mData.mGold = rec["baseGold"].get<std::int32_t>();
-    if (rec["combatSkill"] != sol::nil)
+    }
+    if (rec["combatSkill"] != sol::nil) {
         crea.mData.mCombat = rec["combatSkill"].get<std::int32_t>();
-    if (rec["magicSkill"] != sol::nil)
+    }
+    if (rec["magicSkill"] != sol::nil) {
         crea.mData.mMagic = rec["magicSkill"].get<std::int32_t>();
-    if (rec["stealthSkill"] != sol::nil)
+    }
+    if (rec["stealthSkill"] != sol::nil) {
         crea.mData.mStealth = rec["stealthSkill"].get<std::int32_t>();
+    }
 
     if (rec["attack"] != sol::nil) {
         const sol::table atk = rec["attack"];
         for (std::int32_t i = 0; i < 6; ++i) {
             sol::object v = atk[i + 1];
-            if (v != sol::nil)
+            if (v != sol::nil) {
                 crea.mData.mAttack[i] = v.as<std::int32_t>();
+            }
         }
     }
     setCreatureFlag("canFly", ESM::Creature::Flies);
@@ -71,22 +85,25 @@ ESM::Creature tableToCreature(const sol::table& rec) {
 
     if (rec["isPersistent"] != sol::nil) {
         bool persistent = rec["isPersistent"];
-        if (persistent)
+        if (persistent) {
             crea.mRecordFlags |= ESM::FLAG_Persistent;
-        else
+        } else {
             crea.mRecordFlags &= static_cast<std::uint32_t>(~ESM::FLAG_Persistent);
+        }
     }
 
-    if (rec["bloodType"] != sol::nil)
+    if (rec["bloodType"] != sol::nil) {
         crea.mBloodType = rec["bloodType"].get<std::int32_t>();
+    }
 
     if (rec["servicesOffered"] != sol::nil) {
         const sol::table services = rec["servicesOffered"];
         std::int32_t flags = 0;
         for (const auto& [mask, key] : MWLua::ServiceNames) {
             sol::object value = services[key];
-            if (value != sol::nil && value.as<bool>())
+            if (value != sol::nil && value.as<bool>()) {
                 flags |= mask;
+            }
         }
         crea.mAiData.mServices = flags;
     }
@@ -142,8 +159,9 @@ void addCreatureBindings(sol::table creature, const Context& context) {
     record["attack"] = sol::readonly_property([lua = lua.lua_state()](const ESM::Creature& rec) -> sol::table {
         sol::table res(lua, sol::create);
         std::int32_t index = 1;
-        for (auto attack : rec.mData.mAttack)
+        for (auto attack : rec.mData.mAttack) {
             res[index++] = attack;
+        }
         return LuaUtil::makeReadOnly(res);
     });
     record["canFly"]

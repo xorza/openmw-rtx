@@ -76,8 +76,9 @@ TEST(RtxFrameSamplesTest, everyRowIsOneSampleLongerAFrameAndTheSeriesIsWrittenAc
     samples.add(second);
 
     EXPECT_EQ(samples.size(), 2u);
-    for (const Rtx::Timing timing : Rtx::sTimings.values())
+    for (const Rtx::Timing timing : Rtx::sTimings.values()) {
         EXPECT_EQ(samples.at(timing).size(), 2u) << Rtx::sTimings.name(timing) << " is out of step";
+    }
     EXPECT_DOUBLE_EQ(samples.at(Rtx::Timing::Wait)[0], 4.5);
     EXPECT_DOUBLE_EQ(samples.at(Rtx::Timing::Wait)[1], 0.0);
     EXPECT_DOUBLE_EQ(samples.at(Rtx::Timing::Frame)[1], 8.0);
@@ -130,8 +131,9 @@ TEST(RtxFrameTimesTest, everyFigureIsAFrameThatHappened) {
     // second default: at sixty frames p99 is the worst frame and says nothing.
     std::vector<double> hundred;
     hundred.reserve(100);
-    for (std::int32_t at = 100; at >= 1; --at)
+    for (std::int32_t at = 100; at >= 1; --at) {
         hundred.push_back(static_cast<double>(at));
+    }
 
     const FrameTimes large = summarise(hundred);
 
@@ -202,8 +204,9 @@ TEST(RtxFrameTimesTest, theTimingsLineUpUnderTheLongestName) {
         "  frame ms           4.42      4.73      6.86     13.37      1.64     17.75");
     EXPECT_EQ(lines[1 + Rtx::indexOf(Rtx::Timing::Preprocess)],
         "  preprocess ms      0.00      0.01      0.03      0.06      0.00      0.10");
-    for (const std::string_view line : lines)
+    for (const std::string_view line : lines) {
         EXPECT_EQ(line.size(), 75u) << line;
+    }
 }
 
 /// A zone is quoted by what it cost the run and not by what it cost a frame that ran it.
@@ -267,8 +270,9 @@ TEST(RtxGpuBreakdownTest, aZoneIsQuotedOverTheWholeRun) {
 
     std::span<const GpuZone> again;
     EXPECT_EQ(Rtx::Testing::allocationsIn([&] {
-        for (std::int32_t frame = 0; frame < 10; ++frame)
+        for (std::int32_t frame = 0; frame < 10; ++frame) {
             breakdown.add(std::span<const Rtx::GpuSpan>(&trace, 1));
+        }
         again = breakdown.summariseZones();
     }),
         0u)
@@ -393,8 +397,9 @@ TEST(RtxGpuBreakdownTest, aZoneOpenedSeveralTimesAFrameGrowsNothingInsideTheRun)
 
     frame(1.0);
     EXPECT_EQ(Rtx::Testing::allocationsIn([&] {
-        for (const double first : { 4.0, 7.0, 10.0 })
+        for (const double first : { 4.0, 7.0, 10.0 }) {
             frame(first);
+        }
     }),
         0u)
         << "a measured frame grew the counters' store";
@@ -418,8 +423,9 @@ TEST(RtxGpuBreakdownTest, aFrameWithNoZonesIsStillAFrame) {
 
     // Three more frames the device wrote no timestamp for, which is what the first frames
     // of a run look like.
-    for (std::int32_t frame = 0; frame < 3; ++frame)
+    for (std::int32_t frame = 0; frame < 3; ++frame) {
         breakdown.add({});
+    }
 
     const std::span<const GpuZone> zones = breakdown.summariseZones();
     ASSERT_EQ(zones.size(), 1u);

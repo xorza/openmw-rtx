@@ -143,8 +143,9 @@ struct RtxExposurePassTest : Testing::DeviceTest
         for (const Metered& metered : frames) {
             EXPECT_EQ(metered.mLuminances.size(), std::size_t{ sSide } * sSide);
             std::vector<float> pixels;
-            for (const float luminance : metered.mLuminances)
+            for (const float luminance : metered.mLuminances) {
                 pixels.insert(pixels.end(), { luminance, luminance, luminance, 1.0f });
+            }
             const Image frame = uploaded(VkExtent2D{ sSide, sSide }, pixels, "test-exposure-frame");
 
             getPool().submitAndWait([&](VkCommandBuffer commands) {
@@ -185,8 +186,9 @@ std::vector<float> even(float luminance) {
 /// the falling one, the eye is at the same mean: one rate in stops, at two speeds.
 TEST_F(RtxExposurePassTest, theMeterLeavesOutTheBrightestTenthAndAdaptsInStops) {
     std::vector<float> flames = even(0.18f);
-    for (std::size_t at = 0; at < flames.size() * 8 / 100; ++at)
+    for (std::size_t at = 0; at < flames.size() * 8 / 100; ++at) {
         flames[at * 12 % flames.size()] = 100.0f;
+    }
 
     const float keyed = meterAll(settledOn(even(0.18f)));
     EXPECT_EQ(meterAll(settledOn(flames)), keyed) << "the brightest tenth moved the meter";
@@ -279,16 +281,18 @@ TEST_F(RtxExposurePassTest, theMeterTakesTheLiftBackAtTheTracedPixelUnderEachPix
 
     const std::uint32_t liftWidth = Shaders::storedWidth(traced);
     std::vector<float> lift(std::size_t{ liftWidth } * traced * 4, 0.0f);
-    for (std::uint32_t y = 0; y < traced; ++y)
+    for (std::uint32_t y = 0; y < traced; ++y) {
         for (std::uint32_t x = 0; x < traced; ++x) {
             const Shaders::uvec2 stored = Shaders::storedOf(Shaders::uvec2(x, y), swap, traced);
             const std::size_t at = (std::size_t{ stored[1] } * liftWidth + stored[0]) * 4;
-            for (std::size_t channel = 0; channel < 3; ++channel)
+            for (std::size_t channel = 0; channel < 3; ++channel) {
                 lift[at + channel] = lit(x, y) ? 0.5f : 0.0f;
+            }
         }
+    }
 
     std::vector<float> frame;
-    for (std::uint32_t y = 0; y < shown; ++y)
+    for (std::uint32_t y = 0; y < shown; ++y) {
         for (std::uint32_t x = 0; x < shown; ++x) {
             const float value = 0.25f
                 + (lit(Shaders::tracedPixelUnder(x, shown, traced), Shaders::tracedPixelUnder(y, shown, traced))
@@ -296,6 +300,7 @@ TEST_F(RtxExposurePassTest, theMeterTakesTheLiftBackAtTheTracedPixelUnderEachPix
                         : 0.0f);
             frame.insert(frame.end(), { value, value, value, 1.0f });
         }
+    }
 
     const Image frameImage = uploaded(VkExtent2D{ shown, shown }, frame, "test-exposure-frame");
     const Image liftImage = uploaded(VkExtent2D{ liftWidth, traced }, lift, "test-exposure-lift");

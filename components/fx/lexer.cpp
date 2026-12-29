@@ -36,8 +36,9 @@ Token Lexer::next() {
 }
 
 Token Lexer::peek() {
-    if (!mLookahead)
+    if (!mLookahead) {
         mLookahead = scanToken();
+    }
 
     return *mLookahead;
 }
@@ -83,10 +84,11 @@ std::optional<std::string_view> Lexer::jump() {
             continue;
         }
 
-        if (head() == '{')
+        if (head() == '{') {
             level++;
-        else if (head() == '}')
+        } else if (head() == '}') {
             level--;
+        }
 
         if (level == 0) {
             mHead--;
@@ -120,35 +122,41 @@ std::uint8_t Lexer::head() {
 }
 
 bool Lexer::peekChar(char c) {
-    if (mHead == mTail)
+    if (mHead == mTail) {
         return false;
+    }
     return *(mHead + 1) == c;
 }
 
 Token Lexer::scanToken() {
     while (true) {
-        if (mHead == mTail)
+        if (mHead == mTail) {
             return { Eof{} };
+        }
 
         if (head() == '\n') {
             mLine++;
             mColumn = 0;
         }
 
-        if (!std::isspace(head()))
+        if (!std::isspace(head())) {
             break;
+        }
 
         advance();
     }
 
-    if (head() == '\"')
+    if (head() == '\"') {
         return scanStringLiteral();
+    }
 
-    if (std::isalpha(head()))
+    if (std::isalpha(head())) {
         return scanLiteral();
+    }
 
-    if (std::isdigit(head()) || head() == '.' || head() == '-')
+    if (std::isdigit(head()) || head() == '.' || head() == '-') {
         return scanNumber();
+    }
 
     switch (head()) {
         case '=':
@@ -190,51 +198,72 @@ Token Lexer::scanLiteral() {
     auto start = mHead;
     advance();
 
-    while (mHead != mTail && (std::isalnum(head()) || head() == '_'))
+    while (mHead != mTail && (std::isalnum(head()) || head() == '_')) {
         advance();
+    }
 
     std::string_view value{ start, static_cast<std::string_view::size_type>(mHead - start) };
 
-    if (value == "shared")
+    if (value == "shared") {
         return Shared{};
-    if (value == "technique")
+    }
+    if (value == "technique") {
         return Technique{};
-    if (value == "render_target")
+    }
+    if (value == "render_target") {
         return Render_Target{};
-    if (value == "vertex")
+    }
+    if (value == "vertex") {
         return Vertex{};
-    if (value == "fragment")
+    }
+    if (value == "fragment") {
         return Fragment{};
-    if (value == "compute")
+    }
+    if (value == "compute") {
         return Compute{};
-    if (value == "sampler_1d")
+    }
+    if (value == "sampler_1d") {
         return Sampler_1D{};
-    if (value == "sampler_2d")
+    }
+    if (value == "sampler_2d") {
         return Sampler_2D{};
-    if (value == "sampler_3d")
+    }
+    if (value == "sampler_3d") {
         return Sampler_3D{};
-    if (value == "uniform_bool")
+    }
+    if (value == "uniform_bool") {
         return Uniform_Bool{};
-    if (value == "uniform_float")
+    }
+    if (value == "uniform_float") {
         return Uniform_Float{};
-    if (value == "uniform_int")
+    }
+    if (value == "uniform_int") {
         return Uniform_Int{};
-    if (value == "uniform_vec2")
+    }
+    if (value == "uniform_vec2") {
         return Uniform_Vec2{};
-    if (value == "uniform_vec3")
+    }
+    if (value == "uniform_vec3") {
         return Uniform_Vec3{};
-    if (value == "uniform_vec4")
+    }
+    if (value == "uniform_vec4") {
         return Uniform_Vec4{};
-    if (value == "true")
+    }
+    if (value == "true") {
         return True{};
-    if (value == "false")
+    }
+    if (value == "false") {
         return False{};
-    if (value == "vec2")
+    }
+    if (value == "vec2") {
         return Vec2{};
-    if (value == "vec3")
+    }
+    if (value == "vec3") {
         return Vec3{};
-    if (value == "vec4")
+    }
+    if (value == "vec4") {
         return Vec4{};
+    }
 
     return Literal{ value };
 }
@@ -253,8 +282,9 @@ Token Lexer::scanStringLiteral() {
         }
     }
 
-    if (!terminated)
+    if (!terminated) {
         error("unterminated string");
+    }
 
     return String{ { start, static_cast<std::string_view::size_type>(mHead - start - 1) } };
 }
@@ -263,8 +293,9 @@ Token Lexer::scanNumber() {
     double buffer = NAN;
     char* endPtr = nullptr;
     buffer = std::strtod(mHead, &endPtr);
-    if (endPtr == nullptr || endPtr == mHead)
+    if (endPtr == nullptr || endPtr == mHead) {
         error("critical error while parsing number");
+    }
 
     bool isDefinitelyAFloat = false;
     // GLSL allows floats to end on f/F
@@ -277,26 +308,31 @@ Token Lexer::scanNumber() {
     mHead = endPtr;
 
     // Disallow -inf, -nan, and values that cannot be represented as doubles
-    if (!std::isfinite(buffer))
+    if (!std::isfinite(buffer)) {
         return Literal{ literal };
+    }
     // Disallow hex notation (not allowed in GLSL so confusing to partially allow)
-    if (Misc::StringUtils::ciStartsWith(literal, "0x") || Misc::StringUtils::ciStartsWith(literal, "-0x"))
+    if (Misc::StringUtils::ciStartsWith(literal, "0x") || Misc::StringUtils::ciStartsWith(literal, "-0x")) {
         return Literal{ literal };
+    }
 
     constexpr std::string_view floatCharacters = ".eE";
     if (!isDefinitelyAFloat && literal.find_first_of(floatCharacters) == std::string_view::npos) {
         // This is supposed to be an int, but that doesn't mean it can fit in one. A double past int's range
         // converts to no int at all, which Clang assumes never happens, so the range is held first.
-        if (buffer < std::numeric_limits<std::int32_t>::min() || buffer > std::numeric_limits<std::int32_t>::max())
+        if (buffer < std::numeric_limits<std::int32_t>::min() || buffer > std::numeric_limits<std::int32_t>::max()) {
             error("number out of range");
+        }
         auto intValue = static_cast<std::int32_t>(buffer);
-        if (intValue != buffer)
+        if (intValue != buffer) {
             error("number out of range");
+        }
         return Integer{ intValue };
     }
     auto floatValue = static_cast<float>(buffer);
-    if (!std::isfinite(floatValue))
+    if (!std::isfinite(floatValue)) {
         error("number out of range");
+    }
     return Float{ floatValue };
 }
 } // namespace Lexer

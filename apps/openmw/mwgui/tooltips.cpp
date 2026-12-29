@@ -106,15 +106,17 @@ void ToolTips::update(float frameDuration) {
     bool guiMode = winMgr->isGuiMode();
 
     if (guiMode) {
-        if (!winMgr->getCursorVisible() && !winMgr->getControllerTooltipVisible())
+        if (!winMgr->getCursorVisible() && !winMgr->getControllerTooltipVisible()) {
             return;
+        }
         const MyGUI::IntPoint& mousePos = MyGUI::InputManager::getInstance().getMousePosition();
 
         if (winMgr->getWorldMouseOver()
             && (winMgr->isConsoleMode() || (winMgr->getMode() == GM_Container)
                 || (winMgr->getMode() == GM_Inventory))) {
-            if (mFocusObject.isEmpty())
+            if (mFocusObject.isEmpty()) {
                 return;
+            }
 
             const MWWorld::Class& objectclass = mFocusObject.getClass();
 
@@ -124,12 +126,14 @@ void ToolTips::update(float frameDuration) {
                 mDynamicToolTipBox->setVisible(true);
                 ToolTipInfo info;
                 info.caption = mFocusObject.getClass().getName(mFocusObject);
-                if (info.caption.empty())
+                if (info.caption.empty()) {
                     info.caption = mFocusObject.getCellRef().getRefId().toDebugString();
+                }
                 info.icon.clear();
                 tooltipSize = createToolTip(info, checkOwned());
-            } else
+            } else {
                 tooltipSize = getToolTipViaPtr(mFocusObject.getCellRef().getCount(), true, checkOwned());
+            }
 
             MyGUI::IntPoint tooltipPosition = MyGUI::InputManager::getInstance().getMousePosition();
             position(tooltipPosition, tooltipSize, viewSize);
@@ -147,12 +151,14 @@ void ToolTips::update(float frameDuration) {
             mLastMouseX = mousePos.left;
             mLastMouseY = mousePos.top;
 
-            if (mRemainingDelay > 0)
+            if (mRemainingDelay > 0) {
                 return;
+            }
 
             MyGUI::Widget* focus = MyGUI::InputManager::getInstance().getMouseFocusWidget();
-            if (focus == nullptr)
+            if (focus == nullptr) {
                 return;
+            }
 
             MyGUI::IntSize tooltipSize;
 
@@ -160,8 +166,9 @@ void ToolTips::update(float frameDuration) {
             // this is necessary because some skin elements are actually separate widgets
             while (!focus->isUserString("ToolTipType")) {
                 focus = focus->getParent();
-                if (!focus)
+                if (!focus) {
                     return;
+                }
             }
 
             std::string_view type = focus->getUserString("ToolTipType");
@@ -175,8 +182,9 @@ void ToolTips::update(float frameDuration) {
             if (type == "MapMarker") {
                 LocalMapBase::MarkerUserData data = *focus->getUserData<LocalMapBase::MarkerUserData>();
 
-                if (!data.isPositionExplored())
+                if (!data.isPositionExplored()) {
                     return;
+                }
 
                 ToolTipInfo info;
                 info.text = data.caption;
@@ -184,8 +192,9 @@ void ToolTips::update(float frameDuration) {
                 tooltipSize = createToolTip(info);
             } else if (type == "ItemPtr") {
                 mFocusObject = *focus->getUserData<MWWorld::Ptr>();
-                if (mFocusObject.isEmpty())
+                if (mFocusObject.isEmpty()) {
                     return;
+                }
 
                 tooltipSize = getToolTipViaPtr(mFocusObject.getCellRef().getCount(), false, checkOwned());
             } else if (type == "ItemModelIndex") {
@@ -205,8 +214,9 @@ void ToolTips::update(float frameDuration) {
                     = winMgr->getInventoryWindow()->getAvatarSelectedItem(relMousePos.left, relMousePos.top);
 
                 mFocusObject = item;
-                if (!mFocusObject.isEmpty())
+                if (!mFocusObject.isEmpty()) {
                     tooltipSize = getToolTipViaPtr(mFocusObject.getCellRef().getCount(), false);
+                }
             } else if (type == "Spell") {
                 ToolTipInfo info;
 
@@ -237,8 +247,9 @@ void ToolTips::update(float frameDuration) {
                         info.text = "#{sSchool}: " + MyGUI::TextIterator::toTagsString(school->mName).asUTF8();
                     }
                 }
-                if (focus->getUserString("SpellCost") == "true")
+                if (focus->getUserString("SpellCost") == "true") {
                     info.text += MWGui::ToolTips::getValueString(MWMechanics::calcSpellCost(*spell), "#{sCastCost}");
+                }
                 info.effects = std::move(effects);
                 tooltipSize = createToolTip(info);
             } else if (type == "Layout") {
@@ -251,8 +262,9 @@ void ToolTips::update(float frameDuration) {
                 const auto& userStrings = focus->getUserStrings();
                 for (auto& userStringPair : userStrings) {
                     std::size_t underscorePos = userStringPair.first.find('_');
-                    if (underscorePos == std::string::npos)
+                    if (underscorePos == std::string::npos) {
                         continue;
+                    }
                     std::string key = userStringPair.first.substr(0, underscorePos);
                     std::string_view first = userStringPair.first;
                     std::string_view widgetName = first.substr(underscorePos + 1);
@@ -266,17 +278,19 @@ void ToolTips::update(float frameDuration) {
 
                     MyGUI::Widget* w = nullptr;
                     getWidget(w, widgetName);
-                    if (type == "Property")
+                    if (type == "Property") {
                         w->setProperty(key, userStringPair.second);
-                    else if (type == "UserData")
+                    } else if (type == "UserData") {
                         w->setUserString(key, userStringPair.second);
+                    }
                 }
 
                 tooltipSize = tooltip->getSize();
 
                 tooltip->setCoord(0, 0, tooltipSize.width, tooltipSize.height);
-            } else
+            } else {
                 throw std::runtime_error("unknown tooltip type");
+            }
 
             MyGUI::IntPoint tooltipPosition = MyGUI::InputManager::getInstance().getMousePosition();
 
@@ -345,8 +359,9 @@ MyGUI::IntSize ToolTips::getToolTipViaPtr(std::int32_t count, bool image, bool i
         mDynamicToolTipBox->setVisible(true);
 
         ToolTipInfo info = object.getToolTipInfo(mFocusObject, count);
-        if (!image)
+        if (!image) {
             info.icon.clear();
+        }
         tooltipSize = createToolTip(info, isOwned);
     }
 
@@ -354,8 +369,9 @@ MyGUI::IntSize ToolTips::getToolTipViaPtr(std::int32_t count, bool image, bool i
 }
 
 bool ToolTips::checkOwned() {
-    if (mFocusObject.isEmpty())
+    if (mFocusObject.isEmpty()) {
         return false;
+    }
 
     MWWorld::Ptr ptr = MWMechanics::getPlayer();
     MWWorld::Ptr victim;
@@ -368,12 +384,13 @@ MyGUI::IntSize ToolTips::createToolTip(const MWGui::ToolTipInfo& info, bool isOw
     mDynamicToolTipBox->setVisible(true);
 
     const std::int32_t showOwned = Settings::game().mShowOwned;
-    if ((showOwned == 1 || showOwned == 3) && isOwned)
+    if ((showOwned == 1 || showOwned == 3) && isOwned) {
         mDynamicToolTipBox->changeWidgetSkin(
             MWBase::Environment::get().getWindowManager()->isGuiMode() ? "HUD_Box_NoTransp_Owned" : "HUD_Box_Owned");
-    else
+    } else {
         mDynamicToolTipBox->changeWidgetSkin(
             MWBase::Environment::get().getWindowManager()->isGuiMode() ? "HUD_Box_NoTransp" : "HUD_Box");
+    }
 
     const std::string& caption = info.caption;
     const std::string& image = info.icon;
@@ -382,24 +399,27 @@ MyGUI::IntSize ToolTips::createToolTip(const MWGui::ToolTipInfo& info, bool isOw
     std::string_view extra = info.extra;
 
     // remove the first newline (easier this way)
-    if (!text.empty() && text[0] == '\n')
+    if (!text.empty() && text[0] == '\n') {
         text.erase(0, 1);
-    if (!extra.empty() && extra[0] == '\n')
+    }
+    if (!extra.empty() && extra[0] == '\n') {
         extra = extra.substr(1);
+    }
 
     const ESM::Enchantment* enchant = nullptr;
     const MWWorld::ESMStore& store = *MWBase::Environment::get().getESMStore();
     if (!info.enchant.empty()) {
         enchant = store.get<ESM::Enchantment>().search(info.enchant);
         if (enchant) {
-            if (enchant->mData.mType == ESM::Enchantment::CastOnce)
+            if (enchant->mData.mType == ESM::Enchantment::CastOnce) {
                 text += "\n#{sItemCastOnce}";
-            else if (enchant->mData.mType == ESM::Enchantment::WhenStrikes)
+            } else if (enchant->mData.mType == ESM::Enchantment::WhenStrikes) {
                 text += "\n#{sItemCastWhenStrikes}";
-            else if (enchant->mData.mType == ESM::Enchantment::WhenUsed)
+            } else if (enchant->mData.mType == ESM::Enchantment::WhenUsed) {
                 text += "\n#{sItemCastWhenUsed}";
-            else if (enchant->mData.mType == ESM::Enchantment::ConstantEffect)
+            } else if (enchant->mData.mType == ESM::Enchantment::ConstantEffect) {
                 text += "\n#{sItemCastConstant}";
+            }
         }
     }
 
@@ -453,8 +473,9 @@ MyGUI::IntSize ToolTips::createToolTip(const MWGui::ToolTipInfo& info, bool isOw
             MyGUI::Align::Default);
         constexpr std::size_t maxLength = 60;
         std::string shortenedNote = note.substr(0, std::min(maxLength, note.find('\n')));
-        if (shortenedNote.size() < note.size())
+        if (shortenedNote.size() < note.size()) {
             shortenedNote += " ...";
+        }
         edit->setCaption(shortenedNote);
         MyGUI::IntSize noteTextSize = edit->getTextSize();
         edit->setSize(std::max(edit->getWidth(), noteTextSize.width), noteTextSize.height);
@@ -592,10 +613,12 @@ MyGUI::IntSize ToolTips::createToolTip(const MWGui::ToolTipInfo& info, bool isOw
 std::string ToolTips::toString(const float value) {
     std::string s = std::format("{:.2f}", value);
     // Trim result so 1.00 turns into 1
-    while (!s.empty() && s.back() == '0')
+    while (!s.empty() && s.back() == '0') {
         s.pop_back();
-    if (!s.empty() && s.back() == '.')
+    }
+    if (!s.empty() && s.back() == '.') {
         s.pop_back();
+    }
     return s;
 }
 
@@ -604,45 +627,53 @@ std::string ToolTips::toString(const std::int32_t value) {
 }
 
 std::string ToolTips::getWeightString(const float weight, std::string_view prefix) {
-    if (weight == 0)
+    if (weight == 0) {
         return {};
+    }
     return std::format("\n{}: {}", prefix, toString(weight));
 }
 
 std::string ToolTips::getPercentString(const float value, std::string_view prefix) {
-    if (value == 0)
+    if (value == 0) {
         return {};
+    }
     return std::format("\n{}: {}%", prefix, toString(value * 100));
 }
 
 std::string ToolTips::getValueString(const std::int32_t value, std::string_view prefix) {
-    if (value == 0)
+    if (value == 0) {
         return {};
+    }
     return std::format("\n{}: {}", prefix, value);
 }
 
 std::string ToolTips::getMiscString(std::string_view text, std::string_view prefix) {
-    if (text.empty())
+    if (text.empty()) {
         return {};
+    }
     return std::format("\n{}: {}", prefix, text);
 }
 
 std::string ToolTips::getCountString(const std::int32_t value) {
-    if (value == 1)
+    if (value == 1) {
         return {};
+    }
     return std::format(" ({})", value);
 }
 
 std::string ToolTips::getSoulString(const MWWorld::CellRef& cellref) {
     const ESM::RefId& soul = cellref.getSoul();
-    if (soul.empty())
+    if (soul.empty()) {
         return {};
+    }
     const MWWorld::ESMStore& store = *MWBase::Environment::get().getESMStore();
     const ESM::Creature* creature = store.get<ESM::Creature>().search(soul);
-    if (!creature)
+    if (!creature) {
         return {};
-    if (creature->mName.empty())
+    }
+    if (creature->mName.empty()) {
         return std::format(" ({})", creature->mId.toDebugString());
+    }
     return std::format(" ({})", creature->mName);
 }
 
@@ -658,10 +689,11 @@ std::string ToolTips::getCellRefString(const MWWorld::CellRef& cellref) {
             if (cellref.getFactionRank() >= 0) {
                 std::int32_t rank = cellref.getFactionRank();
                 const std::string& rankName = fact->mRanks[static_cast<std::size_t>(rank)];
-                if (rankName.empty())
+                if (rankName.empty()) {
                     ret += getValueString(cellref.getFactionRank(), "Rank");
-                else
+                } else {
                     ret += getMiscString(rankName, "Rank");
+                }
             }
         }
     }
@@ -670,10 +702,11 @@ std::string ToolTips::getCellRefString(const MWWorld::CellRef& cellref) {
         = MWBase::Environment::get().getMechanicsManager()->getStolenItemOwners(cellref.getRefId());
 
     for (std::pair<ESM::RefId, std::int32_t>& owner : itemOwners) {
-        if (owner.second == std::numeric_limits<std::int32_t>::max())
+        if (owner.second == std::numeric_limits<std::int32_t>::max()) {
             ret += std::format("\nStolen from {}", owner.first.toDebugString()); // for legacy (ESS) savegames
-        else
+        } else {
             ret += std::format("\nStolen {} from {}", owner.second, owner.first.toDebugString());
+        }
     }
 
     ret += getMiscString(cellref.getGlobalVariable().getRefIdString(), "Global");
@@ -721,12 +754,15 @@ std::string ToolTips::getDurationString(float duration, std::string_view prefix)
         units++;
         ret += l10n->formatMessage("DurationHour", { "hours" }, { hours });
     }
-    if (units >= 2)
+    if (units >= 2) {
         return ret;
-    if (minutes)
+    }
+    if (minutes) {
         ret += l10n->formatMessage("DurationMinute", { "minutes" }, { minutes });
-    if (seconds)
+    }
+    if (seconds) {
         ret += l10n->formatMessage("DurationSecond", { "seconds" }, { seconds });
+    }
 
     return ret;
 }
@@ -746,8 +782,9 @@ void ToolTips::setFocusObjectScreenCoords(float x, float y) {
 }
 
 void ToolTips::createSkillToolTip(MyGUI::Widget* widget, ESM::RefId skillId) {
-    if (skillId.empty())
+    if (skillId.empty()) {
         return;
+    }
 
     const MWWorld::ESMStore& store = *MWBase::Environment::get().getESMStore();
     const ESM::Skill* skill = store.get<ESM::Skill>().find(skillId);
@@ -765,8 +802,9 @@ void ToolTips::createSkillToolTip(MyGUI::Widget* widget, ESM::RefId skillId) {
 void ToolTips::createAttributeToolTip(MyGUI::Widget* widget, ESM::RefId attributeId) {
     const ESM::Attribute* attribute
         = MWBase::Environment::get().getESMStore()->get<ESM::Attribute>().search(attributeId);
-    if (!attribute)
+    if (!attribute) {
         return;
+    }
 
     widget->setUserString("ToolTipType", "Layout");
     widget->setUserString("ToolTipLayout", "AttributeToolTip");
@@ -784,10 +822,11 @@ void ToolTips::createSpecializationToolTip(MyGUI::Widget* widget, std::string_vi
     bool isFirst = true;
     for (const auto& skill : skills) {
         if (skill.mData.mSpecialization == specId) {
-            if (isFirst)
+            if (isFirst) {
                 isFirst = false;
-            else
+            } else {
                 specText += '\n';
+            }
 
             specText += MyGUI::TextIterator::toTagsString(skill.mName);
         }
@@ -814,18 +853,21 @@ void ToolTips::createBirthsignToolTip(MyGUI::Widget* widget, const ESM::RefId& b
 
     for (const ESM::RefId& spellId : sign->mPowers.mList) {
         const ESM::Spell* spell = store.get<ESM::Spell>().search(spellId);
-        if (!spell)
+        if (!spell) {
             continue; // Skip spells which cannot be found
+        }
         auto type = static_cast<ESM::Spell::SpellType>(spell->mData.mType);
-        if (type != ESM::Spell::ST_Spell && type != ESM::Spell::ST_Ability && type != ESM::Spell::ST_Power)
+        if (type != ESM::Spell::ST_Spell && type != ESM::Spell::ST_Ability && type != ESM::Spell::ST_Power) {
             continue; // We only want spell, ability and powers.
+        }
 
-        if (type == ESM::Spell::ST_Ability)
+        if (type == ESM::Spell::ST_Ability) {
             abilities.push_back(spell);
-        else if (type == ESM::Spell::ST_Power)
+        } else if (type == ESM::Spell::ST_Power) {
             powers.push_back(spell);
-        else if (type == ESM::Spell::ST_Spell)
+        } else if (type == ESM::Spell::ST_Spell) {
             spells.push_back(spell);
+        }
     }
 
     using Category = std::tuple<const std::vector<const ESM::Spell*>&, std::string_view, std::string_view>;
@@ -836,8 +878,9 @@ void ToolTips::createBirthsignToolTip(MyGUI::Widget* widget, const ESM::RefId& b
         std::string text;
         if (!category.empty()) {
             text = std::string(label) + "\n#{fontcolourhtml=normal}";
-            for (const ESM::Spell* spell : category)
+            for (const ESM::Spell* spell : category) {
                 text += spell->mName + ' ';
+            }
             text.pop_back();
         }
         widget->setUserString("Caption_BirthSign" + std::string(widgetName), text);
@@ -852,8 +895,9 @@ void ToolTips::createRaceToolTip(MyGUI::Widget* widget, const ESM::Race* playerR
 }
 
 void ToolTips::createClassToolTip(MyGUI::Widget* widget, const ESM::Class& playerClass) {
-    if (playerClass.mName.empty())
+    if (playerClass.mName.empty()) {
         return;
+    }
 
     std::int32_t spec = playerClass.mData.mSpecialization;
     std::string specStr = "#{";

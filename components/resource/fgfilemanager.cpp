@@ -56,8 +56,9 @@ std::shared_ptr<const T> FgFileManager::get(VFS::Path::NormalizedView mesh, VFS:
         mCache->addEntryToObjectCache(path.value(), file);
         cached = std::move(file);
     }
-    if (*cached == nullptr)
+    if (*cached == nullptr) {
         return nullptr;
+    }
     return std::shared_ptr<const T>(*cached, &std::get<T>(**cached));
 }
 

@@ -44,8 +44,9 @@ void BA2DX10File::loadFiles(std::uint32_t fileCount, std::istream& in) {
 
         std::uint16_t chunkHeaderSize = 0;
         in.read(reinterpret_cast<char*>(&chunkHeaderSize), sizeof(std::uint16_t));
-        if (chunkHeaderSize != 24)
+        if (chunkHeaderSize != 24) {
             fail("Corrupted BSA");
+        }
 
         in.read(reinterpret_cast<char*>(&file.mHeight), sizeof(std::uint16_t));
         in.read(reinterpret_cast<char*>(&file.mWidth), sizeof(std::uint16_t));
@@ -60,8 +61,9 @@ void BA2DX10File::loadFiles(std::uint32_t fileCount, std::istream& in) {
             in.read(reinterpret_cast<char*>(&texture.mEndMip), sizeof(std::uint16_t));
             std::uint32_t baadfood = 0;
             in.read(reinterpret_cast<char*>(&baadfood), sizeof(std::uint32_t));
-            if (baadfood != 0xBAADF00D)
+            if (baadfood != 0xBAADF00D) {
                 fail("Corrupted BSA");
+            }
         }
 
         mFolders[dirHash][{ nameHash, extHash }] = std::move(file);
@@ -77,8 +79,9 @@ void BA2DX10File::readHeader(std::istream& input) {
 
     const std::streamsize fsize = Files::getStreamSizeLeft(input);
 
-    if (fsize < 24) // header is 24 bytes
+    if (fsize < 24) { // header is 24 bytes
         fail("File too small to be a valid BSA archive");
+    }
 
     // Get essential header numbers
     std::uint32_t type = 0, fileCount = 0;
@@ -88,8 +91,9 @@ void BA2DX10File::readHeader(std::istream& input) {
         input.read(reinterpret_cast<char*>(header), 16);
         input.read(reinterpret_cast<char*>(&fileTableOffset), 8);
 
-        if (header[0] != ESM::fourCC("BTDX"))
+        if (header[0] != ESM::fourCC("BTDX")) {
             fail("Unrecognized BA2 signature");
+        }
         mVersion = header[1];
         switch (static_cast<BA2Version>(mVersion)) {
             case BA2Version::Fallout4:
@@ -101,8 +105,9 @@ void BA2DX10File::readHeader(std::istream& input) {
                 input.read(reinterpret_cast<char*>(&dummy), 8);
                 std::uint32_t compressionMethod = 0;
                 input.read(reinterpret_cast<char*>(&compressionMethod), 4);
-                if (compressionMethod == 3)
+                if (compressionMethod == 3) {
                     fail("Unsupported LZ4-compressed DDS BA2");
+                }
                 break;
             }
             default:
@@ -113,10 +118,11 @@ void BA2DX10File::readHeader(std::istream& input) {
         fileCount = header[3];
     }
 
-    if (type == ESM::fourCC("DX10"))
+    if (type == ESM::fourCC("DX10")) {
         loadFiles(fileCount, input);
-    else
+    } else {
         fail("Unrecognized ba2 version type");
+    }
 
     // Read the string table
     input.seekg(static_cast<std::streamoff>(fileTableOffset));
@@ -147,14 +153,16 @@ std::optional<BA2DX10File::FileRecord> BA2DX10File::getFileRecord(std::string_vi
 
     std::uint32_t folderHash = generateHash(folder);
     auto it = mFolders.find(folderHash);
-    if (it == mFolders.end())
+    if (it == mFolders.end()) {
         return std::nullopt; // folder not found
+    }
 
     std::uint32_t fileHash = generateHash(fileName);
     std::uint32_t extHash = generateExtensionHash(path.extension().value());
     auto iter = it->second.find({ fileHash, extHash });
-    if (iter == it->second.end())
+    if (iter == it->second.end()) {
         return std::nullopt; // file not found
+    }
     return iter->second;
 }
 
@@ -203,8 +211,9 @@ struct DDSHeaderDX10 : DDSHeader
 #pragma pack(pop)
 
 Files::IStreamPtr BA2DX10File::getFile(const FileStruct* file) {
-    if (auto fileRec = getFileRecord(file->name()); fileRec)
+    if (auto fileRec = getFileRecord(file->name()); fileRec) {
         return getFile(*fileRec);
+    }
     fail("File not found: " + std::string(file->name()));
 }
 
@@ -376,8 +385,9 @@ Files::IStreamPtr BA2DX10File::getFile(const FileRecord& fileRecord) {
     header.mFlags = DDSD_CAPS | DDSD_PIXELFORMAT | DDSD_WIDTH | DDSD_HEIGHT | DDSD_MIPMAPCOUNT;
     header.mCaps = DDSCAPS_TEXTURE;
     header.mMipMapCount = fileRecord.mNumMips;
-    if (header.mMipMapCount > 1)
+    if (header.mMipMapCount > 1) {
         header.mCaps = header.mCaps | DDSCAPS_MIPMAP | DDSCAPS_COMPLEX;
+    }
     header.mDepth = 0;
 
     header.mResourceDimension = DDS_DIMENSION_TEXTURE2D;
@@ -603,8 +613,9 @@ Files::IStreamPtr BA2DX10File::getFile(const FileRecord& fileRecord) {
             std::int32_t ec = ::uncompress(reinterpret_cast<Bytef*>(memoryStreamPtr->getRawData() + offset), &destSize,
                 reinterpret_cast<Bytef*>(inputBuffer.data()), static_cast<uLong>(c.mPackedSize));
 
-            if (ec != Z_OK)
+            if (ec != Z_OK) {
                 fail("zlib uncompress failed: " + std::string(::zError(ec)));
+            }
         }
         // uncompressed chunk
         else {

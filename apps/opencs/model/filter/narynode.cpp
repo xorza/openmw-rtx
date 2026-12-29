@@ -40,10 +40,11 @@ std::string CSMFilter::NAryNode::toString(bool numericColumns) const {
     std::int32_t size = getSize();
 
     for (std::int32_t i = 0; i < size; ++i) {
-        if (first)
+        if (first) {
             first = false;
-        else
+        } else {
             stream << ", ";
+        }
 
         stream << (*this)[i].toString(numericColumns);
     }

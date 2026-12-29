@@ -142,8 +142,9 @@ std::vector<Sampled> run(const Device& device, CommandPool& pool, const Passes& 
         { VK_NULL_HANDLE, curvature.getView(), VK_IMAGE_LAYOUT_GENERAL } };
 
     pool.submitAndWait([&](VkCommandBuffer commands) {
-        for (const Image* image : { &surface, &curvature })
+        for (const Image* image : { &surface, &curvature }) {
             image->transition(commands, Use::sUndefined, Use::sComputeWrite);
+        }
 
         DescriptorWrites formed(rows);
         formed.buffer(Shaders::WAVE_ROWS_BIND_AMPLITUDES, whole[0]);
@@ -172,13 +173,14 @@ std::vector<Sampled> run(const Device& device, CommandPool& pool, const Passes& 
     const std::vector<float> curves = Testing::readHalves(device, curvature);
 
     std::vector<Sampled> read(sCells);
-    for (std::size_t at = 0; at < sCells; ++at)
+    for (std::size_t at = 0; at < sCells; ++at) {
         read[at] = Sampled{
             .mSlope = osg::Vec2f(heights[at * 4], heights[at * 4 + 1]),
             .mSlopeSquared = heights[at * 4 + 2],
             .mHeightSquared = heights[at * 4 + 3],
             .mCurve = osg::Vec3f(curves[at * 4], curves[at * 4 + 1], curves[at * 4 + 2]),
         };
+    }
 
     return read;
 }
@@ -226,7 +228,7 @@ TEST_F(RtxWaveFieldTest, oneAmplitudeBecomesTheWaveItStandsForAndItsDerivatives)
         const osg::Vec2f wavevector(step * static_cast<float>(alongX), step * static_cast<float>(alongY));
         const float texel = sExtent / static_cast<float>(sCount);
 
-        for (std::uint32_t y = 0; y < sCount; ++y)
+        for (std::uint32_t y = 0; y < sCount; ++y) {
             for (std::uint32_t x = 0; x < sCount; ++x) {
                 const float phase
                     = texel * (wavevector.x() * static_cast<float>(x) + wavevector.y() * static_cast<float>(y));
@@ -253,6 +255,7 @@ TEST_F(RtxWaveFieldTest, oneAmplitudeBecomesTheWaveItStandsForAndItsDerivatives)
                 ASSERT_NEAR(got.mHeightSquared, wave * wave, 5e-3f) << "height squared" << where;
                 ASSERT_NEAR(got.mSlopeSquared, got.mSlope * got.mSlope, 5e-3f) << "slope squared" << where;
             }
+        }
     }
 }
 
@@ -275,25 +278,26 @@ TEST_F(RtxWaveFieldTest, aBandOfWavesIsTheirSum) {
     // Of a size that keeps the sum of 121 of them within the halves the tile holds, by a stride of its own so
     // no two neighbours are alike.
     std::vector<osg::Vec2f> table(sCells);
-    for (std::int32_t y = -reach; y <= reach; ++y)
+    for (std::int32_t y = -reach; y <= reach; ++y) {
         for (std::int32_t x = -reach; x <= reach; ++x) {
             const std::size_t at = cellOf(x, y);
             table[at] = osg::Vec2f(
                 static_cast<float>(at * 37 % 101) / 1010.0f - 0.05f, static_cast<float>(at * 53 % 97) / 970.0f - 0.05f);
         }
+    }
 
     const std::vector<Sampled> field = run(device, pool, passes, table, std::vector<float>(sCells, 0.0f), osg::Vec2f());
     ASSERT_EQ(field.size(), sCells);
 
     constexpr double turn = 2.0 * std::numbers::pi / double{ sCount };
     constexpr double step = 2.0 * std::numbers::pi / double{ sExtent };
-    for (std::int32_t v = 0; v < side; ++v)
+    for (std::int32_t v = 0; v < side; ++v) {
         for (std::int32_t u = 0; u < side; ++u) {
             double height = 0.0;
             double slopeX = 0.0;
             double slopeY = 0.0;
             double curveXY = 0.0;
-            for (std::int32_t y = -reach; y <= reach; ++y)
+            for (std::int32_t y = -reach; y <= reach; ++y) {
                 for (std::int32_t x = -reach; x <= reach; ++x) {
                     const osg::Vec2f amplitude = table[cellOf(x, y)];
                     const double phase = turn * static_cast<double>(x * u + y * v);
@@ -306,6 +310,7 @@ TEST_F(RtxWaveFieldTest, aBandOfWavesIsTheirSum) {
                     slopeY += step * y * turned;
                     curveXY -= step * x * step * y * real;
                 }
+            }
 
             // Within a half's step at one, 2^-10, for the slopes and the curvature, and twice the height by it
             // for the square.
@@ -318,6 +323,7 @@ TEST_F(RtxWaveFieldTest, aBandOfWavesIsTheirSum) {
             ASSERT_NEAR(got.mHeightSquared, height * height, close * std::max(1.0, 2.0 * height * height))
                 << "height squared" << where;
         }
+    }
 }
 
 /// A wave a hundred hours into its clock stands where its phase says, to the float's last

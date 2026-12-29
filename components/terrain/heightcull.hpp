@@ -28,8 +28,9 @@ public:
     std::uint32_t getCullMask() const { return mMask; }
 
     void operator()(osg::Node* node, osg::NodeVisitor* nv) {
-        if (mLowZ <= mHighZ)
+        if (mLowZ <= mHighZ) {
             traverse(node, nv);
+        }
     }
 
 private:

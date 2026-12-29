@@ -352,8 +352,9 @@ public:
     template <typename T>
     bool getSubRecord(const std::uint32_t type, T& t) {
         ESM4::SubRecordHeader hdr{};
-        if (!getExact(hdr) || (hdr.typeId != type) || (hdr.dataSize != sizeof(T)))
+        if (!getExact(hdr) || (hdr.typeId != type) || (hdr.dataSize != sizeof(T))) {
             return false;
+        }
 
         return get(t);
     }

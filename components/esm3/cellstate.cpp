@@ -15,13 +15,15 @@ void CellState::load(ESMReader& esm) {
 
     mLastRespawn.mDay = 0;
     mLastRespawn.mHour = 0;
-    if (esm.peekNextSub("RESP"))
+    if (esm.peekNextSub("RESP")) {
         mLastRespawn.load(esm, "RESP");
+    }
 }
 
 void CellState::save(ESMWriter& esm) const {
-    if (mIsInterior)
+    if (mIsInterior) {
         esm.writeHNT("WLVL", mWaterLevel);
+    }
 
     esm.writeHNT("HFOW", mHasFogOfWar);
 

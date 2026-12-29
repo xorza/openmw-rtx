@@ -23,8 +23,9 @@ std::string nameOf(std::uint32_t process) {
 SharedPage SharedPage::create(std::uint32_t process) {
     SharedPage page;
     page.mMemory = Platform::SharedMemory::create(nameOf(process), sizeof(Heartbeat));
-    if (Heartbeat* const heartbeat = page.get())
+    if (Heartbeat* const heartbeat = page.get()) {
         *heartbeat = Heartbeat{};
+    }
     return page;
 }
 
@@ -45,24 +46,27 @@ std::uint32_t SharedPage::getMonitor() const {
 
 void SharedPage::answerGame(const MonitorAnswer answer, const std::uint32_t monitor) const {
     Heartbeat* const page = get();
-    if (page == nullptr)
+    if (page == nullptr) {
         return;
+    }
     std::atomic_ref(page->mMonitor).store(monitor, std::memory_order_relaxed);
     std::atomic_ref(page->mMonitorAnswer).store(static_cast<std::uint32_t>(answer), std::memory_order_release);
 }
 
 void SharedPage::setEnd(const std::int32_t code) const {
     Heartbeat* const page = get();
-    if (page == nullptr)
+    if (page == nullptr) {
         return;
+    }
     std::atomic_ref(page->mExitCode).store(static_cast<std::uint32_t>(code), std::memory_order_relaxed);
     std::atomic_ref(page->mEnd).store(sEndReached, std::memory_order_release);
 }
 
 std::optional<std::int32_t> SharedPage::getEnd() const {
     Heartbeat* const page = get();
-    if (page == nullptr || std::atomic_ref(page->mEnd).load(std::memory_order_acquire) != sEndReached)
+    if (page == nullptr || std::atomic_ref(page->mEnd).load(std::memory_order_acquire) != sEndReached) {
         return std::nullopt;
+    }
     return static_cast<std::int32_t>(std::atomic_ref(page->mExitCode).load(std::memory_order_relaxed));
 }
 
@@ -77,8 +81,9 @@ namespace
 bool writePath(std::uint32_t& length, char (&bytes)[sPathCapacity], const std::string_view path) {
     // **Once**: a second write would change the bytes under a length the monitor may be
     // reading them by.
-    if (path.size() > sPathCapacity || std::atomic_ref(length).load(std::memory_order_relaxed) != 0)
+    if (path.size() > sPathCapacity || std::atomic_ref(length).load(std::memory_order_relaxed) != 0) {
         return false;
+    }
 
     std::memcpy(bytes, path.data(), path.size());
     std::atomic_ref(length).store(static_cast<std::uint32_t>(path.size()), std::memory_order_release);

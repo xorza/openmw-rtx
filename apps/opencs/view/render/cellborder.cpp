@@ -61,35 +61,43 @@ void CSVRender::CellBorder::buildShape(const ESM::Land& esmLand) {
         Each loop starts at a corner vertex and ends right before the next corner vertex.
     */
     if (landData) {
-        for (; x < ESM::Land::LAND_SIZE - 1; ++x)
+        for (; x < ESM::Land::LAND_SIZE - 1; ++x) {
             vertices->push_back(osg::Vec3f(scaleToWorld(x), scaleToWorld(y), landData->mHeights[landIndex(x, y)]));
+        }
 
         x = ESM::Land::LAND_SIZE - 1;
-        for (; y < ESM::Land::LAND_SIZE - 1; ++y)
+        for (; y < ESM::Land::LAND_SIZE - 1; ++y) {
             vertices->push_back(osg::Vec3f(scaleToWorld(x), scaleToWorld(y), landData->mHeights[landIndex(x, y)]));
+        }
 
         y = ESM::Land::LAND_SIZE - 1;
-        for (; x > 0; --x)
+        for (; x > 0; --x) {
             vertices->push_back(osg::Vec3f(scaleToWorld(x), scaleToWorld(y), landData->mHeights[landIndex(x, y)]));
+        }
 
         x = 0;
-        for (; y > 0; --y)
+        for (; y > 0; --y) {
             vertices->push_back(osg::Vec3f(scaleToWorld(x), scaleToWorld(y), landData->mHeights[landIndex(x, y)]));
+        }
     } else {
-        for (; x < ESM::Land::LAND_SIZE - 1; ++x)
+        for (; x < ESM::Land::LAND_SIZE - 1; ++x) {
             vertices->push_back(osg::Vec3f(scaleToWorld(x), scaleToWorld(y), ESM::Land::DEFAULT_HEIGHT));
+        }
 
         x = ESM::Land::LAND_SIZE - 1;
-        for (; y < ESM::Land::LAND_SIZE - 1; ++y)
+        for (; y < ESM::Land::LAND_SIZE - 1; ++y) {
             vertices->push_back(osg::Vec3f(scaleToWorld(x), scaleToWorld(y), ESM::Land::DEFAULT_HEIGHT));
+        }
 
         y = ESM::Land::LAND_SIZE - 1;
-        for (; x > 0; --x)
+        for (; x > 0; --x) {
             vertices->push_back(osg::Vec3f(scaleToWorld(x), scaleToWorld(y), ESM::Land::DEFAULT_HEIGHT));
+        }
 
         x = 0;
-        for (; y > 0; --y)
+        for (; y > 0; --y) {
             vertices->push_back(osg::Vec3f(scaleToWorld(x), scaleToWorld(y), ESM::Land::DEFAULT_HEIGHT));
+        }
     }
 
     mBorderGeometry->setVertexArray(vertices);
@@ -103,8 +111,9 @@ void CSVRender::CellBorder::buildShape(const ESM::Land& esmLand) {
         = new osg::DrawElementsUShort(osg::PrimitiveSet::LINE_STRIP, VertexCount + 1);
 
     // Assign one primitive to each vertex.
-    for (std::uint32_t i = 0; i < VertexCount; ++i)
+    for (std::uint32_t i = 0; i < VertexCount; ++i) {
         primitives->setElement(i, i);
+    }
 
     // Assign the last primitive to the first vertex to close the loop.
     primitives->setElement(VertexCount, 0);

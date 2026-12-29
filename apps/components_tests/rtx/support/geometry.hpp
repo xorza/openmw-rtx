@@ -241,8 +241,9 @@ inline void poseMorph(
 /// states a reach, since the host keeps no geometry past a hand-over.
 inline osg::BoundingBoxf reachUnder(std::span<const osg::Vec3f> bind, const osg::Matrixf& bone) {
     osg::BoundingBoxf reach;
-    for (const osg::Vec3f& vertex : bind)
+    for (const osg::Vec3f& vertex : bind) {
         reach.expandBy(vertex * bone);
+    }
     return reach;
 }
 

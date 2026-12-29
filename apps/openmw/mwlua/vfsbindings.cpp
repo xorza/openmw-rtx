@@ -40,12 +40,15 @@ public:
 };
 
 std::ios_base::seekdir getSeekDir(FileHandle& self, std::string_view whence) {
-    if (whence == "cur")
+    if (whence == "cur") {
         return std::ios_base::cur;
-    if (whence == "set")
+    }
+    if (whence == "set") {
         return std::ios_base::beg;
-    if (whence == "end")
+    }
+    if (whence == "end") {
         return std::ios_base::end;
+    }
 
     throw std::runtime_error(
         "Error when handling '" + self.mFileName + "': invalid seek direction: '" + std::string(whence) + "'.");
@@ -61,16 +64,18 @@ std::size_t getBytesLeftInStream(Files::IStreamPtr& file) {
 }
 
 void printLargeDataMessage(FileHandle& file, std::size_t size) {
-    if (!file.mFilePtr || !Settings::lua().mLuaDebug || size < sFileSizeWarningThreshold)
+    if (!file.mFilePtr || !Settings::lua().mLuaDebug || size < sFileSizeWarningThreshold) {
         return;
+    }
 
     Log(Debug::Verbose) << "Read a large data chunk (" << size << " bytes) from '" << file.mFileName << "'.";
 }
 
 sol::object readFile(lua_State* lua, FileHandle& file) {
     std::ostringstream os;
-    if (file.mFilePtr && file.mFilePtr->peek() != EOF)
+    if (file.mFilePtr && file.mFilePtr->peek() != EOF) {
         os << file.mFilePtr->rdbuf();
+    }
 
     auto result = os.str();
     printLargeDataMessage(file, result.size());
@@ -89,19 +94,22 @@ sol::object readLineFromFile(lua_State* lua, FileHandle& file) {
 
 sol::object readNumberFromFile(lua_State* lua, Files::IStreamPtr& file) {
     double number = 0;
-    if (file && *file >> number)
+    if (file && *file >> number) {
         return sol::make_object<double>(lua, number);
+    }
 
     return sol::nil;
 }
 
 sol::object readCharactersFromFile(lua_State* lua, FileHandle& file, std::size_t count) {
-    if (count <= 0 && file.mFilePtr->peek() != EOF)
+    if (count <= 0 && file.mFilePtr->peek() != EOF) {
         return sol::make_object<std::string>(lua, std::string());
+    }
 
     auto bytesLeft = getBytesLeftInStream(file.mFilePtr);
-    if (bytesLeft <= 0)
+    if (bytesLeft <= 0) {
         return sol::nil;
+    }
 
     count = std::min(count, bytesLeft);
 
@@ -115,8 +123,9 @@ sol::object readCharactersFromFile(lua_State* lua, FileHandle& file, std::size_t
 }
 
 void validateFile(const FileHandle& self) {
-    if (self.mFilePtr)
+    if (self.mFilePtr) {
         return;
+    }
 
     throw std::runtime_error("Error when handling '" + self.mFileName + "': attempt to use a closed file.");
 }
@@ -172,8 +181,9 @@ sol::table initVFSPackage(const Context& context) {
             return seek(lua, self, std::ios_base::cur, off);
         });
     fileHandle["lines"] = [](sol::this_main_state lua, const sol::main_object& self) {
-        if (!self.is<FileHandle*>())
+        if (!self.is<FileHandle*>()) {
             throw std::runtime_error("self should be a file handle");
+        }
         return sol::as_function([lua, self]() -> sol::object {
             FileHandle* handle = self.as<FileHandle*>();
             validateFile(*handle);
@@ -186,8 +196,9 @@ sol::table initVFSPackage(const Context& context) {
         return sol::as_function([lua, file = FileHandle(vfs->get(normalizedName), normalizedName)]() mutable {
             validateFile(file);
             auto result = readLineFromFile(lua, file);
-            if (result == sol::nil)
+            if (result == sol::nil) {
                 file.mFilePtr.reset();
+            }
 
             return result;
         });
@@ -201,8 +212,9 @@ sol::table initVFSPackage(const Context& context) {
                 auto msg = "Can not close file '" + self.mFileName + "': file handle is still opened.";
                 values.push_back(sol::nil);
                 values.push_back(sol::make_object<std::string>(lua, msg));
-            } else
+            } else {
                 values.push_back(sol::make_object<bool>(lua, true));
+            }
         } catch (std::exception& e) {
             auto msg = "Can not close file '" + self.mFileName + "': " + std::string(e.what());
             values.push_back(sol::nil);
@@ -215,8 +227,9 @@ sol::table initVFSPackage(const Context& context) {
     fileHandle["read"] = [](sol::this_state lua, FileHandle& self, const sol::variadic_args args) {
         validateFile(self);
 
-        if (args.size() > sMaximumReadArguments)
+        if (args.size() > sMaximumReadArguments) {
             throw std::runtime_error("Error when handling '" + self.mFileName + "': too many arguments for 'read'.");
+        }
 
         sol::variadic_results values;
         // If there are no arguments, read a string
@@ -239,16 +252,18 @@ sol::table initVFSPackage(const Context& context) {
                 if (format == "*n" || format == "*number") {
                     auto result = readNumberFromFile(lua, self.mFilePtr);
                     values.push_back(result);
-                    if (result == sol::nil)
+                    if (result == sol::nil) {
                         success = false;
+                    }
                     continue;
                 }
 
                 if (format == "*l" || format == "*line") {
                     auto result = readLineFromFile(lua, self);
                     values.push_back(result);
-                    if (result == sol::nil)
+                    if (result == sol::nil) {
                         success = false;
+                    }
                     continue;
                 }
 
@@ -258,14 +273,16 @@ sol::table initVFSPackage(const Context& context) {
                 std::int32_t number = args[static_cast<std::ptrdiff_t>(i)].as<std::int32_t>();
                 auto result = readCharactersFromFile(lua, self, static_cast<std::size_t>(number));
                 values.push_back(result);
-                if (result == sol::nil)
+                if (result == sol::nil) {
                     success = false;
+                }
             }
         }
 
         // We should return nil if we just reached the end of stream
-        if (!success && self.mFilePtr->eof())
+        if (!success && self.mFilePtr->eof()) {
             return values;
+        }
 
         if (!success && (self.mFilePtr->fail() || self.mFilePtr->bad())) {
             auto msg
@@ -293,8 +310,9 @@ sol::table initVFSPackage(const Context& context) {
 
     api["type"] = sol::overload(
         [](const FileHandle& handle) -> std::string {
-            if (handle.mFilePtr)
+            if (handle.mFilePtr) {
                 return "file";
+            }
 
             return "closed file";
         },

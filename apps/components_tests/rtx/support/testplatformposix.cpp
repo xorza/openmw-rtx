@@ -12,8 +12,9 @@ void* allocateAligned(const std::size_t size, const std::size_t alignment) noexc
     // `aligned_alloc` is specified only for a size that is a multiple of the alignment, so the
     // request is rounded up to one, which a size within an alignment of the largest wraps.
     const std::size_t asked = size == 0 ? 1 : size;
-    if (asked > std::numeric_limits<std::size_t>::max() - (alignment - 1))
+    if (asked > std::numeric_limits<std::size_t>::max() - (alignment - 1)) {
         return nullptr;
+    }
     return std::aligned_alloc(alignment, (asked + alignment - 1) / alignment * alignment);
 }
 

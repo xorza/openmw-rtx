@@ -31,8 +31,9 @@ struct UpdateTextureFilteringFunctor
     void operator()(ChunkKey, osg::Object* obj) {
         auto* drawable = static_cast<TerrainDrawable*>(obj);
         const CompositeMap* composite = drawable->getCompositeMap().get();
-        if (composite && composite->mTexture)
+        if (composite && composite->mTexture) {
             mSceneManager->applyFilterSettings(composite->mTexture);
+        }
     }
 };
 } // namespace
@@ -65,14 +66,16 @@ osg::ref_ptr<osg::Node> ChunkManager::getChunk(float size, const osg::Vec2f& cen
     lod = static_cast<std::uint8_t>(lodFlags >> (4 * 4));
 
     const ChunkKey key{ .mCenter = center, .mLod = lod, .mLodFlags = lodFlags };
-    if (osg::ref_ptr<osg::Object> obj = mCache->getRefFromObjectCache(key))
+    if (osg::ref_ptr<osg::Object> obj = mCache->getRefFromObjectCache(key)) {
         return static_cast<osg::Node*>(obj.get());
+    }
 
     const TerrainDrawable* templateGeometry = nullptr;
     const TemplateKey templateKey{ .mCenter = center, .mLod = lod };
     const auto pair = mCache->lowerBound(templateKey);
-    if (pair.has_value() && templateKey == TemplateKey{ .mCenter = pair->first.mCenter, .mLod = pair->first.mLod })
+    if (pair.has_value() && templateKey == TemplateKey{ .mCenter = pair->first.mCenter, .mLod = pair->first.mLod }) {
         templateGeometry = static_cast<const TerrainDrawable*>(pair->second.get());
+    }
 
     osg::ref_ptr<osg::Node> node = createChunk(size, center, lod, lodFlags, compile, templateGeometry);
     mCache->addEntryToObjectCache(key, node.get());
@@ -163,8 +166,9 @@ std::vector<osg::ref_ptr<osg::StateSet>> ChunkManager::createPasses(
 
             textureLayer.mDiffuseMap = mTextureManager->getTexture(entry.mDiffuseMap);
 
-            if (!forCompositeMap && !entry.mNormalMap.empty())
+            if (!forCompositeMap && !entry.mNormalMap.empty()) {
                 textureLayer.mNormalMap = mTextureManager->getTexture(entry.mNormalMap);
+            }
 
             layers.push_back(textureLayer);
         }
@@ -228,8 +232,9 @@ osg::ref_ptr<osg::Node> ChunkManager::createChunk(float chunkSize, const osg::Ve
     geometry->setUseDisplayList(false);
     geometry->setUseVertexBufferObjects(true);
 
-    if (chunkSize <= 1.f)
+    if (chunkSize <= 1.f) {
         geometry->setLightListCallback(new SceneUtil::LightListCallback);
+    }
 
     auto numVerts = static_cast<std::uint32_t>(
         static_cast<float>((mStorage->getCellVertices(mWorldspace) - 1)) * chunkSize / static_cast<float>((1 << lod))

@@ -26,8 +26,9 @@ namespace
 /// than carried into whatever reads it.
 template <class T>
 T parseNumberFromSetting(const std::string& value, std::string_view setting, std::string_view category) {
-    if (const std::optional<T> number = Misc::StringUtils::toNumeric<T>(value))
+    if (const std::optional<T> number = Misc::StringUtils::toNumeric<T>(value)) {
         return *number;
+    }
 
     throw std::runtime_error("Failed to parse number from setting [" + std::string(category) + "] "
         + std::string(setting) + " value \"" + value + "\"");
@@ -71,8 +72,9 @@ void Manager::clear() {
 std::filesystem::path Manager::load(const Files::ConfigurationManager& cfgMgr, bool loadEditorSettings) {
     SettingsFileParser parser;
     const std::vector<std::filesystem::path>& paths = cfgMgr.getActiveConfigPaths();
-    if (paths.empty())
+    if (paths.empty()) {
         throw std::runtime_error("No config dirs! ConfigurationManager::readConfiguration must be called first.");
+    }
 
     // Create file name strings for either the engine or the editor.
     std::string defaultSettingsFile;
@@ -88,9 +90,10 @@ std::filesystem::path Manager::load(const Files::ConfigurationManager& cfgMgr, b
 
     // Create the settings manager and load default settings file.
     const auto defaultsBin = paths.front() / defaultSettingsFile;
-    if (!std::filesystem::exists(defaultsBin))
+    if (!std::filesystem::exists(defaultsBin)) {
         throw std::runtime_error("No default settings file found! Make sure the file \"" + defaultSettingsFile
             + "\" was properly installed.");
+    }
     parser.loadSettingsFile(defaultsBin, mDefaultSettings, true, false);
 
     const CategorySettingValueMap originalDefaultSettings = mDefaultSettings;
@@ -100,33 +103,42 @@ std::filesystem::path Manager::load(const Files::ConfigurationManager& cfgMgr, b
     // defaults already name every key, which the migration reads a file's age by.
     for (std::int32_t i = 0; i < static_cast<std::int32_t>(paths.size()) - 1; ++i) {
         const auto additionalDefaults = paths[static_cast<std::size_t>(i)] / userSettingsFile;
-        if (!std::filesystem::exists(additionalDefaults))
+        if (!std::filesystem::exists(additionalDefaults)) {
             continue;
+        }
         CategorySettingValueMap layer;
         parser.loadSettingsFile(additionalDefaults, layer, false, true);
-        if (!loadEditorSettings)
+        if (!loadEditorSettings) {
             migrateUserSettings(layer);
-        for (auto& [key, value] : layer)
+        }
+        for (auto& [key, value] : layer) {
             mDefaultSettings.insert_or_assign(key, std::move(value));
+        }
     }
 
-    if (!loadEditorSettings)
+    if (!loadEditorSettings) {
         Settings::StaticValues::initDefaults();
+    }
 
     // Load "settings.cfg" or "openmw-cs.cfg" from the last config dir as user settings. This path will be used to
     // save modified settings.
     auto settingspath = paths.back() / userSettingsFile;
-    if (std::filesystem::exists(settingspath))
+    if (std::filesystem::exists(settingspath)) {
         parser.loadSettingsFile(settingspath, mUserSettings, false, false);
-    if (!loadEditorSettings)
+    }
+    if (!loadEditorSettings) {
         migrateUserSettings(mUserSettings);
+    }
 
-    if (!loadEditorSettings)
+    if (!loadEditorSettings) {
         Settings::StaticValues::init();
+    }
 
-    for (const auto& [key, value] : originalDefaultSettings)
-        if (!sInitialized.contains(key))
+    for (const auto& [key, value] : originalDefaultSettings) {
+        if (!sInitialized.contains(key)) {
             throw std::runtime_error("Default setting [" + key.first + "] " + key.second + " is not initialized");
+        }
+    }
 
     return settingspath;
 }
@@ -139,12 +151,14 @@ void Manager::saveUser(const std::filesystem::path& file) {
 const std::string& Manager::getString(std::string_view setting, std::string_view category) {
     const auto key = std::make_pair(category, setting);
     auto it = mUserSettings.find(key);
-    if (it != mUserSettings.end())
+    if (it != mUserSettings.end()) {
         return it->second;
+    }
 
     it = mDefaultSettings.find(key);
-    if (it != mDefaultSettings.end())
+    if (it != mDefaultSettings.end()) {
         return it->second;
+    }
 
     throw std::runtime_error("Trying to retrieve a non-existing setting: [" + std::string(category) + "] "
         + std::string(setting) + ".\nMake sure the defaults.bin file was properly installed.");
@@ -156,12 +170,14 @@ std::vector<std::string> Manager::getStringArray(std::string_view setting, std::
     // and a serialized array which has one empty value
     std::vector<std::string> values;
     const std::string& value = getString(setting, category);
-    if (value.empty())
+    if (value.empty()) {
         return values;
+    }
 
     Misc::StringUtils::split(value, values, ",");
-    for (auto& item : values)
+    for (auto& item : values) {
         Misc::StringUtils::trim(item);
+    }
     return values;
 }
 
@@ -246,8 +262,9 @@ glm::vec3 Manager::getVector3(std::string_view setting, std::string_view categor
 void Manager::setString(std::string_view setting, std::string_view category, const std::string& value) {
     auto found = mUserSettings.find(std::make_pair(category, setting));
     if (found != mUserSettings.end()) {
-        if (found->second == value)
+        if (found->second == value) {
             return;
+        }
     }
 
     CategorySettingValueMap::key_type key(category, setting);
@@ -267,8 +284,9 @@ void Manager::setStringArray(
         Misc::StringUtils::trim(item);
         stream << item;
 
-        if (i < value.size() - 1)
+        if (i < value.size() - 1) {
             stream << ",";
+        }
     }
 
     setString(setting, category, stream.str());
@@ -414,26 +432,28 @@ void Manager::recordInit(std::string_view setting, std::string_view category) {
 }
 
 GyroscopeAxis parseGyroscopeAxis(std::string_view value) {
-    if (value == "x")
+    if (value == "x") {
         return GyroscopeAxis::X;
-    else if (value == "y")
+    } else if (value == "y") {
         return GyroscopeAxis::Y;
-    else if (value == "z")
+    } else if (value == "z") {
         return GyroscopeAxis::Z;
-    else if (value == "-x")
+    } else if (value == "-x") {
         return GyroscopeAxis::MinusX;
-    else if (value == "-y")
+    } else if (value == "-y") {
         return GyroscopeAxis::MinusY;
-    else if (value == "-z")
+    } else if (value == "-z") {
         return GyroscopeAxis::MinusZ;
+    }
 
     throw std::runtime_error("Invalid gyroscope axis: " + std::string(value));
 }
 
 Rtx::UpscalerChoice readUpscalerChoice(std::string_view setting, std::string_view category) {
     const std::string& held = Manager::getString(setting, category);
-    if (const std::optional<Rtx::UpscalerChoice> choice = Rtx::sUpscalerNames.named(held))
+    if (const std::optional<Rtx::UpscalerChoice> choice = Rtx::sUpscalerNames.named(held)) {
         return *choice;
+    }
 
     Log(Debug::Warning) << "[" << category << "] " << setting << " = \"" << held << "\" is not an upscaler ("
                         << Rtx::sUpscalerNames.list() << "), so " << Rtx::sUpscalerNames.name(Rtx::sUpscalerUnread)
@@ -442,10 +462,12 @@ Rtx::UpscalerChoice readUpscalerChoice(std::string_view setting, std::string_vie
 }
 
 NavMeshRenderMode parseNavMeshRenderMode(std::string_view value) {
-    if (value == "area type")
+    if (value == "area type") {
         return NavMeshRenderMode::AreaType;
-    if (value == "update frequency")
+    }
+    if (value == "update frequency") {
         return NavMeshRenderMode::UpdateFrequency;
+    }
 
     throw std::invalid_argument("Invalid navigation mesh rendering mode: " + std::string(value));
 }

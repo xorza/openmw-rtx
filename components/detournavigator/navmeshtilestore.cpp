@@ -111,8 +111,9 @@ ContentStore::Key NavMeshTileStore::keyOf(const RecastSettings& settings, const 
 
 std::unique_ptr<PreparedNavMeshData> NavMeshTileStore::read(const ContentStore::Key& key) {
     Misc::ByteBuffer payload;
-    if (!mStore.read(key, sTileKind, sTileVersion, payload))
+    if (!mStore.read(key, sTileKind, sTileVersion, payload)) {
         return nullptr;
+    }
 
     // The payload is what this store wrote, its digest checked, so a payload that does not read is one a
     // fault in this code wrote: discarded, and the tile made again in its place. **The size it states is
@@ -121,8 +122,9 @@ std::unique_ptr<PreparedNavMeshData> NavMeshTileStore::read(const ContentStore::
     // what a fault wrote there failed or ended the process.
     const bool plausible = [&] {
         std::size_t stated = 0;
-        if (payload.size() <= sizeof(stated))
+        if (payload.size() <= sizeof(stated)) {
             return false;
+        }
         std::memcpy(&stated, payload.data(), sizeof(stated));
         return stated <= (payload.size() - sizeof(stated)) * sLz4ExpansionMost;
     }();

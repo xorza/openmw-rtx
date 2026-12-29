@@ -33,10 +33,12 @@ void addUserType(sol::state_view& lua, std::string_view name) {
 // Populates a activator struct from a Lua table.
 ESM::Activator tableToActivator(const sol::table& rec) {
     auto activator = Types::initFromTemplate<ESM::Activator>(rec);
-    if (rec["name"] != sol::nil)
+    if (rec["name"] != sol::nil) {
         activator.mName = rec["name"];
-    if (rec["model"] != sol::nil)
+    }
+    if (rec["model"] != sol::nil) {
         activator.mModel = Misc::ResourceHelpers::meshPathForESM3(rec["model"].get<std::string_view>());
+    }
     if (rec["mwscript"] != sol::nil) {
         std::string_view scriptId = rec["mwscript"].get<std::string_view>();
         activator.mScript = ESM::RefId::deserializeText(scriptId);

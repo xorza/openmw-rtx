@@ -34,11 +34,11 @@ void ImageButton::setTextureRect(MyGUI::IntCoord coord) {
 }
 
 void ImageButton::setPropertyOverride(std::string_view key, std::string_view value) {
-    if (key == "ImageHighlighted")
+    if (key == "ImageHighlighted") {
         mImageHighlighted = value;
-    else if (key == "ImagePushed")
+    } else if (key == "ImagePushed") {
         mImagePushed = value;
-    else if (key == "ImageNormal") {
+    } else if (key == "ImageNormal") {
         if (mImageNormal.empty()) {
             setImageTexture(value);
         }
@@ -46,8 +46,9 @@ void ImageButton::setPropertyOverride(std::string_view key, std::string_view val
     } else if (key == "TextureRect") {
         mTextureRect = MyGUI::IntCoord::parse(value);
         mUseWholeTexture = (mTextureRect == MyGUI::IntCoord(0, 0, 0, 0));
-    } else
+    } else {
         ImageBox::setPropertyOverride(key, value);
+    }
 }
 
 void ImageButton::onMouseSetFocus(MyGUI::Widget* oldWidget) {
@@ -72,16 +73,18 @@ void ImageButton::onMouseButtonPressed(std::int32_t left, std::int32_t top, MyGU
 
 void ImageButton::updateImage() {
     std::string textureName = mImageNormal;
-    if (mMousePress)
+    if (mMousePress) {
         textureName = mImagePushed;
-    else if (mMouseFocus || mKeyFocus)
+    } else if (mMouseFocus || mKeyFocus) {
         textureName = mImageHighlighted;
+    }
 
     if (!mUseWholeTexture) {
         float scale = 1.f;
         MyGUI::ITexture* texture = MyGUI::RenderManager::getInstance().getTexture(textureName);
-        if (texture && getHeight() != 0)
+        if (texture && getHeight() != 0) {
             scale = static_cast<float>(texture->getHeight()) / static_cast<float>(getHeight());
+        }
 
         const auto width = static_cast<std::int32_t>(std::round(static_cast<float>(mTextureRect.width) * scale));
         const auto height = static_cast<std::int32_t>(std::round(static_cast<float>(mTextureRect.height) * scale));
@@ -101,8 +104,9 @@ MyGUI::IntSize ImageButton::getRequestedSize() {
         return MyGUI::IntSize(0, 0);
     }
 
-    if (mUseWholeTexture)
+    if (mUseWholeTexture) {
         return MyGUI::IntSize(texture->getWidth(), texture->getHeight());
+    }
 
     return MyGUI::IntSize(mTextureRect.width, mTextureRect.height);
 }

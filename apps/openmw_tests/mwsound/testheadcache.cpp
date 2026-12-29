@@ -48,8 +48,9 @@ private:
 
 std::string makeContent(std::size_t size) {
     std::string content(size, '\0');
-    for (std::size_t i = 0; i < size; ++i)
+    for (std::size_t i = 0; i < size; ++i) {
         content[i] = static_cast<char>('a' + i % 26);
+    }
     return content;
 }
 

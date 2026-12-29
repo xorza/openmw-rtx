@@ -22,12 +22,14 @@ void migrateUserSettings(CategorySettingValueMap& user) {
         // before the marker.
         const bool upstream = (user.contains(moved[0].first) || user.contains(moved[1].first))
             && !user.contains(windowWidth) && !user.contains(windowHeight);
-        if (upstream)
-            for (const auto& [resolution, window] : moved)
+        if (upstream) {
+            for (const auto& [resolution, window] : moved) {
                 if (const auto found = user.find(resolution); found != user.end()) {
                     user[window] = found->second;
                     found->second = "0";
                 }
+            }
+        }
     }
 
     user[marker] = "true";

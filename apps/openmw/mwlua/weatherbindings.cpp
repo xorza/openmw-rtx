@@ -31,8 +31,9 @@ namespace
 {
 template <class Cell>
 bool hasWeather(const Cell& cell, bool requireExterior) {
-    if (requireExterior && !cell.mStore->isQuasiExterior() && !cell.mStore->isExterior())
+    if (requireExterior && !cell.mStore->isQuasiExterior() && !cell.mStore->isExterior()) {
         return false;
+    }
     return MWBase::Environment::get().getWorldScene()->isCellActive(*cell.mStore);
 }
 
@@ -41,13 +42,15 @@ auto overloadForActiveCell(Getter&& getter, bool requireExterior = true) {
     using Result = std::invoke_result_t<Getter>;
     return sol::overload(
         [=](const MWLua::GCell& cell) -> Result {
-            if (!hasWeather(cell, requireExterior))
+            if (!hasWeather(cell, requireExterior)) {
                 return Result{};
+            }
             return getter();
         },
         [=](const MWLua::LCell& cell) -> Result {
-            if (!hasWeather(cell, requireExterior))
+            if (!hasWeather(cell, requireExterior)) {
                 return Result{};
+            }
             return getter();
         });
 }
@@ -95,8 +98,9 @@ bool addPropertyFromTable(const sol::table& rec, std::string_view key, float& pr
 
 void addPropertyFromTable(const sol::table& rec, std::string_view key, osg::Vec3f& property) {
     auto value = rec[key].get<std::optional<Misc::FiniteVec3f>>();
-    if (value)
+    if (value) {
         property = Misc::Convert::toOsg(*value);
+    }
 }
 
 bool addPropertyFromTable(const sol::table& rec, std::string_view key, osg::Vec4f& property) {
@@ -110,47 +114,54 @@ bool addPropertyFromTable(const sol::table& rec, std::string_view key, osg::Vec4
 
 void addPropertyFromTable(const sol::table& rec, std::string_view key, ESM::RefId& property) {
     auto value = rec[key].get<std::optional<std::string_view>>();
-    if (value)
+    if (value) {
         property = ESM::RefId::deserializeText(*value);
+    }
 }
 
 void addPropertyFromTable(const sol::table& rec, std::string_view key, bool& property) {
     auto value = rec[key].get<std::optional<bool>>();
-    if (value)
+    if (value) {
         property = *value;
+    }
 }
 
 template <class T>
 void setInterpolatorFromTable(Sky::TimeOfDayInterpolator<T>& interpolator, const sol::object& value) {
-    if (value == sol::nil)
+    if (value == sol::nil) {
         interpolator.blank();
-    else if (value.is<BaseTimeOfDayInterpolator<T>>())
+    } else if (value.is<BaseTimeOfDayInterpolator<T>>()) {
         interpolator = value.as<BaseTimeOfDayInterpolator<T>>().find();
-    else {
+    } else {
         auto table = value.as<sol::lua_table>();
         T v;
-        if (addPropertyFromTable(table, "sunrise", v))
+        if (addPropertyFromTable(table, "sunrise", v)) {
             interpolator.setSunriseValue(v);
-        if (addPropertyFromTable(table, "day", v))
+        }
+        if (addPropertyFromTable(table, "day", v)) {
             interpolator.setDayValue(v);
-        if (addPropertyFromTable(table, "sunset", v))
+        }
+        if (addPropertyFromTable(table, "sunset", v)) {
             interpolator.setSunsetValue(v);
-        if (addPropertyFromTable(table, "night", v))
+        }
+        if (addPropertyFromTable(table, "night", v)) {
             interpolator.setNightValue(v);
+        }
     }
 }
 
 void setThunderFromTable(MWWorld::Weather& weather, const sol::object& value) {
-    if (value == sol::nil)
+    if (value == sol::nil) {
         weather.mThunderSoundID.fill({});
-    else if (value.is<ThunderSoundIds>())
+    } else if (value.is<ThunderSoundIds>()) {
         weather.mThunderSoundID = value.as<ThunderSoundIds>().find();
-    else {
+    } else {
         auto table = value.as<sol::lua_table>();
         weather.mThunderSoundID.fill({});
         const std::size_t length = table.size();
-        if (length > weather.mThunderSoundID.size())
+        if (length > weather.mThunderSoundID.size()) {
             throw std::runtime_error("cannot specify more than 4 thunder sound ids");
+        }
         for (std::size_t i = 0; i < length; ++i) {
             const ESM::RefId id = ESM::RefId::deserializeText(
                 table.get<std::string_view>(LuaUtil::toLuaIndex(static_cast<std::int64_t>(i))));
@@ -265,8 +276,9 @@ void addUserType(sol::state_view& lua, std::string_view name) {
         });
     record["cloudsMaximumPercent"] = sol::property([](const T& w) { return RT::asRecord(w).mCloudsMaximumPercent; },
         [](T& w, const FiniteFloat cloudsMaximumPercent) {
-            if (cloudsMaximumPercent <= 0.f)
+            if (cloudsMaximumPercent <= 0.f) {
                 throw std::runtime_error("Value must be greater than 0");
+            }
             RT::asRecord(w).mCloudsMaximumPercent = cloudsMaximumPercent;
         });
     record["isStorm"] = sol::property([](const T& w) { return RT::asRecord(w).mIsStorm; },
@@ -282,14 +294,16 @@ void addUserType(sol::state_view& lua, std::string_view name) {
         [](T& w, const FiniteFloat rainSpeed) { RT::asRecord(w).mRainSpeed = rainSpeed; });
     record["rainEntranceSpeed"] = sol::property([](const T& w) { return RT::asRecord(w).mRainEntranceSpeed; },
         [](T& w, const FiniteFloat rainEntranceSpeed) {
-            if (rainEntranceSpeed <= 0.f)
+            if (rainEntranceSpeed <= 0.f) {
                 throw std::runtime_error("Value must be greater than 0");
+            }
             RT::asRecord(w).mRainEntranceSpeed = rainEntranceSpeed;
         });
     record["rainEffect"] = sol::property(
         [](const T& w) -> std::optional<std::string_view> {
-            if (RT::asRecord(w).mRainEffect.empty())
+            if (RT::asRecord(w).mRainEffect.empty()) {
                 return {};
+            }
             return RT::asRecord(w).mRainEffect.view();
         },
         [](T& w, std::optional<std::string_view> rainEffect) {
@@ -323,8 +337,9 @@ void addUserType(sol::state_view& lua, std::string_view name) {
             });
     record["particleEffect"] = sol::property(
         [](const T& w) -> std::optional<std::string_view> {
-            if (RT::asRecord(w).mParticleEffect.empty())
+            if (RT::asRecord(w).mParticleEffect.empty()) {
                 return {};
+            }
             return RT::asRecord(w).mParticleEffect.view();
         },
         [](T& w, std::optional<std::string_view> particleEffect) {
@@ -366,18 +381,21 @@ void addUserType(sol::state_view& lua, std::string_view name) {
         thunderT[sol::meta_function::index]
             = [](const ThunderSoundIds& ids, std::uint32_t index) -> std::optional<ESM::RefId> {
             const auto& array = ids.find();
-            if (index == 0 || index > array.size())
+            if (index == 0 || index > array.size()) {
                 return {};
+            }
             return array[index - 1];
         };
         thunderT[sol::meta_function::new_index] = [](ThunderSoundIds& ids, std::uint32_t i, const sol::object& value) {
             auto& array = ids.find();
-            if (i == 0 || i > array.size())
+            if (i == 0 || i > array.size()) {
                 throw std::runtime_error("index out of range");
+            }
             --i;
             ESM::RefId id;
-            if (value != sol::nil)
+            if (value != sol::nil) {
                 id = ESM::RefId::deserializeText(value.as<std::string_view>());
+            }
             array[i] = id;
         };
         thunderT[sol::meta_function::ipairs] = lua["ipairsForArray"].template get<sol::function>();
@@ -416,8 +434,9 @@ void addUserType(sol::state_view& lua, std::string_view name) {
     } else {
         record["thunderSoundID"] = sol::readonly_property([lua](const MWWorld::Weather& w) {
             sol::table result(lua, sol::create);
-            for (const auto& soundId : w.mThunderSoundID)
+            for (const auto& soundId : w.mThunderSoundID) {
                 result.add(soundId.serializeText());
+            }
             return result;
         });
         record["ambientColor"] = sol::readonly_property([](const MWWorld::Weather& w) { return &w.mAmbientColor; });
@@ -492,10 +511,12 @@ sol::table initCoreWeatherBindings(const Context& context) {
 
 MWWorld::Weather tableToWeather(const sol::table& rec) {
     auto weather = Types::initFromTemplate<MWWorld::Weather>(rec);
-    if (rec["name"] != sol::nil)
+    if (rec["name"] != sol::nil) {
         weather.mName = rec["name"];
-    if (rec["scriptId"] != sol::nil)
+    }
+    if (rec["scriptId"] != sol::nil) {
         weather.mScriptId = rec["scriptId"];
+    }
     addPropertyFromTable(rec, "windSpeed", weather.mWindSpeed);
     addPropertyFromTable(rec, "cloudSpeed", weather.mCloudSpeed);
     if (auto cloudTexture = rec.get<std::optional<std::string_view>>("cloudTexture")) {
@@ -503,43 +524,55 @@ MWWorld::Weather tableToWeather(const sol::table& rec) {
         weather.mCloudTexture = Misc::ResourceHelpers::correctTexturePath(VFS::Path::toNormalized(*cloudTexture), *vfs);
     }
     addPropertyFromTable(rec, "cloudsMaximumPercent", weather.mCloudsMaximumPercent);
-    if (weather.mCloudsMaximumPercent <= 0.f)
+    if (weather.mCloudsMaximumPercent <= 0.f) {
         throw std::runtime_error("cloudsMaximumPercent must be greater than 0");
+    }
     addPropertyFromTable(rec, "isStorm", weather.mIsStorm);
     addPropertyFromTable(rec, "stormDirection", weather.mStormDirection);
     addPropertyFromTable(rec, "glareView", weather.mGlareView);
     addPropertyFromTable(rec, "rainSpeed", weather.mRainSpeed);
     addPropertyFromTable(rec, "rainEntranceSpeed", weather.mRainEntranceSpeed);
-    if (weather.mRainEntranceSpeed <= 0.f)
+    if (weather.mRainEntranceSpeed <= 0.f) {
         throw std::runtime_error("rainEntranceSpeed must be greater than 0");
-    if (auto rainEffect = rec.get<std::optional<std::string_view>>("rainEffect"))
+    }
+    if (auto rainEffect = rec.get<std::optional<std::string_view>>("rainEffect")) {
         weather.mRainEffect = VFS::Path::toNormalized(*rainEffect);
-    if (rec["rainMaxRaindrops"] != sol::nil)
+    }
+    if (rec["rainMaxRaindrops"] != sol::nil) {
         weather.mRainMaxRaindrops = rec["rainMaxRaindrops"];
+    }
     addPropertyFromTable(rec, "rainDiameter", weather.mRainDiameter);
     addPropertyFromTable(rec, "rainThreshold", weather.mRainThreshold);
     addPropertyFromTable(rec, "rainMaxHeight", weather.mRainMaxHeight);
     addPropertyFromTable(rec, "rainMinHeight", weather.mRainMinHeight);
     addPropertyFromTable(rec, "rainLoopSoundID", weather.mRainLoopSoundID);
-    if (rec["sunDiscSunsetColor"] != sol::nil)
+    if (rec["sunDiscSunsetColor"] != sol::nil) {
         weather.mSunDiscSunsetColor = rec.get<Misc::Color>("sunDiscSunsetColor").toVec();
+    }
     addPropertyFromTable(rec, "ambientLoopSoundID", weather.mAmbientLoopSoundID);
-    if (auto particleEffect = rec.get<std::optional<std::string_view>>("particleEffect"))
+    if (auto particleEffect = rec.get<std::optional<std::string_view>>("particleEffect")) {
         weather.mParticleEffect = VFS::Path::toNormalized(*particleEffect);
+    }
     addPropertyFromTable(rec, "distantLandFogFactor", weather.mDL.FogFactor);
     addPropertyFromTable(rec, "distantLandFogOffset", weather.mDL.FogOffset);
-    if (rec["thunderSoundID"] != sol::nil)
+    if (rec["thunderSoundID"] != sol::nil) {
         setThunderFromTable(weather, rec["thunderSoundID"]);
-    if (rec["ambientColor"] != sol::nil)
+    }
+    if (rec["ambientColor"] != sol::nil) {
         setInterpolatorFromTable(weather.mAmbientColor, rec["ambientColor"]);
-    if (rec["fogColor"] != sol::nil)
+    }
+    if (rec["fogColor"] != sol::nil) {
         setInterpolatorFromTable(weather.mFogColor, rec["fogColor"]);
-    if (rec["skyColor"] != sol::nil)
+    }
+    if (rec["skyColor"] != sol::nil) {
         setInterpolatorFromTable(weather.mSkyColor, rec["skyColor"]);
-    if (rec["sunColor"] != sol::nil)
+    }
+    if (rec["sunColor"] != sol::nil) {
         setInterpolatorFromTable(weather.mSunColor, rec["sunColor"]);
-    if (rec["landFogDepth"] != sol::nil)
+    }
+    if (rec["landFogDepth"] != sol::nil) {
         setInterpolatorFromTable(weather.mLandFogDepth, rec["landFogDepth"]);
+    }
     addPropertyFromTable(rec, "transitionDelta", weather.mTransitionDelta);
     addPropertyFromTable(rec, "thunderFrequency", weather.mThunderFrequency);
     addPropertyFromTable(rec, "thunderThreshold", weather.mThunderThreshold);

@@ -51,8 +51,9 @@ std::uint32_t addCloudSheet(SceneDesc& scene, Resource::SceneManager& scenes, Th
         return at;
     }
     ReadingHold deck = takeSkySheet(scene, path, *image.value());
-    if (deck.get() == sNoRow)
+    if (deck.get() == sNoRow) {
         return at;
+    }
 
     sheet.mTexture = deck.get();
     holds.push_back(std::move(deck));
@@ -71,32 +72,37 @@ SkyContent addSkyContent(SceneDesc& scene, Resource::SceneManager& scenes, const
     // Every weather's sheet now, under a megabyte for all ten, so a storm arriving costs no
     // upload. Empty where the weather names none, which the shipped fallbacks do for ash and
     // blight; named once where two weathers share one.
-    for (const std::string& sheet : sources.mCloudSheets)
-        if (!sheet.empty() && loaded.sheetNamed(sheet) == sNoSheet)
+    for (const std::string& sheet : sources.mCloudSheets) {
+        if (!sheet.empty() && loaded.sheetNamed(sheet) == sNoSheet) {
             addCloudSheet(scene, scenes, thread, holds, sheet, loaded);
+        }
+    }
 
     // The shape the deck hangs on is the mesh's, both of its numbers: how high the layer is
     // in tiles of its own sheet, and how far it falls away over the ground it covers.
-    if (const Result<CloudShell, std::string> shell = readCloudShell(scenes, sources.mClouds); shell.isOk())
+    if (const Result<CloudShell, std::string> shell = readCloudShell(scenes, sources.mClouds); shell.isOk()) {
         loaded.mShell = shell.value();
-    else
+    } else {
         scene.refusals().refuse(Refused::SkyLayer, sources.mClouds.value(), shell.error());
+    }
 
     // Where the fog colour fades to the sky colour is the atmosphere mesh's.
     if (const Result<Atmosphere, std::string> atmosphere = readAtmosphere(scenes, sources.mAtmosphere);
-        atmosphere.isOk())
+        atmosphere.isOk()) {
         loaded.mAtmosphere = atmosphere.value();
-    else
+    } else {
         scene.refusals().refuse(Refused::SkyLayer, sources.mAtmosphere.value(), atmosphere.error());
+    }
 
     // The night sky is the mesh's, every number of it: which sheet the field wears, how much
     // sky a tile of it covers, where it fades out, and where the six patches sit.
     if (const Result<NightSky, std::string> night
         = readNightSky(scene, scenes, sources.mStars, sources.mStarsFallback, thread, holds);
-        night.isOk())
+        night.isOk()) {
         loaded.mNight = night.value();
-    else
+    } else {
         scene.refusals().refuse(Refused::SkyLayer, sources.mStars.value(), night.error());
+    }
 
     return loaded;
 }

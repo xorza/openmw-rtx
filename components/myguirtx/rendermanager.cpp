@@ -141,8 +141,9 @@ MyGUI::ITexture* RenderManager::createTexture(const std::string& name) {
 }
 
 void RenderManager::destroyTexture(MyGUI::ITexture* texture) {
-    if (texture == nullptr)
+    if (texture == nullptr) {
         return;
+    }
 
     const auto it = mTextures.find(texture->getName());
     MYGUI_ASSERT(it != mTextures.end(), "Texture '" << texture->getName() << "' not found");
@@ -151,8 +152,9 @@ void RenderManager::destroyTexture(MyGUI::ITexture* texture) {
 }
 
 MyGUI::ITexture* RenderManager::getTexture(const std::string& name) {
-    if (name.empty())
+    if (name.empty()) {
         return nullptr;
+    }
 
     const auto it = mTextures.find(name);
     if (it == mTextures.end()) {
@@ -186,23 +188,27 @@ void RenderManager::doRender(MyGUI::IVertexBuffer* buffer, MyGUI::ITexture* text
     assert((texture == nullptr || dynamic_cast<SlotTexture*>(texture) != nullptr)
         && "a GUI texture this backend did not make");
     auto* texel = static_cast<SlotTexture*>(texture);
-    if (texel == nullptr || count == 0)
+    if (texel == nullptr || count == 0) {
         return;
+    }
 
     // A mirror reads its image here, once per draw, so what the game wrote since is what is drawn.
     texel->refresh();
-    if (texel->getSlot().isNone())
+    if (texel->getSlot().isNone()) {
         return;
+    }
 
     const std::span<const MyGUI::Vertex> vertices = static_cast<const VertexBuffer*>(buffer)->get(count);
-    if (vertices.empty())
+    if (vertices.empty()) {
         return;
+    }
 
     const auto first = static_cast<std::uint32_t>(mVertices.size());
     // The same 24 bytes MyGUI writes, read as the renderer's own (`GuiVertex`): copied once, where a resize
     // wrote every vertex as nought ahead of the copy.
-    for (const MyGUI::Vertex& vertex : vertices)
+    for (const MyGUI::Vertex& vertex : vertices) {
         mVertices.push_back(std::bit_cast<Rtx::GuiVertex>(vertex));
+    }
 
     mBatches.push_back(Rtx::GuiBatch{
         .mTexture = texel->getSlot(),
@@ -219,8 +225,9 @@ void RenderManager::update(const float step) {
 }
 
 void RenderManager::collectDrawCalls() {
-    if (!mIsInitialise)
+    if (!mIsInitialise) {
         return;
+    }
 
     begin();
     onRenderToTarget(this, mUpdate);

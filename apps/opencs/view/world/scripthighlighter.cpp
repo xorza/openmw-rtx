@@ -45,8 +45,9 @@ bool CSVWorld::ScriptHighlighter::parseKeyword(
         || (mMode == Mode_Console
             && (keyword == Compiler::Scanner::K_if || keyword == Compiler::Scanner::K_endif
                 || keyword == Compiler::Scanner::K_else || keyword == Compiler::Scanner::K_elseif
-                || keyword == Compiler::Scanner::K_while || keyword == Compiler::Scanner::K_endwhile)))
+                || keyword == Compiler::Scanner::K_while || keyword == Compiler::Scanner::K_endwhile))) {
         return parseName(loc.mLiteral, loc, scanner);
+    }
 
     highlight(loc, Type_Keyword);
     return true;
@@ -70,8 +71,9 @@ void CSVWorld::ScriptHighlighter::highlight(const Compiler::TokenLoc& loc, Type 
     // We should take in account multibyte characters
     std::int32_t length = 0;
     const char* token = loc.mLiteral.c_str();
-    while (*token)
+    while (*token) {
         length += (*token++ & 0xc0) != 0x80;
+    }
 
     std::int32_t index = loc.mColumn;
 
@@ -79,8 +81,9 @@ void CSVWorld::ScriptHighlighter::highlight(const Compiler::TokenLoc& loc, Type 
     index -= length;
 
     QTextCharFormat scheme = mScheme[type];
-    if (mMarkOccurrences && type == Type_Name && loc.mLiteral == mMarkedWord)
+    if (mMarkOccurrences && type == Type_Name && loc.mLiteral == mMarkedWord) {
         scheme.merge(mScheme[Type_Highlight]);
+    }
 
     setFormat(index, length, scheme);
 }
@@ -95,8 +98,9 @@ CSVWorld::ScriptHighlighter::ScriptHighlighter(const CSMWorld::Data& data, Mode 
     QTextCharFormat format;
     format.setForeground(color);
 
-    for (std::int32_t i = 0; i <= Type_Id; ++i)
+    for (std::int32_t i = 0; i <= Type_Id; ++i) {
         mScheme.insert(std::make_pair(static_cast<Type>(i), format));
+    }
 
     // configure compiler
     Compiler::registerExtensions(mExtensions);
@@ -134,16 +138,18 @@ bool CSVWorld::ScriptHighlighter::settingChanged(const CSMPrefs::Setting* settin
         static const char* const colours[Type_Id + 2] = { "colour-int", "colour-float", "colour-name", "colour-keyword",
             "colour-special", "colour-comment", "colour-highlight", "colour-id", nullptr };
 
-        for (std::int32_t i = 0; colours[i]; ++i)
+        for (std::int32_t i = 0; colours[i]; ++i) {
             if (setting->getKey() == colours[i]) {
                 QTextCharFormat format;
-                if (i == Type_Highlight)
+                if (i == Type_Highlight) {
                     format.setBackground(setting->toColor());
-                else
+                } else {
                     format.setForeground(setting->toColor());
+                }
                 mScheme[static_cast<Type>(i)] = format;
                 return true;
             }
+        }
     }
 
     return false;

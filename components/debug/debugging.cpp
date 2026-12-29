@@ -77,8 +77,9 @@ class DebugOutputBase : public boost::iostreams::sink
 {
 public:
     virtual std::streamsize write(const char* str, std::streamsize size) {
-        if (size <= 0)
+        if (size <= 0) {
             return size;
+        }
         std::string_view msg{ str, static_cast<std::size_t>(size) };
 
         // Skip debug level marker
@@ -104,11 +105,13 @@ public:
         }
 
         while (!msg.empty()) {
-            if (msg[0] == 0)
+            if (msg[0] == 0) {
                 break;
+            }
             std::size_t lineSize = 1;
-            while (lineSize < msg.size() && msg[lineSize - 1] != '\n')
+            while (lineSize < msg.size() && msg[lineSize - 1] != '\n') {
                 lineSize++;
+            }
             // **One write a line, its stamp with it**: the crash catcher's monitor appends its
             // summaries to the log from a process of its own, and one that came between a
             // stamp and its text split the line in two. One line held for all writers, whom
@@ -118,11 +121,12 @@ public:
             // NOLINTNEXTLINE(bugprone-suspicious-stringview-data-usage)
             mLine.append(msg.data(), lineSize);
             writeImpl(mLine.data(), static_cast<std::streamsize>(mLine.size()), level);
-            if (logListener)
+            if (logListener) {
                 logListener(
                     // The view is handed on with its size beside it.
                     // NOLINTNEXTLINE(bugprone-suspicious-stringview-data-usage)
                     level, std::string_view(prefix, prefixSize), std::string_view(msg.data(), lineSize));
+            }
             msg = msg.substr(lineSize);
         }
 
@@ -133,8 +137,9 @@ public:
 
 protected:
     static Level getLevelMarker(char marker) {
-        if (0 <= marker && static_cast<std::uint32_t>(marker) < static_cast<std::uint32_t>(All))
+        if (0 <= marker && static_cast<std::uint32_t>(marker) < static_cast<std::uint32_t>(All)) {
             return static_cast<Level>(marker);
+        }
         return All;
     }
 
@@ -199,11 +204,13 @@ public:
         , mUseColor(useColoredOutput()) {}
 
     void write(const char* str, std::streamsize size, Level level) {
-        if (mUseColor)
+        if (mUseColor) {
             mStream << "\033[0;" << getColor(level) << 'm';
+        }
         mStream.write(str, size);
-        if (mUseColor)
+        if (mUseColor) {
             mStream << "\033[0;" << Reset << 'm';
+        }
         mStream.flush();
     }
 
@@ -220,8 +227,9 @@ public:
         , mBuffer(buffer) {}
 
     void write(const char* str, std::streamsize size, Level debugLevel) {
-        while (mBuffer.size() >= mCapacity)
+        while (mBuffer.size() >= mCapacity) {
             mBuffer.pop_front();
+        }
         mBuffer.push_back(Record{ std::string(str, static_cast<std::size_t>(size)), debugLevel });
     }
 
@@ -250,16 +258,21 @@ private:
 };
 
 Level toLevel(std::string_view value) {
-    if (value == "ERROR")
+    if (value == "ERROR") {
         return Error;
-    if (value == "WARNING")
+    }
+    if (value == "WARNING") {
         return Warning;
-    if (value == "INFO")
+    }
+    if (value == "INFO") {
         return Info;
-    if (value == "VERBOSE")
+    }
+    if (value == "VERBOSE") {
         return Verbose;
-    if (value == "DEBUG")
+    }
+    if (value == "DEBUG") {
         return Debug;
+    }
 
     return Verbose;
 }
@@ -288,15 +301,17 @@ Misc::Locked<std::ostream&> getLockedRawStderr() {
 }
 
 Level getDebugLevel() {
-    if (const char* env = getenv("OPENMW_DEBUG_LEVEL"))
+    if (const char* env = getenv("OPENMW_DEBUG_LEVEL")) {
         return toLevel(env);
+    }
 
     return Verbose;
 }
 
 Level getRecastMaxLogLevel() {
-    if (const char* env = getenv("OPENMW_RECAST_MAX_LOG_LEVEL"))
+    if (const char* env = getenv("OPENMW_RECAST_MAX_LOG_LEVEL")) {
         return toLevel(env);
+    }
 
     return Error;
 }
@@ -314,8 +329,9 @@ void setupLogging(
 
     Identity log(logfile);
 
-    for (const Record& v : globalBuffer)
+    for (const Record& v : globalBuffer) {
         log.write(v.mValue.data(), static_cast<std::streamsize>(v.mValue.size()), v.mLevel);
+    }
 
     globalBuffer.clear();
 
@@ -327,20 +343,23 @@ void setupLogging(
 
     // The catcher started before the log and the user data folder were known, in `wrapApplication`; its
     // summaries land in this log from now on, and its packages in the configured folder.
-    if (!sCatcher.has_value())
+    if (!sCatcher.has_value()) {
         return;
+    }
     Crash::setLogFile(logFile);
     const std::filesystem::path reports = sCatcher->mNamedReports.value_or(userData / sReportFolder);
-    if (!sCatcher->mNamedReports.has_value())
+    if (!sCatcher->mNamedReports.has_value()) {
         Crash::setReportFolder(reports);
+    }
     Log(Debug::Info) << "Crash reports go to " << reports;
 }
 
 std::int32_t wrapApplication(std::int32_t (*innerApplication)(std::int32_t argc, char* argv[]), std::int32_t argc,
     char* argv[], std::string_view appName) {
     // Before anything else, because a monitor is this executable doing nothing but that.
-    if (const std::optional<std::int32_t> monitored = Crash::runMonitorIfAsked(argc, argv))
+    if (const std::optional<std::int32_t> monitored = Crash::runMonitorIfAsked(argc, argv)) {
         return *monitored;
+    }
 
     // The image is kept for a monitor, so only where one will start.
     const char* const disable = std::getenv("OPENMW_DISABLE_CRASH_CATCHER");
@@ -351,8 +370,9 @@ std::int32_t wrapApplication(std::int32_t (*innerApplication)(std::int32_t argc,
     // the game from a shell, and none where a harness asks, which a box waiting for a click would
     // stop.
     bool asks = !Platform::Process::startedFromTerminal();
-    if (const char* const dialog = std::getenv("OPENMW_CRASH_DIALOG"))
+    if (const char* const dialog = std::getenv("OPENMW_CRASH_DIALOG")) {
         asks = Misc::StringUtils::toNumeric<std::int32_t>(dialog, 1) != 0;
+    }
 
     Platform::Process::attachParentConsole();
     rawStdout = std::make_unique<std::ostream>(std::cout.rdbuf());
@@ -381,31 +401,35 @@ std::int32_t wrapApplication(std::int32_t (*innerApplication)(std::int32_t argc,
         // A harness's End in place of the player's where it names one, spelled as the monitor
         // reads it (`Crash::EndAfter::spell`).
         if (const char* const spelled = std::getenv("OPENMW_CRASH_END")) {
-            if (const std::optional<Crash::EndAfter> after = Crash::EndAfter::read(spelled))
+            if (const std::optional<Crash::EndAfter> after = Crash::EndAfter::read(spelled)) {
                 settings.mAnswering = *after;
-            else
+            } else {
                 Log(Debug::Warning) << "OPENMW_CRASH_END names no End: \"" << spelled << '"';
+            }
         }
         // Every application's reports carry the build they came from, the launcher's and the
         // editor's as well as the game's.
         Crash::annotate("version", Version::getOpenmwVersionDescription());
-        if (std::getenv("APPIMAGE") != nullptr)
+        if (std::getenv("APPIMAGE") != nullptr) {
             Crash::annotate("appimage", unkept.empty() ? "kept by its keeper" : unkept);
-        if (const Result<Crash::Installed, std::string_view> installed = Crash::install(settings); !installed.isOk())
+        }
+        if (const Result<Crash::Installed, std::string_view> installed = Crash::install(settings); !installed.isOk()) {
             Log(Debug::Warning) << "No crash catcher: " << installed.error();
-        else {
+        } else {
             sCatcher = Catcher{ .mNamedReports = reports };
             Log(Debug::Info) << "The crash catcher's monitor is process " << installed.value().mMonitor
                              << ", which reads the game under " << installed.value().mReading
                              << (std::getenv("APPIMAGE") != nullptr && unkept.empty()
                                         ? ", and the AppImage's keeper holds its mount"
                                         : "");
-            for (const std::string_view without : installed.value().mWithout)
+            for (const std::string_view without : installed.value().mWithout) {
                 Log(Debug::Warning) << "The crash catcher goes without " << without;
+            }
         }
     }
-    if (!unkept.empty())
+    if (!unkept.empty()) {
         Log(Debug::Warning) << "The AppImage's mount is not kept for the monitor: " << unkept;
+    }
 
     // **No frame is due once the application is over**, so the hang watch ends there, as it
     // begins at the first frame: what follows — the fatal error box, the statics' destructors,
@@ -421,8 +445,9 @@ std::int32_t wrapApplication(std::int32_t (*innerApplication)(std::int32_t argc,
         framesEnd();
         // Logged before the box, which holds the process until a click.
         Log(Debug::Error) << "Fatal error: " << e.what();
-        if (asks)
+        if (asks) {
             SDL_ShowSimpleMessageBox(0, (std::string(appName) + ": Fatal error").c_str(), e.what(), nullptr);
+        }
 
         ret = 1;
     }

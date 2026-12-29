@@ -27,18 +27,21 @@ public:
 
     void apply(osg::Drawable& drawable) override {
         if (auto* rig = dynamic_cast<SceneUtil::RigGeometry*>(&drawable)) {
-            if (osg::ref_ptr<osg::Geometry> morphed = morph(*rig->getSourceGeometry()))
+            if (osg::ref_ptr<osg::Geometry> morphed = morph(*rig->getSourceGeometry())) {
                 rig->setSourceGeometry(morphed);
+            }
         } else if (osg::Geometry* geometry = drawable.asGeometry()) {
-            if (osg::ref_ptr<osg::Geometry> morphed = morph(*geometry))
+            if (osg::ref_ptr<osg::Geometry> morphed = morph(*geometry)) {
                 mReplacements.push_back(
                     { getNodePath()[getNodePath().size() - 2]->asGroup(), geometry, std::move(morphed) });
+            }
         }
     }
 
     void replaceGeometries() {
-        for (const Replacement& replacement : mReplacements)
+        for (const Replacement& replacement : mReplacements) {
             replacement.mParent->replaceChild(replacement.mOld, replacement.mNew);
+        }
     }
 
 private:
@@ -50,12 +53,14 @@ private:
     };
 
     osg::ref_ptr<osg::Geometry> morph(const osg::Geometry& geometry) const {
-        if (dynamic_cast<const osg::Vec3Array*>(geometry.getVertexArray()) == nullptr)
+        if (dynamic_cast<const osg::Vec3Array*>(geometry.getVertexArray()) == nullptr) {
             return nullptr;
+        }
 
         osg::ref_ptr<osg::Geometry> morphed = new osg::Geometry(geometry, osg::CopyOp::DEEP_COPY_ARRAYS);
-        if (!mChange(*morphed))
+        if (!mChange(*morphed)) {
             return nullptr;
+        }
 
         morphed->dirtyBound();
         return morphed;
@@ -73,10 +78,12 @@ bool morphByEgm(osg::Geometry& geometry, VFS::Path::NormalizedView mesh, const s
     std::shared_ptr<const Egm> egm = fgFiles.getEgm(
         VFS::Path::Normalized(std::format("{}{}.egm", path.substr(0, path.rfind('.')), geometry.getName())));
 
-    if (egm == nullptr)
+    if (egm == nullptr) {
         egm = fgFiles.getEgm(mesh);
-    if (egm == nullptr)
+    }
+    if (egm == nullptr) {
         return false;
+    }
 
     auto& vertices = static_cast<osg::Vec3Array&>(*geometry.getVertexArray());
     if (vertices.size() != egm->mNumVertices) // either the vertices match
@@ -84,8 +91,9 @@ bool morphByEgm(osg::Geometry& geometry, VFS::Path::NormalizedView mesh, const s
         VFS::Path::Normalized tri(mesh);
         tri.changeExtension(VFS::Path::ExtensionView("tri")); // or we have extra stat morphs (expressions)
 
-        if (!resources.getVFS()->exists(tri))
+        if (!resources.getVFS()->exists(tri)) {
             return false; // or it's a bad morph file
+        }
     }
     return morphVertices(vertices, *egm, symShape, asymShape);
 }

@@ -26,12 +26,15 @@ struct FiniteValue
             = std::is_same_v<glm::vec2, T> || std::is_same_v<glm::vec3, T> || std::is_same_v<glm::vec4, T>;
 
         if constexpr (isVecType) {
-            for (glm::length_t i = 0; i < T::length(); ++i)
-                if (!std::isfinite(v[i]))
+            for (glm::length_t i = 0; i < T::length(); ++i) {
+                if (!std::isfinite(v[i])) {
                     throw std::invalid_argument("Vector must contain finite numbers");
+                }
+            }
         } else {
-            if (!std::isfinite(v))
+            if (!std::isfinite(v)) {
                 throw std::invalid_argument("Value must be a finite number");
+            }
         }
         mValue = v;
     }

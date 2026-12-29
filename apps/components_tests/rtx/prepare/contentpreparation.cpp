@@ -71,19 +71,23 @@ public:
     }
 
     osg::ref_ptr<const osg::Node> getTemplate(VFS::Path::NormalizedView path) override {
-        if (path.value() == "meshes/a.nif")
+        if (path.value() == "meshes/a.nif") {
             return mA;
-        if (path.value() == "meshes/b.nif")
+        }
+        if (path.value() == "meshes/b.nif") {
             return mB;
+        }
         const auto added = mAdded.find(std::string(path.value()));
         return added != mAdded.end() ? added->second : nullptr;
     }
 
     Result<osg::ref_ptr<const osg::Image>, std::string> getImage(VFS::Path::NormalizedView path) override {
-        if (path.value() == "textures/tx_ground.dds")
+        if (path.value() == "textures/tx_ground.dds") {
             return osg::ref_ptr<const osg::Image>(mGround);
-        if (path.value() == "textures/tx_rock_n.dds")
+        }
+        if (path.value() == "textures/tx_rock_n.dds") {
             return osg::ref_ptr<const osg::Image>(mNormals);
+        }
         return Err{ std::string("no image here") };
     }
 
@@ -142,12 +146,13 @@ struct Prepared
 void awaitDone(ContentPreparation& preparation) {
     const Testing::WaitBound bound(Testing::sColdPatience);
     for (JobProgress progress = preparation.awaitProgress(std::chrono::milliseconds(100)); !progress.isDone();
-        progress = preparation.awaitProgress(std::chrono::milliseconds(100)))
+        progress = preparation.awaitProgress(std::chrono::milliseconds(100))) {
         if (bound.passed()) {
             ADD_FAILURE() << "the preparation was " << progress.mMade << " of " << progress.mCount
                           << " jobs done after five minutes";
             break;
         }
+    }
 }
 
 Prepared prepareContent(const PreparationSetup& setup, PreparationContent content) {
@@ -195,8 +200,9 @@ TEST(RtxContentPreparationTest, aModelIsWalkedOnceAndAgainOnlyOnceAFileItReadMov
     EXPECT_EQ(first.mChains, 1u) << "the shared map made once a run";
     const std::set<std::string> letGo = content.takeLetGo();
     for (const char* file :
-        { "meshes/a.nif", "meshes/b.nif", "textures/tx_a.dds", "textures/tx_b.dds", "textures/tx_rock_n.dds" })
+        { "meshes/a.nif", "meshes/b.nif", "textures/tx_a.dds", "textures/tx_b.dds", "textures/tx_rock_n.dds" }) {
         EXPECT_TRUE(letGo.contains(file)) << file << ", every file a job read let go of once it ended";
+    }
     EXPECT_EQ(first.mTimes.mThreads, 2u);
     EXPECT_GT(first.mTimes.mWall, std::chrono::nanoseconds::zero());
     EXPECT_LE(first.mTimes.mWall, first.mAround);
@@ -230,9 +236,11 @@ TEST(RtxContentPreparationTest, aModelIsWalkedOnceAndAgainOnlyOnceAFileItReadMov
         // diffuse before it moved beside it.
         const auto standing = [&](std::string_view model) {
             std::optional<PreparationManifest::Entry> found;
-            for (PreparationManifest::Entry& entry : filed.entriesOf(model))
-                if (entry.mDigest == PreparationManifest::digestOf(entry.mFiles, content))
+            for (PreparationManifest::Entry& entry : filed.entriesOf(model)) {
+                if (entry.mDigest == PreparationManifest::digestOf(entry.mFiles, content)) {
                     found = std::move(entry);
+                }
+            }
             return found;
         };
         ASSERT_EQ(filed.entriesOf("meshes/a.nif").size(), 1u);
@@ -242,19 +250,23 @@ TEST(RtxContentPreparationTest, aModelIsWalkedOnceAndAgainOnlyOnceAFileItReadMov
         ASSERT_TRUE(a.has_value());
         ASSERT_TRUE(b.has_value());
         std::vector<StoredKey> lost;
-        for (const StoredKey& key : b->mKeys)
-            if (std::find(a->mKeys.begin(), a->mKeys.end(), key) == a->mKeys.end())
+        for (const StoredKey& key : b->mKeys) {
+            if (std::find(a->mKeys.begin(), a->mKeys.end(), key) == a->mKeys.end()) {
                 lost.push_back(key);
+            }
+        }
         ASSERT_FALSE(lost.empty()) << "the second model filed no entry of its own";
-        for (const StoredKey& key : lost)
+        for (const StoredKey& key : lost) {
             ASSERT_TRUE(std::filesystem::remove(store.pathOf(key.mKey, storeKindOf(key.mPass))));
+        }
 
         ContentStore::Store reopened(folder, sContentStorePolicy);
         const PreparationSetup lostSetup{ .mContent = content, .mStamps = content, .mStore = reopened, .mHands = 2 };
         EXPECT_EQ(prepare(lostSetup, both).mWalked, 1u) << "the model whose entry was lost, and no other";
         reopened.flush();
-        for (const StoredKey& key : lost)
+        for (const StoredKey& key : lost) {
             EXPECT_TRUE(std::filesystem::exists(reopened.pathOf(key.mKey, storeKindOf(key.mPass))));
+        }
     }
 
     prepare(setup, { "meshes/a.nif" });
@@ -325,8 +337,9 @@ TEST(RtxContentPreparationTest, aFlipbooksEveryFrameIsPreparedAsTheMapItTurns) {
         (std::vector<std::string>{
             "meshes/colour.nif", "textures/tx_frame0.dds", "textures/tx_frame1.dds", "textures/tx_rest.dds" }));
     const std::set<std::string> letGo = content.takeLetGo();
-    for (const char* file : { "textures/tx_frame0.dds", "textures/tx_frame1.dds" })
+    for (const char* file : { "textures/tx_frame0.dds", "textures/tx_frame1.dds" }) {
         EXPECT_TRUE(letGo.contains(file)) << file << ", a frame's file let go of with the model's others";
+    }
 
     EXPECT_EQ(prepare(setup, { "meshes/colour.nif" }).mWalked, 0u);
     content.mStamps["textures/tx_frame1.dds"] = 2;

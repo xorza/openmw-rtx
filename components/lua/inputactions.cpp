@@ -45,20 +45,23 @@ void MultiTree::traverse(Function callback) const {
     std::queue<Node> nodeQueue;
     std::vector<bool> complete(size(), false);
     for (Node root = 0; root < size(); ++root) {
-        if (!complete[root])
+        if (!complete[root]) {
             nodeQueue.push(root);
+        }
         while (!nodeQueue.empty()) {
             Node node = nodeQueue.back();
             nodeQueue.pop();
 
             bool isComplete = true;
-            for (Node parent : mParents[node])
+            for (Node parent : mParents[node]) {
                 isComplete = isComplete && complete[parent];
+            }
             complete[node] = isComplete;
             if (isComplete) {
                 callback(node);
-                for (Node child : mChildren[node])
+                for (Node child : mChildren[node]) {
                     nodeQueue.push(child);
+                }
             }
         }
     }
@@ -89,8 +92,9 @@ bool validateActionValue(const sol::object& value, Type type) {
         case Type::Number:
             return value.get_type() == sol::type::number;
         case Type::Range:
-            if (value.get_type() != sol::type::number)
+            if (value.get_type() != sol::type::number) {
                 return false;
+            }
             double d = value.as<double>();
             return 0.0 <= d && d <= 1.0;
     }
@@ -99,15 +103,19 @@ bool validateActionValue(const sol::object& value, Type type) {
 } // namespace
 
 void Registry::insert(const Info& info) {
-    if (mIds.contains(info.mKey))
+    if (mIds.contains(info.mKey)) {
         throw std::domain_error("Action key \"" + info.mKey + "\" is already in use");
-    if (info.mKey.empty())
+    }
+    if (info.mKey.empty()) {
         throw std::domain_error("Action key can't be an empty string");
-    if (info.mL10n.empty())
+    }
+    if (info.mL10n.empty()) {
         throw std::domain_error("Localization context can't be empty");
-    if (!validateActionValue(info.mDefaultValue, info.mType))
+    }
+    if (!validateActionValue(info.mDefaultValue, info.mType)) {
         throw std::logic_error(
             "Invalid value: \"" + LuaUtil::toString(info.mDefaultValue) + "\" for action \"" + info.mKey + "\"");
+    }
     Id id = mBindingTree.insert();
     mKeys.push_back(info.mKey);
     mIds[std::string(info.mKey)] = id;
@@ -119,25 +127,29 @@ void Registry::insert(const Info& info) {
 
 std::optional<std::string> Registry::nextKey(std::string_view key) const {
     auto it = mIds.find(key);
-    if (it == mIds.end())
+    if (it == mIds.end()) {
         return std::nullopt;
+    }
     auto nextId = it->second + 1;
-    if (nextId >= mKeys.size())
+    if (nextId >= mKeys.size()) {
         return std::nullopt;
+    }
     return mKeys.at(nextId);
 }
 
 std::optional<Info> Registry::operator[](std::string_view actionKey) {
     auto iter = mIds.find(actionKey);
-    if (iter == mIds.end())
+    if (iter == mIds.end()) {
         return std::nullopt;
+    }
     return mInfo[iter->second];
 }
 
 Registry::Id Registry::safeIdByKey(std::string_view key) {
     auto iter = mIds.find(key);
-    if (iter == mIds.end())
+    if (iter == mIds.end()) {
         throw std::logic_error("Unknown action key: \"" + std::string(key) + "\"");
+    }
     return iter->second;
 }
 
@@ -146,14 +158,16 @@ bool Registry::bind(
     Id id = safeIdByKey(key);
     std::vector<Id> dependencyIds;
     dependencyIds.reserve(dependencies.size());
-    for (std::string_view s : dependencies)
+    for (std::string_view s : dependencies) {
         dependencyIds.push_back(safeIdByKey(s));
+    }
     bool validEdge = mBindingTree.multiEdge(id, dependencyIds);
-    if (validEdge)
+    if (validEdge) {
         mBindings[id].push_back(Binding{
             callback,
             std::move(dependencyIds),
         });
+    }
     return validEdge;
 }
 
@@ -180,36 +194,41 @@ void Registry::update(double dt) {
         std::vector<Binding>& bindings = mBindings[node];
         bindings.erase(std::remove_if(bindings.begin(), bindings.end(),
                            [&](const Binding& binding) {
-                               if (!binding.mCallback.isValid())
+                               if (!binding.mCallback.isValid()) {
                                    return true;
+                               }
 
                                dependencyValues.clear();
-                               for (Id parent : binding.mDependencies)
+                               for (Id parent : binding.mDependencies) {
                                    dependencyValues.push_back(mValues[parent]);
+                               }
                                try {
                                    newValue = sol::main_object(
                                        binding.mCallback.call(dt, newValue, sol::as_args(dependencyValues)));
                                } catch (std::exception& e) {
-                                   if (!validateActionValue(newValue, mInfo[node].mType))
+                                   if (!validateActionValue(newValue, mInfo[node].mType)) {
                                        Log(Debug::Error)
                                            << "Error due to invalid value of action \"" << mKeys[node] << "\"(\""
                                            << LuaUtil::toString(newValue) << "\"): " << e.what();
-                                   else
+                                   } else {
                                        Log(Debug::Error) << "Error in callback: " << e.what();
+                                   }
                                }
                                return false;
                            }),
             bindings.end());
 
-        if (!validateActionValue(newValue, mInfo[node].mType))
+        if (!validateActionValue(newValue, mInfo[node].mType)) {
             Log(Debug::Error) << "Invalid value of action \"" << mKeys[node] << "\": " << LuaUtil::toString(newValue);
+        }
         if (mValues[node] != newValue) {
             mValues[node] = sol::object(newValue);
             std::vector<LuaUtil::Callback>& handlers = mHandlers[node];
             handlers.erase(std::remove_if(handlers.begin(), handlers.end(),
                                [&](const LuaUtil::Callback& handler) {
-                                   if (!handler.isValid())
+                                   if (!handler.isValid()) {
                                        return true;
+                                   }
                                    handler.tryCall(newValue);
                                    return false;
                                }),
@@ -221,9 +240,11 @@ void Registry::update(double dt) {
 void Registry::clear(bool force) {
     std::vector<Info> infoToKeep;
     if (!force) {
-        for (const Info& info : mInfo)
-            if (info.mPersistent)
+        for (const Info& info : mInfo) {
+            if (info.mPersistent) {
                 infoToKeep.push_back(info);
+            }
+        }
     }
     mKeys.clear();
     mIds.clear();
@@ -233,8 +254,9 @@ void Registry::clear(bool force) {
     mValues.clear();
     mBindingTree.clear();
     if (!force) {
-        for (const Info& i : infoToKeep)
+        for (const Info& i : infoToKeep) {
             insert(i);
+        }
     }
 }
 } // namespace InputAction
@@ -243,18 +265,22 @@ namespace InputTrigger
 {
 Registry::Id Registry::safeIdByKey(std::string_view key) {
     auto it = mIds.find(key);
-    if (it == mIds.end())
+    if (it == mIds.end()) {
         throw std::domain_error("Unknown trigger key \"" + std::string(key) + "\"");
+    }
     return it->second;
 }
 
 void Registry::insert(const Info& info) {
-    if (mIds.contains(info.mKey))
+    if (mIds.contains(info.mKey)) {
         throw std::domain_error("Trigger key \"" + info.mKey + "\" is already in use");
-    if (info.mKey.empty())
+    }
+    if (info.mKey.empty()) {
         throw std::domain_error("Trigger key can't be an empty string");
-    if (info.mL10n.empty())
+    }
+    if (info.mL10n.empty()) {
         throw std::domain_error("Localization context can't be empty");
+    }
     Id id = mIds.size();
     mIds[info.mKey] = id;
     mInfo.push_back(info);
@@ -263,8 +289,9 @@ void Registry::insert(const Info& info) {
 
 std::optional<Info> Registry::operator[](std::string_view key) {
     auto iter = mIds.find(key);
-    if (iter == mIds.end())
+    if (iter == mIds.end()) {
         return std::nullopt;
+    }
     return mInfo[iter->second];
 }
 
@@ -278,8 +305,9 @@ void Registry::activate(std::string_view key) {
     std::vector<LuaUtil::Callback>& handlers = mHandlers[id];
     handlers.erase(std::remove_if(handlers.begin(), handlers.end(),
                        [&](const LuaUtil::Callback& handler) {
-                           if (!handler.isValid())
+                           if (!handler.isValid()) {
                                return true;
+                           }
                            handler.tryCall();
                            return false;
                        }),
@@ -289,16 +317,19 @@ void Registry::activate(std::string_view key) {
 void Registry::clear(bool force) {
     std::vector<Info> infoToKeep;
     if (!force) {
-        for (const Info& info : mInfo)
-            if (info.mPersistent)
+        for (const Info& info : mInfo) {
+            if (info.mPersistent) {
                 infoToKeep.push_back(info);
+            }
+        }
     }
     mInfo.clear();
     mHandlers.clear();
     mIds.clear();
     if (!force) {
-        for (const Info& i : infoToKeep)
+        for (const Info& i : infoToKeep) {
             insert(i);
+        }
     }
 }
 } // namespace InputTrigger

@@ -30,8 +30,9 @@ void LinkVisitor::link(osgAnimation::UpdateMatrixTransform* umt) {
         const std::string& channelName = channel->getName();
         const std::string& channelTargetName = channel->getTargetName();
 
-        if (channelTargetName != umt->getName())
+        if (channelTargetName != umt->getName()) {
             continue;
+        }
 
         // check if we can link a StackedTransformElement to the current Channel
         for (const auto& stackedTransform : umt->getStackedTransforms()) {
@@ -54,14 +55,17 @@ void LinkVisitor::apply(osg::Node& node) {
     osg::Callback* cb = node.getUpdateCallback();
     while (cb) {
         auto* umt = dynamic_cast<osgAnimation::UpdateMatrixTransform*>(cb);
-        if (umt)
-            if (Misc::StringUtils::lowerCase(node.getName()) != "bip01")
+        if (umt) {
+            if (Misc::StringUtils::lowerCase(node.getName()) != "bip01") {
                 link(umt);
+            }
+        }
         cb = cb->getNestedCallback();
     }
 
-    if (node.getNumChildrenRequiringUpdateTraversal())
+    if (node.getNumChildrenRequiringUpdateTraversal()) {
         traverse(node);
+    }
 }
 
 OsgAnimationController::OsgAnimationController(const OsgAnimationController& copy, const osg::CopyOp& copyop)
@@ -91,14 +95,16 @@ osg::Matrixf OsgAnimationController::getTransformForNode(float time, const std::
 
     // Find the bone's transform track in animation
     for (const auto& mergedAnimationTrack : mMergedAnimationTracks) {
-        if (mergedAnimationTrack->getName() != animationName)
+        if (mergedAnimationTrack->getName() != animationName) {
             continue;
+        }
 
         const osgAnimation::ChannelList& channels = mergedAnimationTrack->getChannels();
 
         for (const auto& channel : channels) {
-            if (!Misc::StringUtils::ciEqual(name, channel->getTargetName()) || channel->getName() != "transform")
+            if (!Misc::StringUtils::ciEqual(name, channel->getTargetName()) || channel->getName() != "transform") {
                 continue;
+            }
 
             if (auto* templateSampler = dynamic_cast<osgAnimation::MatrixLinearSampler*>(channel->getSampler())) {
                 osg::Matrixf matrix;
@@ -117,8 +123,9 @@ osg::Vec3f OsgAnimationController::getTranslation(float time) const {
 
 void OsgAnimationController::update(float time, const std::string& animationName) {
     for (const auto& mergedAnimationTrack : mMergedAnimationTracks) {
-        if (mergedAnimationTrack->getName() == animationName)
+        if (mergedAnimationTrack->getName() == animationName) {
             mergedAnimationTrack->update(time);
+        }
     }
 }
 
@@ -126,8 +133,9 @@ void OsgAnimationController::operator()(osg::Node* node, osg::NodeVisitor* nv) {
     if (hasInput()) {
         if (mNeedToLink) {
             for (const auto& mergedAnimationTrack : mMergedAnimationTracks) {
-                if (!mLinker.valid())
+                if (!mLinker.valid()) {
                     mLinker = new LinkVisitor();
+                }
                 mLinker->setAnimation(mergedAnimationTrack);
                 node->accept(*mLinker);
             }
@@ -163,10 +171,12 @@ void OsgAnimationController::addMergedAnimationTrack(const osg::ref_ptr<Resource
 std::uint64_t OsgAnimationController::getHeldBytes(Resource::SeenBlocks& /*seen*/) const {
     std::uint64_t bytes = std::uint64_t{ mEmulatedAnimations.capacity() } * sizeof(EmulatedAnimation)
         + std::uint64_t{ mMergedAnimationTracks.capacity() } * sizeof(osg::ref_ptr<Resource::Animation>);
-    for (const EmulatedAnimation& animation : mEmulatedAnimations)
+    for (const EmulatedAnimation& animation : mEmulatedAnimations) {
         bytes += Resource::textBytes(animation.mName);
-    for (const osg::ref_ptr<Resource::Animation>& track : mMergedAnimationTracks)
+    }
+    for (const osg::ref_ptr<Resource::Animation>& track : mMergedAnimationTracks) {
         bytes += Resource::trackBytes(*track);
+    }
     return bytes;
 }
 } // namespace SceneUtil

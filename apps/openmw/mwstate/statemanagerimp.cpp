@@ -76,12 +76,13 @@ std::map<std::int32_t, std::int32_t> MWState::StateManager::buildContentFileInde
     std::map<std::int32_t, std::int32_t> map;
 
     for (std::int32_t iPrev = 0; std::cmp_less(iPrev, prev.size()); ++iPrev) {
-        for (std::int32_t iCurrent = 0; std::cmp_less(iCurrent, current.size()); ++iCurrent)
+        for (std::int32_t iCurrent = 0; std::cmp_less(iCurrent, current.size()); ++iCurrent) {
             if (Misc::StringUtils::ciEqual(
                     prev[static_cast<std::size_t>(iPrev)].name, current[static_cast<std::size_t>(iCurrent)])) {
                 map.insert(std::make_pair(iPrev, iCurrent));
                 break;
             }
+        }
     }
 
     return map;
@@ -103,8 +104,9 @@ bool MWState::StateManager::hasQuitRequest() const {
 }
 
 void MWState::StateManager::askLoadRecent() {
-    if (MWBase::Environment::get().getWindowManager()->getMode() == MWGui::GM_MainMenu)
+    if (MWBase::Environment::get().getWindowManager()->getMode() == MWGui::GM_MainMenu) {
         return;
+    }
 
     if (!mAskLoadRecent) {
         if (mLastSavegame.empty()) // no saves
@@ -141,8 +143,9 @@ MWState::StateManager::State MWState::StateManager::getState() const {
 void MWState::StateManager::newGame(bool bypass) {
     cleanup();
 
-    if (!bypass)
+    if (!bypass) {
         MWBase::Environment::get().getWindowManager()->setNewGame(true);
+    }
 
     try {
         Log(Debug::Info) << "Starting a new game";
@@ -209,10 +212,11 @@ void MWState::StateManager::saveGame(std::string_view description, const Slot* s
         profile.mPlayerLevel = player.getClass().getNpcStats(player).getLevel();
 
         const ESM::RefId& classId = player.get<ESM::NPC>()->mBase->mClass;
-        if (world.getStore().get<ESM::Class>().isDynamic(classId))
+        if (world.getStore().get<ESM::Class>().isDynamic(classId)) {
             profile.mPlayerClassName = world.getStore().get<ESM::Class>().find(classId)->mName;
-        else
+        } else {
             profile.mPlayerClassId = classId;
+        }
 
         const MWMechanics::CreatureStats& stats = player.getClass().getCreatureStats(player);
 
@@ -229,10 +233,11 @@ void MWState::StateManager::saveGame(std::string_view description, const Slot* s
         MWBase::Environment::get().getWindowManager()->copyNextFrameToLoadingScreen();
         writeScreenshot(profile.mScreenshot);
 
-        if (!slot)
+        if (!slot) {
             slot = character->createSlot(profile);
-        else
+        } else {
             slot = character->updateSlot(slot, profile);
+        }
 
         // Make sure the animation state held by references is up to date before saving the game.
         MWBase::Environment::get().getMechanicsManager()->persistAnimationStates();
@@ -245,8 +250,9 @@ void MWState::StateManager::saveGame(std::string_view description, const Slot* s
 
         ESM::ESMWriter writer;
 
-        for (const std::string& contentFile : MWBase::Environment::get().getWorld()->getContentFiles())
+        for (const std::string& contentFile : MWBase::Environment::get().getWorld()->getContentFiles()) {
             writer.addMaster(contentFile, 0); // not using the size information anyway -> use value of 0
+        }
 
         writer.setFormatVersion(ESM::CurrentSaveGameFormatVersion);
 
@@ -292,24 +298,27 @@ void MWState::StateManager::saveGame(std::string_view description, const Slot* s
         MWBase::Environment::get().getWindowManager()->write(writer, listener);
 
         // Ensure we have written the number of records that was estimated
-        if (static_cast<std::size_t>(writer.getRecordCount()) != recordCount + 1) // 1 extra for TES3 record
+        if (static_cast<std::size_t>(writer.getRecordCount()) != recordCount + 1) { // 1 extra for TES3 record
             Log(Debug::Warning) << "Warning: number of written savegame records does not match. Estimated: "
                                 << recordCount + 1 << ", written: " << writer.getRecordCount();
+        }
 
         writer.close();
 
-        if (stream.fail())
+        if (stream.fail()) {
             throw std::runtime_error(
                 "Write operation failed (memory stream): " + std::generic_category().message(errno));
+        }
 
         // All good, write to file: whole and synced, so a crash or a full disk leaves the old save and never a part
         const Result<void, Platform::IoError> written
             = Platform::writeWhole(slot->mPath, stream.view(), Platform::Durability::Synced);
-        if (!written.isOk() && written.error().mFailure == Platform::IoFailure::NotDurable)
+        if (!written.isOk() && written.error().mFailure == Platform::IoFailure::NotDurable) {
             Log(Debug::Warning) << "Saved " << slot->mPath << ", which the system could not confirm on the disk: "
                                 << written.error().mCode.message();
-        else if (!written.isOk())
+        } else if (!written.isOk()) {
             throw std::runtime_error("Write operation failed (file stream): " + written.error().mCode.message());
+        }
 
         Settings::saves().mCharacter.set(Files::pathToUnicodeString(slot->mPath.parent_path().filename()));
         mLastSavegame = slot->mPath;
@@ -421,18 +430,20 @@ void MWState::StateManager::loadGame(const Character* character, const std::file
         reader.open(filepath);
 
         ESM::FormatVersion version = reader.getFormatVersion();
-        if (version > ESM::CurrentSaveGameFormatVersion)
+        if (version > ESM::CurrentSaveGameFormatVersion) {
             throw SaveVersionTooNewError(version);
-        else if (version < ESM::MinSupportedSaveGameFormatVersion)
+        } else if (version < ESM::MinSupportedSaveGameFormatVersion) {
             throw SaveVersionTooOldError(version);
+        }
 
         std::map<std::int32_t, std::int32_t> contentFileMap = buildContentFileIndexMap(reader);
         reader.setContentFileMapping(&contentFileMap);
         MWBase::Environment::get().getLuaManager()->setContentFileMapping(contentFileMap);
 
         ESM::ActorIdConverter actorIdConverter;
-        if (version <= ESM::MaxActorIdSaveGameFormatVersion)
+        if (version <= ESM::MaxActorIdSaveGameFormatVersion) {
             reader.mActorIdConverter = &actorIdConverter;
+        }
 
         Loading::Listener& listener = *MWBase::Environment::get().getWindowManager()->getLoadingScreen();
 
@@ -558,8 +569,9 @@ void MWState::StateManager::loadGame(const Character* character, const std::file
 
         mState = State_Running;
 
-        if (character)
+        if (character) {
             Settings::saves().mCharacter.set(Files::pathToUnicodeString(character->getPath().filename()));
+        }
         mLastSavegame = filepath;
 
         MWBase::Environment::get().getWindowManager()->setNewGame(false);
@@ -571,8 +583,9 @@ void MWState::StateManager::loadGame(const Character* character, const std::file
         MWBase::Environment::get().getMechanicsManager()->playerLoaded();
         MWBase::Environment::get().getWorld()->toggleVanityMode(false);
 
-        if (firstPersonCam != MWBase::Environment::get().getWorld()->isFirstPerson())
+        if (firstPersonCam != MWBase::Environment::get().getWorld()->isFirstPerson()) {
             MWBase::Environment::get().getWorld()->togglePOV();
+        }
 
         MWWorld::ConstPtr ptr = MWMechanics::getPlayer();
 
@@ -610,8 +623,9 @@ void MWState::StateManager::loadGame(const Character* character, const std::file
         MWBase::Environment::get().getLuaManager()->gameLoaded();
         for (std::int32_t actorId : actorIdConverter.mGraveyard) {
             auto mapped = actorIdConverter.mMappings.find(actorId);
-            if (mapped != actorIdConverter.mMappings.end())
+            if (mapped != actorIdConverter.mMappings.end()) {
                 MWBase::Environment::get().getMechanicsManager()->cleanupSummonedCreature(mapped->second);
+            }
         }
     } catch (const SaveVersionTooNewError& e) {
         std::string error = "#{OMWEngine:LoadingRequiresNewVersionError}";
@@ -619,9 +633,9 @@ void MWState::StateManager::loadGame(const Character* character, const std::file
     } catch (const SaveVersionTooOldError& e) {
         const char* release = nullptr;
         // Report the last version still capable of reading this save
-        if (e.getFormatVersion() < ESM::OpenMW0_49MinSaveGameFormatVersion)
+        if (e.getFormatVersion() < ESM::OpenMW0_49MinSaveGameFormatVersion) {
             release = "OpenMW 0.48.0";
-        else {
+        } else {
             // Insert additional else if statements above to cover future releases
             static_assert(ESM::MinSupportedSaveGameFormatVersion <= ESM::OpenMW0_49MinSaveGameFormatVersion);
             release = "OpenMW 0.53.0";
@@ -651,8 +665,9 @@ void MWState::StateManager::printSavegameFormatError(
 
 void MWState::StateManager::quickLoad() {
     if (Character* currentCharacter = getCurrentCharacter()) {
-        if (currentCharacter->begin() == currentCharacter->end())
+        if (currentCharacter->begin() == currentCharacter->end()) {
             return;
+        }
         // use requestLoad, otherwise we can crash by loading during the wrong part of the frame
         requestLoad(currentCharacter, currentCharacter->begin()->mPath);
     }
@@ -662,10 +677,11 @@ void MWState::StateManager::deleteGame(const MWState::Character* character, cons
     const std::filesystem::path savePath = slot->mPath;
     mCharacterManager.deleteSlot(slot, character);
     if (mLastSavegame == savePath) {
-        if (character != nullptr)
+        if (character != nullptr) {
             mLastSavegame = character->begin()->mPath;
-        else
+        } else {
             mLastSavegame.clear();
+        }
     }
 }
 
@@ -713,8 +729,9 @@ void MWState::StateManager::update(float duration) {
         const bool validCharacter = std::ranges::find_if(mCharacterManager, [=](const Character& c) {
             return &c == character;
         }) != mCharacterManager.end();
-        if (!validCharacter)
+        if (!validCharacter) {
             character = getCurrentCharacter();
+        }
         loadGame(character, mLoadRequest->second);
         mLoadRequest = std::nullopt;
     }
@@ -728,8 +745,9 @@ bool MWState::StateManager::confirmLoading(const std::vector<std::string_view>& 
     }
 
     auto fullList = stream.str();
-    if (!fullList.empty())
+    if (!fullList.empty()) {
         fullList.pop_back();
+    }
 
     constexpr std::size_t missingPluginsDisplayLimit = 12;
 
@@ -762,8 +780,9 @@ bool MWState::StateManager::confirmLoading(const std::vector<std::string_view>& 
         auto windowManager = MWBase::Environment::get().getWindowManager();
         windowManager->interactiveMessageBox(message, buttons, true, selectedButton);
         selectedButton = windowManager->readPressedButton();
-        if (selectedButton == 0)
+        if (selectedButton == 0) {
             break;
+        }
 
         if (selectedButton == 1) {
             SDL_SetClipboardText(fullList.c_str());

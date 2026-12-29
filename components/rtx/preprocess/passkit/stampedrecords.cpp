@@ -37,8 +37,9 @@ void RecordFile::seal(Misc::ByteBuffer& into, const RecordFileKind& kind) {
 
 std::optional<std::span<const std::byte>> RecordFile::bodyOf(
     const std::span<const std::byte> file, const RecordFileKind& kind, const std::uint64_t signature) {
-    if (file.size() < sDigestBytes)
+    if (file.size() < sDigestBytes) {
         return std::nullopt;
+    }
     std::span<const std::byte> body = file.first(file.size() - sDigestBytes);
     std::span<const std::byte> tail = file.last(sDigestBytes);
     ContentStore::Key stated;
@@ -48,15 +49,17 @@ std::optional<std::span<const std::byte>> RecordFile::bodyOf(
     if (!ContentBytes::take(tail, stated.mHash[0]) || !ContentBytes::take(tail, stated.mHash[1])
         || stated != digestOf(body, kind) || !ContentBytes::take(body, magic) || magic != kind.mMagic
         || !ContentBytes::take(body, format) || format != kind.mFormat || !ContentBytes::take(body, signedWith)
-        || signedWith != signature)
+        || signedWith != signature) {
         return std::nullopt;
+    }
     return body;
 }
 
 std::optional<std::span<const std::byte>> RecordFile::read(const std::filesystem::path& path,
     const RecordFileKind& kind, const std::uint64_t signature, Misc::ByteBuffer& bytes) {
-    if (!Platform::readWhole(path, bytes, sBytesMost).isOk())
+    if (!Platform::readWhole(path, bytes, sBytesMost).isOk()) {
         return std::nullopt;
+    }
     return bodyOf(bytes, kind, signature);
 }
 

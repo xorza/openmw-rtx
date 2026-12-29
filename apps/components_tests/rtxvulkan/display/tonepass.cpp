@@ -55,8 +55,9 @@ struct RtxTonePassTest : Testing::DeviceTest
         const VkExtent2D extent{ static_cast<std::uint32_t>(sGreys.size()), 1 };
 
         std::vector<float> pixels;
-        for (const float grey : sGreys)
+        for (const float grey : sGreys) {
             pixels.insert(pixels.end(), { grey, grey, grey, 1.0f });
+        }
         const VkFormat halves = PresentTarget::formatOf(PictureRange::Hdr);
         const Image colour = Testing::makeTestImage(device, extent, halves, "test radiance");
         Testing::paintHalves(device, colour, pixels);
@@ -114,8 +115,9 @@ struct RtxTonePassTest : Testing::DeviceTest
 
         std::vector<float> reds;
         const std::vector<float> read = Testing::readHalves(device, target);
-        for (std::size_t at = 0; at < read.size(); at += 4)
+        for (std::size_t at = 0; at < read.size(); at += 4) {
             reds.push_back(read[at]);
+        }
         return reds;
     }
 

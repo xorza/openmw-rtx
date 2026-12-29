@@ -72,13 +72,15 @@ public:
                 }
             }
 
-            if (initialIndex != noIndex)
+            if (initialIndex != noIndex) {
                 switchNode.setUserValue("initialIndex", initialIndex);
+            }
         }
 
         if (CSMPrefs::get()["Rendering"]["scene-day-night-switch-nodes"].isTrue()) {
-            if (switchNode.getName() == Constants::NightDayLabel)
+            if (switchNode.getName() == Constants::NightDayLabel) {
                 switchNode.setSingleChildOn(static_cast<std::uint32_t>(mIndex));
+            }
         } else if (initialIndex != noIndex) {
             switchNode.setSingleChildOn(initialIndex);
         }
@@ -355,13 +357,15 @@ void SceneWidget::setLighting(LightingMode mode) {
 
     switch (mode) {
         case LightingMode::Day:
-            if (!mHasDefaultAmbient)
+            if (!mHasDefaultAmbient) {
                 ambient = osg::Vec4f(0.7f, 0.7f, 0.7f, 1.f);
+            }
             break;
         case LightingMode::Night:
             diffuse = osg::Vec4f(0.2f, 0.2f, 0.2f, 1.f);
-            if (!mHasDefaultAmbient)
+            if (!mHasDefaultAmbient) {
                 ambient = osg::Vec4f(0.2f, 0.2f, 0.2f, 1.f);
+            }
             index = mIsExterior ? 1 : 0;
             break;
         case LightingMode::Bright:

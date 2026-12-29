@@ -14,17 +14,20 @@ QSet<QString> CellNameLoader::getCellNames(const QStringList& contentPaths) {
 
     // Loop through all content files
     for (const QString& contentPath : contentPaths) {
-        if (contentPath.endsWith(".omwscripts", Qt::CaseInsensitive))
+        if (contentPath.endsWith(".omwscripts", Qt::CaseInsensitive)) {
             continue;
+        }
         try {
             std::filesystem::path filepath = Files::pathFromQString(contentPath);
             auto stream = Files::openBinaryInputFileStream(filepath);
-            if (!stream->is_open())
+            if (!stream->is_open()) {
                 continue;
+            }
 
             const ESM::Format format = ESM::readFormat(*stream);
-            if (format != ESM::Format::Tes3)
+            if (format != ESM::Format::Tes3) {
                 continue;
+            }
 
             stream->seekg(0);
             esmReader.open(std::move(stream), filepath);

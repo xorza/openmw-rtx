@@ -26,18 +26,21 @@ bool shouldAcceptKeyFocus(MyGUI::Widget* w) {
 void getKeyFocusWidgets(MyGUI::Widget* parent, std::vector<MyGUI::Widget*>& results) {
     assert(parent != nullptr);
 
-    if (!parent->getVisible() || !parent->getEnabled())
+    if (!parent->getVisible() || !parent->getEnabled()) {
         return;
+    }
 
     MyGUI::EnumeratorWidgetPtr enumerator = parent->getEnumerator();
     while (enumerator.next()) {
         MyGUI::Widget* w = enumerator.current();
-        if (!w->getVisible() || !w->getEnabled())
+        if (!w->getVisible() || !w->getEnabled()) {
             continue;
-        if (w->getNeedKeyFocus() && shouldAcceptKeyFocus(w))
+        }
+        if (w->getNeedKeyFocus() && shouldAcceptKeyFocus(w)) {
             results.push_back(w);
-        else
+        } else {
             getKeyFocusWidgets(w, results);
+        }
     }
 }
 } // namespace
@@ -70,31 +73,37 @@ void KeyboardNavigation::restoreFocus(std::int32_t mode) {
     auto found = mKeyFocus.find(mode);
     if (found != mKeyFocus.end()) {
         MyGUI::Widget* w = found->second;
-        if (w && w->getVisible() && w->getEnabled() && w->getInheritedVisible() && w->getInheritedEnabled())
+        if (w && w->getVisible() && w->getEnabled() && w->getInheritedVisible() && w->getInheritedEnabled()) {
             MWBase::Environment::get().getWindowManager()->setKeyFocusWidget(found->second);
+        }
     }
 }
 
 void KeyboardNavigation::_unlinkWidget(MyGUI::Widget* widget) {
-    for (std::pair<const std::int32_t, MyGUI::Widget*>& w : mKeyFocus)
-        if (w.second == widget)
+    for (std::pair<const std::int32_t, MyGUI::Widget*>& w : mKeyFocus) {
+        if (w.second == widget) {
             w.second = nullptr;
-    if (widget == mCurrentFocus)
+        }
+    }
+    if (widget == mCurrentFocus) {
         mCurrentFocus = nullptr;
+    }
 }
 
 namespace
 {
 bool isRootParent(MyGUI::Widget* widget, MyGUI::Widget* root) {
-    while (widget && widget->getParent())
+    while (widget && widget->getParent()) {
         widget = widget->getParent();
+    }
     return widget == root;
 }
 } // namespace
 
 void KeyboardNavigation::onFrame() {
-    if (!mEnabled)
+    if (!mEnabled) {
         return;
+    }
 
     if (!MWBase::Environment::get().getWindowManager()->isGuiMode()) {
         MWBase::Environment::get().getWindowManager()->setKeyFocusWidget(nullptr);
@@ -103,8 +112,9 @@ void KeyboardNavigation::onFrame() {
 
     // remember the last suitable key focus so keyboard navigation can resume from it (see switchFocus)
     MyGUI::Widget* focus = MyGUI::InputManager::getInstance().getKeyFocusWidget();
-    if (shouldAcceptKeyFocus(focus))
+    if (shouldAcceptKeyFocus(focus)) {
         mCurrentFocus = focus;
+    }
 }
 
 void KeyboardNavigation::setDefaultFocus(MyGUI::Widget* window, MyGUI::Widget* defaultFocus) {
@@ -112,8 +122,9 @@ void KeyboardNavigation::setDefaultFocus(MyGUI::Widget* window, MyGUI::Widget* d
     if (!focus || !shouldAcceptKeyFocus(focus)) {
         MWBase::Environment::get().getWindowManager()->setKeyFocusWidget(defaultFocus);
     } else {
-        if (!isRootParent(focus, window))
+        if (!isRootParent(focus, window)) {
             MWBase::Environment::get().getWindowManager()->setKeyFocusWidget(defaultFocus);
+        }
     }
 }
 
@@ -139,8 +150,9 @@ enum Direction
 } // namespace
 
 bool KeyboardNavigation::injectKeyPress(MyGUI::KeyCode key, std::uint32_t text, bool repeat) {
-    if (!mEnabled)
+    if (!mEnabled) {
         return false;
+    }
 
     switch (key.getValue()) {
         case MyGUI::KeyCode::ArrowLeft:
@@ -158,8 +170,9 @@ bool KeyboardNavigation::injectKeyPress(MyGUI::KeyCode key, std::uint32_t text, 
         case MyGUI::KeyCode::Space: {
             // We should disable repeating for activation keys
             MyGUI::InputManager::getInstance().injectKeyRelease(MyGUI::KeyCode::None);
-            if (repeat)
+            if (repeat) {
                 return true;
+            }
 
             return accept();
         }
@@ -169,8 +182,9 @@ bool KeyboardNavigation::injectKeyPress(MyGUI::KeyCode key, std::uint32_t text, 
 }
 
 bool KeyboardNavigation::switchFocus(std::int32_t direction, bool wrap) {
-    if (!MWBase::Environment::get().getWindowManager()->isGuiMode())
+    if (!MWBase::Environment::get().getWindowManager()->isGuiMode()) {
         return false;
+    }
 
     MyGUI::Widget* focus = MyGUI::InputManager::getInstance().getKeyFocusWidget();
 
@@ -183,45 +197,52 @@ bool KeyboardNavigation::switchFocus(std::int32_t direction, bool wrap) {
 
     bool isCycle = (direction == D_Prev || direction == D_Next);
 
-    if ((focus && focus->getTypeName().find("Button") == std::string::npos) && !isCycle)
+    if ((focus && focus->getTypeName().find("Button") == std::string::npos) && !isCycle) {
         return false;
+    }
 
-    if (focus && isCycle && focus->getUserString("AcceptTab") == "true")
+    if (focus && isCycle && focus->getUserString("AcceptTab") == "true") {
         return false;
+    }
 
     if ((!focus || !focus->getNeedKeyFocus()) && isCycle) {
         // if nothing is selected, select the first widget
         return selectFirstWidget();
     }
-    if (!focus)
+    if (!focus) {
         return false;
+    }
 
     MyGUI::Widget* window = focus;
-    while (window && window->getParent())
+    while (window && window->getParent()) {
         window = window->getParent();
+    }
     MyGUI::VectorWidgetPtr keyFocusList;
     getKeyFocusWidgets(window, keyFocusList);
 
-    if (keyFocusList.empty())
+    if (keyFocusList.empty()) {
         return false;
+    }
 
     auto found = std::find(keyFocusList.begin(), keyFocusList.end(), focus);
     if (found == keyFocusList.end()) {
-        if (isCycle)
+        if (isCycle) {
             return selectFirstWidget();
-        else
+        } else {
             return false;
+        }
     }
 
     bool forward = (direction == D_Next || direction == D_Right || direction == D_Down);
 
     std::ptrdiff_t index{ found - keyFocusList.begin() };
     index = forward ? (index + 1) : (index - 1);
-    if (wrap)
+    if (wrap) {
         index = static_cast<std::ptrdiff_t>(
             (static_cast<std::size_t>(index) + keyFocusList.size()) % keyFocusList.size());
-    else
+    } else {
         index = std::clamp<std::ptrdiff_t>(index, 0, static_cast<std::ptrdiff_t>(keyFocusList.size() - 1));
+    }
 
     MyGUI::Widget* next = keyFocusList[static_cast<std::size_t>(index)];
     std::int32_t vertdiff = next->getTop() - focus->getTop();
@@ -229,14 +250,15 @@ bool KeyboardNavigation::switchFocus(std::int32_t direction, bool wrap) {
     bool isVertical = std::abs(vertdiff) > std::abs(horizdiff);
     // Each branch states its own case, kept apart to be read and changed as its own.
     // NOLINTBEGIN(bugprone-branch-clone)
-    if (direction == D_Right && (horizdiff <= 0 || isVertical))
+    if (direction == D_Right && (horizdiff <= 0 || isVertical)) {
         return false;
-    else if (direction == D_Left && (horizdiff >= 0 || isVertical))
+    } else if (direction == D_Left && (horizdiff >= 0 || isVertical)) {
         return false;
-    else if (direction == D_Down && (vertdiff <= 0 || !isVertical))
+    } else if (direction == D_Down && (vertdiff <= 0 || !isVertical)) {
         return false;
-    else if (direction == D_Up && (vertdiff >= 0 || !isVertical))
+    } else if (direction == D_Up && (vertdiff >= 0 || !isVertical)) {
         return false;
+    }
     // NOLINTEND(bugprone-branch-clone)
 
     MWBase::Environment::get().getWindowManager()->setKeyFocusWidget(keyFocusList[static_cast<std::size_t>(index)]);
@@ -246,10 +268,12 @@ bool KeyboardNavigation::switchFocus(std::int32_t direction, bool wrap) {
 bool KeyboardNavigation::selectFirstWidget() {
     MyGUI::VectorWidgetPtr keyFocusList;
     MyGUI::EnumeratorWidgetPtr enumerator = MyGUI::Gui::getInstance().getEnumerator();
-    if (mModalWindow)
+    if (mModalWindow) {
         enumerator = mModalWindow->getEnumerator();
-    while (enumerator.next())
+    }
+    while (enumerator.next()) {
         getKeyFocusWidgets(enumerator.current(), keyFocusList);
+    }
 
     if (!keyFocusList.empty()) {
         MWBase::Environment::get().getWindowManager()->setKeyFocusWidget(keyFocusList[0]);
@@ -260,8 +284,9 @@ bool KeyboardNavigation::selectFirstWidget() {
 
 bool KeyboardNavigation::accept() {
     MyGUI::Widget* focus = MyGUI::InputManager::getInstance().getKeyFocusWidget();
-    if (!focus)
+    if (!focus) {
         return false;
+    }
     // MyGUI::Button* button = focus->castType<MyGUI::Button>(false);
     // if (button && button->getEnabled())
     if (focus->getTypeName().find("Button") != std::string::npos && focus->getEnabled()) {

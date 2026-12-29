@@ -108,14 +108,16 @@ const char* CSMWorld::ConstInfoSelectWrapper::RelationEnumStrings[] = {
 namespace
 {
 std::string_view convertToString(ESM::DialogueCondition::Function name) {
-    if (name < ESM::DialogueCondition::Function_None)
+    if (name < ESM::DialogueCondition::Function_None) {
         return CSMWorld::ConstInfoSelectWrapper::FunctionEnumStrings[name];
+    }
     return "(Invalid Data: Function)";
 }
 
 std::string_view convertToString(ESM::DialogueCondition::Comparison type) {
-    if (type != ESM::DialogueCondition::Comp_None)
+    if (type != ESM::DialogueCondition::Comp_None) {
         return CSMWorld::ConstInfoSelectWrapper::RelationEnumStrings[type - ESM::DialogueCondition::Comp_Eq];
+    }
     return "(Invalid Data: Relation)";
 }
 } // namespace
@@ -150,15 +152,17 @@ const std::string& CSMWorld::ConstInfoSelectWrapper::getVariableName() const {
 
 bool CSMWorld::ConstInfoSelectWrapper::conditionIsAlwaysTrue() const {
     if (mComparisonType == Comparison_Boolean || mComparisonType == Comparison_Integer) {
-        if (std::holds_alternative<float>(mConstSelect.mValue))
+        if (std::holds_alternative<float>(mConstSelect.mValue)) {
             return conditionIsAlwaysTrue(getConditionFloatRange(), getValidIntRange());
-        else
+        } else {
             return conditionIsAlwaysTrue(getConditionIntRange(), getValidIntRange());
+        }
     } else if (mComparisonType == Comparison_Numeric) {
-        if (std::holds_alternative<float>(mConstSelect.mValue))
+        if (std::holds_alternative<float>(mConstSelect.mValue)) {
             return conditionIsAlwaysTrue(getConditionFloatRange(), getValidFloatRange());
-        else
+        } else {
             return conditionIsAlwaysTrue(getConditionIntRange(), getValidFloatRange());
+        }
     }
 
     return false;
@@ -166,15 +170,17 @@ bool CSMWorld::ConstInfoSelectWrapper::conditionIsAlwaysTrue() const {
 
 bool CSMWorld::ConstInfoSelectWrapper::conditionIsNeverTrue() const {
     if (mComparisonType == Comparison_Boolean || mComparisonType == Comparison_Integer) {
-        if (std::holds_alternative<float>(mConstSelect.mValue))
+        if (std::holds_alternative<float>(mConstSelect.mValue)) {
             return conditionIsNeverTrue(getConditionFloatRange(), getValidIntRange());
-        else
+        } else {
             return conditionIsNeverTrue(getConditionIntRange(), getValidIntRange());
+        }
     } else if (mComparisonType == Comparison_Numeric) {
-        if (std::holds_alternative<float>(mConstSelect.mValue))
+        if (std::holds_alternative<float>(mConstSelect.mValue)) {
             return conditionIsNeverTrue(getConditionFloatRange(), getValidFloatRange());
-        else
+        } else {
             return conditionIsNeverTrue(getConditionIntRange(), getValidFloatRange());
+        }
     }
 
     return false;
@@ -184,8 +190,9 @@ std::string CSMWorld::ConstInfoSelectWrapper::toString() const {
     std::ostringstream stream;
     stream << convertToString(getFunctionName()) << " ";
 
-    if (mHasVariable)
+    if (mHasVariable) {
         stream << getVariableName() << " ";
+    }
 
     stream << convertToString(getRelationType()) << " ";
 

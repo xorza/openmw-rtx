@@ -49,7 +49,7 @@ MemoryPrices priceMemory(const Device& device) {
         = Buffer::requirementsFor(device.getLogical(), sContentBlockBytes, sStructureStorageUsage).memoryTypeBits;
 
     const std::uint32_t sideMost = device.getLogical().getPhysicalDevice().getTextureSide();
-    for (const TextureFormat format : sPricedFormats)
+    for (const TextureFormat format : sPricedFormats) {
         for (std::uint32_t side = 1; side <= sideMost; side *= 2) {
             const VkMemoryRequirements asked = Image::requirementsFor(device.getLogical(),
                 ImageDescription{ .mWidth = side,
@@ -65,6 +65,7 @@ MemoryPrices priceMemory(const Device& device) {
                 .mAlignment = asked.alignment,
                 .mKinds = asked.memoryTypeBits });
         }
+    }
 
     for (const std::uint32_t triangles : sPricedTriangles) {
         // Two vertices and one more a triangle, as a strip shares them: a mesh's corners are shared by about two
@@ -86,8 +87,9 @@ std::vector<CopyRate> measureCopies(Device& device) {
         = device.getLogical().getPhysicalDevice().getProperties().mProperties2.properties.limits;
     const std::uint32_t bits = device.getLogical().getPhysicalDevice().getTimestampBits();
     std::vector<CopyRate> rates;
-    if (bits == 0 || limits.timestampPeriod <= 0.0f)
+    if (bits == 0 || limits.timestampPeriod <= 0.0f) {
         return rates;
+    }
     const std::uint64_t mask = bits >= 64 ? ~std::uint64_t{ 0 } : (std::uint64_t{ 1 } << bits) - 1;
 
     const VkQueryPoolCreateInfo timed{
@@ -114,8 +116,9 @@ std::vector<CopyRate> measureCopies(Device& device) {
         const Image source(MemoryUse::Essential, device.getMakers(), chain, "copied chain");
         std::vector<Image> into;
         into.reserve(copies);
-        for (std::uint32_t at = 0; at < copies; ++at)
+        for (std::uint32_t at = 0; at < copies; ++at) {
             into.emplace_back(MemoryUse::Essential, device.getMakers(), chain, "copy of a chain");
+        }
 
         std::vector<VkImageCopy> regions;
         regions.reserve(levels);
@@ -133,15 +136,17 @@ std::vector<CopyRate> measureCopies(Device& device) {
             {
                 Barriers barriers(commands, room);
                 source.addTransition(barriers, Use::sUndefined, Use::sCopyRead);
-                for (const Image& image : into)
+                for (const Image& image : into) {
                     image.addTransition(barriers, Use::sUndefined, Use::sCopyWrite);
+                }
                 barriers.flush();
             }
             vkCmdResetQueryPool(commands, clock.get(), 0, 2);
             vkCmdWriteTimestamp2(commands, VK_PIPELINE_STAGE_2_ALL_COMMANDS_BIT, clock.get(), 0);
-            for (const Image& image : into)
+            for (const Image& image : into) {
                 vkCmdCopyImage(commands, source.getHandle(), VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL, image.getHandle(),
                     VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, levels, regions.data());
+            }
             vkCmdWriteTimestamp2(commands, VK_PIPELINE_STAGE_2_ALL_COMMANDS_BIT, clock.get(), 1);
         });
 

@@ -32,20 +32,27 @@ void ControlsState::load(ESMReader& esm) {
 
 void ControlsState::save(ESMWriter& esm) const {
     std::int32_t flags = 0;
-    if (mViewSwitchDisabled)
+    if (mViewSwitchDisabled) {
         flags |= ViewSwitchDisabled;
-    if (mControlsDisabled)
+    }
+    if (mControlsDisabled) {
         flags |= ControlsDisabled;
-    if (mJumpingDisabled)
+    }
+    if (mJumpingDisabled) {
         flags |= JumpingDisabled;
-    if (mLookingDisabled)
+    }
+    if (mLookingDisabled) {
         flags |= LookingDisabled;
-    if (mVanityModeDisabled)
+    }
+    if (mVanityModeDisabled) {
         flags |= VanityModeDisabled;
-    if (mWeaponDrawingDisabled)
+    }
+    if (mWeaponDrawingDisabled) {
         flags |= WeaponDrawingDisabled;
-    if (mSpellDrawingDisabled)
+    }
+    if (mSpellDrawingDisabled) {
         flags |= SpellDrawingDisabled;
+    }
 
     esm.writeHNT("CFLG", flags);
 }

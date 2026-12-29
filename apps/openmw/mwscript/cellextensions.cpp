@@ -42,13 +42,15 @@ public:
         }
 
         bool wasConsole = MWBase::Environment::get().getWindowManager()->isConsoleMode();
-        if (wasConsole)
+        if (wasConsole) {
             MWBase::Environment::get().getWindowManager()->toggleConsole();
+        }
 
         MWBase::Environment::get().getWorldScene()->testExteriorCells();
 
-        if (wasConsole)
+        if (wasConsole) {
             MWBase::Environment::get().getWindowManager()->toggleConsole();
+        }
     }
 };
 
@@ -63,13 +65,15 @@ public:
         }
 
         bool wasConsole = MWBase::Environment::get().getWindowManager()->isConsoleMode();
-        if (wasConsole)
+        if (wasConsole) {
             MWBase::Environment::get().getWindowManager()->toggleConsole();
+        }
 
         MWBase::Environment::get().getWorldScene()->testInteriorCells();
 
-        if (wasConsole)
+        if (wasConsole) {
             MWBase::Environment::get().getWindowManager()->toggleConsole();
+        }
     }
 };
 
@@ -170,12 +174,13 @@ public:
             return;
         }
         MWWorld::CellStore* cell = MWMechanics::getPlayer().getCell();
-        if (cell->isExterior())
+        if (cell->isExterior()) {
             runtime.push(0.f); // vanilla oddity, return 0 even though water is actually at -1
-        else if (cell->getCell()->hasWater())
+        } else if (cell->getCell()->hasWater()) {
             runtime.push(cell->getWaterLevel());
-        else
+        } else {
             runtime.push(-std::numeric_limits<float>::max());
+        }
     }
 };
 
@@ -192,8 +197,9 @@ public:
 
         MWWorld::CellStore* cell = MWMechanics::getPlayer().getCell();
 
-        if (cell->getCell()->isExterior())
+        if (cell->getCell()->isExterior()) {
             throw std::runtime_error("Can't set water level in exterior cell");
+        }
 
         cell->setWaterLevel(level);
         MWBase::Environment::get().getWorld()->setWaterHeight(cell->getWaterLevel());
@@ -213,8 +219,9 @@ public:
 
         MWWorld::CellStore* cell = MWMechanics::getPlayer().getCell();
 
-        if (cell->getCell()->isExterior())
+        if (cell->getCell()->isExterior()) {
             throw std::runtime_error("Can't set water level in exterior cell");
+        }
 
         cell->setWaterLevel(cell->getWaterLevel() + level);
         MWBase::Environment::get().getWorld()->setWaterHeight(cell->getWaterLevel());

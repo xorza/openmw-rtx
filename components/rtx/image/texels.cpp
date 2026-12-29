@@ -68,8 +68,9 @@ void readLightBand(
 }
 
 osg::Vec3f MeanTexel::opaque() const {
-    if (!(mAlpha > 0.0f))
+    if (!(mAlpha > 0.0f)) {
         return osg::Vec3f();
+    }
 
     return mColour / mAlpha;
 }
@@ -91,7 +92,7 @@ MeanTexel meanTexel(const TextureData& finest, TexelScratch& scratch) {
     double covered = 0.0;
     for (std::uint32_t first = 0; first < level.mHeight; first += 4) {
         readLightBand(finest, level, first / 4, band);
-        for (std::uint32_t y = first; y < first + band.size() / level.mWidth; ++y)
+        for (std::uint32_t y = first; y < first + band.size() / level.mWidth; ++y) {
             for (std::uint32_t x = 0; x < level.mWidth; ++x) {
                 const osg::Vec3d light(band[std::size_t{ y - first } * level.mWidth + x]);
                 const double opacity = alpha.at(0, x, y) / 255.0;
@@ -100,6 +101,7 @@ MeanTexel meanTexel(const TextureData& finest, TexelScratch& scratch) {
                 whole += light;
                 covered += opacity;
             }
+        }
     }
 
     const double texels = static_cast<double>(level.mWidth) * level.mHeight;

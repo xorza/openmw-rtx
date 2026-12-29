@@ -304,11 +304,13 @@ void add(CodeContainer& code, char valueType1, char valueType2) {
     if (valueType1 == 'l' && valueType2 == 'l') {
         opAddInt(code);
     } else {
-        if (valueType1 == 'l')
+        if (valueType1 == 'l') {
             opIntToFloat1(code);
+        }
 
-        if (valueType2 == 'l')
+        if (valueType2 == 'l') {
             opIntToFloat(code);
+        }
 
         opAddFloat(code);
     }
@@ -318,11 +320,13 @@ void sub(CodeContainer& code, char valueType1, char valueType2) {
     if (valueType1 == 'l' && valueType2 == 'l') {
         opSubInt(code);
     } else {
-        if (valueType1 == 'l')
+        if (valueType1 == 'l') {
             opIntToFloat1(code);
+        }
 
-        if (valueType2 == 'l')
+        if (valueType2 == 'l') {
             opIntToFloat(code);
+        }
 
         opSubFloat(code);
     }
@@ -332,11 +336,13 @@ void mul(CodeContainer& code, char valueType1, char valueType2) {
     if (valueType1 == 'l' && valueType2 == 'l') {
         opMulInt(code);
     } else {
-        if (valueType1 == 'l')
+        if (valueType1 == 'l') {
             opIntToFloat1(code);
+        }
 
-        if (valueType2 == 'l')
+        if (valueType2 == 'l') {
             opIntToFloat(code);
+        }
 
         opMulFloat(code);
     }
@@ -346,11 +352,13 @@ void div(CodeContainer& code, char valueType1, char valueType2) {
     if (valueType1 == 'l' && valueType2 == 'l') {
         opDivInt(code);
     } else {
-        if (valueType1 == 'l')
+        if (valueType1 == 'l') {
             opIntToFloat1(code);
+        }
 
-        if (valueType2 == 'l')
+        if (valueType2 == 'l') {
             opIntToFloat(code);
+        }
 
         opDivFloat(code);
     }
@@ -358,12 +366,13 @@ void div(CodeContainer& code, char valueType1, char valueType2) {
 
 void convert(CodeContainer& code, char fromType, char toType) {
     if (fromType != toType) {
-        if (fromType == 'f' && toType == 'l')
+        if (fromType == 'f' && toType == 'l') {
             opFloatToInt(code);
-        else if (fromType == 'l' && toType == 'f')
+        } else if (fromType == 'l' && toType == 'f') {
             opIntToFloat(code);
-        else
+        } else {
             throw std::logic_error("illegal type conversion");
+        }
     }
 }
 
@@ -374,8 +383,9 @@ void exit(CodeContainer& code) {
 void message(CodeContainer& code, Literals& literals, const std::string& message, std::int32_t buttons) {
     assert(buttons >= 0);
 
-    if (buttons >= 256)
+    if (buttons >= 256) {
         throw std::runtime_error("A message box can't have more than 255 buttons");
+    }
 
     std::int32_t index = literals.addString(message);
 
@@ -416,19 +426,21 @@ void fetchLocal(CodeContainer& code, char localType, std::int32_t localIndex) {
 }
 
 void jump(CodeContainer& code, std::int32_t offset) {
-    if (offset > 0)
+    if (offset > 0) {
         opJumpForward(code, offset);
-    else if (offset < 0)
+    } else if (offset < 0) {
         opJumpBackward(code, -offset);
-    else
+    } else {
         throw std::logic_error("infinite loop");
+    }
 }
 
 void jumpOnZero(CodeContainer& code, std::int32_t offset) {
     opSkipOnNonZero(code);
 
-    if (offset < 0)
+    if (offset < 0) {
         --offset; // compensate for skip instruction
+    }
 
     jump(code, offset);
 }
@@ -460,11 +472,13 @@ void compare(CodeContainer& code, char op, char valueType1, char valueType2) {
                 assert(0);
         }
     } else {
-        if (valueType1 == 'l')
+        if (valueType1 == 'l') {
             opIntToFloat1(code);
+        }
 
-        if (valueType2 == 'l')
+        if (valueType2 == 'l') {
             opIntToFloat(code);
+        }
 
         switch (op) {
             case 'e':

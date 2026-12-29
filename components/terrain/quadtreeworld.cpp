@@ -26,8 +26,9 @@ namespace
 {
 std::uint32_t Log2(std::uint32_t n) {
     std::uint32_t targetlevel = 0;
-    while (n >>= 1)
+    while (n >>= 1) {
         ++targetlevel;
+    }
     return targetlevel;
 }
 } // namespace
@@ -63,12 +64,14 @@ public:
             bool intersects = (std::max(nodeBounds.x(), mActiveGrid.x()) < std::min(nodeBounds.z(), mActiveGrid.z())
                 && std::max(nodeBounds.y(), mActiveGrid.y()) < std::min(nodeBounds.w(), mActiveGrid.w()));
             // to prevent making chunks who will cross the activegrid border
-            if (intersects)
+            if (intersects) {
                 return Deeper;
+            }
         }
         dist = std::max(0.f, dist + mDistanceModifier);
-        if (dist > mViewDistance && !activeGrid) // for Scene<->ObjectPaging sync the activegrid must remain loaded
+        if (dist > mViewDistance && !activeGrid) { // for Scene<->ObjectPaging sync the activegrid must remain loaded
             return StopTraversal;
+        }
         return getNativeLodLevel(node, mMinSize) <= convertDistanceToLodLevel(dist, mMinSize, mFactor, mCellSizeInUnits)
             ? StopTraversalAndUse
             : Deeper;
@@ -100,8 +103,9 @@ public:
     void setWorld(QuadTreeWorld* world) { mWorld = world; }
 
     void accept(osg::NodeVisitor& nv) override {
-        if (!nv.validNodeMask(*this))
+        if (!nv.validNodeMask(*this)) {
             return;
+        }
         nv.pushOntoNodePath(this);
         mWorld->accept(nv);
         nv.popFromNodePath();
@@ -158,10 +162,11 @@ public:
             }
         }
 
-        if (!boundingBox.valid())
+        if (!boundingBox.valid()) {
             parent->removeChildren(0, 4);
-        else
+        } else {
             parent->setBoundingBox(boundingBox);
+        }
     }
 
     osg::ref_ptr<QuadTreeNode> addChild(QuadTreeNode* parent, ChildDirection direction, float size) {
@@ -200,8 +205,9 @@ public:
         // size = 1 means that the single shape covers the whole cell.
         if (node->getSize() == 1
             && !mStorage->hasData(ESM::ExteriorCellLocation(static_cast<std::int32_t>(center.x() - 0.5f),
-                static_cast<std::int32_t>(center.y() - 0.5f), mWorldspace)))
+                static_cast<std::int32_t>(center.y() - 0.5f), mWorldspace))) {
             return node;
+        }
 
         if (node->getSize() <= mMinSize) {
             // We arrived at a leaf.
@@ -321,14 +327,17 @@ std::uint32_t getLodFlags(
         // go up until we find one. NOTE: We don't need to go down,
         // because in that case neighbour's detail would be higher than
         // our detail and the neighbour would handle stitching by itself.
-        while (neighbour && !vd->contains(neighbour))
+        while (neighbour && !vd->contains(neighbour)) {
             neighbour = neighbour->getParent();
+        }
         std::uint32_t lod = 0;
-        if (neighbour)
+        if (neighbour) {
             lod = getVertexLod(neighbour, vertexLodMod);
+        }
 
-        if (lod <= ourVertexLod) // We only need to worry about neighbours less detailed than we are -
+        if (lod <= ourVertexLod) { // We only need to worry about neighbours less detailed than we are -
             lod = 0; // neighbours with more detail will do the stitching themselves
+        }
         // Use 4 bits for each LOD delta
         if (lod > 0) {
             lodFlags |= (lod - ourVertexLod) << (4 * i);
@@ -342,8 +351,9 @@ std::uint32_t getLodFlags(
 
 void QuadTreeWorld::loadRenderingNode(
     ViewDataEntry& entry, ViewData* vd, float cellWorldSize, const osg::Vec4i& gridbounds, bool compile) {
-    if (!vd->hasChanged() && entry.mRenderingNode)
+    if (!vd->hasChanged() && entry.mRenderingNode) {
         return;
+    }
 
     if (vd->hasChanged()) {
         vd->buildNodeIndex();
@@ -371,8 +381,9 @@ void QuadTreeWorld::loadRenderingNode(
             osg::ref_ptr<osg::Node> n = m->getChunk(entry.mNode->getSize(), entry.mNode->getCenter(),
                 static_cast<std::uint8_t>(DefaultLodCallback::getNativeLodLevel(entry.mNode, mMinSize)),
                 entry.mLodFlags, activeGrid, vd->getViewPoint(), compile);
-            if (n)
+            if (n) {
                 pat->addChild(n);
+            }
         }
         entry.mRenderingNode = pat;
     }
@@ -398,8 +409,9 @@ osg::ref_ptr<osg::StateSet> makeStateSet() {
 
 void updateWaterCullingView(
     HeightCullCallback* callback, ViewData* vd, osgUtil::CullVisitor* cv, float cellworldsize, bool outofworld) {
-    if (!(cv->getTraversalMask() & callback->getCullMask()))
+    if (!(cv->getTraversalMask() & callback->getCullMask())) {
         return;
+    }
     float lowZ = std::numeric_limits<float>::max();
     float highZ = callback->getHighZ();
     if (cv->getEyePoint().z() <= highZ || outofworld) {
@@ -412,19 +424,22 @@ void updateWaterCullingView(
         ViewDataEntry& entry = vd->getEntry(i);
         osg::Group* chunk = entry.mRenderingNode->asGroup();
         osg::BoundingBox bb = static_cast<TerrainDrawable*>(chunk->getChild(0))->getWaterBoundingBox();
-        if (!bb.valid())
+        if (!bb.valid()) {
             continue;
+        }
         osg::Vec3f ofs(entry.mNode->getCenter().x() * cellworldsize, entry.mNode->getCenter().y() * cellworldsize, 0.f);
         bb._min += ofs;
         bb._max += ofs;
         bb._min.z() = highZ;
         bb._max.z() = highZ;
-        if (cv->isCulled(bb))
+        if (cv->isCulled(bb)) {
             continue;
+        }
         lowZ = bb._min.z();
 
-        if (!debug)
+        if (!debug) {
             break;
+        }
         auto* b = new osg::Box;
         b->set(bb.center(), bb._max - bb.center());
         auto* drw = new osg::ShapeDrawable(b);
@@ -439,8 +454,9 @@ void updateWaterCullingView(
 
 void QuadTreeWorld::accept(osg::NodeVisitor& nv) {
     bool isCullVisitor = nv.getVisitorType() == osg::NodeVisitor::CULL_VISITOR;
-    if (!isCullVisitor && nv.getVisitorType() != osg::NodeVisitor::INTERSECTION_VISITOR)
+    if (!isCullVisitor && nv.getVisitorType() != osg::NodeVisitor::INTERSECTION_VISITOR) {
         return;
+    }
 
     osg::Object* viewer = isCullVisitor ? static_cast<osgUtil::CullVisitor*>(&nv)->getCurrentCamera() : nullptr;
     bool needsUpdate = true;
@@ -460,9 +476,10 @@ void QuadTreeWorld::accept(osg::NodeVisitor& nv) {
         entry.mRenderingNode->accept(nv);
     }
 
-    if (mHeightCullCallback && isCullVisitor)
+    if (mHeightCullCallback && isCullVisitor) {
         updateWaterCullingView(mHeightCullCallback, vd, static_cast<osgUtil::CullVisitor*>(&nv),
             mStorage->getCellWorldSize(mWorldspace), !isGridEmpty());
+    }
 
     vd->resetChanged();
 
@@ -475,8 +492,9 @@ void QuadTreeWorld::accept(osg::NodeVisitor& nv) {
 
 void QuadTreeWorld::ensureQuadTreeBuilt() {
     std::scoped_lock lock(mQuadTreeMutex);
-    if (mQuadTreeBuilt)
+    if (mQuadTreeBuilt) {
         return;
+    }
 
     QuadTreeBuilder builder(mStorage, mMinSize, mWorldspace);
     builder.build();
@@ -490,10 +508,12 @@ void QuadTreeWorld::enable(bool enabled) {
     if (enabled) {
         ensureQuadTreeBuilt();
 
-        if (!mRootNode->getNumParents())
+        if (!mRootNode->getNumParents()) {
             mTerrainRoot->addChild(mRootNode);
-    } else if (mRootNode)
+        }
+    } else if (mRootNode) {
         mTerrainRoot->removeChild(mRootNode);
+    }
 }
 
 std::unique_ptr<View> QuadTreeWorld::createView() {
@@ -522,39 +542,43 @@ void QuadTreeWorld::preload(View* view, const osg::Vec3f& viewPoint, const osg::
 }
 
 void QuadTreeWorld::reportStats(std::uint32_t frameNumber, osg::Stats* stats) {
-    if (mCompositeMapRenderer)
+    if (mCompositeMapRenderer) {
         stats->setAttribute(frameNumber, "Composite", static_cast<double>(mCompositeMapRenderer->getCompileSetSize()));
+    }
 }
 
 void QuadTreeWorld::loadCell(std::int32_t x, std::int32_t y) {
     // fallback behavior only for undefined cells (every other is already handled in quadtree)
     const ESM::ExteriorCellLocation cellLocation(x, y, mWorldspace);
-    if (mChunkManager && !mStorage->hasData(cellLocation))
+    if (mChunkManager && !mStorage->hasData(cellLocation)) {
         TerrainGrid::loadCell(x, y);
-    else
+    } else {
         // Calls past its parent's override on purpose.
         // NOLINTNEXTLINE(bugprone-parent-virtual-call)
         World::loadCell(x, y);
+    }
 }
 
 void QuadTreeWorld::unloadCell(std::int32_t x, std::int32_t y) {
     // fallback behavior only for undefined cells (every other is already handled in quadtree)
     const ESM::ExteriorCellLocation cellLocation(x, y, mWorldspace);
-    if (mChunkManager && !mStorage->hasData(cellLocation))
+    if (mChunkManager && !mStorage->hasData(cellLocation)) {
         TerrainGrid::unloadCell(x, y);
-    else
+    } else {
         // Calls past its parent's override on purpose.
         // NOLINTNEXTLINE(bugprone-parent-virtual-call)
         World::unloadCell(x, y);
+    }
 }
 
 void QuadTreeWorld::addChunkManager(QuadTreeWorld::ChunkManager* m) {
     mChunkManagers.push_back(m);
     mTerrainRoot->setNodeMask(mTerrainRoot->getNodeMask() | m->getNodeMask());
-    if (static_cast<bool>(m->getViewDistance()))
+    if (static_cast<bool>(m->getViewDistance())) {
         m->setMaxLodLevel(
             DefaultLodCallback::convertDistanceToLodLevel(m->getViewDistance() + mViewDataMap->getReuseDistance(),
                 mMinSize, mLodFactor, ESM::getCellSize(mWorldspace)));
+    }
 }
 
 void QuadTreeWorld::rebuildViews() {
@@ -562,8 +586,9 @@ void QuadTreeWorld::rebuildViews() {
 }
 
 void QuadTreeWorld::setViewDistance(float viewDistance) {
-    if (mViewDistance == viewDistance)
+    if (mViewDistance == viewDistance) {
         return;
+    }
     mViewDistance = viewDistance;
     mViewDataMap->rebuildViews();
 }

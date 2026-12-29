@@ -56,21 +56,24 @@ Layout layoutOf(spv::Op op) {
 }
 
 std::uint32_t operandAt(const OwnedInstruction& instruction, std::size_t at) {
-    if (at >= instruction.mOperands.size())
+    if (at >= instruction.mOperands.size()) {
         throw Rtx::InputError(std::format("{} is missing its operand {}", spv::OpToString(instruction.mOp), at));
+    }
     return instruction.mOperands[at];
 }
 
 std::optional<std::uint32_t> resultOf(const OwnedInstruction& instruction) {
     const Layout layout = layoutOf(instruction.mOp);
-    if (!layout.mResult)
+    if (!layout.mResult) {
         return std::nullopt;
+    }
     return operandAt(instruction, layout.mType ? 1 : 0);
 }
 
 std::optional<std::uint32_t> resultTypeOf(const OwnedInstruction& instruction) {
-    if (!layoutOf(instruction.mOp).mType)
+    if (!layoutOf(instruction.mOp).mType) {
         return std::nullopt;
+    }
     return operandAt(instruction, 0);
 }
 
@@ -82,20 +85,23 @@ std::string_view nameOf(spv::Op op) {
 /// word with the first in the lowest byte, padded with noughts.
 std::vector<std::uint32_t> spell(std::string_view text) {
     std::vector<std::uint32_t> words(text.size() / 4 + 1, 0);
-    for (std::size_t at = 0; at < text.size(); ++at)
+    for (std::size_t at = 0; at < text.size(); ++at) {
         words[at / 4] |= static_cast<std::uint32_t>(static_cast<std::uint8_t>(text[at])) << (8 * (at % 4));
+    }
     return words;
 }
 
 std::string readString(std::span<const std::uint32_t> words) {
     std::string text;
-    for (const std::uint32_t word : words)
+    for (const std::uint32_t word : words) {
         for (std::int32_t byte = 0; byte < 4; ++byte) {
             const char letter = static_cast<char>((word >> (8 * byte)) & 0xFFu);
-            if (letter == '\0')
+            if (letter == '\0') {
                 return text;
+            }
             text.push_back(letter);
         }
+    }
     return text;
 }
 
@@ -543,11 +549,12 @@ void Pinner::read(std::span<const std::uint32_t> words) {
         // **An instruction newer than these headers is one nothing here can classify**, and
         // the float arithmetic it might hold is exactly what a newer header would name.
         const spv::Op op = read.getOp();
-        if (nameOf(op) == "Unknown")
+        if (nameOf(op) == "Unknown") {
             throw Rtx::InputError(
                 std::format("opcode {} is newer than the SPIR-V headers this build has, so what it computes cannot "
                             "be pinned; build against the headers that name it",
                     static_cast<std::uint32_t>(op)));
+        }
 
         inFunctions = inFunctions || op == spv::OpFunction;
         const std::span<const std::uint32_t> operands = read.operandsFrom(0);
@@ -558,10 +565,13 @@ void Pinner::read(std::span<const std::uint32_t> words) {
 }
 
 void Pinner::survey() {
-    for (const std::vector<OwnedInstruction>* section : { &mGlobal, &mFunctions })
-        for (const OwnedInstruction& instruction : *section)
-            if (const std::optional<std::uint32_t> type = resultTypeOf(instruction))
+    for (const std::vector<OwnedInstruction>* section : { &mGlobal, &mFunctions }) {
+        for (const OwnedInstruction& instruction : *section) {
+            if (const std::optional<std::uint32_t> type = resultTypeOf(instruction)) {
                 mTypeOf[*resultOf(instruction)] = *type;
+            }
+        }
+    }
 
     std::unordered_set<std::uint32_t> guarded;
     for (const OwnedInstruction& instruction : mGlobal) {
@@ -570,10 +580,11 @@ void Pinner::survey() {
             case spv::OpExtInstImport: {
                 const std::uint32_t set = operandAt(instruction, 0);
                 const std::string name = readString(std::span(operands).subspan(1));
-                if (name == "GLSL.std.450")
+                if (name == "GLSL.std.450") {
                     mGlsl = set;
-                else if (name.starts_with("NonSemantic."))
+                } else if (name.starts_with("NonSemantic.")) {
                     mNonSemantic.insert(set);
+                }
                 break;
             }
             case spv::OpTypeFloat:
@@ -597,27 +608,31 @@ void Pinner::survey() {
                 // A constant of one word alone: a wider one is no float this pass folds.
                 const std::uint32_t type = operandAt(instruction, 0);
                 const std::uint32_t result = operandAt(instruction, 1);
-                if (operands.size() != 3)
+                if (operands.size() != 3) {
                     break;
+                }
                 mConstants.emplace(std::pair(type, operands[2]), result);
                 if (const auto shape = mTypes.find(type);
-                    shape != mTypes.end() && shape->second.mKind == Kind::Float && shape->second.mWidth == 32)
+                    shape != mTypes.end() && shape->second.mKind == Kind::Float && shape->second.mWidth == 32) {
                     mValues[result] = { operands[2] };
+                }
                 break;
             }
             case spv::OpConstantComposite: {
                 const std::uint32_t type = operandAt(instruction, 0);
                 const std::uint32_t result = operandAt(instruction, 1);
                 const auto found = mTypes.find(type);
-                if (found == mTypes.end() || found->second.mKind != Kind::Vector)
+                if (found == mTypes.end() || found->second.mKind != Kind::Vector) {
                     break;
+                }
                 const Type& shape = found->second;
                 const std::span<const std::uint32_t> parts = std::span(operands).subspan(2);
                 std::vector<std::uint32_t> bits;
                 for (const std::uint32_t part : parts) {
                     const auto value = mValues.find(part);
-                    if (value == mValues.end())
+                    if (value == mValues.end()) {
                         break;
+                    }
                     bits.push_back(value->second.front());
                 }
                 if (bits.size() == shape.mCount) {
@@ -628,13 +643,15 @@ void Pinner::survey() {
             }
             case spv::OpDecorateString:
                 if (static_cast<spv::Decoration>(operandAt(instruction, 1)) == spv::DecorationUserSemantic
-                    && readString(std::span(operands).subspan(2)) == sGuardMark)
+                    && readString(std::span(operands).subspan(2)) == sGuardMark) {
                     guarded.insert(operandAt(instruction, 0));
+                }
                 break;
             case spv::OpCapability: {
                 const auto capability = static_cast<spv::Capability>(operandAt(instruction, 0));
-                if (capability == spv::CapabilityFMAKHR)
+                if (capability == spv::CapabilityFMAKHR) {
                     refuse(instruction, "a module that fuses runs only on a device with SPV_KHR_fma");
+                }
                 mUsesSubgroups = mUsesSubgroups || isSubgroupCapability(capability);
                 break;
             }
@@ -643,8 +660,9 @@ void Pinner::survey() {
                 break;
             case spv::OpDecorate: {
                 const auto decoration = static_cast<spv::Decoration>(operandAt(instruction, 1));
-                if (decoration == spv::DecorationNoContraction)
+                if (decoration == spv::DecorationNoContraction) {
                     mDecorated.insert(operandAt(instruction, 0));
+                }
                 refuseFloatDecoration(instruction, decoration);
                 break;
             }
@@ -688,11 +706,13 @@ void Pinner::survey() {
     // **The guard's marks off, so what it guarded is the source's arithmetic again**: no
     // `precise` of the source's, and every one of them decorated below as every rounding
     // step is.
-    for (const std::uint32_t id : guarded)
+    for (const std::uint32_t id : guarded) {
         mDecorated.erase(id);
+    }
     std::erase_if(mGlobal, [&](const OwnedInstruction& instruction) {
-        if (instruction.mOperands.size() < 2 || !guarded.contains(instruction.mOperands[0]))
+        if (instruction.mOperands.size() < 2 || !guarded.contains(instruction.mOperands[0])) {
             return false;
+        }
         const auto decoration = static_cast<spv::Decoration>(instruction.mOperands[1]);
         return (instruction.mOp == spv::OpDecorate && decoration == spv::DecorationNoContraction)
             || (instruction.mOp == spv::OpDecorateString && decoration == spv::DecorationUserSemantic);
@@ -701,16 +721,18 @@ void Pinner::survey() {
 
 void Pinner::rewrite() {
     mOut.reserve(mFunctions.size());
-    for (const OwnedInstruction& instruction : mFunctions)
+    for (const OwnedInstruction& instruction : mFunctions) {
         rewriteOne(instruction);
+    }
 }
 
 void Pinner::rewriteOne(const OwnedInstruction& instruction) {
     const auto result = [&] { return *resultOf(instruction); };
     const auto type = [&] { return *resultTypeOf(instruction); };
 
-    if (isUnpinnable(instruction.mOp))
+    if (isUnpinnable(instruction.mOp)) {
         refuse(instruction, "what it computes is the compile's or the hardware's choice, and nothing here pins it");
+    }
 
     switch (instruction.mOp) {
         case spv::OpDot: {
@@ -726,8 +748,9 @@ void Pinner::rewriteOne(const OwnedInstruction& instruction) {
             perComponent(type(), result(), [&](std::uint32_t row, std::uint32_t into) {
                 std::vector<std::uint32_t> elements;
                 elements.reserve(shape.mCount);
-                for (std::uint32_t column = 0; column < shape.mCount; ++column)
+                for (std::uint32_t column = 0; column < shape.mCount; ++column) {
                     elements.push_back(make(spv::OpCompositeExtract, scalarOf(shape.mPart), { matrix, column, row }));
+                }
                 return sumOfProducts(elements, vector, into);
             });
             return;
@@ -757,9 +780,10 @@ void Pinner::rewriteOne(const OwnedInstruction& instruction) {
                 for (std::uint32_t row = 0; row < typeNamed(product.mPart).mCount; ++row) {
                     std::vector<std::uint32_t> elements;
                     elements.reserve(leftShape.mCount);
-                    for (std::uint32_t inner = 0; inner < leftShape.mCount; ++inner)
+                    for (std::uint32_t inner = 0; inner < leftShape.mCount; ++inner) {
                         elements.push_back(
                             make(spv::OpCompositeExtract, scalarOf(leftShape.mPart), { left, inner, row }));
+                    }
                     rows.push_back(sumOfProducts(elements, vector));
                 }
                 columns.push_back(make(spv::OpCompositeConstruct, product.mPart, rows));
@@ -778,10 +802,12 @@ void Pinner::rewriteOne(const OwnedInstruction& instruction) {
         }
         case spv::OpExtInst: {
             const std::uint32_t set = operandAt(instruction, 2);
-            if (mNonSemantic.contains(set))
+            if (mNonSemantic.contains(set)) {
                 break;
-            if (!mGlsl.has_value() || set != *mGlsl)
+            }
+            if (!mGlsl.has_value() || set != *mGlsl) {
                 refuse(instruction, "its extended instruction set is neither GLSL.std.450 nor non-semantic");
+            }
             rewriteGlsl(instruction);
             return;
         }
@@ -789,8 +815,9 @@ void Pinner::rewriteOne(const OwnedInstruction& instruction) {
             break;
     }
 
-    if (returnsFloat(instruction) && !passesFloat(instruction.mOp))
+    if (returnsFloat(instruction) && !passesFloat(instruction.mOp)) {
         refuse(instruction, "a float it makes that no rule here pins or knows to be exact");
+    }
 
     mOut.push_back(instruction);
 }
@@ -812,13 +839,16 @@ void Pinner::refuseFloatDecoration(const OwnedInstruction& instruction, const sp
 
 bool Pinner::returnsFloat(const OwnedInstruction& instruction) const {
     const std::optional<std::uint32_t> type = resultTypeOf(instruction);
-    if (!type.has_value())
+    if (!type.has_value()) {
         return false;
+    }
     for (auto found = mTypes.find(*type); found != mTypes.end(); found = mTypes.find(found->second.mPart)) {
-        if (found->second.mKind == Kind::Float)
+        if (found->second.mKind == Kind::Float) {
             return true;
-        if (found->second.mKind != Kind::Vector && found->second.mKind != Kind::Matrix)
+        }
+        if (found->second.mKind != Kind::Vector && found->second.mKind != Kind::Matrix) {
             return false;
+        }
     }
     return false;
 }
@@ -878,12 +908,14 @@ void Pinner::rewriteGlsl(const OwnedInstruction& instruction) {
             const std::vector<std::uint32_t> right = split(argument(1));
             std::vector<std::uint32_t> apart;
             apart.reserve(left.size());
-            for (std::size_t at = 0; at < left.size(); ++at)
+            for (std::size_t at = 0; at < left.size(); ++at) {
                 apart.push_back(make(spv::OpFSub, scalar, { left[at], right[at] }));
-            if (apart.size() == 1)
+            }
+            if (apart.size() == 1) {
                 glsl(type, GLSLstd450FAbs, { apart[0] }, result);
-            else
+            } else {
                 glsl(type, GLSLstd450Sqrt, { sumOfProducts(apart, apart) }, result);
+            }
             return;
         }
         case GLSLstd450Normalize: {
@@ -1011,16 +1043,21 @@ void Pinner::rewriteGlsl(const OwnedInstruction& instruction) {
 std::vector<std::uint32_t> Pinner::assemble() {
     // Every rounding step that is left, `NoContraction`, beside whatever the source decorated.
     std::vector<OwnedInstruction> decorations;
-    for (const OwnedInstruction& instruction : mOut)
-        if (isRounding(instruction.mOp))
-            if (const std::uint32_t result = *resultOf(instruction); !mDecorated.contains(result))
+    for (const OwnedInstruction& instruction : mOut) {
+        if (isRounding(instruction.mOp)) {
+            if (const std::uint32_t result = *resultOf(instruction); !mDecorated.contains(result)) {
                 decorations.push_back(OwnedInstruction{ spv::OpDecorate, { result, spv::DecorationNoContraction } });
+            }
+        }
+    }
 
     const auto lastOf = [&](const auto& matches) -> std::optional<std::size_t> {
         std::optional<std::size_t> last;
-        for (std::size_t at = 0; at < mGlobal.size(); ++at)
-            if (matches(mGlobal[at].mOp))
+        for (std::size_t at = 0; at < mGlobal.size(); ++at) {
+            if (matches(mGlobal[at].mOp)) {
                 last = at;
+            }
+        }
         return last;
     };
 
@@ -1029,15 +1066,20 @@ std::vector<std::uint32_t> Pinner::assemble() {
     // what tests for them — `isnan`, `!(a >= b)` — its own way, the driver's second compile
     // included. Core since SPIR-V 1.4, so a capability and no extension.
     std::set<std::uint32_t> widths;
-    for (const auto& [id, type] : mTypes)
-        if (type.mKind == Kind::Float)
+    for (const auto& [id, type] : mTypes) {
+        if (type.mKind == Kind::Float) {
             widths.insert(type.mWidth);
+        }
+    }
     std::vector<OwnedInstruction> preserved;
-    for (const std::uint32_t entry : mEntryPoints)
-        for (const std::uint32_t width : widths)
-            if (!mPreserved.contains(std::pair(entry, width)))
+    for (const std::uint32_t entry : mEntryPoints) {
+        for (const std::uint32_t width : widths) {
+            if (!mPreserved.contains(std::pair(entry, width))) {
                 preserved.push_back(OwnedInstruction{
                     spv::OpExecutionMode, { entry, spv::ExecutionModeSignedZeroInfNanPreserve, width } });
+            }
+        }
+    }
     const bool hasPreservation = std::any_of(mGlobal.begin(), mGlobal.end(), [](const OwnedInstruction& instruction) {
         return instruction.mOp == spv::OpCapability
             && instruction.mOperands.at(0) == spv::CapabilitySignedZeroInfNanPreserve;
@@ -1053,14 +1095,18 @@ std::vector<std::uint32_t> Pinner::assemble() {
     // (https://github.khronos.org/SPIRV-Registry/extensions/KHR/SPV_KHR_maximal_reconvergence.html). A device
     // without it is refused at its creation (`getRequiredDeviceExtensions`).
     std::vector<OwnedInstruction> reconverging;
-    if (mUsesSubgroups)
-        for (const std::uint32_t entry : mEntryPoints)
-            if (!mReconverges.contains(entry))
+    if (mUsesSubgroups) {
+        for (const std::uint32_t entry : mEntryPoints) {
+            if (!mReconverges.contains(entry)) {
                 reconverging.push_back(
                     OwnedInstruction{ spv::OpExecutionMode, { entry, spv::ExecutionModeMaximallyReconvergesKHR } });
+            }
+        }
+    }
     std::optional<OwnedInstruction> reconvergence;
-    if (!reconverging.empty() && !mNamesReconvergence)
+    if (!reconverging.empty() && !mNamesReconvergence) {
         reconvergence = OwnedInstruction{ spv::OpExtension, spell(sMaximalReconvergence) };
+    }
 
     std::vector<OwnedInstruction> global;
     global.reserve(mGlobal.size() + mDeclared.size() + decorations.size() + preserved.size() + reconverging.size() + 3);
@@ -1076,24 +1122,28 @@ std::vector<std::uint32_t> Pinner::assemble() {
     });
     const std::optional<std::size_t> lastImport = lastOf([](spv::Op op) { return op == spv::OpExtInstImport; });
     std::size_t firstType = mGlobal.size();
-    for (std::size_t at = 0; at < mGlobal.size(); ++at)
+    for (std::size_t at = 0; at < mGlobal.size(); ++at) {
         if (nameOf(mGlobal[at].mOp).starts_with("OpType")) {
             firstType = at;
             break;
         }
+    }
 
     const std::size_t extensionAfter = lastExtension.value_or(lastCapability.value_or(0));
     const std::size_t importAfter = lastImport.value_or(extensionAfter);
     for (std::size_t at = 0; at < mGlobal.size(); ++at) {
-        if (at == firstType && !lastAnnotation.has_value())
+        if (at == firstType && !lastAnnotation.has_value()) {
             global.insert(global.end(), decorations.begin(), decorations.end());
+        }
 
         global.push_back(std::move(mGlobal[at]));
 
-        if (!preserved.empty() && !hasPreservation && lastCapability == at)
+        if (!preserved.empty() && !hasPreservation && lastCapability == at) {
             global.push_back(OwnedInstruction{ spv::OpCapability, { spv::CapabilitySignedZeroInfNanPreserve } });
-        if (reconvergence.has_value() && at == extensionAfter)
+        }
+        if (reconvergence.has_value() && at == extensionAfter) {
             global.push_back(*reconvergence);
+        }
         if (lastMode == at) {
             global.insert(global.end(), preserved.begin(), preserved.end());
             global.insert(global.end(), reconverging.begin(), reconverging.end());
@@ -1104,8 +1154,9 @@ std::vector<std::uint32_t> Pinner::assemble() {
             import.mOperands.insert(import.mOperands.end(), name.begin(), name.end());
             global.push_back(std::move(import));
         }
-        if (lastAnnotation == at)
+        if (lastAnnotation == at) {
             global.insert(global.end(), decorations.begin(), decorations.end());
+        }
     }
     global.insert(global.end(), mDeclared.begin(), mDeclared.end());
 
@@ -1117,10 +1168,12 @@ std::vector<std::uint32_t> Pinner::assemble() {
             | static_cast<std::uint32_t>(instruction.mOp));
         words.insert(words.end(), instruction.mOperands.begin(), instruction.mOperands.end());
     };
-    for (const OwnedInstruction& instruction : global)
+    for (const OwnedInstruction& instruction : global) {
         write(instruction);
-    for (const OwnedInstruction& instruction : mOut)
+    }
+    for (const OwnedInstruction& instruction : mOut) {
         write(instruction);
+    }
     return words;
 }
 
@@ -1145,18 +1198,21 @@ void Pinner::verify() const {
             default:
                 break;
         }
-        if (left)
+        if (left) {
             throw std::logic_error(std::format("{} is still there once the module is pinned", nameOf(instruction.mOp)));
+        }
     }
 }
 
 void Pinner::refuse(const OwnedInstruction& instruction, std::string_view why) const {
     const std::optional<std::uint32_t> result = resultOf(instruction);
     std::string what(nameOf(instruction.mOp));
-    if (instruction.mOp == spv::OpExtInst && instruction.mOperands.size() > 3)
+    if (instruction.mOp == spv::OpExtInst && instruction.mOperands.size() > 3) {
         what += std::format(" {}", instruction.mOperands[3]);
-    if (result.has_value())
+    }
+    if (result.has_value()) {
         what += std::format(" %{}", *result);
+    }
     throw Rtx::InputError(std::format("{} cannot be pinned: {}", what, why));
 }
 
@@ -1166,15 +1222,17 @@ std::uint32_t Pinner::fresh() {
 
 const Type& Pinner::typeNamed(std::uint32_t type) const {
     const auto found = mTypes.find(type);
-    if (found == mTypes.end())
+    if (found == mTypes.end()) {
         throw Rtx::InputError(std::format("%{} is used as a float, vector or matrix type and is none", type));
+    }
     return found->second;
 }
 
 std::uint32_t Pinner::typeOfValue(std::uint32_t value) const {
     const auto found = mTypeOf.find(value);
-    if (found == mTypeOf.end())
+    if (found == mTypeOf.end()) {
         throw Rtx::InputError(std::format("%{} is read and never made", value));
+    }
     return found->second;
 }
 
@@ -1200,15 +1258,17 @@ std::uint32_t Pinner::scalarOf(const std::uint32_t type) const {
 }
 
 std::uint32_t Pinner::floatConstant(std::uint32_t type, float value) {
-    if (typeNamed(type).mWidth != 32)
+    if (typeNamed(type).mWidth != 32) {
         throw Rtx::InputError(
             std::format("a rewrite needs a constant of the {}-bit float %{}, and only 32 bits are pinned",
                 typeNamed(type).mWidth, type));
+    }
 
     const auto bits = std::bit_cast<std::uint32_t>(value);
     const auto found = mConstants.find(std::pair(type, bits));
-    if (found != mConstants.end())
+    if (found != mConstants.end()) {
         return found->second;
+    }
 
     const std::uint32_t made = fresh();
     mDeclared.push_back(OwnedInstruction{ spv::OpConstant, { type, made, bits } });
@@ -1220,16 +1280,19 @@ std::uint32_t Pinner::floatConstant(std::uint32_t type, float value) {
 
 std::uint32_t Pinner::floatValue(std::uint32_t type, const std::vector<std::uint32_t>& bits) {
     const Type& shape = typeNamed(type);
-    if (shape.mKind == Kind::Float)
+    if (shape.mKind == Kind::Float) {
         return floatConstant(type, std::bit_cast<float>(bits.front()));
+    }
 
     std::vector<std::uint32_t> components;
     components.reserve(bits.size());
-    for (const std::uint32_t component : bits)
+    for (const std::uint32_t component : bits) {
         components.push_back(floatConstant(shape.mPart, std::bit_cast<float>(component)));
+    }
     const auto found = mComposites.find(std::pair(type, components));
-    if (found != mComposites.end())
+    if (found != mComposites.end()) {
         return found->second;
+    }
 
     const std::uint32_t made = fresh();
     std::vector<std::uint32_t> operands{ type, made };
@@ -1245,12 +1308,15 @@ std::uint32_t Pinner::floatValue(std::uint32_t type, const std::vector<std::uint
 /// scalar stands for every one.
 std::optional<std::vector<std::uint32_t>> Pinner::componentsOf(std::uint32_t value, std::size_t count) const {
     const auto found = mValues.find(value);
-    if (found == mValues.end())
+    if (found == mValues.end()) {
         return std::nullopt;
-    if (found->second.size() == count)
+    }
+    if (found->second.size() == count) {
         return found->second;
-    if (found->second.size() == 1)
+    }
+    if (found->second.size() == 1) {
         return std::vector<std::uint32_t>(count, found->second.front());
+    }
     return std::nullopt;
 }
 
@@ -1259,26 +1325,30 @@ std::optional<std::vector<std::uint32_t>> Pinner::componentsOf(std::uint32_t val
 std::optional<std::size_t> Pinner::floatComponents(std::uint32_t type) const {
     const Type& shape = typeNamed(type);
     const std::uint32_t scalar = shape.mKind == Kind::Vector ? shape.mPart : type;
-    if (typeNamed(scalar).mKind != Kind::Float || typeNamed(scalar).mWidth != 32)
+    if (typeNamed(scalar).mKind != Kind::Float || typeNamed(scalar).mWidth != 32) {
         return std::nullopt;
+    }
     return shape.mKind == Kind::Vector ? shape.mCount : 1;
 }
 
 bool Pinner::foldOne(OwnedInstruction& instruction) {
     const spv::Op op = instruction.mOp;
     if (op != spv::OpFAdd && op != spv::OpFSub && op != spv::OpFMul && op != spv::OpFDiv
-        && op != spv::OpVectorTimesScalar)
+        && op != spv::OpVectorTimesScalar) {
         return false;
+    }
 
     const std::uint32_t type = operandAt(instruction, 0);
     const std::optional<std::size_t> count = floatComponents(type);
-    if (!count.has_value())
+    if (!count.has_value()) {
         return false;
+    }
 
     const std::optional<std::vector<std::uint32_t>> left = componentsOf(operandAt(instruction, 2), *count);
     const std::optional<std::vector<std::uint32_t>> right = componentsOf(operandAt(instruction, 3), *count);
-    if (!left.has_value() || !right.has_value())
+    if (!left.has_value() || !right.has_value()) {
         return false;
+    }
 
     // A component the host computes as the device does: nought, a normal float or an
     // infinity, and never a subnormal, which the device may flush, or a NaN, whose bits are
@@ -1293,8 +1363,9 @@ bool Pinner::foldOne(OwnedInstruction& instruction) {
         const auto a = std::bit_cast<float>((*left)[at]);
         const auto b = std::bit_cast<float>((*right)[at]);
         const float made = op == spv::OpFAdd ? a + b : op == spv::OpFSub ? a - b : op == spv::OpFDiv ? a / b : a * b;
-        if (!foldable(std::bit_cast<std::uint32_t>(made)) || !foldable((*left)[at]) || !foldable((*right)[at]))
+        if (!foldable(std::bit_cast<std::uint32_t>(made)) || !foldable((*left)[at]) || !foldable((*right)[at])) {
             return false;
+        }
         bits.push_back(std::bit_cast<std::uint32_t>(made));
     }
 
@@ -1311,31 +1382,36 @@ void Pinner::fold() {
     // a driver handed constants folds its own way. In the functions' order, so a division
     // sees the constant its divisor folds to.
     for (OwnedInstruction& instruction : mOut) {
-        if (foldOne(instruction))
+        if (foldOne(instruction)) {
             continue;
+        }
 
         // A division by a constant is the multiply by its reciprocal, rounded once here: exactly the quotient
         // for a power of two, within an ulp and a half elsewhere, where the device owes a division two and a
         // half and each rounds its own. Only where the constant and its reciprocal are normal floats.
-        if (instruction.mOp != spv::OpFDiv)
+        if (instruction.mOp != spv::OpFDiv) {
             continue;
+        }
         const std::uint32_t type = operandAt(instruction, 0);
         const std::optional<std::size_t> count = floatComponents(type);
         const std::optional<std::vector<std::uint32_t>> divisor
             = count.has_value() ? componentsOf(operandAt(instruction, 3), *count) : std::nullopt;
-        if (!divisor.has_value())
+        if (!divisor.has_value()) {
             continue;
+        }
 
         std::vector<std::uint32_t> reciprocal;
         for (const std::uint32_t bits : *divisor) {
             const auto value = std::bit_cast<float>(bits);
             const float inverse = 1.0f / value;
-            if (!std::isnormal(value) || !std::isnormal(inverse))
+            if (!std::isnormal(value) || !std::isnormal(inverse)) {
                 break;
+            }
             reciprocal.push_back(std::bit_cast<std::uint32_t>(inverse));
         }
-        if (reciprocal.size() != *count)
+        if (reciprocal.size() != *count) {
             continue;
+        }
 
         instruction.mOp = spv::OpFMul;
         instruction.mOperands[3] = floatValue(type, reciprocal);
@@ -1388,26 +1464,31 @@ std::uint32_t Pinner::glsl(
 std::vector<std::uint32_t> Pinner::split(std::uint32_t value) {
     const std::uint32_t type = typeOfValue(value);
     const Type& shape = typeNamed(type);
-    if (shape.mKind == Kind::Float)
+    if (shape.mKind == Kind::Float) {
         return { value };
-    if (shape.mKind != Kind::Vector)
+    }
+    if (shape.mKind != Kind::Vector) {
         throw Rtx::InputError(std::format("%{} is read as a float vector and is not one", value));
+    }
 
     std::vector<std::uint32_t> parts;
     parts.reserve(shape.mCount);
-    for (std::uint32_t at = 0; at < shape.mCount; ++at)
+    for (std::uint32_t at = 0; at < shape.mCount; ++at) {
         parts.push_back(make(spv::OpCompositeExtract, shape.mPart, { value, at }));
+    }
     return parts;
 }
 
 std::uint32_t Pinner::sumOfProducts(
     std::span<const std::uint32_t> left, std::span<const std::uint32_t> right, std::optional<std::uint32_t> result) {
     const std::uint32_t scalar = typeOfValue(left[0]);
-    if (typeNamed(scalar).mWidth != 32)
+    if (typeNamed(scalar).mWidth != 32) {
         throw Rtx::InputError("a rewrite of a sum of products over a float that is not 32 bits wide");
+    }
 
-    if (left.size() == 1)
+    if (left.size() == 1) {
         return emit(spv::OpFMul, scalar, result.has_value() ? *result : fresh(), { left[0], right[0] });
+    }
 
     std::uint32_t sum = make(spv::OpFMul, scalar, { left[0], right[0] });
     for (std::size_t at = 1; at < left.size(); ++at) {
@@ -1428,8 +1509,9 @@ void Pinner::perComponent(std::uint32_t type, std::uint32_t result,
 
     std::vector<std::uint32_t> parts;
     parts.reserve(shape.mCount);
-    for (std::uint32_t at = 0; at < shape.mCount; ++at)
+    for (std::uint32_t at = 0; at < shape.mCount; ++at) {
         parts.push_back(component(at, fresh()));
+    }
     emit(spv::OpCompositeConstruct, type, result, parts);
 }
 } // namespace
@@ -1468,22 +1550,27 @@ std::vector<std::uint32_t> guardFloatArithmetic(std::span<const std::uint32_t> m
     std::optional<std::size_t> types;
     forEachInstruction(module, [&](const Instruction& instruction) {
         const spv::Op op = instruction.getOp();
-        if (op == spv::OpDecorate && instruction.operand(1) == spv::DecorationNoContraction)
+        if (op == spv::OpDecorate && instruction.operand(1) == spv::DecorationNoContraction) {
             decorated.insert(instruction.operand(0));
-        if (!types.has_value() && !beforeTypes(op))
+        }
+        if (!types.has_value() && !beforeTypes(op)) {
             types = instruction.getAt();
-        if (isRounding(op))
+        }
+        if (isRounding(op)) {
             rounding.push_back(instruction.operand(1));
+        }
     });
-    if (module[1] < 0x00010400u)
+    if (module[1] < 0x00010400u) {
         throw Rtx::InputError("a module older than SPIR-V 1.4 has no UserSemantic to mark the guard with");
+    }
 
     const std::size_t split = types.value_or(module.size());
     std::vector<std::uint32_t> guarded(module.begin(), module.begin() + static_cast<std::ptrdiff_t>(split));
     const std::vector<std::uint32_t> mark = spell(sGuardMark);
     for (const std::uint32_t id : rounding) {
-        if (decorated.contains(id))
+        if (decorated.contains(id)) {
             continue;
+        }
         guarded.push_back(3u << spv::WordCountShift | spv::OpDecorate);
         guarded.insert(guarded.end(), { id, static_cast<std::uint32_t>(spv::DecorationNoContraction) });
         guarded.push_back(static_cast<std::uint32_t>(3 + mark.size()) << spv::WordCountShift | spv::OpDecorateString);

@@ -55,8 +55,9 @@ void CSVDoc::FileDialog::setContentList(const QStringList& fileList, bool orderO
 QStringList CSVDoc::FileDialog::selectedFilePaths() {
     QStringList filePaths;
 
-    for (ContentSelectorModel::EsmFile* file : mSelector->selectedFiles())
+    for (ContentSelectorModel::EsmFile* file : mSelector->selectedFiles()) {
         filePaths.append(file->filePath());
+    }
 
     return filePaths;
 }
@@ -127,10 +128,11 @@ void CSVDoc::FileDialog::buildOpenFileView() {
     setWindowTitle(tr("Open"));
     ui->projectGroupBox->setTitle(QString(""));
     ui->projectButtonBox->button(QDialogButtonBox::Ok)->setText("Open");
-    if (mSelector->isGamefileSelected())
+    if (mSelector->isGamefileSelected()) {
         ui->projectButtonBox->button(QDialogButtonBox::Ok)->setEnabled(true);
-    else
+    } else {
         ui->projectButtonBox->button(QDialogButtonBox::Ok)->setEnabled(false);
+    }
 
     if (!mDialogBuilt) {
         connect(mSelector, &ContentSelectorView::ContentSelector::signalAddonDataChanged, this,
@@ -146,8 +148,9 @@ void CSVDoc::FileDialog::slotAddonDataChanged(const QModelIndex& topleft, const 
 void CSVDoc::FileDialog::slotUpdateAcceptButton(std::int32_t) {
     QString name = "";
 
-    if (mFileWidget && mAction == ContentAction_New)
+    if (mFileWidget && mAction == ContentAction_New) {
         name = mFileWidget->getName();
+    }
 
     slotUpdateAcceptButton(name, true);
 }
@@ -157,20 +160,22 @@ void CSVDoc::FileDialog::slotUpdateAcceptButton(const QString& name, bool) {
 
     bool isNew = (mAction == ContentAction_New);
 
-    if (isNew)
+    if (isNew) {
         success = !name.isEmpty();
-    else if (success) {
+    } else if (success) {
         ContentSelectorModel::EsmFile* file = mSelector->selectedFiles().back();
         mAdjusterWidget->setName(file->filePath(), !file->isGameFile());
-    } else
+    } else {
         mAdjusterWidget->setName("", true);
+    }
 
     ui->projectButtonBox->button(QDialogButtonBox::Ok)->setEnabled(success);
 }
 
 QString CSVDoc::FileDialog::filename() const {
-    if (mAction == ContentAction_New)
+    if (mAction == ContentAction_New) {
         return "";
+    }
 
     return mSelector->currentFile();
 }

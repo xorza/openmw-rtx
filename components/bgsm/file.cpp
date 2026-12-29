@@ -21,8 +21,9 @@ MaterialFilePtr parse(Files::IStreamPtr&& inputStream) {
     } else if (shaderType == "BGSM") {
         file = std::make_shared<BGSMFile>();
         file->mShaderType = Bgsm::ShaderType::Lighting;
-    } else
+    } else {
         throw std::runtime_error("Invalid material file");
+    }
 
     file->read(stream);
     return file;
@@ -57,8 +58,9 @@ void MaterialFile::read(BGSMStream& stream) {
         stream.read(mDepthBias);
     }
     stream.read(mGrayscaleToPaletteColor);
-    if (mVersion >= 6)
+    if (mVersion >= 6) {
         stream.read(mMaskWrites);
+    }
 }
 
 void BGSMFile::read(BGSMStream& stream) {
@@ -74,8 +76,9 @@ void BGSMFile::read(BGSMStream& stream) {
         stream.read(mSpecularMap);
         stream.read(mLightingMap);
         stream.read(mFlowMap);
-        if (mVersion >= 17)
+        if (mVersion >= 17) {
             stream.read(mDistanceFieldAlphaMap);
+        }
     } else {
         stream.read(mEnvMap);
         stream.read(mGlowMap);
@@ -106,8 +109,9 @@ void BGSMFile::read(BGSMStream& stream) {
     stream.read(mWetnessControlSpecScale);
     stream.read(mWetnessControlSpecPowerScale);
     stream.read(mWetnessControlSpecMinvar);
-    if (mVersion < 10)
+    if (mVersion < 10) {
         stream.read(mWetnessControlEnvMapScale);
+    }
     stream.read(mWetnessControlFresnelPower);
     stream.read(mWetnessControlMetalness);
     if (mVersion >= 3) {
@@ -120,8 +124,9 @@ void BGSMFile::read(BGSMStream& stream) {
     stream.read(mRootMaterialPath);
     stream.read(mAnisoLighting);
     stream.read(mEmitEnabled);
-    if (mEmitEnabled)
+    if (mEmitEnabled) {
         stream.read(mEmittanceColor);
+    }
     stream.read(mEmittanceMult);
     stream.read(mModelSpaceNormals);
     stream.read(mExternalEmittance);
@@ -160,8 +165,9 @@ void BGSMFile::read(BGSMStream& stream) {
         if (mVersion >= 3) {
             stream.read(mTerrain);
             if (mTerrain) {
-                if (mVersion == 3)
+                if (mVersion == 3) {
                     stream.skip(4); // Unknown
+                }
 
                 stream.read(mTerrainParams);
             }
@@ -193,8 +199,9 @@ void BGEMFile::read(BGSMStream& stream) {
             // FIXME from Material-Editor: order might be wrong
             stream.read(mGlassBlurScaleBase);
 
-            if (mVersion >= 22)
+            if (mVersion >= 22) {
                 stream.read(mGlassBlurScaleFactor);
+            }
 
             stream.read(mGlassRefractionScaleBase);
         }
@@ -215,13 +222,17 @@ void BGEMFile::read(BGSMStream& stream) {
     stream.read(mLightingInfluence);
     stream.read(mEnvmapMinLOD);
     stream.read(mSoftDepth);
-    if (mVersion >= 11)
+    if (mVersion >= 11) {
         stream.read(mEmittanceColor);
-    if (mVersion >= 15)
+    }
+    if (mVersion >= 15) {
         stream.read(mAdaptiveEmissiveExposureParams);
-    if (mVersion >= 16)
+    }
+    if (mVersion >= 16) {
         stream.read(mGlowMapEnabled);
-    if (mVersion >= 20)
+    }
+    if (mVersion >= 20) {
         stream.read(mEffectPbrSpecular);
+    }
 }
 } // namespace Bgsm

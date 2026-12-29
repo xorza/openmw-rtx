@@ -28,33 +28,42 @@ void effectListCheck(
         std::int32_t effectIndex = ESM::MagicEffect::refIdToIndex(effect.mData.mEffectID);
         std::int32_t skillIndex = ESM::Skill::refIdToIndex(effect.mData.mSkill);
         std::int32_t attributeIndex = ESM::Attribute::refIdToIndex(effect.mData.mAttribute);
-        if (effectIndex < -1 || effectIndex >= ESM::MagicEffect::Length)
+        if (effectIndex < -1 || effectIndex >= ESM::MagicEffect::Length) {
             messages.add(id, "Effect #" + number + ": invalid effect ID", "", CSMDoc::Message::Severity_Error);
-        if (skillIndex < -1 || skillIndex >= ESM::Skill::Length)
+        }
+        if (skillIndex < -1 || skillIndex >= ESM::Skill::Length) {
             messages.add(id, "Effect #" + number + ": invalid skill", "", CSMDoc::Message::Severity_Error);
-        if (attributeIndex < -1 || attributeIndex >= ESM::Attribute::Length)
+        }
+        if (attributeIndex < -1 || attributeIndex >= ESM::Attribute::Length) {
             messages.add(id, "Effect #" + number + ": invalid attribute", "", CSMDoc::Message::Severity_Error);
+        }
 
-        if (effect.mData.mRange < ESM::RT_Self || effect.mData.mRange > ESM::RT_Target)
+        if (effect.mData.mRange < ESM::RT_Self || effect.mData.mRange > ESM::RT_Target) {
             messages.add(id, "Effect #" + number + ": invalid range", "", CSMDoc::Message::Severity_Error);
+        }
 
-        if (effect.mData.mArea < 0)
+        if (effect.mData.mArea < 0) {
             messages.add(id, "Effect #" + number + ": negative area", "", CSMDoc::Message::Severity_Error);
+        }
 
-        if (effect.mData.mDuration < 0)
+        if (effect.mData.mDuration < 0) {
             messages.add(id, "Effect #" + number + ": negative duration", "", CSMDoc::Message::Severity_Error);
+        }
 
-        if (effect.mData.mMagnMin < 0)
+        if (effect.mData.mMagnMin < 0) {
             messages.add(id, "Effect #" + number + ": negative minimum magnitude", "", CSMDoc::Message::Severity_Error);
+        }
 
-        if (effect.mData.mMagnMax < 0)
+        if (effect.mData.mMagnMax < 0) {
             messages.add(id, "Effect #" + number + ": negative maximum magnitude", "", CSMDoc::Message::Severity_Error);
-        else if (effect.mData.mMagnMax == 0)
+        } else if (effect.mData.mMagnMax == 0) {
             messages.add(id, "Effect #" + number + ": zero maximum magnitude", "", CSMDoc::Message::Severity_Warning);
+        }
 
-        if (effect.mData.mMagnMin > effect.mData.mMagnMax)
+        if (effect.mData.mMagnMin > effect.mData.mMagnMax) {
             messages.add(id, "Effect #" + number + ": minimum magnitude is higher than maximum magnitude", "",
                 CSMDoc::Message::Severity_Error);
+        }
 
         ++i;
     }
@@ -65,8 +74,9 @@ void ingredientEffectListCheck(
     bool hasEffects = false;
 
     for (std::size_t i = 0; i < 4; i++) {
-        if (ingredient.mData.mEffectID[i].empty())
+        if (ingredient.mData.mEffectID[i].empty()) {
             continue;
+        }
 
         hasEffects = true;
         std::int32_t effectIndex = ESM::MagicEffect::refIdToIndex(ingredient.mData.mEffectID[i]);
@@ -74,15 +84,19 @@ void ingredientEffectListCheck(
         std::int32_t attributeIndex = ESM::Attribute::refIdToIndex(ingredient.mData.mAttributes[i]);
 
         const std::string number = std::to_string(i + 1);
-        if (effectIndex < -1 || effectIndex >= ESM::MagicEffect::Length)
+        if (effectIndex < -1 || effectIndex >= ESM::MagicEffect::Length) {
             messages.add(id, "Effect #" + number + ": invalid effect ID", "", CSMDoc::Message::Severity_Error);
-        if (skillIndex < -1 || skillIndex >= ESM::Skill::Length)
+        }
+        if (skillIndex < -1 || skillIndex >= ESM::Skill::Length) {
             messages.add(id, "Effect #" + number + ": invalid skill", "", CSMDoc::Message::Severity_Error);
-        if (attributeIndex < -1 || attributeIndex >= ESM::Attribute::Length)
+        }
+        if (attributeIndex < -1 || attributeIndex >= ESM::Attribute::Length) {
             messages.add(id, "Effect #" + number + ": invalid attribute", "", CSMDoc::Message::Severity_Error);
+        }
     }
 
-    if (!hasEffects)
+    if (!hasEffects) {
         messages.add(id, "No magic effects", "", CSMDoc::Message::Severity_Warning);
+    }
 }
 } // namespace CSMTools

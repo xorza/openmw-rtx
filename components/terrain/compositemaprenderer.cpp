@@ -31,8 +31,9 @@ void CompositeMapRenderer::drawImplementation(osg::RenderInfo& renderInfo) const
 
     std::scoped_lock lock(mMutex);
 
-    if (mImmediateCompileSet.empty() && mCompileSet.empty())
+    if (mImmediateCompileSet.empty() && mCompileSet.empty()) {
         return;
+    }
 
     while (!mImmediateCompileSet.empty()) {
         std::shared_ptr<CompositeMap> node = *mImmediateCompileSet.begin();
@@ -72,11 +73,13 @@ void CompositeMapRenderer::compile(CompositeMap& compositeMap, osg::RenderInfo& 
     osg::State& state = *renderInfo.getState();
     osg::GLExtensions* ext = state.get<osg::GLExtensions>();
 
-    if (!mFBO)
+    if (!mFBO) {
         return;
+    }
 
-    if (!ext->isFrameBufferObjectSupported)
+    if (!ext->isFrameBufferObjectSupported) {
         return;
+    }
 
     osg::FrameBufferAttachment attach(compositeMap.mTexture);
     mFBO->setAttachment(osg::Camera::COLOR_BUFFER, attach);
@@ -99,23 +102,26 @@ void CompositeMapRenderer::compile(CompositeMap& compositeMap, osg::RenderInfo& 
         osg::Drawable* drw = compositeMap.mDrawables[i];
         osg::StateSet* stateset = drw->getStateSet();
 
-        if (stateset)
+        if (stateset) {
             renderInfo.getState()->pushStateSet(stateset);
+        }
 
         renderInfo.getState()->apply();
 
         glViewport(0, 0, compositeMap.mTexture->getTextureWidth(), compositeMap.mTexture->getTextureHeight());
         drw->drawImplementation(renderInfo);
 
-        if (stateset)
+        if (stateset) {
             renderInfo.getState()->popStateSet();
+        }
 
         ++compositeMap.mCompiled;
 
         compositeMap.mDrawables[i] = nullptr;
     }
-    if (compositeMap.mCompiled == compositeMap.mDrawables.size())
+    if (compositeMap.mCompiled == compositeMap.mDrawables.size()) {
         compositeMap.mDrawables = std::vector<osg::ref_ptr<osg::Drawable>>();
+    }
 
     state.haveAppliedAttribute(osg::StateAttribute::VIEWPORT);
 
@@ -133,18 +139,19 @@ void CompositeMapRenderer::setTargetFrameRate(float framerate) {
 
 void CompositeMapRenderer::addCompositeMap(const std::shared_ptr<CompositeMap>& compositeMap, bool immediate) {
     std::scoped_lock lock(mMutex);
-    if (immediate)
+    if (immediate) {
         mImmediateCompileSet.insert(compositeMap);
-    else
+    } else {
         mCompileSet.insert(compositeMap);
+    }
 }
 
 void CompositeMapRenderer::setImmediate(const std::shared_ptr<CompositeMap>& compositeMap) {
     std::scoped_lock lock(mMutex);
     auto found = mCompileSet.find(compositeMap);
-    if (found == mCompileSet.end())
+    if (found == mCompileSet.end()) {
         return;
-    else {
+    } else {
         mImmediateCompileSet.insert(compositeMap);
         mCompileSet.erase(found);
     }

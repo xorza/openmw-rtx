@@ -17,8 +17,9 @@ void GAME::load(ESM::ESMReader& esm) {
     esm.getT(mGMDT.mWeatherTransition);
     esm.getT(mGMDT.mTimeOfNextTransition);
     esm.getT(mGMDT.mMasserPhase);
-    if (hasSecundaPhase)
+    if (hasSecundaPhase) {
         esm.getT(mGMDT.mSecundaPhase);
+    }
 
     mGMDT.mWeatherTransition &= (0x000000ff);
     mGMDT.mSecundaPhase &= (0x000000ff);

@@ -116,8 +116,9 @@ TEST_F(RtxVisibilityTest, theSunLightsWhatItFacesAndTheOccluderTakesItAway) {
     const auto render = [&](const osg::Vec3f& direction, const osg::Vec3f& irradiance, Occluder blocked,
                             const osg::Vec3f& sky = osg::Vec3f(), std::uint32_t noShadows = 0) {
         SceneDesc scene = makeWall(identities);
-        if (blocked != Occluder::None)
+        if (blocked != Occluder::None) {
             addQuad(scene, occluder, sNoRow, blocked == Occluder::FacingTheSun ? osg::Matrixf::identity() : turned);
+        }
 
         Shaders::VisibilityConstants camera = base;
         camera.mNoSkyShadows = noShadows;
@@ -276,9 +277,10 @@ TEST_F(RtxVisibilityTest, aBlendIsAPaneWhereItsTextureNeverClosesAndACutWhereItI
     render(mask, std::span<const TextureData>(&faintTexture.mData, 1));
     std::vector<float> bits;
     mProbe.readChannel(Channel::Shadowed, bits);
-    for (std::size_t value = 3; value < bits.size(); value += 4)
+    for (std::size_t value = 3; value < bits.size(); value += 4) {
         ASSERT_TRUE(Testing::shadowOpen(bits[value]))
             << "a light ray stopped on a texel under the cut at " << value / 4;
+    }
 }
 
 /// **A pane glows by the share a blend in display values draws**, `Shaders::displayBlendShare`: a Dunmer
@@ -314,13 +316,15 @@ TEST_F(RtxVisibilityTest, aPaneGlowsByTheShareABlendInDisplayValuesDraws) {
 
     const auto glowAt = [&](AlphaMode mode, std::size_t panesInFront = 0) {
         std::array<osg::Vec3f, 4> quad = uprightQuadAt(32.0f, 0.0f);
-        for (osg::Vec3f& corner : quad)
+        for (osg::Vec3f& corner : quad) {
             corner = osg::Vec3f(corner.x(), 0.0f, corner.z());
+        }
 
         SceneDesc scene(identities);
-        for (std::size_t pane = 0; pane < panesInFront; ++pane)
+        for (std::size_t pane = 0; pane < panesInFront; ++pane) {
             addPane(scene, uprightQuadAt(20.0f, -50.0f + 5.0f * static_cast<float>(pane)),
                 osg::Vec4f(0.0f, 0.0f, 0.0f, 0.5f));
+        }
         const MeshIndex mesh = Testing::addMesh(
             scene, MeshArrays{ .mPositions = quad, .mTexCoords = sQuadUv, .mIndices = sQuadIndices });
         const MaterialIndex material = scene.addMaterial(Material{
@@ -417,8 +421,9 @@ TEST_F(RtxVisibilityTest, everyLayerOfAStackIsPeeledAndNotOnlyTheNearest) {
     deep[depth - 1] = half;
     const float faintsThrough = [&] {
         float left = 1.0f;
-        for (std::size_t layer = 0; layer + 1 < depth; ++layer)
+        for (std::size_t layer = 0; layer + 1 < depth; ++layer) {
             left *= 1.0f - faint.a();
+        }
         return left;
     }();
     EXPECT_EQ(litThroughStack(std::span(deep).first(depth), bright, packed),
@@ -451,8 +456,9 @@ TEST_F(RtxVisibilityTest, aShellIsPeeledFromTheFaceItShowsAndNotFromItsBack) {
     // so its ray runs at x = -y and a pane on it is centred there.
     const auto paneAt = [](float away, bool facingTheEye) {
         std::array<osg::Vec3f, 4> pane = uprightQuadAt(10.0f, away);
-        for (osg::Vec3f& corner : pane)
+        for (osg::Vec3f& corner : pane) {
             corner.x() -= away;
+        }
 
         return facingTheEye ? pane : turned(pane);
     };
@@ -514,9 +520,10 @@ TEST_F(RtxVisibilityTest, aLayerPastTheRaysReadsItsShadowOutOfTheAir) {
     const auto litBehind = [&](std::size_t faints, Layers kind, Over over) {
         SceneDesc scene(identities);
         const bool material = kind == Layers::Material;
-        for (std::size_t layer = 0; layer < faints; ++layer)
+        for (std::size_t layer = 0; layer < faints; ++layer) {
             addPane(scene, uprightQuadAt(20.0f, -50.0f + 5.0f * static_cast<float>(layer)),
                 osg::Vec4f(0.0f, 0.0f, 0.0f, material ? faint : 1.0f), material ? 1.0f : faint);
+        }
         addPane(scene, uprightQuadAt(20.0f, 0.0f), osg::Vec4f(1.0f, 1.0f, 1.0f, material ? 0.5f : 1.0f),
             material ? 1.0f : 0.5f);
 
@@ -594,8 +601,9 @@ TEST_F(RtxVisibilityTest, aFadedPlacementIsSeenThroughWhateverItsMaterialSays) {
         constexpr std::uint32_t size = 33;
 
         SceneDesc scene = makeWall(identities);
-        if (fade.has_value())
+        if (fade.has_value()) {
             addPane(scene, pane, black, *fade);
+        }
         shoot(scene, {}, wallCamera(size, bright), size);
 
         std::vector<float> surface;
@@ -661,11 +669,12 @@ TEST_F(RtxSettlingTest, aTranslucentOccluderDimsTheSunRatherThanStoppingIt) {
                  Testing::penumbraeOf(shadowed, penumbrae);
                  EXPECT_EQ(shadowed[centre * 4], whole) << "the light under the pane, as though it got through";
                  EXPECT_EQ(penumbrae[centre], Shaders::SHADOW_PENUMBRA_DRAWN);
-                 for (std::size_t pixel = 0; pixel < penumbrae.size(); ++pixel)
+                 for (std::size_t pixel = 0; pixel < penumbrae.size(); ++pixel) {
                      if (penumbrae[pixel] == Shaders::SHADOW_PENUMBRA_DRAWN) {
                          ++drawn.mDraws;
                          drawn.mOpen += Testing::shadowOpen(shadowed[pixel * 4 + 3]) ? 1 : 0;
                      }
+                 }
              } });
         EXPECT_GE(drawn.mDraws, std::size_t{ frames });
         return drawn;
@@ -814,12 +823,13 @@ TEST_F(RtxVisibilityTest, aCutoutStopsARayOnItsMaskAndLetsItThroughTheHoles) {
     constexpr std::uint32_t seam = size / 2;
 
     std::vector<std::uint8_t> bytes(std::size_t{ extent } * extent * 4);
-    for (std::uint32_t y = 0; y < extent; ++y)
+    for (std::uint32_t y = 0; y < extent; ++y) {
         for (std::uint32_t x = 0; x < extent; ++x) {
             std::uint8_t* const texel = &bytes[(std::size_t{ y } * extent + x) * 4];
             texel[0] = 255;
             texel[3] = x < extent / 2 ? 0 : 255;
         }
+    }
 
     const MipLevel level{ 0, extent, extent };
     const TextureData data{
@@ -865,7 +875,7 @@ TEST_F(RtxVisibilityTest, aCutoutStopsARayOnItsMaskAndLetsItThroughTheHoles) {
 
     const std::vector<std::uint8_t> cutout = render(AlphaMode::Cutout, 0.5f);
     ASSERT_EQ(cutout.size(), std::size_t{ size } * size * 4);
-    for (std::uint32_t row = 0; row < size; ++row)
+    for (std::uint32_t row = 0; row < size; ++row) {
         for (std::uint32_t column = 0; column < size; ++column) {
             const std::uint8_t* const pixel = &cutout[(std::size_t{ row } * size + column) * 4];
             if (column >= seam) {
@@ -876,6 +886,7 @@ TEST_F(RtxVisibilityTest, aCutoutStopsARayOnItsMaskAndLetsItThroughTheHoles) {
                 ASSERT_NEAR(pixel[1], wallGrey, 1) << "green at " << column << ", " << row;
             }
         }
+    }
 
     // **The test's sides, and not "at least"**: `LESS` at the same half keeps the bare
     // texels and cuts the painted ones, which is the complement of the cut above to the
@@ -899,10 +910,12 @@ TEST_F(RtxVisibilityTest, aCutoutStopsARayOnItsMaskAndLetsItThroughTheHoles) {
     // 1024 pixels: 128 and 384 on average, held within four deviations, `4 sqrt(1024 a (1 - a))`, 42 and 62.
     constexpr std::uint32_t frames = 16;
     const auto alphaOf = [&](std::uint32_t column) {
-        if (column == seam - 2 || column == 1)
+        if (column == seam - 2 || column == 1) {
             return 0.125;
-        if (column == seam - 1 || column == 0)
+        }
+        if (column == seam - 1 || column == 0) {
             return 0.375;
+        }
         return -1.0;
     };
     std::vector<std::uint32_t> met(size, 0);
@@ -910,7 +923,7 @@ TEST_F(RtxVisibilityTest, aCutoutStopsARayOnItsMaskAndLetsItThroughTheHoles) {
         const std::vector<std::uint8_t> blended
             = render(AlphaMode::Blend, 0.0f, Shaders::ALPHA_PASSES_AT | Shaders::ALPHA_PASSES_ABOVE, frame);
         ASSERT_EQ(blended.size(), cutout.size());
-        for (std::uint32_t row = 0; row < size; ++row)
+        for (std::uint32_t row = 0; row < size; ++row) {
             for (std::uint32_t column = 0; column < size; ++column) {
                 const std::size_t at = (std::size_t{ row } * size + column) * 4;
                 if (alphaOf(column) < 0.0) {
@@ -921,6 +934,7 @@ TEST_F(RtxVisibilityTest, aCutoutStopsARayOnItsMaskAndLetsItThroughTheHoles) {
                     << "a soft texel met is the mask, and one passed the wall, at " << column << ", " << row;
                 met[column] += blended[at + 1] == 0 ? 1u : 0u;
             }
+        }
     }
     for (const std::uint32_t column : { seam - 2, seam - 1, 0u, 1u }) {
         const double samples = frames * size;
@@ -955,12 +969,13 @@ TEST_F(RtxVisibilityTest, aCutoutKeepsItsCoverageWithDistanceAsTheRasterizerKeep
     constexpr std::uint32_t extent = 16;
 
     std::vector<std::uint8_t> bytes(std::size_t{ extent } * extent * 4);
-    for (std::uint32_t y = 0; y < extent; ++y)
+    for (std::uint32_t y = 0; y < extent; ++y) {
         for (std::uint32_t x = 0; x < extent; ++x) {
             std::uint8_t* const texel = &bytes[(std::size_t{ y } * extent + x) * 4];
             texel[0] = 255;
             texel[3] = (x + y) % 2 == 0 ? 255 : 0;
         }
+    }
 
     const MipLevel level{ 0, extent, extent };
     const TextureData file{
@@ -975,8 +990,9 @@ TEST_F(RtxVisibilityTest, aCutoutKeepsItsCoverageWithDistanceAsTheRasterizerKeep
     ChainBuild chain;
     chain.build(file, levelsTo1x1(extent, extent));
     Misc::ByteBuffer whole(file.mBytes.begin(), file.mBytes.end());
-    for (std::uint32_t at = 1; at < chain.getLevelCount(); ++at)
+    for (std::uint32_t at = 1; at < chain.getLevelCount(); ++at) {
         whole.insert(whole.end(), chain.getTexels(at).begin(), chain.getTexels(at).end());
+    }
     std::vector<MipLevel> levels{ level };
     auto laid = static_cast<std::uint32_t>(file.mBytes.size());
     for (std::uint32_t side = extent / 2; side >= 1; side /= 2) {
@@ -995,8 +1011,9 @@ TEST_F(RtxVisibilityTest, aCutoutKeepsItsCoverageWithDistanceAsTheRasterizerKeep
 
     const auto cardShare = [&](float tiles) {
         std::array<osg::Vec2f, 4> uv = sQuadUv;
-        for (osg::Vec2f& corner : uv)
+        for (osg::Vec2f& corner : uv) {
             corner *= tiles;
+        }
 
         SceneIdentities identities;
         SceneDesc scene = makeWall(identities);
@@ -1012,8 +1029,9 @@ TEST_F(RtxVisibilityTest, aCutoutKeepsItsCoverageWithDistanceAsTheRasterizerKeep
         const std::vector<std::uint8_t> shot
             = shoot(scene, textures, camera, size, Shot{ .mFrames = 1, .mShow = SurfaceView::Albedo }).bytes();
         std::size_t card = 0;
-        for (std::size_t i = 0; i < shot.size(); i += 4)
+        for (std::size_t i = 0; i < shot.size(); i += 4) {
             card += shot[i + 1] == 0 ? 1 : 0;
+        }
         return static_cast<float>(card) / static_cast<float>(size * size);
     };
 
@@ -1060,12 +1078,15 @@ TEST_F(RtxVisibilityTest, aLampLightsAWallByItsFalloffAndAnObstacleTakesItAway) 
             unlit.mLampLit = false;
             scene.setMaterial(wall, unlit);
         }
-        if (light.has_value())
+        if (light.has_value()) {
             scene.addLight(*light);
-        for (const Light& also : more)
+        }
+        for (const Light& also : more) {
             scene.addLight(also);
-        if (blocked)
+        }
+        if (blocked) {
             addQuad(scene, occluder);
+        }
 
         Shaders::VisibilityConstants camera = base;
         camera.mNoLamps = noLamps;
@@ -1204,20 +1225,23 @@ TEST_F(RtxVisibilityTest, aLampCarriedAcrossTheLightGridLightsEveryCopyWhereItSt
     SceneDesc scene = makeWall(identities, 5.0f);
     const auto carry = [&](float x, bool handOver) {
         scene.clearPlacement();
-        for (const Light& lamp : lit(x))
+        for (const Light& lamp : lit(x)) {
             scene.addLight(lamp);
+        }
         return shoot(scene, {}, camera, size, { .mSetScene = handOver }).mRadiance;
     };
 
     const std::vector<float> first = carry(-600.0f, true);
-    for (std::int32_t at = -3; at < 4; ++at)
+    for (std::int32_t at = -3; at < 4; ++at) {
         carry(150.0f * static_cast<float>(at), false);
+    }
     const std::vector<float> one = carry(600.0f, false);
     const std::vector<float> other = carry(600.0f, false);
 
     SceneDesc fresh = makeWall(identities, 5.0f);
-    for (const Light& lamp : lit(600.0f))
+    for (const Light& lamp : lit(600.0f)) {
         fresh.addLight(lamp);
+    }
     const std::vector<float> placed = shoot(fresh, {}, camera, size).mRadiance;
 
     EXPECT_NE(placed, first) << "the lamp lights the wall where it stands, or this proves nothing";
@@ -1241,8 +1265,9 @@ TEST_F(RtxVisibilityTest, aLampThatTakesLightAwayTakesItOffTheExactSumWhereOneLa
     const auto lit = [&](std::span<const Light> lamps) {
         SceneDesc scene(identities);
         addPane(scene, uprightQuadAt(400.0f, 0.0f), osg::Vec4f(1.0f, 1.0f, 1.0f, 0.5f));
-        for (const Light& lamp : lamps)
+        for (const Light& lamp : lamps) {
             scene.addLight(lamp);
+        }
 
         Shaders::VisibilityConstants camera = Testing::makeCamera(
             osg::Vec3f(0.0f, -100.0f, 0.0f), osg::Vec3f(0.0f, 0.0f, 0.0f), 60.0f, size, size, 10000.0f);
@@ -1291,8 +1316,9 @@ TEST_F(RtxVisibilityTest, aComposingPointDrawsAFixedCountOfLampsAndKeepsTheirMea
         SceneIdentities identities;
         SceneDesc scene(identities);
         addPane(scene, uprightQuadAt(400.0f, 0.0f), osg::Vec4f(1.0f, 1.0f, 1.0f, 0.5f));
-        for (const Light& lamp : lamps)
+        for (const Light& lamp : lamps) {
             scene.addLight(lamp);
+        }
 
         Shaders::VisibilityConstants camera = Testing::makeCamera(
             osg::Vec3f(0.0f, -100.0f, 0.0f), osg::Vec3f(0.0f, 0.0f, 0.0f), 60.0f, size, size, 10000.0f);
@@ -1306,8 +1332,9 @@ TEST_F(RtxVisibilityTest, aComposingPointDrawsAFixedCountOfLampsAndKeepsTheirMea
 
     const Frame walked = lit(0u, 64);
     const Frame drawn = lit(2u, 64);
-    for (std::size_t channel = 0; channel < 3; ++channel)
+    for (std::size_t channel = 0; channel < 3; ++channel) {
         EXPECT_NEAR(drawn.mean(channel), walked.mean(channel), walked.mean(channel) * 0.01f) << "channel " << channel;
+    }
 
     EXPECT_NE(lit(2u, 1).mRadiance, lit(0u, 1).mRadiance) << "the count is not read";
 }
@@ -1496,8 +1523,9 @@ TEST_F(RtxVisibilityTest, aBouncesLandingTakesItsLobeAsDiffuse) {
     for (const std::uint32_t rays : { 1u, 2u }) {
         const std::vector<float> white = indirectOver(metalTexel, false, rays);
         std::size_t landed = 0;
-        for (std::size_t value = 0; value < white.size(); value += 4)
+        for (std::size_t value = 0; value < white.size(); value += 4) {
             landed += white[value] > 0.0f ? 1 : 0;
+        }
         EXPECT_GT(landed, 0u) << "no bounce reached the floor lit, of " << rays << " bounce rays";
 
         // A metal at a middling roughness, and a dielectric at three: the map's red is its metalness and
@@ -1508,9 +1536,10 @@ TEST_F(RtxVisibilityTest, aBouncesLandingTakesItsLobeAsDiffuse) {
             SCOPED_TRACE(testing::Message() << "metalness " << +map[0] << " roughness " << +map[1]);
             const std::vector<float> mapped = indirectOver(map, true, rays);
             ASSERT_EQ(mapped.size(), white.size());
-            for (std::size_t value = 0; value < white.size(); value += 4)
+            for (std::size_t value = 0; value < white.size(); value += 4) {
                 EXPECT_NEAR(mapped[value], white[value], white[value] * 0x1p-20f)
                     << "pixel " << value / 4 << " of " << rays << " bounce rays";
+            }
         }
     }
 }
@@ -1736,9 +1765,10 @@ TEST_F(RtxVisibilityTest, aSpecularMapReflectsTheLampByTheHostsLobe) {
         const float blue = std::max(albedoOf(dielectricF0, dielectricF0 * tint), Shaders::SPECULAR_ALBEDO_FLOOR);
         const std::array<float, 3> held{ wanted, wanted, blue };
         const float brightest = std::max(wanted, blue);
-        for (std::size_t channel = 0; channel < 3; ++channel)
+        for (std::size_t channel = 0; channel < 3; ++channel) {
             EXPECT_NEAR(modulation[centre + channel], held[channel], brightest * (0x1p-9f + 1e-4f))
                 << "a hue of " << tint << " in red and green, channel " << channel;
+        }
     }
 
     // **A scene that wears no map leaves the lobe's channels holding no lobe**, though the
@@ -1797,8 +1827,9 @@ TEST_F(RtxVisibilityTest, aSpecularMapReflectsTheLampByTheHostsLobe) {
     // roughness, and the reflectance of a metal, which is its base colour.
     const osg::Vec3f shownNormal = lit(0, true, SurfaceView::Normal);
     const osg::Vec3f wantedNormal = mapped * 0.5f + osg::Vec3f(0.5f, 0.5f, 0.5f);
-    for (std::int32_t axis = 0; axis < 3; ++axis)
+    for (std::int32_t axis = 0; axis < 3; ++axis) {
         EXPECT_NEAR(shownNormal[axis], wantedNormal[axis], 1e-5f) << axis;
+    }
     EXPECT_EQ(lit(0, false, SurfaceView::Roughness), osg::Vec3f(roughness, roughness, roughness));
     EXPECT_EQ(lit(255, false, SurfaceView::Specular), osg::Vec3f(base, base, base));
 }
@@ -1831,8 +1862,9 @@ TEST_F(RtxVisibilityTest, aGlossySurfaceThatTurnsUnderAPixelIsAsRoughAsTheTurnsI
     const auto roughnessUnder = [&](float turn) {
         const std::array<osg::Vec3f, 4> wall = uprightQuadAt(10.0f, 0.0f);
         std::array<osg::Vec3f, 4> normals;
-        for (std::size_t at = 0; at < normals.size(); ++at)
+        for (std::size_t at = 0; at < normals.size(); ++at) {
             normals[at] = osg::Vec3f(turn * wall[at].x(), -1.0f, turn * wall[at].z());
+        }
 
         SceneDesc scene(identities);
         const MeshIndex mesh = Testing::addMesh(scene,
@@ -1848,10 +1880,11 @@ TEST_F(RtxVisibilityTest, aGlossySurfaceThatTurnsUnderAPixelIsAsRoughAsTheTurnsI
     };
 
     const float footprint = distance * camera.mEyes.mWorld.mSpreadAngle;
-    for (const float turn : { 0.1f, 0.2f })
+    for (const float turn : { 0.1f, 0.2f }) {
         EXPECT_NEAR(
             roughnessUnder(turn), Shaders::widenedRoughness(painted, footprint * footprint * turn * turn / 8.0f), 1e-4f)
             << "turning " << turn << " a unit, under a footprint " << footprint << " across";
+    }
 
     EXPECT_EQ(roughnessUnder(0.0f), painted) << "a wall that does not turn";
     EXPECT_GT(roughnessUnder(0.2f), roughnessUnder(0.1f) + 0.01f) << "the more it turns, the rougher";
@@ -1943,8 +1976,9 @@ TEST_F(RtxVisibilityTest, aGrazingNormalMappedSurfaceLosesWhatItsAnisotropicRead
     const auto wallTurnedBy = [&](float degrees) {
         const osg::Matrixf turn = osg::Matrixf::rotate(osg::DegreesToRadians(degrees), osg::Vec3f(0, 0, 1));
         std::array<osg::Vec3f, 4> positions;
-        for (std::size_t at = 0; at < positions.size(); ++at)
+        for (std::size_t at = 0; at < positions.size(); ++at) {
             positions[at] = sWallQuad[at] * turn;
+        }
         const osg::Vec3f normal = osg::Vec3f(0.0f, -1.0f, 0.0f) * turn;
         const osg::Vec3f across = osg::Vec3f(1.0f, 0.0f, 0.0f) * turn;
         const std::array<osg::Vec3f, 4> normals{ normal, normal, normal, normal };
@@ -1983,8 +2017,9 @@ TEST_F(RtxVisibilityTest, aGrazingNormalMappedSurfaceLosesWhatItsAnisotropicRead
     float inside = std::numeric_limits<float>::quiet_NaN();
     for (std::int32_t half = -24; half <= 24 && std::isnan(inside); ++half) {
         const float step = static_cast<float>(half) / 2.0f;
-        if (const float level = levelRead(0.0f, step, 16); level > 0.05f && level < 0.95f)
+        if (const float level = levelRead(0.0f, step, 16); level > 0.05f && level < 0.95f) {
             inside = level - step;
+        }
     }
     ASSERT_FALSE(std::isnan(inside)) << "no epsilon put the read inside the map's first level";
 
@@ -2038,8 +2073,9 @@ TEST_F(RtxVisibilityTest, aMapThatStandsInIsReadAsNoMap) {
     const auto lit = [&](Role role, Held held) {
         std::array<TextureData, 3> textures{ describeTexel(sBaseTexel, TextureIndex(0)),
             describeTexel(sMapTexel, TextureIndex(1)), describeTexel(sMapTexel, TextureIndex(2)) };
-        if (held == Held::StandIn)
+        if (held == Held::StandIn) {
             textures[1].mSource = TextureSource::StandIn;
+        }
 
         SceneDesc scene(identities);
         const MeshIndex mesh = Testing::addMesh(scene,
@@ -2153,12 +2189,13 @@ TEST_F(RtxVisibilityTest, aMetalHoldsTheLampsItsLobeReturnsAndIsSampledWithNoNoi
 
     const osg::Vec3f toFirst(0.0f, -1.0f, 0.0f);
     const osg::Vec3f toSecond(-0.6f, -0.8f, 0.0f);
-    for (const osg::Vec3f& towards : { toFirst, toSecond })
+    for (const osg::Vec3f& towards : { toFirst, toSecond }) {
         wall.mScene.addLight(Light{
             .mPosition = towards * 50.0f,
             .mIntensity = osg::Vec3f(4000.0f, 4000.0f, 4000.0f),
             .mReach = 500.0f,
         });
+    }
 
     const Shaders::VisibilityConstants camera = Testing::makeCamera(
         osg::Vec3f(100.0f, -100.0f, 0.0f), osg::Vec3f(0.0f, 0.0f, 0.0f), 60.0f, size, size, 10000.0f);
@@ -2389,12 +2426,13 @@ TEST_F(RtxVisibilityTest, aLeafIsLitThroughItsBackAndClothAndSolidsAreNot) {
                               FoldedShape{ .mSheet = sheet }),
                 .mMaterial = scene.addMaterial(material) });
 
-        if (lamp)
+        if (lamp) {
             scene.addLight(Light{
                 .mPosition = lit,
                 .mIntensity = osg::Vec3f(4000.0f, 4000.0f, 4000.0f),
                 .mReach = 500.0f,
             });
+        }
 
         Shaders::VisibilityConstants camera = Testing::makeCamera(
             osg::Vec3f(100.0f, -100.0f, 0.0f), osg::Vec3f(0.0f, 0.0f, 0.0f), 60.0f, size, size, 10000.0f);
@@ -2512,8 +2550,9 @@ protected:
 
     SceneDesc sceneWith(const std::optional<Light>& lamp, float depth, std::optional<float> edge) {
         SceneDesc scene = makeWall(mIdentities);
-        if (lamp.has_value())
+        if (lamp.has_value()) {
             scene.addLight(*lamp);
+        }
         if (edge.has_value()) {
             const std::array quad = halfPlane(depth, *edge);
             addQuad(scene, quad);
@@ -2654,8 +2693,9 @@ TEST_F(RtxVisibilityTest, aFloorInsideAFillIsLitFromEverySideAndShadowedByNothin
     const auto render = [&](bool fill, bool underneath) {
         SceneDesc scene(identities);
         addQuad(scene, sheetAt(4000.0f, 0.0f));
-        if (underneath)
+        if (underneath) {
             addQuad(scene, sheetAt(4000.0f, -10.0f));
+        }
         scene.addLight(Light{
             .mPosition = osg::Vec3f(300.0f, 0.0f, 0.5f),
             .mIntensity = osg::Vec3f(500000.0f, 500000.0f, 500000.0f),
@@ -2871,14 +2911,16 @@ TEST_F(RtxVisibilityTest, theFillIsReflectedByTheAmbientAlbedoAndALampsBounceByT
               const MaterialIndex floor = scene.addMaterial(Material{ .mDiffuseColour = osg::Vec3f(0.5f, 0.5f, 0.5f),
                   .mAmbientColour = osg::Vec3f(ambient, ambient, ambient) });
               addQuad(scene, sheetAt(4000.0f, 0.0f), floor);
-              if (lidded)
+              if (lidded) {
                   addQuad(scene, sheetAt(4000.0f, lid));
-              if (lamp)
+              }
+              if (lamp) {
                   scene.addLight(Light{
                       .mPosition = osg::Vec3f(0.0f, 0.0f, 0.75f * lid),
                       .mIntensity = osg::Vec3f(4000.0f, 4000.0f, 4000.0f),
                       .mReach = 500.0f,
                   });
+              }
 
               Shaded shaded{ .mFrame = shoot(scene, {}, camera, size, { .mFilter = filter }) };
               EXPECT_EQ(shaded.mFrame.mHits, size * size);
@@ -2907,16 +2949,19 @@ TEST_F(RtxVisibilityTest, theFillIsReflectedByTheAmbientAlbedoAndALampsBounceByT
     // The brightest colour value of a channel, past its alpha of one.
     const auto brightest = [](const std::vector<float>& values) {
         float most = 0.0f;
-        for (std::size_t value = 0; value < values.size(); ++value)
+        for (std::size_t value = 0; value < values.size(); ++value) {
             most = value % 4 == 3 ? most : std::max(most, values[value]);
+        }
         return most;
     };
 
     const auto expectHalved = [](const Frame& half, const Frame& whole, const std::string& where) {
-        for (std::size_t value = 0; value < whole.mRadiance.size(); value += 4)
-            for (std::size_t channel = 0; channel < 3; ++channel)
+        for (std::size_t value = 0; value < whole.mRadiance.size(); value += 4) {
+            for (std::size_t channel = 0; channel < 3; ++channel) {
                 ASSERT_EQ(half.at(value + channel), 0.5f * whole.at(value + channel))
                     << where << ": value " << value + channel;
+            }
+        }
     };
 
     const std::size_t centre = centreValueOf(size);
@@ -2964,9 +3009,11 @@ TEST_F(RtxVisibilityTest, theFillIsReflectedByTheAmbientAlbedoAndALampsBounceByT
     for (const auto& [road, where] : roads) {
         const Frame frame = shoot(open, {}, unbounced, size, road);
         EXPECT_EQ(frame.mHits, size * size) << where;
-        for (std::size_t value = 0; value < frame.mRadiance.size(); value += 4)
-            for (std::size_t channel = 0; channel < 3; ++channel)
+        for (std::size_t value = 0; value < frame.mRadiance.size(); value += 4) {
+            for (std::size_t channel = 0; channel < 3; ++channel) {
                 ASSERT_EQ(frame.at(value + channel), 0.125f) << where << ": value " << value + channel;
+            }
+        }
     }
 }
 
@@ -3222,8 +3269,9 @@ TEST_F(RtxVisibilityTest, aSeeThroughDrawIsThePlacementsAndNotItsSlots) {
 
     const auto floorUnder = [&](bool shifted, std::uint32_t key) {
         SceneDesc scene(identities);
-        if (shifted)
+        if (shifted) {
             addQuad(scene, sheetAt(100.0f, -1000.0f));
+        }
         addQuad(scene, sheetAt(40000.0f, 0.0f));
 
         Material glowing;
@@ -3260,8 +3308,9 @@ TEST_F(RtxVisibilityTest, aSeeThroughDrawIsThePlacementsAndNotItsSlots) {
     const std::array<TextureData, 1> leafTexture{ describeTexel(faint, TextureIndex(0)) };
     const auto leafOver = [&](bool shifted, std::uint32_t key) {
         SceneDesc scene(identities);
-        if (shifted)
+        if (shifted) {
             addQuad(scene, sheetAt(100.0f, -1000.0f));
+        }
         addQuad(scene, sheetAt(40000.0f, 0.0f));
         const Material leaf{
             .mDiffuse = scene.textures().add(VFS::Path::NormalizedView("leaf.dds")),
@@ -3310,8 +3359,9 @@ TEST_F(RtxSettlingTest, aLampsOwnModelGlowsToTheEyeAndLightsNothingByTheBounce) 
                     MeshArrays{
                         .mPositions = sheetAt(40000.0f, 0.0f), .mTexCoords = sQuadUv, .mIndices = sQuadIndices }),
                 .mMaterial = scene.addMaterial(Material{ .mDiffuse = diffuse, .mSpecular = map }) });
-        } else
+        } else {
             addQuad(scene, sheetAt(40000.0f, 0.0f));
+        }
 
         const MaterialIndex glowing
             = scene.addMaterial(Material{ .mEmissiveColour = osg::Vec3f(0.125f, 0.125f, 0.125f), .mTwoSided = true });
@@ -3585,8 +3635,9 @@ TEST_F(RtxVisibilityTest, aBounceDrawsItsDirectionByTheCosineAndNotUniformly) {
     // few per cent — and the rest must differ.
     const auto moved = [](const Frame& one, const Frame& other) {
         std::size_t count = 0;
-        for (std::size_t i = 1; i < one.mRadiance.size(); i += 4)
+        for (std::size_t i = 1; i < one.mRadiance.size(); i += 4) {
             count += one.byte(i) != other.byte(i) ? 1u : 0u;
+        }
 
         return count;
     };
@@ -3715,8 +3766,9 @@ TEST_F(RtxVisibilityTest, aGlossyFloorUnderAnEvenSkyGivesBackWhatItReflects) {
         EXPECT_EQ(frame.mHits, size * size);
 
         double sum = 0.0;
-        for (std::size_t at = 0; at < frame.mRadiance.size(); at += 4)
+        for (std::size_t at = 0; at < frame.mRadiance.size(); at += 4) {
             sum += static_cast<double>(frame.at(at));
+        }
 
         return sum / (double{ size } * size);
     };

@@ -42,8 +42,9 @@ namespace
 /// composes it — `Matrix::makeRotate(angle.x, X, angle.y, Y, angle.z, Z)` — so a raindrop
 /// leans into the wind exactly as the rasterizer leans it.
 osg::Vec3f leant(const osg::Vec3f& axis, const osg::Vec3f& angle) {
-    if (angle == osg::Vec3f())
+    if (angle == osg::Vec3f()) {
         return axis;
+    }
 
     osg::Matrixf turn;
     turn.makeRotate(angle.x(), osg::Vec3f(1.0f, 0.0f, 0.0f), angle.y(), osg::Vec3f(0.0f, 1.0f, 0.0f), angle.z(),
@@ -65,11 +66,13 @@ Result<const osg::Image*, std::string_view> readSprite(
     }
 
     const osg::Image* sprite = described.getTextureUse(SurfaceMap::Diffuse).get();
-    if (sprite == nullptr)
+    if (sprite == nullptr) {
         return sprite;
+    }
 
-    if (SceneUtil::EmbeddedImage::nameOf(*sprite).empty())
+    if (SceneUtil::EmbeddedImage::nameOf(*sprite).empty()) {
         return Err{ "its image is neither a file nor a model's own stamped image" };
+    }
 
     return sprite;
 }
@@ -82,8 +85,9 @@ void EmitterResolver::describeSprite(
     SurfaceDescription described;
     const TextureUse& use = described.getTextureUse(SurfaceMap::Diffuse);
     const Result<const osg::Image*, std::string_view> read = readSprite(shading, described);
-    if (!read.isOk())
+    if (!read.isOk()) {
         mScene.refusals().refuse(Refused::Emitter, particles.getName(), read.error());
+    }
     const TextureUse sprite = read.isOk() && read.value() != nullptr ? use : TextureUse{};
 
     held.mUntextured = read.isOk() && read.value() == nullptr;
@@ -91,8 +95,9 @@ void EmitterResolver::describeSprite(
     held.mVertexColour = described.mVertexColour;
     held.mDiffuseColour = decodeColour(described.mDiffuseColour);
     held.mOpacity = described.mOpacity;
-    if (sprite == held.mSprite)
+    if (sprite == held.mSprite) {
         return;
+    }
 
     // The image or its wrap changed under a controller, which no shipped system does but a chain that
     // animates may: the slots for the old one go back and the new one's are taken. Unnamed
@@ -102,14 +107,16 @@ void EmitterResolver::describeSprite(
     held.mSprite = sprite;
     held.mFacts = nullptr;
     held.mRefused = RefusedTakes();
-    if (sprite.get() != nullptr)
+    if (sprite.get() != nullptr) {
         takeSprite(particles, held);
+    }
 }
 
 void EmitterResolver::takeSprite(const osgParticle::ParticleSystem& particles, HeldSprite& held) {
     const std::uint64_t room = mScene.textures().getRoomMade();
-    if (held.mRefused.stands(sSpriteTake, room))
+    if (held.mRefused.stands(sSpriteTake, room)) {
         return;
+    }
 
     // Held, because nothing else can name them. An emitter is a placement and is thrown
     // away every frame, so this entry is the only lasting thing that says the sprite is in
@@ -126,8 +133,9 @@ void EmitterResolver::takeSprite(const osgParticle::ParticleSystem& particles, H
 
 void EmitterResolver::takeLighting(HeldSprite& held) {
     const std::uint64_t room = mScene.textures().getRoomMade();
-    if (held.mRefused.stands(sLightingTake, room))
+    if (held.mRefused.stands(sLightingTake, room)) {
         return;
+    }
 
     // The bake is keyed on the sprite's own slot, so two emitters drawing with one texture share one
     // bake, and it is made when the texture is opened for upload — `Residency`. Only
@@ -165,16 +173,18 @@ void EmitterResolver::add(const osgParticle::ParticleSystem& particles, std::spa
             ++mKeysLetGo;
         }
         held.mKey = key;
-    } else if (held.mSprite.get() != nullptr && held.mSlot.empty())
+    } else if (held.mSprite.get() != nullptr && held.mSlot.empty()) {
         takeSprite(particles, held);
-    else if (held.mSprite.get() != nullptr && held.mLighting.empty())
+    } else if (held.mSprite.get() != nullptr && held.mLighting.empty()) {
         takeLighting(held);
+    }
 
     // No image it can draw, or an image the texture table had no room for: a slot the shader
     // reads the sprite out of is what an emitter is drawn with, and it has none.
     // `describeSprite` said which. A surface that names no image draws with the white texel.
-    if (!held.mUntextured && (held.mSprite.get() == nullptr || held.mSlot.empty()))
+    if (!held.mUntextured && (held.mSprite.get() == nullptr || held.mSlot.empty())) {
         return;
+    }
 
     // Noted now and read when the walk is over. Whether this system has been integrated
     // this frame depends on where its `ParticleSystemUpdater` sits among its siblings — above
@@ -191,8 +201,9 @@ void EmitterResolver::add(const osgParticle::ParticleSystem& particles, std::spa
 }
 
 void EmitterResolver::flush(const std::span<Glow> glows) {
-    for (const Pending& pending : mPending)
+    for (const Pending& pending : mPending) {
         placeSprites(pending, glows);
+    }
 
     mPending.clear();
 }
@@ -243,10 +254,12 @@ void EmitterResolver::placeSprites(const Pending& pending, const std::span<Glow>
     const auto readParticle
         = [&](const osgParticle::Particle& particle) -> Result<std::optional<Sprite>, std::string_view> {
         const float radius = particle.getCurrentSize() * scale;
-        if (!std::isfinite(radius))
+        if (!std::isfinite(radius)) {
             return Err{ "a particle's size is not a finite number" };
-        if (!(radius > 0.0f))
+        }
+        if (!(radius > 0.0f)) {
             return std::nullopt;
+        }
 
         // `getCurrentColor`'s alpha and `getCurrentAlpha` are two separate ramps and the rasterizer multiplies
         // them; `ParticleColorAffector` forces the first to one, and multiplying both keeps that a fact about the
@@ -261,14 +274,17 @@ void EmitterResolver::placeSprites(const Pending& pending, const std::span<Glow>
         // rasterizer draws is multiplied by `alpha * actorFade`.
         const float opacity = tinted ? vertex.a() * particle.getCurrentAlpha() * held.mOpacity : held.mOpacity;
         const float alpha = held.mBlend == BlendKind::AddWhole ? 1.0f : opacity * pending.mFade;
-        if (!std::isfinite(alpha) || !isFinite(colour))
+        if (!std::isfinite(alpha) || !isFinite(colour)) {
             return Err{ "a particle's colour is not a finite number" };
-        if (!(alpha > 0.0f))
+        }
+        if (!(alpha > 0.0f)) {
             return std::nullopt;
+        }
 
         const osg::Vec3f stood = particle.getPosition() * place;
-        if (!isFinite(stood))
+        if (!isFinite(stood)) {
             return Err{ "a particle's place is not a finite number" };
+        }
 
         if (particle.getAngle() != angle) {
             angle = particle.getAngle();
@@ -276,10 +292,12 @@ void EmitterResolver::placeSprites(const Pending& pending, const std::span<Glow>
         }
 
         const float along = axis.length2();
-        if (!std::isfinite(along))
+        if (!std::isfinite(along)) {
             return Err{ "a particle's axis is not a finite number" };
-        if (oriented && !(along > 0.0f))
+        }
+        if (oriented && !(along > 0.0f)) {
             return std::nullopt;
+        }
 
         return Sprite{
             .mPosition = stood,
@@ -301,22 +319,27 @@ void EmitterResolver::placeSprites(const Pending& pending, const std::span<Glow>
 
         // A dead slot keeps its last position and is waiting to be born again. Drawing one is a
         // spark frozen where the previous one expired.
-        if (!particle->isAlive())
+        if (!particle->isAlive()) {
             continue;
+        }
 
         const Result<std::optional<Sprite>, std::string_view> sprite = readParticle(*particle);
         if (!sprite.isOk()) {
-            if (refused.empty())
+            if (refused.empty()) {
                 refused = sprite.error();
-        } else if (sprite.value().has_value())
+            }
+        } else if (sprite.value().has_value()) {
             mSpriteScratch.push_back(*sprite.value());
+        }
     }
 
-    if (!refused.empty())
+    if (!refused.empty()) {
         mScene.refusals().refuse(Refused::Sprites, particles.getName(), refused);
+    }
 
-    if (mSpriteScratch.empty())
+    if (mSpriteScratch.empty()) {
         return;
+    }
 
     // An untextured system is the white texel coloured by its particles, as the rasterizer
     // draws one, and lit as a flat card, having no alpha to bake.
@@ -336,11 +359,12 @@ void EmitterResolver::placeSprites(const Pending& pending, const std::span<Glow>
     // flame that asks and never for smoke, whose glow reads nothing of it.
     const SpriteEmitter& emitter = mScene.emitters().back();
     if (pending.mGlow.has_value() && emitter.isAdditive()) {
-        if (held.mUntextured)
+        if (held.mUntextured) {
             glows[*pending.mGlow].addSprites(emitter, mSpriteScratch, Shaders::UNTEXTURED_ALBEDO);
-        else {
-            if (held.mFacts == nullptr)
+        } else {
+            if (held.mFacts == nullptr) {
                 held.mFacts = &mThread.factsOf(*held.mSprite.get());
+            }
 
             glows[*pending.mGlow].addSprites(emitter, mSpriteScratch, meanUnder(held.mFacts->mMean, held.mBlend));
         }

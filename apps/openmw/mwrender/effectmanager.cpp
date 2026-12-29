@@ -49,10 +49,11 @@ void EffectManager::addEffect(VFS::Path::NormalizedView model, std::string_view 
     SceneUtil::AssignControllerSourcesVisitor assignVisitor(effect.mAnimTime);
     node->accept(assignVisitor);
 
-    if (isMagicVFX)
+    if (isMagicVFX) {
         overrideFirstRootTexture(VFS::Path::toNormalized(textureOverride), mResourceSystem, *node);
-    else
+    } else {
         overrideTexture(VFS::Path::toNormalized(textureOverride), mResourceSystem, *node);
+    }
 
     mParentNode->addChild(trans);
 

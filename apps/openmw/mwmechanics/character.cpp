@@ -89,15 +89,17 @@ std::string_view getBestAttack(const ESM::Weapon* weapon) {
     std::int32_t thrust = weapon->mData.mThrust[0] + weapon->mData.mThrust[1];
     // Each branch states its own case, kept apart to be read and changed as its own.
     // NOLINTBEGIN(bugprone-branch-clone)
-    if (slash == chop && slash == thrust)
+    if (slash == chop && slash == thrust) {
         return "slash";
-    else if (thrust >= chop && thrust >= slash)
+    } else if (thrust >= chop && thrust >= slash) {
         return "thrust";
-    else if (slash >= chop && slash >= thrust)
+    } else if (slash >= chop && slash >= thrust) {
         return "slash";
+    }
     // NOLINTEND(bugprone-branch-clone)
-    else
+    else {
         return "chop";
+    }
 }
 
 // Converts a movement Run state to its equivalent Walk state, if there is one.
@@ -329,20 +331,24 @@ std::string CharacterController::chooseRandomGroup(const std::string& prefix, st
     auto& prng = MWBase::Environment::get().getWorld()->getPrng();
 
     std::int32_t numAnims = 0;
-    while (mAnimation->hasAnimation(prefix + std::to_string(numAnims + 1)))
+    while (mAnimation->hasAnimation(prefix + std::to_string(numAnims + 1))) {
         ++numAnims;
+    }
 
     std::int32_t roll = Misc::Rng::rollDice(numAnims, prng) + 1; // [1, numAnims]
-    if (num)
+    if (num) {
         *num = roll;
+    }
     return prefix + std::to_string(roll);
 }
 
 void CharacterController::clearStateAnimation(std::string& anim) const {
-    if (anim.empty())
+    if (anim.empty()) {
         return;
-    if (mAnimation)
+    }
+    if (mAnimation) {
         mAnimation->disable(anim);
+    }
     anim.clear();
 }
 
@@ -379,8 +385,9 @@ void CharacterController::resetCurrentDeathState() {
 
 void CharacterController::refreshHitRecoilAnims() {
     auto& charClass = mPtr.getClass();
-    if (!charClass.isActor())
+    if (!charClass.isActor()) {
         return;
+    }
     const auto world = MWBase::Environment::get().getWorld();
     auto& stats = charClass.getCreatureStats(mPtr);
     bool knockout = stats.getFatigue().getCurrent() < 0 || stats.getFatigue().getBase() == 0;
@@ -403,21 +410,24 @@ void CharacterController::refreshHitRecoilAnims() {
 
     if (mHitState != CharState_None) {
         if (!mAnimation->isPlaying(mCurrentHit)) {
-            if (isKnockedOut() && mCurrentHit.empty() && knockout)
+            if (isKnockedOut() && mCurrentHit.empty() && knockout) {
                 return;
+            }
 
             mHitState = CharState_None;
             mCurrentHit.clear();
             stats.setKnockedDown(false);
             stats.setHitRecovery(false);
             resetCurrentIdleState();
-        } else if (isKnockedOut())
+        } else if (isKnockedOut()) {
             mAnimation->setLoopingEnabled(mCurrentHit, knockout);
+        }
         return;
     }
 
-    if (!knockout && !knockdown && !recovery && !block)
+    if (!knockout && !knockdown && !recovery && !block) {
         return;
+    }
 
     MWRender::Animation::AnimPriority priority(Priority_Knockdown);
     std::string_view startKey = "start";
@@ -443,18 +453,21 @@ void CharacterController::refreshHitRecoilAnims() {
 
     if (isRecovery()) {
         mCurrentHit = chooseRandomGroup(mCurrentHit);
-        if (mHitState == CharState_SwimHit && !mAnimation->hasAnimation(mCurrentHit))
+        if (mHitState == CharState_SwimHit && !mAnimation->hasAnimation(mCurrentHit)) {
             mCurrentHit = chooseRandomGroup(hitStateToAnimGroup(CharState_Hit));
+        }
     }
 
     // Cancel upper body animations
     if (isKnockedOut() || isKnockedDown()) {
-        if (!mCurrentWeapon.empty())
+        if (!mCurrentWeapon.empty()) {
             mAnimation->disable(mCurrentWeapon);
+        }
         if (mUpperBodyState != UpperBodyState::None) {
             mUpperBodyState = UpperBodyState::WeaponEquipped;
-            if (isWeaponType(mWeaponTypeId))
+            if (isWeaponType(mWeaponTypeId)) {
                 mAnimation->showWeapons(true);
+            }
         }
     }
 
@@ -468,12 +481,14 @@ void CharacterController::refreshHitRecoilAnims() {
 }
 
 void CharacterController::refreshJumpAnims(JumpingState jump, bool force) {
-    if (!force && jump == mJumpState)
+    if (!force && jump == mJumpState) {
         return;
+    }
 
     if (jump == JumpState_None) {
-        if (!mCurrentJump.empty())
+        if (!mCurrentJump.empty()) {
             resetCurrentIdleState();
+        }
         resetCurrentJumpState();
         return;
     }
@@ -482,12 +497,14 @@ void CharacterController::refreshJumpAnims(JumpingState jump, bool force) {
     std::string jumpAnimName = "jump";
     jumpAnimName += weapShortGroup;
     MWRender::Animation::BlendMask jumpmask = MWRender::BlendMask_All;
-    if (!weapShortGroup.empty() && !mAnimation->hasAnimation(jumpAnimName))
+    if (!weapShortGroup.empty() && !mAnimation->hasAnimation(jumpAnimName)) {
         jumpAnimName = fallbackShortWeaponGroup("jump", &jumpmask);
+    }
 
     if (!mAnimation->hasAnimation(jumpAnimName)) {
-        if (!mCurrentJump.empty())
+        if (!mCurrentJump.empty()) {
             resetCurrentIdleState();
+        }
         resetCurrentJumpState();
         return;
     }
@@ -497,28 +514,33 @@ void CharacterController::refreshJumpAnims(JumpingState jump, bool force) {
     clearStateAnimation(mCurrentJump);
 
     mCurrentJump = jumpAnimName;
-    if (mJumpState == JumpState_InAir)
+    if (mJumpState == JumpState_InAir) {
         playBlendedAnimation(jumpAnimName, Priority_Jump, jumpmask, false, 1.0f, startAtLoop ? "loop start" : "start",
             "stop", 0.f, std::numeric_limits<std::uint32_t>::max());
-    else if (mJumpState == JumpState_Landing)
+    } else if (mJumpState == JumpState_Landing) {
         playBlendedAnimation(jumpAnimName, Priority_Jump, jumpmask, true, 1.0f, "loop stop", "stop", 0.0f, 0);
+    }
 }
 
 bool CharacterController::onOpen() const {
     if (mPtr.getType() == ESM::Container::sRecordId && mAnimation) {
-        if (!mAnimation->hasAnimation("containeropen"))
+        if (!mAnimation->hasAnimation("containeropen")) {
             return true;
+        }
 
-        if (mAnimation->isPlaying("containeropen"))
+        if (mAnimation->isPlaying("containeropen")) {
             return false;
+        }
 
-        if (mAnimation->isPlaying("containerclose"))
+        if (mAnimation->isPlaying("containerclose")) {
             return false;
+        }
 
         mAnimation->play(
             "containeropen", Priority_Scripted, MWRender::BlendMask_All, false, 1.0f, "start", "stop", 0.f, 0);
-        if (mAnimation->isPlaying("containeropen"))
+        if (mAnimation->isPlaying("containeropen")) {
             return false;
+        }
     }
 
     return true;
@@ -526,13 +548,15 @@ bool CharacterController::onOpen() const {
 
 void CharacterController::onClose() const {
     if (mPtr.getType() == ESM::Container::sRecordId) {
-        if (!mAnimation || !mAnimation->hasAnimation("containerclose"))
+        if (!mAnimation || !mAnimation->hasAnimation("containerclose")) {
             return;
+        }
 
         float complete = NAN, startPoint = 0.f;
         bool animPlaying = mAnimation->getInfo("containeropen", &complete);
-        if (animPlaying)
+        if (animPlaying) {
             startPoint = 1.f - complete;
+        }
 
         mAnimation->play(
             "containerclose", Priority_Scripted, MWRender::BlendMask_All, false, 1.0f, "start", "stop", startPoint, 0);
@@ -548,27 +572,31 @@ std::string_view CharacterController::getWeaponAnimation(ESM::RefId weaponType) 
         const ESM::WeaponType* weapInfo = getWeaponType(weaponType);
 
         // For real two-handed melee weapons use 2h swords animations as fallback, otherwise use the 1h ones
-        if (weapInfo->mFlags & ESM::WeaponType::TwoHanded && weapInfo->mWeaponClass == ESM::WeaponType::Melee)
+        if (weapInfo->mFlags & ESM::WeaponType::TwoHanded && weapInfo->mWeaponClass == ESM::WeaponType::Melee) {
             weaponGroup = twoHandFallback;
-        else
+        } else {
             weaponGroup = oneHandFallback;
-    } else if (weaponType == ESM::WeaponType::HandToHand && !mPtr.getClass().isBipedal(mPtr))
+        }
+    } else if (weaponType == ESM::WeaponType::HandToHand && !mPtr.getClass().isBipedal(mPtr)) {
         return "attack1";
+    }
 
     return weaponGroup;
 }
 
 std::string_view CharacterController::getWeaponShortGroup(ESM::RefId weaponType) const {
-    if (weaponType == ESM::WeaponType::HandToHand && !mPtr.getClass().isBipedal(mPtr))
+    if (weaponType == ESM::WeaponType::HandToHand && !mPtr.getClass().isBipedal(mPtr)) {
         return {};
+    }
     return getWeaponType(weaponType)->mShortGroup;
 }
 
 std::string CharacterController::fallbackShortWeaponGroup(
     const std::string& baseGroupName, MWRender::Animation::BlendMask* blendMask) const {
     if (!isWeaponOrToolType(mWeaponTypeId)) {
-        if (blendMask != nullptr)
+        if (blendMask != nullptr) {
             *blendMask = MWRender::BlendMask_LowerBody;
+        }
 
         return baseGroupName;
     }
@@ -580,33 +608,38 @@ std::string CharacterController::fallbackShortWeaponGroup(
     const ESM::WeaponType* weapInfo = getWeaponType(mWeaponTypeId);
 
     // For real two-handed melee weapons use 2h swords animations as fallback, otherwise use the 1h ones
-    if (weapInfo->mFlags & ESM::WeaponType::TwoHanded && weapInfo->mWeaponClass == ESM::WeaponType::Melee)
+    if (weapInfo->mFlags & ESM::WeaponType::TwoHanded && weapInfo->mWeaponClass == ESM::WeaponType::Melee) {
         groupName += twoHandFallback;
-    else
+    } else {
         groupName += oneHandFallback;
+    }
 
     // Special case for crossbows - we should apply 1h animations a fallback only for lower body
-    if (mWeaponTypeId == ESM::WeaponType::MarksmanCrossbow && blendMask != nullptr)
+    if (mWeaponTypeId == ESM::WeaponType::MarksmanCrossbow && blendMask != nullptr) {
         *blendMask = MWRender::BlendMask_LowerBody;
+    }
 
     if (!mAnimation->hasAnimation(groupName)) {
         groupName = baseGroupName;
-        if (blendMask != nullptr)
+        if (blendMask != nullptr) {
             *blendMask = MWRender::BlendMask_LowerBody;
+        }
     }
 
     return groupName;
 }
 
 void CharacterController::refreshMovementAnims(CharacterState movement, bool force) {
-    if (movement == mMovementState && !force)
+    if (movement == mMovementState && !force) {
         return;
+    }
 
     std::string_view movementAnimGroup = movementStateToAnimGroup(movement);
 
     if (movementAnimGroup.empty()) {
-        if (!mCurrentMovement.empty())
+        if (!mCurrentMovement.empty()) {
             resetCurrentIdleState();
+        }
         resetCurrentMovementState();
         return;
     }
@@ -626,8 +659,9 @@ void CharacterController::refreshMovementAnims(CharacterState movement, bool for
     std::string_view weapShortGroup = getWeaponShortGroup(mWeaponTypeId);
 
     // Non-biped creatures don't use spellcasting-specific movement animations.
-    if (!isWeaponOrToolType(mWeaponTypeId) && !mPtr.getClass().isBipedal(mPtr))
+    if (!isWeaponOrToolType(mWeaponTypeId) && !mPtr.getClass().isBipedal(mPtr)) {
         weapShortGroup = {};
+    }
 
     if (swimpos == std::string::npos && !weapShortGroup.empty()) {
         std::string weapMovementAnimName;
@@ -640,20 +674,23 @@ void CharacterController::refreshMovementAnims(CharacterState movement, bool for
             weapMovementAnimName += weapShortGroup;
         }
 
-        if (!mAnimation->hasAnimation(weapMovementAnimName))
+        if (!mAnimation->hasAnimation(weapMovementAnimName)) {
             weapMovementAnimName = fallbackShortWeaponGroup(movementAnimName, &movemask);
+        }
 
         movementAnimName = std::move(weapMovementAnimName);
     }
 
     if (!mAnimation->hasAnimation(movementAnimName)) {
         std::string::size_type runpos = movementAnimName.find("run");
-        if (runpos != std::string::npos)
+        if (runpos != std::string::npos) {
             movementAnimName.replace(runpos, 3, "walk");
+        }
 
         if (!mAnimation->hasAnimation(movementAnimName)) {
-            if (!mCurrentMovement.empty())
+            if (!mCurrentMovement.empty()) {
                 resetCurrentIdleState();
+            }
             resetCurrentMovementState();
             return;
         }
@@ -661,8 +698,9 @@ void CharacterController::refreshMovementAnims(CharacterState movement, bool for
 
     // If we're playing the same animation, start it from the point it ended
     float startpoint = 0.f;
-    if (!mCurrentMovement.empty() && movementAnimName == mCurrentMovement)
+    if (!mCurrentMovement.empty() && movementAnimName == mCurrentMovement) {
         mAnimation->getInfo(mCurrentMovement, &startpoint);
+    }
 
     mMovementAnimationHasMovement = true;
 
@@ -715,8 +753,9 @@ void CharacterController::refreshIdleAnims(CharacterState idle, bool force) {
         return;
     }
 
-    if (!force && idle == mIdleState && (mAnimation->isPlaying(mCurrentIdle) || !mAnimQueue.empty()))
+    if (!force && idle == mIdleState && (mAnimation->isPlaying(mCurrentIdle) || !mAnimQueue.empty())) {
         return;
+    }
 
     mIdleState = idle;
 
@@ -742,8 +781,9 @@ void CharacterController::refreshIdleAnims(CharacterState idle, bool force) {
         if (!weapShortGroup.empty()) {
             std::string weapIdleGroup = idleGroup;
             weapIdleGroup += weapShortGroup;
-            if (!mAnimation->hasAnimation(weapIdleGroup))
+            if (!mAnimation->hasAnimation(weapIdleGroup)) {
                 weapIdleGroup = fallbackShortWeaponGroup(idleGroup);
+            }
             idleGroup = std::move(weapIdleGroup);
 
             // play until the Loop Stop key 2 to 5 times, then play until the Stop key
@@ -761,8 +801,9 @@ void CharacterController::refreshIdleAnims(CharacterState idle, bool force) {
     float startPoint = 0.f;
     // There is no need to restart anim if the new and old anims are the same.
     // Just update the number of loops.
-    if (mCurrentIdle == idleGroup)
+    if (mCurrentIdle == idleGroup) {
         mAnimation->getInfo(mCurrentIdle, &startPoint);
+    }
 
     clearStateAnimation(mCurrentIdle);
     mCurrentIdle = std::move(idleGroup);
@@ -773,8 +814,9 @@ void CharacterController::refreshIdleAnims(CharacterState idle, bool force) {
 void CharacterController::refreshCurrentAnims(
     CharacterState idle, CharacterState movement, JumpingState jump, bool force) {
     // If the current animation is scripted, do not touch it
-    if (isScriptedAnimPlaying())
+    if (isScriptedAnimPlaying()) {
         return;
+    }
 
     refreshHitRecoilAnims();
     refreshJumpAnims(jump, force);
@@ -816,15 +858,19 @@ void CharacterController::playRandomDeath(float startpoint) {
     }
 
     mDeathState = hitStateToDeathState(mHitState);
-    if (mDeathState == CharState_None && MWBase::Environment::get().getWorld()->isSwimming(mPtr))
+    if (mDeathState == CharState_None && MWBase::Environment::get().getWorld()->isSwimming(mPtr)) {
         mDeathState = CharState_SwimDeath;
+    }
 
-    if (mDeathState == CharState_None || (mAnimation && !mAnimation->hasAnimation(deathStateToAnimGroup(mDeathState))))
+    if (mDeathState == CharState_None
+        || (mAnimation && !mAnimation->hasAnimation(deathStateToAnimGroup(mDeathState)))) {
         mDeathState = chooseRandomDeathState();
+    }
 
     // Do not interrupt scripted animation by death
-    if (!mAnimation || isScriptedAnimPlaying())
+    if (!mAnimation || isScriptedAnimPlaying()) {
         return;
+    }
 
     playDeath(startpoint, mDeathState);
 }
@@ -834,11 +880,13 @@ std::string CharacterController::chooseRandomAttackAnimation() const {
     bool isSwimming = MWBase::Environment::get().getWorld()->isSwimming(mPtr);
     const bool isSpell = mWeaponTypeId == ESM::WeaponType::Spell;
 
-    if (isSwimming)
+    if (isSwimming) {
         result = isSpell ? "swimattack1" : chooseRandomGroup("swimattack");
+    }
 
-    if (!isSwimming || !mAnimation->hasAnimation(result))
+    if (!isSwimming || !mAnimation->hasAnimation(result)) {
         result = isSpell ? "attack1" : chooseRandomGroup("attack");
+    }
 
     return result;
 }
@@ -877,18 +925,20 @@ CharacterController::CharacterController(const MWWorld::Ptr& ptr, MWRender::Anim
 
         if (!cls.getCreatureStats(mPtr).isDead()) {
             mIdleState = CharState_Idle;
-            if (cls.getCreatureStats(mPtr).getFallHeight() > 0)
+            if (cls.getCreatureStats(mPtr).getFallHeight() > 0) {
                 mJumpState = JumpState_InAir;
+            }
         } else {
             const MWMechanics::CreatureStats& cStats = mPtr.getClass().getCreatureStats(mPtr);
             if (cStats.isDeathAnimationFinished()) {
                 // Set the death state, but don't play it yet
                 // We will play it in the first frame, but only if no script set the skipAnim flag
                 std::int8_t deathanim = cStats.getDeathAnimation();
-                if (deathanim == -1)
+                if (deathanim == -1) {
                     mDeathState = chooseRandomDeathState();
-                else
+                } else {
                     mDeathState = static_cast<CharacterState>(CharState_Death1 + deathanim);
+                }
 
                 mFloatToSurface = cStats.getHealth().getBase() != 0;
             }
@@ -902,8 +952,9 @@ CharacterController::CharacterController(const MWWorld::Ptr& ptr, MWRender::Anim
     }
 
     // Do not update animation status for dead actors
-    if (mDeathState == CharState_None && (!cls.isActor() || !cls.getCreatureStats(mPtr).isDead()))
+    if (mDeathState == CharState_None && (!cls.isActor() || !cls.getCreatureStats(mPtr).isDead())) {
         refreshCurrentAnims(mIdleState, mMovementState, mJumpState, true);
+    }
 
     mAnimation->runAnimation(0.f);
 
@@ -924,8 +975,9 @@ void CharacterController::detachAnimation() {
 
 void CharacterController::handleTextKey(
     std::string_view groupname, SceneUtil::TextKeyMap::ConstIterator key, const SceneUtil::TextKeyMap& map) {
-    if (!mAnimation)
+    if (!mAnimation) {
         return;
+    }
     std::string_view evt = key->second;
 
     MWBase::Environment::get().getLuaManager()->animationTextKey(mPtr, key->second);
@@ -962,9 +1014,10 @@ void CharacterController::handleTextKey(
         if (!sound.empty()) {
             MWBase::SoundManager* sndMgr = MWBase::Environment::get().getSoundManager();
             if (soundgen == "left" || soundgen == "right") {
-                if (!sndMgr->getSoundPlaying(mPtr, wolfRun))
+                if (!sndMgr->getSoundPlaying(mPtr, wolfRun)) {
                     sndMgr->playSound3D(
                         mPtr, sound, volume, pitch, MWSound::Type::Foot, MWSound::PlayMode::NoPlayerLocal);
+                }
             } else {
                 sndMgr->playSound3D(mPtr, sound, volume, pitch);
             }
@@ -979,30 +1032,34 @@ void CharacterController::handleTextKey(
 
     std::string_view action = evt.substr(groupname.size() + 2);
     if (action == "equip attach") {
-        if (groupname == "shield")
+        if (groupname == "shield") {
             mAnimation->showCarriedLeft(true);
-        else if (mUpperBodyState == UpperBodyState::Equipping)
+        } else if (mUpperBodyState == UpperBodyState::Equipping) {
             mAnimation->showWeapons(true);
+        }
     } else if (action == "unequip detach") {
-        if (groupname == "shield")
+        if (groupname == "shield") {
             mAnimation->showCarriedLeft(false);
-        else if (mUpperBodyState == UpperBodyState::Unequipping)
+        } else if (mUpperBodyState == UpperBodyState::Unequipping) {
             mAnimation->showWeapons(false);
+        }
     } else if (action == "chop hit" || action == "slash hit" || action == "thrust hit" || action == "hit") {
         std::int32_t attackType = -1;
         if (action == "hit") {
-            if (groupname == "attack1" || groupname == "swimattack1")
+            if (groupname == "attack1" || groupname == "swimattack1") {
                 attackType = ESM::Weapon::AT_Chop;
-            else if (groupname == "attack2" || groupname == "swimattack2")
+            } else if (groupname == "attack2" || groupname == "swimattack2") {
                 attackType = ESM::Weapon::AT_Slash;
-            else if (groupname == "attack3" || groupname == "swimattack3")
+            } else if (groupname == "attack3" || groupname == "swimattack3") {
                 attackType = ESM::Weapon::AT_Thrust;
-        } else if (action == "chop hit")
+            }
+        } else if (action == "chop hit") {
             attackType = ESM::Weapon::AT_Chop;
-        else if (action == "slash hit")
+        } else if (action == "slash hit") {
             attackType = ESM::Weapon::AT_Slash;
-        else if (action == "thrust hit")
+        } else if (action == "thrust hit") {
             attackType = ESM::Weapon::AT_Thrust;
+        }
         // We want to avoid hit keys that come out of nowhere (e.g. in the follow animation)
         // and processing multiple hit keys for a single attack
         if (mReadyToHit) {
@@ -1022,8 +1079,9 @@ void CharacterController::handleTextKey(
                     hasHitKey = true;
                     break;
                 }
-                if (suffix == ": stop")
+                if (suffix == ": stop") {
                     break;
+                }
             }
             ++hitKey;
         }
@@ -1034,40 +1092,44 @@ void CharacterController::handleTextKey(
             // so we have to do this early.
             prepareHit();
 
-            if (groupname == "attack1" || groupname == "swimattack1")
+            if (groupname == "attack1" || groupname == "swimattack1") {
                 charClass.hit(mPtr, mAttackStrength, mAttackWindUp, ESM::Weapon::AT_Chop, mAttackVictim, mAttackHitPos,
                     mAttackSuccess);
-            else if (groupname == "attack2" || groupname == "swimattack2")
+            } else if (groupname == "attack2" || groupname == "swimattack2") {
                 charClass.hit(mPtr, mAttackStrength, mAttackWindUp, ESM::Weapon::AT_Slash, mAttackVictim, mAttackHitPos,
                     mAttackSuccess);
-            else if (groupname == "attack3" || groupname == "swimattack3")
+            } else if (groupname == "attack3" || groupname == "swimattack3") {
                 charClass.hit(mPtr, mAttackStrength, mAttackWindUp, ESM::Weapon::AT_Thrust, mAttackVictim,
                     mAttackHitPos, mAttackSuccess);
+            }
         }
     }
     // Each branch states its own case, kept apart to be read and changed as its own.
     // NOLINTBEGIN(bugprone-branch-clone)
-    else if (action == "shoot attach")
+    else if (action == "shoot attach") {
         mAnimation->attachArrow();
-    else if (action == "shoot release") {
+    } else if (action == "shoot release") {
         // See notes for melee release above
         if (mReadyToHit) {
             mAnimation->releaseArrow(mAttackStrength, mAttackWindUp);
             mReadyToHit = false;
         }
-    } else if (action == "shoot follow attach")
+    } else if (action == "shoot follow attach") {
         mAnimation->attachArrow();
+    }
     // NOLINTEND(bugprone-branch-clone)
     // Make sure this key is actually for the RangeType we are casting. The flame atronach has
     // the same animation for all range types, so there are 3 "release" keys on the same time, one for each range
     // type.
     else if (groupname == "spellcast" && action == mAttackType + " release") {
-        if (mCanCast)
+        if (mCanCast) {
             MWBase::Environment::get().getWorld()->castSpell(mPtr, mCastingScriptedSpell);
+        }
         mCastingScriptedSpell = false;
         mCanCast = false;
-    } else if (groupname == "containeropen" && action == "loot")
+    } else if (groupname == "containeropen" && action == "loot") {
         MWBase::Environment::get().getWindowManager()->pushGuiMode(MWGui::GM_Container, mPtr);
+    }
 }
 
 void CharacterController::updatePtr(const MWWorld::Ptr& ptr) {
@@ -1075,13 +1137,15 @@ void CharacterController::updatePtr(const MWWorld::Ptr& ptr) {
 }
 
 void CharacterController::updateIdleStormState(bool inwater) const {
-    if (!mAnimation->hasAnimation("idlestorm"))
+    if (!mAnimation->hasAnimation("idlestorm")) {
         return;
+    }
 
     bool animPlaying = mAnimation->isPlaying("idlestorm");
     if (mUpperBodyState != UpperBodyState::None || inwater) {
-        if (animPlaying)
+        if (animPlaying) {
             mAnimation->disable("idlestorm");
+        }
         return;
     }
 
@@ -1117,33 +1181,38 @@ bool CharacterController::updateCarriedLeftVisible(ESM::RefId weaptype) const {
 
 float CharacterController::calculateWindUp() const {
     if (!mAnimation || mCurrentWeapon.empty() || mWeaponTypeId == ESM::WeaponType::PickProbe
-        || isRandomAttackAnimation(mCurrentWeapon))
+        || isRandomAttackAnimation(mCurrentWeapon)) {
         return -1.f;
+    }
 
     float minAttackTime = mAnimation->getTextKeyTime(mCurrentWeapon + ": " + mAttackType + " min attack");
     float maxAttackTime = mAnimation->getTextKeyTime(mCurrentWeapon + ": " + mAttackType + " max attack");
-    if (minAttackTime == -1.f || minAttackTime >= maxAttackTime)
+    if (minAttackTime == -1.f || minAttackTime >= maxAttackTime) {
         return -1.f;
+    }
 
     return std::clamp(
         (mAnimation->getCurrentTime(mCurrentWeapon) - minAttackTime) / (maxAttackTime - minAttackTime), 0.f, 1.f);
 }
 
 void CharacterController::prepareHit() {
-    if (mReadyToHit)
+    if (mReadyToHit) {
         return;
+    }
 
     auto& prng = MWBase::Environment::get().getWorld()->getPrng();
     mAttackStrength = calculateWindUp();
     mAttackWindUp = mAttackStrength;
-    if (mAttackStrength == -1.f)
+    if (mAttackStrength == -1.f) {
         mAttackStrength = std::min(1.f, 0.1f + Misc::Rng::rollClosedProbability(prng));
+    }
     ESM::WeaponType::Class weapclass = getWeaponType(mWeaponTypeId)->mWeaponClass;
     if (weapclass != ESM::WeaponType::Ranged) {
         if (weapclass != ESM::WeaponType::Thrown) {
             mAttackSuccess = mPtr.getClass().evaluateHit(mPtr, mAttackVictim, mAttackHitPos);
-            if (!mAttackSuccess)
+            if (!mAttackSuccess) {
                 mAttackStrength = 0.f;
+            }
         }
         playSwishSound();
     }
@@ -1153,8 +1222,9 @@ void CharacterController::prepareHit() {
 
 bool CharacterController::updateWeaponState() {
     // If the current animation is scripted, we can't do anything here.
-    if (isScriptedAnimPlaying())
+    if (isScriptedAnimPlaying()) {
         return false;
+    }
 
     const auto world = MWBase::Environment::get().getWorld();
     auto& prng = world->getPrng();
@@ -1163,10 +1233,11 @@ bool CharacterController::updateWeaponState() {
     const MWWorld::Class& cls = mPtr.getClass();
     CreatureStats& stats = cls.getCreatureStats(mPtr);
     ESM::RefId weaponTypeId;
-    if (stats.getDrawState() == DrawState::Weapon)
+    if (stats.getDrawState() == DrawState::Weapon) {
         weaponTypeId = ESM::WeaponType::HandToHand;
-    else if (stats.getDrawState() == DrawState::Spell)
+    } else if (stats.getDrawState() == DrawState::Spell) {
         weaponTypeId = ESM::WeaponType::Spell;
+    }
 
     const bool isWerewolf = cls.isNpc() && cls.getNpcStats(mPtr).isWerewolf();
 
@@ -1177,14 +1248,16 @@ bool CharacterController::updateWeaponState() {
     if (cls.hasInventoryStore(mPtr)) {
         MWWorld::InventoryStore& inv = cls.getInventoryStore(mPtr);
         MWWorld::ContainerStoreIterator weapon = getActiveWeapon(mPtr, &weaponTypeId);
-        if (stats.getDrawState() == DrawState::Spell)
+        if (stats.getDrawState() == DrawState::Spell) {
             weapon = inv.getSlot(MWWorld::InventoryStore::Slot_CarriedRight);
+        }
 
         MWWorld::Ptr newWeapon;
         if (weapon != inv.end()) {
             newWeapon = *weapon;
-            if (isWeaponOrToolType(mWeaponTypeId))
+            if (isWeaponOrToolType(mWeaponTypeId)) {
                 downSoundId = &newWeapon.getClass().getDownSoundId(newWeapon);
+            }
         }
 
         if (mWeapon != newWeapon) {
@@ -1197,18 +1270,21 @@ bool CharacterController::updateWeaponState() {
             weapSpeed = mWeapon.get<ESM::Weapon>()->mBase->mData.mSpeed;
             MWWorld::ConstContainerStoreIterator ammo = inv.getSlot(MWWorld::InventoryStore::Slot_Ammunition);
             const ESM::RefId ammotype = getWeaponType(mWeapon.get<ESM::Weapon>()->mBase->mData.mType)->mAmmoType;
-            if (!ammotype.empty())
+            if (!ammotype.empty()) {
                 ammunition = ammo != inv.end() && ammo->get<ESM::Weapon>()->mBase->mData.mType == ammotype;
+            }
             // Cancel attack if we no longer have ammunition
-            if (!ammunition)
+            if (!ammunition) {
                 setAttackingOrSpell(false);
+            }
         }
 
         MWWorld::ConstContainerStoreIterator torch = inv.getSlot(MWWorld::InventoryStore::Slot_CarriedLeft);
         if (torch != inv.end() && torch->getType() == ESM::Light::sRecordId
             && updateCarriedLeftVisible(mWeaponTypeId)) {
-            if (mAnimation->isPlaying("shield"))
+            if (mAnimation->isPlaying("shield")) {
                 mAnimation->disable("shield");
+            }
 
             playBlendedAnimation("torch", Priority_Torch, MWRender::BlendMask_LeftArm, false, 1.0f, "start", "stop",
                 0.0f, std::numeric_limits<std::uint32_t>::max(), true);
@@ -1236,8 +1312,9 @@ bool CharacterController::updateWeaponState() {
     // If we decide to cope with the resulting problems, the thrown weapon->H2H case below should be extended.
     if (isStillWeapon && mWeaponTypeId != weaponTypeId && mUpperBodyState > UpperBodyState::WeaponEquipped) {
         forcestateupdate = true;
-        if (!mCurrentWeapon.empty())
+        if (!mCurrentWeapon.empty()) {
             mAnimation->disable(mCurrentWeapon);
+        }
         mUpperBodyState = UpperBodyState::WeaponEquipped;
         setAttackingOrSpell(false);
         mAnimation->showWeapons(true);
@@ -1262,8 +1339,9 @@ bool CharacterController::updateWeaponState() {
                     mAnimation->disable("shield");
                     playBlendedAnimation("shield", Priority_Block, MWRender::BlendMask_LeftArm, true, 1.0f,
                         "unequip start", "unequip stop", 0.0f, 0);
-                } else if (mWeaponTypeId == ESM::WeaponType::HandToHand)
+                } else if (mWeaponTypeId == ESM::WeaponType::HandToHand) {
                     mAnimation->showCarriedLeft(false);
+                }
 
                 mAnimation->disable(weapgroup);
                 playBlendedAnimation(
@@ -1272,8 +1350,9 @@ bool CharacterController::updateWeaponState() {
                 mAnimation->detachArrow();
 
                 // If we do not have the "unequip detach" key, hide weapon manually.
-                if (mAnimation->getTextKeyTime(weapgroup + ": unequip detach") < 0)
+                if (mAnimation->getTextKeyTime(weapgroup + ": unequip detach") < 0) {
                     mAnimation->showWeapons(false);
+                }
             }
 
             if (downSoundId && !downSoundId->empty()) {
@@ -1289,8 +1368,9 @@ bool CharacterController::updateWeaponState() {
             if (weaponTypeId != mWeaponTypeId && mUpperBodyState <= UpperBodyState::WeaponEquipped) {
                 forcestateupdate = true;
                 bool useShieldAnims = mAnimation->useShieldAnimations();
-                if (!useShieldAnims)
+                if (!useShieldAnims) {
                     mAnimation->showCarriedLeft(updateCarriedLeftVisible(weaponTypeId));
+                }
 
                 weapgroup = getWeaponAnimation(weaponTypeId);
 
@@ -1302,8 +1382,9 @@ bool CharacterController::updateWeaponState() {
                 mAnimation->setWeaponGroup(weapgroup, useRelativeDuration);
 
                 if (!isStillWeapon) {
-                    if (animPlaying)
+                    if (animPlaying) {
                         mAnimation->disable(mCurrentWeapon);
+                    }
                     if (!weaponTypeId.empty()) {
                         mAnimation->showWeapons(false);
                         std::int32_t equipMask = MWRender::BlendMask_All;
@@ -1330,8 +1411,9 @@ bool CharacterController::updateWeaponState() {
                         if (!mWeapon.isEmpty() && mWeaponTypeId != ESM::WeaponType::HandToHand
                             && isWeaponOrToolType(weaponTypeId)) {
                             const ESM::RefId& upSoundId = mWeapon.getClass().getUpSoundId(mWeapon);
-                            if (!upSoundId.empty())
+                            if (!upSoundId.empty()) {
                                 sndMgr->playSound3D(mPtr, upSoundId, 1.0f, 1.0f);
+                            }
                         }
                     }
                 }
@@ -1390,8 +1472,9 @@ bool CharacterController::updateWeaponState() {
                 // Play hand VFX and allow castSpell use (assuming an animation is going to be played) if
                 // spellcasting is successful. Scripted spellcasting bypasses restrictions.
                 MWWorld::SpellCastState spellCastResult = MWWorld::SpellCastState::Success;
-                if (!mCastingScriptedSpell)
+                if (!mCastingScriptedSpell) {
                     spellCastResult = world->startSpellCast(mPtr);
+                }
                 mCanCast = spellCastResult == MWWorld::SpellCastState::Success;
 
                 if (spellid.empty()) {
@@ -1442,13 +1525,15 @@ bool CharacterController::updateWeaponState() {
                             const VFS::Path::Normalized castStaticModel
                                 = Misc::ResourceHelpers::correctMeshPath(castStatic->mModel.getNormalized());
 
-                            if (mAnimation->getNode("Bip01 L Hand"))
+                            if (mAnimation->getNode("Bip01 L Hand")) {
                                 mAnimation->addEffect(castStaticModel.value(), "", false, "Bip01 L Hand",
                                     effect->mParticle.getOriginal());
+                            }
 
-                            if (mAnimation->getNode("Bip01 R Hand"))
+                            if (mAnimation->getNode("Bip01 R Hand")) {
                                 mAnimation->addEffect(castStaticModel.value(), "", false, "Bip01 R Hand",
                                     effect->mParticle.getOriginal());
+                            }
                         }
                         // first effect used for casting animation
                         const ESM::ENAMstruct& firstEffect = effects->front().mData;
@@ -1476,17 +1561,19 @@ bool CharacterController::updateWeaponState() {
                             if (!cls.isBipedal(mPtr)) {
                                 const float startTime = mAnimation->getTextKeyTime(mCurrentWeapon + ": " + startKey);
                                 const float stopTime = mAnimation->getTextKeyTime(mCurrentWeapon + ": " + stopKey);
-                                if (startTime == -1.f || stopTime < startTime)
+                                if (startTime == -1.f || stopTime < startTime) {
                                     mCurrentWeapon = chooseRandomAttackAnimation();
+                                }
                             }
                         }
 
                         if (isRandomAttackAnimation(mCurrentWeapon)) {
                             startKey = "start";
                             stopKey = "stop";
-                            if (mCanCast)
+                            if (mCanCast) {
                                 world->castSpell(mPtr,
                                     mCastingScriptedSpell); // No "release" text key to use, so cast immediately
+                            }
                             mCastingScriptedSpell = false;
                             mCanCast = false;
                         }
@@ -1505,11 +1592,11 @@ bool CharacterController::updateWeaponState() {
                 const bool aiInactive
                     = actorControls->mDisableAI || !MWBase::Environment::get().getMechanicsManager()->isAIActive();
                 if (mWeaponTypeId != ESM::WeaponType::PickProbe && !isRandomAttackAnimation(mCurrentWeapon)) {
-                    if (weapclass == ESM::WeaponType::Ranged || weapclass == ESM::WeaponType::Thrown)
+                    if (weapclass == ESM::WeaponType::Ranged || weapclass == ESM::WeaponType::Thrown) {
                         mAttackType = "shoot";
-                    else if ((mPtr == getPlayer() || aiInactive) && !getDesiredAttackType().empty())
+                    } else if ((mPtr == getPlayer() || aiInactive) && !getDesiredAttackType().empty()) {
                         mAttackType = getDesiredAttackType();
-                    else if (mPtr == getPlayer()) {
+                    } else if (mPtr == getPlayer()) {
                         if (Settings::game().mBestAttack) {
                             if (!mWeapon.isEmpty() && mWeapon.getType() == ESM::Weapon::sRecordId) {
                                 mAttackType = getBestAttack(mWeapon.get<ESM::Weapon>()->mBase);
@@ -1520,8 +1607,9 @@ bool CharacterController::updateWeaponState() {
                         } else {
                             mAttackType = getMovementBasedAttackType();
                         }
-                    } else if (aiInactive)
+                    } else if (aiInactive) {
                         mAttackType = getRandomAttackType();
+                    }
 
                     // else if (mPtr != getPlayer()) use mAttackType set by AiCombat
                     startKey = mAttackType + ' ' + startKey;
@@ -1557,14 +1645,17 @@ bool CharacterController::updateWeaponState() {
 
             if (!target.isEmpty()) {
                 std::string_view resultMessage, resultSound;
-                if (mWeapon.getType() == ESM::Lockpick::sRecordId)
+                if (mWeapon.getType() == ESM::Lockpick::sRecordId) {
                     Security(mPtr).pickLock(target, mWeapon, resultMessage, resultSound);
-                else if (mWeapon.getType() == ESM::Probe::sRecordId)
+                } else if (mWeapon.getType() == ESM::Probe::sRecordId) {
                     Security(mPtr).probeTrap(target, mWeapon, resultMessage, resultSound);
-                if (!resultMessage.empty())
+                }
+                if (!resultMessage.empty()) {
                     MWBase::Environment::get().getWindowManager()->messageBox(resultMessage);
-                if (!resultSound.empty())
+                }
+                if (!resultSound.empty()) {
                     sndMgr->playSound3D(target, ESM::RefId::stringRefId(resultSound), 1.0f, 1.0f);
+                }
             }
         }
         // Evaluate the attack results and play the swish sound.
@@ -1573,8 +1664,9 @@ bool CharacterController::updateWeaponState() {
             prepareHit();
         }
 
-        if (mWeaponTypeId == ESM::WeaponType::PickProbe || isRandomAttackAnimation(mCurrentWeapon))
+        if (mWeaponTypeId == ESM::WeaponType::PickProbe || isRandomAttackAnimation(mCurrentWeapon)) {
             mUpperBodyState = UpperBodyState::AttackEnd;
+        }
     }
 
     // If the actor turns invisible (e.g. drink an invisibility potion), break invisibility when attacking or
@@ -1613,16 +1705,18 @@ bool CharacterController::updateWeaponState() {
                 startPoint = 1.f - mAttackStrength;
                 float minHitTime = mAnimation->getTextKeyTime(mCurrentWeapon + ": " + mAttackType + " min hit");
                 float stopTime = mAnimation->getTextKeyTime(mCurrentWeapon + ": " + mAttackType + ' ' + stopKey);
-                if (maxAttackTime <= minHitTime && minHitTime < stopTime)
+                if (maxAttackTime <= minHitTime && minHitTime < stopTime) {
                     startPoint *= (minHitTime - maxAttackTime) / (stopTime - maxAttackTime);
+                }
             }
 
             mAnimation->disable(mCurrentWeapon);
             playBlendedAnimation(mCurrentWeapon, priorityWeapon, MWRender::BlendMask_All, false, weapSpeed,
                 mAttackType + " max attack", mAttackType + ' ' + stopKey, startPoint, 0);
 
-            if (mAttackType == "shoot")
+            if (mAttackType == "shoot") {
                 mUpperBodyState = UpperBodyState::AttackEnd;
+            }
         }
 
         animPlaying = mAnimation->getInfo(mCurrentWeapon, &complete);
@@ -1635,8 +1729,9 @@ bool CharacterController::updateWeaponState() {
 
             mReadyToHit = false;
 
-            if (animPlaying)
+            if (animPlaying) {
                 mAnimation->disable(mCurrentWeapon);
+            }
             playBlendedAnimation(mCurrentWeapon, priorityWeapon, MWRender::BlendMask_All, false, weapSpeed,
                 mAttackType + ' ' + start, mAttackType + ' ' + stop, 0.0f, 0);
             mUpperBodyState = UpperBodyState::AttackEnd;
@@ -1645,22 +1740,26 @@ bool CharacterController::updateWeaponState() {
         }
     }
 
-    if (!animPlaying)
+    if (!animPlaying) {
         animPlaying = mAnimation->getInfo(mCurrentWeapon, &complete);
+    }
 
     if (!animPlaying || complete >= 1.f) {
         if (mUpperBodyState == UpperBodyState::Equipping || mUpperBodyState == UpperBodyState::AttackEnd
             || mUpperBodyState == UpperBodyState::Casting) {
-            if (ammunition && mWeaponTypeId == ESM::WeaponType::MarksmanCrossbow)
+            if (ammunition && mWeaponTypeId == ESM::WeaponType::MarksmanCrossbow) {
                 mAnimation->attachArrow();
+            }
 
             // Cancel stagger animation at the end of an attack to avoid abrupt transitions
             // in favor of a different abrupt transition, like Morrowind
-            if (mUpperBodyState != UpperBodyState::Equipping && isRecovery())
+            if (mUpperBodyState != UpperBodyState::Equipping && isRecovery()) {
                 mAnimation->disable(mCurrentHit);
+            }
 
-            if (animPlaying)
+            if (animPlaying) {
                 mAnimation->disable(mCurrentWeapon);
+            }
 
             // Skip Thrown->H2H idle transition (e.g., if we've run out of ammo)
             // In Morrowind this isn't actually specific to this transition
@@ -1680,8 +1779,9 @@ bool CharacterController::updateWeaponState() {
 
             mUpperBodyState = UpperBodyState::WeaponEquipped;
         } else if (mUpperBodyState == UpperBodyState::Unequipping) {
-            if (animPlaying)
+            if (animPlaying) {
                 mAnimation->disable(mCurrentWeapon);
+            }
             mUpperBodyState = UpperBodyState::None;
             mWeaponTypeId = {};
         }
@@ -1697,25 +1797,28 @@ bool CharacterController::updateWeaponState() {
             float followProgress = complete;
             float followStartTime = mAnimation->getTextKeyTime(mCurrentWeapon + ": " + mAttackType + " follow start");
             float followStopTime = mAnimation->getTextKeyTime(mCurrentWeapon + ": " + mAttackType + " follow stop");
-            if (followStartTime >= 0.f && followStartTime < followStopTime)
+            if (followStartTime >= 0.f && followStartTime < followStopTime) {
                 followProgress = std::clamp(
                     (mAnimation->getCurrentTime(mCurrentWeapon) - followStartTime) / (followStopTime - followStartTime),
                     0.f, 1.f);
+            }
 
             // technically we do not need a pitch for crossbow reload animation,
             // but we should avoid abrupt repositioning
-            if (mWeaponTypeId == ESM::WeaponType::MarksmanCrossbow)
+            if (mWeaponTypeId == ESM::WeaponType::MarksmanCrossbow) {
                 mAnimation->setPitchFactor(std::max(0.f, 1.f - followProgress * 10.f));
-            else
+            } else {
                 mAnimation->setPitchFactor(1.f - followProgress);
+            }
         }
         // Smooth transition for the pre-wind-up section. Random attack animations don't have one.
         else if (!isRandomAttackAnimation(mCurrentWeapon)) {
             float currentTime = mAnimation->getCurrentTime(mCurrentWeapon);
             float minAttackTime = mAnimation->getTextKeyTime(mCurrentWeapon + ": " + mAttackType + " min attack");
             float startTime = mAnimation->getTextKeyTime(mCurrentWeapon + ": " + mAttackType + " start");
-            if (startTime <= currentTime && currentTime < minAttackTime)
+            if (startTime <= currentTime && currentTime < minAttackTime) {
                 mAnimation->setPitchFactor((currentTime - startTime) / (minAttackTime - startTime));
+            }
         }
     }
 
@@ -1725,8 +1828,9 @@ bool CharacterController::updateWeaponState() {
 }
 
 void CharacterController::updateAnimQueue() {
-    if (mAnimQueue.empty())
+    if (mAnimQueue.empty()) {
         return;
+    }
 
     if (!mAnimation->isPlaying(mAnimQueue.front().mGroup)) {
         // Playing animations through mwscript is weird. If an animation is
@@ -1740,11 +1844,12 @@ void CharacterController::updateAnimQueue() {
             mAnimation->disable(mAnimQueue.front().mGroup);
             mAnimQueue.pop_front();
             shouldPlayOrRestart = true;
-        } else
+        } else {
             // A non-looping animation will stick around forever, so only restart if the animation
             // actually was removed for some reason.
             shouldPlayOrRestart = !mAnimation->getInfo(mAnimQueue.front().mGroup)
                 && mAnimation->hasAnimation(mAnimQueue.front().mGroup);
+        }
 
         if (shouldPlayOrRestart) {
             // Move on to the remaining items of the queue
@@ -1758,8 +1863,9 @@ void CharacterController::updateAnimQueue() {
         mAnimQueue.front().mTime = complete;
     }
 
-    if (!mAnimQueue.empty())
+    if (!mAnimQueue.empty()) {
         mAnimation->setLoopingEnabled(mAnimQueue.front().mGroup, mAnimQueue.size() <= 1);
+    }
 }
 
 void CharacterController::playAnimQueue(bool loopStart) {
@@ -1768,22 +1874,24 @@ void CharacterController::playAnimQueue(bool loopStart) {
         mIdleState = CharState_SpecialIdle;
         auto priority = mAnimQueue.front().mScripted ? Priority_Scripted : Priority_Default;
         mAnimation->setPlayScriptedOnly(mAnimQueue.front().mScripted);
-        if (mAnimQueue.front().mScripted)
+        if (mAnimQueue.front().mScripted) {
             mAnimation->play(mAnimQueue.front().mGroup, priority, MWRender::BlendMask_All, false,
                 mAnimQueue.front().mSpeed, (loopStart ? "loop start" : mAnimQueue.front().mStartKey),
                 mAnimQueue.front().mStopKey, mAnimQueue.front().mTime, mAnimQueue.front().mLoopCount,
                 mAnimQueue.front().mLooping);
-        else
+        } else {
             playBlendedAnimation(mAnimQueue.front().mGroup, priority, MWRender::BlendMask_All, false,
                 mAnimQueue.front().mSpeed, (loopStart ? "loop start" : mAnimQueue.front().mStartKey),
                 mAnimQueue.front().mStopKey, mAnimQueue.front().mTime, mAnimQueue.front().mLoopCount,
                 mAnimQueue.front().mLooping);
+        }
     }
 }
 
 void CharacterController::update(float duration) {
-    if (!mAnimation)
+    if (!mAnimation) {
         return;
+    }
     MWBase::World* world = MWBase::Environment::get().getWorld();
     MWBase::SoundManager* sndMgr = MWBase::Environment::get().getSoundManager();
     const MWWorld::Class& cls = mPtr.getClass();
@@ -1817,9 +1925,9 @@ void CharacterController::update(float duration) {
         cls.getCreatureStats(mPtr).setTeleported(false);
     }
 
-    if (!cls.isActor())
+    if (!cls.isActor()) {
         updateAnimQueue();
-    else if (!cls.getCreatureStats(mPtr).isDead()) {
+    } else if (!cls.getCreatureStats(mPtr).isDead()) {
         bool onground = world->isOnGround(mPtr);
         bool inwater = world->isSwimming(mPtr);
         bool flying = world->isFlying(mPtr);
@@ -1836,11 +1944,13 @@ void CharacterController::update(float duration) {
         isMoving = (std::abs(movementSettings.mPosition[0]) > .5 || std::abs(movementSettings.mPosition[1]) > .5);
         if (!inwater && !flying) {
             // Force Jump
-            if (stats.getMovementFlag(MWMechanics::CreatureStats::Flag_ForceJump))
+            if (stats.getMovementFlag(MWMechanics::CreatureStats::Flag_ForceJump)) {
                 movementSettings.mPosition[2] = onground ? 1.f : 0.f;
+            }
             // Force Move Jump, only jump if they're otherwise moving
-            if (stats.getMovementFlag(MWMechanics::CreatureStats::Flag_ForceMoveJump) && isMoving)
+            if (stats.getMovementFlag(MWMechanics::CreatureStats::Flag_ForceMoveJump) && isMoving) {
                 movementSettings.mPosition[2] = onground ? 1.f : 0.f;
+            }
         }
 
         osg::Vec3f rot = cls.getRotationVector(mPtr);
@@ -1860,21 +1970,24 @@ void CharacterController::update(float duration) {
             float maxDelta = NAN;
             // Each branch states its own case, kept apart to be read and changed as its own.
             // NOLINTBEGIN(bugprone-branch-clone)
-            if (isFirstPersonPlayer)
+            if (isFirstPersonPlayer) {
                 maxDelta = 1;
-            else if (std::abs(speedDelta) < deltaLen / 2)
+            } else if (std::abs(speedDelta) < deltaLen / 2) {
                 // Turning is smooth for player and less smooth for NPCs (otherwise NPC can miss a path point).
                 maxDelta = duration * (isPlayer ? 1.0f / Settings::game().mSmoothMovementPlayerTurningDelay : 6.f);
-            else if (isPlayer && speedDelta < -deltaLen / 2)
+            } else if (isPlayer && speedDelta < -deltaLen / 2) {
                 // As soon as controls are released, mwinput switches player from running to walking.
                 // So stopping should be instant for player, otherwise it causes a small twitch.
                 maxDelta = 1;
+            }
             // NOLINTEND(bugprone-branch-clone)
-            else // In all other cases speeding up and stopping are smooth.
+            else { // In all other cases speeding up and stopping are smooth.
                 maxDelta = duration * 3.f;
+            }
 
-            if (deltaLen > maxDelta)
+            if (deltaLen > maxDelta) {
                 delta *= maxDelta / deltaLen;
+            }
             mSmoothedSpeed += delta;
 
             osg::Vec2f newSpeed = Misc::rotateVec2f(mSmoothedSpeed, angle);
@@ -1888,8 +2001,9 @@ void CharacterController::update(float duration) {
                 vec.x() = 0;
                 vec.y() = 1;
             } else if ((vec.y() < 0) != mIsMovingBackward) {
-                if (targetSpeed.length() < eps || (movementSettings.mPosition[1] < 0) == mIsMovingBackward)
+                if (targetSpeed.length() < eps || (movementSettings.mPosition[1] < 0) == mIsMovingBackward) {
                     vec.y() = mIsMovingBackward ? -eps : eps;
+                }
             }
             vec.normalize();
         }
@@ -1905,15 +2019,18 @@ void CharacterController::update(float duration) {
             float targetMovementAngle = vec.y() >= 0 ? std::atan2(-vec.x(), vec.y()) : std::atan2(vec.x(), -vec.y());
             movementSettings.mIsStrafing = (stats.getDrawState() != MWMechanics::DrawState::Nothing || inwater)
                 && std::abs(targetMovementAngle) > osg::DegreesToRadians(60.0f);
-            if (movementSettings.mIsStrafing)
+            if (movementSettings.mIsStrafing) {
                 targetMovementAngle = 0;
+            }
             float delta = targetMovementAngle - stats.getSideMovementAngle();
             float cosDelta = cosf(delta);
 
-            if ((vec.y() < 0) == mIsMovingBackward)
+            if ((vec.y() < 0) == mIsMovingBackward) {
                 movementSettings.mSpeedFactor *= std::min(std::max(cosDelta, 0.f) + 0.3f, 1.f); // slow down when turn
-            if (std::abs(delta) < osg::DegreesToRadians(20.0f))
+            }
+            if (std::abs(delta) < osg::DegreesToRadians(20.0f)) {
                 mIsMovingBackward = vec.y() < 0;
+            }
 
             float maxDelta = osg::PIf * duration * (2.5f - cosDelta);
             delta = std::clamp(delta, -maxDelta, maxDelta);
@@ -1922,19 +2039,22 @@ void CharacterController::update(float duration) {
         }
 
         mAnimation->setLegsYawRadians(stats.getSideMovementAngle());
-        if (stats.getDrawState() == MWMechanics::DrawState::Nothing || inwater)
+        if (stats.getDrawState() == MWMechanics::DrawState::Nothing || inwater) {
             mAnimation->setUpperBodyYawRadians(stats.getSideMovementAngle() / 2);
-        else
+        } else {
             mAnimation->setUpperBodyYawRadians(stats.getSideMovementAngle() / 4);
-        if (smoothMovement && !isPlayer && !inwater)
+        }
+        if (smoothMovement && !isPlayer && !inwater) {
             mAnimation->setUpperBodyYawRadians(mAnimation->getUpperBodyYawRadians() + mAnimation->getHeadYaw() / 2);
+        }
 
         speed = cls.getCurrentSpeed(mPtr);
         vec.x() *= speed;
         vec.y() *= speed;
 
-        if (isKnockedOut() || isKnockedDown() || isRecovery() || isScriptedAnimPlaying())
+        if (isKnockedOut() || isKnockedDown() || isRecovery() || isScriptedAnimPlaying()) {
             vec = osg::Vec3f();
+        }
 
         CharacterState movestate = CharState_None;
         CharacterState idlestate = CharState_None;
@@ -1973,16 +2093,18 @@ void CharacterController::update(float duration) {
 
                 if (cls.getEncumbrance(mPtr) <= cls.getCapacity(mPtr)) {
                     const float encumbrance = cls.getNormalizedEncumbrance(mPtr);
-                    if (sneak)
+                    if (sneak) {
                         fatigueLoss = fFatigueSneakBase + encumbrance * fFatigueSneakMult;
-                    else {
+                    } else {
                         if (inwater) {
-                            if (!isrunning)
+                            if (!isrunning) {
                                 fatigueLoss = fFatigueSwimWalkBase + encumbrance * fFatigueSwimWalkMult;
-                            else
+                            } else {
                                 fatigueLoss = fFatigueSwimRunBase + encumbrance * fFatigueSwimRunMult;
-                        } else if (isrunning)
+                            }
+                        } else if (isrunning) {
                             fatigueLoss = fFatigueRunBase + encumbrance * fFatigueRunMult;
+                        }
                     }
                 }
                 fatigueLoss *= duration;
@@ -2021,9 +2143,9 @@ void CharacterController::update(float duration) {
             // Started a jump.
             else if (mJumpState != JumpState_InAir && vec.z() > 0.f) {
                 mInJump = true;
-                if (vec.x() == 0 && vec.y() == 0)
+                if (vec.x() == 0 && vec.y() == 0) {
                     vec.z() = jumpHeight;
-                else {
+                } else {
                     osg::Vec3f lat(vec.x(), vec.y(), 0.0f);
                     lat.normalize();
                     vec = osg::Vec3f(lat.x(), lat.y(), 1.0f) * jumpHeight * 0.707f;
@@ -2035,8 +2157,9 @@ void CharacterController::update(float duration) {
             if (mJumpState == JumpState_InAir && !flying && solid && wasInJump) {
                 float height = cls.getCreatureStats(mPtr).land(isPlayer);
                 float healthLost = 0.f;
-                if (!inwater)
+                if (!inwater) {
                     healthLost = getFallDamage(mPtr, height);
+                }
 
                 if (healthLost > 0.0f) {
                     const float fatigueTerm = cls.getCreatureStats(mPtr).getFatigueTerm();
@@ -2048,66 +2171,75 @@ void CharacterController::update(float duration) {
                         health.setCurrent(health.getCurrent() - realHealthLost);
                         cls.getCreatureStats(mPtr).setHealth(health);
                         sndMgr->playSound3D(mPtr, ESM::RefId::stringRefId("Health Damage"), 1.0f, 1.0f);
-                        if (isPlayer)
+                        if (isPlayer) {
                             MWBase::Environment::get().getWindowManager()->activateHitOverlay();
+                        }
                     }
 
                     const float acrobaticsSkill = cls.getSkill(mPtr, ESM::Skill::Acrobatics);
                     if (healthLost > (acrobaticsSkill * fatigueTerm)) {
-                        if (!godmode)
+                        if (!godmode) {
                             cls.getCreatureStats(mPtr).setKnockedDown(true);
+                        }
                     } else {
                         // report acrobatics progression
-                        if (isPlayer)
+                        if (isPlayer) {
                             cls.skillUsageSucceeded(mPtr, ESM::Skill::Acrobatics, ESM::Skill::Acrobatics_Fall);
+                        }
                     }
                 }
 
                 if (mPtr.getClass().isNpc()) {
                     std::string_view sound;
                     osg::Vec3f pos(mPtr.getRefData().getPosition().asVec3());
-                    if (world->isUnderwater(mPtr.getCell(), pos) || world->isWalkingOnWater(mPtr))
+                    if (world->isUnderwater(mPtr.getCell(), pos) || world->isWalkingOnWater(mPtr)) {
                         sound = "DefaultLandWater";
-                    else if (onground)
+                    } else if (onground) {
                         sound = "DefaultLand";
+                    }
 
-                    if (!sound.empty())
+                    if (!sound.empty()) {
                         sndMgr->playSound3D(mPtr, ESM::RefId::stringRefId(sound), 1.f, 1.f, MWSound::Type::Foot,
                             MWSound::PlayMode::NoPlayerLocal);
+                    }
                 }
             }
 
-            if (mAnimation->isPlaying(mCurrentJump))
+            if (mAnimation->isPlaying(mCurrentJump)) {
                 jumpstate = JumpState_Landing;
+            }
 
             vec.z() = 0.0f;
 
             if (movementSettings.mIsStrafing) {
-                if (vec.x() > 0.0f)
+                if (vec.x() > 0.0f) {
                     movestate = (inwater
                             ? (isrunning ? CharState_SwimRunRight : CharState_SwimWalkRight)
                             : (sneak ? CharState_SneakRight : (isrunning ? CharState_RunRight : CharState_WalkRight)));
-                else if (vec.x() < 0.0f)
+                } else if (vec.x() < 0.0f) {
                     movestate = (inwater
                             ? (isrunning ? CharState_SwimRunLeft : CharState_SwimWalkLeft)
                             : (sneak ? CharState_SneakLeft : (isrunning ? CharState_RunLeft : CharState_WalkLeft)));
+                }
             } else if (vec.length2() > 0.0f) {
-                if (vec.y() >= 0.0f)
+                if (vec.y() >= 0.0f) {
                     movestate = (inwater ? (isrunning ? CharState_SwimRunForward : CharState_SwimWalkForward)
                                          : (sneak ? CharState_SneakForward
                                                   : (isrunning ? CharState_RunForward : CharState_WalkForward)));
-                else
+                } else {
                     movestate = (inwater
                             ? (isrunning ? CharState_SwimRunBack : CharState_SwimWalkBack)
                             : (sneak ? CharState_SneakBack : (isrunning ? CharState_RunBack : CharState_WalkBack)));
+                }
             } else {
                 // It seems only bipedal actors use turning animations.
                 // Also do not use turning animations in the first-person view and when sneaking.
                 if (!sneak && !isFirstPersonPlayer && isBiped) {
-                    if (effectiveRotation > 0.f)
+                    if (effectiveRotation > 0.f) {
                         movestate = inwater ? CharState_SwimTurnRight : CharState_TurnRight;
-                    else if (effectiveRotation < 0.f)
+                    } else if (effectiveRotation < 0.f) {
                         movestate = inwater ? CharState_SwimTurnLeft : CharState_TurnLeft;
+                    }
                 }
             }
         }
@@ -2120,8 +2252,9 @@ void CharacterController::update(float duration) {
             float maxSwimPitchDelta = 3.0f * duration;
             swimmingPitch += std::clamp(targetSwimmingPitch - swimmingPitch, -maxSwimPitchDelta, maxSwimPitchDelta);
             mAnimation->setBodyPitchRadians(swimmingPitch);
-        } else
+        } else {
             mAnimation->setBodyPitchRadians(0);
+        }
 
         if (inwater && isPlayer && !isFirstPersonPlayer && Settings::game().mSwimUpwardCorrection) {
             const float swimUpwardCoef = Settings::game().mSwimUpwardCoef;
@@ -2130,8 +2263,9 @@ void CharacterController::update(float duration) {
         }
 
         if (isBiped) {
-            if (mTurnAnimationThreshold > 0)
+            if (mTurnAnimationThreshold > 0) {
                 mTurnAnimationThreshold -= duration;
+            }
 
             if (movestate == CharState_TurnRight || movestate == CharState_TurnLeft
                 || movestate == CharState_SwimTurnRight || movestate == CharState_SwimTurnLeft) {
@@ -2147,15 +2281,17 @@ void CharacterController::update(float duration) {
         }
 
         updateAnimQueue();
-        if (!mAnimQueue.empty())
+        if (!mAnimQueue.empty()) {
             idlestate = CharState_SpecialIdle;
-        else if (sneak && !mInJump)
+        } else if (sneak && !mInJump) {
             idlestate = CharState_IdleSneak;
-        else
+        } else {
             idlestate = CharState_Idle;
+        }
 
-        if (inwater)
+        if (inwater) {
             idlestate = CharState_IdleSwim;
+        }
 
         if (!mSkipAnim) {
             refreshCurrentAnims(idlestate, movestate, jumpstate, updateWeaponState());
@@ -2173,14 +2309,16 @@ void CharacterController::update(float duration) {
             const float speedMult = speed / mMovementAnimSpeed;
             mAnimation->adjustSpeedMult(mCurrentMovement, std::min(maxSpeedMult, speedMult));
             // Make sure the actual speed is the "expected" speed even though the animation is slower
-            if (isMovementAnimationControlled())
+            if (isMovementAnimationControlled()) {
                 scale *= std::max(1.f, speedMult / maxSpeedMult);
+            }
         }
 
         if (!mSkipAnim) {
             if (!isKnockedDown() && !isKnockedOut()) {
-                if (rot != osg::Vec3f())
+                if (rot != osg::Vec3f()) {
                     world->rotateObject(mPtr, rot, true);
+                }
             } else // avoid z-rotating for knockdown
             {
                 if (rot.x() != 0 && rot.y() != 0) {
@@ -2198,15 +2336,17 @@ void CharacterController::update(float duration) {
         // Can't reset jump state (mPosition[2]) here in full; we don't know for sure whether the PhysicsSystem will
         // actually handle it in this frame due to the fixed minimum timestep used for the physics update. It will
         // be reset in PhysicsSystem::move once the jump is handled.
-        if (movement.z() == 0.f)
+        if (movement.z() == 0.f) {
             movementSettings.mPosition[2] = 0;
+        }
     } else if (cls.getCreatureStats(mPtr).isDead()) {
         // initial start of death animation for actors that started the game as dead
         // not done in constructor since we need to give scripts a chance to set the mSkipAnim flag
         if (!mSkipAnim && mDeathState != CharState_None && mCurrentDeath.empty()) {
             // Fast-forward death animation to end for persisting corpses or corpses after end of death animation
-            if (cls.isPersistent(mPtr) || cls.getCreatureStats(mPtr).isDeathAnimationFinished())
+            if (cls.isPersistent(mPtr) || cls.getCreatureStats(mPtr).isDeathAnimationFinished()) {
                 playDeath(1.f, mDeathState);
+            }
         }
     }
 
@@ -2276,11 +2416,13 @@ void CharacterController::update(float duration) {
         }
 
         if (playWolfRun) {
-            if (!sndMgr->getSoundPlaying(mPtr, wolfRun))
+            if (!sndMgr->getSoundPlaying(mPtr, wolfRun)) {
                 sndMgr->playSound3D(mPtr, wolfRun, 1.0f, 1.0f, MWSound::Type::Foot, MWSound::PlayMode::Loop);
+            }
         } else {
-            if (sndMgr->getSoundPlaying(mPtr, wolfRun))
+            if (sndMgr->getSoundPlaying(mPtr, wolfRun)) {
                 sndMgr->stopSound3D(mPtr, wolfRun);
+            }
         }
     }
 }
@@ -2291,8 +2433,9 @@ void CharacterController::persistAnimationState() const {
     state.mScriptedAnims.clear();
     for (auto iter = mAnimQueue.begin(); iter != mAnimQueue.end(); ++iter) {
         // TODO: Probably want to presist lua animations too
-        if (!iter->mScripted)
+        if (!iter->mScripted) {
             continue;
+        }
 
         ESM::AnimationState::ScriptedAnimation anim;
         anim.mGroup = iter->mGroup;
@@ -2345,21 +2488,24 @@ void CharacterController::unpersistAnimationState() {
 void CharacterController::playBlendedAnimation(const std::string& groupname, const MWRender::AnimPriority& priority,
     std::int32_t blendMask, bool autodisable, float speedmult, std::string_view start, std::string_view stop,
     float startpoint, std::uint32_t loops, bool loopfallback) const {
-    if (mLuaAnimations)
+    if (mLuaAnimations) {
         MWBase::Environment::get().getLuaManager()->playAnimation(
             mPtr, groupname, priority, blendMask, autodisable, speedmult, start, stop, startpoint, loops, loopfallback);
-    else
+    } else {
         mAnimation->play(
             groupname, priority, blendMask, autodisable, speedmult, start, stop, startpoint, loops, loopfallback);
+    }
 }
 
 bool CharacterController::playGroup(std::string_view groupname, std::int32_t mode, std::uint32_t count, bool scripted) {
-    if (!mAnimation || !mAnimation->hasAnimation(groupname))
+    if (!mAnimation || !mAnimation->hasAnimation(groupname)) {
         return false;
+    }
 
     // We should not interrupt scripted animations with non-scripted ones
-    if (isScriptedAnimPlaying() && !scripted)
+    if (isScriptedAnimPlaying() && !scripted) {
         return true;
+    }
 
     bool looping = mAnimation->isLoopingAnimation(groupname);
 
@@ -2371,8 +2517,9 @@ bool CharacterController::playGroup(std::string_view groupname, std::int32_t mod
     if (!mAnimQueue.empty() && mAnimQueue.front().mGroup == groupname && looping && mAnimation->isPlaying(groupname)) {
         float endOfLoop = mAnimation->getTextKeyTime(mAnimQueue.front().mGroup + ": loop stop");
 
-        if (endOfLoop < 0) // if no Loop Stop key was found, use the Stop key
+        if (endOfLoop < 0) { // if no Loop Stop key was found, use the Stop key
             endOfLoop = mAnimation->getTextKeyTime(mAnimQueue.front().mGroup + ": stop");
+        }
 
         if (endOfLoop > 0 && (mAnimation->getCurrentTime(mAnimQueue.front().mGroup) < endOfLoop)) {
             mAnimQueue.resize(1);
@@ -2384,8 +2531,9 @@ bool CharacterController::playGroup(std::string_view groupname, std::int32_t mod
     // if played with a count of 0, all objects play exactly once from start to stop.
     // But if the count is x > 0, actors and non-actors behave differently. actors will loop
     // exactly x times, while non-actors will loop x+1 instead.
-    if (mPtr.getClass().isActor() && count > 0)
+    if (mPtr.getClass().isActor() && count > 0) {
         count--;
+    }
 
     AnimationQueueEntry entry;
     entry.mGroup = groupname;
@@ -2410,8 +2558,9 @@ bool CharacterController::playGroup(std::string_view groupname, std::int32_t mod
 
     mAnimQueue.push_back(std::move(entry));
 
-    if (playImmediately)
+    if (playImmediately) {
         playAnimQueue(mode == 2);
+    }
 
     return true;
 }
@@ -2421,8 +2570,9 @@ bool CharacterController::playGroupLua(std::string_view groupname, float speed, 
     // Note: In mwscript, "idle" is a special case used to clear the anim queue.
     // In lua we offer an explicit clear method instead so this method does not treat "idle" special.
 
-    if (!mAnimation || !mAnimation->hasAnimation(groupname))
+    if (!mAnimation || !mAnimation->hasAnimation(groupname)) {
         return false;
+    }
 
     AnimationQueueEntry entry;
     entry.mGroup = groupname;
@@ -2436,12 +2586,14 @@ bool CharacterController::playGroupLua(std::string_view groupname, float speed, 
     entry.mSpeed = speed;
     entry.mTime = 0;
 
-    if (mAnimQueue.size() > 1)
+    if (mAnimQueue.size() > 1) {
         mAnimQueue.resize(1);
+    }
     mAnimQueue.push_back(std::move(entry));
 
-    if (mAnimQueue.size() == 1)
+    if (mAnimQueue.size() == 1) {
         playAnimQueue();
+    }
 
     return true;
 }
@@ -2457,42 +2609,50 @@ void CharacterController::skipAnim() {
 bool CharacterController::isScriptedAnimPlaying() const {
     // If the front of the anim queue is scripted, morrowind treats it as if it's
     // still playing even if it's actually done.
-    if (!mAnimQueue.empty())
+    if (!mAnimQueue.empty()) {
         return mAnimQueue.front().mScripted;
+    }
 
     return false;
 }
 
 bool CharacterController::isAnimPlaying(std::string_view groupName) const {
-    if (mAnimation == nullptr)
+    if (mAnimation == nullptr) {
         return false;
+    }
     return mAnimation->isPlaying(groupName);
 }
 
 bool CharacterController::isMovementAnimationControlled() const {
-    if (mHitState != CharState_None || mDeathState != CharState_None)
+    if (mHitState != CharState_None || mDeathState != CharState_None) {
         return true;
+    }
 
-    if (Settings::game().mPlayerMovementIgnoresAnimation && mPtr == getPlayer())
+    if (Settings::game().mPlayerMovementIgnoresAnimation && mPtr == getPlayer()) {
         return false;
+    }
 
-    if (mInJump)
+    if (mInJump) {
         return false;
+    }
 
     bool movementAnimationControlled = mIdleState != CharState_None;
-    if (mMovementState != CharState_None)
+    if (mMovementState != CharState_None) {
         movementAnimationControlled = mMovementAnimationHasMovement;
+    }
     return movementAnimationControlled;
 }
 
 void CharacterController::clearAnimQueue(bool clearScriptedAnims) {
     // Do not interrupt scripted animations, if we want to keep them
-    if (mAnimation && (!isScriptedAnimPlaying() || clearScriptedAnims) && !mAnimQueue.empty())
+    if (mAnimation && (!isScriptedAnimPlaying() || clearScriptedAnims) && !mAnimQueue.empty()) {
         mAnimation->disable(mAnimQueue.front().mGroup);
+    }
 
     if (clearScriptedAnims) {
-        if (mAnimation)
+        if (mAnimation) {
             mAnimation->setPlayScriptedOnly(false);
+        }
         mAnimQueue.clear();
         return;
     }
@@ -2501,8 +2661,9 @@ void CharacterController::clearAnimQueue(bool clearScriptedAnims) {
 }
 
 void CharacterController::forceStateUpdate() {
-    if (!mAnimation)
+    if (!mAnimation) {
         return;
+    }
     clearAnimQueue();
 
     // Make sure we canceled the current attack or spellcasting,
@@ -2510,8 +2671,9 @@ void CharacterController::forceStateUpdate() {
     mCanCast = false;
     mCastingScriptedSpell = false;
     setAttackingOrSpell(false);
-    if (mUpperBodyState != UpperBodyState::None)
+    if (mUpperBodyState != UpperBodyState::None) {
         mUpperBodyState = UpperBodyState::WeaponEquipped;
+    }
 
     refreshCurrentAnims(mIdleState, mMovementState, mJumpState, true);
 
@@ -2532,8 +2694,9 @@ CharacterController::KillResult CharacterController::kill() {
     }
 
     MWMechanics::CreatureStats& cStats = mPtr.getClass().getCreatureStats(mPtr);
-    if (isAnimPlaying(mCurrentDeath))
+    if (isAnimPlaying(mCurrentDeath)) {
         return Result_DeathAnimPlaying;
+    }
     if (!cStats.isDeathAnimationFinished()) {
         cStats.setDeathAnimationFinished(true);
         return Result_DeathAnimJustFinished;
@@ -2542,8 +2705,9 @@ CharacterController::KillResult CharacterController::kill() {
 }
 
 void CharacterController::resurrect() {
-    if (mDeathState == CharState_None)
+    if (mDeathState == CharState_None) {
         return;
+    }
 
     resetCurrentDeathState();
     mWeaponTypeId = {};
@@ -2566,22 +2730,25 @@ void CharacterController::updateContinuousVfx() const {
                         .getMagicEffects()
                         .getOrDefault(MWMechanics::EffectKey(effectId))
                         .getMagnitude()
-                    <= 0))
+                    <= 0)) {
             mAnimation->removeEffect(effectStr);
+        }
     }
 }
 
 void CharacterController::updateMagicEffects() const {
-    if (!mPtr.getClass().isActor())
+    if (!mPtr.getClass().isActor()) {
         return;
+    }
 
     float light
         = mPtr.getClass().getCreatureStats(mPtr).getMagicEffects().getOrDefault(ESM::MagicEffect::Light).getMagnitude();
     mAnimation->setLightEffect(light);
 
     // If you're dead you don't care about whether you've started/stopped being a vampire or not
-    if (mPtr.getClass().getCreatureStats(mPtr).isDead())
+    if (mPtr.getClass().getCreatureStats(mPtr).isDead()) {
         return;
+    }
 
     bool vampire = mPtr.getClass()
                        .getCreatureStats(mPtr)
@@ -2593,8 +2760,9 @@ void CharacterController::updateMagicEffects() const {
 }
 
 void CharacterController::setVisibility(float visibility) const {
-    if (!mAnimation)
+    if (!mAnimation) {
         return;
+    }
 
     float alpha = 1.f;
 
@@ -2607,10 +2775,11 @@ void CharacterController::setVisibility(float visibility) const {
                 .getModifier()
             != 0.f) // Ignore base magnitude (see bug #3555).
         {
-            if (mPtr == getPlayer())
+            if (mPtr == getPlayer()) {
                 alpha = 0.25f;
-            else
+            } else {
                 alpha = 0.05f;
+            }
         }
         float chameleon = mPtr.getClass()
                               .getCreatureStats(mPtr)
@@ -2628,10 +2797,12 @@ void CharacterController::setVisibility(float visibility) const {
 
 std::string_view CharacterController::getMovementBasedAttackType() const {
     float* move = mPtr.getClass().getMovementSettings(mPtr).mPosition;
-    if (std::abs(move[1]) > std::abs(move[0]) + 0.2f) // forward-backward
+    if (std::abs(move[1]) > std::abs(move[0]) + 0.2f) { // forward-backward
         return "thrust";
-    if (std::abs(move[0]) > std::abs(move[1]) + 0.2f) // sideway
+    }
+    if (std::abs(move[0]) > std::abs(move[1]) + 0.2f) { // sideway
         return "slash";
+    }
     return "chop";
 }
 
@@ -2704,10 +2875,12 @@ void CharacterController::setAIAttackType(std::string_view attackType) {
 std::string_view CharacterController::getRandomAttackType() {
     MWBase::World* world = MWBase::Environment::get().getWorld();
     float random = Misc::Rng::rollProbability(world->getPrng());
-    if (random >= 2 / 3.f)
+    if (random >= 2 / 3.f) {
         return "thrust";
-    if (random >= 1 / 3.f)
+    }
+    if (random >= 1 / 3.f) {
         return "slash";
+    }
     return "chop";
 }
 
@@ -2717,8 +2890,9 @@ bool CharacterController::readyToPrepareAttack() const {
 }
 
 bool CharacterController::readyToStartAttack() const {
-    if (mHitState != CharState_None && mHitState != CharState_Block)
+    if (mHitState != CharState_None && mHitState != CharState_Block) {
         return false;
+    }
 
     return mUpperBodyState == UpperBodyState::WeaponEquipped;
 }
@@ -2736,8 +2910,9 @@ std::string_view CharacterController::getDesiredAttackType() const {
 }
 
 void CharacterController::setActive(std::int32_t active) const {
-    if (mAnimation)
+    if (mAnimation) {
         mAnimation->setActive(active);
+    }
 }
 
 void CharacterController::setHeadTrackTarget(const MWWorld::ConstPtr& target) {
@@ -2755,17 +2930,20 @@ void CharacterController::playSwishSound() const {
         MWBase::World* world = MWBase::Environment::get().getWorld();
         const MWWorld::ESMStore& store = world->getStore();
         const ESM::Sound* sound = store.get<ESM::Sound>().searchRandom("WolfSwing", world->getPrng());
-        if (sound)
+        if (sound) {
             soundId = &sound->mId;
+        }
     }
 
-    if (!soundId->empty())
+    if (!soundId->empty()) {
         MWBase::Environment::get().getSoundManager()->playSound3D(mPtr, *soundId, volume, pitch);
+    }
 }
 
 float CharacterController::getAnimationMovementDirection() const {
-    if (!mAnimation)
+    if (!mAnimation) {
         return 0.f;
+    }
     switch (mMovementState) {
         case CharState_RunLeft:
         case CharState_SneakLeft:
@@ -2797,8 +2975,9 @@ float CharacterController::getAnimationMovementDirection() const {
 }
 
 void CharacterController::updateHeadTracking(float duration) {
-    if (!mAnimation->hasNode("Bip01 Head"))
+    if (!mAnimation->hasNode("Bip01 Head")) {
         return;
+    }
 
     float zAngleRadians = 0.f;
     float xAngleRadians = 0.f;
@@ -2808,16 +2987,18 @@ void CharacterController::updateHeadTracking(float duration) {
 
         osg::Vec3f direction;
         if (const MWRender::Animation* anim = MWBase::Environment::get().getWorld()->getAnimation(mHeadTrackTarget)) {
-            if (const std::optional<osg::Matrixf> targetHead = anim->getHeadWorldTransform())
+            if (const std::optional<osg::Matrixf> targetHead = anim->getHeadWorldTransform()) {
                 direction = targetHead->getTrans() - headPos;
-            else
+            } else {
                 // no head node to look at, fall back to look at center of collision box
                 direction = MWBase::Environment::get().getWorld()->aimToTarget(mPtr, mHeadTrackTarget, false);
+            }
         }
         direction.normalize();
 
-        if (!mPtr.getRefData().getBaseNode())
+        if (!mPtr.getRefData().getBaseNode()) {
             return;
+        }
         const osg::Vec3f actorDirection = mPtr.getRefData().getBaseNode()->getAttitude() * osg::Vec3f(0, 1, 0);
 
         zAngleRadians = std::atan2(actorDirection.x(), actorDirection.y()) - std::atan2(direction.x(), direction.y());
@@ -2843,8 +3024,9 @@ void CharacterController::updateHeadTracking(float duration) {
 }
 
 MWWorld::MovementDirectionFlags CharacterController::getSupportedMovementDirections() const {
-    if (!mAnimation)
+    if (!mAnimation) {
         return 0;
+    }
     using namespace std::string_view_literals;
     // There are fallbacks in the CharacterController::refreshMovementAnims for certain animations. Arrays below
     // represent them.

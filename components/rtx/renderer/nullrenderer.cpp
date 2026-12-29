@@ -78,8 +78,9 @@ bool NullRenderer::traceGuiTexture(const GuiSlot texture, [[maybe_unused]] const
     const GuiTraceOptions& options) {
     assert(holds(scene) && "a picture of a scene that is not held");
     GuiTexture& traced = textureAt(texture);
-    if (view.mEyes.mWorld.mWidth == 0 || view.mEyes.mWorld.mHeight == 0)
+    if (view.mEyes.mWorld.mWidth == 0 || view.mEyes.mWorld.mHeight == 0) {
         return false;
+    }
 
     traced.mCopied = traced.mCopied || options.mReadBack;
     return true;
@@ -87,8 +88,9 @@ bool NullRenderer::traceGuiTexture(const GuiSlot texture, [[maybe_unused]] const
 
 bool NullRenderer::takeGuiCopy(const GuiSlot texture, const std::span<std::uint8_t> into) {
     const GuiTexture& copied = textureAt(texture);
-    if (!copied.mCopied)
+    if (!copied.mCopied) {
         return false;
+    }
 
     const std::size_t bytes = std::size_t{ copied.mWidth } * copied.mHeight * 4;
     std::fill_n(into.begin(), std::min(bytes, into.size()), std::uint8_t{ 0 });
@@ -97,8 +99,9 @@ bool NullRenderer::takeGuiCopy(const GuiSlot texture, const std::span<std::uint8
 
 GuiSlot NullRenderer::addGuiTexture(const std::uint32_t width, const std::uint32_t height) {
     // As a device refuses a size no image takes: a widget made at nought fails that one texture.
-    if (width == 0 || height == 0)
+    if (width == 0 || height == 0) {
         return GuiSlot();
+    }
     return GuiSlot(mGuiTextures.take(GuiTexture{ .mWidth = width, .mHeight = height, .mCopied = false }).at());
 }
 
@@ -110,8 +113,9 @@ std::span<std::uint8_t> NullRenderer::lendGuiTexture(const GuiSlot texture, cons
     mLent = texture;
 
     const std::size_t bytes = std::size_t{ region.mWidth } * region.mHeight * 4;
-    if (mLending.size() < bytes)
+    if (mLending.size() < bytes) {
         mLending.resize(bytes);
+    }
     return std::span<std::uint8_t>(mLending.data(), bytes);
 }
 
@@ -165,8 +169,9 @@ FrameTraced NullRenderer::renderFrame(const FrameRequest& request) {
 }
 
 void NullRenderer::skipFrame() {
-    if (!mOpen)
+    if (!mOpen) {
         return;
+    }
     ++mFrames;
     mOpen = false;
 }
@@ -180,8 +185,9 @@ FrameResult NullRenderer::resultOf(const Unreported& frame) const {
 }
 
 std::optional<FrameResult> NullRenderer::finishFrame() {
-    if (mUnreportedCount == 0)
+    if (mUnreportedCount == 0) {
         return std::nullopt;
+    }
 
     const FrameResult result = resultOf(mUnreported[0]);
     std::shift_left(mUnreported.begin(), mUnreported.end(), 1);
@@ -190,8 +196,9 @@ std::optional<FrameResult> NullRenderer::finishFrame() {
 }
 
 std::optional<FrameResult> NullRenderer::collectFrame() {
-    if (mUnreportedCount < sFramesInFlight)
+    if (mUnreportedCount < sFramesInFlight) {
         return std::nullopt;
+    }
     return finishFrame();
 }
 
@@ -199,7 +206,7 @@ MemoryPrices NullRenderer::priceMemory() const {
     // No device charges anything over the texels: each texture at its texels' bytes, up to a side of 4096, and
     // no structure priced, as none is built.
     MemoryPrices prices;
-    for (const TextureFormat format : sPricedFormats)
+    for (const TextureFormat format : sPricedFormats) {
         for (std::uint32_t side = 1; side <= 4096; side *= 2) {
             const std::uint64_t bytes = chainTexelBytes(format, side);
             prices.mTextures.push_back(TexturePrice{ .mFormat = format,
@@ -210,6 +217,7 @@ MemoryPrices NullRenderer::priceMemory() const {
                 .mAlignment = 1,
                 .mKinds = 0 });
         }
+    }
     return prices;
 }
 

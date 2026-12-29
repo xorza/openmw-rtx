@@ -5,9 +5,11 @@
 namespace Rtx
 {
 FormatInfo formatInfoOf(const VkFormat format) {
-    for (const StorageFormatRow& row : sStorageFormats)
-        if (row.mVulkan == format)
+    for (const StorageFormatRow& row : sStorageFormats) {
+        if (row.mVulkan == format) {
             return row.mInfo;
+        }
+    }
 
     // The formats a picture is presented or uploaded in, which no shader stores.
     switch (format) {

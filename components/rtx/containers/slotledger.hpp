@@ -86,8 +86,9 @@ struct SlotLayout
     /// How many pieces a slab of slots `stride` long takes, nought for a large class.
     constexpr std::uint32_t slabPiecesFor(const std::uint64_t stride) const {
         const std::uint64_t least = stride * mSlotsLeast;
-        if (least > mChunkBytes)
+        if (least > mChunkBytes) {
             return 0;
+        }
         return static_cast<std::uint32_t>(std::bit_ceil((least + mPieceBytes - 1) / mPieceBytes));
     }
 
@@ -95,8 +96,9 @@ struct SlotLayout
     /// indexed by, whether one arena holds both kinds or each its own.
     constexpr std::size_t placeOf(const ArenaIndex arena) const {
         std::size_t place = 0;
-        while (place < mArenaOf.size() && mArenaOf[place] != arena)
+        while (place < mArenaOf.size() && mArenaOf[place] != arena) {
             ++place;
+        }
         assert(place < mArenaOf.size() && "an arena the layout has not");
         return place;
     }

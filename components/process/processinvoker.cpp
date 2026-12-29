@@ -147,8 +147,9 @@ bool Process::ProcessInvoker::startProcess(const QString& name, const QStringLis
 }
 
 void Process::ProcessInvoker::processError(QProcess::ProcessError error) {
-    if (mIgnoreErrors)
+    if (mIgnoreErrors) {
         return;
+    }
     QMessageBox msgBox;
     msgBox.setWindowTitle(tr("Error running executable"));
     msgBox.setIcon(QMessageBox::Critical);
@@ -164,8 +165,9 @@ void Process::ProcessInvoker::processError(QProcess::ProcessError error) {
 
 void Process::ProcessInvoker::processFinished(std::int32_t exitCode, QProcess::ExitStatus exitStatus) {
     if (exitCode != 0 || exitStatus == QProcess::CrashExit) {
-        if (mIgnoreErrors)
+        if (mIgnoreErrors) {
             return;
+        }
         QString error(mProcess->readAllStandardError());
         error.append(tr("\nArguments:\n"));
         error.append(mArguments.join(" "));

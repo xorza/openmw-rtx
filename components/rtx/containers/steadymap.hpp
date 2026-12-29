@@ -48,8 +48,9 @@ public:
     /// once.
     void reserve(std::size_t room) {
         const std::size_t slots = std::bit_ceil(std::max<std::size_t>(2 * room, sMinSlots));
-        if (slots > mSlots.size())
+        if (slots > mSlots.size()) {
             regrow(slots);
+        }
     }
 
     std::size_t size() const { return mEntries.size(); }
@@ -84,11 +85,13 @@ public:
     template <class KeyArg, class... Args>
     std::pair<iterator, bool> try_emplace(KeyArg&& key, Args&&... args) {
         const std::uint64_t hash = hashOf(key);
-        if (const std::optional<std::size_t> slot = slotOf(key, hash))
+        if (const std::optional<std::size_t> slot = slotOf(key, hash)) {
             return { begin() + mSlots[*slot].mEntry - 1, false };
+        }
 
-        if (mEntries.size() >= maxLoad())
+        if (mEntries.size() >= maxLoad()) {
             regrow(std::max<std::size_t>(2 * mSlots.size(), sMinSlots));
+        }
         assert(mEntries.size() < std::numeric_limits<std::uint32_t>::max() && "more entries than a slot names");
 
         mEntries.emplace_back(std::piecewise_construct, std::forward_as_tuple(std::forward<KeyArg>(key)),
@@ -123,8 +126,9 @@ public:
             if (drop(*entry)) {
                 entry = erase(entry);
                 ++erased;
-            } else
+            } else {
                 ++entry;
+            }
         }
         return erased;
     }
@@ -165,15 +169,18 @@ private:
 
     template <class Lookup>
     std::optional<std::size_t> slotOf(const Lookup& key, std::uint64_t hash) const {
-        if (mSlots.empty())
+        if (mSlots.empty()) {
             return std::nullopt;
+        }
         const auto fragment = static_cast<std::uint32_t>(hash >> 32);
         for (std::size_t slot = homeOf(fragment);; slot = (slot + 1) & mask()) {
             const Slot& at = mSlots[slot];
-            if (at.mEntry == 0)
+            if (at.mEntry == 0) {
                 return std::nullopt;
-            if (at.mHash == fragment && Equal{}(mEntries[at.mEntry - 1].first, key))
+            }
+            if (at.mHash == fragment && Equal{}(mEntries[at.mEntry - 1].first, key)) {
                 return slot;
+            }
         }
     }
 
@@ -182,8 +189,9 @@ private:
         const auto fragment = static_cast<std::uint32_t>(hashOf(mEntries[index].first) >> 32);
         for (std::size_t slot = homeOf(fragment);; slot = (slot + 1) & mask()) {
             assert(mSlots[slot].mEntry != 0 && "an entry no slot names");
-            if (mSlots[slot].mEntry == index + 1)
+            if (mSlots[slot].mEntry == index + 1) {
                 return slot;
+            }
         }
     }
 
@@ -191,8 +199,9 @@ private:
     void place(std::uint64_t hash, std::uint32_t entry) {
         const auto fragment = static_cast<std::uint32_t>(hash >> 32);
         std::size_t slot = homeOf(fragment);
-        while (mSlots[slot].mEntry != 0)
+        while (mSlots[slot].mEntry != 0) {
             slot = (slot + 1) & mask();
+        }
         mSlots[slot] = Slot{ .mEntry = entry, .mHash = fragment };
     }
 
@@ -200,13 +209,15 @@ private:
     void unslot(std::size_t slot) {
         for (std::size_t next = (slot + 1) & mask();; next = (next + 1) & mask()) {
             const Slot& at = mSlots[next];
-            if (at.mEntry == 0)
+            if (at.mEntry == 0) {
                 break;
+            }
             // The gap stands between the entry's home and the entry: moving it there keeps it reachable.
             const std::size_t home = homeOf(at.mHash);
             const bool between = slot <= next ? (home <= slot || home > next) : (home <= slot && home > next);
-            if (!between)
+            if (!between) {
                 continue;
+            }
             mSlots[slot] = at;
             slot = next;
         }
@@ -215,8 +226,9 @@ private:
 
     void regrow(std::size_t slots) {
         mSlots.assign(slots, Slot{});
-        for (std::size_t index = 0; index < mEntries.size(); ++index)
+        for (std::size_t index = 0; index < mEntries.size(); ++index) {
             place(hashOf(mEntries[index].first), static_cast<std::uint32_t>(index + 1));
+        }
         mEntries.reserve(maxLoad());
     }
 

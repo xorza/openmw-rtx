@@ -55,8 +55,9 @@ public:
     LandObject(const ESM4::Land& land, std::int32_t loadFlags);
 
     const ESM::LandData* getData(std::int32_t flags) const {
-        if ((mData.getLoadFlags() & flags) != flags)
+        if ((mData.getLoadFlags() & flags) != flags) {
             return nullptr;
+        }
 
         return &mData;
     }

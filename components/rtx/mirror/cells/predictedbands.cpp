@@ -15,8 +15,9 @@ std::optional<osg::Vec3f>& PredictedBands::centreOf(const Slot slot) {
 
 PredictedBands::Slot PredictedBands::open() {
     const std::scoped_lock lock(mMutex);
-    if (const Slot spare = mFree.take(); !spare.isNone())
+    if (const Slot spare = mFree.take(); !spare.isNone()) {
         return spare;
+    }
     mCentres.emplace_back();
     return Slot(static_cast<std::uint32_t>(mCentres.size() - 1));
 }
@@ -39,8 +40,10 @@ void PredictedBands::close(const Slot slot) {
 
 void PredictedBands::collect(std::vector<osg::Vec3f>& into) const {
     const std::scoped_lock lock(mMutex);
-    for (const std::optional<osg::Vec3f>& centre : mCentres)
-        if (centre.has_value())
+    for (const std::optional<osg::Vec3f>& centre : mCentres) {
+        if (centre.has_value()) {
             into.push_back(*centre);
+        }
+    }
 }
 } // namespace Rtx

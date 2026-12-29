@@ -48,8 +48,9 @@ Records whole(const SceneDesc& scene) {
 void expectSame(const Records& kept, const SceneDesc& scene, const char* when) {
     const Records fresh = whole(scene);
     ASSERT_EQ(kept.size(), fresh.size()) << when;
-    for (const PlacementIndex slot : everyRow<PlacementIndex>(kept.size()))
+    for (const PlacementIndex slot : everyRow<PlacementIndex>(kept.size())) {
         EXPECT_TRUE(kept[slot] == fresh[slot]) << when << ": slot " << slot.at();
+    }
 
     // **The counts that gate the trace are what the records tell traversal**, both being
     // `PlacedTraversal`'s: a cutout counted that no record stops for is a walk the trace
@@ -57,8 +58,9 @@ void expectSame(const Records& kept, const SceneDesc& scene, const char* when) {
     // asked.
     InstanceCounts told;
     for (const InstanceRecord& record : kept) {
-        if (!record.mPlaced)
+        if (!record.mPlaced) {
             continue;
+        }
         ++told.mPlaced;
         told.mCutout += record.mCutout ? 1u : 0u;
         told.mSeenThrough += record.mTranslucent && (record.mMask & Shaders::MASK_MEDIUM) == 0 ? 1u : 0u;
@@ -76,9 +78,11 @@ void expectSame(const Records& kept, const SceneDesc& scene, const char* when) {
     // counted a row out and back in on the way — a fade does both. Each sphere carries the
     // record's kinds and holds every corner of its box as placed.
     std::vector<PlacementIndex> present;
-    for (const PlacementIndex slot : everyRow<PlacementIndex>(kept.size()))
-        if (kept[slot].mPlaced && (kept[slot].mAdditive || (kept[slot].mMask & Shaders::MASK_MEDIUM) != 0))
+    for (const PlacementIndex slot : everyRow<PlacementIndex>(kept.size())) {
+        if (kept[slot].mPlaced && (kept[slot].mAdditive || (kept[slot].mMask & Shaders::MASK_MEDIUM) != 0)) {
             present.push_back(slot);
+        }
+    }
 
     std::vector<PlacementIndex> listed(scene.placements().getPresent().begin(), scene.placements().getPresent().end());
     std::sort(listed.begin(), listed.end());
@@ -96,10 +100,11 @@ void expectSame(const Records& kept, const SceneDesc& scene, const char* when) {
 
         const MeshInstance& placed = scene.placements().getRows()[slot].mInstance;
         const osg::BoundingBoxf& box = scene.meshes().getRows()[placed.mMesh].mBounds;
-        for (std::uint32_t corner = 0; corner < 8; ++corner)
+        for (std::uint32_t corner = 0; corner < 8; ++corner) {
             EXPECT_LE((box.corner(corner) * scene.getOrigin().about(placed.mTransform) - spheres[at].mCentre).length(),
                 spheres[at].mRadius * (1.0f + 1e-6f))
                 << when << ": slot " << slot.at() << " corner " << corner;
+        }
     }
 }
 
@@ -304,10 +309,12 @@ TEST(RtxInstanceRecordTest, aTurnedPlacementFarOutMovesByItsStepAlone) {
     updateInstanceRecords(scene, kept, changed);
 
     const Transform3x4 expected = toTransform3x4(osg::Matrixf::translate(-0.25f, 0.0f, 0.0f));
-    for (std::size_t row = 0; row < 3; ++row)
-        for (std::size_t column = 0; column < 4; ++column)
+    for (std::size_t row = 0; row < 3; ++row) {
+        for (std::size_t column = 0; column < 4; ++column) {
             EXPECT_NEAR(kept[far].mMotion.mRows[row][column], expected.mRows[row][column], 1e-6f)
                 << "row " << row << " column " << column;
+        }
+    }
 }
 
 /// **A row is laid about the corner nearest its own place, whichever corner the scene's origin is**, and
@@ -516,10 +523,12 @@ TEST(RtxTransformTest, theVulkanTransformRestatesTheNeutralRowsUnchanged) {
     };
 
     const VkTransformMatrixKHR converted = toVulkanTransform(transform);
-    for (std::size_t row = 0; row < 3; ++row)
-        for (std::size_t column = 0; column < 4; ++column)
+    for (std::size_t row = 0; row < 3; ++row) {
+        for (std::size_t column = 0; column < 4; ++column) {
             EXPECT_EQ(converted.matrix[row][column], transform.mRows[row][column])
                 << "row " << row << " column " << column;
+        }
+    }
 }
 } // namespace
 } // namespace Rtx

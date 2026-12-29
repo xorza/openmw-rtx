@@ -44,10 +44,12 @@ void LuaAdapter::detach() {
 }
 
 void LuaAdapter::attachElement() {
-    if (!mElement.get())
+    if (!mElement.get()) {
         return;
-    if (!mElement->mRoot)
+    }
+    if (!mElement->mRoot) {
         throw std::logic_error("Attempting to use a destroyed UI Element");
+    }
     mContainer->setChildren({ mElement->mRoot });
     mElement->mRoot->updateCoord();
     mContainer->updateCoord();
@@ -55,8 +57,9 @@ void LuaAdapter::attachElement() {
 
 void LuaAdapter::detachElement() {
     mContainer->setChildren({});
-    if (mElement && mElement->mRoot)
+    if (mElement && mElement->mRoot) {
         mElement->mRoot->widget()->detachFromWidget();
+    }
     mElement = nullptr;
 }
 } // namespace LuaUi

@@ -36,14 +36,16 @@ public:
     bool isEsm4() const { return mIsEsm4; }
 
     std::span<const std::uint16_t> getTextures() const {
-        if (mIsEsm4)
+        if (mIsEsm4) {
             throw std::logic_error("ESM3 textures requested from ESM4 LandData");
+        }
         return mTextures;
     }
 
     const ESM4::Land::Texture& getEsm4Texture(std::size_t quad) const {
-        if (!mIsEsm4)
+        if (!mIsEsm4) {
             throw std::logic_error("ESM4 texture requested from ESM3 LandData");
+        }
         return mEsm4Textures[quad];
     }
 

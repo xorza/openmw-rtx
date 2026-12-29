@@ -37,8 +37,9 @@ inline osg::Vec3f looseColourAt(const TextureData& texture, const std::size_t at
     };
 
     // The two loose spellings differ only in which end the three colours are stated from.
-    if (isBgr(texture.mFormat))
+    if (isBgr(texture.mFormat)) {
         return osg::Vec3f(channel(2), channel(1), channel(0));
+    }
 
     return osg::Vec3f(channel(0), channel(1), channel(2));
 }
@@ -111,16 +112,19 @@ void walkBand(const TextureData& texture, const MipLevel& level, const std::uint
     const TexelLayout layout = layoutOf(texture.mFormat);
     const ColourRead read = colourReadOf(texture.mFormat);
     if (read == ColourRead::Texel) {
-        for (std::uint32_t row = 0; row < rows; ++row)
+        for (std::uint32_t row = 0; row < rows; ++row) {
             for (std::uint32_t first = 0; first < width; first += 4) {
                 const std::uint32_t across = std::min(width - first, 4u);
                 std::array<osg::Vec3f, 4> stored;
-                for (std::uint32_t x = 0; x < across; ++x)
+                for (std::uint32_t x = 0; x < across; ++x) {
                     stored[x] = looseTexel(texture, level, layout, first + x, band * 4 + row);
+                }
                 const auto turned = turn(stored);
-                for (std::uint32_t x = 0; x < across; ++x)
+                for (std::uint32_t x = 0; x < across; ++x) {
                     place(first + x, row, turned[x]);
+                }
             }
+        }
         return;
     }
 
@@ -131,11 +135,13 @@ void walkBand(const TextureData& texture, const MipLevel& level, const std::uint
             const std::uint32_t across = std::min(width - column * 4, 4u);
             for (std::uint32_t row = 0; row < rows; ++row) {
                 std::array<osg::Vec3f, 4> stored;
-                for (std::uint32_t x = 0; x < across; ++x)
+                for (std::uint32_t x = 0; x < across; ++x) {
                     stored[x] = decodedColourAt(texels, std::size_t{ row } * 4 + x);
+                }
                 const auto turned = turn(stored);
-                for (std::uint32_t x = 0; x < across; ++x)
+                for (std::uint32_t x = 0; x < across; ++x) {
                     place(column * 4 + x, row, turned[x]);
+                }
             }
         }
         return;
@@ -146,9 +152,11 @@ void walkBand(const TextureData& texture, const MipLevel& level, const std::uint
         const auto turned = turn(block.mPalette);
 
         const std::uint32_t across = std::min(width - column * 4, 4u);
-        for (std::uint32_t row = 0; row < rows; ++row)
-            for (std::uint32_t x = 0; x < across; ++x)
+        for (std::uint32_t row = 0; row < rows; ++row) {
+            for (std::uint32_t x = 0; x < across; ++x) {
                 place(column * 4 + x, row, turned[block.indexAt(std::size_t{ row } * 4 + x)]);
+            }
+        }
     }
 }
 

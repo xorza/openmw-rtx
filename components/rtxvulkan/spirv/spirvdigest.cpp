@@ -58,17 +58,19 @@ std::vector<std::string_view> tokensOf(std::string_view line) {
         const std::size_t start = at;
         bool quoted = false;
         while (at < line.size() && (quoted || line[at] != ' ')) {
-            if (quoted && line[at] == '\\')
+            if (quoted && line[at] == '\\') {
                 at += 2;
-            else {
-                if (line[at] == '"')
+            } else {
+                if (line[at] == '"') {
                     quoted = !quoted;
+                }
                 ++at;
             }
         }
 
-        if (quoted || at > line.size())
+        if (quoted || at > line.size()) {
             throw Rtx::InputError("a string runs past the end of: " + std::string(line));
+        }
         tokens.push_back(line.substr(start, at - start));
     }
     return tokens;
@@ -81,12 +83,15 @@ std::vector<Line> linesOf(std::string_view text) {
         std::string_view row = text.substr(0, end);
         text = end == std::string_view::npos ? std::string_view() : text.substr(end + 1);
 
-        while (!row.empty() && (row.front() == ' ' || row.front() == '\t'))
+        while (!row.empty() && (row.front() == ' ' || row.front() == '\t')) {
             row.remove_prefix(1);
-        while (!row.empty() && (row.back() == ' ' || row.back() == '\t' || row.back() == '\r'))
+        }
+        while (!row.empty() && (row.back() == ' ' || row.back() == '\t' || row.back() == '\r')) {
             row.remove_suffix(1);
-        if (row.empty() || row.front() == ';')
+        }
+        if (row.empty() || row.front() == ';') {
             continue;
+        }
 
         const std::vector<std::string_view> tokens = tokensOf(row);
         Line line;
@@ -97,12 +102,14 @@ std::vector<Line> linesOf(std::string_view text) {
         }
 
         line.mOp = tokens[first];
-        if (!line.mOp.starts_with("Op") || (!line.mResult.empty() && !isId(line.mResult)))
+        if (!line.mOp.starts_with("Op") || (!line.mResult.empty() && !isId(line.mResult))) {
             throw Rtx::InputError("cannot read the line: " + std::string(row));
+        }
 
         line.mOperands.assign(tokens.begin() + static_cast<std::ptrdiff_t>(first) + 1, tokens.end());
-        if (!isDebug(line.mOp))
+        if (!isDebug(line.mOp)) {
             lines.push_back(std::move(line));
+        }
     }
     return lines;
 }
@@ -152,44 +159,55 @@ public:
         for (; at < mLines.size() && mLines[at].mOp != "OpFunction"; ++at) {
             const Line& line = mLines[at];
             if (isDecoration(line.mOp)) {
-                if (line.mOperands.empty() || !isId(line.mOperands[0]))
+                if (line.mOperands.empty() || !isId(line.mOperands[0])) {
                     throw Rtx::InputError("a decoration names no target");
+                }
                 mDecorations[line.mOperands[0]].push_back(&line);
             }
             // What it declares is the `OpTypePointer` that defines it.
-            else if (line.mOp == "OpTypeForwardPointer")
+            else if (line.mOp == "OpTypeForwardPointer") {
                 continue;
-            else if (!line.mResult.empty()) {
-                if (!mGlobalAt.emplace(line.mResult, mGlobals.size()).second)
+            } else if (!line.mResult.empty()) {
+                if (!mGlobalAt.emplace(line.mResult, mGlobals.size()).second) {
                     throw Rtx::InputError(std::string(line.mResult) + " is defined twice");
+                }
                 mGlobals.push_back(&line);
-            } else
+            } else {
                 mFixed.push_back(&line);
+            }
         }
 
         for (; at < mLines.size(); ++at) {
             if (mLines[at].mOp == "OpFunction") {
-                if (!mFunctionAt.emplace(mLines[at].mResult, mFunctions.size()).second)
+                if (!mFunctionAt.emplace(mLines[at].mResult, mFunctions.size()).second) {
                     throw Rtx::InputError(std::string(mLines[at].mResult) + " is defined twice");
+                }
                 mFunctions.push_back(Function{ .mBegin = at, .mEnd = at });
             }
-            if (mFunctions.empty())
+            if (mFunctions.empty()) {
                 throw Rtx::InputError(std::string(mLines[at].mOp) + " stands outside every function");
+            }
             mFunctions.back().mEnd = at + 1;
         }
 
-        if (mFunctions.empty())
+        if (mFunctions.empty()) {
             throw Rtx::InputError("the module defines no function");
+        }
         mFunctionDigests.resize(mFunctions.size());
 
         std::unordered_set<std::string_view> locals;
-        for (const Function& function : mFunctions)
-            for (std::size_t line = function.mBegin; line < function.mEnd; ++line)
-                if (!mLines[line].mResult.empty())
+        for (const Function& function : mFunctions) {
+            for (std::size_t line = function.mBegin; line < function.mEnd; ++line) {
+                if (!mLines[line].mResult.empty()) {
                     locals.insert(mLines[line].mResult);
-        for (const auto& [target, decorations] : mDecorations)
-            if (!mGlobalAt.contains(target) && !locals.contains(target))
+                }
+            }
+        }
+        for (const auto& [target, decorations] : mDecorations) {
+            if (!mGlobalAt.contains(target) && !locals.contains(target)) {
                 throw Rtx::InputError("a decoration names " + std::string(target) + ", which nothing defines");
+            }
+        }
     }
 
     Misc::DigestWords digest() {
@@ -199,26 +217,31 @@ public:
         // the globals the refinement left alike is part of its name (`nameOutside`), and is the program's own
         // only when walked from where it starts. What no entry point reaches follows in the module's order.
         std::vector<const Line*> entries;
-        for (const Line* line : mFixed)
+        for (const Line* line : mFixed) {
             if (line->mOp == "OpEntryPoint") {
-                if (line->mOperands.size() < 3)
+                if (line->mOperands.size() < 3) {
                     throw Rtx::InputError("an entry point names no function");
+                }
                 entries.push_back(line);
             }
+        }
         std::ranges::sort(
             entries, {}, [](const Line* line) { return std::pair(line->mOperands[0], line->mOperands[2]); });
-        for (const Line* entry : entries)
+        for (const Line* entry : entries) {
             functionDigest(functionAt(entry->mOperands[1]));
+        }
 
         std::vector<Misc::DigestWords> functions;
         functions.reserve(mFunctions.size());
-        for (std::size_t function = 0; function < mFunctions.size(); ++function)
+        for (std::size_t function = 0; function < mFunctions.size(); ++function) {
             functions.push_back(functionDigest(function));
+        }
 
         std::vector<Misc::DigestWords> fixed;
         fixed.reserve(mFixed.size());
-        for (const Line* line : mFixed)
+        for (const Line* line : mFixed) {
             fixed.push_back(fixedDigest(*line));
+        }
 
         std::vector<Misc::DigestWords> globals = mColours;
         std::ranges::sort(fixed);
@@ -226,14 +249,17 @@ public:
         std::ranges::sort(functions);
 
         Canon canon;
-        for (const Misc::DigestWords& part : fixed)
+        for (const Misc::DigestWords& part : fixed) {
             canon.digest('X', part);
+        }
         canon.end();
-        for (const Misc::DigestWords& part : globals)
+        for (const Misc::DigestWords& part : globals) {
             canon.digest('G', part);
+        }
         canon.end();
-        for (const Misc::DigestWords& part : functions)
+        for (const Misc::DigestWords& part : functions) {
             canon.digest('F', part);
+        }
         return canon.hash();
     }
 
@@ -254,20 +280,23 @@ private:
             const Line& line = *mGlobals[global];
             Canon canon;
             canon.literal(line.mOp);
-            for (const std::string_view operand : line.mOperands)
+            for (const std::string_view operand : line.mOperands) {
                 canon.literal(isId(operand) ? std::string_view("%") : operand);
+            }
 
             std::vector<Misc::DigestWords> decorations;
             for (const Line* decoration : decorationsOf(line.mResult)) {
                 Canon shape;
                 shape.literal(decoration->mOp);
-                for (std::size_t at = 1; at < decoration->mOperands.size(); ++at)
+                for (std::size_t at = 1; at < decoration->mOperands.size(); ++at) {
                     shape.literal(isId(decoration->mOperands[at]) ? std::string_view("%") : decoration->mOperands[at]);
+                }
                 decorations.push_back(shape.hash());
             }
             std::ranges::sort(decorations);
-            for (const Misc::DigestWords& decoration : decorations)
+            for (const Misc::DigestWords& decoration : decorations) {
                 canon.digest('D', decoration);
+            }
 
             mColours[global] = canon.hash();
         }
@@ -276,24 +305,29 @@ private:
             const Line& line = *mGlobals[global];
             Canon canon;
             canon.digest('S', mColours[global]);
-            for (const std::string_view operand : line.mOperands)
-                if (isId(operand))
+            for (const std::string_view operand : line.mOperands) {
+                if (isId(operand)) {
                     canon.digest('G', mColours[globalAt(operand)]);
+                }
+            }
 
             std::vector<Misc::DigestWords> decorations;
             for (const Line* decoration : decorationsOf(line.mResult)) {
                 Canon named;
                 named.literal(decoration->mOp);
-                for (std::size_t at = 1; at < decoration->mOperands.size(); ++at)
-                    if (isId(decoration->mOperands[at]))
+                for (std::size_t at = 1; at < decoration->mOperands.size(); ++at) {
+                    if (isId(decoration->mOperands[at])) {
                         named.digest('G', mColours[globalAt(decoration->mOperands[at])]);
-                    else
+                    } else {
                         named.literal(decoration->mOperands[at]);
+                    }
+                }
                 decorations.push_back(named.hash());
             }
             std::ranges::sort(decorations);
-            for (const Misc::DigestWords& decoration : decorations)
+            for (const Misc::DigestWords& decoration : decorations) {
                 canon.digest('D', decoration);
+            }
 
             return canon.hash();
         });
@@ -316,12 +350,14 @@ private:
         std::size_t distinct = countDistinct(colours);
         std::vector<Misc::DigestWords> next(colours.size());
         while (true) {
-            for (std::size_t at = 0; at < colours.size(); ++at)
+            for (std::size_t at = 0; at < colours.size(); ++at) {
                 next[at] = recolour(at);
+            }
             colours.swap(next);
             const std::size_t refined = countDistinct(colours);
-            if (refined == distinct)
+            if (refined == distinct) {
                 return;
+            }
             distinct = refined;
         }
     }
@@ -339,15 +375,17 @@ private:
 
     std::size_t globalAt(std::string_view id) const {
         const auto found = mGlobalAt.find(id);
-        if (found == mGlobalAt.end())
+        if (found == mGlobalAt.end()) {
             throw Rtx::InputError("no global defines " + std::string(id));
+        }
         return found->second;
     }
 
     std::size_t functionAt(std::string_view id) const {
         const auto found = mFunctionAt.find(id);
-        if (found == mFunctionAt.end())
+        if (found == mFunctionAt.end()) {
             throw Rtx::InputError("no function defines " + std::string(id));
+        }
         return found->second;
     }
 
@@ -360,14 +398,16 @@ private:
             canon.digest('G', mColours[global]);
             if (mAlike[global]) {
                 const auto [named, fresh] = mNamed.emplace(global, 0);
-                if (fresh)
+                if (fresh) {
                     named->second = mNamedSoFar[mColours[global]]++;
+                }
                 canon.number('N', named->second);
             }
-        } else if (const auto function = mFunctionAt.find(id); function != mFunctionAt.end())
+        } else if (const auto function = mFunctionAt.find(id); function != mFunctionAt.end()) {
             canon.digest('F', functionDigest(function->second));
-        else
+        } else {
             throw Rtx::InputError("nothing the module declares defines " + std::string(id));
+        }
     }
 
     /// **An entry point's interface is a set**, so its variables are sorted by their colours.
@@ -375,8 +415,9 @@ private:
         Canon canon;
         canon.literal(line.mOp);
         if (line.mOp == "OpEntryPoint") {
-            if (line.mOperands.size() < 3)
+            if (line.mOperands.size() < 3) {
                 throw Rtx::InputError("an entry point names no function");
+            }
             canon.literal(line.mOperands[0]);
             nameOutside(canon, line.mOperands[1]);
             canon.literal(line.mOperands[2]);
@@ -388,16 +429,19 @@ private:
                 interface.push_back(variable.hash());
             }
             std::ranges::sort(interface);
-            for (const Misc::DigestWords& variable : interface)
+            for (const Misc::DigestWords& variable : interface) {
                 canon.digest('G', variable);
+            }
             return canon.hash();
         }
 
-        for (const std::string_view operand : line.mOperands)
-            if (isId(operand))
+        for (const std::string_view operand : line.mOperands) {
+            if (isId(operand)) {
                 nameOutside(canon, operand);
-            else
+            } else {
                 canon.literal(operand);
+            }
+        }
         return canon.hash();
     }
 
@@ -405,15 +449,17 @@ private:
     /// pairs of a phi are a set**, one to a parent, and their order is not the program.
     static std::vector<std::pair<std::string_view, std::string_view>> pairsOf(
         const Line& phi, const std::unordered_map<std::string_view, std::size_t>& placed) {
-        if (phi.mOperands.size() % 2 != 1)
+        if (phi.mOperands.size() % 2 != 1) {
             throw Rtx::InputError("the pairs of the phi " + std::string(phi.mResult) + " do not pair");
+        }
 
         std::vector<std::pair<std::string_view, std::string_view>> pairs;
         pairs.reserve(phi.mOperands.size() / 2);
         for (std::size_t at = 1; at < phi.mOperands.size(); at += 2) {
-            if (!placed.contains(phi.mOperands[at + 1]))
+            if (!placed.contains(phi.mOperands[at + 1])) {
                 throw Rtx::InputError("the phi " + std::string(phi.mResult) + " names a parent, "
                     + std::string(phi.mOperands[at + 1]) + ", that its function does not define");
+            }
             pairs.emplace_back(phi.mOperands[at], phi.mOperands[at + 1]);
         }
         std::ranges::stable_sort(pairs, {}, [&](const auto& pair) { return placed.at(pair.second); });
@@ -430,8 +476,9 @@ private:
         const Function& range, const std::unordered_map<std::string_view, std::size_t>& placed) const {
         std::vector<std::size_t> order;
         order.reserve(range.mEnd - range.mBegin);
-        for (std::size_t at = range.mBegin; at < range.mEnd; ++at)
+        for (std::size_t at = range.mBegin; at < range.mEnd; ++at) {
             order.push_back(at);
+        }
 
         struct Run
         {
@@ -442,32 +489,36 @@ private:
         std::vector<std::size_t> phis;
         std::unordered_map<std::string_view, std::size_t> phiAt;
         for (std::size_t at = range.mBegin; at < range.mEnd; ++at) {
-            if (mLines[at].mOp != "OpLabel")
+            if (mLines[at].mOp != "OpLabel") {
                 continue;
+            }
             Run run{ .mBegin = at + 1, .mEnd = at + 1 };
             while (run.mEnd < range.mEnd && mLines[run.mEnd].mOp == "OpPhi") {
                 phiAt.emplace(mLines[run.mEnd].mResult, phis.size());
                 phis.push_back(run.mEnd++);
             }
-            if (run.mEnd - run.mBegin > 1)
+            if (run.mEnd - run.mBegin > 1) {
                 runs.push_back(run);
+            }
         }
-        if (runs.empty())
+        if (runs.empty()) {
             return order;
+        }
 
         // Named without `nameOutside`, which counts the order the alike globals are first
         // named in, and that order follows the one this decides.
         const auto nameQuietly = [&](Canon& canon, const std::string_view operand) {
-            if (!isId(operand))
+            if (!isId(operand)) {
                 canon.literal(operand);
-            else if (phiAt.contains(operand))
+            } else if (phiAt.contains(operand)) {
                 canon.literal("phi");
-            else if (const auto local = placed.find(operand); local != placed.end())
+            } else if (const auto local = placed.find(operand); local != placed.end()) {
                 canon.number('L', local->second);
-            else if (const auto global = mGlobalAt.find(operand); global != mGlobalAt.end())
+            } else if (const auto global = mGlobalAt.find(operand); global != mGlobalAt.end()) {
                 canon.digest('G', mColours[global->second]);
-            else
+            } else {
                 throw Rtx::InputError("a phi names " + std::string(operand) + ", which no value defines");
+            }
         };
 
         std::vector<std::vector<std::pair<std::string_view, std::string_view>>> pairs;
@@ -488,13 +539,15 @@ private:
             for (const Line* decoration : decorationsOf(line.mResult)) {
                 Canon shape;
                 shape.literal(decoration->mOp);
-                for (std::size_t at = 1; at < decoration->mOperands.size(); ++at)
+                for (std::size_t at = 1; at < decoration->mOperands.size(); ++at) {
                     nameQuietly(shape, decoration->mOperands[at]);
+                }
                 decorations.push_back(shape.hash());
             }
             std::ranges::sort(decorations);
-            for (const Misc::DigestWords& decoration : decorations)
+            for (const Misc::DigestWords& decoration : decorations) {
                 canon.digest('D', decoration);
+            }
 
             colours[phi] = canon.hash();
         }
@@ -502,9 +555,11 @@ private:
         refineToFixedPoint(colours, [&](const std::size_t phi) {
             Canon canon;
             canon.digest('S', colours[phi]);
-            for (const auto& [value, parent] : pairs[phi])
-                if (const auto read = phiAt.find(value); read != phiAt.end())
+            for (const auto& [value, parent] : pairs[phi]) {
+                if (const auto read = phiAt.find(value); read != phiAt.end()) {
                     canon.digest('P', colours[read->second]);
+                }
+            }
             return canon.hash();
         });
 
@@ -517,13 +572,16 @@ private:
         };
         std::vector<FirstRead> firstReads(phis.size());
         for (std::size_t at = range.mBegin; at < range.mEnd; ++at) {
-            if (mLines[at].mOp == "OpPhi")
+            if (mLines[at].mOp == "OpPhi") {
                 continue;
+            }
             const std::vector<std::string_view>& operands = mLines[at].mOperands;
-            for (std::size_t operand = 0; operand < operands.size(); ++operand)
-                if (const auto read = phiAt.find(operands[operand]); read != phiAt.end())
+            for (std::size_t operand = 0; operand < operands.size(); ++operand) {
+                if (const auto read = phiAt.find(operands[operand]); read != phiAt.end()) {
                     firstReads[read->second]
                         = std::min(firstReads[read->second], FirstRead{ .mLine = at, .mOperand = operand });
+                }
+            }
         }
 
         for (const Run& run : runs) {
@@ -542,37 +600,45 @@ private:
     /// where it is defined in that order and each decoration on one written after it. **A
     /// function a call names is digested first**, which SPIR-V's ban on recursion keeps finite.
     Misc::DigestWords functionDigest(std::size_t function) {
-        if (mFunctionDigests[function].has_value())
+        if (mFunctionDigests[function].has_value()) {
             return *mFunctionDigests[function];
-        if (!mDigesting.insert(function).second)
+        }
+        if (!mDigesting.insert(function).second) {
             throw Rtx::InputError("a function calls itself");
+        }
 
         const Function& range = mFunctions[function];
         std::unordered_map<std::string_view, std::size_t> placed;
-        for (std::size_t at = range.mBegin; at < range.mEnd; ++at)
-            if (!mLines[at].mResult.empty() && !placed.emplace(mLines[at].mResult, placed.size()).second)
+        for (std::size_t at = range.mBegin; at < range.mEnd; ++at) {
+            if (!mLines[at].mResult.empty() && !placed.emplace(mLines[at].mResult, placed.size()).second) {
                 throw Rtx::InputError(std::string(mLines[at].mResult) + " is defined twice");
+            }
+        }
 
         const std::vector<std::size_t> order = digestOrder(range, placed);
         std::unordered_map<std::string_view, std::size_t> numbered;
-        for (const std::size_t at : order)
-            if (!mLines[at].mResult.empty())
+        for (const std::size_t at : order) {
+            if (!mLines[at].mResult.empty()) {
                 numbered.emplace(mLines[at].mResult, numbered.size());
+            }
+        }
 
         const auto name = [&](Canon& canon, std::string_view operand) {
-            if (!isId(operand))
+            if (!isId(operand)) {
                 canon.literal(operand);
-            else if (const auto local = numbered.find(operand); local != numbered.end())
+            } else if (const auto local = numbered.find(operand); local != numbered.end()) {
                 canon.number('L', local->second);
-            else
+            } else {
                 nameOutside(canon, operand);
+            }
         };
 
         Canon canon;
         for (const std::size_t at : order) {
             const Line& line = mLines[at];
-            if (!line.mResult.empty())
+            if (!line.mResult.empty()) {
                 canon.number('L', numbered.at(line.mResult));
+            }
             canon.literal(line.mOp);
             if (line.mOp == "OpPhi") {
                 const auto pairs = pairsOf(line, placed);
@@ -581,22 +647,26 @@ private:
                     name(canon, value);
                     name(canon, parent);
                 }
-            } else
-                for (const std::string_view operand : line.mOperands)
+            } else {
+                for (const std::string_view operand : line.mOperands) {
                     name(canon, operand);
+                }
+            }
 
             if (!line.mResult.empty()) {
                 std::vector<Misc::DigestWords> decorations;
                 for (const Line* decoration : decorationsOf(line.mResult)) {
                     Canon named;
                     named.literal(decoration->mOp);
-                    for (std::size_t operand = 1; operand < decoration->mOperands.size(); ++operand)
+                    for (std::size_t operand = 1; operand < decoration->mOperands.size(); ++operand) {
                         name(named, decoration->mOperands[operand]);
+                    }
                     decorations.push_back(named.hash());
                 }
                 std::ranges::sort(decorations);
-                for (const Misc::DigestWords& decoration : decorations)
+                for (const Misc::DigestWords& decoration : decorations) {
                     canon.digest('D', decoration);
+                }
             }
             canon.end();
         }

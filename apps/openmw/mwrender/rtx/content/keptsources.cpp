@@ -15,8 +15,9 @@ KeptSources::KeptSources(
 
 KeptSources::~KeptSources() {
     mIndex.dropUnnamed(mDay);
-    if (mIndex.isChanged())
+    if (mIndex.isChanged()) {
         mWrites.hand(mIndex.serialise());
+    }
 }
 
 std::optional<Rtx::SourceRecord> KeptSources::find(const std::string_view path, const std::uint64_t stamp) {
@@ -25,7 +26,8 @@ std::optional<Rtx::SourceRecord> KeptSources::find(const std::string_view path, 
 
 void KeptSources::file(const std::string_view path, const std::uint64_t stamp, const Rtx::SourceRecord& record) {
     mIndex.file(path, stamp, record, mDay);
-    if (mWrites.claim(std::chrono::steady_clock::now()))
+    if (mWrites.claim(std::chrono::steady_clock::now())) {
         mWrites.hand(mIndex.serialise());
+    }
 }
 } // namespace MWRender

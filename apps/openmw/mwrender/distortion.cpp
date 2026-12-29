@@ -15,8 +15,9 @@ void DistortionCallback::drawImplementation(
 
     auto* postProcessor = dynamic_cast<PostProcessor*>(renderInfo.getCurrentCamera()->getUserData());
 
-    if (!postProcessor || bin->getStage()->getFrameBufferObject() != postProcessor->getPrimaryFbo(frameId))
+    if (!postProcessor || bin->getStage()->getFrameBufferObject() != postProcessor->getPrimaryFbo(frameId)) {
         return;
+    }
 
     mFBO[frameId]->apply(*state);
 

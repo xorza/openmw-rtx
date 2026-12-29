@@ -68,10 +68,12 @@ void WidgetExtension::deinitialize() {
     clearCallbacks();
     clearEvents(mWidget);
 
-    for (WidgetExtension* w : mChildren)
+    for (WidgetExtension* w : mChildren) {
         w->deinitialize();
-    for (WidgetExtension* w : mTemplateChildren)
+    }
+    for (WidgetExtension* w : mTemplateChildren) {
         w->deinitialize();
+    }
 }
 
 void WidgetExtension::registerEvents(MyGUI::Widget* w) {
@@ -107,8 +109,9 @@ void WidgetExtension::clearEvents(MyGUI::Widget* w) {
 
 void WidgetExtension::reset() {
     // detach all children from the slot widget, in case it gets destroyed
-    for (auto& w : mChildren)
+    for (auto& w : mChildren) {
         w->widget()->detachFromWidget();
+    }
 }
 
 void WidgetExtension::updateVisible() {
@@ -150,34 +153,40 @@ void WidgetExtension::detachFromParent() {
 WidgetExtension* WidgetExtension::findDeep(std::string_view flagName) {
     for (WidgetExtension* w : mChildren) {
         WidgetExtension* result = w->findDeep(flagName);
-        if (result != nullptr)
+        if (result != nullptr) {
             return result;
+        }
     }
-    if (externalValue(flagName, false))
+    if (externalValue(flagName, false)) {
         return this;
+    }
     return nullptr;
 }
 
 void WidgetExtension::findAll(std::string_view flagName, std::vector<WidgetExtension*>& result) {
-    if (externalValue(flagName, false))
+    if (externalValue(flagName, false)) {
         result.push_back(this);
-    for (WidgetExtension* w : mChildren)
+    }
+    for (WidgetExtension* w : mChildren) {
         w->findAll(flagName, result);
+    }
 }
 
 WidgetExtension* WidgetExtension::findDeepInTemplates(std::string_view flagName) {
     for (WidgetExtension* w : mTemplateChildren) {
         WidgetExtension* result = w->findDeep(flagName);
-        if (result != nullptr)
+        if (result != nullptr) {
             return result;
+        }
     }
     return nullptr;
 }
 
 std::vector<WidgetExtension*> WidgetExtension::findAllInTemplates(std::string_view flagName) {
     std::vector<WidgetExtension*> result;
-    for (WidgetExtension* w : mTemplateChildren)
+    for (WidgetExtension* w : mTemplateChildren) {
         w->findAll(flagName, result);
+    }
     return result;
 }
 
@@ -199,8 +208,9 @@ sol::object WidgetExtension::mouseEvent(LuaUtil::LuaView& view, std::int32_t lef
     std::int32_t sdlButton = SDLUtil::myGuiMouseButtonToSdl(button);
     table["position"] = position;
     table["offset"] = offset;
-    if (sdlButton != 0) // nil if no button was pressed
+    if (sdlButton != 0) { // nil if no button was pressed
         table["button"] = sdlButton;
+    }
     return table;
 }
 
@@ -230,10 +240,11 @@ void WidgetExtension::setTemplateChildren(const std::vector<WidgetExtension*>& c
 
 void WidgetExtension::updateTemplate() {
     WidgetExtension* slot = findDeepInTemplates("slot");
-    if (slot == nullptr)
+    if (slot == nullptr) {
         mSlot = this;
-    else
+    } else {
         mSlot = slot->mSlot;
+    }
 }
 
 void WidgetExtension::setCallback(const std::string& name, const LuaUtil::Callback& callback) {
@@ -275,11 +286,13 @@ void WidgetExtension::updateCoord() {
     MyGUI::IntCoord oldCoord = mWidget->getCoord();
     MyGUI::IntCoord newCoord = calculateCoord();
 
-    if (oldCoord != newCoord)
+    if (oldCoord != newCoord) {
         mWidget->setCoord(newCoord);
+    }
 
-    if (mContentWidget)
+    if (mContentWidget) {
         mContentWidget->setCoord(MyGUI::IntCoord(getContentOffset(), getContentSize()));
+    }
 
     updateChildrenCoord();
 }
@@ -309,21 +322,24 @@ void WidgetExtension::updateCursor() {
     auto* cursor = propertyValue<CursorResource*>("cursor", nullptr);
     std::string pointer = propertyValue("pointer", std::string());
     mHasCursor = cursor != nullptr || !pointer.empty();
-    if (cursor)
+    if (cursor) {
         setCursor(cursor->resourceName());
-    else if (!pointer.empty()) {
+    } else if (!pointer.empty()) {
         auto registered = mResources ? mResources->findCursor(pointer, mMenu) : nullptr;
         setCursor(registered ? registered->resourceName() : CursorResource::resourceName(pointer, mMenu));
-    } else
+    } else {
         setInheritedCursor(mParent ? mParent->mCursor : "arrow");
+    }
 }
 
 void WidgetExtension::updateCursors() {
     updateCursor();
-    for (WidgetExtension* child : mTemplateChildren)
+    for (WidgetExtension* child : mTemplateChildren) {
         child->updateCursors();
-    for (WidgetExtension* child : mChildren)
+    }
+    for (WidgetExtension* child : mChildren) {
         child->updateCursors();
+    }
 }
 
 void WidgetExtension::parsePadding() {
@@ -334,15 +350,18 @@ void WidgetExtension::parsePadding() {
 }
 
 bool WidgetExtension::setCursor(const std::string& cursor) {
-    if (mCursor == cursor)
+    if (mCursor == cursor) {
         return false;
+    }
 
     mCursor = cursor;
     mWidget->setPointer(mCursor);
-    for (WidgetExtension* child : mTemplateChildren)
+    for (WidgetExtension* child : mTemplateChildren) {
         child->setInheritedCursor(mCursor);
-    for (WidgetExtension* child : mChildren)
+    }
+    for (WidgetExtension* child : mChildren) {
         child->setInheritedCursor(mCursor);
+    }
     return true;
 }
 
@@ -360,19 +379,23 @@ void WidgetExtension::refreshCursor() {
 }
 
 void WidgetExtension::updateChildrenCoord() {
-    for (WidgetExtension* w : mTemplateChildren)
+    for (WidgetExtension* w : mTemplateChildren) {
         w->updateCoord();
-    for (WidgetExtension* w : mChildren)
+    }
+    for (WidgetExtension* w : mChildren) {
         w->updateCoord();
+    }
 }
 
 MyGUI::IntSize WidgetExtension::parentSize() const {
-    if (!mParent)
+    if (!mParent) {
         return widget()->getParentSize(); // size of the layer
-    if (mTemplateChild)
+    }
+    if (mTemplateChild) {
         return mParent->templateScalingSize();
-    else
+    } else {
         return mParent->childScalingSize();
+    }
 }
 
 MyGUI::IntPoint WidgetExtension::getContentOffset() const {
@@ -387,9 +410,9 @@ MyGUI::IntSize WidgetExtension::getContentSize() const {
 
 MyGUI::IntSize WidgetExtension::calculateSize() const {
     MyGUI::IntSize newSize;
-    if (mForceSize)
+    if (mForceSize) {
         newSize = mForcedCoord.size();
-    else {
+    } else {
         MyGUI::IntSize pSize = parentSize();
         newSize = mAbsoluteCoord.size();
         newSize.width += static_cast<std::int32_t>(mRelativeCoord.width * static_cast<float>(pSize.width));
@@ -402,9 +425,9 @@ MyGUI::IntSize WidgetExtension::calculateSize() const {
 
 MyGUI::IntPoint WidgetExtension::calculatePosition(const MyGUI::IntSize& size) const {
     MyGUI::IntPoint newPosition;
-    if (mForcePosition)
+    if (mForcePosition) {
         newPosition = mForcedCoord.point();
-    else {
+    } else {
         MyGUI::IntSize pSize = parentSize();
         newPosition = mAbsoluteCoord.point();
         newPosition.left += static_cast<std::int32_t>(
@@ -438,14 +461,16 @@ MyGUI::IntSize WidgetExtension::templateScalingSize() const {
 
 void WidgetExtension::triggerEvent(std::string_view name, const sol::object& argument) const {
     auto it = mCallbacks.find(name);
-    if (it != mCallbacks.end())
+    if (it != mCallbacks.end()) {
         it->second.call(argument, mLayout);
+    }
 }
 
 bool WidgetExtension::collectWarnings(Warnings& warnings, std::int32_t depth, bool generateWarningStrings) const {
     auto beginningSize = warnings.size();
-    if (collectUnusedWarnings(warnings, generateWarningStrings) && !generateWarningStrings)
+    if (collectUnusedWarnings(warnings, generateWarningStrings) && !generateWarningStrings) {
         return true;
+    }
 
     if (depth > 0) {
         std::ranges::transform(warnings, warnings.begin(), [&](const std::string& warning) {
@@ -455,20 +480,24 @@ bool WidgetExtension::collectWarnings(Warnings& warnings, std::int32_t depth, bo
 
     for (std::size_t i = 0; i < mChildren.size(); i++) {
         Warnings childWarnings;
-        if (mChildren[i]->isRoot())
+        if (mChildren[i]->isRoot()) {
             continue;
-        if (!mChildren[i]->collectWarnings(childWarnings, depth + 1, generateWarningStrings))
+        }
+        if (!mChildren[i]->collectWarnings(childWarnings, depth + 1, generateWarningStrings)) {
             continue;
-        if (!generateWarningStrings)
+        }
+        if (!generateWarningStrings) {
             return true;
+        }
         warnings.emplace_back(
             std::string((static_cast<std::size_t>(depth + 1)) * 2, ' ') + "in content[" + std::to_string(i) + "]:");
         std::ranges::move(childWarnings, std::back_inserter(warnings));
     }
     if (!warnings.empty()) {
         warnings.insert(warnings.begin(), "Warnings generated for " + diagnosticName() + ":");
-        if (depth > 0)
+        if (depth > 0) {
             warnings.front() = std::string(static_cast<std::size_t>(depth) * 2, ' ') + warnings.front();
+        }
     }
 
     return warnings.size() != beginningSize;
@@ -478,9 +507,10 @@ bool WidgetExtension::collectUnusedWarnings(std::vector<std::string>& warnings, 
     const auto& usedPropsKeys = allUsedProperties();
     const auto& usedLayoutKeys = LuaUi::Element::allLayoutProperties();
     bool layoutWarn = warnUnused(warnings, mLayout, "layout", usedLayoutKeys, generateWarningStrings);
-    if (layoutWarn && !generateWarningStrings)
+    if (layoutWarn && !generateWarningStrings) {
         // We can skip checking props
         return true;
+    }
     bool propsWarn = warnUnused(warnings, mProperties, "props", usedPropsKeys, generateWarningStrings);
 
     return layoutWarn || propsWarn;
@@ -489,8 +519,9 @@ bool WidgetExtension::collectUnusedWarnings(std::vector<std::string>& warnings, 
 std::string WidgetExtension::diagnosticName() const {
     const std::string& name = mWidget->getName();
     const std::string typeName(mWidget->getTypeName());
-    if (name.empty())
+    if (name.empty()) {
         return "unnamed " + typeName;
+    }
     return typeName + " named '" + name + "'";
 }
 
@@ -521,8 +552,9 @@ void WidgetExtension::keyPress(MyGUI::Widget*, MyGUI::KeyCode code, MyGUI::Char 
                 uString.push_back(static_cast<MyGUI::UString::unicode_char>(ch));
                 return sol::make_object(view.sol(), uString.asUTF8());
             });
-        } else
+        } else {
             propagateEvent("keyPress", [&](auto w) { return w->keyEvent(view, code); });
+        }
     });
 }
 

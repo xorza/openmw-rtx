@@ -18,8 +18,9 @@ namespace MWRender
 {
 bool standsAway(const bool sameWorldspace, const ESM::Position& standing, const ESM::Position& placed,
     const ESM::RefId worldspace) {
-    if (!sameWorldspace)
+    if (!sameWorldspace) {
         return true;
+    }
     const ESM::ExteriorCellLocation now
         = ESM::positionToExteriorCellLocation(standing.pos[0], standing.pos[1], worldspace);
     const ESM::ExteriorCellLocation content
@@ -65,8 +66,9 @@ bool ringMayHold(const std::int32_t type) {
 }
 
 void TracedGround::blacklistReference(std::int32_t type, const MWWorld::ConstPtr& paged, const MWWorld::ConstPtr& now) {
-    if (!ringMayHold(type))
+    if (!ringMayHold(type)) {
         return;
+    }
 
     const ESM::RefNum refnum = now.getCellRef().getRefNum();
     if (now.getCellRef().getCount() == 0) {

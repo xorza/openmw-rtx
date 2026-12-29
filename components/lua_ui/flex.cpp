@@ -76,8 +76,9 @@ void LuaFlex::updateChildren() {
             const bool notFirstOnTrack = (widgetIndex > trackStart);
             const std::int32_t primaryToAdd = childPrimary + (notFirstOnTrack ? mGap : 0);
 
-            if (!mAutoSized && mWrap && notFirstOnTrack && primaryAxisSizeRemaining < primaryToAdd)
+            if (!mAutoSized && mWrap && notFirstOnTrack && primaryAxisSizeRemaining < primaryToAdd) {
                 break;
+            }
 
             primaryAxisSize += primaryToAdd;
             primaryAxisSizeRemaining -= primaryToAdd;
@@ -138,8 +139,9 @@ void LuaFlex::updateChildren() {
 MyGUI::IntSize LuaFlex::childScalingSize() const {
     // Call the base method to prevent relativeSize feedback loop
     MyGUI::IntSize size = WidgetExtension::calculateSize();
-    if (mAutoSized)
+    if (mAutoSized) {
         primary(size) = 0;
+    }
     return size;
 }
 

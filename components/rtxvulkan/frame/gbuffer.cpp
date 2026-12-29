@@ -106,13 +106,15 @@ ChannelFormat formatOf(const Channel channel, const RadianceWidth width) {
         "a channel the format table did not fill");
 
     ChannelFormat described = sFormats[indexOf(channel)];
-    if (described.mFormat == VK_FORMAT_UNDEFINED)
+    if (described.mFormat == VK_FORMAT_UNDEFINED) {
         described.mFormat = radianceFormat(width);
+    }
 
     // What `GBuffer::begin` clears a channel a trace may leave out through, read off the one
     // rule that says which those are.
-    if (!ChannelWrites{ .mPuffs = false, .mFill = false, .mLobe = false }.writes(channel))
+    if (!ChannelWrites{ .mPuffs = false, .mFill = false, .mLobe = false }.writes(channel)) {
         described.mUsage |= VK_IMAGE_USAGE_TRANSFER_DST_BIT;
+    }
 
     return described;
 }
@@ -142,9 +144,11 @@ constexpr std::array sHeldChannels{ Channel::Surface, Channel::PaneSurface };
 
 /// `channel`'s index among `sHeldChannels`, or none.
 constexpr std::optional<std::size_t> heldIndexOf(const Channel channel) {
-    for (std::size_t at = 0; at < sHeldChannels.size(); ++at)
-        if (sHeldChannels[at] == channel)
+    for (std::size_t at = 0; at < sHeldChannels.size(); ++at) {
+        if (sHeldChannels[at] == channel) {
             return at;
+        }
+    }
     return std::nullopt;
 }
 
@@ -200,10 +204,12 @@ constexpr std::array<StageDeclared, GBuffer::sStageImages> sStages{ {
 constexpr bool stagesInOrder() {
     std::uint32_t binding = GBuffer::sFirstStage;
     for (const StageDeclared& declared : sStages) {
-        if (!Shaders::isStageImage(binding))
+        if (!Shaders::isStageImage(binding)) {
             ++binding;
-        if (declared.mBinding != binding)
+        }
+        if (declared.mBinding != binding) {
             return false;
+        }
         ++binding;
     }
     return binding == Shaders::CHANNEL_SET_BINDINGS;
@@ -260,10 +266,11 @@ constexpr BufferUse sTileReaders{ VK_PIPELINE_STAGE_2_COMPUTE_SHADER_BIT | VK_PI
 /// and the sprites' launches share the layout. One table serves the layout and its pool.
 constexpr std::array<VkDescriptorSetLayoutBinding, Shaders::CHANNEL_SET_BINDINGS> sBindings = [] {
     std::array<VkDescriptorSetLayoutBinding, Shaders::CHANNEL_SET_BINDINGS> bindings{};
-    for (std::uint32_t channel = 0; channel < bindings.size(); ++channel)
+    for (std::uint32_t channel = 0; channel < bindings.size(); ++channel) {
         bindings[channel] = VkDescriptorSetLayoutBinding{ channel,
             channel == Shaders::STAGE_TILES ? VK_DESCRIPTOR_TYPE_STORAGE_BUFFER : VK_DESCRIPTOR_TYPE_STORAGE_IMAGE, 1,
             VK_SHADER_STAGE_COMPUTE_BIT | VK_SHADER_STAGE_RAYGEN_BIT_KHR, nullptr };
+    }
 
     return bindings;
 }();
@@ -281,24 +288,28 @@ GBuffer::GBuffer(const Device& device, const SetLayout& layout, const std::uint3
     , mKeeping(keeping) {
     static_assert(sHeldChannels.size() == std::tuple_size_v<decltype(mOthers)>, "a held channel with no image");
 
-    for (const Channel channel : sEveryChannel)
+    for (const Channel channel : sEveryChannel) {
         mChannels[indexOf(channel)] = Image(MemoryUse::Frame, device.getMakers(),
             descriptionOf(channel, width, height, radiance, keeping), channelName(channel));
+    }
 
-    if (keeping.keepsHeld())
-        for (std::size_t at = 0; at < sHeldChannels.size(); ++at)
+    if (keeping.keepsHeld()) {
+        for (std::size_t at = 0; at < sHeldChannels.size(); ++at) {
             mOthers[at] = Image(MemoryUse::Frame, device.getMakers(),
                 descriptionOf(sHeldChannels[at], width, height, radiance, keeping), channelName(sHeldChannels[at]));
+        }
+    }
 
     place(device, layout, stages);
 }
 
 void GBuffer::declareStages(const std::uint32_t width, const std::uint32_t height, const std::uint32_t bounceRays,
     std::vector<ArenaImage>& into) {
-    for (const StageDeclared& declared : sStages)
+    for (const StageDeclared& declared : sStages) {
         into.push_back(ArenaImage{ .mDescription = stageDescriptionOf(declared, width, height, bounceRays),
             .mSpan = spanOf(FrameStep::Trace, declared.mLast),
             .mName = declared.mName });
+    }
 }
 
 void GBuffer::place(const Device& device, const SetLayout& layout, const ArenaRun& stages) {
@@ -316,8 +327,9 @@ void GBuffer::place(const Device& device, const SetLayout& layout, const ArenaRu
         }
         // In the bindings' order: the tile lists stand between the stage images and the relief.
         for (std::size_t at = 0; at < sStages.size(); ++at) {
-            if (sStages[at].mBinding == Shaders::STAGE_TILES + 1)
+            if (sStages[at].mBinding == Shaders::STAGE_TILES + 1) {
                 writes.buffer(Shaders::STAGE_TILES, mStageTiles.describe());
+            }
             writes.image(sStages[at].mBinding, mStages[at].describeStorage());
         }
         updateSets(device.getLogical(), writes.get());
@@ -342,9 +354,10 @@ bool ChannelKeeping::keepsWhole(const Channel channel) const {
 VkDeviceSize GBuffer::bytesAt(const Device& device, const std::uint32_t width, const std::uint32_t height,
     const RadianceWidth radiance, const ChannelKeeping& keeping) {
     VkDeviceSize bytes = 0;
-    for (const Channel channel : sEveryChannel)
+    for (const Channel channel : sEveryChannel) {
         bytes += Image::bytesFor(device.getLogical(), descriptionOf(channel, width, height, radiance, keeping))
             * (keeping.keepsHeld() && heldIndexOf(channel).has_value() ? 2 : 1);
+    }
     return bytes
         + Buffer::bytesFor(device.getLogical(), BufferKind::DeviceLocal, stageTilesBytes(width, height), sTileUsage)
         + 2
@@ -359,8 +372,9 @@ const Image& GBuffer::get(const Channel channel) const {
 const Image& GBuffer::getHeld(const Channel channel) const {
     const std::optional<std::size_t> held = heldIndexOf(channel);
     assert(held.has_value() && "the frame before of a channel no temporal filter reads");
-    if (mOthers[*held].isEmpty())
+    if (mOthers[*held].isEmpty()) {
         return mChannels[indexOf(channel)];
+    }
     return mNow == 1 ? mChannels[indexOf(channel)] : mOthers[*held];
 }
 
@@ -400,28 +414,35 @@ void GBuffer::begin(VkCommandBuffer commands, const ChannelWrites writes) {
     // a binding states it all the same.
     Barriers barriers(commands);
     if (!mLaidOut) {
-        for (const Channel channel : sEveryChannel)
+        for (const Channel channel : sEveryChannel) {
             get(channel).addTransition(barriers, Use::sUndefined, Use::sComputeWrite);
-        if (!mOthers.front().isEmpty())
-            for (const Channel channel : sHeldChannels)
+        }
+        if (!mOthers.front().isEmpty()) {
+            for (const Channel channel : sHeldChannels) {
                 getHeld(channel).addTransition(barriers, Use::sUndefined, Use::sComputeRead);
+            }
+        }
         mLaidOut = true;
     }
-    for (const Channel channel : sEveryChannel)
-        if (writes.writes(channel))
+    for (const Channel channel : sEveryChannel) {
+        if (writes.writes(channel)) {
             mHoldsNothing[indexOf(channel)] = false;
+        }
+    }
 
     // The stage images are an arena's, discarded each frame from where another image left their memory.
-    for (std::size_t at = 0; at < mStages.size(); ++at)
+    for (std::size_t at = 0; at < mStages.size(); ++at) {
         mStages[at].addTransition(barriers, mStages.firstUseOf(at), Use::sComputeWrite);
+    }
     barriers.flush();
 
     // **The lists start empty**: each list's dispatch at no group across, no row down and one
     // deep, which the trace and the bounce count up as they append, and nothing listed.
     constexpr std::array<std::uint32_t, Shaders::STAGE_TILES_HEAD_WORDS> sEmpty = [] {
         std::array<std::uint32_t, Shaders::STAGE_TILES_HEAD_WORDS> words{};
-        for (std::uint32_t dispatch = 0; dispatch < Shaders::STAGE_DISPATCHES; ++dispatch)
+        for (std::uint32_t dispatch = 0; dispatch < Shaders::STAGE_DISPATCHES; ++dispatch) {
             words[4 * dispatch + 2] = 1u;
+        }
         return words;
     }();
     mStageTiles.updateInline(commands, sTileReaders, std::as_bytes(std::span(sEmpty)));
@@ -429,11 +450,12 @@ void GBuffer::begin(VkCommandBuffer commands, const ChannelWrites writes) {
     // Left as a write of the trace's, so `handOver` orders it for the readers as it orders what
     // the trace wrote. Rare: a scene that wears no map, or a frame no puff is met in, is so for
     // every frame until it changes.
-    for (const Channel channel : sEveryChannel)
+    for (const Channel channel : sEveryChannel) {
         if (!writes.writes(channel) && !mHoldsNothing[indexOf(channel)]) {
             get(channel).clear(commands, Use::sUndefined, nothingOf(channel), Use::sComputeWrite);
             mHoldsNothing[indexOf(channel)] = true;
         }
+    }
 }
 
 void GBuffer::turn(const std::uint32_t width, const std::uint32_t height) {
@@ -442,8 +464,9 @@ void GBuffer::turn(const std::uint32_t width, const std::uint32_t height) {
 
     // The frame before's surfaces become what this one holds them to, and the images it read
     // as those are this frame's to write: one image a pair where the past is dropped.
-    if (!mOthers.front().isEmpty())
+    if (!mOthers.front().isEmpty()) {
         mNow ^= 1u;
+    }
     mLampListsNow ^= 1u;
     mLampListsHeld = mLampListsExtent.width == width && mLampListsExtent.height == height;
     mLampListsExtent = VkExtent2D{ width, height };

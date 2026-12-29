@@ -221,11 +221,13 @@ TEST(MiscStringsToNumeric, should_read_a_number) {
 }
 
 TEST(MiscStringsToNumeric, should_refuse_what_is_not_a_finite_number) {
-    for (const std::string_view spelled : { "", "abc", "inf", "-inf", "infinity", "nan", "-nan", "1e39" })
+    for (const std::string_view spelled : { "", "abc", "inf", "-inf", "infinity", "nan", "-nan", "1e39" }) {
         EXPECT_EQ(toNumeric<float>(spelled), std::nullopt) << spelled;
+    }
 
-    for (const std::string_view spelled : { "inf", "nan", "1e309" })
+    for (const std::string_view spelled : { "inf", "nan", "1e309" }) {
         EXPECT_EQ(toNumeric<double>(spelled), std::nullopt) << spelled;
+    }
 }
 
 /// **A spelling is read by `std::from_chars`'s grammar**: a leading `+` or whitespace is no
@@ -248,8 +250,9 @@ TEST(MiscStringsToNumeric, should_read_a_spelling_by_from_chars_grammar) {
         { "-", std::nullopt },
     };
 
-    for (const auto& [spelled, expected] : spellings)
+    for (const auto& [spelled, expected] : spellings) {
         EXPECT_EQ(toNumeric<double>(spelled), expected) << spelled;
+    }
     EXPECT_TRUE(std::signbit(*toNumeric<double>("-0")));
 }
 

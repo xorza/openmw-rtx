@@ -21,8 +21,9 @@ public:
 
     Ptr getOrEmpty(ESM::RefNum refNum) const {
         const auto it = mIndex.find(refNum);
-        if (it != mIndex.end())
+        if (it != mIndex.end()) {
             return it->second;
+        }
         return Ptr();
     }
 
@@ -41,8 +42,9 @@ public:
 
     void remove(const LiveCellRefBase& ref) noexcept {
         ESM::RefNum refNum = ref.mRef.getRefNum();
-        if (!refNum.isSet())
+        if (!refNum.isSet()) {
             return;
+        }
         auto it = mIndex.find(refNum);
         if (it != mIndex.end() && it->second.mRef == &ref) {
             mIndex.erase(it);

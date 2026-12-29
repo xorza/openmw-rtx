@@ -30,8 +30,9 @@ struct CullSafeBoundsVisitor : osg::NodeVisitor
 
     void apply(osg::Transform& transform) override {
         osg::Matrix matrix;
-        if (!mMatrixStack.empty())
+        if (!mMatrixStack.empty()) {
             matrix = mMatrixStack.back();
+        }
 
         transform.computeLocalToWorldMatrix(matrix, this);
 
@@ -44,8 +45,9 @@ struct CullSafeBoundsVisitor : osg::NodeVisitor
         if (mMatrixStack.empty()) {
             mBoundingBox.expandBy(bbox);
         } else if (bbox.valid()) {
-            for (std::int32_t i = 0; i < 8; ++i)
+            for (std::int32_t i = 0; i < 8; ++i) {
                 mBoundingBox.expandBy(bbox.corner(static_cast<std::uint32_t>(i)) * mMatrixStack.back());
+            }
         }
     }
 

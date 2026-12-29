@@ -32,8 +32,9 @@ double gaussLegendre(const Speed& speed, const double from, const double to) {
     const double middle = 0.5 * (from + to);
     const double half = 0.5 * (to - from);
     double sum = 0.0;
-    for (std::size_t at = 0; at < sNodes.size(); ++at)
+    for (std::size_t at = 0; at < sNodes.size(); ++at) {
         sum += sWeights[at] * (speed(middle - half * sNodes[at]) + speed(middle + half * sNodes[at]));
+    }
     return half * sum;
 }
 
@@ -42,8 +43,9 @@ double integrate(const Speed& speed, const double from, const double to, const d
     const double middle = 0.5 * (from + to);
     const double left = gaussLegendre(speed, from, middle);
     const double right = gaussLegendre(speed, middle, to);
-    if (depth >= sMaximumDepth || std::abs(left + right - whole) <= CameraPath::sLengthTolerance)
+    if (depth >= sMaximumDepth || std::abs(left + right - whole) <= CameraPath::sLengthTolerance) {
         return left + right;
+    }
     return integrate(speed, from, middle, left, depth + 1) + integrate(speed, middle, to, right, depth + 1);
 }
 
@@ -81,8 +83,9 @@ CameraPath::CameraPath(const std::span<const PathPoint> points) {
     const auto goes = [&](const std::size_t segment) { return eye(segment) != eye(segment + 1); };
 
     mRests.resize(count);
-    for (std::size_t at = 0; at < count; ++at)
+    for (std::size_t at = 0; at < count; ++at) {
         mRests[at] = at == 0 || at + 1 == count || points[at].mRests || !goes(at - 1) || !goes(at);
+    }
 
     mSegments.resize(count - 1);
     for (std::size_t at = 0; at + 1 < count; ++at) {
@@ -90,8 +93,9 @@ CameraPath::CameraPath(const std::span<const PathPoint> points) {
         const Misc::WorldPosition p1 = eye(at);
         const Misc::WorldPosition p2 = eye(at + 1);
         segment.mFrom = p1;
-        if (!goes(at))
+        if (!goes(at)) {
             continue;
+        }
 
         const Misc::WorldPosition p0 = restsAt(at) ? mirrored(p1, p2) : eye(at - 1);
         const Misc::WorldPosition p3 = restsAt(at + 1) ? mirrored(p2, p1) : eye(at + 2);
@@ -113,10 +117,12 @@ Misc::WorldPosition CameraPath::at(const std::size_t segment, const double along
     // A segment's ends are its keys' eyes themselves: the cubic summed at 1 comes to the next eye only to
     // within its rounding, which one compiler lands on the bit and another an ulp off.
     const Segment& piece = mSegments[segment];
-    if (piece.mLength <= 0.0 || along <= 0.0)
+    if (piece.mLength <= 0.0 || along <= 0.0) {
         return mPoints[segment].mEye;
-    if (along >= piece.mLength)
+    }
+    if (along >= piece.mLength) {
         return mPoints[segment + 1].mEye;
+    }
 
     // Newton on the length, from where an even pace would put it, and bisection wherever a step
     // would leave the bracket the steps before have narrowed.
@@ -125,8 +131,9 @@ Misc::WorldPosition CameraPath::at(const std::size_t segment, const double along
     double u = along / piece.mLength;
     for (std::int32_t step = 0; step < 64; ++step) {
         const double error = piece.lengthTo(u) - along;
-        if (std::abs(error) <= sPointTolerance)
+        if (std::abs(error) <= sPointTolerance) {
             break;
+        }
 
         (error < 0.0 ? low : high) = u;
         const double speed = piece.speedAt(u);

@@ -42,8 +42,9 @@ namespace
 float getFloatOrDefault(ESM4::Reader& reader, float defaultValue) {
     float value = defaultValue;
     reader.get(value);
-    if (!std::isfinite(value))
+    if (!std::isfinite(value)) {
         value = defaultValue;
+    }
     return value;
 }
 } // namespace
@@ -80,10 +81,11 @@ void ESM4::Npc::load(ESM4::Reader& reader) {
                 break;
             case ESM::fourCC("SNAM"): {
                 // FO4, FO76
-                if (subHdr.dataSize == 5)
+                if (subHdr.dataSize == 5) {
                     reader.get(&mFaction, 5);
-                else
+                } else {
                     reader.get(mFaction);
+                }
                 reader.adjustFormId(mFaction.faction);
                 break;
             }
@@ -130,13 +132,15 @@ void ESM4::Npc::load(ESM4::Reader& reader) {
                 break;
             }
             case ESM::fourCC("DATA"): {
-                if (subHdr.dataSize == 0)
+                if (subHdr.dataSize == 0) {
                     break;
+                }
 
-                if (subHdr.dataSize == 33)
+                if (subHdr.dataSize == 33) {
                     reader.get(&mData, 33); // FIXME: check packing
-                else // FIXME FO3
+                } else { // FIXME FO3
                     reader.skipSubRecordData();
+                }
                 break;
             }
             case ESM::fourCC("ZNAM"):
@@ -153,10 +157,11 @@ void ESM4::Npc::load(ESM4::Reader& reader) {
                 break;
             case ESM::fourCC("WNAM"): {
                 // FIXME: should be read into mWornArmor for FO4
-                if (mGameFormat == ESM::GameFormat::TES5)
+                if (mGameFormat == ESM::GameFormat::TES5) {
                     reader.getFormId(mWornArmor);
-                else
+                } else {
                     reader.get(mFootWeight);
+                }
                 break;
             }
             case ESM::fourCC("MODB"):
@@ -167,8 +172,9 @@ void ESM4::Npc::load(ESM4::Reader& reader) {
                 //   Forward_SheogorathWithCane.kf
                 //   TurnLeft_SheogorathWithCane.kf
                 //   TurnRight_SheogorathWithCane.kf
-                if (!reader.getZeroTerminatedStringArray(mKf))
+                if (!reader.getZeroTerminatedStringArray(mKf)) {
                     throw std::runtime_error("NPC_ KFFZ data read error");
+                }
                 break;
             }
             case ESM::fourCC("LNAM"):
@@ -187,22 +193,25 @@ void ESM4::Npc::load(ESM4::Reader& reader) {
                 break;
             case ESM::fourCC("FGGS"): {
                 mSymShapeModeCoefficients.resize(50);
-                for (std::size_t i = 0; i < 50; ++i)
+                for (std::size_t i = 0; i < 50; ++i) {
                     reader.get(mSymShapeModeCoefficients.at(i));
+                }
 
                 break;
             }
             case ESM::fourCC("FGGA"): {
                 mAsymShapeModeCoefficients.resize(30);
-                for (std::size_t i = 0; i < 30; ++i)
+                for (std::size_t i = 0; i < 30; ++i) {
                     reader.get(mAsymShapeModeCoefficients.at(i));
+                }
 
                 break;
             }
             case ESM::fourCC("FGTS"): {
                 mSymTextureModeCoefficients.resize(50);
-                for (std::size_t i = 0; i < 50; ++i)
+                for (std::size_t i = 0; i < 50; ++i) {
                     reader.get(mSymTextureModeCoefficients.at(i));
+                }
 
                 break;
             }
@@ -242,10 +251,11 @@ void ESM4::Npc::load(ESM4::Reader& reader) {
                 reader.getFormId(mDefaultPkg);
                 break; // AI package list
             case ESM::fourCC("NAM4"):
-                if (mGameFormat == ESM::GameFormat::FO4)
+                if (mGameFormat == ESM::GameFormat::FO4) {
                     mHeightMax = getFloatOrDefault(reader, 0.f);
-                else
+                } else {
                     reader.skipSubRecordData(); // FIXME: FO3, FONV impact material
+                }
                 break;
             case ESM::fourCC("NAM6"):
                 mHeight = getFloatOrDefault(reader, 0.f);
@@ -261,8 +271,9 @@ void ESM4::Npc::load(ESM4::Reader& reader) {
                 }
 
                 mFaceMorphs.resize(19);
-                for (float& value : mFaceMorphs)
+                for (float& value : mFaceMorphs) {
                     reader.get(value);
+                }
                 break;
             }
             case ESM::fourCC("NAMA"): // TES5 face parts
@@ -273,8 +284,9 @@ void ESM4::Npc::load(ESM4::Reader& reader) {
                 }
 
                 mFaceParts.resize(4);
-                for (std::int32_t& value : mFaceParts)
+                for (std::int32_t& value : mFaceParts) {
                     reader.get(value);
+                }
                 break;
             }
             case ESM::fourCC("QNAM"): {
@@ -285,8 +297,9 @@ void ESM4::Npc::load(ESM4::Reader& reader) {
                 }
 
                 mTextureLighting[3] = 1.f;
-                for (std::size_t i = 0; i < subHdr.dataSize / sizeof(float); ++i)
+                for (std::size_t i = 0; i < subHdr.dataSize / sizeof(float); ++i) {
                     reader.get(mTextureLighting[i]);
+                }
                 break;
             }
             case ESM::fourCC("FTST"):

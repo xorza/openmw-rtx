@@ -21,10 +21,12 @@ std::string describe(const PastRoom& past) {
 
     std::string grew;
     for (const Table& table : tables) {
-        if (table.mPast == 0)
+        if (table.mPast == 0) {
             continue;
-        if (!grew.empty())
+        }
+        if (!grew.empty()) {
             grew += ", ";
+        }
         grew += std::format("{} {}", table.mName, table.mPast);
     }
     return grew.empty() ? std::string("no table grew past its room") : "grew past their room: " + grew;

@@ -108,11 +108,13 @@ class RowDebt
 public:
     /// Names `rows`, each of them once however often it is named.
     void owe(std::span<const I> rows) {
-        if (mEverything)
+        if (mEverything) {
             return;
+        }
 
-        for (const I at : rows)
+        for (const I at : rows) {
             mRows.addMakingRoom(at);
+        }
     }
 
     void oweEverything() { mEverything = true; }

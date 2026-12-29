@@ -29,8 +29,9 @@ std::vector<float> calculateNormals(const std::vector<float>& vertices, const st
         const osg::Vec3f e1 = v2 - v0;
         osg::Vec3f normal = e0 ^ e1;
         normal.normalize();
-        for (std::int32_t j = 0; j < 3; ++j)
+        for (std::int32_t j = 0; j < 3; ++j) {
             result[i + static_cast<std::size_t>(j)] = normal[j];
+        }
     }
     return result;
 }
@@ -58,8 +59,9 @@ osg::ref_ptr<osg::Group> createRecastMeshGroup(const DetourNavigator::RecastMesh
             std::back_inserter(indices), [&](std::int32_t index) { return index + indexShift; });
     }
 
-    for (std::size_t i = 0; i < vertices.size(); i += 3)
+    for (std::size_t i = 0; i < vertices.size(); i += 3) {
         std::swap(vertices[i + 1], vertices[i + 2]);
+    }
 
     const auto normals = calculateNormals(vertices, indices);
     const auto texScale = 1.0f / (settings.mCellSize * 10.0f);

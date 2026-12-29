@@ -35,8 +35,9 @@ QWidget* CSVWidget::ColorButtonWidget::findNonPopupParent() const {
     QWidget* w = window();
     while (w && (w->windowFlags() & Qt::Popup)) {
         w = w->parentWidget();
-        if (w)
+        if (w) {
             w = w->window();
+        }
     }
     return w;
 }
@@ -159,12 +160,15 @@ void CSVWidget::VertexPaintBrushWindow::setBrushSize(std::int32_t brushSize) {
 }
 
 void CSVWidget::VertexPaintBrushWindow::setBrushShape() {
-    if (mButtonPoint->isChecked())
+    if (mButtonPoint->isChecked()) {
         mBrushShape = BrushShape_Point;
-    if (mButtonSquare->isChecked())
+    }
+    if (mButtonSquare->isChecked()) {
         mBrushShape = BrushShape_Square;
-    if (mButtonCircle->isChecked())
+    }
+    if (mButtonCircle->isChecked()) {
         mBrushShape = BrushShape_Circle;
+    }
     emit passBrushShape(mBrushShape);
 }
 

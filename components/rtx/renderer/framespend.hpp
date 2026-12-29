@@ -112,8 +112,10 @@ struct FrameSpend
     /// holds the gap the next frame arrived through and this frame's work, which is the span a hitch is read in.
     FrameSpend closedBy(const FrameSpend& arriving) const {
         FrameSpend closed = *this;
-        for (const Timing timing : { Timing::Frame, Timing::Update, Timing::Interface, Timing::Hidden, Timing::Sleep })
+        for (const Timing timing :
+            { Timing::Frame, Timing::Update, Timing::Interface, Timing::Hidden, Timing::Sleep }) {
             closed.at(timing) = arriving.at(timing);
+        }
         return closed;
     }
 };

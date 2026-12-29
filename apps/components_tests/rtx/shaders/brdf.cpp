@@ -42,11 +42,12 @@ TEST(RtxBrdfTest, anOcclusionMapsVisibilityRisesWithTheAlbedoAndHoldsAtOne) {
 /// roughness each move the answer: 0.719243 against 0.279003, and 0.719243 against 0.5000031.
 TEST(RtxBrdfTest, aLobesOcclusionIsTheMapsWhereRoughAndHangsOnTheEyeWhereSharp) {
     const float floorAlpha = Shaders::ROUGHNESS_FLOOR * Shaders::ROUGHNESS_FLOOR;
-    for (const float alpha : { floorAlpha, 0.25f, 1.0f })
+    for (const float alpha : { floorAlpha, 0.25f, 1.0f }) {
         for (const float cosine : { 0.0f, 0.1f, 0.5f, 1.0f }) {
             EXPECT_EQ(Shaders::specularOcclusion(cosine, 1.0f, alpha), 1.0f) << cosine << ' ' << alpha;
             EXPECT_EQ(Shaders::specularOcclusion(cosine, 0.0f, alpha), 0.0f) << cosine << ' ' << alpha;
         }
+    }
 
     EXPECT_NEAR(Shaders::specularOcclusion(1.0f, 0.5f, 1.0f), 0.5000031f, 1e-6f);
     EXPECT_NEAR(Shaders::specularOcclusion(1.0f, 0.5f, floorAlpha), 0.719243f, 2e-6f);
@@ -61,15 +62,17 @@ TEST(RtxBrdfTest, aReflectanceOfNoughtReflectsExactlyNothing) {
     EXPECT_EQ(edge, 0.0f);
     EXPECT_EQ(Shaders::specularEdge(Shaders::DIELECTRIC_F0), 1.0f);
 
-    for (const float weight : { 0.0f, 0.25f, 1.0f })
+    for (const float weight : { 0.0f, 0.25f, 1.0f }) {
         EXPECT_EQ(Shaders::fresnelSchlick(0.0f, edge, weight), 0.0f) << weight;
+    }
 
-    for (const float roughness : { 0.0f, 0.3f, 1.0f })
+    for (const float roughness : { 0.0f, 0.3f, 1.0f }) {
         for (const float cosine : { 0.0f, 0.5f, 1.0f }) {
             const osg::Vec2f cell = specularAlbedoAt(cosine, roughness);
             EXPECT_EQ(Shaders::specularAlbedoOf(0.0f, edge, cell.x(), cell.y()), 0.0f) << cosine << ' ' << roughness;
             EXPECT_EQ(Shaders::specularCompensation(0.0f, cell.y()), 1.0f) << cosine << ' ' << roughness;
         }
+    }
 }
 
 /// Smith's masking for GGX, `G1 = 1 / (1 + Λ)` with `Λ = (sqrt(1 + α² tan²θ) - 1) / 2`: the form
@@ -84,8 +87,8 @@ double smithMasking(double alpha, double cosine) {
 /// `G2 / G1`, `G2` the visibility times `4 (n.v) (n.l)`, sharing nothing with the closed form but
 /// the visibility.
 TEST(RtxBrdfTest, theSmithTermsAreReciprocalAndAgree) {
-    for (const float alpha : { 0.002f, 0.1f, 0.5f, 1.0f })
-        for (const float toEye : { 0.05f, 0.3f, 0.7f, 1.0f })
+    for (const float alpha : { 0.002f, 0.1f, 0.5f, 1.0f }) {
+        for (const float toEye : { 0.05f, 0.3f, 0.7f, 1.0f }) {
             for (const float toLight : { 0.02f, 0.4f, 0.9f }) {
                 EXPECT_FLOAT_EQ(
                     Shaders::smithVisibility(alpha, toEye, toLight), Shaders::smithVisibility(alpha, toLight, toEye))
@@ -99,6 +102,8 @@ TEST(RtxBrdfTest, theSmithTermsAreReciprocalAndAgree) {
                     shadowing / smithMasking(alpha, eye), 1e-6)
                     << alpha << ' ' << toEye << ' ' << toLight;
             }
+        }
+    }
 }
 
 /// `∫ max(a + b cos φ, 0) dφ` over `[from, to]` inside `[0, π]`, for `b` of nought or more: the
@@ -106,13 +111,15 @@ TEST(RtxBrdfTest, theSmithTermsAreReciprocalAndAgree) {
 /// `a φ + b sin φ`.
 double positiveCosineIntegral(double a, double b, double from, double to) {
     double end = to;
-    if (b > 0.0)
+    if (b > 0.0) {
         end = std::min(to, std::acos(std::clamp(-a / b, -1.0, 1.0)));
-    else if (!(a > 0.0))
+    } else if (!(a > 0.0)) {
         return 0.0;
+    }
 
-    if (!(end > from))
+    if (!(end > from)) {
         return 0.0;
+    }
 
     return a * (end - from) + b * (std::sin(end) - std::sin(from));
 }
@@ -172,7 +179,7 @@ TEST(RtxBrdfTest, theVisibleNormalsAreDrawnByTheirDensity) {
     constexpr double pi = std::numbers::pi;
 
     std::vector<double> drawn(std::size_t{ bins } * bins);
-    for (const float alpha : { 0.1f, 0.5f, 1.0f })
+    for (const float alpha : { 0.1f, 0.5f, 1.0f }) {
         for (const float cosine : { 1.0f, 0.5f, 0.1f }) {
             const osg::Vec3f eye(std::sqrt(1.0f - cosine * cosine), 0.0f, cosine);
             const double stretch = alpha;
@@ -220,6 +227,7 @@ TEST(RtxBrdfTest, theVisibleNormalsAreDrawnByTheirDensity) {
 
             EXPECT_NEAR(total, 1.0, 1e-6) << "alpha " << alpha << ", eye cosine " << cosine;
         }
+    }
 }
 
 /// **The cone's edge is where the distribution falls to half**, at a quarter of the width:
@@ -259,8 +267,9 @@ TEST(RtxBrdfTest, aRefractedConeIsTheReflectedOneTimesHalfTheBend) {
         const double cosine = facing * sign;
         const double k = 1.0 - eta * eta * (1.0 - cosine * cosine);
         double bent[3];
-        for (std::int32_t axis = 0; axis < 3; ++axis)
+        for (std::int32_t axis = 0; axis < 3; ++axis) {
             bent[axis] = eta * incident[axis] + sign * (eta * cosine - std::sqrt(k)) * normal[axis];
+        }
         const double along = bent[0] * incident[0] + bent[1] * incident[1] + bent[2] * incident[2];
         return std::acos(std::min(along, 1.0));
     };
@@ -349,8 +358,9 @@ TEST(RtxBrdfTest, aMappedNormalsLightFadesWithTheCosineOfTheSurfaceUnderIt) {
     const auto shadowing = [](const float baseToLight, const float baseToMapped) {
         return Shaders::bumpShadowingAt(baseToLight, Shaders::bumpTerminator(baseToMapped));
     };
-    for (const float cosine : { 1e-30f, 0.001f, 0.1f, 0.5f, 1.0f })
+    for (const float cosine : { 1e-30f, 0.001f, 0.1f, 0.5f, 1.0f }) {
         EXPECT_EQ(shadowing(cosine, 1.0f), 1.0f) << cosine;
+    }
     EXPECT_EQ(Shaders::bumpTerminator(1.0f), 0.0f) << "no lean, no fade";
     EXPECT_FLOAT_EQ(Shaders::bumpTerminator(0.8f), 0.0703125f) << "(1 / 0.64 - 1) / 8";
     EXPECT_EQ(Shaders::bumpTerminator(0.2f), 1.0f) << "past `cos^2 d = 1/9`, held to one";

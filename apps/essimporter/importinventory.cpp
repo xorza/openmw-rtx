@@ -42,12 +42,14 @@ void Inventory::load(ESM::ESMReader& esm) {
             esm.getHNOT(charge, "XHLT");
             item.mChargeInt = charge;
 
-            if (newStack)
+            if (newStack) {
                 mItems.push_back(item);
+            }
         }
 
-        if (!separateStacks)
+        if (!separateStacks) {
             mItems.push_back(std::move(item));
+        }
     }
 
     // equipped items
@@ -60,8 +62,9 @@ void Inventory::load(ESM::ESMReader& esm) {
         std::int32_t itemIndex = 0; // index of the item in the NPCO list
         esm.getT(itemIndex);
 
-        if (itemIndex < 0 || std::cmp_greater_equal(itemIndex, mItems.size()))
+        if (itemIndex < 0 || std::cmp_greater_equal(itemIndex, mItems.size())) {
             esm.fail("equipment item index out of range");
+        }
 
         // appears to be a relative index for only the *possible* slots this item can be equipped in,
         // i.e. 0 most of the time

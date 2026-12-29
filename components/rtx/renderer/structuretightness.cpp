@@ -20,8 +20,9 @@ std::string describe(const StructureTightness& tightness) {
     std::string text;
     for (std::size_t at = 0; at < StructureTightness::sOctaves; ++at) {
         const StructureTightness::Octave& octave = tightness.getOctaves()[at];
-        if (octave.mCount == 0)
+        if (octave.mCount == 0) {
             continue;
+        }
         const std::uint64_t lowest = std::uint64_t{ 1 } << at;
         const std::string range = at + 1 < StructureTightness::sOctaves ? std::format("{}-{}", lowest, 2 * lowest - 1)
                                                                         : std::format("{}+", lowest);

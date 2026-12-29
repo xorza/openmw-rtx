@@ -34,9 +34,10 @@ CSMPrefs::SettingWidgets CSMPrefs::EnumSetting::makeWidgets(QWidget* parent) {
 
         mWidget->addItem(QString::fromUtf8(v.mValue.data(), static_cast<std::int32_t>(v.mValue.size())));
 
-        if (!v.mTooltip.empty())
+        if (!v.mTooltip.empty()) {
             mWidget->setItemData(static_cast<std::int32_t>(i),
                 QString::fromUtf8(v.mTooltip.data(), static_cast<std::int32_t>(v.mTooltip.size())), Qt::ToolTipRole);
+        }
     }
 
     const std::string value = getValue();
@@ -57,13 +58,15 @@ CSMPrefs::SettingWidgets CSMPrefs::EnumSetting::makeWidgets(QWidget* parent) {
 }
 
 void CSMPrefs::EnumSetting::updateWidget() {
-    if (mWidget)
+    if (mWidget) {
         mWidget->setCurrentIndex(mWidget->findText(QString::fromStdString(getValue())));
+    }
 }
 
 void CSMPrefs::EnumSetting::valueChanged(std::int32_t value) {
-    if (value < 0 || static_cast<std::size_t>(value) >= mValues.size())
+    if (value < 0 || static_cast<std::size_t>(value) >= mValues.size()) {
         throw std::logic_error("Invalid enum setting \"" + getKey() + "\" value index: " + std::to_string(value));
+    }
 
     setValue(std::string(mValues[static_cast<std::size_t>(value)].mValue));
     getParent()->getState()->update(*this);

@@ -17,8 +17,9 @@ ProfilesComboBox::ProfilesComboBox(QWidget* parent)
 }
 
 void ProfilesComboBox::setEditEnabled(bool editable) {
-    if (isEditable() == editable)
+    if (isEditable() == editable) {
         return;
+    }
 
     if (!editable) {
         disconnect(lineEdit(), &QLineEdit::editingFinished, this, &ProfilesComboBox::slotEditingFinished);
@@ -59,25 +60,30 @@ void ProfilesComboBox::slotEditingFinished() {
     QString current = currentText();
     QString previous = itemText(currentIndex());
 
-    if (currentIndex() == -1)
+    if (currentIndex() == -1) {
         return;
+    }
 
-    if (current.isEmpty())
+    if (current.isEmpty()) {
         return;
+    }
 
-    if (current == previous)
+    if (current == previous) {
         return;
+    }
 
-    if (findText(current) != -1)
+    if (findText(current) != -1) {
         return;
+    }
 
     setItemText(currentIndex(), current);
     emit profileRenamed(previous, current);
 }
 
 void ProfilesComboBox::slotIndexChangedByUser(std::int32_t index) {
-    if (index == -1)
+    if (index == -1) {
         return;
+    }
 
     emit signalProfileChanged(mOldProfile, currentText());
     mOldProfile = currentText();

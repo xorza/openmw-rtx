@@ -56,17 +56,21 @@ template <typename T>
 void StatState<T>::save(ESMWriter& esm) const {
     esm.writeHNT("STBA", mBase);
 
-    if (mMod != 0)
+    if (mMod != 0) {
         esm.writeHNT("STMO", mMod);
+    }
 
-    if (mCurrent != 0)
+    if (mCurrent != 0) {
         esm.writeHNT("STCU", mCurrent);
+    }
 
-    if (mDamage != 0)
+    if (mDamage != 0) {
         esm.writeHNT("STDF", mDamage);
+    }
 
-    if (mProgress != 0)
+    if (mProgress != 0) {
         esm.writeHNT("STPR", mProgress);
+    }
 }
 
 template struct StatState<std::int32_t>;

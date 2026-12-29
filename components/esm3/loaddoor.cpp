@@ -42,8 +42,9 @@ void Door::load(ESMReader& esm, bool& isDeleted) {
         }
     }
 
-    if (!hasName)
+    if (!hasName) {
         esm.fail("Missing NAME subrecord");
+    }
 }
 
 void Door::save(ESMWriter& esm, bool isDeleted) const {

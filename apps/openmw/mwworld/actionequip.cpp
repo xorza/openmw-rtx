@@ -21,16 +21,18 @@ void ActionEquip::executeImp(const Ptr& actor) {
 
     if (actor != MWMechanics::getPlayer()) {
         // player logic is handled in InventoryWindow::useItem
-        if (object.getClass().hasItemHealth(object) && object.getCellRef().getCharge() == 0)
+        if (object.getClass().hasItemHealth(object) && object.getCellRef().getCharge() == 0) {
             return;
+        }
     }
 
     if (!mForce) {
         auto result = object.getClass().canBeEquipped(object, actor);
 
         // display error message if the player tried to equip something
-        if (!result.second.empty() && actor == MWMechanics::getPlayer())
+        if (!result.second.empty() && actor == MWMechanics::getPlayer()) {
             MWBase::Environment::get().getWindowManager()->messageBox(result.second);
+        }
 
         switch (result.first) {
             case 0:
@@ -42,8 +44,9 @@ void ActionEquip::executeImp(const Ptr& actor) {
 
     // slots that this item can be equipped in
     std::pair<std::vector<std::int32_t>, bool> slots = getTarget().getClass().getEquipmentSlots(getTarget());
-    if (slots.first.empty())
+    if (slots.first.empty()) {
         return;
+    }
 
     // retrieve ContainerStoreIterator to the item
     MWWorld::ContainerStoreIterator it = invStore.begin();
@@ -53,15 +56,17 @@ void ActionEquip::executeImp(const Ptr& actor) {
         }
     }
 
-    if (it == invStore.end())
+    if (it == invStore.end()) {
         throw std::runtime_error("ActionEquip can't find item " + object.getCellRef().getRefId().toDebugString());
+    }
 
     // equip the item in the first free slot
     auto slot = slots.first.begin();
     for (; slot != slots.first.end(); ++slot) {
         // if the item is equipped already, nothing to do
-        if (invStore.getSlot(*slot) == it)
+        if (invStore.getSlot(*slot) == it) {
             return;
+        }
 
         if (invStore.getSlot(*slot) == invStore.end()) {
             // slot is not occupied

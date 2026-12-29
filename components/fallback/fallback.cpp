@@ -18,22 +18,24 @@ std::map<std::string, std::string, std::less<>> Map::mNonNumericFallbackMap;
 
 void Map::init(const std::map<std::string, std::string>& fallback) {
     for (const auto& [key, value] : fallback) {
-        if (isAllowedIntFallbackKey(key))
+        if (isAllowedIntFallbackKey(key)) {
             mIntFallbackMap.emplace(key, Misc::StringUtils::toNumeric<std::int32_t>(value, 0));
-        else if (isAllowedFloatFallbackKey(key))
+        } else if (isAllowedFloatFallbackKey(key)) {
             mFloatFallbackMap.emplace(key, Misc::StringUtils::toNumeric<float>(value, 0.0f));
-        else if (isAllowedNonNumericFallbackKey(key))
+        } else if (isAllowedNonNumericFallbackKey(key)) {
             mNonNumericFallbackMap.emplace(key, value);
-        else if (!isAllowedUnusedFallbackKey(key))
+        } else if (!isAllowedUnusedFallbackKey(key)) {
             Log(Debug::Error) << "Ignoring unknown fallback: " << key;
+        }
     }
 }
 
 std::string_view Map::getString(std::string_view fall) {
     const auto it = mNonNumericFallbackMap.find(fall);
     if (it == mNonNumericFallbackMap.end()) {
-        if (!isAllowedNonNumericFallbackKey(fall))
+        if (!isAllowedNonNumericFallbackKey(fall)) {
             throw std::logic_error("Requested invalid string fallback: " + std::string(fall));
+        }
         return {};
     }
     return it->second;
@@ -42,8 +44,9 @@ std::string_view Map::getString(std::string_view fall) {
 float Map::getFloat(std::string_view fall) {
     const auto it = mFloatFallbackMap.find(fall);
     if (it == mFloatFallbackMap.end()) {
-        if (!isAllowedFloatFallbackKey(fall))
+        if (!isAllowedFloatFallbackKey(fall)) {
             throw std::logic_error("Requested invalid float fallback: " + std::string(fall));
+        }
         return {};
     }
     return it->second;
@@ -52,8 +55,9 @@ float Map::getFloat(std::string_view fall) {
 std::int32_t Map::getInt(std::string_view fall) {
     const auto it = mIntFallbackMap.find(fall);
     if (it == mIntFallbackMap.end()) {
-        if (!isAllowedIntFallbackKey(fall))
+        if (!isAllowedIntFallbackKey(fall)) {
             throw std::logic_error("Requested invalid int fallback: " + std::string(fall));
+        }
         return {};
     }
     return it->second;

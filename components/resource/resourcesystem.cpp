@@ -59,8 +59,9 @@ ResourceSystem::~ResourceSystem() {
 void ResourceSystem::arbitrate(const std::stop_token& stop) {
     // **The system read once a tick, after the caches' evictions are destroyed** (`MemoryArbiter::tick`), off every
     // frame and every loader's queue.
-    while (Platform::sleepUnlessStopped(stop, MemoryArbiter::sPeriod))
+    while (Platform::sleepUnlessStopped(stop, MemoryArbiter::sPeriod)) {
         mArbiter.tick(std::chrono::steady_clock::now());
+    }
 }
 
 SceneManager* ResourceSystem::getSceneManager() {
@@ -97,18 +98,21 @@ AnimBlendRulesManager* ResourceSystem::getAnimBlendRulesManager() {
 
 void ResourceSystem::setExpiryDelay(double expiryDelay) {
     mExpiryDelay = expiryDelay;
-    for (auto& resourceManager : mResourceManagers)
+    for (auto& resourceManager : mResourceManagers) {
         resourceManager->setExpiryDelay(expiryDelay);
+    }
 }
 
 void ResourceSystem::updateCache(double referenceTime) {
-    for (auto& resourceManager : mResourceManagers)
+    for (auto& resourceManager : mResourceManagers) {
         resourceManager->updateCache(referenceTime);
+    }
 }
 
 void ResourceSystem::clearCache() {
-    for (auto& resourceManager : mResourceManagers)
+    for (auto& resourceManager : mResourceManagers) {
         resourceManager->clearCache();
+    }
 }
 
 void ResourceSystem::addResourceManager(BaseResourceManager* resourceMgr) {
@@ -117,8 +121,9 @@ void ResourceSystem::addResourceManager(BaseResourceManager* resourceMgr) {
 
 void ResourceSystem::removeResourceManager(BaseResourceManager* resourceMgr) {
     auto found = std::find(mResourceManagers.begin(), mResourceManagers.end(), resourceMgr);
-    if (found != mResourceManagers.end())
+    if (found != mResourceManagers.end()) {
         mResourceManagers.erase(found);
+    }
 }
 
 const VFS::Manager* ResourceSystem::getVFS() const {
@@ -126,13 +131,15 @@ const VFS::Manager* ResourceSystem::getVFS() const {
 }
 
 void ResourceSystem::reportStats(std::uint32_t frameNumber, osg::Stats* stats) const {
-    for (auto resourceManager : mResourceManagers)
+    for (auto resourceManager : mResourceManagers) {
         resourceManager->reportStats(frameNumber, stats);
+    }
 }
 
 void ResourceSystem::releaseGLObjects(osg::State* state) {
-    for (auto& resourceManager : mResourceManagers)
+    for (auto& resourceManager : mResourceManagers) {
         resourceManager->releaseGLObjects(state);
+    }
 }
 
 } // namespace Resource

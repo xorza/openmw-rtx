@@ -62,9 +62,10 @@ void CellStreamer::follow(const WorldAround& around) {
     if (!mSupply.isReading(around.mWorld)) {
         // Said, with what moved: a reader made again drops every cell it held, which a field that changes when
         // nothing should, as a mask or the state above, would do every frame.
-        if (mSupply.hasReader())
+        if (mSupply.hasReader()) {
             Log(Debug::Info) << "Ray tracing reads the cells again, for "
                              << describeChange(mSupply.getWorld(), around.mWorld);
+        }
 
         // Everything held names the reader that is about to go, so it is let go of before the
         // supply is pointed anywhere else. Nothing is given back: what the frame held dies with the
@@ -93,8 +94,9 @@ void CellStreamer::setSettled(const bool settled) {
 
 std::uint32_t CellStreamer::getCellsToShow(const HoldTier through) const {
     assert((through == HoldTier::Near || through == HoldTier::Shown) && "a change waits for the near or the reach");
-    if (!mAsked.has_value())
+    if (!mAsked.has_value()) {
         return 0;
+    }
     std::uint32_t lacking = 0;
     mAsked->mGrid.forEachCellWithin(mAsked->mEye, mAround.mReach,
         [&](const osg::Vec2i& cell) { lacking += !mPlacer.holds(cell) && tierOf(cell) <= through ? 1u : 0u; });
@@ -105,8 +107,9 @@ std::uint32_t CellStreamer::getCellsToStand() const {
     // **Counted against the band and not against the ask**, which names what was missing when
     // it was made: a walk that waited for its cell adopted one of them since. A walk that stood
     // nothing has nothing to stand, though it keeps what it held for the way back out.
-    if (mBandCells == 0)
+    if (mBandCells == 0) {
         return 0;
+    }
 
     assert(mBandHeld <= mBandCells && "more cells held inside the band than the band has");
     assert(mGrassBandHeld <= mGrassBandCells && "more grass held inside the band than the band has");
@@ -114,8 +117,9 @@ std::uint32_t CellStreamer::getCellsToStand() const {
 }
 
 bool CellStreamer::waitsUnder(const osg::Vec2f& low, const osg::Vec2f& high) const {
-    if (mBandCells == 0 || !mAsked.has_value())
+    if (mBandCells == 0 || !mAsked.has_value()) {
         return false;
+    }
 
     // The cells the square overlaps by some area, so one that only touches its edge is out: a
     // map tile's box is its cell's square exactly.
@@ -123,19 +127,22 @@ bool CellStreamer::waitsUnder(const osg::Vec2f& low, const osg::Vec2f& high) con
     const float side = grid.getCellSize();
     const auto first = [&](float at) { return static_cast<std::int32_t>(std::floor(at / side)); };
     const auto last = [&](float at) { return static_cast<std::int32_t>(std::ceil(at / side)) - 1; };
-    for (std::int32_t x = first(low.x()); x <= last(high.x()); ++x)
+    for (std::int32_t x = first(low.x()); x <= last(high.x()); ++x) {
         for (std::int32_t y = first(low.y()); y <= last(high.y()); ++y) {
             const osg::Vec2i cell(x, y);
-            if (grid.withinReach(cell, mAsked->mEye, mAsked->mBand) && !mPlacer.holds(cell))
+            if (grid.withinReach(cell, mAsked->mEye, mAsked->mBand) && !mPlacer.holds(cell)) {
                 return true;
+            }
         }
+    }
 
     return false;
 }
 
 void CellStreamer::know(const std::span<PreparedModel* const> models) {
-    for (PreparedModel* model : models)
+    for (PreparedModel* model : models) {
         ++mHolds.know(*model).mNamed;
+    }
 }
 
 template <class Prepared>
@@ -146,24 +153,27 @@ void CellStreamer::adoptModels(Prepared& prepared) {
 
     for (PreparedModel* model : prepared.mModels) {
         CellHolds::HeldModel& known = mHolds.knownOf(*model);
-        if (known.mParts.empty())
+        if (known.mParts.empty()) {
             mHolds.adoptParts(known, mAdopter);
+        }
     }
 }
 
 std::uint32_t CellStreamer::countHeldInBand() const {
     std::uint32_t held = 0;
-    if (mBandCells > 0 && mAsked.has_value())
+    if (mBandCells > 0 && mAsked.has_value()) {
         mAround.mWorld.mGrid.forEachCellWithin(
             mAsked->mEye, mAsked->mBand, [&](const osg::Vec2i& cell) { held += mPlacer.holds(cell) ? 1 : 0; });
+    }
     return held;
 }
 
 std::uint32_t CellStreamer::countGrassHeldInBand() const {
     std::uint32_t held = 0;
-    if (mGrassBandCells > 0 && mAsked.has_value())
+    if (mGrassBandCells > 0 && mAsked.has_value()) {
         mAround.mWorld.mGrid.forEachCellWithin(mAsked->mEye, mAsked->mGrassBand,
             [&](const osg::Vec2i& cell) { held += mPlacer.holdsGrass(cell) ? 1 : 0; });
+    }
     return held;
 }
 
@@ -172,8 +182,9 @@ float CellStreamer::keptTo(const float band) const {
 }
 
 float CellStreamer::grassBand() const {
-    if (mAround.mWorld.mGroundcover == nullptr || !(mAround.mGroundcoverReach > 0.0f))
+    if (mAround.mWorld.mGroundcover == nullptr || !(mAround.mGroundcoverReach > 0.0f)) {
         return 0.0f;
+    }
 
     return mAround.mGroundcoverReach + mAround.mWorld.mGrid.getCellSize();
 }
@@ -195,19 +206,23 @@ bool CellStreamer::serves(const CellTarget& asked, const CellTarget& target) {
     CellTarget moved = target;
     moved.mEye = asked.mEye;
     moved.mPredicted = asked.mPredicted;
-    if (moved != asked)
+    if (moved != asked) {
         return false;
+    }
     const float step = sFollowShare * target.mGrid.getCellSize();
     const auto near = [&](const osg::Vec3f& from, const osg::Vec3f& to) {
         const float x = to.x() - from.x();
         const float y = to.y() - from.y();
         return x * x + y * y < step * step;
     };
-    if (!near(asked.mEye, target.mEye))
+    if (!near(asked.mEye, target.mEye)) {
         return false;
-    for (std::size_t at = 0; at < target.mPredictedCount; ++at)
-        if (!near(asked.mPredicted[at], target.mPredicted[at]))
+    }
+    for (std::size_t at = 0; at < target.mPredictedCount; ++at) {
+        if (!near(asked.mPredicted[at], target.mPredicted[at])) {
             return false;
+        }
+    }
     return true;
 }
 
@@ -241,19 +256,21 @@ void CellStreamer::retarget(const CellTarget& target) {
     });
     mGrassBandCells = 0;
     mGrassBandHeld = 0;
-    if (target.mGrassBand > 0.0f)
+    if (target.mGrassBand > 0.0f) {
         grid.forEachCellWithin(target.mEye, target.mGrassBand, [&](const osg::Vec2i& cell) {
             ++mGrassBandCells;
             mGrassBandHeld += mPlacer.holdsGrass(cell) ? 1u : 0u;
         });
+    }
 }
 
 HoldTier CellStreamer::tierOf(const osg::Vec2i& cell) const {
     assert(mAsked.has_value() && "a ground's tier asked with no band");
     // Past the reach by what the eye may have moved since it was asked: a ground the eye sees is never held as
     // one it does not.
-    if (mAsked->nearEye(cell, mAround.mReach + sFollowShare * mAsked->mGrid.getCellSize()))
+    if (mAsked->nearEye(cell, mAround.mReach + sFollowShare * mAsked->mGrid.getCellSize())) {
         return inActiveGrid(cell, mAsked->mActiveGrid) ? HoldTier::Near : HoldTier::Shown;
+    }
     return mAsked->wants(cell) ? HoldTier::Hidden : HoldTier::Kept;
 }
 
@@ -263,26 +280,30 @@ void CellStreamer::adoptRead(const std::size_t frame) {
     mFiledScratch.clear();
     mFiledGrassScratch.clear();
     mSupply.collectFiled(mFiledScratch, mFiledGrassScratch);
-    for (const PreparedCell* cell : mFiledScratch)
+    for (const PreparedCell* cell : mFiledScratch) {
         know(cell->mModels);
-    for (const PreparedGrass* grass : mFiledGrassScratch)
+    }
+    for (const PreparedGrass* grass : mFiledGrassScratch) {
         know(grass->mModels);
+    }
 
     // One cell a frame, and one frame walked twice adopts once. A cell's meshes are copied into the scene and its
     // structures built by the hand-over that follows; two on one frame would be the batch behind a threshold this
     // renderer never takes. A settled walk keeps the rule and waits for its one cell, which is what `setSettled`
     // says.
-    if (mAdoptedFrame != frame)
+    if (mAdoptedFrame != frame) {
         if (PreparedCell* const cell = mSupply.adoptCell(); cell != nullptr) {
             mAdoptedFrame = frame;
             adopt(*cell);
         }
+    }
 
-    if (mGrassAdoptedFrame != frame)
+    if (mGrassAdoptedFrame != frame) {
         if (PreparedGrass* const grass = mSupply.adoptGrass(); grass != nullptr) {
             mGrassAdoptedFrame = frame;
             adopt(*grass);
         }
+    }
 }
 
 void CellStreamer::adopt(PreparedCell& cell) {
@@ -301,8 +322,9 @@ void CellStreamer::adopt(PreparedCell& cell) {
     if (mAsked.has_value() && mAround.mWorld.mGrid.withinReach(cell.mCell, mAsked->mEye, mAsked->mBand)) {
         ++mBandHeld;
     }
-    if (mAsked.has_value())
+    if (mAsked.has_value()) {
         mPlacer.retierGround(cell.mCell, tierOf(cell.mCell));
+    }
 
     mSupply.giveBack().mCells.push_back(&cell);
 }
@@ -314,15 +336,17 @@ void CellStreamer::adopt(PreparedGrass& grass) {
 
     mPlacer.holdGrass(grass, mHolds);
     if (mAsked.has_value() && mAsked->mGrassBand > 0.0f
-        && mAround.mWorld.mGrid.withinReach(grass.mCell, mAsked->mEye, mAsked->mGrassBand))
+        && mAround.mWorld.mGrid.withinReach(grass.mCell, mAsked->mEye, mAsked->mGrassBand)) {
         ++mGrassBandHeld;
+    }
 
     mSupply.giveBack().mGrass.push_back(&grass);
 }
 
 void CellStreamer::letGo(const std::span<PreparedModel* const> models) {
-    for (PreparedModel* model : models)
+    for (PreparedModel* model : models) {
         mHolds.release(*model);
+    }
 
     CellReturns& back = mSupply.giveBack();
     back.mModels.insert(back.mModels.end(), models.begin(), models.end());
@@ -428,8 +452,9 @@ void CellStreamer::walkRings(ExtractionStats& stats, const std::size_t frame, co
     mPredictedCentres.clear();
     mPredictedBands.collect(mPredictedCentres);
     target.predict(mPredictedCentres);
-    if (!mAsked.has_value() || !serves(*mAsked, target))
+    if (!mAsked.has_value() || !serves(*mAsked, target)) {
         retarget(target);
+    }
 
     // Waited for after the retarget that names it and never before, because what the reader is about to file is
     // what that retarget wants. Nothing is owed where the bands are whole, and then there is nothing to wait for.

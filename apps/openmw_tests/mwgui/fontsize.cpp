@@ -35,8 +35,9 @@ std::string contentsOf(const std::filesystem::path& path) {
 /// around the dot, or by its name. A search, not a `std::regex`, which takes most of a
 /// second over the tree in a debug build.
 bool readsFontSize(std::string_view source) {
-    if (source.find("\"font size\"") != std::string_view::npos)
+    if (source.find("\"font size\"") != std::string_view::npos) {
         return true;
+    }
 
     constexpr std::string_view member = "mFontSize";
     constexpr std::string_view accessor = "gui()";
@@ -44,16 +45,19 @@ bool readsFontSize(std::string_view source) {
         at = source.find(member, at + member.size())) {
         std::string_view before = source.substr(0, at);
         const auto trimSpace = [&] {
-            while (!before.empty() && std::isspace(static_cast<std::uint8_t>(before.back())))
+            while (!before.empty() && std::isspace(static_cast<std::uint8_t>(before.back()))) {
                 before.remove_suffix(1);
+            }
         };
         trimSpace();
-        if (!before.ends_with('.'))
+        if (!before.ends_with('.')) {
             continue;
+        }
         before.remove_suffix(1);
         trimSpace();
-        if (before.ends_with(accessor))
+        if (before.ends_with(accessor)) {
             return true;
+        }
     }
     return false;
 }
@@ -77,11 +81,13 @@ TEST(InterfaceFontSizeTest, theWindowManagersFitIsTheFontSizesOneReader) {
     for (const char* const tree : { "apps/openmw", "components" }) {
         for (const auto& entry : std::filesystem::recursive_directory_iterator(sourceRoot() / tree)) {
             const std::filesystem::path extension = entry.path().extension();
-            if (!entry.is_regular_file() || (extension != ".cpp" && extension != ".hpp" && extension != ".h"))
+            if (!entry.is_regular_file() || (extension != ".cpp" && extension != ".hpp" && extension != ".h")) {
                 continue;
+            }
             ++scanned;
-            if (readsFontSize(contentsOf(entry.path())))
+            if (readsFontSize(contentsOf(entry.path()))) {
                 readers.insert(nameOf(entry.path()));
+            }
         }
     }
     ASSERT_GT(scanned, 1000u) << "the scan found next to no source";
@@ -114,15 +120,19 @@ TEST(InterfaceFontSizeTest, everySizeComputedFromTheFontSizeFollowsAFit) {
         { "apps/openmw/mwlua/uibindings.cpp", "the scripts, as they ask" },
     };
     std::set<std::string> expected;
-    for (const auto& [file, how] : followers)
+    for (const auto& [file, how] : followers) {
         expected.insert(file);
+    }
 
     std::set<std::string> askers;
-    for (const char* const tree : { "apps/openmw/mwgui", "apps/openmw/mwlua" })
-        for (const auto& entry : std::filesystem::recursive_directory_iterator(sourceRoot() / tree))
+    for (const char* const tree : { "apps/openmw/mwgui", "apps/openmw/mwlua" }) {
+        for (const auto& entry : std::filesystem::recursive_directory_iterator(sourceRoot() / tree)) {
             if (entry.path().extension() == ".cpp"
-                && contentsOf(entry.path()).find("getFontSize()") != std::string::npos)
+                && contentsOf(entry.path()).find("getFontSize()") != std::string::npos) {
                 askers.insert(nameOf(entry.path()));
+            }
+        }
+    }
     EXPECT_EQ(askers, expected);
 }
 } // namespace

@@ -59,8 +59,9 @@ void appendValue(BinaryData& out, T v) {
 
 template <typename T>
 T getValue(std::string_view& binaryData) {
-    if (binaryData.size() < sizeof(T))
+    if (binaryData.size() < sizeof(T)) {
         throw std::runtime_error("Unexpected end of serialized data.");
+    }
     T v;
     // The view is handed on with its size beside it.
     // NOLINTNEXTLINE(bugprone-suspicious-stringview-data-usage)
@@ -70,9 +71,9 @@ T getValue(std::string_view& binaryData) {
 }
 
 void appendString(BinaryData& out, std::string_view str) {
-    if (str.size() < 32)
+    if (str.size() < 32) {
         out.push_back(static_cast<char>(SHORT_STRING_FLAG | static_cast<char>(str.size())));
-    else {
+    } else {
         appendType(out, SerializedType::LONG_STRING);
         appendValue<std::uint32_t>(out, static_cast<std::uint32_t>(str.size()));
     }
@@ -112,18 +113,21 @@ bool BasicSerializer::serialize(BinaryData& out, const sol::userdata& data) cons
 }
 
 bool BasicSerializer::deserialize(std::string_view typeName, std::string_view binaryData, lua_State* lua) const {
-    if (typeName != sRefNumTypeName)
+    if (typeName != sRefNumTypeName) {
         return false;
+    }
     ESM::RefNum refnum = loadRefNum(binaryData);
-    if (mAdjustContentFilesIndexFn)
+    if (mAdjustContentFilesIndexFn) {
         refnum.mContentFile = mAdjustContentFilesIndexFn(refnum.mContentFile);
+    }
     sol::stack::push<ESM::RefNum>(lua, refnum);
     return true;
 }
 
 ESM::RefNum UserdataSerializer::loadRefNum(std::string_view data) {
-    if (data.size() != sizeof(ESM::RefNum))
+    if (data.size() != sizeof(ESM::RefNum)) {
         throw std::runtime_error("Incorrect serialization format. Size of RefNum doesn't match.");
+    }
     ESM::RefNum refnum;
     std::memcpy(&refnum, data.data(), sizeof(ESM::RefNum));
     refnum.mIndex = Misc::fromLittleEndian(refnum.mIndex);
@@ -158,9 +162,11 @@ void serializeUserdata(BinaryData& out, const sol::userdata& data, const Userdat
     if (data.is<TransformM>()) {
         appendType(out, SerializedType::TRANSFORM_M);
         const glm::mat4 matrix = data.as<TransformM>().mM;
-        for (std::int32_t i = 0; i < 4; i++)
-            for (std::int32_t j = 0; j < 4; j++)
+        for (std::int32_t i = 0; i < 4; i++) {
+            for (std::int32_t j = 0; j < 4; j++) {
                 appendValue<double>(out, matrix[i][j]);
+            }
+        }
         return;
     }
     if (data.is<TransformQ>()) {
@@ -190,23 +196,26 @@ void serializeUserdata(BinaryData& out, const sol::userdata& data, const Userdat
         appendValue<float>(out, v.a());
         return;
     }
-    if (customSerializer && customSerializer->serialize(out, data))
+    if (customSerializer && customSerializer->serialize(out, data)) {
         return;
-    else
+    } else {
         throw std::runtime_error("Value is not serializable.");
+    }
 }
 
 void serialize(BinaryData& out, const sol::object& obj, const UserdataSerializer* customSerializer,
     std::int32_t recursionCounter) {
-    if (obj.get_type() == sol::type::lightuserdata)
+    if (obj.get_type() == sol::type::lightuserdata) {
         throw std::runtime_error("Light userdata is not allowed to be serialized.");
-    if (obj.is<sol::function>())
+    }
+    if (obj.is<sol::function>()) {
         throw std::runtime_error("Functions are not allowed to be serialized.");
-    else if (obj.is<sol::userdata>())
+    } else if (obj.is<sol::userdata>()) {
         serializeUserdata(out, obj, customSerializer);
-    else if (obj.is<sol::lua_table>()) {
-        if (recursionCounter >= 32)
+    } else if (obj.is<sol::lua_table>()) {
+        if (recursionCounter >= 32) {
             throw std::runtime_error("Can not serialize more than 32 nested tables. Likely the table contains itself.");
+        }
         sol::table table = obj;
         appendType(out, SerializedType::TABLE_START);
         for (auto& [key, value] : table) {
@@ -217,20 +226,22 @@ void serialize(BinaryData& out, const sol::object& obj, const UserdataSerializer
     } else if (obj.is<double>()) {
         appendType(out, SerializedType::NUMBER);
         appendValue<double>(out, obj.as<double>());
-    } else if (obj.is<std::string_view>())
+    } else if (obj.is<std::string_view>()) {
         appendString(out, obj.as<std::string_view>());
-    else if (obj.is<bool>()) {
+    } else if (obj.is<bool>()) {
         char v = obj.as<bool>() ? 1 : 0;
         appendType(out, SerializedType::BOOLEAN);
         out.push_back(v);
-    } else
+    } else {
         throw std::runtime_error("Unknown Lua type.");
+    }
 }
 
 void deserializeImpl(
     lua_State* lua, std::string_view& binaryData, const UserdataSerializer* customSerializer, bool readOnly) {
-    if (binaryData.empty())
+    if (binaryData.empty()) {
         throw std::runtime_error("Unexpected end of serialized data.");
+    }
     auto type = static_cast<std::uint8_t>(binaryData[0]);
     binaryData = binaryData.substr(1);
     if (type & (CUSTOM_COMPACT_FLAG | CUSTOM_FULL_FLAG)) {
@@ -245,8 +256,9 @@ void deserializeImpl(
         std::string_view typeName = binaryData.substr(0, typeNameSize);
         std::string_view data = binaryData.substr(typeNameSize, dataSize);
         binaryData = binaryData.substr(typeNameSize + dataSize);
-        if (!customSerializer || !customSerializer->deserialize(typeName, data, lua))
+        if (!customSerializer || !customSerializer->deserialize(typeName, data, lua)) {
             throw std::runtime_error("Unknown type in serialized data: " + std::string(typeName));
+        }
         return;
     }
     if (type & SHORT_STRING_FLAG) {
@@ -275,11 +287,13 @@ void deserializeImpl(
                 deserializeImpl(lua, binaryData, customSerializer, readOnly);
                 lua_settable(lua, -3);
             }
-            if (binaryData.empty())
+            if (binaryData.empty()) {
                 throw std::runtime_error("Unexpected end of serialized data.");
+            }
             binaryData = binaryData.substr(1);
-            if (readOnly)
+            if (readOnly) {
                 sol::stack::push(lua, makeReadOnly(sol::stack::pop<sol::table>(lua)));
+            }
             return;
         }
         case SerializedType::TABLE_END:
@@ -299,9 +313,11 @@ void deserializeImpl(
         }
         case SerializedType::TRANSFORM_M: {
             glm::mat4 mat;
-            for (std::int32_t i = 0; i < 4; i++)
-                for (std::int32_t j = 0; j < 4; j++)
+            for (std::int32_t i = 0; i < 4; i++) {
+                for (std::int32_t j = 0; j < 4; j++) {
                     mat[i][j] = static_cast<float>(getValue<double>(binaryData));
+                }
+            }
             sol::stack::push<TransformM>(lua, asTransform(mat));
             return;
         }
@@ -335,8 +351,9 @@ void deserializeImpl(
 } // namespace
 
 BinaryData serialize(const sol::object& obj, const UserdataSerializer* customSerializer) {
-    if (obj == sol::nil)
+    if (obj == sol::nil) {
         return "";
+    }
     BinaryData res;
     res.push_back(FORMAT_VERSION);
     serialize(res, obj, customSerializer, 0);
@@ -345,15 +362,18 @@ BinaryData serialize(const sol::object& obj, const UserdataSerializer* customSer
 
 sol::object deserialize(
     lua_State* lua, std::string_view binaryData, const UserdataSerializer* customSerializer, bool readOnly) {
-    if (binaryData.empty())
+    if (binaryData.empty()) {
         return sol::make_object(lua, sol::nil);
-    if (binaryData[0] != FORMAT_VERSION)
+    }
+    if (binaryData[0] != FORMAT_VERSION) {
         throw std::runtime_error("Incorrect version of Lua serialization format: "
             + std::to_string(static_cast<std::uint8_t>(binaryData[0])));
+    }
     binaryData = binaryData.substr(1);
     deserializeImpl(lua, binaryData, customSerializer, readOnly);
-    if (!binaryData.empty())
+    if (!binaryData.empty()) {
         throw std::runtime_error("Unexpected data after serialized object");
+    }
     return sol::stack::pop<sol::object>(lua);
 }
 

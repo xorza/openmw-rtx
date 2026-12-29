@@ -83,8 +83,9 @@ void DataManager::hold(std::string name, std::vector<char> bytes) {
 }
 
 MyGUI::IDataStream* DataManager::getData(const std::string& name) const {
-    if (const auto held = mHeld.find(name); held != mHeld.end())
+    if (const auto held = mHeld.find(name); held != mHeld.end()) {
         return new HeldStream(held->second);
+    }
 
     VFS::Path::Normalized path(mResourcePath);
     path /= name;
@@ -96,8 +97,9 @@ void DataManager::freeData(MyGUI::IDataStream* data) {
 }
 
 bool DataManager::isDataExist(const std::string& name) const {
-    if (mHeld.contains(name))
+    if (mHeld.contains(name)) {
         return true;
+    }
 
     VFS::Path::Normalized path(mResourcePath);
     path /= name;
@@ -111,8 +113,9 @@ const MyGUI::VectorString& DataManager::getDataListNames(const std::string& /*pa
 std::string DataManager::getDataPath(const std::string& name) const {
     VFS::Path::Normalized path(mResourcePath);
     path /= name;
-    if (!mVfs->exists(path))
+    if (!mVfs->exists(path)) {
         return {};
+    }
 
     return path;
 }

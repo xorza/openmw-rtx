@@ -99,8 +99,9 @@ TEST(RtxCameraPathTest, smoothThroughAnEyeItPassesBrokenWhereItStands) {
     EXPECT_EQ(stops.getLength(1), 0.0);
     EXPECT_EQ(stops.at(1, 0.0), Misc::WorldPosition(1000, 0, 0));
     EXPECT_NEAR(stops.getLength(2), 1000.0, 1e-6);
-    for (std::size_t key = 0; key < 4; ++key)
+    for (std::size_t key = 0; key < 4; ++key) {
         EXPECT_TRUE(stops.restsAt(key)) << "key " << key;
+    }
 
     const std::vector<PathPoint> resting{ keyAt(Misc::WorldPosition(0, 0, 0)),
         keyAt(Misc::WorldPosition(1000, 0, 0), true), keyAt(Misc::WorldPosition(1000, 1000, 0)) };

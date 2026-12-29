@@ -28,8 +28,9 @@
 // LUAI - Attach script to a specific instance (LuaScriptCfg::PerRefCfg)
 
 void ESM::saveLuaBinaryData(ESMWriter& esm, const std::string& data) {
-    if (data.empty())
+    if (data.empty()) {
         return;
+    }
     esm.startSubRecord("LUAD");
     esm.write(data.data(), data.size());
     esm.endRecord("LUAD");
@@ -62,12 +63,14 @@ void ESM::LuaScriptsCfg::load(ESMReader& esm) {
 
         esm.getSubNameIs("LUAF");
         esm.getSubHeader();
-        if (esm.getSubSize() < 4 || (esm.getSubSize() % 4 != 0))
+        if (esm.getSubSize() < 4 || (esm.getSubSize() % 4 != 0)) {
             esm.fail("Incorrect LUAF size");
+        }
         esm.getT(script.mFlags);
         script.mTypes.resize((esm.getSubSize() - 4) / 4);
-        for (std::uint32_t& type : script.mTypes)
+        for (std::uint32_t& type : script.mTypes) {
             esm.getT(type);
+        }
 
         script.mInitializationData = loadLuaBinaryData(esm);
 
@@ -93,31 +96,35 @@ void ESM::LuaScriptsCfg::load(ESMReader& esm) {
 
 void ESM::LuaScriptsCfg::adjustRefNums(const ESMReader& esm) {
     auto adjustRefNumFn = [&esm](std::int32_t contentFile) -> std::int32_t {
-        if (contentFile == 0)
+        if (contentFile == 0) {
             return esm.getIndex();
-        else if (contentFile > 0 && std::cmp_less_equal(contentFile, esm.getParentFileIndices().size()))
+        } else if (contentFile > 0 && std::cmp_less_equal(contentFile, esm.getParentFileIndices().size())) {
             return esm.getParentFileIndices()[static_cast<std::size_t>(contentFile - 1)];
-        else
+        } else {
             throw std::runtime_error("Incorrect contentFile index");
+        }
     };
 
     LuaUtil::LuaStatePtr state(luaL_newstate());
-    if (state == nullptr)
+    if (state == nullptr) {
         throw std::runtime_error("Failed to create Lua runtime");
+    }
 
     LuaUtil::BasicSerializer serializer(adjustRefNumFn);
 
     auto adjustLuaData = [&](std::string& data) {
-        if (data.empty())
+        if (data.empty()) {
             return;
+        }
         sol::object luaData = LuaUtil::deserialize(state.get(), data, &serializer);
         data = LuaUtil::serialize(luaData, &serializer);
     };
 
     for (LuaScriptCfg& script : mScripts) {
         adjustLuaData(script.mInitializationData);
-        for (LuaScriptCfg::PerRecordCfg& recordCfg : script.mRecords)
+        for (LuaScriptCfg::PerRecordCfg& recordCfg : script.mRecords) {
             adjustLuaData(recordCfg.mInitializationData);
+        }
         for (LuaScriptCfg::PerRefCfg& refCfg : script.mRefs) {
             adjustLuaData(refCfg.mInitializationData);
             refCfg.mRefnumContentFile = adjustRefNumFn(refCfg.mRefnumContentFile);
@@ -130,8 +137,9 @@ void ESM::LuaScriptsCfg::save(ESMWriter& esm) const {
         esm.writeHNString("LUAS", script.mScriptPath);
         esm.startSubRecord("LUAF");
         esm.writeT<std::uint32_t>(script.mFlags);
-        for (std::uint32_t type : script.mTypes)
+        for (std::uint32_t type : script.mTypes) {
             esm.writeT<std::uint32_t>(type);
+        }
         esm.endRecord("LUAF");
         saveLuaBinaryData(esm, script.mInitializationData);
         for (const LuaScriptCfg::PerRecordCfg& recordCfg : script.mRecords) {
@@ -157,10 +165,12 @@ void ESM::LuaScripts::load(ESMReader& esm) {
         std::int32_t id = -1;
         if (esm.getFormatVersion() <= ESM::MaxLuaScriptPathFormatVersion) {
             VFS::Path::Normalized name(esm.getHString());
-            if (esm.mScriptsConfiguration)
+            if (esm.mScriptsConfiguration) {
                 id = esm.mScriptsConfiguration->findId(name).value_or(-1);
-        } else
+            }
+        } else {
             esm.getHT(id);
+        }
         std::string data = loadLuaBinaryData(esm);
         std::vector<LuaTimer> timers;
         while (esm.isNextSub("LUAT")) {
@@ -186,8 +196,9 @@ void ESM::LuaScripts::save(ESMWriter& esm) const {
             esm.writeT(timer.mTime);
             esm.endRecord("LUAT");
             esm.writeHNString("LUAC", timer.mCallbackName);
-            if (!timer.mCallbackArgument.empty())
+            if (!timer.mCallbackArgument.empty()) {
                 saveLuaBinaryData(esm, timer.mCallbackArgument);
+            }
         }
     }
 }

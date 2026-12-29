@@ -190,8 +190,9 @@ TradeWindow::TradeWindow()
 }
 
 void TradeWindow::setPtr(const MWWorld::Ptr& actor) {
-    if (actor.isEmpty() || !actor.getClass().isActor())
+    if (actor.isEmpty() || !actor.getClass().isActor()) {
         throw std::runtime_error("Invalid argument in TradeWindow::setPtr");
+    }
     mPtr = actor;
 
     mCurrentBalance = 0;
@@ -221,8 +222,9 @@ void TradeWindow::setPtr(const MWWorld::Ptr& actor) {
     mFilterEdit->setCaption({});
 
     // Cycle to the buy window if it's not active.
-    if (Settings::gui().mControllerMenus && !mActiveControllerWindow)
+    if (Settings::gui().mControllerMenus && !mActiveControllerWindow) {
         MWBase::Environment::get().getWindowManager()->cycleActiveControllerWindow(true);
+    }
 }
 
 void TradeWindow::onFrame(float dt) {
@@ -244,16 +246,17 @@ void TradeWindow::onNameFilterChanged(MyGUI::EditBox* sender) {
 }
 
 void TradeWindow::onFilterChanged(MyGUI::Widget* sender) {
-    if (sender == mFilterAll)
+    if (sender == mFilterAll) {
         mSortModel->setCategory(SortFilterItemModel::Category_All);
-    else if (sender == mFilterWeapon)
+    } else if (sender == mFilterWeapon) {
         mSortModel->setCategory(SortFilterItemModel::Category_Weapon);
-    else if (sender == mFilterApparel)
+    } else if (sender == mFilterApparel) {
         mSortModel->setCategory(SortFilterItemModel::Category_Apparel);
-    else if (sender == mFilterMagic)
+    } else if (sender == mFilterMagic) {
         mSortModel->setCategory(SortFilterItemModel::Category_Magic);
-    else if (sender == mFilterMisc)
+    } else if (sender == mFilterMisc) {
         mSortModel->setCategory(SortFilterItemModel::Category_Misc);
+    }
 
     mFilterAll->setStateSelected(false);
     mFilterWeapon->setStateSelected(false);
@@ -282,8 +285,9 @@ void TradeWindow::onItemSelected(std::int32_t index) {
     MWWorld::Ptr object = item.mBase;
     std::size_t count = item.mCount;
     bool shift = MyGUI::InputManager::getInstance().isShiftPressed();
-    if (MyGUI::InputManager::getInstance().isControlPressed())
+    if (MyGUI::InputManager::getInstance().isControlPressed()) {
         count = 1;
+    }
 
     if (count > 1 && !shift) {
         CountDialog* dialog = MWBase::Environment::get().getWindowManager()->getCountDialog();
@@ -362,8 +366,9 @@ void TradeWindow::onOfferButtonClicked(MyGUI::Widget* /*sender*/) {
 
     const MWWorld::Store<ESM::GameSetting>& gmst = MWBase::Environment::get().getESMStore()->get<ESM::GameSetting>();
 
-    if (mTotalBalance->getValue() == 0)
+    if (mTotalBalance->getValue() == 0) {
         mCurrentBalance = 0;
+    }
 
     // were there any items traded at all?
     const std::vector<ItemStack>& playerBought = playerItemModel->getItemsBorrowedToUs();
@@ -479,10 +484,11 @@ void TradeWindow::onDecreaseButtonPressed(
 }
 
 void TradeWindow::onRepeatClick(MyGUI::Widget* widget, MyGUI::ControllerItem* controller) {
-    if (widget == mIncreaseButton)
+    if (widget == mIncreaseButton) {
         onIncreaseButtonTriggered();
-    else if (widget == mDecreaseButton)
+    } else if (widget == mDecreaseButton) {
         onDecreaseButtonTriggered();
+    }
 }
 
 void TradeWindow::onBalanceButtonReleased(
@@ -497,34 +503,41 @@ void TradeWindow::onBalanceValueChanged(std::int32_t value) {
     mCurrentBalance = (mCurrentBalance >= 0 ? 1 : -1) * value;
     updateLabels();
 
-    if (mCurrentBalance == 0)
+    if (mCurrentBalance == 0) {
         mCurrentBalance = previousBalance;
+    }
 
-    if (value != std::abs(value))
+    if (value != std::abs(value)) {
         mTotalBalance->setValue(std::abs(value));
+    }
 }
 
 void TradeWindow::onIncreaseButtonTriggered() {
     // prevent overflows, and prevent entering INT_MIN since abs(INT_MIN) is undefined
     if (mCurrentBalance == std::numeric_limits<std::int32_t>::max()
-        || mCurrentBalance == std::numeric_limits<std::int32_t>::min() + 1)
+        || mCurrentBalance == std::numeric_limits<std::int32_t>::min() + 1) {
         return;
-    if (mTotalBalance->getValue() == 0)
+    }
+    if (mTotalBalance->getValue() == 0) {
         mCurrentBalance = 0;
-    if (mCurrentBalance < 0)
+    }
+    if (mCurrentBalance < 0) {
         mCurrentBalance -= 1;
-    else
+    } else {
         mCurrentBalance += 1;
+    }
     updateLabels();
 }
 
 void TradeWindow::onDecreaseButtonTriggered() {
-    if (mTotalBalance->getValue() == 0)
+    if (mTotalBalance->getValue() == 0) {
         mCurrentBalance = 0;
-    if (mCurrentBalance < 0)
+    }
+    if (mCurrentBalance < 0) {
         mCurrentBalance += 1;
-    else
+    } else {
         mCurrentBalance -= 1;
+    }
     updateLabels();
 }
 
@@ -610,26 +623,30 @@ void TradeWindow::resetReference() {
 
 void TradeWindow::onClose() {
     // Make sure the window was actually closed and not temporarily hidden.
-    if (MWBase::Environment::get().getWindowManager()->containsMode(GM_Barter))
+    if (MWBase::Environment::get().getWindowManager()->containsMode(GM_Barter)) {
         return;
+    }
     resetReference();
 }
 
 void TradeWindow::onDeleteCustomData(const MWWorld::Ptr& ptr) {
-    if (mTradeModel && mTradeModel->usesContainer(ptr))
+    if (mTradeModel && mTradeModel->usesContainer(ptr)) {
         MWBase::Environment::get().getWindowManager()->removeGuiMode(GM_Barter);
+    }
 }
 
 bool TradeWindow::onControllerButtonEvent(const SDL_GamepadButtonEvent& arg) {
     if (arg.button == SDL_GAMEPAD_BUTTON_SOUTH) {
         std::int32_t index = mItemView->getControllerFocus();
-        if (index >= 0 && index < mItemView->getItemCount())
+        if (index >= 0 && index < mItemView->getItemCount()) {
             onItemSelected(index);
+        }
     } else if (arg.button == SDL_GAMEPAD_BUTTON_EAST) {
         onCancelButtonClicked(mCancelButton);
     } else if (arg.button == SDL_GAMEPAD_BUTTON_WEST) {
-        if (mCurrentBalance == 0)
+        if (mCurrentBalance == 0) {
             return true;
+        }
         // Show a count dialog to allow for bartering.
         CountDialog* dialog = MWBase::Environment::get().getWindowManager()->getCountDialog();
         if (mCurrentBalance < 0) {
@@ -644,28 +661,30 @@ bool TradeWindow::onControllerButtonEvent(const SDL_GamepadButtonEvent& arg) {
         dialog->eventOkClicked.clear();
         dialog->eventOkClicked += MyGUI::newDelegate(this, &TradeWindow::onOfferSubmitted);
     } else if (arg.button == SDL_GAMEPAD_BUTTON_LEFT_SHOULDER) {
-        if (mFilterAll->getStateSelected())
+        if (mFilterAll->getStateSelected()) {
             onFilterChanged(mFilterMisc);
-        else if (mFilterWeapon->getStateSelected())
+        } else if (mFilterWeapon->getStateSelected()) {
             onFilterChanged(mFilterAll);
-        else if (mFilterApparel->getStateSelected())
+        } else if (mFilterApparel->getStateSelected()) {
             onFilterChanged(mFilterWeapon);
-        else if (mFilterMagic->getStateSelected())
+        } else if (mFilterMagic->getStateSelected()) {
             onFilterChanged(mFilterApparel);
-        else if (mFilterMisc->getStateSelected())
+        } else if (mFilterMisc->getStateSelected()) {
             onFilterChanged(mFilterMagic);
+        }
         MWBase::Environment::get().getWindowManager()->playSound(ESM::RefId::stringRefId("Menu Click"));
     } else if (arg.button == SDL_GAMEPAD_BUTTON_RIGHT_SHOULDER) {
-        if (mFilterAll->getStateSelected())
+        if (mFilterAll->getStateSelected()) {
             onFilterChanged(mFilterWeapon);
-        else if (mFilterWeapon->getStateSelected())
+        } else if (mFilterWeapon->getStateSelected()) {
             onFilterChanged(mFilterApparel);
-        else if (mFilterApparel->getStateSelected())
+        } else if (mFilterApparel->getStateSelected()) {
             onFilterChanged(mFilterMagic);
-        else if (mFilterMagic->getStateSelected())
+        } else if (mFilterMagic->getStateSelected()) {
             onFilterChanged(mFilterMisc);
-        else if (mFilterMisc->getStateSelected())
+        } else if (mFilterMisc->getStateSelected()) {
             onFilterChanged(mFilterAll);
+        }
         MWBase::Environment::get().getWindowManager()->playSound(ESM::RefId::stringRefId("Menu Click"));
     } else if (arg.button == SDL_GAMEPAD_BUTTON_RIGHT_STICK || arg.button == SDL_GAMEPAD_BUTTON_DPAD_UP
         || arg.button == SDL_GAMEPAD_BUTTON_DPAD_DOWN || arg.button == SDL_GAMEPAD_BUTTON_DPAD_LEFT
@@ -694,7 +713,8 @@ void TradeWindow::updateItemView() {
 }
 
 void TradeWindow::onInventoryUpdate(const MWWorld::Ptr& ptr) {
-    if (mTradeModel && mTradeModel->usesContainer(ptr))
+    if (mTradeModel && mTradeModel->usesContainer(ptr)) {
         mUpdateNextFrame = true;
+    }
 }
 } // namespace MWGui

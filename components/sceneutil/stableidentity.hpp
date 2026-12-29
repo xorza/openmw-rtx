@@ -48,15 +48,17 @@ public:
     /// The identity `node` carries, or null where the engine stamped none.
     static const StableIdentity* find(const osg::Node& node) {
         const osg::UserDataContainer* held = node.getUserDataContainer();
-        if (held == nullptr)
+        if (held == nullptr) {
             return nullptr;
+        }
 
         // An exact type test and not a `dynamic_cast`, which the class being final makes the same
         // answer: the cast searches the class hierarchy for every stamped node on every frame, and
         // was profiled at a fortieth of the frame thread's time.
         const osg::Referenced* data = held->getUserData();
-        if (data == nullptr || typeid(*data) != typeid(StableIdentity))
+        if (data == nullptr || typeid(*data) != typeid(StableIdentity)) {
             return nullptr;
+        }
 
         return static_cast<const StableIdentity*>(data);
     }

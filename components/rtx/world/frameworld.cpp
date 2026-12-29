@@ -52,8 +52,9 @@ std::array<osg::Vec3f, Shaders::FOG_SCALES> fogOffsets(
     std::array<osg::Vec3f, Shaders::FOG_SCALES> offsets{};
     float tile = Shaders::FOG_TILE;
     for (std::size_t scale = 0; scale < offsets.size(); ++scale) {
-        if (scale > 0)
+        if (scale > 0) {
             tile /= Shaders::FOG_LACUNARITY;
+        }
 
         // **The air is read from upwind, so the drift goes in with its sign turned**: a bank sits at a
         // fixed coordinate, so sampling further upwind as the clock runs carries it past. Turned as the
@@ -95,8 +96,9 @@ WorldOptions describeWorld(const WorldReading& reading, const SkyContent& sky, F
     const osg::Vec3f zenith = day.mSkyZenith * gain;
 
     std::array<MoonPlacement, 2> moons = reading.mMoons;
-    for (MoonPlacement& moon : moons)
+    for (MoonPlacement& moon : moons) {
         moon.mIrradiance *= gain;
+    }
 
     Shaders::StarField stars
         = reading.mOutdoors ? describeStars(day.mStarFade, reading.mGlare, reading.mStarRoll, sky) : noStars();
@@ -109,8 +111,9 @@ WorldOptions describeWorld(const WorldReading& reading, const SkyContent& sky, F
 
     Fog air = day.mFog;
     air.mColour *= gain;
-    if (reading.mOutdoors)
+    if (reading.mOutdoors) {
         air.mColour = fogColour(budget.mMean, air.mColour);
+    }
 
     constants.mSun = Shaders::sunSource(light.mSun.mPosition, light.mSun.mIrradiance);
     constants.mSunDiscColour = light.mSun.mDiscColour;
@@ -132,10 +135,12 @@ WorldOptions describeWorld(const WorldReading& reading, const SkyContent& sky, F
     // reporting once the player steps inside, so what it last said would still stand in the room's
     // frame and light through every seam of the shell.
     constants.mClouds = noDeck();
-    for (Shaders::SkyPatch& patch : constants.mSkyPatches)
+    for (Shaders::SkyPatch& patch : constants.mSkyPatches) {
         patch = noPatch();
-    for (Shaders::MoonDisc& moon : constants.mMoons)
+    }
+    for (Shaders::MoonDisc& moon : constants.mMoons) {
         moon = describeMoon(MoonPlacement{}, constants.mSun.mDirection);
+    }
 
     if (reading.mOutdoors) {
         constants.mClouds = describeClouds(reading.mClouds, deckLight(light.mSunAloft, budget.mMean, moons), sky);
@@ -145,8 +150,9 @@ WorldOptions describeWorld(const WorldReading& reading, const SkyContent& sky, F
 
         describePatches(reading.mStarRoll, sky, constants.mSkyPatches);
 
-        for (std::size_t moon = 0; moon < moons.size(); ++moon)
+        for (std::size_t moon = 0; moon < moons.size(); ++moon) {
             constants.mMoons[moon] = describeMoon(moons[moon], constants.mSun.mDirection);
+        }
     }
 
     constants.mFogColour = air.mColour;

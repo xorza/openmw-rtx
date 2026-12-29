@@ -31,8 +31,9 @@ bool CSVWorld::DragDropUtils::isInfo(const QDropEvent& event, CSMWorld::ColumnBa
 CSMWorld::UniversalId CSVWorld::DragDropUtils::getAcceptedData(
     const QDropEvent& event, CSMWorld::ColumnBase::Display type) {
     if (canAcceptData(event, type)) {
-        if (const CSMWorld::TableMimeData* data = getTableMimeData(event))
+        if (const CSMWorld::TableMimeData* data = getTableMimeData(event)) {
             return data->returnMatching(type);
+        }
     }
     return CSMWorld::UniversalId::Type_None;
 }

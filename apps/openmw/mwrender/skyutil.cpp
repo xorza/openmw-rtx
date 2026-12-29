@@ -68,8 +68,9 @@ osg::ref_ptr<osg::Geometry> createTexturedQuad(std::int32_t numUvSets = 1, float
     colors->push_back(osg::Vec4(1.f, 1.f, 1.f, 1.f));
     geom->setColorArray(colors, osg::Array::BIND_OVERALL);
 
-    for (std::int32_t i = 0; i < numUvSets; ++i)
+    for (std::int32_t i = 0; i < numUvSets; ++i) {
         geom->setTexCoordArray(static_cast<std::uint32_t>(i), texcoords, osg::Array::BIND_PER_VERTEX);
+    }
 
     geom->addPrimitiveSet(new osg::DrawArrays(osg::PrimitiveSet::QUADS, 0, 4));
 
@@ -85,92 +86,107 @@ struct DummyComputeBoundCallback : osg::Node::ComputeBoundingSphereCallback
 namespace MWRender
 {
 VFS::Path::NormalizedView WeatherResult::getParticleEffect() const {
-    if (mWeather)
+    if (mWeather) {
         return mWeather->mParticleEffect;
+    }
     return {};
 }
 
 osg::Vec3f WeatherResult::getStormParticleRotation() const {
-    if (mWeather)
+    if (mWeather) {
         return mWeather->mStormParticleRotation;
+    }
     return MWWorld::Weather::defaultDirection();
 }
 
 VFS::Path::NormalizedView WeatherResult::getRainEffect() const {
-    if (mWeather)
+    if (mWeather) {
         return mWeather->mRainEffect;
+    }
     return {};
 }
 
 float WeatherResult::getRainSpeed() const {
-    if (mWeather)
+    if (mWeather) {
         return mWeather->mRainSpeed;
+    }
     return {};
 }
 
 float WeatherResult::getRainEntranceSpeed() const {
-    if (mWeather)
+    if (mWeather) {
         return mWeather->mRainEntranceSpeed;
+    }
     return {};
 }
 
 ESM::RefId WeatherResult::getAmbientLoopSoundID() const {
-    if (mWeather)
+    if (mWeather) {
         return mWeather->mAmbientLoopSoundID;
+    }
     return {};
 }
 
 ESM::RefId WeatherResult::getRainLoopSoundID() const {
-    if (mWeather)
+    if (mWeather) {
         return mWeather->mRainLoopSoundID;
+    }
     return {};
 }
 
 float WeatherResult::getRainDiameter() const {
-    if (mWeather)
+    if (mWeather) {
         return mWeather->mRainDiameter;
+    }
     return {};
 }
 
 float WeatherResult::getRainMinHeight() const {
-    if (mWeather)
+    if (mWeather) {
         return mWeather->mRainMinHeight;
+    }
     return {};
 }
 
 float WeatherResult::getRainMaxHeight() const {
-    if (mWeather)
+    if (mWeather) {
         return mWeather->mRainMaxHeight;
+    }
     return {};
 }
 
 std::int32_t WeatherResult::getRainMaxRaindrops() const {
-    if (mWeather)
+    if (mWeather) {
         return mWeather->mRainMaxRaindrops;
+    }
     return {};
 }
 
 bool WeatherResult::getIsStorm() const {
-    if (mWeather)
+    if (mWeather) {
         return mWeather->mIsStorm;
+    }
     return {};
 }
 
 bool WeatherResult::getOcclusionEnabled() const {
-    if (mWeather)
+    if (mWeather) {
         return mWeather->mOcclusionEnabled;
+    }
     return {};
 }
 
 bool WeatherResult::getRipplesEnabled() const {
-    if (mWeather)
+    if (mWeather) {
         return mWeather->mRipplesEnabled;
+    }
     return {};
 }
 
 bool WeatherResult::getUseTorches() const {
-    if (mWeather)
+    if (mWeather) {
         return mWeather->mUseTorches;
+    }
     return {};
 }
 
@@ -201,8 +217,9 @@ float OcclusionCallback::getVisibleRatio(osg::Camera* camera) {
     auto total = static_cast<std::int32_t>(mOcclusionQueryTotalPixels->getQueryGeometry()->getNumPixels(camera));
 
     float visibleRatio = 0.f;
-    if (total > 0)
+    if (total > 0) {
         visibleRatio = static_cast<float>(visible) / static_cast<float>(total);
+    }
 
     float dt = MWBase::Environment::get().getFrameDuration();
 
@@ -210,10 +227,11 @@ float OcclusionCallback::getVisibleRatio(osg::Camera* camera) {
 
     float change = dt * 10;
 
-    if (visibleRatio > lastRatio)
+    if (visibleRatio > lastRatio) {
         visibleRatio = std::min(visibleRatio, lastRatio + change);
-    else
+    } else {
         visibleRatio = std::max(visibleRatio, lastRatio - change);
+    }
 
     mLastRatio[osg::observer_ptr<osg::Camera>(camera)] = visibleRatio;
 
@@ -253,15 +271,16 @@ public:
         if (scale == 0.f) {
             // no traverse
             return;
-        } else if (scale == 1.f)
+        } else if (scale == 1.f) {
             traverse(node, cv);
-        else {
+        } else {
             osg::Matrix modelView = *cv->getModelViewMatrix();
 
             modelView.preMultScale(osg::Vec3f(scale, scale, scale));
 
-            if (stateset)
+            if (stateset) {
                 cv->pushStateSet(stateset);
+            }
 
             cv->pushModelViewMatrix(new osg::RefMatrix(modelView), osg::Transform::RELATIVE_RF);
 
@@ -269,8 +288,9 @@ public:
 
             cv->popModelViewMatrix();
 
-            if (stateset)
+            if (stateset) {
                 cv->popStateSet();
+            }
         }
     }
 
@@ -300,8 +320,9 @@ public:
         // multiplies the result by two, then finally gets clamped by the fixed function pipeline. With the default
         // INI settings, only the red component gets clamped, so the resulting color looks more orange than red.
         mColor *= 2;
-        for (std::int32_t i = 0; i < 3; ++i)
+        for (std::int32_t i = 0; i < 3; ++i) {
             mColor[static_cast<std::uint32_t>(i)] = std::min(1.f, mColor[static_cast<std::uint32_t>(i)]);
+        }
     }
 
     void operator()(osg::Node* node, osgUtil::CullVisitor* cv) {
@@ -379,11 +400,13 @@ struct MoonUpdater : SceneUtil::StateSetUpdater
     }
 
     void apply(osg::StateSet* stateset, osg::NodeVisitor*) override {
-        if (auto* uMoonBlend = stateset->getUniform("moonBlend"))
+        if (auto* uMoonBlend = stateset->getUniform("moonBlend")) {
             uMoonBlend->set(mMoonColor * mShadowBlend);
-        if (auto* uAtmosphereFade = stateset->getUniform("atmosphereFade"))
+        }
+        if (auto* uAtmosphereFade = stateset->getUniform("atmosphereFade")) {
             uAtmosphereFade->set(
                 osg::Vec4f(mAtmosphereColor.x(), mAtmosphereColor.y(), mAtmosphereColor.z(), mTransparency));
+        }
     }
 
     void setTextures(VFS::Path::NormalizedView phaseTex, VFS::Path::NormalizedView circleTex) {
@@ -416,10 +439,12 @@ public:
 
         // Remove all planes that aren't from the standard frustum
         std::uint32_t numPlanes = 4;
-        if (cv->getCullingMode() & osg::CullSettings::NEAR_PLANE_CULLING)
+        if (cv->getCullingMode() & osg::CullSettings::NEAR_PLANE_CULLING) {
             ++numPlanes;
-        if (cv->getCullingMode() & osg::CullSettings::FAR_PLANE_CULLING)
+        }
+        if (cv->getCullingMode() & osg::CullSettings::FAR_PLANE_CULLING) {
             ++numPlanes;
+        }
 
         std::uint32_t mask = 0x1;
         std::uint32_t resultMask = cv->getProjectionCullingStack().back().getFrustum().getResultMask();
@@ -526,9 +551,10 @@ public:
 
 protected:
     void setDefaults(osg::StateSet* stateset) override {
-        if (!Stereo::getMultiview())
+        if (!Stereo::getMultiview()) {
             stateset->addUniform(
                 new osg::Uniform(osg::Uniform::FLOAT_MAT4, "projectionMatrix"), osg::StateAttribute::OVERRIDE);
+        }
     }
 
     void apply(osg::StateSet* stateset, osg::NodeVisitor* /*nv*/) override {
@@ -539,8 +565,9 @@ protected:
             for (std::int32_t view : { 0, 1 }) {
                 auto projectionMatrix = sm.computeEyeProjection(view, SceneUtil::AutoDepth::isReversed());
                 auto viewOffsetMatrix = sm.computeEyeViewOffset(view);
-                for (std::int32_t col : { 0, 1, 2 })
+                for (std::int32_t col : { 0, 1, 2 }) {
                     viewOffsetMatrix(3, col) = 0;
+                }
 
                 projectionMatrices[static_cast<std::size_t>(view)] = viewOffsetMatrix * projectionMatrix;
             }
@@ -572,8 +599,9 @@ CameraRelativeTransform::CameraRelativeTransform() {
     setCullingActive(false);
 
     addCullCallback(new CameraRelativeTransformCullCallback);
-    if (Stereo::getStereo())
+    if (Stereo::getStereo()) {
         addCullCallback(new SkyStereoStatesetUpdater);
+    }
 }
 
 CameraRelativeTransform::CameraRelativeTransform(const CameraRelativeTransform& copy, const osg::CopyOp& copyop)
@@ -613,8 +641,9 @@ bool UnderwaterSwitchCallback::isUnderwater() {
 }
 
 void UnderwaterSwitchCallback::operator()(osg::Node* node, osg::NodeVisitor* nv) {
-    if (isUnderwater())
+    if (isUnderwater()) {
         return;
+    }
 
     traverse(node, nv);
 }
@@ -699,10 +728,12 @@ void Sun::setColor(const osg::Vec4f& color) {
 
 void Sun::adjustTransparency(const float ratio) {
     mUpdater->mColor.a() = ratio;
-    if (mSunGlareCallback)
+    if (mSunGlareCallback) {
         mSunGlareCallback->setGlareView(ratio);
-    if (mSunFlashCallback)
+    }
+    if (mSunFlashCallback) {
         mSunFlashCallback->setGlareView(ratio);
+    }
 }
 
 void Sun::setDirection(const osg::Vec3f& direction) {
@@ -715,8 +746,9 @@ void Sun::setDirection(const osg::Vec3f& direction) {
 }
 
 void Sun::setGlareTimeOfDayFade(float val) {
-    if (mSunGlareCallback)
+    if (mSunGlareCallback) {
         mSunGlareCallback->setTimeOfDayFade(val);
+    }
 }
 
 void Sun::setSunglare(bool enabled) {
@@ -901,17 +933,19 @@ void Moon::setColor(const osg::Vec4f& color) {
 }
 
 void Moon::setPhase(const MoonState::Phase& phase) {
-    if (mPhase == phase)
+    if (mPhase == phase) {
         return;
+    }
 
     mPhase = phase;
 
     std::string textureName = "textures/tx_";
 
-    if (mType == Moon::Type_Secunda)
+    if (mType == Moon::Type_Secunda) {
         textureName += "secunda_";
-    else
+    } else {
         textureName += "masser_";
+    }
 
     switch (mPhase) {
         case MoonState::Phase::New:
@@ -1010,8 +1044,9 @@ void ModVertexAlphaVisitor::apply(osg::Geometry& geometry) {
                 if (geometry.getColorArray()) {
                     auto* origColors = static_cast<osg::Vec4Array*>(geometry.getColorArray());
                     alpha = Sky::starVertexShown((*origColors)[i]) ? 1.f : 0.f;
-                } else
+                } else {
                     alpha = 1.f;
+                }
                 break;
             }
         }

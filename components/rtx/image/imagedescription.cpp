@@ -131,25 +131,30 @@ bool slicesAdjoin(const osg::Image& image, const std::uint32_t levels) {
 Result<void, std::string> checkFormat(const osg::Image& image, const TextureFormat format) {
     // A format of data alone that a colour slot read: named, since the file is a known
     // format in the wrong slot, and not one this renderer cannot upload.
-    if (format == TextureFormat::Unnamed)
-        if (const TextureFormat data = readFormat(image, TextureEncoding::Data); data != TextureFormat::Unnamed)
+    if (format == TextureFormat::Unnamed) {
+        if (const TextureFormat data = readFormat(image, TextureEncoding::Data); data != TextureFormat::Unnamed) {
             return Err{ "its format is " + std::string(nameOf(data))
                 + ", which holds no colour, where a colour is read" };
+        }
+    }
 
-    if (!isUploadable(format) && !isWidened(format))
+    if (!isUploadable(format) && !isWidened(format)) {
         return Err{ "its format is " + std::string(nameOf(format)) + " (" + std::to_string(image.getPixelFormat())
             + "), which this renderer does not upload" };
+    }
 
     // Its size, not `osg::Image::valid`, which asks for texels a model's header does not hold.
-    if (image.s() <= 0 || image.t() <= 0 || image.r() <= 0)
+    if (image.s() <= 0 || image.t() <= 0 || image.r() <= 0) {
         return Err{ "it is " + std::to_string(image.s()) + " by " + std::to_string(image.t())
             + " texels, which no device holds" };
+    }
 
     // A header states its sides whatever its file holds, and every table of a chain's levels is sized by
     // the most a chain has.
-    if (levelsTo1x1(static_cast<std::uint32_t>(image.s()), static_cast<std::uint32_t>(image.t())) > sChainLevelsMost)
+    if (levelsTo1x1(static_cast<std::uint32_t>(image.s()), static_cast<std::uint32_t>(image.t())) > sChainLevelsMost) {
         return Err{ "it is " + std::to_string(image.s()) + " by " + std::to_string(image.t())
             + " texels, a chain of more levels than a slot holds" };
+    }
 
     return {};
 }
@@ -173,8 +178,9 @@ Result<osg::ref_ptr<const osg::Image>, std::string> openImage(
 
     // The manager answers a file it cannot read with its warning image, having logged why:
     // an image, and not the one the file holds.
-    if (image == nullptr || image == images.getWarningImage())
+    if (image == nullptr || image == images.getWarningImage()) {
         return Err{ std::string(sNoImage) };
+    }
 
     return image;
 }
@@ -213,10 +219,12 @@ TexelLayout laidLayoutOf(const TextureFormat format) {
 
 /// `laidBytes` for the first `count` levels, which is what `describeLevels` lays.
 std::size_t laidBytesOf(const osg::Image& image, const TextureFormat format, const std::uint32_t count) {
-    if (!isWidened(format) && (!isUploadable(format) || slicesAdjoin(image, count)))
+    if (!isWidened(format) && (!isUploadable(format) || slicesAdjoin(image, count))) {
         return 0;
-    if (image.s() <= 0 || image.t() <= 0)
+    }
+    if (image.s() <= 0 || image.t() <= 0) {
         return 0;
+    }
 
     return laidLayoutOf(format).chainBytes(
         static_cast<std::uint32_t>(image.s()), static_cast<std::uint32_t>(image.t()), count);
@@ -246,12 +254,14 @@ Result<TextureData, std::string> describeLevels(const osg::Image& image, const T
     // A header's texels are its manager's, read through `Resource::texelsOf` before anything describes them.
     Crash::contract(!Resource::isHeader(image), "a texture's header described as if it held its texels");
 
-    if (const Result<void, std::string> uploadable = checkFormat(image, format); !uploadable.isOk())
+    if (const Result<void, std::string> uploadable = checkFormat(image, format); !uploadable.isOk()) {
         return Err{ uploadable.error() };
+    }
     // Sides stated over no texels, as a loader that failed midway leaves an image: spanned, a null span of
     // the levels' length.
-    if (image.data() == nullptr)
+    if (image.data() == nullptr) {
         return Err{ "it states its sides and holds no texels" };
+    }
 
     const TexelLayout layout = layoutOf(format);
     const auto width = static_cast<std::uint32_t>(image.s());
@@ -271,9 +281,10 @@ Result<TextureData, std::string> describeLevels(const osg::Image& image, const T
     // **A level's offset is 32 bits**, which neither the bound on what is read nor the copy holds: RGBA8 of
     // 32768 on a side lays four gigabytes at its finest, and widening multiplies an eight-bit source by four.
     const std::size_t laidTotal = laidLayoutOf(format).chainBytes(width, height, count);
-    if (laidTotal > std::numeric_limits<std::uint32_t>::max())
+    if (laidTotal > std::numeric_limits<std::uint32_t>::max()) {
         return Err{ "its levels laid out are " + std::to_string(laidTotal)
             + " bytes, past what a level's 32-bit offset reaches" };
+    }
 
     const auto depth = static_cast<std::uint32_t>(image.r());
     std::size_t kept = 0;
@@ -288,11 +299,12 @@ Result<TextureData, std::string> describeLevels(const osg::Image& image, const T
                 image.getDataType(), static_cast<std::int32_t>(image.getPacking()));
         };
 
-        if (image.getMipmapOffset(level) != laid || ours != theirs(1))
+        if (image.getMipmapOffset(level) != laid || ours != theirs(1)) {
             return Err{ "its level " + std::to_string(level) + " is " + std::to_string(theirs(1)) + " bytes at byte "
                 + std::to_string(image.getMipmapOffset(level)) + ", where " + std::string(nameOf(format)) + " at "
                 + std::to_string(across) + " by " + std::to_string(down) + " is " + std::to_string(ours) + " at byte "
                 + std::to_string(laid) };
+        }
 
         levels[level] = MipLevel{ .mOffset = static_cast<std::uint32_t>(kept), .mWidth = across, .mHeight = down };
         kept += ours;
@@ -310,8 +322,9 @@ Result<TextureData, std::string> describeLevels(const osg::Image& image, const T
         .mName = name,
     };
     const bool widened = isWidened(format);
-    if (!widened && slicesAdjoin(image, count))
+    if (!widened && slicesAdjoin(image, count)) {
         return described;
+    }
 
     // **Laid into `into`, which the caller holds**, so the description spans storage that
     // outlives this call as the image's own does: level by level from where each lies in the
@@ -325,17 +338,19 @@ Result<TextureData, std::string> describeLevels(const osg::Image& image, const T
         const std::span<const std::byte> source(data + image.getMipmapOffset(level), bytes);
         const std::span<std::byte> target
             = into.subspan(at, laidLayoutOf(format).levelBytes(laidOut.mWidth, laidOut.mHeight));
-        if (widened)
+        if (widened) {
             widen(format, source, target);
-        else
+        } else {
             std::copy(source.begin(), source.end(), target.begin());
+        }
 
         laidOut.mOffset = static_cast<std::uint32_t>(at);
         at += target.size();
     }
 
-    if (widened)
+    if (widened) {
         described.mFormat = isColour(encoding) ? TextureFormat::Rgba8Srgb : TextureFormat::Rgba8Unorm;
+    }
     described.mBytes = into;
     return described;
 }
@@ -348,8 +363,9 @@ namespace
 Result<TextureData, std::string> appendLevels(const osg::Image& image, const TextureFormat format,
     const TextureEncoding encoding, const std::uint32_t count, std::vector<MipLevel>& levels,
     std::vector<std::byte>& texels) {
-    if (const Result<void, std::string> uploadable = checkFormat(image, format); !uploadable.isOk())
+    if (const Result<void, std::string> uploadable = checkFormat(image, format); !uploadable.isOk()) {
         return Err{ uploadable.error() };
+    }
 
     const std::size_t first = levels.size();
     const std::size_t from = texels.size();

@@ -16,10 +16,11 @@ struct MemBuf : std::streambuf
     }
 
     pos_type seekoff(off_type off, std::ios_base::seekdir dir, std::ios_base::openmode which) override {
-        if (dir == std::ios_base::cur)
+        if (dir == std::ios_base::cur) {
             setg(mBufferStart, gptr() + off, mBufferEnd);
-        else
+        } else {
             setg(mBufferStart, (dir == std::ios_base::beg ? mBufferStart : mBufferEnd) + off, mBufferEnd);
+        }
 
         return gptr() - mBufferStart;
     }

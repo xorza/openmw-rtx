@@ -93,8 +93,9 @@ protected:
     /// The names of the legs `run` flies.
     static std::vector<std::string> legsOf(const HostedRun& run) {
         std::vector<std::string> names;
-        for (const Stop& stop : run.mRequest.mPlanWhereTheWorldStands(30.0f))
+        for (const Stop& stop : run.mRequest.mPlanWhereTheWorldStands(30.0f)) {
             names.push_back(stop.mPlace.mName);
+        }
         return names;
     }
 
@@ -211,8 +212,9 @@ TEST_F(RtxPlanTest, aStopPassedOverHasNoPictureToCompare) {
     };
     const auto files = [&](const std::vector<std::string>& passedOver) {
         std::vector<std::string> named;
-        for (const WrittenPicture& picture : picturesStood(asked, passedOver))
+        for (const WrittenPicture& picture : picturesStood(asked, passedOver)) {
             named.push_back(picture.mFile);
+        }
         return named;
     };
 
@@ -348,8 +350,9 @@ TEST_F(RtxPlanTest, aTourPlansWhereTheWorldStandsAndGoesOnPastAFailedLeg) {
     const std::vector<Stop> stops = request.mPlanWhereTheWorldStands(30.0f);
     std::vector<std::string> names;
     names.reserve(stops.size());
-    for (const Stop& stop : stops)
+    for (const Stop& stop : stops) {
         names.push_back(stop.mPlace.mName);
+    }
     EXPECT_EQ(names,
         (std::vector<std::string>{ "leg-1-land-0,1", "leg-2-land-10,1", "leg-3-room-Arrille's Tradehouse",
             "leg-4-room-Balmora, Guild of Mages", "leg-5-closing-0,1" }));
@@ -411,13 +414,15 @@ TEST_F(RtxPlanTest, aTourFliesTheLegsItsLinePicks) {
 /// **A leg's frames are written where `--frame-times` names a folder**, each under its leg's name as a file
 /// holds it, and none written where it names none.
 TEST_F(RtxPlanTest, aToursLegsWriteTheirFramesWhereTheLineNamesAFolder) {
-    for (const Stop& stop : planTourOf({ "--every=1" }).mRequest.mPlanWhereTheWorldStands(30.0f))
+    for (const Stop& stop : planTourOf({ "--every=1" }).mRequest.mPlanWhereTheWorldStands(30.0f)) {
         EXPECT_TRUE(stop.mActions.mFrameTimes.empty()) << stop.mPlace.mName << ": frames written unasked";
+    }
     const std::filesystem::path frameTimes = TestingOpenMW::currentTestDirPath() / "frames";
     const HostedRun timed = planTourOf({ "--every=1", "--frame-times=" + Files::pathToUnicodeString(frameTimes) });
     std::vector<std::filesystem::path> written;
-    for (const Stop& stop : timed.mRequest.mPlanWhereTheWorldStands(30.0f))
+    for (const Stop& stop : timed.mRequest.mPlanWhereTheWorldStands(30.0f)) {
         written.push_back(stop.mActions.mFrameTimes);
+    }
     EXPECT_EQ(written,
         (std::vector<std::filesystem::path>{ frameTimes / "leg-1-land-0_1.txt", frameTimes / "leg-2-land-10_1.txt",
             frameTimes / "leg-3-room-Arrille's Tradehouse.txt", frameTimes / "leg-4-room-Balmora_ Guild of Mages.txt",
@@ -491,10 +496,12 @@ TEST_F(RtxPlanTest, aNoiseRunFliesItsPlanAndTracesTheMostRaysEitherSideDoes) {
     EXPECT_EQ(alone.mPlan.mSides[2].mPlace, "balmora-mages-guild");
     EXPECT_TRUE(alone.mPlan.mVersusSides.empty());
     ASSERT_EQ(alone.mRun.mRequest.mStops.size(), alone.mPlan.mStops.size());
-    for (std::size_t at = 0; at < alone.mPlan.mStops.size(); ++at)
+    for (std::size_t at = 0; at < alone.mPlan.mStops.size(); ++at) {
         EXPECT_EQ(alone.mRun.mRequest.mStops[at].mPlace.mName, alone.mPlan.mStops[at].mPlace.mName);
-    for (const Stop& stop : alone.mRun.mRequest.mStops)
+    }
+    for (const Stop& stop : alone.mRun.mRequest.mStops) {
         EXPECT_TRUE(stop.mSchedule.mFrozen) << stop.mPlace.mName << ": the verb's row freezes the world";
+    }
 
     const NoiseRun versus = planOf(Verb::Noise,
         { "--out=" + Files::pathToUnicodeString(out), "--views=seyda-neen-pier", "--versus=bounce-rays=4" },

@@ -78,12 +78,15 @@ void Wizard::InstallationPage::initializePage() {
     const MainWizard::Installation& installation = mWizard->mInstallations[path];
 
     QStringList installing;
-    if (morrowind)
+    if (morrowind) {
         installing << QStringLiteral("Morrowind");
-    if (tribunal)
+    }
+    if (tribunal) {
         installing << QStringLiteral("Tribunal");
-    if (bloodmoon)
+    }
+    if (bloodmoon) {
         installing << QStringLiteral("Bloodmoon");
+    }
 
     logTextEdit->appendPlainText(QString("Installing to %1").arg(path));
     logTextEdit->appendPlainText(QString("Installing %1.").arg(installing.join(", ")));
@@ -125,14 +128,17 @@ void Wizard::InstallationPage::startInstallation() {
         mUnshield->setupSettings();
     }
 
-    if (!hasMorrowind)
+    if (!hasMorrowind) {
         mUnshield->setInstallComponent(Wizard::Component_Morrowind, true);
+    }
 
-    if (!hasTribunal && field(QStringLiteral("installation.installTribunal")).toBool())
+    if (!hasTribunal && field(QStringLiteral("installation.installTribunal")).toBool()) {
         mUnshield->setInstallComponent(Wizard::Component_Tribunal, true);
+    }
 
-    if (!hasBloodmoon && field(QStringLiteral("installation.installBloodmoon")).toBool())
+    if (!hasBloodmoon && field(QStringLiteral("installation.installBloodmoon")).toBool()) {
         mUnshield->setInstallComponent(Wizard::Component_Bloodmoon, true);
+    }
 
     // Set the installation target path
     mUnshield->setPath(path);
@@ -259,8 +265,9 @@ bool Wizard::InstallationPage::isComplete() const {
 }
 
 std::int32_t Wizard::InstallationPage::nextId() const {
-    if (!field(QStringLiteral("installation.retailDisc")).toBool() && !mWizard->mError)
+    if (!field(QStringLiteral("installation.retailDisc")).toBool() && !mWizard->mError) {
         return MainWizard::Page_Import;
+    }
 
     return MainWizard::Page_Conclusion;
 }

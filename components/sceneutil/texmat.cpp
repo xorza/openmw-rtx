@@ -20,8 +20,9 @@ void setupTexMatForStateSet(osg::StateSet& stateset, std::uint32_t texUnit, cons
 
 void initTexMatForStateSet(osg::StateSet& stateset) {
     constexpr std::uint32_t maxTexMat = 10;
-    for (std::uint32_t i = 0; i < maxTexMat; ++i)
+    for (std::uint32_t i = 0; i < maxTexMat; ++i) {
         setupTexMatForStateSet(stateset, i, osg::Matrixf{});
+    }
 }
 
 } // namespace SceneUtil

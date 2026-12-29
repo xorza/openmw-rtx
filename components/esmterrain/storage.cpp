@@ -32,16 +32,19 @@ UniqueTextureId getTextureIdAt(const LandObject* land, std::size_t x, std::size_
     assert(x < ESM::Land::LAND_TEXTURE_SIZE);
     assert(y < ESM::Land::LAND_TEXTURE_SIZE);
 
-    if (land == nullptr)
+    if (land == nullptr) {
         return { 0, 0 };
+    }
 
     const ESM::LandData* data = land->getData(ESM::Land::DATA_VTEX);
-    if (data == nullptr)
+    if (data == nullptr) {
         return { 0, 0 };
+    }
 
     const std::uint16_t tex = data->getTextures()[y * ESM::Land::LAND_TEXTURE_SIZE + x];
-    if (tex == 0)
+    if (tex == 0) {
         return { 0, 0 }; // vtex 0 is always the base texture, regardless of plugin
+    }
 
     return { tex, land->getPlugin() };
 }
@@ -58,8 +61,9 @@ public:
 
     std::optional<const LandObject*> find(std::int32_t x, std::int32_t y) const {
         const std::size_t index = getIndex(x, y);
-        if (const auto& value = mValues[index])
+        if (const auto& value = mValues[index]) {
             return value->get();
+        }
         return std::nullopt;
     }
 
@@ -179,8 +183,9 @@ void Storage::fixNormal(
                 * 3
             + 2];
         normal.normalize();
-    } else
+    } else {
         normal = osg::Vec3f(0, 0, 1);
+    }
 }
 
 void Storage::averageNormal(
@@ -230,11 +235,13 @@ void Storage::fixColour(
 
 void Storage::fillVertexBuffers(std::int32_t lodLevel, float size, const osg::Vec2f& center, ESM::RefId worldspace,
     osg::Vec3Array& positions, osg::Vec3Array& normals, osg::Vec4ubArray& colours) {
-    if (lodLevel < 0 || 63 < lodLevel)
+    if (lodLevel < 0 || 63 < lodLevel) {
         throw std::invalid_argument("Invalid terrain lod level: " + std::to_string(lodLevel));
+    }
 
-    if (size <= 0)
+    if (size <= 0) {
         throw std::invalid_argument("Invalid terrain size: " + std::to_string(size));
+    }
 
     // LOD level n means every 2^n-th vertex is kept
     const std::size_t sampleSize = std::size_t{ 1 } << lodLevel;
@@ -291,10 +298,12 @@ void Storage::fillVertexBuffers(std::int32_t lodLevel, float size, const osg::Ve
         }
 
         float height = defaultHeight;
-        if (heightData != nullptr)
+        if (heightData != nullptr) {
             height = heightData->getHeights()[col * cellSize + row];
-        if (alteration)
+        }
+        if (alteration) {
             height += getAlteredHeight(static_cast<std::int32_t>(col), static_cast<std::int32_t>(row));
+        }
 
         const std::size_t vertIndex = vertX * numVerts + vertY;
 
@@ -309,19 +318,22 @@ void Storage::fillVertexBuffers(std::int32_t lodLevel, float size, const osg::Ve
         osg::Vec3f normal(0, 0, 1);
 
         if (normalData != nullptr) {
-            for (std::uint16_t i = 0; i < 3; ++i)
+            for (std::uint16_t i = 0; i < 3; ++i) {
                 normal[i] = normalData->getNormals()[srcArrayIndex + i];
+            }
 
             normal.normalize();
         }
 
         // Normals apparently don't connect seamlessly between cells
-        if (col == cellSize - 1 || row == cellSize - 1)
+        if (col == cellSize - 1 || row == cellSize - 1) {
             fixNormal(normal, cellLocation, static_cast<std::int32_t>(col), static_cast<std::int32_t>(row), cache);
+        }
 
         // some corner normals appear to be complete garbage (z < 0)
-        if ((row == 0 || row == cellSize - 1) && (col == 0 || col == cellSize - 1))
+        if ((row == 0 || row == cellSize - 1) && (col == 0 || col == cellSize - 1)) {
             averageNormal(normal, cellLocation, static_cast<std::int32_t>(col), static_cast<std::int32_t>(row), cache);
+        }
 
         assert(normal.z() > 0);
 
@@ -329,17 +341,21 @@ void Storage::fillVertexBuffers(std::int32_t lodLevel, float size, const osg::Ve
 
         osg::Vec4ub color(255, 255, 255, 255);
 
-        if (colourData != nullptr)
-            for (std::uint16_t i = 0; i < 3; ++i)
+        if (colourData != nullptr) {
+            for (std::uint16_t i = 0; i < 3; ++i) {
                 color[i] = colourData->getColors()[srcArrayIndex + i];
+            }
+        }
 
         // Does nothing by default, override in OpenMW-CS
-        if (alteration)
+        if (alteration) {
             adjustColor(static_cast<std::int32_t>(col), static_cast<std::int32_t>(row), heightData, color);
+        }
 
         // Unlike normals, colors mostly connect seamlessly between cells, but not always...
-        if (col == cellSize - 1 || row == cellSize - 1)
+        if (col == cellSize - 1 || row == cellSize - 1) {
             fixColour(color, cellLocation, static_cast<std::int32_t>(col), static_cast<std::int32_t>(row), cache);
+        }
 
         colours[vertIndex] = color;
     };
@@ -352,8 +368,9 @@ void Storage::fillVertexBuffers(std::int32_t lodLevel, float size, const osg::Ve
 
     sampleCellGrid(cellSize, sampleSize, beginX, beginY, distance, handleSample);
 
-    if (!validHeightDataExists && ESM::isEsm4Ext(worldspace))
+    if (!validHeightDataExists && ESM::isEsm4Ext(worldspace)) {
         std::fill(positions.begin(), positions.end(), osg::Vec3f());
+    }
 }
 
 VFS::Path::Normalized Storage::getTextureName(UniqueTextureId id) {
@@ -361,9 +378,9 @@ VFS::Path::Normalized Storage::getTextureName(UniqueTextureId id) {
     if (id.first != 0) {
         // NB: All vtex ids are +1 compared to the ltex ids
         const VFS::Path::Normalized* ltex = getLandTexture(id.first - 1, id.second);
-        if (ltex != nullptr)
+        if (ltex != nullptr) {
             texture = *ltex;
-        else {
+        } else {
             Log(Debug::Warning) << "Warning: Unable to find land texture index " << id.first - 1 << " in plugin "
                                 << id.second << ", using default texture instead";
         }
@@ -393,8 +410,9 @@ void Storage::getEsm4Blendmaps(float chunkSize, const osg::Vec2f& chunkCenter, I
 
     auto getOrCreateBlendmap = [&](ESM::FormId texId) -> std::uint8_t* {
         auto found = textureIndicesMap.find(texId);
-        if (found != textureIndicesMap.end())
+        if (found != textureIndicesMap.end()) {
             return found->second ? blendmaps[*found->second]->data() : nullptr;
+        }
 
         std::optional<Terrain::LayerInfo> info
             = texId.isZeroOrUnset() ? land->getEsm4DefaultLayerInfo() : getLandTextureLayerInfo(texId);
@@ -418,33 +436,39 @@ void Storage::getEsm4Blendmaps(float chunkSize, const osg::Vec2f& chunkCenter, I
             land = getLand(ESM::ExteriorCellLocation(sample.mCellX, sample.mCellY, worldspace), cache);
             lastCell = cell;
         }
-        if (!land)
+        if (!land) {
             return;
+        }
         const ESM::LandData* ldata = land->getData(0);
-        if (!ldata)
+        if (!ldata) {
             return;
+        }
         std::int32_t quad = 0;
-        if (sample.mSrcRow == 0)
+        if (sample.mSrcRow == 0) {
             quad = sample.mSrcCol == 0 ? 0 : 2;
-        else
+        } else {
             quad = sample.mSrcCol == 0 ? 1 : 3;
+        }
         const ESM4::Land::Texture& ltex = ldata->getEsm4Texture(static_cast<std::size_t>(quad));
 
         std::uint8_t* baseBlendmap = getOrCreateBlendmap(ESM::FormId::fromUint32(ltex.base.formId));
-        if (baseBlendmap == nullptr)
+        if (baseBlendmap == nullptr) {
             baseBlendmap = getOrCreateBlendmap(ESM::FormId());
+        }
         std::int32_t starty = (static_cast<std::int32_t>(sample.mDstCol) - 1) * quadSize;
         std::int32_t startx = static_cast<std::int32_t>(sample.mDstRow) * quadSize;
         for (std::int32_t y = std::max(0, starty + 1); y <= starty + quadSize && y < blendmapSize; ++y) {
             std::uint8_t* const row = baseBlendmap + static_cast<std::ptrdiff_t>(y * blendmapSize);
-            for (std::int32_t x = startx; x < startx + quadSize && x < blendmapSize; ++x)
+            for (std::int32_t x = startx; x < startx + quadSize && x < blendmapSize; ++x) {
                 row[x] = 255;
+            }
         }
 
         for (const auto& layer : ltex.layers) {
             std::uint8_t* const layerBlendmap = getOrCreateBlendmap(ESM::FormId::fromUint32(layer.texture.formId));
-            if (layerBlendmap == nullptr || layerBlendmap == baseBlendmap)
+            if (layerBlendmap == nullptr || layerBlendmap == baseBlendmap) {
                 continue;
+            }
             for (const ESM4::Land::VTXT& v : layer.data) {
                 std::int32_t y = v.position / (quadSize + 1);
                 std::int32_t x = v.position % (quadSize + 1);
@@ -465,8 +489,9 @@ void Storage::getEsm4Blendmaps(float chunkSize, const osg::Vec2f& chunkCenter, I
 
     sampleBlendmaps(chunkSize, origin.x(), origin.y(), quadsPerCell, handleSample);
 
-    if (blendmaps.size() == 1)
+    if (blendmaps.size() == 1) {
         blendmaps.clear(); // If a single texture fills the whole terrain, there is no need to blend
+    }
 }
 
 void Storage::getBlendmaps(float chunkSize, const osg::Vec2f& chunkCenter, ImageVector& blendmaps,
@@ -542,8 +567,9 @@ void Storage::getBlendmaps(float chunkSize, const osg::Vec2f& chunkCenter, Image
         }
     }
 
-    if (blendmaps.size() == 1)
+    if (blendmaps.size() == 1) {
         blendmaps.clear(); // If a single texture fills the whole terrain, there is no need to blend
+    }
 }
 
 float Storage::getHeightAt(const osg::Vec3f& worldPos, ESM::RefId worldspace) {
@@ -552,12 +578,14 @@ float Storage::getHeightAt(const osg::Vec3f& worldPos, ESM::RefId worldspace) {
     auto cellY = static_cast<std::int32_t>(std::floor(worldPos.y() / cellSize));
 
     std::shared_ptr<const LandObject> land = getLand(ESM::ExteriorCellLocation(cellX, cellY, worldspace));
-    if (!land)
+    if (!land) {
         return ESM::isEsm4Ext(worldspace) ? std::numeric_limits<float>::lowest() : defaultHeight;
+    }
 
     const ESM::LandData* data = land->getData(ESM::Land::DATA_VHGT);
-    if (!data)
+    if (!data) {
         return defaultHeight;
+    }
     const std::int32_t landSize = data->getLandSize();
 
     // Mostly lifted from Ogre::Terrain::getHeightAtTerrainPosition
@@ -606,10 +634,11 @@ float Storage::getHeightAt(const osg::Vec3f& worldPos, ESM::RefId worldspace) {
     if (true) {
         // odd row
         bool secondTri = ((1.0 - static_cast<double>(yParam)) > static_cast<double>(xParam));
-        if (secondTri)
+        if (secondTri) {
             plane = osg::Plane(v0, v1, v3);
-        else
+        } else {
             plane = osg::Plane(v1, v2, v3);
+        }
     }
     /*
     else
@@ -631,8 +660,9 @@ float Storage::getHeightAt(const osg::Vec3f& worldPos, ESM::RefId worldspace) {
 }
 
 const LandObject* Storage::getLand(ESM::ExteriorCellLocation cellLocation, LandCache& cache) {
-    if (const auto land = cache.find(cellLocation.mX, cellLocation.mY))
+    if (const auto land = cache.find(cellLocation.mX, cellLocation.mY)) {
         return *land;
+    }
     std::shared_ptr<const LandObject> land = getLand(cellLocation);
     const LandObject* result = land.get();
     cache.insert(cellLocation.mX, cellLocation.mY, std::move(land));
@@ -651,8 +681,9 @@ Terrain::LayerInfo Storage::getLayerInfo(VFS::Path::NormalizedView texture) {
 
     // Already have this cached?
     const auto it = mLayerInfoMap.find(texture);
-    if (it != mLayerInfoMap.end())
+    if (it != mLayerInfoMap.end()) {
         return it->second;
+    }
 
     Terrain::LayerInfo info;
     info.mParallax = false;
@@ -670,8 +701,9 @@ Terrain::LayerInfo Storage::getLayerInfo(VFS::Path::NormalizedView texture) {
             std::string normalMapValue(texture.value());
             Misc::StringUtils::replaceLast(normalMapValue, ".", mNormalMapPattern + ".");
             VFS::Path::Normalized normalMap(std::move(normalMapValue));
-            if (mVFS->exists(normalMap))
+            if (mVFS->exists(normalMap)) {
                 info.mNormalMap = std::move(normalMap);
+            }
         }
     }
 
@@ -696,8 +728,9 @@ std::optional<Terrain::LayerInfo> Storage::getLandTextureLayerInfo(ESM::FormId i
             constexpr VFS::Path::NormalizedView landscape("textures/landscape");
             return getLayerInfo(VFS::Path::join(landscape, ltex->mTextureFile)); // TES4
         }
-        if (const ESM4::TextureSet* txst = getEsm4TextureSet(ltex->mTexture))
+        if (const ESM4::TextureSet* txst = getEsm4TextureSet(ltex->mTexture)) {
             return getTextureSetLayerInfo(*txst); // FO3, FNV, TES5, FO4
+        }
 
         Log(Debug::Warning) << "TextureSet not found: " << ltex->mTexture.toString();
         return std::nullopt;
@@ -712,33 +745,40 @@ Terrain::LayerInfo Storage::getTextureSetLayerInfo(const ESM4::TextureSet& txst)
     Terrain::LayerInfo info;
 
     Bgsm::MaterialFilePtr material;
-    if (!txst.mMaterial.empty())
+    if (!txst.mMaterial.empty()) {
         material = getEsm4Material(
             Misc::ResourceHelpers::correctMaterialPath(VFS::Path::toNormalized(txst.mMaterial), *mVFS));
+    }
 
     // FO4.exe takes the normal and diffuse maps from the material if it exists.
     // It doesn't use the texture set's maps as a fallback when it has a material.
     if (material) {
         if (material->mShaderType == Bgsm::ShaderType::Lighting) {
             const auto& bgsm = static_cast<const Bgsm::BGSMFile&>(*material);
-            if (!bgsm.mDiffuseMap.empty())
+            if (!bgsm.mDiffuseMap.empty()) {
                 info.mDiffuseMap = VFS::Path::join(textures, bgsm.mDiffuseMap);
-            if (!bgsm.mNormalMap.empty())
+            }
+            if (!bgsm.mNormalMap.empty()) {
                 info.mNormalMap = VFS::Path::join(textures, bgsm.mNormalMap);
+            }
         } else if (material->mShaderType == Bgsm::ShaderType::Effect) {
             // BGEM's diffuse maps are used, but not their normal maps.
             const auto& bgem = static_cast<const Bgsm::BGEMFile&>(*material);
-            if (!bgem.mBaseMap.empty())
+            if (!bgem.mBaseMap.empty()) {
                 info.mDiffuseMap = VFS::Path::join(textures, bgem.mBaseMap);
+            }
         }
     } else {
-        if (!txst.mDiffuse.empty())
+        if (!txst.mDiffuse.empty()) {
             info.mDiffuseMap = VFS::Path::join(textures, txst.mDiffuse);
-        if (!txst.mNormalMap.empty())
+        }
+        if (!txst.mNormalMap.empty()) {
             info.mNormalMap = VFS::Path::join(textures, txst.mNormalMap);
+        }
     }
-    if (info.mDiffuseMap.empty())
+    if (info.mDiffuseMap.empty()) {
         Log(Debug::Warning) << "Texture set " << txst.mEditorId << " has no diffuse map";
+    }
 
     // FIXME: this flag indicates height info in alpha channel of normal map
     //        but the normal map alpha channel has specular info instead
@@ -764,10 +804,11 @@ std::int32_t Storage::getCellVertices(ESM::RefId worldspace) {
 }
 
 std::int32_t Storage::getTextureTileCount(float chunkSize, ESM::RefId worldspace) {
-    if (ESM::isEsm4Ext(worldspace))
+    if (ESM::isEsm4Ext(worldspace)) {
         return static_cast<std::int32_t>(2 * ESM4::Land::sQuadTexturePerSide * chunkSize);
-    else
+    } else {
         return static_cast<std::int32_t>(ESM::Land::LAND_TEXTURE_SIZE * chunkSize);
+    }
 }
 
 } // namespace ESMTerrain

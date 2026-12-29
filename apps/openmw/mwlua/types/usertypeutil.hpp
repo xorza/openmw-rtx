@@ -108,13 +108,14 @@ void addProperty(sol::usertype<Type>& type, std::string_view key, Member... memb
     };
     using MemberType = std::remove_cvref_t<std::invoke_result_t<decltype(getter), const Type&>>;
     auto getProp = Getter<Type, MemberType>{}(std::move(getter));
-    if constexpr (RecordType<Type>::isMutable)
+    if constexpr (RecordType<Type>::isMutable) {
         type[key] = sol::property(std::move(getProp), Setter<Type, MemberType>{}([=](Type& rec) -> MemberType& {
             Record& record = rec.find();
             return (record.*....*members);
         }));
-    else
+    } else {
         type[key] = sol::readonly_property(std::move(getProp));
+    }
 }
 
 template <class Type, class Flag, class... Member>
@@ -124,17 +125,19 @@ void addFlagProperty(sol::usertype<Type>& type, std::string_view key, Flag flag,
         const Record& record = RecordType<Type>::asRecord(rec);
         return (record.*....*members) & flag;
     };
-    if constexpr (RecordType<Type>::isMutable)
+    if constexpr (RecordType<Type>::isMutable) {
         type[key] = sol::property(std::move(getter), [=](Type& rec, bool value) {
             Record& record = rec.find();
             auto& data = (record.*....*members);
-            if (value)
+            if (value) {
                 data |= flag;
-            else
+            } else {
                 data &= ~flag;
+            }
         });
-    else
+    } else {
         type[key] = sol::readonly_property(std::move(getter));
+    }
 }
 
 template <class Type, class Flag, class... Member>
@@ -144,31 +147,34 @@ void addReverseFlagProperty(sol::usertype<Type>& type, std::string_view key, Fla
         const Record& record = RecordType<Type>::asRecord(rec);
         return !((record.*....*members) & flag);
     };
-    if constexpr (RecordType<Type>::isMutable)
+    if constexpr (RecordType<Type>::isMutable) {
         type[key] = sol::property(std::move(getter), [=](Type& rec, bool value) {
             Record& record = rec.find();
             auto& data = (record.*....*members);
-            if (value)
+            if (value) {
                 data &= ~flag;
-            else
+            } else {
                 data |= flag;
+            }
         });
-    else
+    } else {
         type[key] = sol::readonly_property(std::move(getter));
+    }
 }
 
 template <class T>
 void addModelProperty(sol::usertype<T>& type) {
-    if constexpr (RecordType<T>::isMutable)
+    if constexpr (RecordType<T>::isMutable) {
         ::MWLua::addMutableModelProperty(type);
-    else
+    } else {
         ::MWLua::addModelProperty(type);
+    }
 }
 
 template <class T>
 void addIconProperty(sol::usertype<T>& type) {
     auto vfs = MWBase::Environment::get().getResourceSystem()->getVFS();
-    if constexpr (RecordType<T>::isMutable)
+    if constexpr (RecordType<T>::isMutable) {
         type["icon"] = sol::property(
             [vfs](const T& mutRec) -> std::string {
                 return Misc::ResourceHelpers::correctIconPath(mutRec.find().mIcon.getNormalized(), *vfs);
@@ -177,19 +183,21 @@ void addIconProperty(sol::usertype<T>& type) {
                 auto& recordValue = mutRec.find();
                 recordValue.mIcon = path;
             });
-    else
+    } else {
         type["icon"] = sol::readonly_property([vfs](const T& rec) -> std::string {
             return Misc::ResourceHelpers::correctIconPath(rec.mIcon.getNormalized(), *vfs);
         });
+    }
 }
 
 template <class Record>
 Record initFromTemplate(const sol::table& rec) {
     if (rec["template"] != sol::nil) {
-        if (rec["template"].is<MutableRecord<Record>>())
+        if (rec["template"].is<MutableRecord<Record>>()) {
             return rec["template"].get<MutableRecord<Record>>().find();
-        else
+        } else {
             return LuaUtil::cast<Record>(rec["template"]);
+        }
     }
     Record out;
     out.blank();

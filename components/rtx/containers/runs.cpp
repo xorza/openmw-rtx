@@ -10,11 +10,13 @@ Run RunAllocator::place(const Run& hole, std::uint32_t count) const {
 
     // Moved to the next boundary rather than rejected, because the hole may be much longer than
     // the tail of the block it starts in. `count` never exceeds a block, so one step is enough.
-    if (mBlock != 0 && at / mBlock != (at + count - 1) / mBlock)
+    if (mBlock != 0 && at / mBlock != (at + count - 1) / mBlock) {
         at = (at / mBlock + 1) * mBlock;
+    }
 
-    if (at + count > hole.getEnd())
+    if (at + count > hole.getEnd()) {
         return Run{};
+    }
 
     return Run{ .mOffset = at, .mCount = count };
 }
@@ -28,8 +30,9 @@ Run RunAllocator::allocate(std::uint32_t count) {
 
     for (auto hole = mFree.begin(); hole != mFree.end(); ++hole) {
         const Run here = place(*hole, count);
-        if (here.empty())
+        if (here.empty()) {
             continue;
+        }
 
         // The hole's own size, because what alignment skips at the front and what is left
         // behind come to `hole->mCount - count` between them.
@@ -45,15 +48,16 @@ Run RunAllocator::allocate(std::uint32_t count) {
         const Run before{ .mOffset = best->mOffset, .mCount = taken.mOffset - best->mOffset };
         const Run after{ .mOffset = taken.getEnd(), .mCount = best->getEnd() - taken.getEnd() };
 
-        if (before.empty())
+        if (before.empty()) {
             best = mFree.erase(best);
-        else {
+        } else {
             *best = before;
             ++best;
         }
 
-        if (!after.empty())
+        if (!after.empty()) {
             mFree.insert(best, after);
+        }
 
         return taken;
     }
@@ -72,8 +76,9 @@ Run RunAllocator::allocate(std::uint32_t count) {
 }
 
 void RunAllocator::release(Run span) {
-    if (span.empty())
+    if (span.empty()) {
         return;
+    }
 
     assert(span.getEnd() <= mEnd);
 
@@ -112,8 +117,9 @@ void RunAllocator::clear() {
 
 std::uint32_t RunAllocator::getFree() const {
     std::uint32_t free = 0;
-    for (const Run& hole : mFree)
+    for (const Run& hole : mFree) {
         free += hole.mCount;
+    }
 
     return free;
 }

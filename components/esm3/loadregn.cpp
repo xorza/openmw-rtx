@@ -30,15 +30,17 @@ namespace Weather
 {
 std::int32_t refIdToIndex(ESM::RefId id) {
     for (std::size_t i = 0; i < sWeatherIds.size(); ++i) {
-        if (id == sWeatherIds[i])
+        if (id == sWeatherIds[i]) {
             return static_cast<std::int32_t>(i);
+        }
     }
     return -1;
 }
 
 ESM::RefId indexToRefId(std::int32_t index) {
-    if (index >= 0 && static_cast<std::size_t>(index) < sWeatherIds.size())
+    if (index >= 0 && static_cast<std::size_t>(index) < sWeatherIds.size()) {
         return sWeatherIds[static_cast<std::size_t>(index)];
+    }
     return {};
 }
 } // namespace Weather
@@ -72,8 +74,9 @@ void Region::load(ESMReader& esm, bool& isDeleted) {
                         esm.fail("Don't know what to do in this version");
                     }
                     for (std::int32_t i = 0; i < Weather::Length; ++i) {
-                        if (probabilities[static_cast<std::size_t>(i)] != 0)
+                        if (probabilities[static_cast<std::size_t>(i)] != 0) {
                             mData.mProbabilities[Weather::indexToRefId(i)] = probabilities[static_cast<std::size_t>(i)];
+                        }
                     }
                 } else {
                     std::uint8_t chance = 0;
@@ -107,8 +110,9 @@ void Region::load(ESMReader& esm, bool& isDeleted) {
         }
     }
 
-    if (!hasName)
+    if (!hasName) {
         esm.fail("Missing NAME subrecord");
+    }
 }
 
 void Region::save(ESMWriter& esm, bool isDeleted) const {
@@ -126,17 +130,20 @@ void Region::save(ESMWriter& esm, bool isDeleted) const {
         probabilities.fill(0);
         for (const auto& [id, chance] : mData.mProbabilities) {
             const std::int32_t index = Weather::refIdToIndex(id);
-            if (index >= 0)
+            if (index >= 0) {
                 probabilities[static_cast<std::size_t>(index)] = chance;
+            }
         }
-        if (esm.getVersion() == VER_120)
+        if (esm.getVersion() == VER_120) {
             esm.writeHNT("WEAT", probabilities, probabilities.size() - 2);
-        else
+        } else {
             esm.writeHNT("WEAT", probabilities);
+        }
     } else {
         for (const auto& [id, chance] : mData.mProbabilities) {
-            if (chance == 0)
+            if (chance == 0) {
                 continue;
+            }
             esm.startSubRecord("WEAT");
             esm.writeT(chance);
             esm.writeHRefId(id);

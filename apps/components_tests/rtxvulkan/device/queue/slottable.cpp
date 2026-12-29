@@ -46,8 +46,9 @@ using Row = RowIndex<struct TestRows>;
 /// A debt as the rows' positions, in the order it was named, which is what a gtest comparison takes.
 std::vector<std::uint32_t> listed(std::span<const Row> owed) {
     std::vector<std::uint32_t> at;
-    for (const Row row : owed)
+    for (const Row row : owed) {
         at.push_back(row.at());
+    }
     return at;
 }
 
@@ -158,8 +159,9 @@ TEST_F(RtxSlotTableTest, aCopyOwesEveryRowWrittenSinceItWasLastPaid) {
 TEST_F(RtxSlotTableTest, aSyncedCopyHoldsTheRowsTheHostWrote) {
     SlotTable<TestRow, Row> table(getDevice().getMakers(), 2, VK_BUFFER_USAGE_TRANSFER_SRC_BIT, "test");
     table.grow(8);
-    for (const Row at : everyRow<Row>(8))
+    for (const Row at : everyRow<Row>(8)) {
         table.write(at).mValue = 100 + at.at();
+    }
     syncTable(table, 0);
     EXPECT_EQ(readCopy(table, 0, 8), (std::vector<std::uint32_t>{ 100, 101, 102, 103, 104, 105, 106, 107 }));
 

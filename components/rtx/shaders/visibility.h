@@ -478,8 +478,9 @@ inline SkySource sunSource(const vec3& direction, const vec3& irradiance) {
 /// room, whose sky has no sources. Where none does, no pixel has a sky source's light to shadow.
 inline bool skySourceLights(const VisibilityConstants& frame) {
     bool lights = frame.mSun.mIrradiance != vec3();
-    for (const MoonDisc& moon : frame.mMoons)
+    for (const MoonDisc& moon : frame.mMoons) {
         lights = lights || moon.mSource.mIrradiance != vec3();
+    }
     return lights;
 }
 

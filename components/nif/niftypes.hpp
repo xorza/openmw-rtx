@@ -39,25 +39,32 @@ struct Matrix3
     float mValues[3][3]{};
 
     Matrix3() {
-        for (std::int32_t i = 0; i < 3; ++i)
-            for (std::int32_t j = 0; j < 3; ++j)
+        for (std::int32_t i = 0; i < 3; ++i) {
+            for (std::int32_t j = 0; j < 3; ++j) {
                 mValues[i][j] = (i == j) ? 1.f : 0.f;
+            }
+        }
     }
 
     bool isIdentity() const {
-        for (std::int32_t i = 0; i < 3; ++i)
-            for (std::int32_t j = 0; j < 3; ++j)
-                if ((i == j) != (mValues[i][j] == 1))
+        for (std::int32_t i = 0; i < 3; ++i) {
+            for (std::int32_t j = 0; j < 3; ++j) {
+                if ((i == j) != (mValues[i][j] == 1)) {
                     return false;
+                }
+            }
+        }
         return true;
     }
 
     osg::Matrixf toOsgMatrix() const {
         osg::Matrixf osgMat;
 
-        for (std::int32_t i = 0; i < 3; ++i)
-            for (std::int32_t j = 0; j < 3; ++j)
+        for (std::int32_t i = 0; i < 3; ++i) {
+            for (std::int32_t j = 0; j < 3; ++j) {
                 osgMat(i, j) = mValues[j][i]; // NB: column/row major difference
+            }
+        }
 
         return osgMat;
     }
@@ -73,9 +80,11 @@ struct NiTransform
         osg::Matrixf transform;
         transform.setTrans(mTranslation);
 
-        for (std::int32_t i = 0; i < 3; ++i)
-            for (std::int32_t j = 0; j < 3; ++j)
+        for (std::int32_t i = 0; i < 3; ++i) {
+            for (std::int32_t j = 0; j < 3; ++j) {
                 transform(j, i) = mRotation.mValues[i][j] * mScale; // NB column/row major difference
+            }
+        }
 
         return transform;
     }
@@ -97,8 +106,9 @@ struct NiQuatTransform
     osg::Matrixf toMatrix() const {
         osg::Matrixf transform(mRotation);
         transform.setTrans(mTranslation);
-        for (std::int32_t i = 0; i < 3; i++)
+        for (std::int32_t i = 0; i < 3; i++) {
             transform(i, i) *= mScale;
+        }
 
         return transform;
     }

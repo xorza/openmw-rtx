@@ -33,8 +33,9 @@ struct Noted
     Noted(Noted&&) noexcept = default;
     Noted& operator=(Noted&&) = delete;
     ~Noted() {
-        if (mName != 0)
+        if (mName != 0) {
             mEnded->push_back(mName);
+        }
     }
 };
 

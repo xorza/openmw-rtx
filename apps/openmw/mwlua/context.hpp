@@ -48,20 +48,22 @@ struct Context
     template <class... Str>
     sol::object getCachedPackage(std::string_view first, const Str&... str) const {
         sol::object package = sol()[first];
-        if constexpr (sizeof...(str) == 0)
+        if constexpr (sizeof...(str) == 0) {
             return package;
-        else
+        } else {
             return LuaUtil::getFieldOrNil(package, str...);
+        }
     }
 
     template <class... Str>
     const sol::object& setCachedPackage(const sol::object& value, std::string_view first, const Str&... str) const {
         sol::state_view lua = sol();
-        if constexpr (sizeof...(str) == 0)
+        if constexpr (sizeof...(str) == 0) {
             lua[first] = value;
-        else {
-            if (lua[first] == sol::nil)
+        } else {
+            if (lua[first] == sol::nil) {
                 lua[first] = sol::table(lua, sol::create);
+            }
             sol::table table = lua[first];
             LuaUtil::setDeepField(table, value, str...);
         }
@@ -79,10 +81,11 @@ struct Context
     template <class Factory>
     sol::object cachePackage(std::string_view key, const Factory& factory) const {
         sol::object cached = getCachedPackage(key);
-        if (cached != sol::nil)
+        if (cached != sol::nil) {
             return cached;
-        else
+        } else {
             return setCachedPackage(factory(), key);
+        }
     }
 
     bool initializeOnce(std::string_view key) const {

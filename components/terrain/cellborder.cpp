@@ -92,8 +92,9 @@ void CellBorder::createCellBorderGeometry(std::int32_t x, std::int32_t y) {
 void CellBorder::destroyCellBorderGeometry(std::int32_t x, std::int32_t y) {
     auto it = mCellBorderNodes.find(std::make_pair(x, y));
 
-    if (it == mCellBorderNodes.end())
+    if (it == mCellBorderNodes.end()) {
         return;
+    }
 
     osg::ref_ptr<osg::Node> borderNode = it->second;
     mRoot->removeChild(borderNode);
@@ -102,8 +103,9 @@ void CellBorder::destroyCellBorderGeometry(std::int32_t x, std::int32_t y) {
 }
 
 void CellBorder::destroyCellBorderGeometry() {
-    for (const auto& v : mCellBorderNodes)
+    for (const auto& v : mCellBorderNodes) {
         mRoot->removeChild(v.second);
+    }
     mCellBorderNodes.clear();
 }
 

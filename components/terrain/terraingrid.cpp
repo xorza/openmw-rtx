@@ -54,8 +54,9 @@ osg::ref_ptr<osg::Node> TerrainGrid::buildTerrain(osg::Group* parent, float chun
     if (chunkSize * static_cast<float>(mNumSplits) > 1.f) {
         // keep splitting
         osg::ref_ptr<osg::Group> group(new osg::Group);
-        if (parent)
+        if (parent) {
             parent->addChild(group);
+        }
 
         float newChunkSize = chunkSize / 2.f;
         buildTerrain(group, newChunkSize, chunkCenter + osg::Vec2f(newChunkSize / 2.f, newChunkSize / 2.f));
@@ -65,27 +66,31 @@ osg::ref_ptr<osg::Node> TerrainGrid::buildTerrain(osg::Group* parent, float chun
         return group;
     } else {
         osg::ref_ptr<osg::Node> node = mChunkManager->getChunk(chunkSize, chunkCenter, 0, 0, false, osg::Vec3f(), true);
-        if (!node)
+        if (!node) {
             return nullptr;
+        }
 
         const float cellWorldSize = mStorage->getCellWorldSize(mWorldspace);
         osg::ref_ptr<SceneUtil::PositionAttitudeTransform> pat = new SceneUtil::PositionAttitudeTransform;
         pat->setPosition(osg::Vec3f(chunkCenter.x() * cellWorldSize, chunkCenter.y() * cellWorldSize, 0.f));
         pat->addChild(node);
-        if (parent)
+        if (parent) {
             parent->addChild(pat);
+        }
         return pat;
     }
 }
 
 void TerrainGrid::loadCell(std::int32_t x, std::int32_t y) {
-    if (mGrid.contains(std::make_pair(x, y)))
+    if (mGrid.contains(std::make_pair(x, y))) {
         return; // already loaded
+    }
 
     osg::Vec2f center(static_cast<float>(x) + 0.5f, static_cast<float>(y) + 0.5f);
     osg::ref_ptr<osg::Node> terrainNode = buildTerrain(nullptr, 1.f, center);
-    if (!terrainNode)
+    if (!terrainNode) {
         return; // no terrain defined
+    }
 
     Terrain::World::loadCell(x, y);
 
@@ -97,8 +102,9 @@ void TerrainGrid::loadCell(std::int32_t x, std::int32_t y) {
 
 void TerrainGrid::unloadCell(std::int32_t x, std::int32_t y) {
     auto it = mGrid.find(std::make_pair(x, y));
-    if (it == mGrid.end())
+    if (it == mGrid.end()) {
         return;
+    }
 
     Terrain::World::unloadCell(x, y);
 
@@ -110,8 +116,9 @@ void TerrainGrid::unloadCell(std::int32_t x, std::int32_t y) {
 }
 
 void TerrainGrid::updateWaterCulling() {
-    if (!mHeightCullCallback)
+    if (!mHeightCullCallback) {
         return;
+    }
 
     osg::ComputeBoundsVisitor computeBoundsVisitor;
     mTerrainRoot->accept(computeBoundsVisitor);

@@ -56,7 +56,7 @@ TEST_F(RtxVisibilityTest, aPuffOffTheAxisIsReadAcrossTheDiscTheRaySees) {
     constexpr std::size_t row = size / 2;
 
     std::vector<std::uint8_t> texels(32 * 32 * 4);
-    for (std::int32_t y = 0; y < 32; ++y)
+    for (std::int32_t y = 0; y < 32; ++y) {
         for (std::int32_t x = 0; x < 32; ++x) {
             const float r = std::sqrt((static_cast<float>(x) - 15.5f) * (static_cast<float>(x) - 15.5f)
                 + (static_cast<float>(y) - 15.5f) * (static_cast<float>(y) - 15.5f));
@@ -64,6 +64,7 @@ TEST_F(RtxVisibilityTest, aPuffOffTheAxisIsReadAcrossTheDiscTheRaySees) {
             texel[0] = texel[1] = texel[2] = 255;
             texel[3] = r > 13.0f ? 0 : 255;
         }
+    }
     TestTexture blob;
     paintFlat(blob, 32, texels, "blob.dds");
 
@@ -99,9 +100,11 @@ TEST_F(RtxVisibilityTest, aPuffOffTheAxisIsReadAcrossTheDiscTheRaySees) {
 
         const float open = frame.at((row * size + 0) * 4);
         std::size_t last = 0;
-        for (auto x = static_cast<std::size_t>(centre); x < size; ++x)
-            if (frame.at((row * size + x) * 4) < open - 0.01f)
+        for (auto x = static_cast<std::size_t>(centre); x < size; ++x) {
+            if (frame.at((row * size + x) * 4) < open - 0.01f) {
                 last = x;
+            }
+        }
         return static_cast<float>(last) + 0.5f - centre;
     };
 
@@ -153,14 +156,16 @@ TEST_F(RtxVisibilityTest, aSpriteIsShadowedByWhatStandsOverIt) {
             .mAlpha = 1.0f } };
         scene.addEmitter(sprites, EmitterSpec{ .mTexture = cut, .mBlend = BlendKind::Over });
 
-        if (lidded)
+        if (lidded) {
             addQuad(scene, sheetAt(4000.0f, 600.0f));
+        }
 
         // Over the lid, so the same sheet that takes the sun takes this too.
-        if (source == Source::Lamp)
+        if (source == Source::Lamp) {
             scene.addLight(Light{ .mPosition = osg::Vec3f(0.0f, 0.0f, 800.0f),
                 .mIntensity = osg::Vec3f(4.0e5f, 4.0e5f, 4.0e5f),
                 .mReach = 4000.0f });
+        }
 
         Shaders::VisibilityConstants camera = Testing::makeCamera(
             osg::Vec3f(0.0f, -1.0f, 400.0f), osg::Vec3f(0.0f, 0.0f, 0.0f), 60.0f, size, size, 100000.0f);
@@ -251,8 +256,9 @@ TEST_F(RtxSettlingTest, aPuffUnderASlattedShadeHoldsStillFromFrameToFrame) {
 
     const auto settledMean = [&](const std::vector<float>& radiance) {
         double total = 0.0;
-        for (std::size_t frame = frames - settled; frame < frames; ++frame)
+        for (std::size_t frame = frames - settled; frame < frames; ++frame) {
             total += double{ radiance[frame] };
+        }
         return total / double{ settled };
     };
 
@@ -263,8 +269,9 @@ TEST_F(RtxSettlingTest, aPuffUnderASlattedShadeHoldsStillFromFrameToFrame) {
     ASSERT_GT(open, 0.01) << "the sun did not reach the puff at all";
 
     double stepped = 0.0;
-    for (std::size_t frame = frames - settled; frame < frames; ++frame)
+    for (std::size_t frame = frames - settled; frame < frames; ++frame) {
         stepped += std::abs(double{ shaded[frame] } - double{ shaded[frame - 1] });
+    }
     const double step = stepped / double{ settled };
 
     EXPECT_NEAR(mean / open, 0.5, 0.1) << "the slats take half the sun and the filter none of it";
@@ -430,11 +437,12 @@ TEST_F(RtxVisibilityTest, spritesAndShellsOnOnePixelAreWeighedByTheirAlphas) {
         if (sprites) {
             const TextureIndex cut = scene.textures().add(VFS::Path::NormalizedView("white.dds"));
             std::array<Sprite, 4> four{};
-            for (Sprite& one : four)
+            for (Sprite& one : four) {
                 one = Sprite{ .mPosition = osg::Vec3f(0.0f, 300.0f, 0.0f),
                     .mRadius = 60.0f,
                     .mColour = osg::Vec3f(1.0f, 0.0f, 0.0f),
                     .mAlpha = 0.5f };
+            }
             scene.addEmitter(four, EmitterSpec{ .mTexture = cut, .mBlend = BlendKind::Over });
         }
         if (shell) {
@@ -513,8 +521,9 @@ TEST_F(RtxVisibilityTest, aTileWalkedUnbinnedDrawsWhatItsRunDraws) {
     const auto unbinned = [&] {
         mProbe.readSpriteTileList(list);
         std::size_t count = 0;
-        for (std::size_t tile = 0; tile < tiles; ++tile)
+        for (std::size_t tile = 0; tile < tiles; ++tile) {
             count += (list.at(tile + 1) & Shaders::SPRITE_TILE_UNBINNED) != 0 ? 1 : 0;
+        }
         return count;
     };
 
@@ -578,8 +587,9 @@ TEST_F(RtxVisibilityTest, spritesThatArriveInOneFrameAreBinnedInIt) {
     const auto binned = [&] {
         mProbe.readSpriteTileList(list);
         Binned result;
-        for (std::size_t tile = 0; tile < tiles; ++tile)
+        for (std::size_t tile = 0; tile < tiles; ++tile) {
             result.mUnbinned += (list.at(tile + 1) & Shaders::SPRITE_TILE_UNBINNED) != 0 ? 1 : 0;
+        }
         result.mEntries = (list.at(tiles) & ~Shaders::SPRITE_TILE_UNBINNED) - list.at(0);
         return result;
     };
@@ -628,11 +638,12 @@ TEST_F(RtxVisibilityTest, anUnbinnedWalkSkipsAMissedEmittersRunAndNothingAfterIt
         const TextureIndex cut = scene.textures().add(VFS::Path::NormalizedView("white.dds"));
         const auto addAside = [&] {
             std::array<Sprite, 3> three{};
-            for (std::size_t at = 0; at < three.size(); ++at)
+            for (std::size_t at = 0; at < three.size(); ++at) {
                 three[at] = Sprite{ .mPosition = osg::Vec3f(120.0f, 300.0f, 20.0f * static_cast<float>(at)),
                     .mRadius = 10.0f,
                     .mColour = osg::Vec3f(0.0f, 0.0f, 1.0f),
                     .mAlpha = 0.5f };
+            }
             scene.addEmitter(three, EmitterSpec{ .mTexture = cut, .mBlend = BlendKind::Over });
         };
         const auto addOnRay = [&](float distance, const osg::Vec3f& colour) {
@@ -641,11 +652,13 @@ TEST_F(RtxVisibilityTest, anUnbinnedWalkSkipsAMissedEmittersRunAndNothingAfterIt
             scene.addEmitter(one, EmitterSpec{ .mTexture = cut, .mBlend = BlendKind::Over });
         };
 
-        if (aside)
+        if (aside) {
             addAside();
+        }
         addOnRay(300.0f, osg::Vec3f(1.0f, 0.0f, 0.0f));
-        if (aside)
+        if (aside) {
             addAside();
+        }
         addOnRay(500.0f, osg::Vec3f(0.0f, 1.0f, 0.0f));
 
         const Frame frame = shoot(scene, textures, camera, size, Shot{ .mLoss = HistoryLoss::Cut });
@@ -880,11 +893,12 @@ TEST_F(RtxVisibilityTest, aPuffBehindASeeThroughArmIsLaidDownByWhatTheArmLetsThr
         // Behind the eye, so the scene holds something and the picture is the sky.
         addQuad(scene, uprightQuadAt(50.0f, -1000.0f));
 
-        if (armed)
+        if (armed) {
             scene.addInstance(MeshInstance{ .mMesh = addQuadMesh(scene, uprightQuadAt(50.0f, -80.0f)),
                 .mMaterial = scene.addMaterial(Material{ .mDiffuseColour = osg::Vec3f() }),
                 .mOpacity = 0.25f,
                 .mClass = InstanceClass::FirstPerson });
+        }
 
         if (sprited) {
             const std::array<Sprite, 1> sprites{ Sprite{ .mPosition = osg::Vec3f(),
@@ -963,9 +977,11 @@ TEST_F(RtxSettlingTest, aRoomsFillReachesAPuffFromEverySideAndWhatIsNearTakesItA
 
         // Nothing at all where the fill is whole, rather than sheets moved out of reach: a
         // scene with no geometry is the one case where the answer cannot be the geometry's.
-        if (half > 0.0f)
-            for (const float z : { half, -half })
+        if (half > 0.0f) {
+            for (const float z : { half, -half }) {
                 addQuad(scene, sheetAt(4000.0f, z));
+            }
+        }
 
         Shaders::VisibilityConstants camera = Testing::makeCamera(
             osg::Vec3f(0.0f, -reach, 0.0f), osg::Vec3f(0.0f, 0.0f, 0.0f), 60.0f, size, size, 100000.0f);
@@ -980,8 +996,9 @@ TEST_F(RtxSettlingTest, aRoomsFillReachesAPuffFromEverySideAndWhatIsNearTakesItA
 
         // The middle row, whose rays leave the eye level and stay level.
         float sum = 0.0f;
-        for (std::uint32_t x = 0; x < size; ++x)
+        for (std::uint32_t x = 0; x < size; ++x) {
             sum += frame.at((std::size_t{ size / 2 } * size + x) * 4);
+        }
 
         return sum;
     };
@@ -1033,13 +1050,14 @@ TEST_F(RtxSettlingTest, aLampLightsAPuffAsTheOriginalLitItsParticles) {
             .mColour = osg::Vec3f(1.0f, 1.0f, 1.0f),
             .mAlpha = 1.0f } };
         scene.addEmitter(sprites, EmitterSpec{ .mTexture = cut, .mBlend = BlendKind::Over, .mWidth = streak });
-        if (lamp > 0.0f)
+        if (lamp > 0.0f) {
             scene.addLight(Light{
                 .mPosition = osg::Vec3f(0.0f, 0.0f, 200.0f),
                 .mIntensity = osg::Vec3f(lamp, lamp, lamp),
                 .mReach = 1000.0f,
                 .mTraits = Shaders::lightTraits(kind, Shaders::MASK_EVERY_CLASS),
             });
+        }
 
         Shaders::VisibilityConstants camera = Testing::makeCamera(
             osg::Vec3f(0.0f, -140.0f, 0.0f), osg::Vec3f(0.0f, 0.0f, 0.0f), 60.0f, size, size, 100000.0f);
@@ -1052,8 +1070,9 @@ TEST_F(RtxSettlingTest, aLampLightsAPuffAsTheOriginalLitItsParticles) {
         const Frame frame = shoot(scene, puff, camera, size, { .mFrames = 128 });
 
         float sum = 0.0f;
-        for (std::uint32_t x = 0; x < size; ++x)
+        for (std::uint32_t x = 0; x < size; ++x) {
             sum += frame.at((std::size_t{ size / 2 } * size + x) * 4);
+        }
         return sum;
     };
 
@@ -1333,13 +1352,17 @@ TEST_F(RtxVisibilityTest, theLevelAStreakIsReadAtComesFromTheAxisItsTexelsAreDen
 
     // Level nought is white and level one is red, so the green channel says which was read.
     TestTexture layered;
-    for (std::uint32_t texel = 0; texel < 4 * 4; ++texel)
-        for (const std::uint8_t byte : std::array<std::uint8_t, 4>{ 255, 255, 255, 255 })
+    for (std::uint32_t texel = 0; texel < 4 * 4; ++texel) {
+        for (const std::uint8_t byte : std::array<std::uint8_t, 4>{ 255, 255, 255, 255 }) {
             layered.mBytes.push_back(byte);
+        }
+    }
 
-    for (std::uint32_t texel = 0; texel < 2 * 2; ++texel)
-        for (const std::uint8_t byte : std::array<std::uint8_t, 4>{ 255, 0, 0, 255 })
+    for (std::uint32_t texel = 0; texel < 2 * 2; ++texel) {
+        for (const std::uint8_t byte : std::array<std::uint8_t, 4>{ 255, 0, 0, 255 }) {
             layered.mBytes.push_back(byte);
+        }
+    }
 
     layered.mLevels.push_back(MipLevel{ .mOffset = 0, .mWidth = 4, .mHeight = 4 });
     layered.mLevels.push_back(MipLevel{ .mOffset = 4 * 4 * 4, .mWidth = 2, .mHeight = 2 });
@@ -1403,8 +1426,9 @@ TEST_F(RtxVisibilityTest, aPuffIsLitByItsSideAndByWhatItsTextureLetsThrough) {
 
     const auto lit = [&](const osg::Vec3f& sun, std::array<std::uint8_t, 4> through, bool standsIn = false) {
         std::array<TextureData, 2> textures{ describeTexel(half), describeTexel(through) };
-        if (standsIn)
+        if (standsIn) {
             textures[1].mSource = TextureSource::StandIn;
+        }
 
         SceneDesc scene(identities);
         const TextureIndex cut = scene.textures().add(VFS::Path::NormalizedView("sprite.dds"));
@@ -1473,12 +1497,13 @@ TEST_F(RtxVisibilityTest, aPuffInTheShadeOfItsOwnEmitterIsThinnedByOneLayer) {
     Testing::TestTexture radial;
     for (const std::uint32_t side : { 16u, 8u }) {
         radial.mLevels.push_back(MipLevel{ static_cast<std::uint32_t>(radial.mBytes.size()), side, side });
-        for (std::uint32_t y = 0; y < side; ++y)
+        for (std::uint32_t y = 0; y < side; ++y) {
             for (std::uint32_t x = 0; x < side; ++x) {
                 const bool middle = x >= side * 3 / 8 && x < side * 5 / 8 && y >= side * 3 / 8 && y < side * 5 / 8;
                 radial.mBytes.insert(radial.mBytes.end(), 3, std::uint8_t{ 255 });
                 radial.mBytes.push_back(middle ? 255 : 0);
             }
+        }
     }
     radial.describe(16, 16, "radial");
     const std::array<TextureData, 1> radialPuff{ radial.mData };
@@ -1491,11 +1516,12 @@ TEST_F(RtxVisibilityTest, aPuffInTheShadeOfItsOwnEmitterIsThinnedByOneLayer) {
             .mRadius = 60.0f,
             .mColour = osg::Vec3f(1.0f, 1.0f, 1.0f),
             .mAlpha = 1.0f } };
-        if (shaded)
+        if (shaded) {
             sprites.push_back(Sprite{ .mPosition = osg::Vec3f(100.0f, 0.0f, 0.0f),
                 .mRadius = 60.0f,
                 .mColour = osg::Vec3f(1.0f, 1.0f, 1.0f),
                 .mAlpha = 1.0f });
+        }
         scene.addEmitter(sprites, EmitterSpec{ .mTexture = cut, .mBlend = BlendKind::Over });
 
         Shaders::VisibilityConstants camera = Testing::makeCamera(

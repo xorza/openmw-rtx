@@ -76,8 +76,9 @@ TEST_F(RtxComputePipelineTest, aMissingShaderLeavesNothingBehindOnTheDevice) {
     device.reset();
 
     log->takeErrorsOnThisThread(raised);
-    for (const std::string& message : raised)
+    for (const std::string& message : raised) {
         ADD_FAILURE() << "validation error at device teardown: " << message;
+    }
 }
 
 /// **The writes take their types and counts from the table they are made against**, and

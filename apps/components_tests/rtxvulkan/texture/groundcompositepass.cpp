@@ -77,8 +77,9 @@ struct RtxGroundCompositePassTest : Testing::DeviceTest
         Testing::paintMipLadder(ladder);
         std::array<TextureData, 2> textures{ Testing::describeTexel(red, TextureIndex(0)), ladder.mData };
         textures[1].mSlot = TextureIndex(1);
-        if (standsIn)
+        if (standsIn) {
             textures[1].mSource = TextureSource::StandIn;
+        }
 
         constexpr std::array<float, 2> firstMask{ 1.0f, 0.0f };
         constexpr std::array<float, 2> secondMask{ 0.0f, 1.0f };
@@ -89,8 +90,9 @@ struct RtxGroundCompositePassTest : Testing::DeviceTest
         std::array layers{ Testing::layerOf(TextureIndex(0), scene.materials().addMask(firstMask), 2, 1),
             Testing::layerOf(
                 TextureIndex(1), scene.materials().addMask(secondMask), 2, 1, osg::Vec4f(tiling, tiling, 0.0f, 0.0f)) };
-        if (authored)
+        if (authored) {
             layers[1].mFlags = Shaders::LAYER_AUTHORED;
+        }
         Material chunk;
         chunk.mKind = MaterialKind::Terrain;
         chunk.mFlatten = GroundFlattening::Every;
@@ -99,8 +101,9 @@ struct RtxGroundCompositePassTest : Testing::DeviceTest
 
         Batch setup(getPool());
         const auto canvasFor = [&](std::uint32_t output, bool isGloss) -> std::optional<Image> {
-            if ((outputs & output) == 0)
+            if ((outputs & output) == 0) {
                 return std::nullopt;
+            }
             return GroundCompositePass::makeCanvas(device, isGloss, "ground composite test");
         };
         const std::optional<Image> albedo = canvasFor(Shaders::GROUND_COMPOSITE_ALBEDO, false);
@@ -114,8 +117,9 @@ struct RtxGroundCompositePassTest : Testing::DeviceTest
             stander.operationsFor(arena, SceneSlot::world(), textures));
         stander.handedOver(DeviceEpoch{ .mValue = device.getTimeline().getNext() });
         // A layer described as the stand-in draws it, as every slot that stands nothing does.
-        for (const TextureData& texture : textures)
+        for (const TextureData& texture : textures) {
             array.reserve(std::size_t{ texture.mSlot.at() } + 1);
+        }
         Uploads uploads(setup);
         array.sync(FrameSlot{}, uploads);
         uploads.order();
@@ -138,10 +142,12 @@ struct RtxGroundCompositePassTest : Testing::DeviceTest
         setup.flush();
 
         Baked baked;
-        if (albedo.has_value())
+        if (albedo.has_value()) {
             readImage(getDevice().getPool(), *albedo, VK_IMAGE_LAYOUT_GENERAL, baked.mAlbedo);
-        if (gloss.has_value())
+        }
+        if (gloss.has_value()) {
             readImage(getDevice().getPool(), *gloss, VK_IMAGE_LAYOUT_GENERAL, baked.mGloss);
+        }
         return baked;
     }
 
@@ -200,8 +206,8 @@ TEST_F(RtxGroundCompositePassTest, theCompositeAndItsGlossAreTheStackSummedAtThe
 
     // Every texel of the first row, and a stride of rows after it: the mask is one weight
     // tall, so every row is the first.
-    for (std::uint32_t y = 0; y < sExtent; y += 37)
-        for (std::uint32_t x = 0; x < sExtent; ++x)
+    for (std::uint32_t y = 0; y < sExtent; y += 37) {
+        for (std::uint32_t x = 0; x < sExtent; ++x) {
             for (std::size_t channel = 0; channel < 4; ++channel) {
                 const std::size_t at = (std::size_t{ y } * sExtent + x) * 4 + channel;
                 const std::int32_t wantOnce = channel == 3 ? 255 : expected(x, channel, 40);
@@ -217,6 +223,8 @@ TEST_F(RtxGroundCompositePassTest, theCompositeAndItsGlossAreTheStackSummedAtThe
                 EXPECT_EQ(std::int32_t{ glossStandingIn[at] }, channel == 0 || channel == 2 ? 0 : 255)
                     << "gloss of a ladder that stands in at " << x << ", " << y << " channel " << channel;
             }
+        }
+    }
 
     // And three texels the doc derives by hand, so the sweep is known to be over a ramp: texel 0 is u =
     // 0.00098, all red, 255 and 0; texel 511 is all ladder, grey 40 encoded `1.055 * (40/255)^(1/2.4) - 0.055

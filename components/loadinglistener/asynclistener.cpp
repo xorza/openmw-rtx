@@ -42,10 +42,12 @@ void AsyncListener::setProgress(std::size_t value) {
 
 void AsyncListener::update() {
     std::scoped_lock guard(mMutex);
-    for (const std::function<void(Listener&)>& call : mCalls)
+    for (const std::function<void(Listener&)>& call : mCalls) {
         call(mBaseListener);
-    if (mProgressUpdate)
+    }
+    if (mProgressUpdate) {
         mBaseListener.setProgress(*mProgressUpdate);
+    }
     mCalls.clear();
     mProgressUpdate = std::nullopt;
 }

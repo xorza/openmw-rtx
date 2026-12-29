@@ -31,15 +31,17 @@ namespace
 {
 bool matchesStaticFilters(const MWDialogue::SelectWrapper& select, const MWWorld::Ptr& actor) {
     const ESM::RefId selectId = select.getId();
-    if (select.getFunction() == ESM::DialogueCondition::Function_NotId)
+    if (select.getFunction() == ESM::DialogueCondition::Function_NotId) {
         return actor.getCellRef().getRefId() != selectId;
+    }
     if (actor.getClass().isNpc()) {
-        if (select.getFunction() == ESM::DialogueCondition::Function_NotFaction)
+        if (select.getFunction() == ESM::DialogueCondition::Function_NotFaction) {
             return actor.getClass().getPrimaryFaction(actor) != selectId;
-        else if (select.getFunction() == ESM::DialogueCondition::Function_NotClass)
+        } else if (select.getFunction() == ESM::DialogueCondition::Function_NotClass) {
             return actor.get<ESM::NPC>()->mBase->mClass != selectId;
-        else if (select.getFunction() == ESM::DialogueCondition::Function_NotRace)
+        } else if (select.getFunction() == ESM::DialogueCondition::Function_NotRace) {
             return actor.get<ESM::NPC>()->mBase->mRace != selectId;
+        }
     }
     return true;
 }
@@ -48,21 +50,25 @@ bool matchesStaticFilters(const ESM::DialInfo& info, const MWWorld::Ptr& actor) 
     for (const auto& select : info.mSelects) {
         MWDialogue::SelectWrapper wrapper = select;
         if (wrapper.getType() == MWDialogue::SelectWrapper::Type_Boolean) {
-            if (!wrapper.selectCompare(matchesStaticFilters(wrapper, actor)))
+            if (!wrapper.selectCompare(matchesStaticFilters(wrapper, actor))) {
                 return false;
+            }
         } else if (wrapper.getType() == MWDialogue::SelectWrapper::Type_Inverted) {
-            if (!matchesStaticFilters(wrapper, actor))
+            if (!matchesStaticFilters(wrapper, actor)) {
                 return false;
+            }
         } else if (wrapper.getType() == MWDialogue::SelectWrapper::Type_Numeric) {
             if (wrapper.getFunction() == ESM::DialogueCondition::Function_Local) {
                 const ESM::RefId& scriptName = actor.getClass().getScript(actor);
-                if (scriptName.empty())
+                if (scriptName.empty()) {
                     return false;
+                }
                 const Compiler::Locals& localDefs
                     = MWBase::Environment::get().getScriptManager()->getLocals(scriptName);
                 char type = localDefs.getType(wrapper.getName());
-                if (type == ' ')
+                if (type == ' ') {
                     return false; // script does not have a variable of this name.
+                }
             }
         }
     }
@@ -75,8 +81,9 @@ bool MWDialogue::Filter::testActor(const ESM::DialInfo& info) const {
 
     // actor id
     if (!info.mActor.empty()) {
-        if (info.mActor != mActor.getCellRef().getRefId())
+        if (info.mActor != mActor.getCellRef().getRefId()) {
             return false;
+        }
     } else if (isCreature) {
         // Creatures must not have topics aside of those specific to their id
         return false;
@@ -84,58 +91,70 @@ bool MWDialogue::Filter::testActor(const ESM::DialInfo& info) const {
 
     // NPC race
     if (!info.mRace.empty()) {
-        if (isCreature)
+        if (isCreature) {
             return true;
+        }
 
         MWWorld::LiveCellRef<ESM::NPC>* cellRef = mActor.get<ESM::NPC>();
 
-        if (!(info.mRace == cellRef->mBase->mRace))
+        if (!(info.mRace == cellRef->mBase->mRace)) {
             return false;
+        }
     }
 
     // NPC class
     if (!info.mClass.empty()) {
-        if (isCreature)
+        if (isCreature) {
             return true;
+        }
 
         MWWorld::LiveCellRef<ESM::NPC>* cellRef = mActor.get<ESM::NPC>();
 
-        if (!(info.mClass == cellRef->mBase->mClass))
+        if (!(info.mClass == cellRef->mBase->mClass)) {
             return false;
+        }
     }
 
     // NPC faction
     if (info.mFactionLess) {
-        if (isCreature)
+        if (isCreature) {
             return true;
+        }
 
-        if (!mActor.getClass().getPrimaryFaction(mActor).empty())
+        if (!mActor.getClass().getPrimaryFaction(mActor).empty()) {
             return false;
+        }
     } else if (!info.mFaction.empty()) {
-        if (isCreature)
+        if (isCreature) {
             return true;
+        }
 
-        if (!(mActor.getClass().getPrimaryFaction(mActor) == info.mFaction))
+        if (!(mActor.getClass().getPrimaryFaction(mActor) == info.mFaction)) {
             return false;
+        }
 
         // check rank
-        if (mActor.getClass().getPrimaryFactionRank(mActor) < info.mData.mRank)
+        if (mActor.getClass().getPrimaryFactionRank(mActor) < info.mData.mRank) {
             return false;
+        }
     } else if (info.mData.mRank != -1) {
-        if (isCreature)
+        if (isCreature) {
             return true;
+        }
 
         // Rank requirement, but no faction given. Use the actor's faction, if there is one.
         // check rank
-        if (mActor.getClass().getPrimaryFactionRank(mActor) < info.mData.mRank)
+        if (mActor.getClass().getPrimaryFactionRank(mActor) < info.mData.mRank) {
             return false;
+        }
     }
 
     // Gender
     if (!isCreature) {
         MWWorld::LiveCellRef<ESM::NPC>* npc = mActor.get<ESM::NPC>();
-        if (info.mData.mGender == ((npc->mBase->mFlags & ESM::NPC::Female) ? 0 : 1))
+        if (info.mData.mGender == ((npc->mBase->mFlags & ESM::NPC::Female) ? 0 : 1)) {
             return false;
+        }
     }
 
     return true;
@@ -149,39 +168,46 @@ bool MWDialogue::Filter::testPlayer(const ESM::DialInfo& info) const {
     if (!info.mPcFaction.empty()) {
         auto iter = stats.getFactionRanks().find(info.mPcFaction);
 
-        if (iter == stats.getFactionRanks().end())
+        if (iter == stats.getFactionRanks().end()) {
             return false;
+        }
 
         // check rank
-        if (iter->second < info.mData.mPCrank)
+        if (iter->second < info.mData.mPCrank) {
             return false;
+        }
     } else if (info.mData.mPCrank != -1) {
         // required PC faction is not specified but PC rank is; use speaker's faction
         auto iter = stats.getFactionRanks().find(mActor.getClass().getPrimaryFaction(mActor));
 
-        if (iter == stats.getFactionRanks().end())
+        if (iter == stats.getFactionRanks().end()) {
             return false;
+        }
 
         // check rank
-        if (iter->second < info.mData.mPCrank)
+        if (iter->second < info.mData.mPCrank) {
             return false;
+        }
     }
 
     // check cell
     if (!info.mCell.empty()) {
         // supports partial matches, just like getPcCell
         std::string_view playerCell = MWBase::Environment::get().getWorld()->getCellName(player.getCell());
-        if (!Misc::StringUtils::ciStartsWith(playerCell, info.mCell.getRefIdString()))
+        if (!Misc::StringUtils::ciStartsWith(playerCell, info.mCell.getRefIdString())) {
             return false;
+        }
     }
 
     return true;
 }
 
 bool MWDialogue::Filter::testSelectStructs(const ESM::DialInfo& info) const {
-    for (const auto& select : info.mSelects)
-        if (!testSelectStruct(select))
+    for (const auto& select : info.mSelects) {
+        if (!testSelectStruct(select)) {
             return false;
+        }
+    }
 
     return true;
 }
@@ -189,8 +215,9 @@ bool MWDialogue::Filter::testSelectStructs(const ESM::DialInfo& info) const {
 bool MWDialogue::Filter::testDisposition(const ESM::DialInfo& info, bool invert) const {
     bool isCreature = (mActor.getType() != ESM::NPC::sRecordId);
 
-    if (isCreature)
+    if (isCreature) {
         return true;
+    }
 
     std::int32_t actorDisposition = MWBase::Environment::get().getMechanicsManager()->getDerivedDisposition(mActor);
     // For service refusal, the disposition check is inverted. However, a value of 0 still means "always succeed".
@@ -201,8 +228,9 @@ bool MWDialogue::Filter::testDisposition(const ESM::DialInfo& info, bool invert)
 bool MWDialogue::Filter::testFunctionLocal(const MWDialogue::SelectWrapper& select) const {
     const ESM::RefId& scriptName = mActor.getClass().getScript(mActor);
 
-    if (scriptName.empty())
+    if (scriptName.empty()) {
         return false; // no script
+    }
 
     std::string name = select.getName();
 
@@ -210,16 +238,19 @@ bool MWDialogue::Filter::testFunctionLocal(const MWDialogue::SelectWrapper& sele
 
     char type = localDefs.getType(name);
 
-    if (type == ' ')
+    if (type == ' ') {
         return false; // script does not have a variable of this name.
+    }
 
     std::int32_t index = localDefs.getIndex(name);
-    if (index < 0)
+    if (index < 0) {
         return false; // shouldn't happen, we checked that variable has a type above, so must exist
+    }
 
     const MWScript::Locals& locals = mActor.getRefData().getLocals();
-    if (locals.isEmpty())
+    if (locals.isEmpty()) {
         return select.selectCompare(0);
+    }
     switch (type) {
         case 's':
             return select.selectCompare(static_cast<std::int32_t>(locals.mShorts[static_cast<std::size_t>(index)]));
@@ -235,17 +266,19 @@ bool MWDialogue::Filter::testFunctionLocal(const MWDialogue::SelectWrapper& sele
 }
 
 bool MWDialogue::Filter::testSelectStruct(const SelectWrapper& select) const {
-    if (select.getFunction() == ESM::DialogueCondition::Function_Choice && mChoice == -1)
+    if (select.getFunction() == ESM::DialogueCondition::Function_Choice && mChoice == -1) {
         // If not currently in a choice, we reject all conditions that test against choices.
         return false;
+    }
 
     if (select.getFunction() == ESM::DialogueCondition::Function_Weather
         && !(MWBase::Environment::get().getWorld()->isCellExterior()
-            || MWBase::Environment::get().getWorld()->isCellQuasiExterior()))
+            || MWBase::Environment::get().getWorld()->isCellQuasiExterior())) {
         // Reject weather conditions in interior cells
         // Note that the original engine doesn't include the "|| isCellQuasiExterior()" check, which could be considered
         // a bug.
         return false;
+    }
 
     switch (select.getType()) {
         case SelectWrapper::Type_None:
@@ -269,8 +302,9 @@ bool MWDialogue::Filter::testSelectStructNumeric(const SelectWrapper& select) co
     switch (select.getFunction()) {
         case ESM::DialogueCondition::Function_Global: {
             const auto& world = MWBase::Environment::get().getWorld();
-            if (world->getGlobalVariableType(select.getName()) == ' ')
+            if (world->getGlobalVariableType(select.getName()) == ' ') {
                 return true; // ignore this filter if the global doesn't exist
+            }
             // internally all globals are float :(
             return select.selectCompare(world->getGlobalFloat(select.getName()));
         }
@@ -411,8 +445,9 @@ std::int32_t MWDialogue::Filter::getSelectStructInteger(const SelectWrapper& sel
             {
                 MWWorld::ConstContainerStoreIterator slot = store.getSlot(i);
 
-                if (slot != store.end())
+                if (slot != store.end()) {
                     value += slot->getClass().getValue(*slot);
+                }
             }
 
             return value;
@@ -424,21 +459,25 @@ std::int32_t MWDialogue::Filter::getSelectStructInteger(const SelectWrapper& sel
 
         case ESM::DialogueCondition::Function_RankRequirement: {
             const ESM::RefId& faction = mActor.getClass().getPrimaryFaction(mActor);
-            if (faction.empty())
+            if (faction.empty()) {
                 return 0;
+            }
 
             std::int32_t rank = getFactionRank(player, faction);
 
-            if (rank >= 9)
+            if (rank >= 9) {
                 return 0; // max rank
+            }
 
             std::int32_t result = 0;
 
-            if (hasFactionRankSkillRequirements(player, faction, rank + 1))
+            if (hasFactionRankSkillRequirements(player, faction, rank + 1)) {
                 result += 1;
+            }
 
-            if (hasFactionRankReputationRequirements(player, faction, rank + 1))
+            if (hasFactionRankReputationRequirements(player, faction, rank + 1)) {
                 result += 2;
+            }
 
             return result;
         }
@@ -456,15 +495,17 @@ std::int32_t MWDialogue::Filter::getSelectStructInteger(const SelectWrapper& sel
             return MWBase::Environment::get().getWorld()->getCurrentWeatherScriptId();
 
         case ESM::DialogueCondition::Function_Reputation:
-            if (!mActor.getClass().isNpc())
+            if (!mActor.getClass().isNpc()) {
                 return 0;
+            }
             return mActor.getClass().getNpcStats(mActor).getReputation();
 
         case ESM::DialogueCondition::Function_FactionRankDifference: {
             const ESM::RefId& faction = mActor.getClass().getPrimaryFaction(mActor);
 
-            if (faction.empty())
+            if (faction.empty()) {
                 return 0;
+            }
 
             std::int32_t rank = getFactionRank(player, faction);
             std::int32_t npcRank = mActor.getClass().getPrimaryFactionRank(mActor);
@@ -481,8 +522,9 @@ std::int32_t MWDialogue::Filter::getSelectStructInteger(const SelectWrapper& sel
 
             const ESM::RefId& factionId = mActor.getClass().getPrimaryFaction(mActor);
 
-            if (factionId.empty())
+            if (factionId.empty()) {
                 return 0;
+            }
 
             std::int32_t value = 0;
 
@@ -492,8 +534,9 @@ std::int32_t MWDialogue::Filter::getSelectStructInteger(const SelectWrapper& sel
             for (; playerFactionIt != playerStats.getFactionRanks().end(); ++playerFactionIt) {
                 std::int32_t reaction = MWBase::Environment::get().getDialogueManager()->getFactionReaction(
                     factionId, playerFactionIt->first);
-                if (low ? reaction < value : reaction > value)
+                if (low ? reaction < value : reaction > value) {
                     value = reaction;
+                }
             }
 
             return value;
@@ -505,10 +548,12 @@ std::int32_t MWDialogue::Filter::getSelectStructInteger(const SelectWrapper& sel
             MWWorld::Ptr target;
             mActor.getClass().getCreatureStats(mActor).getAiSequence().getCombatTarget(target);
             if (!target.isEmpty()) {
-                if (target.getClass().isNpc() && target.getClass().getNpcStats(target).isWerewolf())
+                if (target.getClass().isNpc() && target.getClass().getNpcStats(target).isWerewolf()) {
                     return 2;
-                if (target.getType() == ESM::Creature::sRecordId)
+                }
+                if (target.getType() == ESM::Creature::sRecordId) {
                     return 1;
+                }
             }
         }
             return 0;
@@ -544,14 +589,16 @@ bool MWDialogue::Filter::getSelectStructBoolean(const SelectWrapper& select) con
             return !Misc::StringUtils::ciStartsWith(actorCell, select.getCellName());
         }
         case ESM::DialogueCondition::Function_SameSex:
-            if (!mActor.getClass().isNpc())
+            if (!mActor.getClass().isNpc()) {
                 return false;
+            }
             return (player.get<ESM::NPC>()->mBase->mFlags & ESM::NPC::Female)
                 == (mActor.get<ESM::NPC>()->mBase->mFlags & ESM::NPC::Female);
 
         case ESM::DialogueCondition::Function_SameRace:
-            if (!mActor.getClass().isNpc())
+            if (!mActor.getClass().isNpc()) {
                 return false;
+            }
             return mActor.get<ESM::NPC>()->mBase->mRace == player.get<ESM::NPC>()->mBase->mRace;
 
         case ESM::DialogueCondition::Function_SameFaction:
@@ -578,8 +625,9 @@ bool MWDialogue::Filter::getSelectStructBoolean(const SelectWrapper& select) con
         case ESM::DialogueCondition::Function_PcExpelled: {
             const ESM::RefId& faction = mActor.getClass().getPrimaryFaction(mActor);
 
-            if (faction.empty())
+            if (faction.empty()) {
                 return false;
+            }
 
             return player.getClass().getNpcStats(player).getExpelled(faction);
         }
@@ -630,8 +678,9 @@ std::int32_t MWDialogue::Filter::getFactionRank(const MWWorld::Ptr& actor, const
 
 bool MWDialogue::Filter::hasFactionRankSkillRequirements(
     const MWWorld::Ptr& actor, const ESM::RefId& factionId, std::int32_t rank) const {
-    if (!actor.getClass().getNpcStats(actor).hasSkillsForRank(factionId, rank))
+    if (!actor.getClass().getNpcStats(actor).hasSkillsForRank(factionId, rank)) {
         return false;
+    }
 
     const ESM::Faction& faction = *MWBase::Environment::get().getESMStore()->get<ESM::Faction>().find(factionId);
 
@@ -662,10 +711,11 @@ MWDialogue::Filter::Response MWDialogue::Filter::search(
     const ESM::Dialogue& dialogue, const bool fallbackToInfoRefusal) const {
     auto suitableInfos = list(dialogue, fallbackToInfoRefusal, false);
 
-    if (suitableInfos.empty())
+    if (suitableInfos.empty()) {
         return {};
-    else
+    } else {
         return suitableInfos[0];
+    }
 }
 
 bool MWDialogue::Filter::couldPotentiallyMatch(const ESM::DialInfo& info) const {
@@ -683,10 +733,12 @@ std::vector<MWDialogue::Filter::Response> MWDialogue::Filter::list(
         if (testActor(info) && testPlayer(info) && testSelectStructs(info)) {
             if (testDisposition(info, invertDisposition)) {
                 infos.emplace_back(&dialogue, &info);
-                if (!searchAll)
+                if (!searchAll) {
                     break;
-            } else
+                }
+            } else {
                 infoRefusal = true;
+            }
         }
     }
 
@@ -698,13 +750,15 @@ std::vector<MWDialogue::Filter::Response> MWDialogue::Filter::list(
 
         const ESM::Dialogue& infoRefusalDialogue = *dialogues.find(ESM::RefId::stringRefId("Info Refusal"));
 
-        for (const auto& info : infoRefusalDialogue.mInfo)
+        for (const auto& info : infoRefusalDialogue.mInfo) {
             if (testActor(info) && testPlayer(info) && testSelectStructs(info)
                 && testDisposition(info, invertDisposition)) {
                 infos.emplace_back(&infoRefusalDialogue, &info);
-                if (!searchAll)
+                if (!searchAll) {
                     break;
+                }
             }
+        }
     }
 
     return infos;

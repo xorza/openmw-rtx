@@ -154,8 +154,9 @@ void CSVWorld::RecordButtonBar::universalIdChanged(const CSMWorld::UniversalId& 
 }
 
 void CSVWorld::RecordButtonBar::settingChanged(const CSMPrefs::Setting* setting) {
-    if (*setting == "General Input/cycle")
+    if (*setting == "General Input/cycle") {
         updatePrevNextButtons();
+    }
 }
 
 void CSVWorld::RecordButtonBar::cloneRequest() {
@@ -173,10 +174,11 @@ void CSVWorld::RecordButtonBar::nextId() {
     std::int32_t newRow = mTable.getModelIndex(mId.getId(), 0).row() + 1;
 
     if (newRow >= mTable.rowCount()) {
-        if (CSMPrefs::get()["General Input"]["cycle"].isTrue())
+        if (CSMPrefs::get()["General Input"]["cycle"].isTrue()) {
             newRow = 0;
-        else
+        } else {
             return;
+        }
     }
 
     emit switchToRow(newRow);
@@ -186,10 +188,11 @@ void CSVWorld::RecordButtonBar::prevId() {
     std::int32_t newRow = mTable.getModelIndex(mId.getId(), 0).row() - 1;
 
     if (newRow < 0) {
-        if (CSMPrefs::get()["General Input"]["cycle"].isTrue())
+        if (CSMPrefs::get()["General Input"]["cycle"].isTrue()) {
             newRow = mTable.rowCount() - 1;
-        else
+        } else {
             return;
+        }
     }
 
     emit switchToRow(newRow);

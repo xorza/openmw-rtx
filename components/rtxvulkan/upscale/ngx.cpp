@@ -24,8 +24,9 @@ Api load() {
     // search on Linux. A machine with neither has no DLSS and says so through `api()`
     // returning null.
     api.mLibrary = openCore();
-    if (!api.mLibrary.isOpen())
+    if (!api.mLibrary.isOpen()) {
         return api;
+    }
 
     // The driver exports the initialiser under names of its own: the SDK's
     // `Init_with_ProjectID` is a wrapper, and the `_Ext` entry point takes the arguments
@@ -45,8 +46,9 @@ Api load() {
         && bind(core, api.ReleaseFeature, "NVSDK_NGX_VULKAN_ReleaseFeature")
         && bind(core, api.RequiredExtensions, "NVSDK_NGX_VULKAN_RequiredExtensions");
 
-    if (!resolved)
+    if (!resolved) {
         api.mLibrary.reset();
+    }
 
     return api;
 }
@@ -70,8 +72,9 @@ using QueryCallback = Result (*)(Parameter*);
 
 QueryCallback callbackOf(const Parameter& capabilities, const char* name) {
     void* callback = nullptr;
-    if (failed(capabilities.Get(name, &callback)))
+    if (failed(capabilities.Get(name, &callback))) {
         return nullptr;
+    }
     return reinterpret_cast<QueryCallback>(callback); // NGX hands the callback through a void*.
 }
 
@@ -284,18 +287,22 @@ void setRayReconstructionConstants(Parameter& parameters) {
     parameters.Set(sExposureScale, 1.0f);
     parameters.Set(sRoughness, none);
 
-    for (const char* const name : sUnusedResources)
+    for (const char* const name : sUnusedResources) {
         parameters.Set(name, none);
-    for (const char* const name : sZeroWholes)
+    }
+    for (const char* const name : sZeroWholes) {
         parameters.Set(name, 0u);
-    for (const char* const name : sZeroSigned)
+    }
+    for (const char* const name : sZeroSigned) {
         parameters.Set(name, 0);
+    }
 }
 
 Result optimalSettings(Parameter& capabilities, const VkExtent2D output, const Quality quality, OptimalSettings& into) {
     const QueryCallback callback = callbackOf(capabilities, sOptimalSettingsCallback);
-    if (callback == nullptr)
+    if (callback == nullptr) {
         return Result::Failure;
+    }
 
     capabilities.Set(sWidth, output.width);
     capabilities.Set(sHeight, output.height);
@@ -303,8 +310,9 @@ Result optimalSettings(Parameter& capabilities, const VkExtent2D output, const Q
     // "Some older DLSS dlls still expect this value to be set", as the helper has it.
     capabilities.Set(sRtxValue, 0);
     const Result asked = callback(&capabilities);
-    if (failed(asked))
+    if (failed(asked)) {
         return asked;
+    }
 
     capabilities.Get(sOutWidth, &into.mOptimal.width);
     capabilities.Get(sOutHeight, &into.mOptimal.height);
@@ -314,12 +322,14 @@ Result optimalSettings(Parameter& capabilities, const VkExtent2D output, const Q
 // NOLINTNEXTLINE(google-runtime-int): NGX's type
 Result statsBytes(Parameter& capabilities, unsigned long long& into) {
     const QueryCallback callback = callbackOf(capabilities, sStatsCallback);
-    if (callback == nullptr)
+    if (callback == nullptr) {
         return Result::Failure;
+    }
 
     const Result asked = callback(&capabilities);
-    if (failed(asked))
+    if (failed(asked)) {
         return asked;
+    }
     return capabilities.Get(sSizeInBytes, &into);
 }
 } // namespace Rtx::Dlss::Ngx

@@ -25,8 +25,9 @@ TEST(RtxPlatformLinuxTextTest, aCpuListNamesItsSingleCpusAndBothEndsOfItsRanges)
     EXPECT_EQ(Platform::LinuxText::parseCpuList("8191"), (Cpus{ { 8191 } }));
 
     for (const std::string_view text :
-        { "", "\n", ",", "0,", ",0", "0-", "-3", "3-1", "a", "0-x", "+1", "8192", "0-8192", "1 2" })
+        { "", "\n", ",", "0,", ",0", "0-", "-3", "3-1", "a", "0-x", "+1", "8192", "0-8192", "1 2" }) {
         EXPECT_EQ(Platform::LinuxText::parseCpuList(text), std::nullopt) << '"' << text << '"';
+    }
 }
 
 /// **The share of anonymous memory on huge pages, by hand from a rollup**: 6144 kB of 8192 on
@@ -248,8 +249,9 @@ TEST(RtxPlatformLinuxTextTest, aProcessStatIsItsStateThreadsAndStartPastItsName)
              "4242 (a) R x 4242 4242 0 -1 4194560 100 0 0 0 5 3 0 0 20 0 7 0 123456",
              "4242 (a) RS 1 4242 4242 0 -1 4194560 100 0 0 0 5 3 0 0 20 0 7 0 123456",
              "4242 (a) R 1 4242 4242 0 -1 4194560 100 0 0 0 5 3 0 0 20 0 x 0 123456",
-             "4242 (a) R 1 4242 4242 0 -1 4194560 100 0 0 0 5 3 0 0 20 0 7 0 -1" })
+             "4242 (a) R 1 4242 4242 0 -1 4194560 100 0 0 0 5 3 0 0 20 0 7 0 -1" }) {
         EXPECT_EQ(Platform::LinuxText::processStat(text), std::nullopt) << '"' << text << '"';
+    }
 }
 
 /// **A tracer is named by the status's own line**, nought where none traces: not by a line that only holds the
@@ -259,9 +261,10 @@ TEST(RtxPlatformLinuxTextTest, aTracerIsWhatTheStatusNames) {
     EXPECT_EQ(Platform::LinuxText::tracerPid("Name:\ta\nPPid:\t1\nTracerPid:\t4242\nUid:\t5\n"), 4242u);
     EXPECT_EQ(Platform::LinuxText::tracerPid("TracerPid:\t4294967295"), 4294967295u);
 
-    for (const std::string_view text :
-        { "", "PPid:\t1\n", "Name:\tTracerPid:\t7\n", "TracerPid:\t\n", "TracerPid:\tx\n", "TracerPid:\t4294967296\n" })
+    for (const std::string_view text : { "", "PPid:\t1\n", "Name:\tTracerPid:\t7\n", "TracerPid:\t\n",
+             "TracerPid:\tx\n", "TracerPid:\t4294967296\n" }) {
         EXPECT_EQ(Platform::LinuxText::tracerPid(text), std::nullopt) << '"' << text << '"';
+    }
 }
 
 /// **A PCI id is `0x` and four hexadecimal digits, with the line break sysfs writes**: NVIDIA's
@@ -274,7 +277,8 @@ TEST(RtxPlatformLinuxTextTest, aPciIdIsFourHexadecimalDigitsAfterItsPrefix) {
     EXPECT_EQ(Platform::LinuxText::pciId("0xffff\n"), std::optional<std::uint16_t>(65535));
 
     for (const std::string_view text :
-        { "", "\n", "10de\n", "0x10d\n", "0x10de0\n", "0x+10d", "0xgggg", "0x10de\n\n", "0X10de" })
+        { "", "\n", "10de\n", "0x10d\n", "0x10de0\n", "0x+10d", "0xgggg", "0x10de\n\n", "0X10de" }) {
         EXPECT_EQ(Platform::LinuxText::pciId(text), std::nullopt) << '"' << text << '"';
+    }
 }
 } // namespace

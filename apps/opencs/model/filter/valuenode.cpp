@@ -18,30 +18,35 @@ bool CSMFilter::ValueNode::test(
     const CSMWorld::IdTableBase& table, std::int32_t row, const std::map<std::int32_t, std::int32_t>& columns) const {
     const auto iter = columns.find(mColumnId);
 
-    if (iter == columns.end())
+    if (iter == columns.end()) {
         throw std::logic_error("invalid column in value node test");
+    }
 
-    if (iter->second == -1)
+    if (iter->second == -1) {
         return true;
+    }
 
     QModelIndex index = table.index(row, iter->second);
 
     QVariant data = table.data(index);
 
     if (data.typeId() != QMetaType::Double && data.typeId() != QMetaType::Bool && data.typeId() != QMetaType::Int
-        && data.typeId() != QMetaType::UInt && data.typeId() != QMetaType::Float)
+        && data.typeId() != QMetaType::UInt && data.typeId() != QMetaType::Float) {
         return false;
+    }
 
     double value = data.toDouble();
 
     switch (mLowerType) {
         case Type_Closed:
-            if (value < mLower)
+            if (value < mLower) {
                 return false;
+            }
             break;
         case Type_Open:
-            if (value <= mLower)
+            if (value <= mLower) {
                 return false;
+            }
             break;
         case Type_Infinite:
             break;
@@ -49,12 +54,14 @@ bool CSMFilter::ValueNode::test(
 
     switch (mUpperType) {
         case Type_Closed:
-            if (value > mUpper)
+            if (value > mUpper) {
                 return false;
+            }
             break;
         case Type_Open:
-            if (value >= mUpper)
+            if (value >= mUpper) {
                 return false;
+            }
             break;
         case Type_Infinite:
             break;
@@ -72,16 +79,17 @@ std::string CSMFilter::ValueNode::toString(bool numericColumns) const {
 
     stream << "value (";
 
-    if (numericColumns)
+    if (numericColumns) {
         stream << mColumnId;
-    else
+    } else {
         stream << "\"" << CSMWorld::Columns::getName(static_cast<CSMWorld::Columns::ColumnId>(mColumnId)) << "\"";
+    }
 
     stream << ", ";
 
-    if (mLower == mUpper && mLowerType != Type_Infinite && mUpperType != Type_Infinite)
+    if (mLower == mUpper && mLowerType != Type_Infinite && mUpperType != Type_Infinite) {
         stream << mLower;
-    else {
+    } else {
         switch (mLowerType) {
             case Type_Closed:
                 stream << "[" << mLower;

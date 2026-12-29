@@ -75,8 +75,9 @@ RigGeometryHolder::RigGeometryHolder(const osgAnimation::RigGeometry& copy, cons
 }
 
 void RigGeometryHolder::setSourceRigGeometry(const osg::ref_ptr<OsgaRigGeometry>& sourceRigGeometry) {
-    for (std::uint32_t i = 0; i < 2; ++i)
+    for (std::uint32_t i = 0; i < 2; ++i) {
         mGeometry.at(i) = nullptr;
+    }
 
     mSourceRigGeometry = sourceRigGeometry;
 
@@ -138,13 +139,15 @@ osg::ref_ptr<OsgaRigGeometry> RigGeometryHolder::getSourceRigGeometry() const {
 }
 
 void RigGeometryHolder::updateRigGeometry(OsgaRigGeometry* geom, osg::NodeVisitor* nv) {
-    if (!geom)
+    if (!geom) {
         return;
+    }
 
     if (!geom->getSkeleton() && !this->getParents().empty()) {
         osgAnimation::RigGeometry::FindNearestParentSkeleton finder;
-        if (this->getParents().size() > 1)
+        if (this->getParents().size() > 1) {
             Log(Debug::Warning) << "A RigGeometry should not have multi parent ( " << geom->getName() << " )";
+        }
         this->getParents()[0]->accept(finder);
 
         if (!finder._root.valid()) {
@@ -156,8 +159,9 @@ void RigGeometryHolder::updateRigGeometry(OsgaRigGeometry* geom, osg::NodeVisito
         geom->setSkeleton(finder._root.get());
     }
 
-    if (!geom->getSkeleton())
+    if (!geom->getSkeleton()) {
         return;
+    }
 
     if (geom->getNeedToComputeMatrix()) {
         osgAnimation::Skeleton* root = geom->getSkeleton();
@@ -171,8 +175,9 @@ void RigGeometryHolder::updateRigGeometry(OsgaRigGeometry* geom, osg::NodeVisito
             = root->getWorldMatrices(root); // We always assume that RigGeometries have origin at their root
         geom->computeMatrixFromRootSkeleton(std::move(mtxList));
 
-        if (mIsBodyPart && mBackToOrigin)
+        if (mIsBodyPart && mBackToOrigin) {
             updateBackToOriginTransform(geom);
+        }
     }
 
     if (geom->getSourceGeometry()) {
@@ -201,8 +206,9 @@ void RigGeometryHolder::updateBackToOriginTransform(OsgaRigGeometry* geometry) {
 }
 
 void RigGeometryHolder::accept(osg::NodeVisitor& nv) {
-    if (!nv.validNodeMask(*this))
+    if (!nv.validNodeMask(*this)) {
         return;
+    }
 
     nv.pushOntoNodePath(this);
 
@@ -211,8 +217,9 @@ void RigGeometryHolder::accept(osg::NodeVisitor& nv) {
         // but we want to use its state to render the child geometry.
         osg::StateSet* stateset = getStateSet();
         auto* cv = static_cast<osgUtil::CullVisitor*>(&nv);
-        if (stateset)
+        if (stateset) {
             cv->pushStateSet(stateset);
+        }
 
         std::uint32_t traversalNumber = nv.getTraversalNumber();
         if (mLastFrameNumber == traversalNumber) {
@@ -227,9 +234,9 @@ void RigGeometryHolder::accept(osg::NodeVisitor& nv) {
             OsgaRigGeometry& geom = *getRigGeometryPerFrame(mLastFrameNumber);
 
             if (mIsBodyPart) {
-                if (mBackToOrigin)
+                if (mBackToOrigin) {
                     updateBackToOriginTransform(&geom);
-                else {
+                } else {
                     Crash::contract(!getParents().empty(), "a rig geometry accepted with no parent");
                     osg::MatrixTransform* matrixTransform = dynamic_cast<osg::MatrixTransform*>(this->getParents()[0]);
                     if (matrixTransform) {
@@ -246,11 +253,13 @@ void RigGeometryHolder::accept(osg::NodeVisitor& nv) {
             nv.popFromNodePath();
         }
 
-        if (stateset)
+        if (stateset) {
             cv->popStateSet();
+        }
     } else if (nv.getVisitorType() == osg::NodeVisitor::UPDATE_VISITOR) {
-    } else
+    } else {
         nv.apply(*this);
+    }
 
     nv.popFromNodePath();
 }

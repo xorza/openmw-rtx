@@ -37,8 +37,9 @@ GraphicsWindowSDL::GraphicsWindowSDL(osg::GraphicsContext::Traits* traits, VSync
 }
 
 bool GraphicsWindowSDL::setWindowDecorationImplementation(bool flag) {
-    if (!mWindow)
+    if (!mWindow) {
         return false;
+    }
 
     SDL_SetWindowBordered(mWindow, flag);
     return true;
@@ -46,8 +47,9 @@ bool GraphicsWindowSDL::setWindowDecorationImplementation(bool flag) {
 
 bool GraphicsWindowSDL::setWindowRectangleImplementation(
     std::int32_t x, std::int32_t y, std::int32_t width, std::int32_t height) {
-    if (!mWindow)
+    if (!mWindow) {
         return false;
+    }
 
     const float density = pixelDensity(mWindow);
     SDL_SetWindowPosition(mWindow, x, y);
@@ -56,8 +58,9 @@ bool GraphicsWindowSDL::setWindowRectangleImplementation(
 }
 
 void GraphicsWindowSDL::setWindowName(const std::string& name) {
-    if (!mWindow)
+    if (!mWindow) {
         return;
+    }
 
     SDL_SetWindowTitle(mWindow, name.c_str());
     _traits->windowName = name;
@@ -68,11 +71,13 @@ void GraphicsWindowSDL::setCursor(MouseCursor mouseCursor) {
 }
 
 void GraphicsWindowSDL::init() {
-    if (mValid)
+    if (mValid) {
         return;
+    }
 
-    if (!_traits.valid())
+    if (!_traits.valid()) {
         return;
+    }
 
     auto* inheritedWindowData = dynamic_cast<WindowData*>(_traits->inheritedWindowData.get());
     mWindow = inheritedWindowData ? inheritedWindowData->mWindow : nullptr;
@@ -132,10 +137,12 @@ bool GraphicsWindowSDL::realizeImplementation() {
         return true;
     }
 
-    if (!mValid)
+    if (!mValid) {
         init();
-    if (!mValid)
+    }
+    if (!mValid) {
         return false;
+    }
 
     SDL_ShowWindow(mWindow);
 
@@ -165,12 +172,14 @@ bool GraphicsWindowSDL::releaseContextImplementation() {
 }
 
 void GraphicsWindowSDL::closeImplementation() {
-    if (mContext)
+    if (mContext) {
         SDL_GL_DestroyContext(mContext);
+    }
     mContext = nullptr;
 
-    if (mWindow && mOwnsWindow)
+    if (mWindow && mOwnsWindow) {
         SDL_DestroyWindow(mWindow);
+    }
     mWindow = nullptr;
 
     mValid = false;
@@ -178,8 +187,9 @@ void GraphicsWindowSDL::closeImplementation() {
 }
 
 void GraphicsWindowSDL::swapBuffersImplementation() {
-    if (!mRealized)
+    if (!mRealized) {
         return;
+    }
 
     SDL_GL_SwapWindow(mWindow);
 }

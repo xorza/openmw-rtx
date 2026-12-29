@@ -28,8 +28,9 @@ public:
 
     void apply(osg::Geometry& node) override {
         osg::StateSet* state = node.getStateSet();
-        if (state->getAttribute(osg::StateAttribute::MATERIAL))
+        if (state->getAttribute(osg::StateAttribute::MATERIAL)) {
             mMap.emplace(node.getName(), &node);
+        }
 
         traverse(node);
     }
@@ -56,8 +57,9 @@ private:
 auto addTagToActiveMarkerNodes
     = [](CSVRender::NodeMap& mMarkerNodes, CSVRender::Object* object, std::initializer_list<std::string> suffixes) {
           for (const auto& markerSuffix : suffixes) {
-              for (char axis = 'X'; axis <= 'Z'; ++axis)
+              for (char axis = 'X'; axis <= 'Z'; ++axis) {
                   mMarkerNodes[axis + markerSuffix]->setUserData(new CSVRender::ObjectMarkerTag(object, axis - 'X'));
+              }
           }
       };
 } // namespace
@@ -83,8 +85,9 @@ ObjectMarker::ObjectMarker(WorldspaceWidget* worldspaceWidget, Resource::Resourc
 
     QFile file(":render/selection-marker");
 
-    if (!file.open(QIODevice::ReadOnly))
+    if (!file.open(QIODevice::ReadOnly)) {
         throw std::runtime_error("Failed to open selection marker file");
+    }
 
     auto markerData = file.readAll();
 
@@ -123,16 +126,18 @@ void ObjectMarker::updateScale(const float scale) {
 }
 
 void ObjectMarker::setSubMode(const std::int32_t subMode) {
-    if (subMode == mSubMode)
+    if (subMode == mSubMode) {
         return;
+    }
     mSubMode = subMode;
     resetMarkerHighlight();
     updateSelectionMarker();
 }
 
 bool ObjectMarker::hitBehindMarker(const osg::Vec3d& hitPos, const osg::ref_ptr<osg::Camera>& camera) {
-    if (mSubMode != Object::Mode_Rotate)
+    if (mSubMode != Object::Mode_Rotate) {
         return false;
+    }
 
     osg::Vec3d center, eye, forwardVector, _;
     std::vector<osg::Node*> rotMark = mMarkerNodes["rotateMarkers"]->getParentalNodePaths()[0];
@@ -148,14 +153,17 @@ bool ObjectMarker::hitBehindMarker(const osg::Vec3d& hitPos, const osg::ref_ptr<
 bool ObjectMarker::attachMarker(const std::string& refId) {
     const auto& object = mWorldspaceWidget->getObjectByReferenceId(refId);
 
-    if (!object)
+    if (!object) {
         removeFromSelectionHistory(refId);
+    }
 
-    if (!object || !object->getSelected())
+    if (!object || !object->getSelected()) {
         return false;
+    }
 
-    if (!object->getRootNode()->addChild(mRootNode))
+    if (!object->getRootNode()->addChild(mRootNode)) {
         throw std::runtime_error("Failed to add marker to object");
+    }
 
     std::string parentMarkerNode;
 
@@ -181,25 +189,29 @@ bool ObjectMarker::attachMarker(const std::string& refId) {
 }
 
 void ObjectMarker::detachMarker() {
-    for (std::uint32_t index = mRootNode->getNumParents(); index > 0;)
+    for (std::uint32_t index = mRootNode->getNumParents(); index > 0;) {
         mRootNode->getParent(--index)->removeChild(mRootNode);
+    }
 
     osg::ref_ptr<osg::Group> widgetRoot = mMarkerNodes["unitArrows"]->asGroup();
-    for (std::uint32_t index = widgetRoot->getNumChildren(); index > 0;)
+    for (std::uint32_t index = widgetRoot->getNumChildren(); index > 0;) {
         widgetRoot->getChild(--index)->setNodeMask(Mask_Hidden);
+    }
 }
 
 void ObjectMarker::addToSelectionHistory(const std::string& refId, bool update) {
     auto foundObject = std::find_if(mSelectionHistory.begin(), mSelectionHistory.end(),
         [&refId](const std::string& objId) { return objId == refId; });
 
-    if (foundObject == mSelectionHistory.end())
+    if (foundObject == mSelectionHistory.end()) {
         mSelectionHistory.push_back(refId);
-    else
+    } else {
         std::rotate(foundObject, foundObject + 1, mSelectionHistory.end());
+    }
 
-    if (update)
+    if (update) {
         updateSelectionMarker(refId);
+    }
 }
 
 void ObjectMarker::removeFromSelectionHistory(const std::string& refId) {
@@ -209,22 +221,27 @@ void ObjectMarker::removeFromSelectionHistory(const std::string& refId) {
 }
 
 void ObjectMarker::updateSelectionMarker(const std::string& refId) {
-    if (mSelectionHistory.empty())
+    if (mSelectionHistory.empty()) {
         return;
+    }
 
     detachMarker();
 
     if (refId.empty()) {
-        for (std::size_t index = mSelectionHistory.size(); index > 0;)
-            if (attachMarker(mSelectionHistory[--index]))
+        for (std::size_t index = mSelectionHistory.size(); index > 0;) {
+            if (attachMarker(mSelectionHistory[--index])) {
                 break;
-    } else
+            }
+        }
+    } else {
         attachMarker(refId);
+    }
 }
 
 void ObjectMarker::resetMarkerHighlight() {
-    if (mLastHighlightedNodes.empty())
+    if (mLastHighlightedNodes.empty()) {
         return;
+    }
 
     for (const auto& [nodeName, mat] : mLastHighlightedNodes) {
         mat->setEmissiveMultiplier(1.f);
@@ -236,8 +253,9 @@ void ObjectMarker::resetMarkerHighlight() {
 }
 
 void ObjectMarker::updateMarkerHighlight(const std::string_view hitNode, const std::int32_t axis) {
-    if (hitNode == mLastHitNode)
+    if (hitNode == mLastHitNode) {
         return;
+    }
 
     resetMarkerHighlight();
 
@@ -259,8 +277,9 @@ void ObjectMarker::updateMarkerHighlight(const std::string_view hitNode, const s
 
     std::vector<std::string> targetMaterials = { colorName + "-material" };
 
-    if (mSubMode != Object::Mode_Rotate)
+    if (mSubMode != Object::Mode_Rotate) {
         targetMaterials.emplace_back(colorName + "_alpha-material");
+    }
 
     for (const auto& materialNodeName : targetMaterials) {
         osg::ref_ptr<osg::Node> matNode = mMarkerNodes[materialNodeName];

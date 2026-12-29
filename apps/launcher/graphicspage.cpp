@@ -66,8 +66,9 @@ static_assert(Rtx::followsMenu(sUpscalerLabels, Rtx::sUpscalerMenu));
 
 template <class Enum>
 void addMenuItems(QComboBox* box, std::span<const Rtx::MenuLabel<Enum>> labels) {
-    for (const Rtx::MenuLabel<Enum>& label : labels)
+    for (const Rtx::MenuLabel<Enum>& label : labels) {
         box->addItem(QCoreApplication::translate("GraphicsPage", label.mLabel));
+    }
 }
 } // namespace
 
@@ -127,12 +128,13 @@ struct Launcher::GraphicsPage::DlssDownload
         const QByteArray chunk = mReply->readAll();
         mReceived += static_cast<std::uint64_t>(chunk.size());
 
-        if (mReceived > mFeature.mBytes)
+        if (mReceived > mFeature.mBytes) {
             end(Ended::TooLarge);
-        else if (mFile.write(chunk) != chunk.size())
+        } else if (mFile.write(chunk) != chunk.size()) {
             end(Ended::NotWritten);
-        else
+        } else {
             mHash.addData(chunk);
+        }
     }
 
     /// Ends the download for `why`, which is ours and not the reply's. Aborting ends the reply, whose `finished` may
@@ -181,18 +183,22 @@ void Launcher::GraphicsPage::refreshDlssState() {
 
 void Launcher::GraphicsPage::setDlssItemEnabled(const bool enabled) {
     const auto found = std::ranges::find(mUpscalers, Rtx::UpscalerChoice::Dlss);
-    if (found == mUpscalers.end())
+    if (found == mUpscalers.end()) {
         return;
+    }
 
-    if (auto* model = qobject_cast<QStandardItemModel*>(rayTracingUpscalerComboBox->model()))
+    if (auto* model = qobject_cast<QStandardItemModel*>(rayTracingUpscalerComboBox->model())) {
         if (QStandardItem* item = model->item(static_cast<std::int32_t>(std::distance(mUpscalers.begin(), found)));
-            item != nullptr)
+            item != nullptr) {
             item->setEnabled(enabled);
+        }
+    }
 }
 
 void Launcher::GraphicsPage::downloadDlss() {
-    if (mDlssInstalled || mDlssDownload != nullptr)
+    if (mDlssInstalled || mDlssDownload != nullptr) {
         return;
+    }
 
     const std::filesystem::path& directory = mDlssFolders.mRuntime;
     if (directory.empty()) {
@@ -234,8 +240,9 @@ void Launcher::GraphicsPage::downloadDlss() {
     // Qt ends a transfer it timed out through the same `abort` and the same error a caller's does, so the page says
     // which end was the player's.
     connect(progress, &QProgressDialog::canceled, this, [this, cancelled = download.get()] {
-        if (mDlssDownload.get() == cancelled)
+        if (mDlssDownload.get() == cancelled) {
             cancelled->end(DlssDownload::Ended::Cancelled);
+        }
     });
     connect(download->mReply, &QNetworkReply::readyRead, this, &GraphicsPage::readDlssDownload);
     connect(download->mReply, &QNetworkReply::finished, this, &GraphicsPage::finishDlssDownload);
@@ -246,17 +253,21 @@ void Launcher::GraphicsPage::downloadDlss() {
 }
 
 void Launcher::GraphicsPage::readDlssDownload() {
-    if (mDlssDownload != nullptr && mDlssDownload->mEnded == DlssDownload::Ended::Reply)
+    if (mDlssDownload != nullptr && mDlssDownload->mEnded == DlssDownload::Ended::Reply) {
         mDlssDownload->take();
+    }
 }
 
 void Launcher::GraphicsPage::finishDlssDownload() {
-    if (mDlssDownload == nullptr)
+    if (mDlssDownload == nullptr) {
         return;
+    }
 
     // The last bytes, which may come with the end and no `readyRead` of their own.
-    if (mDlssDownload->mEnded == DlssDownload::Ended::Reply && mDlssDownload->mReply->error() == QNetworkReply::NoError)
+    if (mDlssDownload->mEnded == DlssDownload::Ended::Reply
+        && mDlssDownload->mReply->error() == QNetworkReply::NoError) {
         mDlssDownload->take();
+    }
 
     const std::unique_ptr<DlssDownload> download = std::move(mDlssDownload);
     download->mReply->deleteLater();
@@ -302,9 +313,10 @@ void Launcher::GraphicsPage::finishDlssDownload() {
     dlssStatusLabel->setText(tr("DLSS is installed."));
 
     const auto found = std::ranges::find(mUpscalers, Rtx::UpscalerChoice::Dlss);
-    if (found != mUpscalers.end())
+    if (found != mUpscalers.end()) {
         rayTracingUpscalerComboBox->setCurrentIndex(
             static_cast<std::int32_t>(std::distance(mUpscalers.begin(), found)));
+    }
 }
 
 bool Launcher::GraphicsPage::setupSDL() {
@@ -341,8 +353,9 @@ bool Launcher::GraphicsPage::setupSDL() {
 }
 
 bool Launcher::GraphicsPage::loadSettings() {
-    if (!setupSDL())
+    if (!setupSDL()) {
         return false;
+    }
 
     // Visuals
 
@@ -355,8 +368,9 @@ bool Launcher::GraphicsPage::loadSettings() {
     windowModeComboBox->setCurrentIndex(static_cast<std::int32_t>(windowMode));
     handleWindowModeChange(windowMode);
 
-    if (Settings::video().mWindowBorder)
+    if (Settings::video().mWindowBorder) {
         windowBorderCheckBox->setCheckState(Qt::Checked);
+    }
 
     // The list offers every mode the setting can hold
     rayTracingUpscaleComboBox->setCurrentIndex(
@@ -416,10 +430,12 @@ void Launcher::GraphicsPage::saveSettings() {
 
     // Nothing chosen leaves the setting alone
     const std::int32_t chosenIndex = rayTracingUpscaleComboBox->currentIndex();
-    if (chosenIndex >= 0)
+    if (chosenIndex >= 0) {
         if (const std::optional<Rtx::Upscale> chosen
-            = Rtx::menuValue(Rtx::sUpscaleMenu, static_cast<std::size_t>(chosenIndex)))
+            = Rtx::menuValue(Rtx::sUpscaleMenu, static_cast<std::size_t>(chosenIndex))) {
             Settings::rtx().mUpscale.set(*chosen);
+        }
+    }
     if (const std::int32_t chosenUpscaler = rayTracingUpscalerComboBox->currentIndex();
         chosenUpscaler >= 0 && std::cmp_less(chosenUpscaler, mUpscalers.size())) {
         // A disabled entry can still be the model's current row after the library was removed;
@@ -427,8 +443,9 @@ void Launcher::GraphicsPage::saveSettings() {
         Settings::rtx().mUpscaler.set(
             Rtx::launcherUpscaler(mUpscalers[static_cast<std::size_t>(chosenUpscaler)], mDlssInstalled));
     }
-    if (rayTracingDistantLandSpinBox->value() != mLoadedDistantLandCells)
+    if (rayTracingDistantLandSpinBox->value() != mLoadedDistantLandCells) {
         Settings::rtx().mDistantLandCells.set(static_cast<float>(rayTracingDistantLandSpinBox->value()));
+    }
 
     // Native is the list's first item: what was typed into the custom sides is not what it saves.
     const Misc::ResolutionPick pick = customRadioButton->isChecked() ? Misc::ResolutionPick::Custom
@@ -450,8 +467,9 @@ void Launcher::GraphicsPage::saveSettings() {
 
 QStringList Launcher::GraphicsPage::getAvailableResolutions(std::int32_t screen) {
     QStringList result;
-    for (const SDLUtil::DisplayResolution& mode : SDLUtil::displayResolutions(SDLUtil::displayAt(screen)))
+    for (const SDLUtil::DisplayResolution& mode : SDLUtil::displayResolutions(SDLUtil::displayAt(screen))) {
         result.append(QString::fromStdString(Misc::getResolutionText(mode.mWidth, mode.mHeight)));
+    }
     return result;
 }
 
@@ -460,10 +478,12 @@ QRect Launcher::GraphicsPage::getMaximumResolution() {
 
     for (QScreen* screen : QGuiApplication::screens()) {
         QRect res = screen->geometry();
-        if (res.width() > max.width())
+        if (res.width() > max.width()) {
             max.setWidth(static_cast<std::int32_t>(res.width() * screen->devicePixelRatio()));
-        if (res.height() > max.height())
+        }
+        if (res.height() > max.height()) {
             max.setHeight(static_cast<std::int32_t>(res.height() * screen->devicePixelRatio()));
+        }
     }
     return max;
 }

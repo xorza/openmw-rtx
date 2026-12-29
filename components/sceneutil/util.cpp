@@ -46,9 +46,10 @@ struct FindLowestUnusedTexUnitVisitor : public osg::NodeVisitor
         : osg::NodeVisitor(TRAVERSE_ALL_CHILDREN) {}
 
     void apply(osg::Node& node) override {
-        if (osg::StateSet* stateset = node.getStateSet())
+        if (osg::StateSet* stateset = node.getStateSet()) {
             mLowestUnusedTexUnit
                 = std::max(mLowestUnusedTexUnit, static_cast<std::int32_t>(stateset->getTextureAttributeList().size()));
+        }
 
         traverse(node);
     }
@@ -73,9 +74,9 @@ GlowUpdater::GlowUpdater(std::int32_t texUnit, const osg::Vec4f& color,
     , mDone(false) {}
 
 void GlowUpdater::setDefaults(osg::StateSet* stateset) {
-    if (mDone)
+    if (mDone) {
         removeTexture(stateset);
-    else {
+    } else {
         stateset->addUniform(new osg::Uniform("envMapColor", mColor));
         stateset->setTextureAttribute(
             static_cast<std::uint32_t>(mTexUnit), new TextureType("envMap"), osg::StateAttribute::ON);
@@ -88,8 +89,9 @@ void GlowUpdater::removeTexture(osg::StateSet* stateset) {
     stateset->removeUniform("envMapColor");
 
     osg::StateSet::TextureAttributeList& list = stateset->getTextureAttributeList();
-    while (!list.empty() && list.rbegin()->empty())
+    while (!list.empty() && list.rbegin()->empty()) {
         list.pop_back();
+    }
 }
 
 void GlowUpdater::apply(osg::StateSet* stateset, osg::NodeVisitor* nv) {
@@ -98,12 +100,14 @@ void GlowUpdater::apply(osg::StateSet* stateset, osg::NodeVisitor* nv) {
         setDefaults(stateset);
         mColorChanged = false;
     }
-    if (mDone)
+    if (mDone) {
         return;
+    }
 
     // Set the starting time to measure glow duration from if this is a temporary glow
-    if ((mDuration >= 0) && mStartingTime == 0)
+    if ((mDuration >= 0) && mStartingTime == 0) {
         mStartingTime = nv->getFrameStamp()->getSimulationTime();
+    }
 
     double time = nv->getFrameStamp()->getSimulationTime();
     auto index
@@ -168,14 +172,16 @@ float makeOsgColorComponent(std::uint32_t value, std::uint32_t shift) {
 }
 
 bool hasUserDescription(const osg::Node* node, std::string_view pattern) {
-    if (node == nullptr)
+    if (node == nullptr) {
         return false;
+    }
 
     const osg::UserDataContainer* udc = node->getUserDataContainer();
     if (udc && udc->getNumDescriptions() > 0) {
         for (auto& descr : udc->getDescriptions()) {
-            if (descr == pattern)
+            if (descr == pattern) {
                 return true;
+            }
         }
     }
 
@@ -208,9 +214,9 @@ osg::ref_ptr<GlowUpdater> addEnchantedGlow(const osg::ref_ptr<osg::Node>& node,
 
     // set a texture now so that the ShaderVisitor can find it
     osg::ref_ptr<osg::StateSet> writableStateSet = nullptr;
-    if (!node->getStateSet())
+    if (!node->getStateSet()) {
         writableStateSet = node->getOrCreateStateSet();
-    else {
+    } else {
         writableStateSet = new osg::StateSet(*node->getStateSet(), osg::CopyOp::SHALLOW_COPY);
         node->setStateSet(writableStateSet);
     }
@@ -377,8 +383,9 @@ GLenum computeUnsizedPixelFormat(GLenum format) {
 
 const std::string& getTextureType(const osg::StateSet& stateset, const osg::Texture& texture, std::uint32_t texUnit) {
     const osg::StateAttribute* type = stateset.getTextureAttribute(texUnit, SceneUtil::TextureType::AttributeType);
-    if (type)
+    if (type) {
         return static_cast<const SceneUtil::TextureType*>(type)->getName();
+    }
 
     return texture.getName();
 }

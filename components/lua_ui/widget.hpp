@@ -139,10 +139,11 @@ protected:
                     shouldPropagate = false;
                 }
             }
-            if (w->mParent && w->mPropagateEvents && shouldPropagate)
+            if (w->mParent && w->mPropagateEvents && shouldPropagate) {
                 w = w->mParent;
-            else
+            } else {
                 w = nullptr;
+            }
         }
     }
 
@@ -217,8 +218,9 @@ private:
             if (predicate(*it)) {
                 (*it)->detachFromParent();
                 it = children.erase(it);
-            } else
+            } else {
                 ++it;
+            }
         }
     }
 };

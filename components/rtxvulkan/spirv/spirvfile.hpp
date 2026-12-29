@@ -71,17 +71,20 @@ private:
 ///         instruction that runs past the module.
 template <std::predicate<const Instruction&> Visit>
 void walkInstructions(const std::span<const std::uint32_t> module, Visit&& visit) {
-    if (module.size() < sSpirvHeaderWords || module[0] != spv::MagicNumber)
+    if (module.size() < sSpirvHeaderWords || module[0] != spv::MagicNumber) {
         throw InputError("not a SPIR-V module in this machine's byte order");
+    }
 
     for (std::size_t at = sSpirvHeaderWords; at < module.size();) {
         const std::uint32_t count = module[at] >> spv::WordCountShift;
-        if (count == 0 || at + count > module.size())
+        if (count == 0 || at + count > module.size()) {
             throw InputError(std::format("the instruction at word {} runs past the module", at));
+        }
 
-        if (!visit(
-                Instruction(static_cast<spv::Op>(module[at] & spv::OpCodeMask), at, module.subspan(at + 1, count - 1))))
+        if (!visit(Instruction(
+                static_cast<spv::Op>(module[at] & spv::OpCodeMask), at, module.subspan(at + 1, count - 1)))) {
             return;
+        }
         at += count;
     }
 }
@@ -101,8 +104,9 @@ void forEachInstruction(const std::span<const std::uint32_t> module, Visit&& vis
 template <std::invocable<const Instruction&> Visit>
 void forEachDeclaration(const std::span<const std::uint32_t> module, Visit&& visit) {
     walkInstructions(module, [&](const Instruction& instruction) {
-        if (instruction.getOp() == spv::OpFunction)
+        if (instruction.getOp() == spv::OpFunction) {
             return false;
+        }
         visit(instruction);
         return true;
     });

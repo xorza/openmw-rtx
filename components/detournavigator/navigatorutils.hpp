@@ -29,8 +29,9 @@ inline Status findPath(const Navigator& navigator, const AgentBounds& agentBound
     const osg::Vec3f& end, const Flags includeFlags, const AreaCosts& areaCosts, float endTolerance,
     std::span<const osg::Vec3f> checkpoints, std::output_iterator<osg::Vec3f> auto out) {
     const auto navMesh = navigator.getNavMesh(agentBounds);
-    if (navMesh == nullptr)
+    if (navMesh == nullptr) {
         return Status::NavMeshNotFound;
+    }
     const Settings& settings = navigator.getSettings();
     FromNavMeshCoordinatesIterator outTransform(out, settings.mRecast);
     const auto locked = navMesh->lock();

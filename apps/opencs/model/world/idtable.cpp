@@ -23,66 +23,79 @@ CSMWorld::IdTable::IdTable(CollectionBase* idCollection, std::uint32_t features)
     , mIdCollection(idCollection) {}
 
 std::int32_t CSMWorld::IdTable::rowCount(const QModelIndex& parent) const {
-    if (parent.isValid())
+    if (parent.isValid()) {
         return 0;
+    }
 
     return mIdCollection->getSize();
 }
 
 std::int32_t CSMWorld::IdTable::columnCount(const QModelIndex& parent) const {
-    if (parent.isValid())
+    if (parent.isValid()) {
         return 0;
+    }
 
     return mIdCollection->getColumns();
 }
 
 QVariant CSMWorld::IdTable::data(const QModelIndex& index, std::int32_t role) const {
-    if (index.row() < 0 || index.column() < 0)
+    if (index.row() < 0 || index.column() < 0) {
         return QVariant();
+    }
 
     if (role == ColumnBase::Role_Display) {
         const ColumnBase* column = mIdCollection->getCellColumn(index.row(), index.column());
         return column ? QVariant(column->mDisplayType) : QVariant();
     }
 
-    if (role == ColumnBase::Role_ColumnId)
+    if (role == ColumnBase::Role_ColumnId) {
         return QVariant(getColumnId(index.column()));
+    }
 
-    if ((role != Qt::DisplayRole && role != Qt::EditRole))
+    if ((role != Qt::DisplayRole && role != Qt::EditRole)) {
         return QVariant();
+    }
 
     if (role == Qt::EditRole) {
         const ColumnBase* column = mIdCollection->getCellColumn(index.row(), index.column());
-        if (!column || !column->isEditable())
+        if (!column || !column->isEditable()) {
             return QVariant();
+        }
     }
 
     return mIdCollection->getData(index.row(), index.column());
 }
 
 QVariant CSMWorld::IdTable::headerData(std::int32_t section, Qt::Orientation orientation, std::int32_t role) const {
-    if (orientation == Qt::Vertical)
+    if (orientation == Qt::Vertical) {
         return QVariant();
+    }
 
-    if (orientation != Qt::Horizontal)
+    if (orientation != Qt::Horizontal) {
         throw std::logic_error("Unknown header orientation specified");
+    }
 
-    if (role == Qt::DisplayRole)
+    if (role == Qt::DisplayRole) {
         return tr(mIdCollection->getColumn(section).getTitle().c_str());
+    }
 
-    if (role == ColumnBase::Role_Flags)
+    if (role == ColumnBase::Role_Flags) {
         return mIdCollection->getColumn(section).mFlags;
+    }
 
-    if (role == ColumnBase::Role_Display)
+    if (role == ColumnBase::Role_Display) {
         return mIdCollection->getColumn(section).mDisplayType;
+    }
 
-    if (role == ColumnBase::Role_ColumnId)
+    if (role == ColumnBase::Role_ColumnId) {
         return getColumnId(section);
+    }
 
     if (role == ColumnBase::Role_RecordTypes) {
         QVariantList types;
-        for (UniversalId::Type type : mIdCollection->getColumn(section).getRecordTypes())
+        for (UniversalId::Type type : mIdCollection->getColumn(section).getRecordTypes()) {
             types.append(static_cast<std::int32_t>(type));
+        }
         return types;
     }
 
@@ -90,8 +103,9 @@ QVariant CSMWorld::IdTable::headerData(std::int32_t section, Qt::Orientation ori
 }
 
 bool CSMWorld::IdTable::setData(const QModelIndex& index, const QVariant& value, std::int32_t role) {
-    if (!index.isValid() || role != Qt::EditRole)
+    if (!index.isValid() || role != Qt::EditRole) {
         return false;
+    }
 
     const ColumnBase* column = mIdCollection->getCellColumn(index.row(), index.column());
     if (column && column->isEditable()) {
@@ -112,8 +126,9 @@ bool CSMWorld::IdTable::setData(const QModelIndex& index, const QVariant& value,
                 QModelIndex stateIndex = this->index(index.row(), stateColumn);
                 emit dataChanged(stateIndex, stateIndex);
             }
-        } else
+        } else {
             emit dataChanged(index, index);
+        }
 
         return true;
     }
@@ -122,31 +137,36 @@ bool CSMWorld::IdTable::setData(const QModelIndex& index, const QVariant& value,
 }
 
 Qt::ItemFlags CSMWorld::IdTable::flags(const QModelIndex& index) const {
-    if (!index.isValid())
+    if (!index.isValid()) {
         return Qt::ItemFlags();
+    }
 
     std::int32_t blockedColumn = searchColumnIndex(Columns::ColumnId_Blocked);
     if (blockedColumn != -1 && blockedColumn != index.column()) {
         bool isBlocked = mIdCollection->getData(index.row(), blockedColumn).toInt();
-        if (isBlocked)
+        if (isBlocked) {
             return Qt::ItemIsSelectable; // not enabled (to grey out)
+        }
     }
 
     Qt::ItemFlags flags = Qt::ItemIsSelectable | Qt::ItemIsEnabled;
 
     const ColumnBase* column = mIdCollection->getCellColumn(index.row(), index.column());
-    if (!column)
+    if (!column) {
         return flags;
+    }
 
-    if (column->isUserEditable())
+    if (column->isUserEditable()) {
         flags |= Qt::ItemIsEditable;
+    }
 
     return flags;
 }
 
 bool CSMWorld::IdTable::removeRows(std::int32_t row, std::int32_t count, const QModelIndex& parent) {
-    if (parent.isValid())
+    if (parent.isValid()) {
         return false;
+    }
 
     beginRemoveRows(parent, row, row + count - 1);
 
@@ -158,14 +178,17 @@ bool CSMWorld::IdTable::removeRows(std::int32_t row, std::int32_t count, const Q
 }
 
 QModelIndex CSMWorld::IdTable::index(std::int32_t row, std::int32_t column, const QModelIndex& parent) const {
-    if (parent.isValid())
+    if (parent.isValid()) {
         return QModelIndex();
+    }
 
-    if (row < 0 || row >= mIdCollection->getSize())
+    if (row < 0 || row >= mIdCollection->getSize()) {
         return QModelIndex();
+    }
 
-    if (column < 0 || column >= mIdCollection->getColumns())
+    if (column < 0 || column >= mIdCollection->getColumns()) {
         return QModelIndex();
+    }
 
     return createIndex(row, column);
 }
@@ -232,8 +255,9 @@ std::string CSMWorld::IdTable::getId(std::int32_t row) const {
 QModelIndex CSMWorld::IdTable::getModelIndex(const std::string& id, std::int32_t column) const {
     const std::int32_t row = mIdCollection->searchId(ESM::RefId::stringRefId(id));
 
-    if (row != -1)
+    if (row != -1) {
         return index(row, column);
+    }
 
     return QModelIndex();
 }
@@ -277,10 +301,12 @@ std::int32_t CSMWorld::IdTable::findColumnIndex(Columns::ColumnId id) const {
 }
 
 void CSMWorld::IdTable::reorderRows(std::int32_t baseIndex, const std::vector<std::int32_t>& newOrder) {
-    if (newOrder.empty())
+    if (newOrder.empty()) {
         return;
-    if (!mIdCollection->reorderRows(baseIndex, newOrder))
+    }
+    if (!mIdCollection->reorderRows(baseIndex, newOrder)) {
         return;
+    }
     emit dataChanged(index(baseIndex, 0),
         index(baseIndex + static_cast<std::int32_t>(newOrder.size()) - 1, mIdCollection->getColumns() - 1));
 }
@@ -306,11 +332,13 @@ std::pair<CSMWorld::UniversalId, std::string> CSMWorld::IdTable::view(std::int32
         }
     }
 
-    if (id.empty())
+    if (id.empty()) {
         return std::make_pair(UniversalId::Type_None, "");
+    }
 
-    if (id[0] == '#')
+    if (id[0] == '#') {
         id = ESM::Cell::sDefaultWorldspaceId.getValue();
+    }
 
     return std::make_pair(UniversalId(UniversalId::Type_Scene, id), hint);
 }

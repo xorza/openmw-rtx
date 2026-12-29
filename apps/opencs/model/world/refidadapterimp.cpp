@@ -31,12 +31,14 @@ QVariant CSMWorld::PotionRefIdAdapter::getData(
     const RefIdColumn* column, const RefIdData& data, std::int32_t index) const {
     const auto& record = data.getRecord<ESM::Potion>(index, UniversalId::Type_Potion);
 
-    if (column == mAutoCalc)
+    if (column == mAutoCalc) {
         return record.get().mData.mFlags & ESM::Potion::Autocalc;
+    }
 
     // to show nested tables in dialogue subview, see IdTree::hasChildren()
-    if (column == mColumns.mEffects)
+    if (column == mColumns.mEffects) {
         return QVariant::fromValue(ColumnBase::TableEdit_Full);
+    }
 
     return InventoryRefIdAdapter<ESM::Potion>::getData(column, data, index);
 }
@@ -47,9 +49,9 @@ void CSMWorld::PotionRefIdAdapter::setData(
 
     ESM::Potion potion = record.get();
 
-    if (column == mAutoCalc)
+    if (column == mAutoCalc) {
         potion.mData.mFlags = value.toBool();
-    else {
+    } else {
         InventoryRefIdAdapter<ESM::Potion>::setData(column, data, index, value);
 
         return;
@@ -68,8 +70,9 @@ CSMWorld::IngredientRefIdAdapter::IngredientRefIdAdapter(const IngredientColumns
 
 QVariant CSMWorld::IngredientRefIdAdapter::getData(
     const RefIdColumn* column, const RefIdData& data, std::int32_t index) const {
-    if (column == mColumns.mEffects)
+    if (column == mColumns.mEffects) {
         return QVariant::fromValue(ColumnBase::TableEdit_FixedRows);
+    }
 
     return InventoryRefIdAdapter<ESM::Ingredient>::getData(column, data, index);
 }
@@ -117,8 +120,9 @@ QVariant CSMWorld::IngredEffectRefIdAdapter::getNestedData(const RefIdColumn* co
     std::int32_t index, std::int32_t subRowIndex, std::int32_t subColIndex) const {
     const Record<ESM::Ingredient>& record = data.getRecord<ESM::Ingredient>(index, mType);
 
-    if (subRowIndex < 0 || subRowIndex >= 4)
+    if (subRowIndex < 0 || subRowIndex >= 4) {
         throw std::runtime_error("index out of range");
+    }
 
     ESM::RefId effectId = record.get().mData.mEffectID[subRowIndex];
     bool targetSkill = false, targetAttribute = false;
@@ -135,16 +139,18 @@ QVariant CSMWorld::IngredEffectRefIdAdapter::getNestedData(const RefIdColumn* co
         case 0:
             return ESM::MagicEffect::refIdToIndex(effectId);
         case 1: {
-            if (targetSkill)
+            if (targetSkill) {
                 return ESM::Skill::refIdToIndex(record.get().mData.mSkills[subRowIndex]);
-            else
+            } else {
                 return QVariant();
+            }
         }
         case 2: {
-            if (targetAttribute)
+            if (targetAttribute) {
                 return ESM::Attribute::refIdToIndex(record.get().mData.mAttributes[subRowIndex]);
-            else
+            } else {
                 return QVariant();
+            }
         }
         default:
             throw std::runtime_error("Trying to access non-existing column in the nested table!");
@@ -156,8 +162,9 @@ void CSMWorld::IngredEffectRefIdAdapter::setNestedData(const RefIdColumn* column
     Record<ESM::Ingredient>& record = data.getRecord<ESM::Ingredient>(row, mType);
     ESM::Ingredient ingredient = record.get();
 
-    if (subRowIndex < 0 || subRowIndex >= 4)
+    if (subRowIndex < 0 || subRowIndex >= 4) {
         throw std::runtime_error("index out of range");
+    }
 
     ESM::RefId effectId = ESM::MagicEffect::indexToRefId(value.toInt());
     bool targetSkill = false, targetAttribute = false;
@@ -174,10 +181,12 @@ void CSMWorld::IngredEffectRefIdAdapter::setNestedData(const RefIdColumn* column
                 }
             }
 
-            if (!targetSkill)
+            if (!targetSkill) {
                 ingredient.mData.mSkills[subRowIndex] = ESM::RefId();
-            if (!targetAttribute)
+            }
+            if (!targetAttribute) {
                 ingredient.mData.mAttributes[subRowIndex] = ESM::RefId();
+            }
             break;
         case 1:
             ingredient.mData.mSkills[subRowIndex] = ESM::Skill::indexToRefId(value.toInt());
@@ -212,11 +221,13 @@ QVariant CSMWorld::ApparatusRefIdAdapter::getData(
     const RefIdColumn* column, const RefIdData& data, std::int32_t index) const {
     const Record<ESM::Apparatus>& record = data.getRecord<ESM::Apparatus>(index, UniversalId::Type_Apparatus);
 
-    if (column == mType)
+    if (column == mType) {
         return record.get().mData.mType;
+    }
 
-    if (column == mQuality)
+    if (column == mQuality) {
         return record.get().mData.mQuality;
+    }
 
     return InventoryRefIdAdapter<ESM::Apparatus>::getData(column, data, index);
 }
@@ -227,11 +238,11 @@ void CSMWorld::ApparatusRefIdAdapter::setData(
 
     ESM::Apparatus apparatus = record.get();
 
-    if (column == mType)
+    if (column == mType) {
         apparatus.mData.mType = value.toInt();
-    else if (column == mQuality)
+    } else if (column == mQuality) {
         apparatus.mData.mQuality = value.toFloat();
-    else {
+    } else {
         InventoryRefIdAdapter<ESM::Apparatus>::setData(column, data, index, value);
 
         return;
@@ -251,17 +262,21 @@ QVariant CSMWorld::ArmorRefIdAdapter::getData(
     const RefIdColumn* column, const RefIdData& data, std::int32_t index) const {
     const Record<ESM::Armor>& record = data.getRecord<ESM::Armor>(index, UniversalId::Type_Armor);
 
-    if (column == mType)
+    if (column == mType) {
         return record.get().mData.mType;
+    }
 
-    if (column == mHealth)
+    if (column == mHealth) {
         return record.get().mData.mHealth;
+    }
 
-    if (column == mArmor)
+    if (column == mArmor) {
         return record.get().mData.mArmor;
+    }
 
-    if (column == mPartRef)
+    if (column == mPartRef) {
         return QVariant::fromValue(ColumnBase::TableEdit_Full);
+    }
 
     return EnchantableRefIdAdapter<ESM::Armor>::getData(column, data, index);
 }
@@ -272,13 +287,13 @@ void CSMWorld::ArmorRefIdAdapter::setData(
 
     ESM::Armor armor = record.get();
 
-    if (column == mType)
+    if (column == mType) {
         armor.mData.mType = value.toInt();
-    else if (column == mHealth)
+    } else if (column == mHealth) {
         armor.mData.mHealth = value.toInt();
-    else if (column == mArmor)
+    } else if (column == mArmor) {
         armor.mData.mArmor = value.toInt();
-    else {
+    } else {
         EnchantableRefIdAdapter<ESM::Armor>::setData(column, data, index, value);
 
         return;
@@ -298,14 +313,17 @@ QVariant CSMWorld::BookRefIdAdapter::getData(
     const RefIdColumn* column, const RefIdData& data, std::int32_t index) const {
     const Record<ESM::Book>& record = data.getRecord<ESM::Book>(index, UniversalId::Type_Book);
 
-    if (column == mBookType)
+    if (column == mBookType) {
         return record.get().mData.mIsScroll;
+    }
 
-    if (column == mSkill)
+    if (column == mSkill) {
         return ESM::Skill::refIdToIndex(record.get().mData.mSkillId);
+    }
 
-    if (column == mText)
+    if (column == mText) {
         return QString::fromUtf8(record.get().mText.c_str());
+    }
 
     return EnchantableRefIdAdapter<ESM::Book>::getData(column, data, index);
 }
@@ -316,13 +334,13 @@ void CSMWorld::BookRefIdAdapter::setData(
 
     ESM::Book book = record.get();
 
-    if (column == mBookType)
+    if (column == mBookType) {
         book.mData.mIsScroll = value.toInt();
-    else if (column == mSkill)
+    } else if (column == mSkill) {
         book.mData.mSkillId = ESM::Skill::indexToRefId(value.toInt());
-    else if (column == mText)
+    } else if (column == mText) {
         book.mText = getString(value);
-    else {
+    } else {
         EnchantableRefIdAdapter<ESM::Book>::setData(column, data, index, value);
 
         return;
@@ -341,11 +359,13 @@ QVariant CSMWorld::ClothingRefIdAdapter::getData(
     const RefIdColumn* column, const RefIdData& data, std::int32_t index) const {
     const Record<ESM::Clothing>& record = data.getRecord<ESM::Clothing>(index, UniversalId::Type_Clothing);
 
-    if (column == mType)
+    if (column == mType) {
         return record.get().mData.mType;
+    }
 
-    if (column == mPartRef)
+    if (column == mPartRef) {
         return QVariant::fromValue(ColumnBase::TableEdit_Full);
+    }
 
     return EnchantableRefIdAdapter<ESM::Clothing>::getData(column, data, index);
 }
@@ -356,9 +376,9 @@ void CSMWorld::ClothingRefIdAdapter::setData(
 
     ESM::Clothing clothing = record.get();
 
-    if (column == mType)
+    if (column == mType) {
         clothing.mData.mType = value.toInt();
-    else {
+    } else {
         EnchantableRefIdAdapter<ESM::Clothing>::setData(column, data, index, value);
 
         return;
@@ -379,17 +399,21 @@ QVariant CSMWorld::ContainerRefIdAdapter::getData(
     const RefIdColumn* column, const RefIdData& data, std::int32_t index) const {
     const Record<ESM::Container>& record = data.getRecord<ESM::Container>(index, UniversalId::Type_Container);
 
-    if (column == mWeight)
+    if (column == mWeight) {
         return record.get().mWeight;
+    }
 
-    if (column == mOrganic)
+    if (column == mOrganic) {
         return (record.get().mFlags & ESM::Container::Organic) != 0;
+    }
 
-    if (column == mRespawn)
+    if (column == mRespawn) {
         return (record.get().mFlags & ESM::Container::Respawn) != 0;
+    }
 
-    if (column == mContent)
+    if (column == mContent) {
         return QVariant::fromValue(ColumnBase::TableEdit_Full);
+    }
 
     return NameRefIdAdapter<ESM::Container>::getData(column, data, index);
 }
@@ -400,18 +424,20 @@ void CSMWorld::ContainerRefIdAdapter::setData(
 
     ESM::Container container = record.get();
 
-    if (column == mWeight)
+    if (column == mWeight) {
         container.mWeight = value.toFloat();
-    else if (column == mOrganic) {
-        if (value.toInt())
+    } else if (column == mOrganic) {
+        if (value.toInt()) {
             container.mFlags |= ESM::Container::Organic;
-        else
+        } else {
             container.mFlags &= ~ESM::Container::Organic;
+        }
     } else if (column == mRespawn) {
-        if (value.toInt())
+        if (value.toInt()) {
             container.mFlags |= ESM::Container::Respawn;
-        else
+        } else {
             container.mFlags &= ~ESM::Container::Respawn;
+        }
     } else {
         NameRefIdAdapter<ESM::Container>::setData(column, data, index, value);
 
@@ -439,38 +465,47 @@ QVariant CSMWorld::CreatureRefIdAdapter::getData(
     const RefIdColumn* column, const RefIdData& data, std::int32_t index) const {
     const Record<ESM::Creature>& record = data.getRecord<ESM::Creature>(index, UniversalId::Type_Creature);
 
-    if (column == mColumns.mType)
+    if (column == mColumns.mType) {
         return record.get().mData.mType;
+    }
 
-    if (column == mColumns.mScale)
+    if (column == mColumns.mScale) {
         return record.get().mScale;
+    }
 
-    if (column == mColumns.mOriginal)
+    if (column == mColumns.mOriginal) {
         return QString::fromUtf8(record.get().mOriginal.getRefIdString().c_str());
+    }
 
-    if (column == mColumns.mAttributes)
+    if (column == mColumns.mAttributes) {
         return QVariant::fromValue(ColumnBase::TableEdit_FixedRows);
+    }
 
-    if (column == mColumns.mAttacks)
+    if (column == mColumns.mAttacks) {
         return QVariant::fromValue(ColumnBase::TableEdit_FixedRows);
+    }
 
-    if (column == mColumns.mMisc)
+    if (column == mColumns.mMisc) {
         return QVariant::fromValue(ColumnBase::TableEdit_Full);
+    }
 
-    if (column == mColumns.mBloodType)
+    if (column == mColumns.mBloodType) {
         return record.get().mBloodType;
+    }
 
     {
         auto iter = mColumns.mFlags.find(column);
 
-        if (iter != mColumns.mFlags.end())
+        if (iter != mColumns.mFlags.end()) {
             return (record.get().mFlags & iter->second) != 0;
+        }
     }
 
     {
         auto iter = mColumns.mServices.find(column);
-        if (iter != mColumns.mServices.end() && iter->second == ESM::NPC::Training)
+        if (iter != mColumns.mServices.end() && iter->second == ESM::NPC::Training) {
             return QVariant();
+        }
     }
 
     return ActorRefIdAdapter<ESM::Creature>::getData(column, data, index);
@@ -482,22 +517,23 @@ void CSMWorld::CreatureRefIdAdapter::setData(
 
     ESM::Creature creature = record.get();
 
-    if (column == mColumns.mType)
+    if (column == mColumns.mType) {
         creature.mData.mType = value.toInt();
-    else if (column == mColumns.mScale)
+    } else if (column == mColumns.mScale) {
         creature.mScale = value.toFloat();
-    else if (column == mColumns.mOriginal)
+    } else if (column == mColumns.mOriginal) {
         creature.mOriginal = getRefId(value);
-    else if (column == mColumns.mBloodType)
+    } else if (column == mColumns.mBloodType) {
         creature.mBloodType = value.toInt();
-    else {
+    } else {
         auto iter = mColumns.mFlags.find(column);
 
         if (iter != mColumns.mFlags.end()) {
-            if (value.toInt() != 0)
+            if (value.toInt() != 0) {
                 creature.mFlags |= iter->second;
-            else
+            } else {
                 creature.mFlags &= ~iter->second;
+            }
         } else {
             ActorRefIdAdapter<ESM::Creature>::setData(column, data, index, value);
 
@@ -518,11 +554,13 @@ QVariant CSMWorld::DoorRefIdAdapter::getData(
     const RefIdColumn* column, const RefIdData& data, std::int32_t index) const {
     const Record<ESM::Door>& record = data.getRecord<ESM::Door>(index, UniversalId::Type_Door);
 
-    if (column == mOpenSound)
+    if (column == mOpenSound) {
         return QString::fromUtf8(record.get().mOpenSound.getRefIdString().c_str());
+    }
 
-    if (column == mCloseSound)
+    if (column == mCloseSound) {
         return QString::fromUtf8(record.get().mCloseSound.getRefIdString().c_str());
+    }
 
     return NameRefIdAdapter<ESM::Door>::getData(column, data, index);
 }
@@ -533,11 +571,11 @@ void CSMWorld::DoorRefIdAdapter::setData(
 
     ESM::Door door = record.get();
 
-    if (column == mOpenSound)
+    if (column == mOpenSound) {
         door.mOpenSound = getRefId(value);
-    else if (column == mCloseSound)
+    } else if (column == mCloseSound) {
         door.mCloseSound = getRefId(value);
-    else {
+    } else {
         NameRefIdAdapter<ESM::Door>::setData(column, data, index, value);
 
         return;
@@ -562,40 +600,49 @@ QVariant CSMWorld::LightRefIdAdapter::getData(
     const RefIdColumn* column, const RefIdData& data, std::int32_t index) const {
     const Record<ESM::Light>& record = data.getRecord<ESM::Light>(index, UniversalId::Type_Light);
 
-    if (column == mColumns.mTime)
+    if (column == mColumns.mTime) {
         return record.get().mData.mTime;
+    }
 
-    if (column == mColumns.mRadius)
+    if (column == mColumns.mRadius) {
         return record.get().mData.mRadius;
+    }
 
-    if (column == mColumns.mColor)
+    if (column == mColumns.mColor) {
         return record.get().mData.mColor;
+    }
 
-    if (column == mColumns.mSound)
+    if (column == mColumns.mSound) {
         return QString::fromUtf8(record.get().mSound.getRefIdString().c_str());
+    }
 
     if (column == mColumns.mEmitterType) {
         std::int32_t mask = ESM::Light::Flicker | ESM::Light::FlickerSlow | ESM::Light::Pulse | ESM::Light::PulseSlow;
 
-        if ((record.get().mData.mFlags & mask) == ESM::Light::Flicker)
+        if ((record.get().mData.mFlags & mask) == ESM::Light::Flicker) {
             return 1;
+        }
 
-        if ((record.get().mData.mFlags & mask) == ESM::Light::FlickerSlow)
+        if ((record.get().mData.mFlags & mask) == ESM::Light::FlickerSlow) {
             return 2;
+        }
 
-        if ((record.get().mData.mFlags & mask) == ESM::Light::Pulse)
+        if ((record.get().mData.mFlags & mask) == ESM::Light::Pulse) {
             return 3;
+        }
 
-        if ((record.get().mData.mFlags & mask) == ESM::Light::PulseSlow)
+        if ((record.get().mData.mFlags & mask) == ESM::Light::PulseSlow) {
             return 4;
+        }
 
         return 0;
     }
 
     auto iter = mColumns.mFlags.find(column);
 
-    if (iter != mColumns.mFlags.end())
+    if (iter != mColumns.mFlags.end()) {
         return (static_cast<std::uint32_t>(record.get().mData.mFlags) & iter->second) != 0;
+    }
 
     return InventoryRefIdAdapter<ESM::Light>::getData(column, data, index);
 }
@@ -606,36 +653,38 @@ void CSMWorld::LightRefIdAdapter::setData(
 
     ESM::Light light = record.get();
 
-    if (column == mColumns.mTime)
+    if (column == mColumns.mTime) {
         light.mData.mTime = value.toInt();
-    else if (column == mColumns.mRadius)
+    } else if (column == mColumns.mRadius) {
         light.mData.mRadius = value.toInt();
-    else if (column == mColumns.mColor)
+    } else if (column == mColumns.mColor) {
         light.mData.mColor = static_cast<std::uint32_t>(value.toInt());
-    else if (column == mColumns.mSound)
+    } else if (column == mColumns.mSound) {
         light.mSound = getRefId(value);
-    else if (column == mColumns.mEmitterType) {
+    } else if (column == mColumns.mEmitterType) {
         std::int32_t mask
             = ~(ESM::Light::Flicker | ESM::Light::FlickerSlow | ESM::Light::Pulse | ESM::Light::PulseSlow);
 
-        if (value.toInt() == 0)
+        if (value.toInt() == 0) {
             light.mData.mFlags = light.mData.mFlags & mask;
-        else if (value.toInt() == 1)
+        } else if (value.toInt() == 1) {
             light.mData.mFlags = (light.mData.mFlags & mask) | ESM::Light::Flicker;
-        else if (value.toInt() == 2)
+        } else if (value.toInt() == 2) {
             light.mData.mFlags = (light.mData.mFlags & mask) | ESM::Light::FlickerSlow;
-        else if (value.toInt() == 3)
+        } else if (value.toInt() == 3) {
             light.mData.mFlags = (light.mData.mFlags & mask) | ESM::Light::Pulse;
-        else
+        } else {
             light.mData.mFlags = (light.mData.mFlags & mask) | ESM::Light::PulseSlow;
+        }
     } else {
         auto iter = mColumns.mFlags.find(column);
 
         if (iter != mColumns.mFlags.end()) {
-            if (value.toInt() != 0)
+            if (value.toInt() != 0) {
                 light.mData.mFlags |= static_cast<std::int32_t>(iter->second);
-            else
+            } else {
                 light.mData.mFlags &= ~static_cast<std::int32_t>(iter->second);
+            }
         } else {
             InventoryRefIdAdapter<ESM::Light>::setData(column, data, index, value);
 
@@ -655,8 +704,9 @@ QVariant CSMWorld::MiscRefIdAdapter::getData(
     const Record<ESM::Miscellaneous>& record
         = data.getRecord<ESM::Miscellaneous>(index, UniversalId::Type_Miscellaneous);
 
-    if (column == mKey)
+    if (column == mKey) {
         return static_cast<bool>(record.get().mData.mFlags & ESM::Miscellaneous::Key);
+    }
 
     return InventoryRefIdAdapter<ESM::Miscellaneous>::getData(column, data, index);
 }
@@ -667,9 +717,9 @@ void CSMWorld::MiscRefIdAdapter::setData(
 
     ESM::Miscellaneous misc = record.get();
 
-    if (column == mKey)
+    if (column == mKey) {
         misc.mData.mFlags = value.toInt();
-    else {
+    } else {
         InventoryRefIdAdapter<ESM::Miscellaneous>::setData(column, data, index, value);
 
         return;
@@ -699,46 +749,56 @@ QVariant CSMWorld::NpcRefIdAdapter::getData(
     const RefIdColumn* column, const RefIdData& data, std::int32_t index) const {
     const auto& record = data.getRecord<ESM::NPC>(index, UniversalId::Type_Npc);
 
-    if (column == mColumns.mRace)
+    if (column == mColumns.mRace) {
         return QString::fromUtf8(record.get().mRace.getRefIdString().c_str());
-
-    if (column == mColumns.mClass)
-        return QString::fromUtf8(record.get().mClass.getRefIdString().c_str());
-
-    if (column == mColumns.mFaction)
-        return QString::fromUtf8(record.get().mFaction.getRefIdString().c_str());
-
-    if (column == mColumns.mHair)
-        return QString::fromUtf8(record.get().mHair.getRefIdString().c_str());
-
-    if (column == mColumns.mHead)
-        return QString::fromUtf8(record.get().mHead.getRefIdString().c_str());
-
-    if (column == mColumns.mAttributes || column == mColumns.mSkills) {
-        if ((record.get().mFlags & ESM::NPC::Autocalc) != 0)
-            return QVariant::fromValue(ColumnBase::TableEdit_None);
-        else
-            return QVariant::fromValue(ColumnBase::TableEdit_FixedRows);
     }
 
-    if (column == mColumns.mMisc)
-        return QVariant::fromValue(ColumnBase::TableEdit_Full);
+    if (column == mColumns.mClass) {
+        return QString::fromUtf8(record.get().mClass.getRefIdString().c_str());
+    }
 
-    if (column == mColumns.mBloodType)
+    if (column == mColumns.mFaction) {
+        return QString::fromUtf8(record.get().mFaction.getRefIdString().c_str());
+    }
+
+    if (column == mColumns.mHair) {
+        return QString::fromUtf8(record.get().mHair.getRefIdString().c_str());
+    }
+
+    if (column == mColumns.mHead) {
+        return QString::fromUtf8(record.get().mHead.getRefIdString().c_str());
+    }
+
+    if (column == mColumns.mAttributes || column == mColumns.mSkills) {
+        if ((record.get().mFlags & ESM::NPC::Autocalc) != 0) {
+            return QVariant::fromValue(ColumnBase::TableEdit_None);
+        } else {
+            return QVariant::fromValue(ColumnBase::TableEdit_FixedRows);
+        }
+    }
+
+    if (column == mColumns.mMisc) {
+        return QVariant::fromValue(ColumnBase::TableEdit_Full);
+    }
+
+    if (column == mColumns.mBloodType) {
         return record.get().mBloodType;
+    }
 
     if (column == mColumns.mGender) {
         // Implemented this way to allow additional gender types in the future.
-        if ((record.get().mFlags & ESM::NPC::Female) == ESM::NPC::Female)
+        if ((record.get().mFlags & ESM::NPC::Female) == ESM::NPC::Female) {
             return 1;
+        }
 
         return 0;
     }
 
     auto iter = mColumns.mFlags.find(column);
 
-    if (iter != mColumns.mFlags.end())
+    if (iter != mColumns.mFlags.end()) {
         return (record.get().mFlags & iter->second) != 0;
+    }
 
     return ActorRefIdAdapter<ESM::NPC>::getData(column, data, index);
 }
@@ -749,35 +809,38 @@ void CSMWorld::NpcRefIdAdapter::setData(
 
     ESM::NPC npc = record.get();
 
-    if (column == mColumns.mRace)
+    if (column == mColumns.mRace) {
         npc.mRace = getRefId(value);
-    else if (column == mColumns.mClass)
+    } else if (column == mColumns.mClass) {
         npc.mClass = getRefId(value);
-    else if (column == mColumns.mFaction)
+    } else if (column == mColumns.mFaction) {
         npc.mFaction = getRefId(value);
-    else if (column == mColumns.mHair)
+    } else if (column == mColumns.mHair) {
         npc.mHair = getRefId(value);
-    else if (column == mColumns.mHead)
+    } else if (column == mColumns.mHead) {
         npc.mHead = getRefId(value);
-    else if (column == mColumns.mBloodType)
+    } else if (column == mColumns.mBloodType) {
         npc.mBloodType = value.toInt();
-    else if (column == mColumns.mGender) {
+    } else if (column == mColumns.mGender) {
         // Implemented this way to allow additional gender types in the future.
-        if (value.toInt() == 1)
+        if (value.toInt() == 1) {
             npc.mFlags = (npc.mFlags & ~ESM::NPC::Female) | ESM::NPC::Female;
-        else
+        } else {
             npc.mFlags = npc.mFlags & ~ESM::NPC::Female;
+        }
     } else {
         auto iter = mColumns.mFlags.find(column);
 
         if (iter != mColumns.mFlags.end()) {
-            if (value.toInt() != 0)
+            if (value.toInt() != 0) {
                 npc.mFlags |= iter->second;
-            else
+            } else {
                 npc.mFlags &= ~iter->second;
+            }
 
-            if (iter->second == ESM::NPC::Autocalc)
+            if (iter->second == ESM::NPC::Autocalc) {
                 npc.mNpdtType = (value.toInt() != 0) ? ESM::NPC::NPC_WITH_AUTOCALCULATED_STATS : ESM::NPC::NPC_DEFAULT;
+            }
         } else {
             ActorRefIdAdapter<ESM::NPC>::setData(column, data, index, value);
 
@@ -826,12 +889,13 @@ QVariant CSMWorld::NpcAttributesRefIdAdapter::getNestedData(const RefIdColumn* c
 
     const ESM::NPC::NPDTstruct52& npcStruct = record.get().mNpdt;
 
-    if (subColIndex == 0)
+    if (subColIndex == 0) {
         return subRowIndex;
-    else if (subColIndex == 1) {
+    } else if (subColIndex == 1) {
         const ESM::RefId attribute = ESM::Attribute::indexToRefId(subRowIndex);
-        if (!attribute.empty())
+        if (!attribute.empty()) {
             return static_cast<std::int32_t>(npcStruct.getAttribute(attribute));
+        }
     }
     return QVariant(); // throw an exception here?
 }
@@ -843,10 +907,11 @@ void CSMWorld::NpcAttributesRefIdAdapter::setNestedData(const RefIdColumn* colum
     ESM::NPC::NPDTstruct52& npcStruct = npc.mNpdt;
 
     const ESM::RefId attribute = ESM::Attribute::indexToRefId(subRowIndex);
-    if (subColIndex == 1 && !attribute.empty())
+    if (subColIndex == 1 && !attribute.empty()) {
         npcStruct.mAttributes[attribute] = static_cast<std::uint8_t>(value.toInt());
-    else
+    } else {
         return; // throw an exception here?
+    }
 
     record.setModified(npc);
 }
@@ -900,15 +965,17 @@ QVariant CSMWorld::NpcSkillsRefIdAdapter::getNestedData(const RefIdColumn* colum
     const ESM::NPC::NPDTstruct52& npcStruct = record.get().mNpdt;
 
     const ESM::RefId skill = ESM::Skill::indexToRefId(subRowIndex);
-    if (skill.empty())
+    if (skill.empty()) {
         throw std::runtime_error("index out of range");
+    }
 
-    if (subColIndex == 0)
+    if (subColIndex == 0) {
         return subRowIndex;
-    else if (subColIndex == 1)
+    } else if (subColIndex == 1) {
         return static_cast<std::int32_t>(npcStruct.getSkill(skill));
-    else
+    } else {
         return QVariant(); // throw an exception here?
+    }
 }
 
 void CSMWorld::NpcSkillsRefIdAdapter::setNestedData(const RefIdColumn* column, RefIdData& data, std::int32_t row,
@@ -918,13 +985,15 @@ void CSMWorld::NpcSkillsRefIdAdapter::setNestedData(const RefIdColumn* column, R
     ESM::NPC::NPDTstruct52& npcStruct = npc.mNpdt;
 
     const ESM::RefId skill = ESM::Skill::indexToRefId(subRowIndex);
-    if (skill.empty())
+    if (skill.empty()) {
         throw std::runtime_error("index out of range");
+    }
 
-    if (subColIndex == 1)
+    if (subColIndex == 1) {
         npcStruct.mSkills[skill] = static_cast<std::uint8_t>(value.toInt());
-    else
+    } else {
         return; // throw an exception here?
+    }
 
     record.setModified(npc);
 }
@@ -966,7 +1035,7 @@ QVariant CSMWorld::NpcMiscRefIdAdapter::getNestedData(const RefIdColumn* column,
 
     bool autoCalc = (record.get().mFlags & ESM::NPC::Autocalc) != 0;
 
-    if (autoCalc)
+    if (autoCalc) {
         switch (subColIndex) {
             case 0:
                 return static_cast<std::int32_t>(record.get().mNpdt.mLevel);
@@ -985,7 +1054,7 @@ QVariant CSMWorld::NpcMiscRefIdAdapter::getNestedData(const RefIdColumn* column,
             default:
                 return QVariant(); // throw an exception here?
         }
-    else
+    } else {
         switch (subColIndex) {
             case 0:
                 return static_cast<std::int32_t>(record.get().mNpdt.mLevel);
@@ -1006,6 +1075,7 @@ QVariant CSMWorld::NpcMiscRefIdAdapter::getNestedData(const RefIdColumn* column,
             default:
                 return QVariant(); // throw an exception here?
         }
+    }
 }
 
 void CSMWorld::NpcMiscRefIdAdapter::setNestedData(const RefIdColumn* column, RefIdData& data, std::int32_t row,
@@ -1015,7 +1085,7 @@ void CSMWorld::NpcMiscRefIdAdapter::setNestedData(const RefIdColumn* column, Ref
 
     bool autoCalc = (record.get().mFlags & ESM::NPC::Autocalc) != 0;
 
-    if (autoCalc)
+    if (autoCalc) {
         switch (subColIndex) {
             case 0:
                 npc.mNpdt.mLevel = static_cast<std::int16_t>(value.toInt());
@@ -1039,7 +1109,7 @@ void CSMWorld::NpcMiscRefIdAdapter::setNestedData(const RefIdColumn* column, Ref
             default:
                 return; // throw an exception here?
         }
-    else
+    } else {
         switch (subColIndex) {
             case 0:
                 npc.mNpdt.mLevel = static_cast<std::int16_t>(value.toInt());
@@ -1068,6 +1138,7 @@ void CSMWorld::NpcMiscRefIdAdapter::setNestedData(const RefIdColumn* column, Ref
             default:
                 return; // throw an exception here?
         }
+    }
 
     record.setModified(npc);
 }
@@ -1120,12 +1191,13 @@ QVariant CSMWorld::CreatureAttributesRefIdAdapter::getNestedData(const RefIdColu
 
     const ESM::Creature& creature = record.get();
 
-    if (subColIndex == 0)
+    if (subColIndex == 0) {
         return subRowIndex;
-    else if (subColIndex == 1) {
+    } else if (subColIndex == 1) {
         const ESM::RefId attribute = ESM::Attribute::indexToRefId(subRowIndex);
-        if (!attribute.empty())
+        if (!attribute.empty()) {
             return creature.mData.getAttribute(attribute);
+        }
     }
     return QVariant(); // throw an exception here?
 }
@@ -1191,15 +1263,17 @@ QVariant CSMWorld::CreatureAttackRefIdAdapter::getNestedData(const RefIdColumn* 
 
     const ESM::Creature& creature = record.get();
 
-    if (subRowIndex < 0 || subRowIndex > 2)
+    if (subRowIndex < 0 || subRowIndex > 2) {
         throw std::runtime_error("index out of range");
+    }
 
-    if (subColIndex == 0)
+    if (subColIndex == 0) {
         return subRowIndex + 1;
-    else if (subColIndex == 1 || subColIndex == 2)
+    } else if (subColIndex == 1 || subColIndex == 2) {
         return creature.mData.mAttack[(subRowIndex * 2) + (subColIndex - 1)];
-    else
+    } else {
         throw std::runtime_error("index out of range");
+    }
 }
 
 void CSMWorld::CreatureAttackRefIdAdapter::setNestedData(const RefIdColumn* column, RefIdData& data, std::int32_t row,
@@ -1207,13 +1281,15 @@ void CSMWorld::CreatureAttackRefIdAdapter::setNestedData(const RefIdColumn* colu
     Record<ESM::Creature>& record = data.getRecord<ESM::Creature>(row, UniversalId::Type_Creature);
     ESM::Creature creature = record.get();
 
-    if (subRowIndex < 0 || subRowIndex > 2)
+    if (subRowIndex < 0 || subRowIndex > 2) {
         throw std::runtime_error("index out of range");
+    }
 
-    if (subColIndex == 1 || subColIndex == 2)
+    if (subColIndex == 1 || subColIndex == 2) {
         creature.mData.mAttack[(subRowIndex * 2) + (subColIndex - 1)] = value.toInt();
-    else
+    } else {
         return; // throw an exception here?
+    }
 
     record.setModified(creature);
 }
@@ -1347,33 +1423,41 @@ QVariant CSMWorld::WeaponRefIdAdapter::getData(
     const RefIdColumn* column, const RefIdData& data, std::int32_t index) const {
     const Record<ESM::Weapon>& record = data.getRecord<ESM::Weapon>(index, UniversalId::Type_Weapon);
 
-    if (column == mColumns.mType)
+    if (column == mColumns.mType) {
         return ESM::Weapon::refIdToIndex(record.get().mData.mType);
+    }
 
-    if (column == mColumns.mHealth)
+    if (column == mColumns.mHealth) {
         return record.get().mData.mHealth;
+    }
 
-    if (column == mColumns.mSpeed)
+    if (column == mColumns.mSpeed) {
         return record.get().mData.mSpeed;
+    }
 
-    if (column == mColumns.mReach)
+    if (column == mColumns.mReach) {
         return record.get().mData.mReach;
+    }
 
     for (std::int32_t i = 0; i < 2; ++i) {
-        if (column == mColumns.mChop[i])
+        if (column == mColumns.mChop[i]) {
             return record.get().mData.mChop[static_cast<std::size_t>(i)];
+        }
 
-        if (column == mColumns.mSlash[i])
+        if (column == mColumns.mSlash[i]) {
             return record.get().mData.mSlash[static_cast<std::size_t>(i)];
+        }
 
-        if (column == mColumns.mThrust[i])
+        if (column == mColumns.mThrust[i]) {
             return record.get().mData.mThrust[static_cast<std::size_t>(i)];
+        }
     }
 
     auto iter = mColumns.mFlags.find(column);
 
-    if (iter != mColumns.mFlags.end())
+    if (iter != mColumns.mFlags.end()) {
         return (static_cast<std::uint32_t>(record.get().mData.mFlags) & iter->second) != 0;
+    }
 
     return EnchantableRefIdAdapter<ESM::Weapon>::getData(column, data, index);
 }
@@ -1384,34 +1468,35 @@ void CSMWorld::WeaponRefIdAdapter::setData(
 
     ESM::Weapon weapon = record.get();
 
-    if (column == mColumns.mType)
+    if (column == mColumns.mType) {
         weapon.mData.mType = ESM::Weapon::indexToRefId(value.toInt());
-    else if (column == mColumns.mHealth)
+    } else if (column == mColumns.mHealth) {
         weapon.mData.mHealth = static_cast<std::uint16_t>(value.toInt());
-    else if (column == mColumns.mSpeed)
+    } else if (column == mColumns.mSpeed) {
         weapon.mData.mSpeed = value.toFloat();
-    else if (column == mColumns.mReach)
+    } else if (column == mColumns.mReach) {
         weapon.mData.mReach = value.toFloat();
-    else if (column == mColumns.mChop[0])
+    } else if (column == mColumns.mChop[0]) {
         weapon.mData.mChop[0] = static_cast<std::uint8_t>(value.toInt());
-    else if (column == mColumns.mChop[1])
+    } else if (column == mColumns.mChop[1]) {
         weapon.mData.mChop[1] = static_cast<std::uint8_t>(value.toInt());
-    else if (column == mColumns.mSlash[0])
+    } else if (column == mColumns.mSlash[0]) {
         weapon.mData.mSlash[0] = static_cast<std::uint8_t>(value.toInt());
-    else if (column == mColumns.mSlash[1])
+    } else if (column == mColumns.mSlash[1]) {
         weapon.mData.mSlash[1] = static_cast<std::uint8_t>(value.toInt());
-    else if (column == mColumns.mThrust[0])
+    } else if (column == mColumns.mThrust[0]) {
         weapon.mData.mThrust[0] = static_cast<std::uint8_t>(value.toInt());
-    else if (column == mColumns.mThrust[1])
+    } else if (column == mColumns.mThrust[1]) {
         weapon.mData.mThrust[1] = static_cast<std::uint8_t>(value.toInt());
-    else {
+    } else {
         auto iter = mColumns.mFlags.find(column);
 
         if (iter != mColumns.mFlags.end()) {
-            if (value.toInt() != 0)
+            if (value.toInt() != 0) {
                 weapon.mData.mFlags |= static_cast<std::int32_t>(iter->second);
-            else
+            } else {
                 weapon.mData.mFlags &= ~static_cast<std::int32_t>(iter->second);
+            }
         } else {
             EnchantableRefIdAdapter<ESM::Weapon>::setData(column, data, index, value);
             return; // Don't overwrite changes made by base class

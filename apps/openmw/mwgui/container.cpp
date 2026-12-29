@@ -93,8 +93,9 @@ void ContainerWindow::onItemSelected(std::int32_t index) {
     MWWorld::Ptr object = item.mBase;
     std::size_t count = item.mCount;
     bool shift = MyGUI::InputManager::getInstance().isShiftPressed();
-    if (MyGUI::InputManager::getInstance().isControlPressed())
+    if (MyGUI::InputManager::getInstance().isControlPressed()) {
         count = 1;
+    }
 
     mSelectedItem = mSortModel->mapToSource(index);
 
@@ -104,59 +105,69 @@ void ContainerWindow::onItemSelected(std::int32_t index) {
         name += MWGui::ToolTips::getSoulString(object.getCellRef());
         dialog->openCountDialog(name, "#{sTake}", static_cast<std::int32_t>(count));
         dialog->eventOkClicked.clear();
-        if (Settings::gui().mControllerMenus || MyGUI::InputManager::getInstance().isAltPressed())
+        if (Settings::gui().mControllerMenus || MyGUI::InputManager::getInstance().isAltPressed()) {
             dialog->eventOkClicked += MyGUI::newDelegate(this, &ContainerWindow::transferItem);
-        else
+        } else {
             dialog->eventOkClicked += MyGUI::newDelegate(this, &ContainerWindow::dragItem);
-    } else if (Settings::gui().mControllerMenus || MyGUI::InputManager::getInstance().isAltPressed())
+        }
+    } else if (Settings::gui().mControllerMenus || MyGUI::InputManager::getInstance().isAltPressed()) {
         transferItem(nullptr, count);
-    else
+    } else {
         dragItem(nullptr, count);
+    }
 }
 
 void ContainerWindow::dragItem(MyGUI::Widget* /*sender*/, std::size_t count) {
-    if (mModel == nullptr)
+    if (mModel == nullptr) {
         return;
+    }
 
     const ItemStack item = mModel->getItem(mSelectedItem);
 
-    if (!mModel->onTakeItem(item.mBase, static_cast<std::int32_t>(count)))
+    if (!mModel->onTakeItem(item.mBase, static_cast<std::int32_t>(count))) {
         return;
+    }
 
     mDragAndDrop->startDrag(mSelectedItem, mSortModel, mModel, mItemView, count);
 }
 
 void ContainerWindow::transferItem(MyGUI::Widget* /*sender*/, std::size_t count) {
-    if (mModel == nullptr)
+    if (mModel == nullptr) {
         return;
+    }
 
     const ItemStack item = mModel->getItem(mSelectedItem);
 
-    if (!mModel->onTakeItem(item.mBase, static_cast<std::int32_t>(count)))
+    if (!mModel->onTakeItem(item.mBase, static_cast<std::int32_t>(count))) {
         return;
+    }
 
     mItemTransfer->apply(item, count, *mItemView);
 }
 
 void ContainerWindow::dropItem() {
-    if (mModel == nullptr)
+    if (mModel == nullptr) {
         return;
+    }
 
     bool success
         = mModel->onDropItem(mDragAndDrop->mItem.mBase, static_cast<std::int32_t>(mDragAndDrop->mDraggedCount));
 
-    if (success)
+    if (success) {
         mDragAndDrop->drop(mModel, mItemView);
+    }
 }
 
 void ContainerWindow::onBackgroundSelected() {
-    if (mDragAndDrop->mIsOnDragAndDrop)
+    if (mDragAndDrop->mIsOnDragAndDrop) {
         dropItem();
+    }
 }
 
 void ContainerWindow::setPtr(const MWWorld::Ptr& container) {
-    if (container.isEmpty() || (container.getType() != ESM::REC_CONT && !container.getClass().isActor()))
+    if (container.isEmpty() || (container.getType() != ESM::REC_CONT && !container.getClass().isActor())) {
         throw std::runtime_error("Invalid argument in ContainerWindow::setPtr");
+    }
     bool lootAnyway = mTreatNextOpenAsLoot;
     mTreatNextOpenAsLoot = false;
     mPtr = container;
@@ -169,8 +180,9 @@ void ContainerWindow::setPtr(const MWWorld::Ptr& container) {
             // we are stealing stuff
             model = std::make_unique<PickpocketItemModel>(mPtr, std::make_unique<InventoryItemModel>(container),
                 !mPtr.getClass().getCreatureStats(mPtr).getKnockedDown());
-        } else
+        } else {
             model = std::make_unique<InventoryItemModel>(container);
+        }
     } else {
         model = std::make_unique<ContainerItemModel>(container);
     }
@@ -201,14 +213,17 @@ void ContainerWindow::onOpen() {
 
 void ContainerWindow::onClose() {
     // Make sure the window was actually closed and not temporarily hidden.
-    if (MWBase::Environment::get().getWindowManager()->containsMode(GM_Container))
+    if (MWBase::Environment::get().getWindowManager()->containsMode(GM_Container)) {
         return;
+    }
 
-    if (mModel)
+    if (mModel) {
         mModel->onClose();
+    }
 
-    if (!mPtr.isEmpty())
+    if (!mPtr.isEmpty()) {
         MWBase::Environment::get().getMechanicsManager()->onClose(mPtr);
+    }
     resetReference();
 
     mItemTransfer->removeTarget(*mItemView);
@@ -219,10 +234,12 @@ void ContainerWindow::onCloseButtonClicked(MyGUI::Widget* /*sender*/) {
 }
 
 void ContainerWindow::onTakeAllButtonClicked(MyGUI::Widget* /*sender*/) {
-    if (!mModel)
+    if (!mModel) {
         return;
-    if (mDragAndDrop != nullptr && mDragAndDrop->mIsOnDragAndDrop)
+    }
+    if (mDragAndDrop != nullptr && mDragAndDrop->mIsOnDragAndDrop) {
         return;
+    }
 
     MWBase::Environment::get().getWindowManager()->setKeyFocusWidget(mCloseButton);
 
@@ -236,8 +253,9 @@ void ContainerWindow::onTakeAllButtonClicked(MyGUI::Widget* /*sender*/) {
         MWWorld::InventoryStore& invStore = mPtr.getClass().getInventoryStore(mPtr);
         for (std::size_t i = 0; i < mModel->getItemCount(); ++i) {
             const ItemStack& item = mModel->getItem(static_cast<ItemModel::ModelIndex>(i));
-            if (invStore.isEquipped(item.mBase) == false)
+            if (invStore.isEquipped(item.mBase) == false) {
                 continue;
+            }
 
             invStore.unequipItem(item.mBase);
         }
@@ -255,8 +273,9 @@ void ContainerWindow::onTakeAllButtonClicked(MyGUI::Widget* /*sender*/) {
 
         const ItemStack item = mModel->getItem(static_cast<ItemModel::ModelIndex>(i));
 
-        if (!mModel->onTakeItem(item.mBase, static_cast<std::int32_t>(item.mCount)))
+        if (!mModel->onTakeItem(item.mBase, static_cast<std::int32_t>(item.mCount))) {
             break;
+        }
 
         mModel->moveItem(item, item.mCount, playerModel);
     }
@@ -272,9 +291,9 @@ void ContainerWindow::onDisposeCorpseButtonClicked(MyGUI::Widget* /*sender*/) {
         MWWorld::Ptr ptr = mPtr;
         onTakeAllButtonClicked(mTakeButton);
 
-        if (ptr.getClass().isPersistent(ptr))
+        if (ptr.getClass().isPersistent(ptr)) {
             MWBase::Environment::get().getWindowManager()->messageBox("#{sDisposeCorpseFail}");
-        else {
+        } else {
             MWMechanics::CreatureStats& creatureStats = ptr.getClass().getCreatureStats(ptr);
 
             // If we dispose corpse before end of death animation, we should update death counter counter manually.
@@ -292,8 +311,9 @@ void ContainerWindow::onDisposeCorpseButtonClicked(MyGUI::Widget* /*sender*/) {
 
                 // Clean up summoned creatures as well
                 auto& creatureMap = creatureStats.getSummonedCreatureMap();
-                for (const auto& creature : creatureMap)
+                for (const auto& creature : creatureMap) {
                     MWBase::Environment::get().getMechanicsManager()->cleanupSummonedCreature(creature.second);
+                }
                 creatureMap.clear();
 
                 // Check if we are a summon and inform our master we've bit the dust
@@ -325,30 +345,34 @@ void ContainerWindow::onReferenceUnavailable() {
 }
 
 void ContainerWindow::onDeleteCustomData(const MWWorld::Ptr& ptr) {
-    if (mModel && mModel->usesContainer(ptr))
+    if (mModel && mModel->usesContainer(ptr)) {
         MWBase::Environment::get().getWindowManager()->removeGuiMode(GM_Container);
+    }
 }
 
 ControllerButtons* ContainerWindow::getControllerButtons() {
-    if (mDisposeCorpseButton->getVisible())
+    if (mDisposeCorpseButton->getVisible()) {
         mControllerButtons.mR1 = "#{Interface:DisposeOfCorpse}";
-    else
+    } else {
         mControllerButtons.mR1.clear();
+    }
     return &mControllerButtons;
 }
 
 bool ContainerWindow::onControllerButtonEvent(const SDL_GamepadButtonEvent& arg) {
     if (arg.button == SDL_GAMEPAD_BUTTON_SOUTH) {
         std::int32_t index = mItemView->getControllerFocus();
-        if (index >= 0 && index < mItemView->getItemCount())
+        if (index >= 0 && index < mItemView->getItemCount()) {
             onItemSelected(index);
+        }
     } else if (arg.button == SDL_GAMEPAD_BUTTON_EAST) {
         onCloseButtonClicked(mCloseButton);
     } else if (arg.button == SDL_GAMEPAD_BUTTON_WEST) {
         onTakeAllButtonClicked(mTakeButton);
     } else if (arg.button == SDL_GAMEPAD_BUTTON_RIGHT_SHOULDER) {
-        if (mDisposeCorpseButton->getVisible())
+        if (mDisposeCorpseButton->getVisible()) {
             onDisposeCorpseButtonClicked(mDisposeCorpseButton);
+        }
     } else if (arg.button == SDL_GAMEPAD_BUTTON_RIGHT_STICK || arg.button == SDL_GAMEPAD_BUTTON_DPAD_UP
         || arg.button == SDL_GAMEPAD_BUTTON_DPAD_DOWN || arg.button == SDL_GAMEPAD_BUTTON_DPAD_LEFT
         || arg.button == SDL_GAMEPAD_BUTTON_DPAD_RIGHT) {
@@ -373,7 +397,8 @@ void ContainerWindow::onFrame(float dt) {
 }
 
 void ContainerWindow::onInventoryUpdate(const MWWorld::Ptr& ptr) {
-    if (ptr == mPtr)
+    if (ptr == mPtr) {
         mUpdateNextFrame = true;
+    }
 }
 } // namespace MWGui

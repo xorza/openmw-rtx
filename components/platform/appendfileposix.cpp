@@ -25,10 +25,12 @@ void AppendFile::Closing::close(const Handle hold) noexcept {
 bool AppendFile::write(std::string_view bytes) const {
     while (isOpen() && !bytes.empty()) {
         const ssize_t written = ::write(static_cast<std::int32_t>(mHold.get()), bytes.data(), bytes.size());
-        if (written < 0 && errno == EINTR)
+        if (written < 0 && errno == EINTR) {
             continue;
-        if (written <= 0)
+        }
+        if (written <= 0) {
             return false;
+        }
         bytes.remove_prefix(static_cast<std::size_t>(written));
     }
     return isOpen();

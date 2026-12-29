@@ -69,9 +69,9 @@ void ESM4::Road::load(ESM4::Reader& reader) {
                         // FIXME: instead of looping each time, maybe use a map?
                         bool found = false;
                         for (std::size_t k = 0; k < mNodes.size(); ++k) {
-                            if (linkPt.x != mNodes[k].x || linkPt.y != mNodes[k].y || linkPt.z != mNodes[k].z)
+                            if (linkPt.x != mNodes[k].x || linkPt.y != mNodes[k].y || linkPt.z != mNodes[k].z) {
                                 continue;
-                            else {
+                            } else {
                                 link.endNode = static_cast<std::int16_t>(k);
                                 mLinks.push_back(link);
 
@@ -80,9 +80,10 @@ void ESM4::Road::load(ESM4::Reader& reader) {
                             }
                         }
 
-                        if (!found)
+                        if (!found) {
                             throw std::runtime_error("ESM4::ROAD::PGRR - Unknown link point " + std::to_string(j)
                                 + "at node " + std::to_string(i) + ".");
+                        }
                     }
                 }
 

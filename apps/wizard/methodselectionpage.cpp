@@ -36,8 +36,9 @@ Wizard::MethodSelectionPage::MethodSelectionPage(QWidget* parent)
 }
 
 std::int32_t Wizard::MethodSelectionPage::nextId() const {
-    if (field(QStringLiteral("installation.retailDisc")).toBool())
+    if (field(QStringLiteral("installation.retailDisc")).toBool()) {
         return MainWizard::Page_InstallationTarget;
+    }
 
     return MainWizard::Page_ExistingInstallation;
 }

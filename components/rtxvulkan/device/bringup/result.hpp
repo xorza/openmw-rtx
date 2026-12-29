@@ -72,14 +72,16 @@ std::vector<T> enumerateChecked(const Check& check, const char* call, Enumerate&
     for (std::int32_t asked = 0; asked < sEnumerationTries; ++asked) {
         std::uint32_t count = 0;
         check(enumerate(&count, nullptr), call);
-        if (count == 0)
+        if (count == 0) {
             return into;
+        }
 
         into.assign(count, prototype);
 
         const VkResult filled = enumerate(&count, into.data());
-        if (filled == VK_INCOMPLETE)
+        if (filled == VK_INCOMPLETE) {
             continue;
+        }
 
         check(filled, call);
 

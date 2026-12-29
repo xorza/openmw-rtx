@@ -14,8 +14,9 @@ std::uint32_t wholeSeconds(std::chrono::steady_clock::duration duration) {
 } // namespace
 
 bool HangLimit::resume() {
-    if (mPauses == 0)
+    if (mPauses == 0) {
         return false;
+    }
     --mPauses;
     return true;
 }
@@ -46,8 +47,9 @@ HangAnswer HangWatch::wake(const HangWake& read) {
 
     mCounting = !read.mHeld && (read.mLimitSeconds != 0 || mReported);
 
-    if (read.mHeld)
+    if (read.mHeld) {
         return HangQuiet{};
+    }
 
     // A stall already reported keeps its count through a limit turned off, which the line for its
     // frames coming again says.
@@ -56,12 +58,14 @@ HangAnswer HangWatch::wake(const HangWake& read) {
         return HangQuiet{};
     }
 
-    if (counted)
+    if (counted) {
         mStalledFor += step;
+    }
 
     const std::uint32_t stalled = wholeSeconds(mStalledFor);
-    if (read.mLimitSeconds == 0 || mReported || stalled < read.mLimitSeconds)
+    if (read.mLimitSeconds == 0 || mReported || stalled < read.mLimitSeconds) {
         return HangQuiet{};
+    }
 
     mReported = true;
     return HangFound{ stalled, mLastFrames };

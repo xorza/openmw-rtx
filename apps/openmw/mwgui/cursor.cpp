@@ -25,14 +25,15 @@ void ResourceImageSetPointerFix::deserialization(MyGUI::xml::ElementPtr node, My
         auto key = info->findAttribute("key");
         auto value = info->findAttribute("value");
 
-        if (key == "Point")
+        if (key == "Point") {
             mPoint = MyGUI::IntPoint::parse(value);
-        else if (key == "Size")
+        } else if (key == "Size") {
             mSize = MyGUI::IntSize::parse(value);
-        else if (key == "Rotation")
+        } else if (key == "Rotation") {
             mRotation = MyGUI::utility::parseInt(value);
-        else if (key == "Resource")
+        } else if (key == "Resource") {
             mImageSet = MyGUI::ResourceManager::getInstance().getByName(value)->castType<MyGUI::ResourceImageSet>();
+        }
     }
 }
 
@@ -41,8 +42,9 @@ std::int32_t ResourceImageSetPointerFix::getRotation() {
 }
 
 void ResourceImageSetPointerFix::setImage(MyGUI::ImageBox* image) {
-    if (mImageSet != nullptr)
+    if (mImageSet != nullptr) {
         image->setItemResourceInfo(mImageSet->getIndexInfo(0, 0));
+    }
 }
 
 void ResourceImageSetPointerFix::setPosition(MyGUI::ImageBox* image, const MyGUI::IntPoint& point) {

@@ -528,8 +528,9 @@ std::string Reader::versionToString(std::uint32_t version) {
 
 void Reader::parse(Files::IStreamPtr&& stream) {
     const bool writeDebug = sWriteNifDebugLog;
-    if (writeDebug)
+    if (writeDebug) {
         Log(Debug::Verbose) << "NIF Debug: Reading file: '" << mFilename << "'";
+    }
 
     NIFStream nif(*this, std::move(stream), mEncoder);
 
@@ -541,8 +542,9 @@ void Reader::parse(Files::IStreamPtr&& stream) {
     };
     const bool supportedHeader = std::any_of(verStrings.begin(), verStrings.end(),
         [&](const std::string& verString) { return head.starts_with(verString); });
-    if (!supportedHeader)
+    if (!supportedHeader) {
         throw Nif::Exception("Invalid NIF header: " + head, mFilename);
+    }
 
     // Get BCD version
     nif.read(mVersion);
@@ -564,16 +566,19 @@ void Reader::parse(Files::IStreamPtr&& stream) {
 
     {
         std::uint8_t endianness = 1;
-        if (hasEndianness)
+        if (hasEndianness) {
             nif.read(endianness);
+        }
 
         // TODO: find some big-endian files and investigate the difference
-        if (endianness == 0)
+        if (endianness == 0) {
             throw Nif::Exception("Big endian NIF files are unsupported", mFilename);
+        }
     }
 
-    if (hasUserVersion)
+    if (hasUserVersion) {
         nif.read(mUserVersion);
+    }
 
     const auto recordsCount = nif.get<std::uint32_t>();
 
@@ -582,41 +587,46 @@ void Reader::parse(Files::IStreamPtr&& stream) {
     // Bethesda stream header
     {
         bool hasBSStreamHeader = false;
-        if (mVersion == NIFFile::VER_OB_OLD)
+        if (mVersion == NIFFile::VER_OB_OLD) {
             hasBSStreamHeader = true;
-        else if (mUserVersion >= 3 && mVersion >= NIFStream::generateVersion(10, 1, 0, 0)) {
-            if (mVersion <= NIFFile::VER_OB || mVersion == NIFFile::VER_BGS)
+        } else if (mUserVersion >= 3 && mVersion >= NIFStream::generateVersion(10, 1, 0, 0)) {
+            if (mVersion <= NIFFile::VER_OB || mVersion == NIFFile::VER_BGS) {
                 hasBSStreamHeader = mUserVersion <= 11 || mVersion >= NIFFile::VER_OB;
+            }
         }
 
         if (hasBSStreamHeader) {
             nif.read(mBethVersion);
             nif.getExportString(); // Author
-            if (mBethVersion >= 131)
+            if (mBethVersion >= 131) {
                 nif.get<std::uint32_t>(); // Unknown
-            else
+            } else {
                 nif.getExportString(); // Process script
+            }
             nif.getExportString(); // Export script
-            if (mBethVersion >= 103)
+            if (mBethVersion >= 103) {
                 nif.getExportString(); // Max file path
+            }
         }
     }
 
     if (writeDebug) {
         std::stringstream versionInfo;
         versionInfo << "NIF Debug: Version: " << versionToString(mVersion);
-        if (mUserVersion)
+        if (mUserVersion) {
             versionInfo << "\nUser version: " << mUserVersion;
-        if (mBethVersion)
+        }
+        if (mBethVersion) {
             versionInfo << "\nBSStream version: " << mBethVersion;
+        }
         Log(Debug::Verbose) << versionInfo.str();
     }
 
     if (hasRecTypeListings) {
         // TODO: 20.3.1.2 uses DJB hashes instead of strings
-        if (hasRecTypeHashes)
+        if (hasRecTypeHashes) {
             throw Nif::Exception("Hashed record types are unsupported", mFilename);
-        else {
+        } else {
             nif.getSizedStrings(recTypes, nif.get<std::uint16_t>());
             nif.readVector(recTypeIndices, recordsCount);
         }
@@ -651,18 +661,21 @@ void Reader::parse(Files::IStreamPtr&& stream) {
         }
 
         // Record separator. Some Havok records in Oblivion do not have it.
-        if (hasRecordSeparators && !rec.starts_with("bhk") && nif.get<std::int32_t>())
+        if (hasRecordSeparators && !rec.starts_with("bhk") && nif.get<std::int32_t>()) {
             throw Nif::Exception("Non-zero separator precedes " + rec + ", index " + std::to_string(i), mFilename);
+        }
 
         const auto entry = factories.find(rec);
 
-        if (entry == factories.end())
+        if (entry == factories.end()) {
             throw Nif::Exception("Unknown record type " + rec, mFilename);
+        }
 
         r = entry->second();
 
-        if (writeDebug)
+        if (writeDebug) {
             Log(Debug::Verbose) << "NIF Debug: Reading record of type " << rec << ", index " << i;
+        }
 
         assert(r != nullptr);
         assert(r->mRecordType != RC_MISSING);
@@ -691,13 +704,15 @@ void Reader::parse(Files::IStreamPtr&& stream) {
             }
         }
     }
-    if (doesNotPointWarnings > maxDoesNotPointWarnings)
+    if (doesNotPointWarnings > maxDoesNotPointWarnings) {
         Log(Debug::Warning) << "NIFFile Warning: " << doesNotPointWarnings - maxDoesNotPointWarnings
                             << " more roots did not point to a record. File: " << mFilename;
+    }
 
     // Once parsing is done, do post-processing.
-    for (const auto& record : mRecords)
+    for (const auto& record : mRecords) {
         record->post(*this);
+    }
 }
 
 void Reader::setUseSkinning(bool skinning) {
@@ -711,8 +726,9 @@ void Reader::setWriteNifDebugLog(bool value) {
 }
 
 std::string Reader::getString(std::uint32_t index) const {
-    if (index == std::numeric_limits<std::uint32_t>::max())
+    if (index == std::numeric_limits<std::uint32_t>::max()) {
         return std::string();
+    }
     return mStrings.at(index);
 }
 

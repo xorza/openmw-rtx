@@ -44,8 +44,9 @@ void StateUpdater::apply(osg::StateSet* stateset, osg::NodeVisitor* nv) {
         auto* ubb
             = dynamic_cast<osg::UniformBufferBinding*>(stateset->getAttribute(osg::StateAttribute::UNIFORMBUFFERBINDING,
                 static_cast<std::int32_t>(Resource::SceneManager::UBOBinding::PostProcessor)));
-        if (!ubb)
+        if (!ubb) {
             throw std::runtime_error("StateUpdater::apply: failed to get an UniformBufferBinding!");
+        }
 
         auto& dest = static_cast<osg::BufferTemplate<UniformData::BufferType>*>(ubb->getBufferData())->getData();
         mData.copyTo(dest);
@@ -61,7 +62,8 @@ void StateUpdater::apply(osg::StateSet* stateset, osg::NodeVisitor* nv) {
         std::apply([&](const auto&... v) { (setUniform(v), ...); }, mData.getData());
     }
 
-    if (mPointLightBuffer)
+    if (mPointLightBuffer) {
         mPointLightBuffer->applyUniforms(nv->getTraversalNumber(), stateset);
+    }
 }
 } // namespace Fx

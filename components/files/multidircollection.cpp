@@ -20,8 +20,9 @@ MultiDirCollection::MultiDirCollection(const Files::PathContainer& directories, 
             const auto& path = dirIter.path();
 
             std::string ext = Files::pathToUnicodeString(path.extension());
-            if (ext.size() != extension.size() + 1 || !Misc::StringUtils::ciEndsWith(ext, extension))
+            if (ext.size() != extension.size() + 1 || !Misc::StringUtils::ciEndsWith(ext, extension)) {
                 continue;
+            }
 
             const auto filename = Files::pathToUnicodeString(path.filename());
 
@@ -43,8 +44,9 @@ MultiDirCollection::MultiDirCollection(const Files::PathContainer& directories, 
 std::filesystem::path MultiDirCollection::getPath(std::string_view file) const {
     auto iter = mFiles.find(file);
 
-    if (iter == mFiles.end())
+    if (iter == mFiles.end()) {
         throw std::runtime_error("file " + std::string(file) + " not found");
+    }
 
     return iter->second;
 }

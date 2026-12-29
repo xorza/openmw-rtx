@@ -71,16 +71,18 @@ void run(RipplePass& ripples, CommandPool& pool, std::span<const RippleImpulse> 
 std::int32_t frontOf(const std::vector<float>& surface) {
     constexpr auto centre = static_cast<std::int32_t>(Shaders::RIPPLE_GRID / 2);
     float largest = 0.0f;
-    for (std::int32_t away = 0; away <= 60; ++away)
+    for (std::int32_t away = 0; away <= 60; ++away) {
         largest = std::max(largest, std::abs(surface[texelOf(centre + away, centre)]));
+    }
 
     std::int32_t front = 0;
     for (std::int32_t away = 1; away < 60; ++away) {
         const float here = std::abs(surface[texelOf(centre + away, centre)]);
         const bool crest = here >= std::abs(surface[texelOf(centre + away - 1, centre)])
             && here >= std::abs(surface[texelOf(centre + away + 1, centre)]);
-        if (crest && here > 0.1f * largest)
+        if (crest && here > 0.1f * largest) {
             front = away;
+        }
     }
     return front;
 }
@@ -148,9 +150,10 @@ TEST_F(RtxRipplePassTest, aFootfallPressesARingThatSpreadsAndStaysSymmetric) {
     const float radius = footfall[0].mSize / Shaders::RIPPLE_TEXEL;
     const float carried = std::sqrt(Shaders::RIPPLE_STIFFNESS) * 60.0f;
     EXPECT_NEAR(static_cast<float>(frontOf(surface)), carried + radius, 2.0f) << "the front's crest";
-    for (auto away = static_cast<std::int32_t>(std::ceil(carried + 2.0f * radius)); away <= 60; ++away)
+    for (auto away = static_cast<std::int32_t>(std::ceil(carried + 2.0f * radius)); away <= 60; ++away) {
         EXPECT_LT(std::abs(surface[texelOf(centre + away, centre)]), 0.01f * largestSlope)
             << "a slope " << away << " texels out, past the rim";
+    }
 
     for (std::int32_t away = 200; away <= 210; ++away) {
         EXPECT_EQ(surface[texelOf(centre + away, centre)], 0.0f) << "a slope " << away << " texels out";
@@ -186,8 +189,9 @@ TEST_F(RtxRipplePassTest, theFieldIsTheClocksAtAnyFrameRate) {
 
     const auto field = [&](const double each, const std::size_t count, const bool turns) {
         std::vector<double> frames{ 1.0 };
-        for (std::size_t at = 0; at < count; ++at)
+        for (std::size_t at = 0; at < count; ++at) {
             frames.push_back(turns ? (at % 2 == 0 ? 0.75 : 1.25) : each);
+        }
         RipplePass ripples(getDevice());
         walk(ripples, getPool(), footfall, frames);
         return Testing::readHalves(getDevice(), ripples.getSurface(), 0);
@@ -324,13 +328,15 @@ TEST_F(RtxRipplePassTest, theWindowFollowsTheEyeAndTheRingStaysWhereItWasPressed
     // step older: the ring is still there, and not where the eye went.
     constexpr auto centre = static_cast<std::int32_t>(Shaders::RIPPLE_GRID / 2);
     float found = 0.0f;
-    for (std::int32_t away = -40; away <= 40; ++away)
+    for (std::int32_t away = -40; away <= 40; ++away) {
         found = std::max(found, std::abs(after[texelOf(centre + away - 100, centre)]));
+    }
     EXPECT_GT(found, 1.0e-3f) << "the ring did not come across with the window";
 
     float atEye = 0.0f;
-    for (std::int32_t away = -5; away <= 5; ++away)
+    for (std::int32_t away = -5; away <= 5; ++away) {
         atEye = std::max(atEye, std::abs(after[texelOf(centre + away, centre)]));
+    }
     EXPECT_EQ(atEye, 0.0f) << "still water where the eye went";
 }
 
@@ -356,8 +362,9 @@ TEST_F(RtxRipplePassTest, aFootfallFarOutPressesTheFieldOneByTheWorldsOriginDoes
     const std::vector<float> surface = Testing::readHalves(getDevice(), near.getSurface(), 0);
     constexpr auto centre = static_cast<std::int32_t>(Shaders::RIPPLE_GRID / 2);
     float largest = 0.0f;
-    for (std::int32_t east = -40; east <= 40; ++east)
+    for (std::int32_t east = -40; east <= 40; ++east) {
         largest = std::max(largest, std::abs(surface[texelOf(centre + east, centre)]));
+    }
     ASSERT_GT(largest, 1.0e-3f) << "no ring to compare";
     EXPECT_TRUE(Testing::readHalves(getDevice(), far.getSurface(), 0) == surface);
     EXPECT_TRUE(Testing::readHalves(getDevice(), far.getCurvature(), 0)
@@ -381,10 +388,12 @@ TEST_F(RtxRipplePassTest, aPlacementsFootfallIsPressedOnceHoweverOftenItIsTraced
         Testing::submitAndWaitWriting(getPool(), [&](VkCommandBuffer commands, Uploads& uploads) {
             media.stepRipples(commands, uploads, FrameSlot{ 0 }, osg::Vec2d(), 0.0, nullptr);
             media.keepRipples(scene);
-            for (std::int32_t trace = 0; trace < traces; ++trace)
+            for (std::int32_t trace = 0; trace < traces; ++trace) {
                 media.stepRipples(commands, uploads, FrameSlot{ 0 }, osg::Vec2d(), sixtieth, nullptr);
-            for (std::int32_t step = 2; step <= 31; ++step)
+            }
+            for (std::int32_t step = 2; step <= 31; ++step) {
                 media.stepRipples(commands, uploads, FrameSlot{ 0 }, osg::Vec2d(), step * sixtieth, nullptr);
+            }
         });
         return Testing::readHalves(getDevice(), media.getRipples().getSurface(), 0);
     };

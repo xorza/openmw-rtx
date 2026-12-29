@@ -197,8 +197,9 @@ TEST_F(RtxFrozenSubtreeTest, aReferenceThatChangesIsWalkedEveryFrameAndOneTheGam
         make(*reference);
 
         frame();
-        for (std::int32_t again = 0; again < 2; ++again)
+        for (std::int32_t again = 0; again < 2; ++again) {
             EXPECT_GT(frame().mMeshesReused, 0u) << what << " froze";
+        }
 
         mCell->removeChild(reference);
         frame();
@@ -454,8 +455,9 @@ TEST_F(RtxFrozenRootsRoomTest, aWalkThatReplacesEveryReferenceKeepsTheFrozenRoot
     ASSERT_LT(tableRoom(), 2 * sRoom) << "two grids fit the table, and the walk proves nothing";
     const auto fill = [&](float x) {
         mCell->removeChildren(0, mCell->getNumChildren());
-        for (std::size_t at = 0; at < sRoom; ++at)
+        for (std::size_t at = 0; at < sRoom; ++at) {
             addReference(x);
+        }
     };
 
     fill(0.0f);
@@ -476,8 +478,9 @@ TEST_F(RtxFrozenRootsRoomTest, aRootFiledTwiceIntoATableItFillsIsNotPastItsRoom)
     const std::size_t full = tableRoom();
     while (mCell->getNumChildren() + 1 < full) {
         const std::size_t arriving = std::min(sRoom, full - 1 - mCell->getNumChildren());
-        for (std::size_t at = 0; at < arriving; ++at)
+        for (std::size_t at = 0; at < arriving; ++at) {
             addReference(0.0f);
+        }
         walk();
     }
 

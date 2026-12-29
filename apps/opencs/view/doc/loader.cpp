@@ -133,17 +133,18 @@ void CSVDoc::LoadingDocument::addMessage(const std::string& message) {
 }
 
 void CSVDoc::LoadingDocument::cancel() {
-    if (!mAborted)
+    if (!mAborted) {
         emit cancel(mDocument);
-    else {
+    } else {
         emit close(mDocument);
         deleteLater();
     }
 }
 
 CSVDoc::Loader::~Loader() {
-    for (auto& entry : mDocuments)
+    for (auto& entry : mDocuments) {
         delete entry.second;
+    }
 }
 
 void CSVDoc::Loader::add(CSMDoc::Document* document) {
@@ -157,12 +158,15 @@ void CSVDoc::Loader::add(CSMDoc::Document* document) {
 void CSVDoc::Loader::loadingStopped(CSMDoc::Document* document, bool completed, const std::string& error) {
     auto iter = mDocuments.begin();
 
-    for (; iter != mDocuments.end(); ++iter)
-        if (iter->first == document)
+    for (; iter != mDocuments.end(); ++iter) {
+        if (iter->first == document) {
             break;
+        }
+    }
 
-    if (iter == mDocuments.end())
+    if (iter == mDocuments.end()) {
         return;
+    }
 
     if (completed || error.empty()) {
         delete iter->second;
@@ -177,20 +181,23 @@ void CSVDoc::Loader::loadingStopped(CSMDoc::Document* document, bool completed, 
 void CSVDoc::Loader::nextStage(CSMDoc::Document* document, const std::string& name, std::int32_t fileRecords) {
     auto iter = mDocuments.find(document);
 
-    if (iter != mDocuments.end())
+    if (iter != mDocuments.end()) {
         iter->second->nextStage(name, fileRecords);
+    }
 }
 
 void CSVDoc::Loader::nextRecord(CSMDoc::Document* document, std::int32_t records) {
     auto iter = mDocuments.find(document);
 
-    if (iter != mDocuments.end())
+    if (iter != mDocuments.end()) {
         iter->second->nextRecord(records);
+    }
 }
 
 void CSVDoc::Loader::loadMessage(CSMDoc::Document* document, const std::string& message) {
     auto iter = mDocuments.find(document);
 
-    if (iter != mDocuments.end())
+    if (iter != mDocuments.end()) {
         iter->second->addMessage(message);
+    }
 }

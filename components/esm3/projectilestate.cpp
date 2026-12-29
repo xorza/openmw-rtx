@@ -22,8 +22,9 @@ void BaseProjectileState::load(ESMReader& esm) {
     if (esm.getFormatVersion() <= MaxActorIdSaveGameFormatVersion) {
         mCaster.mIndex = static_cast<std::uint32_t>(-1);
         esm.getHNT(mCaster.mIndex, "ACTO");
-    } else
+    } else {
         mCaster = esm.getFormId(true, "ACTO");
+    }
 }
 
 void MagicBoltState::save(ESMWriter& esm) const {
@@ -31,8 +32,9 @@ void MagicBoltState::save(ESMWriter& esm) const {
 
     esm.writeHNRefId("SPEL", mSpellId);
     esm.writeHNT("SPED", mSpeed);
-    if (mItem.isSet())
+    if (mItem.isSet()) {
         esm.writeFormId(mItem, true, "ITEM");
+    }
 }
 
 void MagicBoltState::load(ESMReader& esm) {
@@ -40,10 +42,12 @@ void MagicBoltState::load(ESMReader& esm) {
 
     mSpellId = esm.getHNRefId("SPEL");
     esm.getHNT(mSpeed, "SPED");
-    if (esm.peekNextSub("ITEM"))
+    if (esm.peekNextSub("ITEM")) {
         mItem = esm.getFormId(true, "ITEM");
-    if (esm.isNextSub("SLOT")) // for backwards compatibility
+    }
+    if (esm.isNextSub("SLOT")) { // for backwards compatibility
         esm.skipHSub();
+    }
 }
 
 void ProjectileState::save(ESMWriter& esm) const {

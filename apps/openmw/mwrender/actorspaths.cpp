@@ -44,15 +44,17 @@ ActorsPaths::ActorsPaths(const osg::ref_ptr<osg::Group>& root, bool enabled)
     , mDebugDrawStateSet(makeDebugDrawStateSet()) {}
 
 ActorsPaths::~ActorsPaths() {
-    if (mEnabled)
+    if (mEnabled) {
         disable();
+    }
 }
 
 bool ActorsPaths::toggle() {
-    if (mEnabled)
+    if (mEnabled) {
         disable();
-    else
+    } else {
         enable();
+    }
 
     return mEnabled;
 }
@@ -60,12 +62,14 @@ bool ActorsPaths::toggle() {
 void ActorsPaths::update(const MWWorld::ConstPtr& actor, const std::deque<osg::Vec3f>& path,
     const DetourNavigator::AgentBounds& agentBounds, const osg::Vec3f& start, const osg::Vec3f& end,
     const DetourNavigator::Settings& settings) {
-    if (!mEnabled)
+    if (!mEnabled) {
         return;
+    }
 
     const auto group = mGroups.find(actor.mRef);
-    if (group != mGroups.end())
+    if (group != mGroups.end()) {
         mRootNode->removeChild(group->second.mNode);
+    }
 
     osg::ref_ptr<osg::Group> newGroup
         = SceneUtil::createAgentPathGroup(path, agentBounds, start, end, settings.mRecast, mDebugDrawStateSet);
@@ -91,15 +95,17 @@ void ActorsPaths::removeCell(const MWWorld::CellStore* const store) {
         if (it->second.mCell == store) {
             mRootNode->removeChild(it->second.mNode);
             it = mGroups.erase(it);
-        } else
+        } else {
             ++it;
+        }
     }
 }
 
 void ActorsPaths::updatePtr(const MWWorld::ConstPtr& old, const MWWorld::ConstPtr& updated) {
     const auto it = mGroups.find(old.mRef);
-    if (it == mGroups.end())
+    if (it == mGroups.end()) {
         return;
+    }
     it->second.mCell = updated.mCell;
 }
 

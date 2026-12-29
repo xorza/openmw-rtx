@@ -44,8 +44,9 @@ GrowableBuffer::GrowableBuffer(
               : OwedGrowth()) {}
 
 bool GrowableBuffer::ensure(const VkDeviceSize bytes) {
-    if (!mBuffer.isEmpty() && mBuffer.getSize() >= bytes)
+    if (!mBuffer.isEmpty() && mBuffer.getSize() >= bytes) {
         return false;
+    }
 
     mBuffer
         = Buffer::make(MemoryUse::Essential, mMakers, mKind, grownBy(mGrowth, mBuffer.getSize(), bytes), mUsage, mName);
@@ -55,8 +56,9 @@ bool GrowableBuffer::ensure(const VkDeviceSize bytes) {
 }
 
 void GrowableBuffer::letGo(Batch& batch) {
-    if (mBuffer.isEmpty())
+    if (mBuffer.isEmpty()) {
         return;
+    }
     batch.keep(std::move(mBuffer));
     mBuffer = Buffer();
     mOwed.set(0);
@@ -65,16 +67,18 @@ void GrowableBuffer::letGo(Batch& batch) {
 void GrowableBuffer::ensureKeeping(Batch& batch, const VkDeviceSize bytes) {
     assert((mUsage & VK_BUFFER_USAGE_TRANSFER_SRC_BIT) != 0 && (mUsage & VK_BUFFER_USAGE_TRANSFER_DST_BIT) != 0
         && "a table kept across a growth that cannot be copied");
-    if (!mBuffer.isEmpty() && mBuffer.getSize() >= bytes)
+    if (!mBuffer.isEmpty() && mBuffer.getSize() >= bytes) {
         return;
+    }
 
     // Made beside the old, which the copy below reads: taken out first, so the growth buries nothing.
     const VkDeviceSize made = grownBy(mGrowth, mBuffer.getSize(), bytes);
     Buffer old = std::move(mBuffer);
     mBuffer = Buffer::make(MemoryUse::Essential, mMakers, mKind, made, mUsage, mName);
     mOwed.set(2 * mBuffer.getSize());
-    if (old.isEmpty())
+    if (old.isEmpty()) {
         return;
+    }
 
     const VkCommandBuffer commands = batch.getCommands();
     old.copyTo(commands, mBuffer, old.getSize());

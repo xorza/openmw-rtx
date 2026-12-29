@@ -34,8 +34,9 @@ void MemoryBudget::setSystemBound(const std::optional<VkDeviceSize> bound) {
 
 std::optional<VkDeviceSize> MemoryBudget::getSystemHeld() const {
     mThread.check();
-    if (!mAllocator.isUnified())
+    if (!mAllocator.isUnified()) {
         return std::nullopt;
+    }
     return mAllocator.readVideoHeap().mUsedBytes;
 }
 
@@ -87,12 +88,13 @@ MemoryReport MemoryBudget::report() const {
     MemoryReport out = mAllocator.reportHeaps();
 
     // The limit and the system's bound laid over what the driver states, the bound over the video heap alone.
-    if (mAllocator.hasBudget())
+    if (mAllocator.hasBudget()) {
         for (std::uint32_t heap = 0; heap < out.mHeapCount; ++heap) {
             HeapUse& use = out.mHeaps[heap];
             use.mBudget = heap == mAllocator.getVideoHeap() ? heldTo(use.mBudget)
                                                             : std::min(use.mBudget, mLimit.value_or(use.mBudget));
         }
+    }
 
     const std::uint32_t video = mAllocator.getVideoHeap();
     out.mUses = MemoryUses{ .mFrame = mAllocator.getHeld(video, MemoryUse::Frame) + mHeldOutside,

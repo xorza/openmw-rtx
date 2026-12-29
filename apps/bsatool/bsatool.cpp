@@ -138,23 +138,27 @@ Allowed options)");
             std::cout << "\nERROR: file to extract unspecified\n\n" << desc << std::endl;
             return false;
         }
-        if (inputFiles.size() > 1)
+        if (inputFiles.size() > 1) {
             // This call to u8string is redundant, but required to build on MSVC 14.26 due to implementation bugs.
             info.extractfile = inputFiles[1].u8string();
-        if (inputFiles.size() > 2)
+        }
+        if (inputFiles.size() > 2) {
             // This call to u8string is redundant, but required to build on MSVC 14.26 due to implementation bugs.
             info.outdir = inputFiles[2].u8string();
+        }
     } else if (info.mode == "add") {
         if (inputFiles.empty()) {
             std::cout << "\nERROR: file to add unspecified\n\n" << desc << std::endl;
             return false;
         }
-        if (inputFiles.size() > 1)
+        if (inputFiles.size() > 1) {
             // This call to u8string is redundant, but required to build on MSVC 14.26 due to implementation bugs.
             info.addfile = inputFiles[1].u8string();
-    } else if (inputFiles.size() > 1)
+        }
+    } else if (inputFiles.size() > 1) {
         // This call to u8string is redundant, but required to build on MSVC 14.26 due to implementation bugs.
         info.outdir = inputFiles[1].u8string();
+    }
 
     info.longformat = variables.contains("long");
     info.fullpath = variables.contains("full-path");
@@ -174,8 +178,9 @@ std::int32_t list(std::unique_ptr<File>& bsa, Arguments& info) {
             std::cout << std::setw(8) << std::left << std::dec << file.mFileSize;
             std::cout << "@ 0x" << std::hex << file.mOffset << std::endl;
             std::cout.flags(f);
-        } else
+        } else {
             std::cout << file.name() << std::endl;
+        }
     }
 
     return 0;
@@ -233,8 +238,9 @@ std::int32_t extract(std::unique_ptr<File>& bsa, Arguments& info) {
 
     const std::string name = Files::pathToUnicodeString(info.fullpath ? relPath : relPath.filename());
     const std::optional<std::filesystem::path> inside = Files::pathInside(info.outdir, name);
-    if (!inside.has_value())
+    if (!inside.has_value()) {
         return refuseName(name);
+    }
 
     // Write the file to disk
     std::cout << "Extracting " << Files::pathToUnicodeString(info.extractfile) << " to "
@@ -248,16 +254,18 @@ std::int32_t extractAll(std::unique_ptr<File>& bsa, Arguments& info) {
     for (const auto& file : bsa->getList()) {
         // Get the target path (the path the file will be extracted to)
         const std::optional<std::filesystem::path> inside = Files::pathInside(info.outdir, file.name());
-        if (!inside.has_value())
+        if (!inside.has_value()) {
             return refuseName(file.name());
+        }
 
         // Get a stream for the file to extract
         Files::IStreamPtr data = bsa->getFile(&file);
 
         // Write the file to disk
         std::cout << "Extracting " << Files::pathToUnicodeString(*inside) << std::endl;
-        if (const std::int32_t status = writeFile(*inside, *data); status != 0)
+        if (const std::int32_t status = writeFile(*inside, *data); status != 0) {
             return status;
+        }
     }
 
     return 0;
@@ -281,15 +289,15 @@ std::int32_t call(Arguments& info) {
 
     bsa->open(info.filename);
 
-    if (info.mode == "list")
+    if (info.mode == "list") {
         return list(bsa, info);
-    else if (info.mode == "extract")
+    } else if (info.mode == "extract") {
         return extract(bsa, info);
-    else if (info.mode == "extractall")
+    } else if (info.mode == "extractall") {
         return extractAll(bsa, info);
-    else if (info.mode == "add")
+    } else if (info.mode == "add") {
         return add(bsa, info);
-    else {
+    } else {
         std::cout << "Unsupported mode. That is not supposed to happen." << std::endl;
         return 1;
     }
@@ -299,14 +307,16 @@ std::int32_t call(Arguments& info) {
 int main(std::int32_t argc, char** argv) {
     try {
         Arguments info;
-        if (!parseOptions(argc, argv, info))
+        if (!parseOptions(argc, argv, info)) {
             return 1;
+        }
 
         // Open file
 
         // TODO: add a version argument for this mode after compressed BSA writing is a thing
-        if (info.mode == "create")
+        if (info.mode == "create") {
             return call<Bsa::BSAFile>(info);
+        }
 
         Bsa::BsaVersion bsaVersion = Bsa::BSAFile::detectVersion(info.filename);
 

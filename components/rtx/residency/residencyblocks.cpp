@@ -36,8 +36,9 @@ void ArenaBlocks::close(const Closing& closing) {
     const auto ask = [&](const BlockIndex block, const ArenaIndex arena) {
         closing.mDevice.acquireBlock(block, arena, ledger.getBlockBytes(block));
         --asks;
-        if (mRefusal.has_value())
+        if (mRefusal.has_value()) {
             mRefusal->mAsked = true;
+        }
     };
     const auto give = [&](const BlockIndex block) {
         closing.mDevice.releaseBlock(block);
@@ -53,8 +54,9 @@ void ArenaBlocks::close(const Closing& closing) {
     // chunk it emptied goes back.
     for (std::size_t place = 0; place < layout.mArenaOf.size(); ++place) {
         const ArenaIndex arena = layout.mArenaOf[place];
-        if (layout.placeOf(arena) != place)
+        if (layout.placeOf(arena) != place) {
             continue;
+        }
         const std::uint64_t chunks = std::uint64_t{ ledger.getChunkCount(arena) } * layout.mChunkBytes;
         // **And past it while the cap has room**: what the plan counts is the slots it gives, and the slabs a class
         // holds past those are holes no drain could empty, a view's slots among them; the handheld's flight stood
@@ -70,34 +72,39 @@ void ArenaBlocks::close(const Closing& closing) {
                 && (counts.chunkBytesIn(arena) + layout.mChunkBytes > chunks
                     || ledger.count().mBytesHeld + layout.mChunkBytes <= closing.mCapBytes));
         if (counts.chunkBytesIn(arena) > chunks || transit) {
-            if (asks > 0)
+            if (asks > 0) {
                 ask(ledger.askChunk(arena), arena);
+            }
         } else if (counts.chunkBytesIn(arena) + layout.mChunkBytes <= chunks
             && ledger.count().mBytesHeld > closing.mCapBytes) {
             // **Where none is free, a chunk drains**: a lowering stands where it found room, the transit chunk
             // among it, and the chunks it left kept the slabs it did not touch, so the arena stood a chunk past
             // its plan and its cap with no chunk free and nothing wanting the room that would have drained one.
-            if (const std::optional<BlockIndex> free = ledger.freeChunk(arena))
+            if (const std::optional<BlockIndex> free = ledger.freeChunk(arena)) {
                 give(*free);
-            else
+            } else {
                 ledger.drainFor(arena, layout.piecesPerChunk(), closing.mPinned);
+            }
         }
     }
 
     for (std::uint32_t at = 0; at < ledger.getClassCount(); ++at) {
         const ClassIndex of(at);
-        if (!ledger.isLarge(of))
+        if (!ledger.isLarge(of)) {
             continue;
+        }
         // A block of its own for each large slot the plan gives that has none.
-        for (std::uint32_t held = ledger.getLargeBlockCount(of); held < counts.countOf(of) && asks > 0; ++held)
+        for (std::uint32_t held = ledger.getLargeBlockCount(of); held < counts.countOf(of) && asks > 0; ++held) {
             ask(ledger.askLarge(of), ledger.getArena(of));
+        }
         // **A block of its own goes back as soon as the plan gives its class no slot for it and the arena holds
         // past the cap**, whatever the chunks stand at: it waited for a chunk to be spare, which a plan at its cap
         // never has, so a texture lowered out of its block left the block held for good.
         while (ledger.getLargeBlockCount(of) > counts.countOf(of) && ledger.count().mBytesHeld > closing.mCapBytes) {
             const std::optional<BlockIndex> free = ledger.freeLargeBlock(of);
-            if (!free.has_value())
+            if (!free.has_value()) {
                 break;
+            }
             give(*free);
         }
     }

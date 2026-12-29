@@ -30,8 +30,9 @@ void sampleGrid(
     std::size_t vertY = 0;
     for (std::size_t y = beginY; y < endY; y += sampleSize) {
         std::size_t vertX = 0;
-        for (std::size_t x = beginX; x < endX; x += sampleSize)
+        for (std::size_t x = beginX; x < endX; x += sampleSize) {
             f(x, y, vertX++, vertY);
+        }
         ++vertY;
     }
 }
@@ -64,20 +65,24 @@ void sampleCellGridSimple(std::size_t cellSize, std::size_t sampleSize, std::siz
 template <class F>
 void sampleCellGrid(
     std::size_t cellSize, std::size_t sampleSize, std::size_t beginX, std::size_t beginY, std::size_t distance, F&& f) {
-    if (cellSize < 2 || !Misc::isPowerOfTwo(cellSize - 1))
+    if (cellSize < 2 || !Misc::isPowerOfTwo(cellSize - 1)) {
         throw std::invalid_argument("Invalid cell size for cell grid sampling: " + std::to_string(cellSize));
+    }
 
-    if (sampleSize == 0 || !Misc::isPowerOfTwo(sampleSize))
+    if (sampleSize == 0 || !Misc::isPowerOfTwo(sampleSize)) {
         throw std::invalid_argument("Invalid sample size for cell grid sampling: " + std::to_string(sampleSize));
+    }
 
-    if (distance < 2 || !Misc::isPowerOfTwo(distance - 1))
+    if (distance < 2 || !Misc::isPowerOfTwo(distance - 1)) {
         throw std::invalid_argument("Invalid count for cell grid sampling: " + std::to_string(distance));
+    }
 
     const std::size_t endX = beginX + distance;
     const std::size_t endY = beginY + distance;
 
-    if (distance < cellSize || sampleSize > cellSize - 1)
+    if (distance < cellSize || sampleSize > cellSize - 1) {
         return sampleCellGridSimple(cellSize, sampleSize, beginX, beginY, endX, endY, f);
+    }
 
     const std::size_t beginCellX = beginX / (cellSize - 1);
     const std::size_t beginCellY = beginY / (cellSize - 1);
@@ -138,11 +143,13 @@ inline std::pair<std::size_t, std::size_t> getBlendmapLocalRange(
 
 template <class F>
 void sampleBlendmaps(float size, float minX, float minY, std::int32_t textureSize, F&& f) {
-    if (size <= 0)
+    if (size <= 0) {
         throw std::invalid_argument("Invalid size for blendmap sampling: " + std::to_string(size));
+    }
 
-    if (textureSize <= 0)
+    if (textureSize <= 0) {
         throw std::invalid_argument("Invalid texture size for blendmap sampling: " + std::to_string(textureSize));
+    }
 
     auto minCellX = static_cast<std::int32_t>(std::floor(minX));
     const auto minCellY = static_cast<std::int32_t>(std::floor(minY));
@@ -173,8 +180,8 @@ void sampleBlendmaps(float size, float minX, float minY, std::int32_t textureSiz
                 = getBlendmapLocalRange(cellX, minCellX, textureSize, minRow, maxRow);
             const std::size_t rowCount = localEndRow - localBeginRow;
 
-            for (std::size_t col = 0; col < colCount; ++col)
-                for (std::size_t row = 0; row < rowCount; ++row)
+            for (std::size_t col = 0; col < colCount; ++col) {
+                for (std::size_t row = 0; row < rowCount; ++row) {
                     f(CellSample{
                         .mCellX = cellX,
                         .mCellY = cellY,
@@ -183,6 +190,8 @@ void sampleBlendmaps(float size, float minX, float minY, std::int32_t textureSiz
                         .mDstRow = baseDstRow + row,
                         .mDstCol = baseDstCol + col,
                     });
+                }
+            }
 
             baseDstRow += rowCount;
         }

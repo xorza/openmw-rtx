@@ -179,11 +179,12 @@ Image makeFogImage(const Device& device, const FogImage image, const std::uint32
 /// layout and the pool that holds two sets of it.
 constexpr std::array<VkDescriptorSetLayoutBinding, sBindings> sLayoutBindings = [] {
     std::array<VkDescriptorSetLayoutBinding, sBindings> bindings{};
-    for (std::uint32_t binding = 0; binding < bindings.size(); ++binding)
+    for (std::uint32_t binding = 0; binding < bindings.size(); ++binding) {
         bindings[binding] = VkDescriptorSetLayoutBinding{ binding,
             sampledAt(binding) ? VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER : VK_DESCRIPTOR_TYPE_STORAGE_IMAGE, 1,
             // The volume writes these as a dispatch, and the trace samples them.
             VK_SHADER_STAGE_COMPUTE_BIT | VK_SHADER_STAGE_RAYGEN_BIT_KHR, nullptr };
+    }
 
     return bindings;
 }();
@@ -199,8 +200,9 @@ VkDeviceSize FogVolume::bytesAt(
     for (std::size_t at = 0; at < sFogImages.size(); ++at) {
         const auto image = static_cast<FogImage>(at);
         if (past == TracePast::Dropped
-            && (image == FogImage::Scatter1 || image == FogImage::Sunward1 || image == FogImage::EyeSeeing1))
+            && (image == FogImage::Scatter1 || image == FogImage::Sunward1 || image == FogImage::EyeSeeing1)) {
             continue;
+        }
         bytes += Image::bytesFor(device.getLogical(), descriptionOf(image, columnsFor(width), columnsFor(height)));
     }
     return bytes;
@@ -265,11 +267,13 @@ FogVolume::FogVolume(const Device& device, const SetLayout& layout, const std::u
         named[Shaders::BIND_FOG_COLUMN_MOONS] = &mColumnMoons;
 
         DescriptorWrites writes(layout, mSets.get(parity));
-        for (std::uint32_t binding = 0; binding < sBindings; ++binding)
-            if (sampledAt(binding))
+        for (std::uint32_t binding = 0; binding < sBindings; ++binding) {
+            if (sampledAt(binding)) {
                 writes.image(binding, named[binding]->describeSampled(mSampler.get()));
-            else
+            } else {
                 writes.image(binding, named[binding]->describeStorage());
+            }
+        }
 
         updateSets(device.getLogical(), writes.get());
     }
@@ -282,15 +286,18 @@ FogVolume::FogVolume(const Device& device, const SetLayout& layout, const std::u
 
         for (const Image* image :
             { mScatter.data(), &mScatter[1], mSunward.data(), &mSunward[1], mEyeSeeing.data(), &mEyeSeeing[1], &mLamps,
-                &mAir, &mAirSunward, &mSlice, &mSliceSunward, &mSeeing, &mColumnDepth, &mColumnMoons })
-            if (!image->isEmpty())
+                &mAir, &mAirSunward, &mSlice, &mSliceSunward, &mSeeing, &mColumnDepth, &mColumnMoons }) {
+            if (!image->isEmpty()) {
                 image->clear(commands, Use::sUndefined, nothing, Use::sAnyGeneral);
+            }
+        }
     });
 }
 
 void FogVolume::record(const VkCommandBuffer commands, const Passes& passes) const {
-    if ((passes.mAir & (Shaders::AIR_SCATTERS | Shaders::AIR_LIGHTS)) == 0)
+    if ((passes.mAir & (Shaders::AIR_SCATTERS | Shaders::AIR_LIGHTS)) == 0) {
         return;
+    }
 
     const std::size_t written = mNow;
     const VkExtent2D traced = tracedFor(passes.mPixels);
@@ -303,11 +310,13 @@ void FogVolume::record(const VkCommandBuffer commands, const Passes& passes) con
         Barriers barriers(commands);
         const ImageUse point = mPast == TracePast::Kept ? Use::sComputeWrite : sWriteAndSample;
         for (const Image* image :
-            { &pointOf(mScatter, written), &pointOf(mSunward, written), &pointOf(mEyeSeeing, written) })
+            { &pointOf(mScatter, written), &pointOf(mSunward, written), &pointOf(mEyeSeeing, written) }) {
             image->addTransition(barriers, Use::sUndefined, point);
+        }
         for (const Image* image :
-            { &mLamps, &mColumnDepth, &mColumnMoons, &mAir, &mAirSunward, &mSlice, &mSliceSunward, &mSeeing })
+            { &mLamps, &mColumnDepth, &mColumnMoons, &mAir, &mAirSunward, &mSlice, &mSliceSunward, &mSeeing }) {
             image->addTransition(barriers, Use::sUndefined, Use::sComputeWrite);
+        }
         barriers.flush();
     }
 
@@ -342,8 +351,9 @@ void FogVolume::record(const VkCommandBuffer commands, const Passes& passes) con
         // the lamps deliver at a point (`puffLight`).
         Barriers barriers(commands);
         for (const Image* image :
-            { &pointOf(mScatter, written), &pointOf(mSunward, written), &pointOf(mEyeSeeing, written), &mLamps })
+            { &pointOf(mScatter, written), &pointOf(mSunward, written), &pointOf(mEyeSeeing, written), &mLamps }) {
             image->addTransition(barriers, Use::sComputeWrite, Use::sShaderSample);
+        }
         barriers.flush();
     }
 
@@ -358,8 +368,9 @@ void FogVolume::record(const VkCommandBuffer commands, const Passes& passes) con
 
     // The dispatch that wrote the accumulation, the slices and the averaged seeing, against the trace.
     Barriers barriers(commands);
-    for (const Image* image : { &mAir, &mAirSunward, &mSlice, &mSliceSunward, &mSeeing })
+    for (const Image* image : { &mAir, &mAirSunward, &mSlice, &mSliceSunward, &mSeeing }) {
         image->addTransition(barriers, Use::sComputeWrite, Use::sShaderSample);
+    }
     barriers.flush();
 }
 } // namespace Rtx

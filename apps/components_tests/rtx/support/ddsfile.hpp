@@ -69,8 +69,9 @@ inline std::string ddsBc7(std::uint32_t width, std::uint32_t height, std::uint32
     put(140, 1u); // an array of one
     for (std::uint32_t level = 0; level < levels; ++level) {
         const std::uint32_t blocks = std::max(1u, (width >> level) / 4) * std::max(1u, (height >> level) / 4);
-        for (std::uint32_t at = 0; at < blocks; ++at)
+        for (std::uint32_t at = 0; at < blocks; ++at) {
             bytes.append(reinterpret_cast<const char*>(block.data()), block.size()); // a byte read as a char
+        }
     }
     return bytes;
 }

@@ -28,13 +28,13 @@ VKAPI_ATTR VkBool32 VKAPI_CALL onMessage(VkDebugUtilsMessageSeverityFlagBitsEXT 
     // error there, and aborting on it left a machine with no device short of the answer
     // `PhysicalDevice::select` gives it.
     if ((severity & VK_DEBUG_UTILS_MESSAGE_SEVERITY_ERROR_BIT_EXT) != 0
-        && (types & VK_DEBUG_UTILS_MESSAGE_TYPE_VALIDATION_BIT_EXT) == 0)
+        && (types & VK_DEBUG_UTILS_MESSAGE_TYPE_VALIDATION_BIT_EXT) == 0) {
         Log(Debug::Error) << "Vulkan: " << id << ": " << data->pMessage;
-    else if ((severity & VK_DEBUG_UTILS_MESSAGE_SEVERITY_ERROR_BIT_EXT) != 0
+    } else if ((severity & VK_DEBUG_UTILS_MESSAGE_SEVERITY_ERROR_BIT_EXT) != 0
         && std::string_view(id).starts_with("SYNC-HAZARD")
-        && log.isDisowned(std::span(data->pObjects, data->objectCount)))
+        && log.isDisowned(std::span(data->pObjects, data->objectCount))) {
         Log(Debug::Warning) << "Vulkan validation, a runtime's own resources: " << id << ": " << data->pMessage;
-    else if (severity & VK_DEBUG_UTILS_MESSAGE_SEVERITY_ERROR_BIT_EXT) {
+    } else if (severity & VK_DEBUG_UTILS_MESSAGE_SEVERITY_ERROR_BIT_EXT) {
         std::string text(id);
         text += ": ";
         text += data->pMessage;
@@ -42,11 +42,13 @@ VKAPI_ATTR VkBool32 VKAPI_CALL onMessage(VkDebugUtilsMessageSeverityFlagBitsEXT 
 
         // **A crash whose report says what the layers said**, cut to a note's length, where an
         // abort's said nothing but `SIGABRT`; the whole message is in the log above.
-        if (log.abortsOnError())
+        if (log.abortsOnError()) {
             Crash::fatal("Vulkan validation: " + text);
+        }
         log.recordError(std::move(text));
-    } else
+    } else {
         Log(Debug::Warning) << "Vulkan validation: " << id << ": " << data->pMessage;
+    }
 
     // The spec reserves a true return for the layers' own use; applications must return false.
     return VK_FALSE;
@@ -70,11 +72,13 @@ bool ValidationLog::isDisowned(const std::span<const VkDebugUtilsObjectNameInfoE
     const std::scoped_lock lock(mMutex);
     bool any = false;
     for (const VkDebugUtilsObjectNameInfoEXT& object : objects) {
-        if (object.objectType != VK_OBJECT_TYPE_IMAGE && object.objectType != VK_OBJECT_TYPE_BUFFER)
+        if (object.objectType != VK_OBJECT_TYPE_IMAGE && object.objectType != VK_OBJECT_TYPE_BUFFER) {
             continue;
+        }
         const std::string_view name = object.pObjectName != nullptr ? object.pObjectName : "";
-        if (std::ranges::none_of(mDisowned, [&](const std::string& prefix) { return name.starts_with(prefix); }))
+        if (std::ranges::none_of(mDisowned, [&](const std::string& prefix) { return name.starts_with(prefix); })) {
             return false;
+        }
         any = true;
     }
     return any;
@@ -90,8 +94,9 @@ void ValidationLog::takeErrorsOnThisThread(std::vector<std::string>& out) {
     const auto taken = std::stable_partition(mErrors.begin(), mErrors.end(),
         [current](const ValidationMessage& message) { return message.mThread != current; });
 
-    for (auto at = taken; at != mErrors.end(); ++at)
+    for (auto at = taken; at != mErrors.end(); ++at) {
         out.push_back(std::move(at->mText));
+    }
 
     mErrors.erase(taken, mErrors.end());
 }
@@ -111,13 +116,15 @@ void ValidationLog::release() {
 
 AdoptedThread::AdoptedThread(ValidationLog* const log, const std::thread::id owner)
     : mLog(log) {
-    if (mLog != nullptr)
+    if (mLog != nullptr) {
         mLog->adopt(owner);
+    }
 }
 
 AdoptedThread::~AdoptedThread() {
-    if (mLog != nullptr)
+    if (mLog != nullptr) {
         mLog->release();
+    }
 }
 
 VkDebugUtilsMessengerCreateInfoEXT makeMessengerCreateInfo(ValidationLog& log) {

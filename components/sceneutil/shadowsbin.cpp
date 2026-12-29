@@ -17,11 +17,13 @@ namespace
 {
 template <typename T>
 inline void accumulateState(T& currentValue, T newValue, bool& isOverride, std::uint32_t overrideFlags) {
-    if (isOverride && !(overrideFlags & osg::StateAttribute::PROTECTED))
+    if (isOverride && !(overrideFlags & osg::StateAttribute::PROTECTED)) {
         return;
+    }
 
-    if (overrideFlags & osg::StateAttribute::OVERRIDE)
+    if (overrideFlags & osg::StateAttribute::OVERRIDE) {
         isOverride = true;
+    }
 
     currentValue = newValue;
 }
@@ -29,8 +31,9 @@ inline void accumulateState(T& currentValue, T newValue, bool& isOverride, std::
 inline void accumulateModeState(const osg::StateSet* ss, bool& currentValue, bool& isOverride, std::int32_t mode) {
     const osg::StateSet::ModeList& l = ss->getModeList();
     auto mf = l.find(static_cast<osg::StateAttribute::GLMode>(mode));
-    if (mf == l.end())
+    if (mf == l.end()) {
         return;
+    }
     std::uint32_t flags = mf->second;
     bool newValue = flags & osg::StateAttribute::ON;
     accumulateState(currentValue, newValue, isOverride, flags);
@@ -69,16 +72,18 @@ StateGraph* ShadowsBin::cullStateGraph(
     State state;
     StateGraph* sgNew = sg;
     do {
-        if (uninterestingCache.contains(sgNew))
+        if (uninterestingCache.contains(sgNew)) {
             break;
+        }
         returnPath.push_back(sgNew);
         sgNew = sgNew->_parent;
     } while (sgNew && sgNew != root);
 
     for (auto& entry : std::views::reverse(returnPath)) {
         const osg::StateSet* ss = entry->getStateSet();
-        if (!ss)
+        if (!ss) {
             continue;
+        }
 
         accumulateModeState(ss, state.mAlphaBlend, state.mAlphaBlendOverride, GL_BLEND);
 
@@ -88,8 +93,9 @@ StateGraph* ShadowsBin::cullStateGraph(
             const osg::StateSet::RefAttributePair& rap = found->second;
             accumulateState(state.mMaterial, static_cast<SceneUtil::Material*>(rap.first.get()),
                 state.mMaterialOverride, rap.second);
-            if (state.mMaterial && !materialNeedShadows(state.mMaterial))
+            if (state.mMaterial && !materialNeedShadows(state.mMaterial)) {
                 state.mMaterial = nullptr;
+            }
         }
 
         found = attributes.find(std::make_pair(osg::StateAttribute::ALPHAFUNC, 0));
@@ -104,16 +110,19 @@ StateGraph* ShadowsBin::cullStateGraph(
             // osg::FrontFace specifies triangle winding, not front-face culling. We can't safely reparent anything
             // under it unless GL_CULL_FACE is off or we flip face culling.
             found = attributes.find(std::make_pair(osg::StateAttribute::FRONTFACE, 0));
-            if (found != attributes.end())
+            if (found != attributes.end()) {
                 state.mImportantState = true;
+            }
         }
 
-        if (entry != sg && !state.interesting())
+        if (entry != sg && !state.interesting()) {
             uninterestingCache.insert(entry);
+        }
     }
 
-    if (!state.needShadows())
+    if (!state.needShadows()) {
         return nullptr;
+    }
 
     if (!state.needTexture() && !state.mImportantState) {
         for (RenderLeaf* leaf : sg->_leaves) {
@@ -126,8 +135,9 @@ StateGraph* ShadowsBin::cullStateGraph(
     if (state.mAlphaBlend) {
         sgNew = sg->find_or_insert(mShaderAlphaTestStateSet);
         sgNew->_leaves = std::move(sg->_leaves);
-        for (RenderLeaf* leaf : sgNew->_leaves)
+        for (RenderLeaf* leaf : sgNew->_leaves) {
             leaf->_parent = sgNew;
+        }
         sg = sgNew;
     }
 
@@ -135,8 +145,9 @@ StateGraph* ShadowsBin::cullStateGraph(
     if (state.mAlphaFunc && state.mAlphaFunc->getFunction() != GL_ALWAYS) {
         sgNew = sg->find_or_insert(mAlphaFuncShaders[state.mAlphaFunc->getFunction() - GL_NEVER]);
         sgNew->_leaves = std::move(sg->_leaves);
-        for (RenderLeaf* leaf : sgNew->_leaves)
+        for (RenderLeaf* leaf : sgNew->_leaves) {
             leaf->_parent = sgNew;
+        }
         sg = sgNew;
     }
 
@@ -148,11 +159,13 @@ inline bool ShadowsBin::State::needTexture() const {
 }
 
 bool ShadowsBin::State::needShadows() const {
-    if (mAlphaFunc && mAlphaFunc->getFunction() == GL_NEVER)
+    if (mAlphaFunc && mAlphaFunc->getFunction() == GL_NEVER) {
         return false;
+    }
     // other alpha func + material combinations might be skippable
-    if (mAlphaBlend && mMaterial)
+    if (mAlphaBlend && mMaterial) {
         return materialNeedShadows(mMaterial);
+    }
     return true;
 }
 
@@ -163,17 +176,20 @@ void ShadowsBin::sortImplementation() {
     // current renderbin (if it's not there already) and the drawable is added as a renderleaf to the stategraph
     // This means our list only contains stategraph nodes with directly-attached renderleaves, but they might have
     // parents with more state set that needs to be considered.
-    if (_stateGraphList.empty())
+    if (_stateGraphList.empty()) {
         return;
+    }
     StateGraph* root = _stateGraphList[0];
     while (root->_parent) {
         root = root->_parent;
         const osg::StateSet* ss = root->getStateSet();
         if (ss->getMode(GL_NORMALIZE) & osg::StateAttribute::ON // that is root stategraph of renderingmanager cpp
-            || ss->getAttribute(osg::StateAttribute::VIEWPORT)) // fallback to rendertarget's sg just in case
+            || ss->getAttribute(osg::StateAttribute::VIEWPORT)) { // fallback to rendertarget's sg just in case
             break;
-        if (!root->_parent)
+        }
+        if (!root->_parent) {
             return;
+        }
     }
     StateGraph* noTestRoot = root->find_or_insert(mNoTestStateSet.get());
     // noTestRoot is now a stategraph with useDiffuseMapForShadowAlpha disabled but minimal other state
@@ -181,8 +197,9 @@ void ShadowsBin::sortImplementation() {
     bool cullFaceOverridden = false;
     while (root->_parent) {
         root = root->_parent;
-        if (!root->getStateSet())
+        if (!root->getStateSet()) {
             continue;
+        }
         std::uint32_t cullFaceFlags = root->getStateSet()->getMode(GL_CULL_FACE);
         if (cullFaceFlags & osg::StateAttribute::OVERRIDE && !(cullFaceFlags & osg::StateAttribute::ON)) {
             cullFaceOverridden = true;
@@ -198,11 +215,13 @@ void ShadowsBin::sortImplementation() {
         // root, so graph is now empty. Don't add to newList. Graphs containing just render leaves which don't cast
         // shadows are discarded. Don't add to newList. Graphs containing other leaves need to be in newList.
         StateGraph* graphToAdd = cullStateGraph(graph, noTestRoot, uninterestingCache, cullFaceOverridden);
-        if (graphToAdd)
+        if (graphToAdd) {
             newList.push_back(graphToAdd);
+        }
     }
-    if (!noTestRoot->_leaves.empty())
+    if (!noTestRoot->_leaves.empty()) {
         newList.push_back(noTestRoot);
+    }
     _stateGraphList = std::move(newList);
 }
 

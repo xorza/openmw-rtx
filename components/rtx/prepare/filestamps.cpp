@@ -16,8 +16,9 @@ std::optional<FileStamp> KeptStamps::stampOf(const VFS::Path::NormalizedView pat
     Shard& shard = shardOf(name);
     {
         const std::scoped_lock lock(shard.mMutex);
-        if (const auto kept = shard.mKept.find(name); kept != shard.mKept.end())
+        if (const auto kept = shard.mKept.find(name); kept != shard.mKept.end()) {
             return kept->second;
+        }
     }
 
     // Asked outside the lock, so the threads stamp side by side; two that ask one path at once both ask it, and

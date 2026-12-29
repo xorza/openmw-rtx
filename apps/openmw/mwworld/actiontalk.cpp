@@ -10,7 +10,8 @@ ActionTalk::ActionTalk(const Ptr& actor)
     : Action(false, actor) {}
 
 void ActionTalk::executeImp(const Ptr& actor) {
-    if (actor == MWMechanics::getPlayer())
+    if (actor == MWMechanics::getPlayer()) {
         MWBase::Environment::get().getWindowManager()->pushGuiMode(MWGui::GM_Dialogue, getTarget());
+    }
 }
 } // namespace MWWorld

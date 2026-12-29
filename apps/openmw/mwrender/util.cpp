@@ -25,8 +25,9 @@ struct TextureOverrideVisitor : osg::NodeVisitor
     void apply(osg::Node& node) override {
         std::int32_t index = 0;
         if (node.getUserValue("overrideFx", index)) {
-            if (index == 1)
+            if (index == 1) {
                 overrideTexture(mTexture, mResourcesystem, node);
+            }
         }
         traverse(node);
     }
@@ -43,8 +44,9 @@ void overrideFirstRootTexture(
 }
 
 void overrideTexture(VFS::Path::NormalizedView texture, Resource::ResourceSystem* resourceSystem, osg::Node& node) {
-    if (texture.empty())
+    if (texture.empty()) {
         return;
+    }
     const VFS::Path::Normalized correctedTexture
         = Misc::ResourceHelpers::correctTexturePath(texture, *resourceSystem->getVFS());
     // Not sure if wrap settings should be pulled from the overridden texture?
@@ -55,10 +57,11 @@ void overrideTexture(VFS::Path::NormalizedView texture, Resource::ResourceSystem
     resourceSystem->getSceneManager()->applyFilterSettings(tex);
 
     osg::ref_ptr<osg::StateSet> stateset;
-    if (const osg::StateSet* const src = node.getStateSet())
+    if (const osg::StateSet* const src = node.getStateSet()) {
         stateset = new osg::StateSet(*src, osg::CopyOp::SHALLOW_COPY);
-    else
+    } else {
         stateset = new osg::StateSet;
+    }
 
     stateset->setTextureAttribute(0, tex, osg::StateAttribute::OVERRIDE);
     stateset->setTextureAttribute(0, new SceneUtil::TextureType("diffuseMap"), osg::StateAttribute::OVERRIDE);

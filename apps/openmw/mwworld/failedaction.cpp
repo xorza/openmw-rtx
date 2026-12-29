@@ -11,7 +11,8 @@ FailedAction::FailedAction(std::string_view msg, const Ptr& target)
     , mMessage(msg) {}
 
 void FailedAction::executeImp(const Ptr& actor) {
-    if (actor == MWMechanics::getPlayer() && !mMessage.empty())
+    if (actor == MWMechanics::getPlayer() && !mMessage.empty()) {
         MWBase::Environment::get().getWindowManager()->messageBox(mMessage);
+    }
 }
 } // namespace MWWorld

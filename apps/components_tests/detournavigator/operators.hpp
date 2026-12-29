@@ -24,8 +24,9 @@ inline testing::Message& writeRange(testing::Message& message, const Range& rang
     message << "{";
     std::size_t i = 0;
     for (const auto& v : range) {
-        if (i++ % newLine == 0)
+        if (i++ % newLine == 0) {
             message << "\n";
+        }
         message << Wrapper<typename std::decay<decltype(v)>::type>{ v } << ", ";
     }
     return message << "\n}";

@@ -115,16 +115,18 @@ public:
                     // I *think* (based on some by-hand maths) that the RGB and dest alpha factors are
                     // unchanged, and only dest determines source alpha factor This has the benefit of being
                     // idempotent if we assume nothing used glBlendFuncSeparate before we touched it
-                    if (blendFunc->getDestination() == osg::BlendFunc::ONE_MINUS_SRC_ALPHA)
+                    if (blendFunc->getDestination() == osg::BlendFunc::ONE_MINUS_SRC_ALPHA) {
                         newBlendFunc->setSourceAlpha(osg::BlendFunc::ONE);
-                    else if (blendFunc->getDestination() == osg::BlendFunc::ONE)
+                    } else if (blendFunc->getDestination() == osg::BlendFunc::ONE) {
                         newBlendFunc->setSourceAlpha(osg::BlendFunc::ZERO);
+                    }
                     // Other setups barely exist in the wild and aren't worth supporting as they're not
                     // equippable gear
-                    else
+                    else {
                         Log(Debug::Info) << "Unable to adjust blend mode for character preview. Source factor 0x"
                                          << std::hex << blendFunc->getSource() << ", destination factor 0x"
                                          << blendFunc->getDestination() << std::dec;
+                    }
                 }
             }
             if (stateset->getMode(GL_BLEND) & osg::StateAttribute::ON) {
@@ -156,11 +158,12 @@ public:
         , zfar(spec.mFraming.mFar)
         , mMask(spec.mMask)
         , mClearColour(spec.mClearColour) {
-        if (SceneUtil::AutoDepth::isReversed())
+        if (SceneUtil::AutoDepth::isReversed()) {
             mPerspectiveMatrix = static_cast<osg::Matrixf>(
                 SceneUtil::getReversedZProjectionMatrixAsPerspective(fovYDegrees, mAspectRatio, znear, zfar));
-        else
+        } else {
             mPerspectiveMatrix = osg::Matrixf::perspective(fovYDegrees, mAspectRatio, znear, zfar);
+        }
         mGroup->getOrCreateStateSet()->addUniform(new osg::Uniform("projectionMatrix", mPerspectiveMatrix));
         mViewMatrix = osg::Matrixf::identity();
         setColorBufferInternalFormat(GL_RGBA);
@@ -185,12 +188,14 @@ public:
     }
 
     void apply(osg::Camera* camera) override {
-        if (mCameraStateset)
+        if (mCameraStateset) {
             camera->setStateSet(mCameraStateset);
+        }
         camera->setViewMatrix(mViewMatrix);
 
-        if (shouldDoTextureArray())
+        if (shouldDoTextureArray()) {
             Stereo::setMultiviewMatrices(mGroup->getOrCreateStateSet(), { mPerspectiveMatrix, mPerspectiveMatrix });
+        }
     }
 
     void addChild(osg::Node* node) { mGroup->addChild(node); }
@@ -344,8 +349,9 @@ osg::Texture2D& GlOffscreenView<View>::getColorTexture() const {
 
 template <class View>
 void GlOffscreenView<View>::keepCopy() {
-    if (mCopy)
+    if (mCopy) {
         return;
+    }
 
     // OpenSceneGraph reads the colour buffer into an attached image after rendering it, which
     // is the whole of what keeping a copy costs.
@@ -355,19 +361,22 @@ void GlOffscreenView<View>::keepCopy() {
     mNode->getCamera(nullptr)->attach(osg::Camera::COLOR_BUFFER, mCopy);
 
     // A draw already made carried no copy; one still pending will carry this one
-    if (!isPending())
+    if (!isPending()) {
         this->redraw();
+    }
 }
 
 template <class View>
 const osg::Image* GlOffscreenView<View>::getCopy() {
-    if (!mCopy || !mCopy->valid() || isPending() || getDrawnFrame() == 0)
+    if (!mCopy || !mCopy->valid() || isPending() || getDrawnFrame() == 0) {
         return nullptr;
+    }
 
     // One frame for the draw the cull queued, and one more because the draw thread runs a
     // frame behind the traversal that queued it.
-    if (mFrameStamp.getFrameNumber() <= getDrawnFrame() + 1)
+    if (mFrameStamp.getFrameNumber() <= getDrawnFrame() + 1) {
         return nullptr;
+    }
 
     return mCopy;
 }
@@ -397,8 +406,9 @@ bool GlDollView::pick(float x, float y, osg::NodePath& hit) {
     camera->accept(visitor);
     camera->setNodeMask(nodeMask);
 
-    if (!intersector->containsIntersections())
+    if (!intersector->containsIntersections()) {
         return false;
+    }
 
     hit = intersector->getFirstIntersection().nodePath;
     return true;
@@ -500,11 +510,12 @@ LocalMapRenderToTexture::LocalMapRenderToTexture(const OffscreenViewSpec& spec)
     const float near = spec.mFraming.mNear;
     const float far = spec.mFraming.mFar;
 
-    if (SceneUtil::AutoDepth::isReversed())
+    if (SceneUtil::AutoDepth::isReversed()) {
         mProjectionMatrix = SceneUtil::getReversedZProjectionMatrixAsOrtho(
             -box.mWidth / 2, box.mWidth / 2, -box.mHeight / 2, box.mHeight / 2, near, far);
-    else
+    } else {
         mProjectionMatrix.makeOrtho(-box.mWidth / 2, box.mWidth / 2, -box.mHeight / 2, box.mHeight / 2, near, far);
+    }
 
     setUpdateCallback(new CameraLocalUpdateCallback);
     setDepthBufferInternalFormat(GL_DEPTH24_STENCIL8);
@@ -538,8 +549,9 @@ void LocalMapRenderToTexture::setDefaults(osg::Camera* camera) {
     stateset->addUniform(new osg::Uniform("projectionMatrix", static_cast<osg::Matrixf>(mProjectionMatrix)),
         osg::StateAttribute::ON | osg::StateAttribute::OVERRIDE);
 
-    if (Stereo::getMultiview())
+    if (Stereo::getMultiview()) {
         Stereo::setMultiviewMatrices(stateset, { mProjectionMatrix, mProjectionMatrix });
+    }
 
     SceneUtil::disableFog(*stateset, osg::StateAttribute::ON | osg::StateAttribute::OVERRIDE);
 
@@ -577,10 +589,11 @@ void LocalMapRenderToTexture::redraw() {
 }
 
 void CameraLocalUpdateCallback::operator()(LocalMapRenderToTexture* node, osg::NodeVisitor* nv) {
-    if (!node->mActive)
+    if (!node->mActive) {
         node->setNodeMask(0);
-    else
+    } else {
         node->mLastRenderedFrame = nv->getTraversalNumber();
+    }
 
     node->mActive = false;
 

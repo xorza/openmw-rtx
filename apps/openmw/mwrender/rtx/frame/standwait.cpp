@@ -11,8 +11,9 @@ StandWait::StandWait(const std::chrono::steady_clock::duration patience)
     : mPatience(patience) {}
 
 std::uint32_t StandWait::leftOf(const Rtx::WorldLack& lack) {
-    if (lack.isWhole())
+    if (lack.isWhole()) {
         return 0;
+    }
     return std::max(1u, lack.mCellsToStand + lack.mMissing.total());
 }
 
@@ -23,8 +24,9 @@ bool StandWait::begin(const Covered& first, const std::chrono::steady_clock::tim
     mNearLacked = first.mNearLack;
     mCount = mLeft = mLeast = leftOf(first.mLack);
     mBegan = mNearer = now;
-    if (first.mNearLack.lacksNothing())
+    if (first.mNearLack.lacksNothing()) {
         mNearStoodMs = 0.0;
+    }
     return mLeft > 0;
 }
 
@@ -36,18 +38,21 @@ StandWait::Next StandWait::covered(const Covered& after, const std::chrono::stea
     mLeft = leftOf(after.mLack);
 
     // Before the hold's end alone: what stands with the rest was held for the whole of it.
-    if (mLeft > 0 && after.mNearLack.lacksNothing() && !mNearStoodMs.has_value())
+    if (mLeft > 0 && after.mNearLack.lacksNothing() && !mNearStoodMs.has_value()) {
         mNearStoodMs = Rtx::since(mBegan, now);
+    }
     if (mLeft < mLeast) {
         mLeast = mLeft;
         mNearer = now;
     }
     mGaveUp = mLeft > 0 && now - mNearer > mPatience;
 
-    if (mLeft == 0)
+    if (mLeft == 0) {
         return Next::Whole;
-    if (mGaveUp)
+    }
+    if (mGaveUp) {
         return Next::GaveUp;
+    }
     return mLeft >= before ? Next::AwaitCell : Next::CoverAgain;
 }
 

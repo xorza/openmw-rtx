@@ -15,8 +15,9 @@ namespace RtxTool
 {
 void CardTally::take(const std::uint32_t pid, const std::string_view name) {
     ++mSamples;
-    if (pid == mSelf)
+    if (pid == mSelf) {
         return;
+    }
 
     ++mOthers;
 
@@ -53,8 +54,9 @@ CardShare CardTally::summarise(const double seconds) const {
 
     // Most samples first, and by name among equals, so two runs print the same line.
     std::sort(share.mHolders.begin(), share.mHolders.end(), [](const CardHolder& left, const CardHolder& right) {
-        if (left.mSamples != right.mSamples)
+        if (left.mSamples != right.mSamples) {
             return left.mSamples > right.mSamples;
+        }
         return left.mName < right.mName;
     });
 
@@ -69,21 +71,23 @@ CardWatch::CardWatch(const std::chrono::milliseconds period)
 CardWatch::~CardWatch() = default;
 
 void CardWatch::watch(const Rtx::CardAddress& card) {
-    if (mWorker.joinable())
+    if (mWorker.joinable()) {
         return;
+    }
 
     open(card);
     mMonitor.under([&] { close(); });
     // At once and every period after it, until stopped: a stop ends the period's wait at once.
     mWorker = Platform::startThread("card watch", [this](const std::stop_token& stop) {
-        do
+        do {
             mMonitor.under([this] {
-                if (mStartAsked.load(std::memory_order_acquire))
+                if (mStartAsked.load(std::memory_order_acquire)) {
                     beginAsked();
-                else
+                } else {
                     read();
+                }
             });
-        while (Platform::sleepUnlessStopped(stop, mPeriod));
+        } while (Platform::sleepUnlessStopped(stop, mPeriod));
     });
 }
 
@@ -98,10 +102,11 @@ void CardWatch::open(const Rtx::CardAddress& card) {
             mReader.emplace<Nvml>(*card.mPci);
             return;
         case Platform::Gpu::Vendor::Amd:
-            if (std::optional<AmdGpu> amd = AmdGpu::at(std::filesystem::path(AmdGpu::sDevices), *card.mPci))
+            if (std::optional<AmdGpu> amd = AmdGpu::at(std::filesystem::path(AmdGpu::sDevices), *card.mPci)) {
                 mReader.emplace<AmdGpu>(std::move(*amd));
-            else
+            } else {
                 mReader = UnreadCard{ "amdgpu lists no card at the renderer's address" };
+            }
             return;
         default:
             mReader = UnreadCard{ "no instrument reads this vendor's cards" };
@@ -122,8 +127,9 @@ CardWindows CardWatch::stop() {
 }
 
 void CardWatch::beginAsked() {
-    if (mStartAsked.exchange(false, std::memory_order_acq_rel))
+    if (mStartAsked.exchange(false, std::memory_order_acq_rel)) {
         mBefore = close().mShare;
+    }
 }
 
 std::uint32_t CardWatch::getReadings() {
@@ -134,16 +140,19 @@ void CardWatch::read() {
     std::visit(
         [this](auto& reader) {
             mClock.add(reader.readClock());
-            if (!reader.hasSamples())
+            if (!reader.hasSamples()) {
                 return;
+            }
 
             reader.readSamples(mSamples);
             for (const CardSample& sample : mSamples) {
-                if (!sample.mHeld)
+                if (!sample.mHeld) {
                     continue;
+                }
 
-                if (mTally.needsName(sample.mPid))
+                if (mTally.needsName(sample.mPid)) {
                     reader.nameProcess(sample.mPid, mName);
+                }
                 mTally.take(sample.mPid, mName);
             }
         },
@@ -160,8 +169,9 @@ CardReading CardWatch::close() {
     };
     std::visit(
         [&reading](const auto& reader) {
-            if (reader.hasSamples())
+            if (reader.hasSamples()) {
                 return;
+            }
             reading.mShare.mViewed = false;
             reading.mShare.mWhyNot = reader.describeUnsampled();
         },
@@ -175,23 +185,27 @@ CardReading CardWatch::close() {
 }
 
 std::string describeCard(const CardShare& share) {
-    if (!share.mViewed)
+    if (!share.mViewed) {
         return share.mWhyNot.empty() ? std::string("card not watched")
                                      : std::format("card not watched: {}", share.mWhyNot);
+    }
 
     // A window the driver took no sample in says so rather than claiming quiet: it samples
     // five times a second, and a stop of two frames is over before it does.
-    if (share.mSamples == 0)
+    if (share.mSamples == 0) {
         return std::format("card not sampled over {:.1f} s", share.mSeconds);
+    }
 
     const char* const samples = share.mSamples == 1 ? "sample" : "samples";
-    if (share.mOthers == 0)
+    if (share.mOthers == 0) {
         return std::format(
             "card ran no other process's work, {} {} over {:.1f} s", share.mSamples, samples, share.mSeconds);
+    }
 
     std::string named;
-    for (const CardHolder& holder : share.mHolders)
+    for (const CardHolder& holder : share.mHolders) {
         named += std::format("{}{} {}", named.empty() ? "" : ", ", holder.mName, holder.mSamples);
+    }
 
     return std::format("card ran another process's work in {} of {} {} over {:.1f} s: {}", share.mOthers,
         share.mSamples, samples, share.mSeconds, named);

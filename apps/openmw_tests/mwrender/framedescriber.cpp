@@ -73,8 +73,9 @@ TEST(FrameDescriberTest, aCellsPlaceIsItsKindWithARoomsFactsOffItsRecord) {
         const FramePlace place = placeOf(MWWorld::Cell(record));
         EXPECT_EQ(place.mLocation, expected.mLocation);
         ASSERT_EQ(place.mRoom.has_value(), expected.mRoom);
-        if (!expected.mRoom)
+        if (!expected.mRoom) {
             continue;
+        }
         EXPECT_EQ(place.mRoom->mAmbient, mood.mAmbient);
         EXPECT_EQ(place.mRoom->mSunlight, mood.mSunlight);
         EXPECT_EQ(place.mRoom->mFog, mood.mFog);
@@ -261,10 +262,12 @@ TEST(FrameDescriberTest, aStepIsOneFramesAndAWaitTakesNeitherItNorTheJumps) {
     const std::array jumpers{ osg::ref_ptr(new osg::Group), osg::ref_ptr(new osg::Group),
         osg::ref_ptr(new osg::Group) };
     constexpr std::array<std::uint64_t, 3> ids{ 30, 10, 20 };
-    for (std::size_t jumper = 0; jumper < jumpers.size(); ++jumper)
+    for (std::size_t jumper = 0; jumper < jumpers.size(); ++jumper) {
         SceneUtil::StableIdentity::stamp(*jumpers[jumper], ids[jumper]);
-    for (const std::size_t jumper : { 0u, 1u, 0u, 2u })
+    }
+    for (const std::size_t jumper : { 0u, 1u, 0u, 2u }) {
         describer.noteJumped(*jumpers[jumper]);
+    }
 
     Shore shore;
     MWWorld::LiveCellRef<ESM::NPC> wader = shore.standing(Misc::WorldPosition(8.0, 9.0, 90.0));

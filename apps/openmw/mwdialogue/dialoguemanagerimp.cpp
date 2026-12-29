@@ -79,8 +79,9 @@ const MWDialogue::KeywordSearch& DialogueManager::getKeywordSearch() const {
     if (dialogue.getKeywordSearchModFlag() || !mKeywordSearchInitialized) {
         mKeywordSearch.clear();
 
-        for (const ESM::Dialogue& topic : dialogue)
+        for (const ESM::Dialogue& topic : dialogue) {
             mKeywordSearch.seed(mTranslationDataStorage.topicKeyword(topic.mStringId), topic.mStringId);
+        }
 
         mKeywordSearchInitialized = true;
     }
@@ -94,8 +95,9 @@ std::vector<ESM::RefId> DialogueManager::parseTopicIdsFromText(const std::string
     std::vector<KeywordSearch::Match> matches = getKeywordSearch().parseHyperText(text, mTranslationDataStorage);
 
     topicIdList.reserve(matches.size());
-    for (const auto& match : matches)
+    for (const auto& match : matches) {
         topicIdList.push_back(ESM::RefId::stringRefId(match.mTopicId));
+    }
 
     return topicIdList;
 }
@@ -104,8 +106,9 @@ void DialogueManager::addTopicsFromText(const std::string& text) {
     updateActorKnownTopics();
 
     for (const auto& topicId : parseTopicIdsFromText(text)) {
-        if (mActorKnownTopics.contains(topicId))
+        if (mActorKnownTopics.contains(topicId)) {
             mKnownTopics.insert(topicId);
+        }
     }
 }
 
@@ -124,8 +127,9 @@ bool DialogueManager::startDialogue(const MWWorld::Ptr& actor, ResponseCallback*
     updateGlobals();
 
     // Dialogue with dead actor (e.g. through script) should not be allowed.
-    if (actor.getClass().getCreatureStats(actor).isDead())
+    if (actor.getClass().getCreatureStats(actor).isDead()) {
         return false;
+    }
 
     mLastTopic = ESM::RefId();
     // Note that we intentionally don't reset mPermanentDispositionChange
@@ -198,11 +202,13 @@ std::optional<Interpreter::Program> DialogueManager::compile(const std::string& 
 
         scanner.scan(parser);
 
-        if (!mErrorHandler.isGood())
+        if (!mErrorHandler.isGood()) {
             success = false;
+        }
 
-        if (success)
+        if (success) {
             program = parser.getProgram();
+        }
     } catch (const Compiler::SourceException& /* error */) {
         // error has already been reported via error handler
         success = false;
@@ -265,8 +271,9 @@ void DialogueManager::executeTopic(const ESM::RefId& topic, ResponseCallback* ca
                 = MWBase::Environment::get().getESMStore()->get<ESM::GameSetting>();
 
             title = gmsts.find(modifiedTopic)->mValue.getString();
-        } else
+        } else {
             title = dialogue.mStringId;
+        }
 
         MWScript::InterpreterContext interpreterContext(&mActor.getRefData().getLocals(), mActor);
         callback->addResponse(title, Interpreter::fixDefinesDialog(info->mResponse, interpreterContext));
@@ -275,8 +282,9 @@ void DialogueManager::executeTopic(const ESM::RefId& topic, ResponseCallback* ca
         if (dialogue.mType == ESM::Dialogue::Topic) {
             // Make sure the returned DialInfo is from the Dialogue we supplied. If could also be from the Info
             // refusal group, in which case it should not be added to the journal.
-            if (responseTopic == &dialogue)
+            if (responseTopic == &dialogue) {
                 MWBase::Environment::get().getJournal()->addTopic(topic, info->mId, mActor);
+            }
         }
 
         mLastTopic = topic;
@@ -313,10 +321,12 @@ void DialogueManager::updateActorKnownTopics() {
                 std::int32_t topicFlags = 0;
                 if (!inJournal(topicId, answer->mId)) {
                     // Does this dialogue contains some actor-specific answer?
-                    if (answer->mActor == mActor.getCellRef().getRefId())
+                    if (answer->mActor == mActor.getCellRef().getRefId()) {
                         topicFlags |= MWBase::DialogueManager::TopicType::Specific;
-                } else
+                    }
+                } else {
                     topicFlags |= MWBase::DialogueManager::TopicType::Exhausted;
+                }
                 mActorKnownTopics.insert(std::make_pair(dialog.mId, ActorKnownTopicInfo{ topicFlags, answer }));
             }
         }
@@ -328,8 +338,9 @@ void DialogueManager::updateActorKnownTopics() {
         // If the topic is not marked as exhausted, we don't need to do anything about it.
         // If the topic will not be shown to the player, the flag actually does not matter.
 
-        if (!(topicInfo.mFlags & MWBase::DialogueManager::TopicType::Exhausted) || !mKnownTopics.contains(dialogId))
+        if (!(topicInfo.mFlags & MWBase::DialogueManager::TopicType::Exhausted) || !mKnownTopics.contains(dialogId)) {
             continue;
+        }
 
         for (const auto& topicId : parseTopicIdsFromText(topicInfo.mInfo->mResponse)) {
             if (mActorKnownTopics.contains(topicId) && !mKnownTopics.contains(topicId)) {
@@ -347,8 +358,9 @@ std::list<std::string> DialogueManager::getAvailableTopics() {
     const auto& store = MWBase::Environment::get().getESMStore()->get<ESM::Dialogue>();
     for (const auto& [topic, topicInfo] : mActorKnownTopics) {
         // does the player know the topic?
-        if (mKnownTopics.contains(topic))
+        if (mKnownTopics.contains(topic)) {
             keywordList.push_back(store.find(topic)->mStringId);
+        }
     }
 
     // sort again, because the previous sort was case-sensitive
@@ -358,8 +370,9 @@ std::list<std::string> DialogueManager::getAvailableTopics() {
 
 std::int32_t DialogueManager::getTopicFlag(const ESM::RefId& topicId) const {
     auto known = mActorKnownTopics.find(topicId);
-    if (known != mActorKnownTopics.end())
+    if (known != mActorKnownTopics.end()) {
         return known->second.mFlags;
+    }
     return 0;
 }
 
@@ -421,8 +434,9 @@ void DialogueManager::questionAnswered(std::int32_t answer, ResponseCallback* ca
                 if (dialogue->mType == ESM::Dialogue::Topic) {
                     // Make sure the returned DialInfo is from the Dialogue we supplied. If could also be from the
                     // Info refusal group, in which case it should not be added to the journal
-                    if (responseTopic == dialogue)
+                    if (responseTopic == dialogue) {
                         MWBase::Environment::get().getJournal()->addTopic(mLastTopic, info->mId, mActor);
+                    }
                 }
 
                 executeScript(info->mResultScript, mActor);
@@ -461,8 +475,9 @@ void DialogueManager::persuade(std::int32_t type, ResponseCallback* callback) {
     MWBase::Environment::get().getMechanicsManager()->getPersuasionDispositionChange(
         mActor, MWBase::MechanicsManager::PersuasionType(type), success, temp, perm);
     updateOriginalDisposition();
-    if (temp > 0 && perm > 0 && mOriginalDisposition + perm + mPermanentDispositionChange < 0)
+    if (temp > 0 && perm > 0 && mOriginalDisposition + perm + mPermanentDispositionChange < 0) {
         perm = -(mOriginalDisposition + mPermanentDispositionChange);
+    }
     mCurrentDisposition += temp;
     mActor.getClass().getNpcStats(mActor).setBaseDisposition(mCurrentDisposition);
     mPermanentDispositionChange += perm;
@@ -473,12 +488,13 @@ void DialogueManager::persuade(std::int32_t type, ResponseCallback* callback) {
 
     if (success) {
         std::int32_t gold = 0;
-        if (type == MWBase::MechanicsManager::PT_Bribe10)
+        if (type == MWBase::MechanicsManager::PT_Bribe10) {
             gold = 10;
-        else if (type == MWBase::MechanicsManager::PT_Bribe100)
+        } else if (type == MWBase::MechanicsManager::PT_Bribe100) {
             gold = 100;
-        else if (type == MWBase::MechanicsManager::PT_Bribe1000)
+        } else if (type == MWBase::MechanicsManager::PT_Bribe1000) {
             gold = 1000;
+        }
 
         if (gold) {
             player.getClass().getContainerStore(player).remove(MWWorld::ContainerStore::sGoldId, gold);
@@ -488,13 +504,13 @@ void DialogueManager::persuade(std::int32_t type, ResponseCallback* callback) {
 
     std::string text;
 
-    if (type == MWBase::MechanicsManager::PT_Admire)
+    if (type == MWBase::MechanicsManager::PT_Admire) {
         text = "Admire";
-    else if (type == MWBase::MechanicsManager::PT_Taunt)
+    } else if (type == MWBase::MechanicsManager::PT_Taunt) {
         text = "Taunt";
-    else if (type == MWBase::MechanicsManager::PT_Intimidate)
+    } else if (type == MWBase::MechanicsManager::PT_Intimidate) {
         text = "Intimidate";
-    else {
+    } else {
         text = "Bribe";
     }
 
@@ -506,8 +522,9 @@ void DialogueManager::applyBarterDispositionChange(std::int32_t delta) {
         updateOriginalDisposition();
         mCurrentDisposition += delta;
         mActor.getClass().getNpcStats(mActor).setBaseDisposition(mCurrentDisposition);
-        if (Settings::game().mBarterDispositionChangeIsPermanent)
+        if (Settings::game().mBarterDispositionChangeIsPermanent) {
             mPermanentDispositionChange += delta;
+        }
     }
 }
 
@@ -564,12 +581,15 @@ bool DialogueManager::say(const MWWorld::Ptr& actor, const ESM::RefId& topic) {
     const ESM::DialInfo* info = filter.search(*dial, false).second;
     if (info != nullptr) {
         MWBase::WindowManager* winMgr = MWBase::Environment::get().getWindowManager();
-        if (Settings::gui().mSubtitles)
+        if (Settings::gui().mSubtitles) {
             winMgr->messageBox(info->mResponse);
-        if (!info->mSound.empty())
+        }
+        if (!info->mSound.empty()) {
             sndMgr->say(actor, Misc::ResourceHelpers::correctSoundPath(VFS::Path::Normalized(info->mSound)));
-        if (!info->mResultScript.empty())
+        }
+        if (!info->mResultScript.empty()) {
             executeScript(info->mResultScript, actor);
+        }
         MWBase::Environment::get().getLuaManager()->onDialogueResponse(actor, *info, *dial);
     }
     return info != nullptr;
@@ -599,9 +619,11 @@ void DialogueManager::readRecord(ESM::ESMReader& reader, std::uint32_t type) {
         ESM::DialogueState state;
         state.load(reader);
 
-        for (const auto& knownTopic : state.mKnownTopics)
-            if (store.get<ESM::Dialogue>().search(knownTopic))
+        for (const auto& knownTopic : state.mKnownTopics) {
+            if (store.get<ESM::Dialogue>().search(knownTopic)) {
                 mKnownTopics.insert(knownTopic);
+            }
+        }
 
         mChangedFactionReaction = state.mChangedFactionReaction;
     }
@@ -632,16 +654,18 @@ std::int32_t DialogueManager::getFactionReaction(const ESM::RefId& faction1, con
     auto map = mChangedFactionReaction.find(faction1);
     if (map != mChangedFactionReaction.end()) {
         auto it = map->second.find(faction2);
-        if (it != map->second.end())
+        if (it != map->second.end()) {
             return it->second;
+        }
     }
 
     const ESM::Faction* faction = MWBase::Environment::get().getESMStore()->get<ESM::Faction>().find(faction1);
 
     auto it = faction->mReactions.begin();
     for (; it != faction->mReactions.end(); ++it) {
-        if (it->first == faction2)
+        if (it->first == faction2) {
             return it->second;
+        }
     }
     return 0;
 }
@@ -652,8 +676,9 @@ const std::map<ESM::RefId, std::int32_t>* DialogueManager::getFactionReactionOve
     MWBase::Environment::get().getESMStore()->get<ESM::Faction>().find(faction);
 
     const auto found = mChangedFactionReaction.find(faction);
-    if (found != mChangedFactionReaction.end())
+    if (found != mChangedFactionReaction.end()) {
         return &found->second;
+    }
     return nullptr;
 }
 

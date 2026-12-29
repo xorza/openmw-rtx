@@ -154,19 +154,22 @@ void ShaderVisitor::apply(osg::Node& node) {
     if (node.getStateSet() || mRequirements.empty()) {
         needPop = true;
         pushRequirements(node);
-        if (node.getStateSet())
+        if (node.getStateSet()) {
             applyStateSet(node.getStateSet(), node);
+        }
     }
     traverse(node);
-    if (needPop)
+    if (needPop) {
         popRequirements();
+    }
 }
 
 namespace
 {
 osg::UserDataContainer* getWritableUserDataContainer(osg::Object& object) {
-    if (!object.getUserDataContainer())
+    if (!object.getUserDataContainer()) {
         return object.getOrCreateUserDataContainer();
+    }
 
     osg::ref_ptr<osg::UserDataContainer> newUserData
         = static_cast<osg::UserDataContainer*>(object.getUserDataContainer()->clone(osg::CopyOp::SHALLOW_COPY));
@@ -175,47 +178,53 @@ osg::UserDataContainer* getWritableUserDataContainer(osg::Object& object) {
 }
 
 osg::StateSet* getRemovedState(osg::StateSet& stateSet) {
-    if (!stateSet.getUserDataContainer())
+    if (!stateSet.getUserDataContainer()) {
         return nullptr;
+    }
 
     return static_cast<osg::StateSet*>(stateSet.getUserDataContainer()->getUserObject("removedState"));
 }
 
 void updateRemovedState(osg::UserDataContainer& userData, osg::StateSet* removedState) {
     std::uint32_t index = userData.getUserObjectIndex("removedState");
-    if (index < userData.getNumUserObjects())
+    if (index < userData.getNumUserObjects()) {
         userData.setUserObject(index, removedState);
-    else
+    } else {
         userData.addUserObject(removedState);
+    }
     removedState->setName("removedState");
 }
 
 AddedState* getAddedState(osg::StateSet& stateSet) {
-    if (!stateSet.getUserDataContainer())
+    if (!stateSet.getUserDataContainer()) {
         return nullptr;
+    }
 
     return static_cast<AddedState*>(stateSet.getUserDataContainer()->getUserObject("addedState"));
 }
 
 void updateAddedState(osg::UserDataContainer& userData, AddedState* addedState) {
     std::uint32_t index = userData.getUserObjectIndex("addedState");
-    if (index < userData.getNumUserObjects())
+    if (index < userData.getNumUserObjects()) {
         userData.setUserObject(index, addedState);
-    else
+    } else {
         userData.addUserObject(addedState);
+    }
     addedState->setName("addedState");
 }
 } // namespace
 
 void ShaderVisitor::applyStateSet(const osg::ref_ptr<osg::StateSet>& stateset, osg::Node& node) {
     osg::StateSet* writableStateSet = nullptr;
-    if (mAllowedToModifyStateSets)
+    if (mAllowedToModifyStateSets) {
         writableStateSet = node.getStateSet();
+    }
     const osg::StateSet::TextureAttributeList& texAttributes = stateset->getTextureAttributeList();
 
     bool softEffect = false;
-    if (node.getUserValue(Misc::OsgUserValues::sXSoftEffect, softEffect) && softEffect)
+    if (node.getUserValue(Misc::OsgUserValues::sXSoftEffect, softEffect) && softEffect) {
         mRequirements.back().mSoftParticles = true;
+    }
 
     // Make sure to disregard any state that came from a previous call to createProgram
     osg::ref_ptr<AddedState> addedState = getAddedState(*stateset);
@@ -250,13 +259,14 @@ void ShaderVisitor::applyStateSet(const osg::ref_ptr<osg::StateSet>& stateset, o
                                 mRequirements.back().mTexStageRequiringTangents = static_cast<std::int32_t>(unit);
                             }
                             diffuseMap = texture;
-                        } else if (texName == "specularMap")
+                        } else if (texName == "specularMap") {
                             specularMap = texture;
-                        else if (texName == "bumpMap") {
+                        } else if (texName == "bumpMap") {
                             bumpMap = texture;
                         }
-                    } else
+                    } else {
                         Log(Debug::Error) << "ShaderVisitor encountered unknown texture " << texture;
+                    }
                 }
             }
         }
@@ -270,8 +280,9 @@ void ShaderVisitor::applyStateSet(const osg::ref_ptr<osg::StateSet>& stateset, o
                 mRequirements.back().mTexStageRequiringTangents = attached.mNormalUnit;
                 mRequirements.back().mNormalHeight = attached.mNormalHeight;
             }
-            if (attached.mSpecularUnit >= 0)
+            if (attached.mSpecularUnit >= 0) {
                 mRequirements.back().mTextures[attached.mSpecularUnit] = "specularMap";
+            }
         }
 
         if (normalMap != nullptr && normalMap->getImage(0)) {
@@ -291,23 +302,27 @@ void ShaderVisitor::applyStateSet(const osg::ref_ptr<osg::StateSet>& stateset, o
 
     const osg::StateSet::AttributeList& attributes = stateset->getAttributeList();
     osg::StateSet::AttributeList removedAttributes;
-    if (osg::ref_ptr<osg::StateSet> removedState = getRemovedState(*stateset))
+    if (osg::ref_ptr<osg::StateSet> removedState = getRemovedState(*stateset)) {
         removedAttributes = removedState->getAttributeList();
+    }
 
     for (const auto* attributeMap :
         std::initializer_list<const osg::StateSet::AttributeList*>{ &attributes, &removedAttributes }) {
         for (auto it = attributeMap->begin(); it != attributeMap->end(); ++it) {
-            if (addedState && attributeMap != &removedAttributes && addedState->hasAttribute(it->first))
+            if (addedState && attributeMap != &removedAttributes && addedState->hasAttribute(it->first)) {
                 continue;
+            }
             if (it->first.first == osg::StateAttribute::MATERIAL) {
-                if (!writableStateSet)
+                if (!writableStateSet) {
                     writableStateSet = getWritableStateSet(node);
+                }
                 static_cast<const SceneUtil::Material*>(it->second.first.get())
                     ->setStateSet(writableStateSet, it->second.second);
             } else if (it->first.first == osg::StateAttribute::ALPHAFUNC) {
                 if (!mRequirements.back().mAlphaTestOverridden || it->second.second & osg::StateAttribute::PROTECTED) {
-                    if (it->second.second & osg::StateAttribute::OVERRIDE)
+                    if (it->second.second & osg::StateAttribute::OVERRIDE) {
                         mRequirements.back().mAlphaTestOverridden = true;
+                    }
 
                     const auto* alpha = static_cast<const osg::AlphaFunc*>(it->second.first.get());
                     mRequirements.back().mAlphaFunc = alpha->getFunction();
@@ -315,8 +330,9 @@ void ShaderVisitor::applyStateSet(const osg::ref_ptr<osg::StateSet>& stateset, o
                 }
             } else if (it->first.first == osg::StateAttribute::BLENDFUNC) {
                 if (!mRequirements.back().mBlendFuncOverridden || it->second.second & osg::StateAttribute::PROTECTED) {
-                    if (it->second.second & osg::StateAttribute::OVERRIDE)
+                    if (it->second.second & osg::StateAttribute::OVERRIDE) {
                         mRequirements.back().mBlendFuncOverridden = true;
+                    }
 
                     const auto* blend = static_cast<const osg::BlendFunc*>(it->second.first.get());
                     mRequirements.back().mAdditiveBlending = blend->getSource() == osg::BlendFunc::SRC_ALPHA
@@ -329,18 +345,20 @@ void ShaderVisitor::applyStateSet(const osg::ref_ptr<osg::StateSet>& stateset, o
     std::uint32_t alphaBlend = stateset->getMode(GL_BLEND);
     if (alphaBlend != osg::StateAttribute::INHERIT
         && (!mRequirements.back().mAlphaBlendOverridden || alphaBlend & osg::StateAttribute::PROTECTED)) {
-        if (alphaBlend & osg::StateAttribute::OVERRIDE)
+        if (alphaBlend & osg::StateAttribute::OVERRIDE) {
             mRequirements.back().mAlphaBlendOverridden = true;
+        }
 
         mRequirements.back().mAlphaBlend = alphaBlend & osg::StateAttribute::ON;
     }
 }
 
 void ShaderVisitor::pushRequirements(osg::Node& node) {
-    if (mRequirements.empty())
+    if (mRequirements.empty()) {
         mRequirements.emplace_back();
-    else
+    } else {
         mRequirements.push_back(mRequirements.back());
+    }
     mRequirements.back().mNode = &node;
 }
 
@@ -367,14 +385,16 @@ void ShaderVisitor::createProgram(const ShaderRequirements& reqs) {
      */
     osg::Node& node = *reqs.mNode;
     osg::StateSet* writableStateSet = nullptr;
-    if (mAllowedToModifyStateSets)
+    if (mAllowedToModifyStateSets) {
         writableStateSet = node.getOrCreateStateSet();
-    else
+    } else {
         writableStateSet = getWritableStateSet(node);
+    }
     osg::ref_ptr<AddedState> addedState = new AddedState;
     osg::ref_ptr<AddedState> previousAddedState = getAddedState(*writableStateSet);
-    if (!previousAddedState)
+    if (!previousAddedState) {
         previousAddedState = new AddedState;
+    }
 
     ShaderManager::DefineMap defineMap;
     for (const std::string_view name : sDefaultTextures) {
@@ -398,10 +418,12 @@ void ShaderVisitor::createProgram(const ShaderRequirements& reqs) {
     defineMap["additiveBlending"] = reqs.mAdditiveBlending ? "1" : "0";
 
     osg::ref_ptr<osg::StateSet> removedState = getRemovedState(*writableStateSet);
-    if (removedState && !mAllowedToModifyStateSets)
+    if (removedState && !mAllowedToModifyStateSets) {
         removedState = new osg::StateSet(*removedState, osg::CopyOp::SHALLOW_COPY);
-    if (!removedState)
+    }
+    if (!removedState) {
         removedState = new osg::StateSet();
+    }
 
     defineMap["alphaToCoverage"] = "0";
     defineMap["adjustCoverage"] = "0";
@@ -411,8 +433,9 @@ void ShaderVisitor::createProgram(const ShaderRequirements& reqs) {
 
         if (!removedState->getAttributePair(osg::StateAttribute::ALPHAFUNC)) {
             const auto* alphaFunc = writableStateSet->getAttributePair(osg::StateAttribute::ALPHAFUNC);
-            if (alphaFunc && !previousAddedState->hasAttribute(osg::StateAttribute::ALPHAFUNC, 0))
+            if (alphaFunc && !previousAddedState->hasAttribute(osg::StateAttribute::ALPHAFUNC, 0)) {
                 removedState->setAttribute(alphaFunc->first, alphaFunc->second);
+            }
         }
         // This prevents redundant glAlphaFunc calls while letting the shadows bin still see the test
         writableStateSet->setAttribute(
@@ -435,8 +458,9 @@ void ShaderVisitor::createProgram(const ShaderRequirements& reqs) {
 
             // Preventing alpha tested stuff shrinking as lower mip levels are used requires knowing the texture
             // size
-            if (SceneUtil::getGLExtensions().isGpuShader4Supported)
+            if (SceneUtil::getGLExtensions().isGpuShader4Supported) {
                 defineMap["useGPUShader4"] = "1";
+            }
             // We could fall back to a texture size uniform if EXT_gpu_shader4 is missing
         }
     }
@@ -447,11 +471,13 @@ void ShaderVisitor::createProgram(const ShaderRequirements& reqs) {
     bool simpleLighting = false;
     node.getUserValue("simpleLighting", simpleLighting);
 
-    if (simpleLighting)
+    if (simpleLighting) {
         defineMap["simpleLighting"] = "1";
+    }
 
-    if (simpleLighting || isParticle)
+    if (simpleLighting || isParticle) {
         defineMap["forcePPL"] = "0";
+    }
 
     const bool billboard = dynamic_cast<const SceneUtil::BillboardGeometry*>(&node) != nullptr;
     defineMap["billboard"] = billboard ? "1" : "0";
@@ -461,8 +487,9 @@ void ShaderVisitor::createProgram(const ShaderRequirements& reqs) {
     defineMap["particleOcclusion"] = particleOcclusion && mWeatherParticleOcclusion ? "1" : "0";
 
     if (reqs.mAlphaBlend && mSupportsNormalsRT) {
-        if (reqs.mSoftParticles)
+        if (reqs.mSoftParticles) {
             defineMap["disableNormals"] = "1";
+        }
         auto colorMask = new osg::ColorMaski(1, false, false, false, false);
         writableStateSet->setAttribute(colorMask);
         addedState->setAttribute(colorMask);
@@ -476,8 +503,9 @@ void ShaderVisitor::createProgram(const ShaderRequirements& reqs) {
     }
 
     if (writableStateSet->getMode(GL_ALPHA_TEST) != osg::StateAttribute::INHERIT
-        && !previousAddedState->hasMode(GL_ALPHA_TEST))
+        && !previousAddedState->hasMode(GL_ALPHA_TEST)) {
         removedState->setMode(GL_ALPHA_TEST, writableStateSet->getMode(GL_ALPHA_TEST));
+    }
     // This disables the deprecated fixed-function alpha test
     writableStateSet->setMode(GL_ALPHA_TEST, osg::StateAttribute::OFF | osg::StateAttribute::PROTECTED);
     addedState->setMode(GL_ALPHA_TEST);
@@ -485,10 +513,11 @@ void ShaderVisitor::createProgram(const ShaderRequirements& reqs) {
     if (!removedState->getModeList().empty() || !removedState->getAttributeList().empty()) {
         // user data is normally shallow copied so shared with the original stateset
         osg::ref_ptr<osg::UserDataContainer> writableUserData;
-        if (mAllowedToModifyStateSets)
+        if (mAllowedToModifyStateSets) {
             writableUserData = writableStateSet->getOrCreateUserDataContainer();
-        else
+        } else {
             writableUserData = getWritableUserDataContainer(*writableStateSet);
+        }
 
         updateRemovedState(*writableUserData, removedState);
     }
@@ -498,12 +527,14 @@ void ShaderVisitor::createProgram(const ShaderRequirements& reqs) {
     Stereo::shaderStereoDefines(defineMap);
 
     std::string shaderPrefix;
-    if (!node.getUserValue("shaderPrefix", shaderPrefix))
+    if (!node.getUserValue("shaderPrefix", shaderPrefix)) {
         shaderPrefix = mDefaultShaderPrefix;
+    }
 
     ShaderManager::SamplerBindingMap samplers;
-    for (const auto& [unit, name] : reqs.mTextures)
+    for (const auto& [unit, name] : reqs.mTextures) {
         samplers[name] = unit;
+    }
 
     osg::ref_ptr<const osg::Program> programTemplate = mProgramTemplate;
     if (billboard) {
@@ -522,10 +553,11 @@ void ShaderVisitor::createProgram(const ShaderRequirements& reqs) {
     if (!addedState->empty()) {
         // user data is normally shallow copied so shared with the original stateset
         osg::ref_ptr<osg::UserDataContainer> writableUserData;
-        if (mAllowedToModifyStateSets)
+        if (mAllowedToModifyStateSets) {
             writableUserData = writableStateSet->getOrCreateUserDataContainer();
-        else
+        } else {
             writableUserData = getWritableUserDataContainer(*writableStateSet);
+        }
 
         updateAddedState(*writableUserData, addedState);
     }
@@ -541,10 +573,12 @@ bool ShaderVisitor::adjustGeometry(osg::Geometry& sourceGeometry, const ShaderRe
         // the TangentSpaceGenerator would bail, but getTangentArray would give an empty array, which is enough to
         // bypass null checks, but feeds the driver a bad pointer
         const std::optional<std::uint32_t> first = coordinatesFor(sourceGeometry, 0);
-        if (!first.has_value())
+        if (!first.has_value()) {
             return changed;
-        if (*first != 0)
+        }
+        if (*first != 0) {
             sourceGeometry.setTexCoordArray(0, sourceGeometry.getTexCoordArray(*first));
+        }
 
         for (const auto& [unit, name] : reqs.mTextures) {
             if (sourceGeometry.getTexCoordArray(static_cast<std::uint32_t>(unit)) == nullptr) {
@@ -563,11 +597,13 @@ bool ShaderVisitor::adjustGeometry(osg::Geometry& sourceGeometry, const ShaderRe
 
 void ShaderVisitor::apply(osg::Geometry& geometry) {
     bool needPop = geometry.getStateSet() || mRequirements.empty();
-    if (needPop)
+    if (needPop) {
         pushRequirements(geometry);
+    }
 
-    if (geometry.getStateSet()) // TODO: check if stateset affects shader permutation before pushing it
+    if (geometry.getStateSet()) { // TODO: check if stateset affects shader permutation before pushing it
         applyStateSet(geometry.getStateSet(), geometry);
+    }
 
     if (!mRequirements.empty()) {
         const ShaderRequirements& reqs = mRequirements.back();
@@ -577,8 +613,9 @@ void ShaderVisitor::apply(osg::Geometry& geometry) {
         createProgram(reqs);
     }
 
-    if (needPop)
+    if (needPop) {
         popRequirements();
+    }
 }
 
 void ShaderVisitor::apply(osg::Drawable& drawable) {
@@ -586,14 +623,16 @@ void ShaderVisitor::apply(osg::Drawable& drawable) {
 
     // We need to push and pop a requirements object because particle systems can have
     // different shader requirements to other drawables, so might need a different shader variant.
-    if (!needPop && dynamic_cast<osgParticle::ParticleSystem*>(&drawable))
+    if (!needPop && dynamic_cast<osgParticle::ParticleSystem*>(&drawable)) {
         needPop = true;
+    }
 
     if (needPop) {
         pushRequirements(drawable);
 
-        if (drawable.getStateSet())
+        if (drawable.getStateSet()) {
             applyStateSet(drawable.getStateSet(), drawable);
+        }
     }
 
     const ShaderRequirements& reqs = mRequirements.back();
@@ -601,8 +640,9 @@ void ShaderVisitor::apply(osg::Drawable& drawable) {
 
     adjustSourceGeometry(drawable, [&](osg::Geometry& sourceGeometry) { return adjustGeometry(sourceGeometry, reqs); });
 
-    if (needPop)
+    if (needPop) {
         popRequirements();
+    }
 }
 
 void ShaderVisitor::setAllowedToModifyStateSets(bool allowed) {
@@ -634,25 +674,29 @@ void ReinstateRemovedStateVisitor::apply(osg::Node& node) {
         osg::ref_ptr<osg::StateSet> removedState = getRemovedState(*stateSet);
         if (removedState) {
             osg::ref_ptr<osg::StateSet> writableStateSet;
-            if (mAllowedToModifyStateSets)
+            if (mAllowedToModifyStateSets) {
                 writableStateSet = stateSet;
-            else
+            } else {
                 writableStateSet = getWritableStateSet(node);
+            }
 
             // user data is normally shallow copied so shared with the original stateset
             osg::ref_ptr<osg::UserDataContainer> writableUserData;
-            if (mAllowedToModifyStateSets)
+            if (mAllowedToModifyStateSets) {
                 writableUserData = writableStateSet->getUserDataContainer();
-            else
+            } else {
                 writableUserData = getWritableUserDataContainer(*writableStateSet);
+            }
             std::uint32_t index = writableUserData->getUserObjectIndex("removedState");
             writableUserData->removeUserObject(index);
 
-            for (const auto& [mode, value] : removedState->getModeList())
+            for (const auto& [mode, value] : removedState->getModeList()) {
                 writableStateSet->setMode(mode, value);
+            }
 
-            for (const auto& attribute : removedState->getAttributeList())
+            for (const auto& attribute : removedState->getAttributeList()) {
                 writableStateSet->setAttribute(attribute.second.first, attribute.second.second);
+            }
         }
     }
 

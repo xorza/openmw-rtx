@@ -89,8 +89,9 @@ Catcher& catcher() {
 
 /// Tells the page what the monitor watches by. Under `mHangMutex`.
 void showHangLimit(Catcher& kept) {
-    if (Heartbeat* const page = kept.mHeartbeat.load(std::memory_order_acquire))
+    if (Heartbeat* const page = kept.mHeartbeat.load(std::memory_order_acquire)) {
         std::atomic_ref(page->mHangSeconds).store(kept.mHangLimit.shown(), std::memory_order_relaxed);
+    }
 }
 
 /// The monitor's answer, once it gives one, for as long as it runs. **No limit on a monitor
@@ -101,8 +102,9 @@ MonitorAnswer awaitMonitor(const SharedPage& page) {
     const auto due = std::chrono::steady_clock::now() + sLastResort;
     for (;;) {
         const MonitorAnswer answer = page.readAnswer();
-        if (answer != MonitorAnswer::Unanswered || !Client::monitorRuns() || std::chrono::steady_clock::now() >= due)
+        if (answer != MonitorAnswer::Unanswered || !Client::monitorRuns() || std::chrono::steady_clock::now() >= due) {
             return answer;
+        }
         std::this_thread::sleep_for(std::chrono::milliseconds(10));
     }
 }
@@ -127,32 +129,37 @@ bool Client::isInstalled() {
 
 Result<Installed, std::string_view> install(const Settings& settings) {
     static std::atomic<bool> tried{ false };
-    if (tried.exchange(true))
+    if (tried.exchange(true)) {
         return Err{ "install was called before, and a process installs once" };
+    }
 
     // **The checks that need no page first**, so a refusal has nothing to undo.
     // The monitor is this executable, started again in its own mode.
     const std::optional<std::filesystem::path> self = Platform::Process::executable();
-    if (!self.has_value())
+    if (!self.has_value()) {
         return Err{ "the system would not say which file this process runs" };
+    }
 
     // A monitor that cannot read the game writes no dump, which a crash would find out too late.
-    if (const std::string_view unreadable = Client::unreadable(); !unreadable.empty())
+    if (const std::string_view unreadable = Client::unreadable(); !unreadable.empty()) {
         return Err{ unreadable };
+    }
 
     // **The whole path, made here**: the monitor makes the last folder of it and no parent, and
     // on a fresh box the game starts before anything made the user data folder above it.
     std::error_code unmade;
     std::filesystem::create_directories(settings.mReportFolder, unmade);
-    if (unmade)
+    if (unmade) {
         return Err{ "its report folder could not be made" };
+    }
 
     // A local until the monitor runs on it: a refusal from here on unmaps and unlinks it with
     // the local, and nothing reads a page with no monitor behind it.
     const std::uint32_t process = Platform::Process::currentId();
     SharedPage page = SharedPage::create(process);
-    if (page.get() == nullptr)
+    if (page.get() == nullptr) {
         return Err{ "the page it shares with its monitor could not be made" };
+    }
 
     // Everything the monitor needs to know of this process, on its command line: it reads the
     // page by this process's id.
@@ -180,8 +187,9 @@ Result<Installed, std::string_view> install(const Settings& settings) {
     // handler over, so `StartHandler` fails, and only the page says why.
     switch (started ? awaitMonitor(page) : page.readAnswer()) {
         case MonitorAnswer::Watching:
-            if (!started)
+            if (!started) {
                 return Err{ "its monitor did not start" };
+            }
             break;
         case MonitorAnswer::Unanswered:
             return Err{ started && Client::monitorRuns() ? "its monitor did not answer" : "its monitor did not start" };
@@ -195,8 +203,9 @@ Result<Installed, std::string_view> install(const Settings& settings) {
     installed.mMonitor = page.getMonitor();
     installed.mReading = Client::describeReading();
     Client::watchMonitor(installed.mMonitor);
-    if (const std::string_view unread = Client::letMonitorRead(installed.mMonitor); !unread.empty())
+    if (const std::string_view unread = Client::letMonitorRead(installed.mMonitor); !unread.empty()) {
         installed.mWithout.push_back(unread);
+    }
     kept.mPage = std::move(page);
     kept.mHeartbeat.store(kept.mPage.get(), std::memory_order_release);
     {
@@ -208,31 +217,36 @@ Result<Installed, std::string_view> install(const Settings& settings) {
     Client::prepareInstallingThread();
     std::set_terminate(Client::onTerminate);
     Client::hookEveryEnd();
-    if (const std::string_view without = Client::catchPastTheProcess(kept.mClient, *self); !without.empty())
+    if (const std::string_view without = Client::catchPastTheProcess(kept.mClient, *self); !without.empty()) {
         installed.mWithout.push_back(without);
+    }
     kept.mInstalled = true;
     return installed;
 }
 
 void setLogFile(const std::filesystem::path& log) {
-    if (Client::isInstalled())
+    if (Client::isInstalled()) {
         catcher().mPage.setLogPath(Files::pathToUnicodeString(log));
+    }
 }
 
 void setReportFolder(const std::filesystem::path& folder) {
-    if (Client::isInstalled())
+    if (Client::isInstalled()) {
         catcher().mPage.setReportPath(Files::pathToUnicodeString(folder));
+    }
 }
 
 void reachedEnd(std::int32_t code) {
-    if (Client::isInstalled())
+    if (Client::isInstalled()) {
         catcher().mPage.setEnd(code);
+    }
 }
 
 std::vector<std::string_view> lostHooks() {
     std::vector<std::string_view> lost;
-    if (Client::isInstalled())
+    if (Client::isInstalled()) {
         Client::lostHooks(lost);
+    }
     return lost;
 }
 
@@ -279,8 +293,9 @@ void annotate(std::string_view key, std::string_view value) {
 }
 
 void fatal(std::string_view reason) {
-    if (!Client::isInstalled())
+    if (!Client::isInstalled()) {
         abortUncaught(reason);
+    }
 
     Client::endAsCrash(reason);
 }

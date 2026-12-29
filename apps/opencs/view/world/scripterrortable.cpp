@@ -67,12 +67,13 @@ void CSVWorld::ScriptErrorTable::addMessage(
 }
 
 void CSVWorld::ScriptErrorTable::setWarningsMode(const std::string& value) {
-    if (value == "Ignore")
+    if (value == "Ignore") {
         Compiler::ErrorHandler::setWarningsMode(0);
-    else if (value == "Normal")
+    } else if (value == "Normal") {
         Compiler::ErrorHandler::setWarningsMode(1);
-    else if (value == "Strict")
+    } else if (value == "Strict") {
         Compiler::ErrorHandler::setWarningsMode(2);
+    }
 }
 
 CSVWorld::ScriptErrorTable::ScriptErrorTable(const CSMDoc::Document& document, QWidget* parent)
@@ -129,8 +130,9 @@ bool CSVWorld::ScriptErrorTable::clearLocals(const std::string& script) {
 }
 
 void CSVWorld::ScriptErrorTable::settingChanged(const CSMPrefs::Setting* setting) {
-    if (*setting == "Scripts/warnings")
+    if (*setting == "Scripts/warnings") {
         setWarningsMode(setting->toString());
+    }
 }
 
 void CSVWorld::ScriptErrorTable::cellClicked(std::int32_t row, std::int32_t column) {

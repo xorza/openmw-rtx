@@ -33,8 +33,9 @@ bool CSMDoc::OperationHolder::isRunning() const {
 }
 
 void CSMDoc::OperationHolder::start() {
-    if (!mOperation || mThread.isRunning())
+    if (!mOperation || mThread.isRunning()) {
         return;
+    }
 
     mOperation->moveToThread(&mThread);
     mThread.start();

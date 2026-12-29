@@ -39,8 +39,9 @@ public:
 
     /// A global's value whatever its type, exactly: a double holds a long whole.
     double getGlobal(std::string_view name) const {
-        if (getGlobalType(name) == 'f')
+        if (getGlobalType(name) == 'f') {
             return static_cast<double>(getGlobalFloat(name));
+        }
         return static_cast<double>(getGlobalInt(name));
     }
 };

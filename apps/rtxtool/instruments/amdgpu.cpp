@@ -21,19 +21,22 @@ namespace
 /// The whole of a sysfs file into `into`, or nothing where it cannot be read. `into` is the
 /// reader's own, so a reading allocates nothing once it has been read once.
 std::optional<std::string_view> readSmall(const std::filesystem::path& path, std::string& into) {
-    if (!Platform::readWhole(path, into, Platform::sUnbounded).isOk())
+    if (!Platform::readWhole(path, into, Platform::sUnbounded).isOk()) {
         return std::nullopt;
+    }
     return std::string_view(into);
 }
 
 std::optional<std::uint32_t> leadingNumber(std::string_view text) {
-    while (!text.empty() && (text.front() == ' ' || text.front() == '\t'))
+    while (!text.empty() && (text.front() == ' ' || text.front() == '\t')) {
         text.remove_prefix(1);
+    }
 
     std::uint32_t value = 0;
     const auto [end, error] = std::from_chars(text.data(), text.data() + text.size(), value);
-    if (error != std::errc{} || end == text.data())
+    if (error != std::errc{} || end == text.data()) {
         return std::nullopt;
+    }
 
     return value;
 }
@@ -51,8 +54,9 @@ std::optional<AmdGpu> AmdGpu::at(const std::filesystem::path& devices, const Rtx
     std::string text;
     const std::optional<std::string_view> vendor = readSmall(device / "vendor", text);
     const std::optional<std::uint16_t> id = vendor.has_value() ? Platform::LinuxText::pciId(*vendor) : std::nullopt;
-    if (!id.has_value() || Platform::Gpu::vendorOf(*id) != Platform::Gpu::Vendor::Amd)
+    if (!id.has_value() || Platform::Gpu::vendorOf(*id) != Platform::Gpu::Vendor::Amd) {
         return std::nullopt;
+    }
 
     std::filesystem::path temperature;
     const std::optional<std::vector<std::filesystem::directory_entry>> monitors
@@ -76,16 +80,19 @@ GpuClock AmdGpu::readClock() {
     std::string& text = mText;
     const std::optional<std::string_view> core = readSmall(mDevice / "pp_dpm_sclk", text);
     const std::optional<std::uint32_t> coreMhz = core.has_value() ? currentLevelMhz(*core) : std::nullopt;
-    if (!coreMhz.has_value())
+    if (!coreMhz.has_value()) {
         return {};
+    }
 
     const std::optional<std::string_view> memory = readSmall(mDevice / "pp_dpm_mclk", text);
     const std::optional<std::uint32_t> memoryMhz = memory.has_value() ? currentLevelMhz(*memory) : std::nullopt;
 
     std::optional<std::uint32_t> degrees;
-    if (!mTemperature.empty())
-        if (const std::optional<std::string_view> read = readSmall(mTemperature, text))
+    if (!mTemperature.empty()) {
+        if (const std::optional<std::string_view> read = readSmall(mTemperature, text)) {
             degrees = wholeDegrees(*read);
+        }
+    }
 
     // The reasons a card is held back are NVML's bits, which sysfs has no counterpart of.
     return GpuClock::reading(*coreMhz, memoryMhz, degrees, std::nullopt);
@@ -98,8 +105,9 @@ std::optional<std::uint32_t> AmdGpu::currentLevelMhz(std::string_view levels) {
         levels.remove_prefix(end == std::string_view::npos ? levels.size() : end + 1);
 
         const std::size_t colon = line.find(':');
-        if (line.find('*') == std::string_view::npos || colon == std::string_view::npos)
+        if (line.find('*') == std::string_view::npos || colon == std::string_view::npos) {
             continue;
+        }
 
         return leadingNumber(line.substr(colon + 1));
     }
@@ -109,8 +117,9 @@ std::optional<std::uint32_t> AmdGpu::currentLevelMhz(std::string_view levels) {
 
 std::optional<std::uint32_t> AmdGpu::wholeDegrees(std::string_view millidegrees) {
     const std::optional<std::uint32_t> value = leadingNumber(millidegrees);
-    if (!value.has_value())
+    if (!value.has_value()) {
         return std::nullopt;
+    }
 
     return (*value + 500) / 1000;
 }

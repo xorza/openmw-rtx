@@ -9,8 +9,9 @@ namespace SceneUtil
 {
 
 void WorkItem::waitTillDone() {
-    if (mDone)
+    if (mDone) {
         return;
+    }
 
     std::unique_lock<std::mutex> lock(mMutex);
     while (!mDone) {
@@ -44,15 +45,17 @@ void WorkQueue::start(std::size_t workerThreads) {
         const std::scoped_lock lock(mMutex);
         mIsReleased = false;
     }
-    while (mThreads.size() < workerThreads)
+    while (mThreads.size() < workerThreads) {
         mThreads.emplace_back(std::make_unique<WorkThread>(*this));
+    }
 }
 
 void WorkQueue::stop() {
     {
         std::unique_lock<std::mutex> lock(mMutex);
-        while (!mQueue.empty())
+        while (!mQueue.empty()) {
             mQueue.pop_back();
+        }
         mIsReleased = true;
         mCondition.notify_all();
     }
@@ -67,10 +70,11 @@ void WorkQueue::addWorkItem(std::shared_ptr<WorkItem> item, bool front) {
     }
 
     std::unique_lock<std::mutex> lock(mMutex);
-    if (front)
+    if (front) {
         mQueue.push_front(std::move(item));
-    else
+    } else {
         mQueue.push_back(std::move(item));
+    }
     mCondition.notify_one();
 }
 
@@ -109,8 +113,9 @@ WorkThread::~WorkThread() {
 void WorkThread::run() {
     while (true) {
         std::shared_ptr<WorkItem> item = mWorkQueue->removeWorkItem();
-        if (!item)
+        if (!item) {
             return;
+        }
         mActive = true;
         item->doWork();
         item->signalDone();

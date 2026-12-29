@@ -33,18 +33,20 @@ sol::object LuaStorage::Value::getCopy(lua_State* state) const {
 }
 
 sol::object LuaStorage::Value::getReadOnly(lua_State* state) const {
-    if (mReadOnlyValue == sol::nil && !mSerializedValue.empty())
+    if (mReadOnlyValue == sol::nil && !mSerializedValue.empty()) {
         mReadOnlyValue = sol::main_object(deserialize(state, mSerializedValue, nullptr, true));
+    }
     return mReadOnlyValue;
 }
 
 const LuaStorage::Value& LuaStorage::Section::get(std::string_view key) const {
     checkIfActive();
     auto it = mValues.find(key);
-    if (it != mValues.end())
+    if (it != mValues.end()) {
         return it->second;
-    else
+    } else {
         return sEmpty;
+    }
 }
 
 void LuaStorage::Section::runCallbacks(sol::optional<std::string_view> changedKey) {
@@ -52,16 +54,18 @@ void LuaStorage::Section::runCallbacks(sol::optional<std::string_view> changedKe
     mCallbacks.erase(std::remove_if(mCallbacks.begin(), mCallbacks.end(),
                          [&](const Callback& callback) {
                              bool valid = callback.isValid();
-                             if (valid)
+                             if (valid) {
                                  callback.tryCall(mSectionName, changedKey);
+                             }
                              return !valid;
                          }),
         mCallbacks.end());
     mMenuScriptsCallbacks.erase(std::remove_if(mMenuScriptsCallbacks.begin(), mMenuScriptsCallbacks.end(),
                                     [&](const Callback& callback) {
                                         bool valid = callback.isValid();
-                                        if (valid)
+                                        if (valid) {
                                             callback.tryCall(mSectionName, changedKey);
+                                        }
                                         return !valid;
                                     }),
         mMenuScriptsCallbacks.end());
@@ -69,25 +73,29 @@ void LuaStorage::Section::runCallbacks(sol::optional<std::string_view> changedKe
 }
 
 void LuaStorage::Section::throwIfCallbackRecursionIsTooDeep() {
-    if (mStorage->mRunningCallbacks.contains(this))
+    if (mStorage->mRunningCallbacks.contains(this)) {
         throw std::runtime_error(
             "Storage handler shouldn't change the storage section it handles (leads to an infinite recursion)");
-    if (mStorage->mRunningCallbacks.size() > 10)
+    }
+    if (mStorage->mRunningCallbacks.size() > 10) {
         throw std::runtime_error("Too many subscribe callbacks triggering in a chain, likely an infinite recursion");
+    }
 }
 
 void LuaStorage::Section::set(std::string_view key, const sol::object& value) {
     checkIfActive();
     throwIfCallbackRecursionIsTooDeep();
-    if (value != sol::nil)
+    if (value != sol::nil) {
         mValues[std::string(key)] = Value(value);
-    else {
+    } else {
         auto it = mValues.find(key);
-        if (it != mValues.end())
+        if (it != mValues.end()) {
             mValues.erase(it);
+        }
     }
-    if (mStorage->mListener)
+    if (mStorage->mListener) {
         mStorage->mListener->valueChanged(mSectionName, key, value);
+    }
     runCallbacks(key);
 }
 
@@ -96,19 +104,22 @@ void LuaStorage::Section::setAll(const sol::optional<sol::table>& values) {
     throwIfCallbackRecursionIsTooDeep();
     mValues.clear();
     if (values) {
-        for (const auto& [k, v] : *values)
+        for (const auto& [k, v] : *values) {
             mValues[cast<std::string>(k)] = Value(v);
+        }
     }
-    if (mStorage->mListener)
+    if (mStorage->mListener) {
         mStorage->mListener->sectionReplaced(mSectionName, values);
+    }
     runCallbacks(sol::nullopt);
 }
 
 sol::table LuaStorage::Section::asTable(lua_State* state) {
     checkIfActive();
     sol::table res(state, sol::create);
-    for (const auto& [k, v] : mValues)
+    for (const auto& [k, v] : mValues) {
         res[k] = v.getCopy(state);
+    }
     return res;
 }
 
@@ -132,23 +143,27 @@ void LuaStorage::initLuaBindings(LuaUtil::LuaView& view) {
         callbacks.push_back(Callback::fromLua(callback));
     };
     sview["reset"] = [](const SectionView& section, const sol::optional<sol::table>& newValues) {
-        if (section.mReadOnly)
+        if (section.mReadOnly) {
             throw std::runtime_error("Access to storage is read only");
+        }
         section.mSection->setAll(newValues);
     };
     sview["removeOnExit"] = [](const SectionView& section) {
-        if (section.mReadOnly)
+        if (section.mReadOnly) {
             throw std::runtime_error("Access to storage is read only");
+        }
         section.mSection->mLifeTime = Section::Temporary;
     };
     sview["setLifeTime"] = [](const SectionView& section, Section::LifeTime lifeTime) {
-        if (section.mReadOnly)
+        if (section.mReadOnly) {
             throw std::runtime_error("Access to storage is read only");
+        }
         section.mSection->mLifeTime = lifeTime;
     };
     sview["set"] = [](const SectionView& section, std::string_view key, const sol::object& value) {
-        if (section.mReadOnly)
+        if (section.mReadOnly) {
             throw std::runtime_error("Access to storage is read only");
+        }
         section.mSection->set(key, value);
     };
 }
@@ -222,8 +237,9 @@ void LuaStorage::clearTemporaryAndRemoveCallbacks() {
             it->second->mMenuScriptsCallbacks.clear();
             it->second->mValues.clear();
             it = mData.erase(it);
-        } else
+        } else {
             ++it;
+        }
     }
 }
 
@@ -232,26 +248,31 @@ void LuaStorage::load(lua_State* state, const std::filesystem::path& path) {
     try {
         std::uintmax_t fileSize = std::filesystem::file_size(path);
         Log(Debug::Info) << "Loading Lua storage \"" << path << "\" (" << fileSize << " bytes)";
-        if (fileSize == 0)
+        if (fileSize == 0) {
             throw std::runtime_error("Storage file has zero length");
+        }
 
         std::ifstream fin(path, std::ios::binary);
-        if (!fin)
+        if (!fin) {
             throw std::runtime_error("Failed to open storage file");
+        }
 
         std::string serializedData((std::istreambuf_iterator<char>(fin)), std::istreambuf_iterator<char>());
-        if (serializedData.size() != fileSize)
+        if (serializedData.size() != fileSize) {
             throw std::runtime_error("Failed to read storage file");
+        }
 
         sol::object serializedObject = deserialize(state, serializedData);
-        if (!serializedObject.is<sol::table>())
+        if (!serializedObject.is<sol::table>()) {
             throw std::runtime_error("Storage data is not a table");
+        }
 
         sol::table data = serializedObject.as<sol::table>();
         for (const auto& [sectionName, sectionTable] : data) {
             const std::shared_ptr<Section>& section = getSection(cast<std::string_view>(sectionName));
-            for (const auto& [key, value] : cast<sol::table>(sectionTable))
+            for (const auto& [key, value] : cast<sol::table>(sectionTable)) {
                 section->set(cast<std::string_view>(key), value);
+            }
         }
     } catch (std::exception& e) {
         Log(Debug::Error) << "Cannot read \"" << path << "\": " << e.what();
@@ -261,8 +282,9 @@ void LuaStorage::load(lua_State* state, const std::filesystem::path& path) {
 void LuaStorage::save(lua_State* state, const std::filesystem::path& path) const {
     sol::table data(state, sol::create);
     for (const auto& [sectionName, section] : mData) {
-        if (section->mLifeTime == Section::Persistent && !section->mValues.empty())
+        if (section->mLifeTime == Section::Persistent && !section->mValues.empty()) {
             data[sectionName] = section->asTable(state);
+        }
     }
     std::string serializedData = serialize(data);
     Log(Debug::Info) << "Saving Lua storage \"" << path << "\" (" << serializedData.size() << " bytes)";
@@ -274,8 +296,9 @@ void LuaStorage::save(lua_State* state, const std::filesystem::path& path) const
 const std::shared_ptr<LuaStorage::Section>& LuaStorage::getSection(std::string_view sectionName) {
     checkIfActive();
     auto it = mData.find(sectionName);
-    if (it != mData.end())
+    if (it != mData.end()) {
         return it->second;
+    }
     auto section = std::make_shared<Section>(this, std::string(sectionName));
     sectionName = section->mSectionName;
     auto [newIt, _] = mData.emplace(sectionName, std::move(section));
@@ -291,8 +314,9 @@ sol::object LuaStorage::getSection(lua_State* state, std::string_view sectionNam
 sol::table LuaStorage::getAllSections(lua_State* state, bool readOnly) {
     checkIfActive();
     sol::table res(state, sol::create);
-    for (const auto& [sectionName, _] : mData)
+    for (const auto& [sectionName, _] : mData) {
         res[sectionName] = getSection(state, sectionName, readOnly);
+    }
     return res;
 }
 

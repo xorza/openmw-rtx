@@ -24,14 +24,18 @@ Counters Counters::since(const Counters& earlier) const {
         .mDevice = mDevice.since(earlier.mDevice),
         .mStore = std::nullopt,
         .mCaches = mCaches.since(earlier.mCaches) };
-    if (mProcess.has_value() && earlier.mProcess.has_value())
+    if (mProcess.has_value() && earlier.mProcess.has_value()) {
         spent.mProcess = mProcess->since(*earlier.mProcess);
-    if (mMachine.has_value() && earlier.mMachine.has_value())
+    }
+    if (mMachine.has_value() && earlier.mMachine.has_value()) {
         spent.mMachine = mMachine->since(*earlier.mMachine);
-    if (mCompactionStalls.has_value() && earlier.mCompactionStalls.has_value())
+    }
+    if (mCompactionStalls.has_value() && earlier.mCompactionStalls.has_value()) {
         spent.mCompactionStalls = *mCompactionStalls - *earlier.mCompactionStalls;
-    if (mStore.has_value() && earlier.mStore.has_value())
+    }
+    if (mStore.has_value() && earlier.mStore.has_value()) {
         spent.mStore = mStore->since(*earlier.mStore);
+    }
     return spent;
 }
 } // namespace RtxTool

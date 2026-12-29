@@ -20,18 +20,21 @@ constexpr std::string_view sIssues = "--openmw-issues";
 constexpr std::string_view sAnswering = "--openmw-answering";
 
 std::string spell(const Answering& answering) {
-    if (const EndAfter* const after = std::get_if<EndAfter>(&answering))
+    if (const EndAfter* const after = std::get_if<EndAfter>(&answering)) {
         return after->spell();
+    }
     return std::holds_alternative<AskNobody>(answering) ? "nobody" : "player";
 }
 
 /// What `spell` wrote, read back; the player for what it never writes, so a monitor of
 /// another build asks rather than ends.
 Answering answeringOf(std::string_view spelled) {
-    if (spelled == "nobody")
+    if (spelled == "nobody") {
         return AskNobody{};
-    if (const std::optional<EndAfter> after = EndAfter::read(spelled))
+    }
+    if (const std::optional<EndAfter> after = EndAfter::read(spelled)) {
         return *after;
+    }
     return AskThePlayer{};
 }
 constexpr std::string_view sDatabase = "--database";
@@ -46,8 +49,9 @@ std::string option(std::string_view name, std::string_view value) {
 } // namespace
 
 std::optional<std::string_view> optionValue(std::string_view argument, std::string_view name) {
-    if (!argument.starts_with(name) || argument.size() <= name.size() || argument[name.size()] != '=')
+    if (!argument.starts_with(name) || argument.size() <= name.size() || argument[name.size()] != '=') {
         return std::nullopt;
+    }
     return argument.substr(name.size() + 1);
 }
 
@@ -66,8 +70,9 @@ MonitorArguments MonitorArguments::read(std::span<const std::string> arguments, 
     MonitorArguments read;
     handler.clear();
     for (const std::string& argument : arguments) {
-        if (argument == sMonitorSwitch)
+        if (argument == sMonitorSwitch) {
             continue;
+        }
 
         if (const auto client = optionValue(argument, sClient)) {
             // An id that does not read as a number to its end is no process at all, and not the
@@ -75,16 +80,17 @@ MonitorArguments MonitorArguments::read(std::span<const std::string> arguments, 
             std::uint32_t id = 0;
             const std::from_chars_result parsed = std::from_chars(client->data(), client->data() + client->size(), id);
             read.mClient = parsed.ec == std::errc() && parsed.ptr == client->data() + client->size() ? id : 0;
-        } else if (const auto issues = optionValue(argument, sIssues))
+        } else if (const auto issues = optionValue(argument, sIssues)) {
             read.mIssues = *issues;
-        else if (const auto answering = optionValue(argument, sAnswering))
+        } else if (const auto answering = optionValue(argument, sAnswering)) {
             read.mAnswering = answeringOf(*answering);
-        else {
-            if (const auto database = optionValue(argument, sDatabase))
+        } else {
+            if (const auto database = optionValue(argument, sDatabase)) {
                 read.mDatabase = Files::pathFromUnicodeString(*database);
-            else if (const auto annotation = optionValue(argument, sAnnotation);
-                annotation && annotation->starts_with(sProduct))
+            } else if (const auto annotation = optionValue(argument, sAnnotation);
+                annotation && annotation->starts_with(sProduct)) {
                 read.mApplication = annotation->substr(sProduct.size());
+            }
             handler.push_back(argument);
         }
     }

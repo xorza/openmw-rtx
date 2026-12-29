@@ -30,8 +30,9 @@ PickpocketItemModel::PickpocketItemModel(
     if (hideItems) {
         auto& prng = MWBase::Environment::get().getWorld()->getPrng();
         for (std::size_t i = 0; i < mSourceModel->getItemCount(); ++i) {
-            if (static_cast<float>(Misc::Rng::roll0to99(prng)) > chance)
+            if (static_cast<float>(Misc::Rng::roll0to99(prng)) > chance) {
                 mHiddenItems.push_back(mSourceModel->getItem(static_cast<ModelIndex>(i)));
+            }
         }
     }
 }
@@ -41,10 +42,12 @@ bool PickpocketItemModel::allowedToUseItems() const {
 }
 
 ItemStack PickpocketItemModel::getItem(ModelIndex index) {
-    if (index < 0)
+    if (index < 0) {
         throw std::runtime_error("Invalid index supplied");
-    if (mItems.size() <= static_cast<std::size_t>(index))
+    }
+    if (mItems.size() <= static_cast<std::size_t>(index)) {
         throw std::runtime_error("Item index out of range");
+    }
     return mItems[static_cast<std::size_t>(index)];
 }
 
@@ -59,12 +62,14 @@ void PickpocketItemModel::update() {
         const ItemStack& item = mSourceModel->getItem(static_cast<ModelIndex>(i));
 
         // Bound items may not be stolen
-        if (item.mFlags & ItemStack::Flag_Bound)
+        if (item.mFlags & ItemStack::Flag_Bound) {
             continue;
+        }
 
         if (std::find(mHiddenItems.begin(), mHiddenItems.end(), item) == mHiddenItems.end()
-            && item.mType != ItemStack::Type_Equipped)
+            && item.mType != ItemStack::Type_Equipped) {
             mItems.push_back(item);
+        }
     }
 }
 
@@ -77,8 +82,9 @@ void PickpocketItemModel::onClose() {
     // Make sure we were actually closed, rather than just temporarily hidden (e.g. console or main menu opened)
     if (MWBase::Environment::get().getWindowManager()->containsMode(GM_Container)
         // If it was already detected while taking an item, no need to check now
-        || mPickpocketDetected)
+        || mPickpocketDetected) {
         return;
+    }
 
     MWWorld::Ptr player = MWMechanics::getPlayer();
     MWMechanics::Pickpocket pickpocket(player, mActor);
@@ -91,8 +97,9 @@ void PickpocketItemModel::onClose() {
 }
 
 bool PickpocketItemModel::onTakeItem(const MWWorld::Ptr& item, std::int32_t count) {
-    if (mActor.getClass().getCreatureStats(mActor).getKnockedDown())
+    if (mActor.getClass().getCreatureStats(mActor).getKnockedDown()) {
         return mSourceModel->onTakeItem(item, count);
+    }
 
     bool success = stealItem(item, count);
     if (success) {
@@ -112,8 +119,9 @@ bool PickpocketItemModel::stealItem(const MWWorld::Ptr& item, std::int32_t count
         mPickpocketDetected = true;
         MWBase::Environment::get().getWindowManager()->removeGuiMode(MWGui::GM_Container);
         return false;
-    } else
+    } else {
         player.getClass().skillUsageSucceeded(player, ESM::Skill::Sneak, ESM::Skill::Sneak_PickPocket);
+    }
 
     return true;
 }

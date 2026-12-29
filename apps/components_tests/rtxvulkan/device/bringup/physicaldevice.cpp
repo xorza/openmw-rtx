@@ -32,8 +32,9 @@ constexpr VkQueueFamilyProperties sWholeQueue{
 /// The extensions this build requires, as a device would list them back.
 std::vector<std::string> everyRequiredExtension() {
     std::vector<std::string> names;
-    for (const char* const required : getRequiredDeviceExtensions())
+    for (const char* const required : getRequiredDeviceExtensions()) {
         names.emplace_back(required);
+    }
 
     return names;
 }
@@ -102,18 +103,20 @@ struct Card
 
         // Every required format offered whole, in optimal tiling, which is where an image
         // the trace samples lives.
-        for (const RequiredFormat& required : getRequiredFormats())
+        for (const RequiredFormat& required : getRequiredFormats()) {
             mFormats.push_back(VkFormatProperties{
                 .linearTilingFeatures = 0, .optimalTilingFeatures = required.mFeatures, .bufferFeatures = 0 });
+        }
 
         // And every image a texture is made as, at the side every card of the targets takes.
         mProperties.mProperties2.properties.limits.maxImageDimension2D = 32768;
-        for (std::size_t at = 0; at < getRequiredTextureImages().size(); ++at)
+        for (std::size_t at = 0; at < getRequiredTextureImages().size(); ++at) {
             mImages.push_back(VkImageFormatProperties{ .maxExtent = { 32768, 32768, 1 },
                 .maxMipLevels = 16,
                 .maxArrayLayers = 2048,
                 .sampleCounts = VK_SAMPLE_COUNT_1_BIT,
                 .maxResourceSize = VkDeviceSize{ 1 } << 40 });
+        }
     }
 
     PhysicalDevice::Profile profile() {
@@ -242,17 +245,20 @@ TEST(RtxPhysicalDeviceTest, anOptionalExtensionIsTakenOnlyWhereTheDeviceListsIt)
 
     // Every option's extensions, in the table's order.
     std::vector<const char*> every;
-    for (const OptionalExtensions& option : getOptionalExtensions())
+    for (const OptionalExtensions& option : getOptionalExtensions()) {
         every.insert(every.end(), option.mExtensions.begin(), option.mExtensions.end());
+    }
 
     Card full(&describeTuring);
-    for (const char* const name : every)
+    for (const char* const name : every) {
         full.mExtensions.emplace_back(name);
+    }
 
     const PhysicalDevice::Profile profile = full.profile();
     ASSERT_EQ(profile.mOptionalExtensions.size(), every.size());
-    for (std::size_t at = 0; at < profile.mOptionalExtensions.size(); ++at)
+    for (std::size_t at = 0; at < profile.mOptionalExtensions.size(); ++at) {
         EXPECT_STREQ(profile.mOptionalExtensions[at], every[at]) << "the order the table states was not kept";
+    }
 
     EXPECT_EQ(profile.mObstacle, "") << "an optional extension decided whether the card qualifies";
 }

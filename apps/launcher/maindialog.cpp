@@ -95,8 +95,9 @@ Launcher::MainDialog::~MainDialog() {
 bool Launcher::MainDialog::event(QEvent* event) {
     // Apply style sheet again if style was changed
     if (event->type() == QEvent::PaletteChange) {
-        if (toolBar != nullptr)
+        if (toolBar != nullptr) {
             toolBar->setStyleSheet(toolBarStyle);
+        }
     }
 
     return QMainWindow::event(event);
@@ -119,8 +120,9 @@ void Launcher::MainDialog::createIcons() {
 
 void Launcher::MainDialog::createPages() {
     // Avoid creating the widgets twice
-    if (pagesWidget->count() != 0)
+    if (pagesWidget->count() != 0) {
         return;
+    }
 
     mDataFilesPage = new DataFilesPage(mCfgMgr, mGameSettings, mLauncherSettings, this);
     mGraphicsPage
@@ -143,8 +145,9 @@ void Launcher::MainDialog::createPages() {
 }
 
 Launcher::FirstRunDialogResult Launcher::MainDialog::showFirstRunDialog() {
-    if (!setupLauncherSettings())
+    if (!setupLauncherSettings()) {
         return FirstRunDialogResultFailure;
+    }
 
     // Dialog wizard and setup will fail if the config directory does not already exist
     const auto& userConfigDir = mCfgMgr.getUserConfigPath();
@@ -178,12 +181,14 @@ Launcher::FirstRunDialogResult Launcher::MainDialog::showFirstRunDialog() {
         msgBox.exec();
 
         if (msgBox.clickedButton() == wizardButton) {
-            if (mWizardInvoker->startProcess(QLatin1String("openmw-wizard"), false))
+            if (mWizardInvoker->startProcess(QLatin1String("openmw-wizard"), false)) {
                 return FirstRunDialogResultWizard;
+            }
         } else if (msgBox.clickedButton() == skipButton) {
             // Don't bother setting up absent game data.
-            if (setup())
+            if (setup()) {
                 return FirstRunDialogResultContinue;
+            }
         }
         return FirstRunDialogResultFailure;
     }
@@ -208,22 +213,25 @@ void Launcher::MainDialog::setVersionLabel() {
 }
 
 bool Launcher::MainDialog::setup() {
-    if (!setupGameSettings())
+    if (!setupGameSettings()) {
         return false;
+    }
 
     setVersionLabel();
 
     mLauncherSettings.setContentList(mGameSettings);
 
-    if (!setupGraphicsSettings())
+    if (!setupGraphicsSettings()) {
         return false;
+    }
 
     // Now create the pages as they need the settings
     createPages();
 
     // Call this so we can exit on SDL errors before mainwindow is shown
-    if (!mGraphicsPage->loadSettings())
+    if (!mGraphicsPage->loadSettings()) {
         return false;
+    }
 
     loadSettings();
 
@@ -231,28 +239,35 @@ bool Launcher::MainDialog::setup() {
 }
 
 bool Launcher::MainDialog::reloadSettings() {
-    if (!setupLauncherSettings())
+    if (!setupLauncherSettings()) {
         return false;
+    }
 
-    if (!setupGameSettings())
+    if (!setupGameSettings()) {
         return false;
+    }
 
     mLauncherSettings.setContentList(mGameSettings);
 
-    if (!setupGraphicsSettings())
+    if (!setupGraphicsSettings()) {
         return false;
+    }
 
-    if (!mImportPage->loadSettings())
+    if (!mImportPage->loadSettings()) {
         return false;
+    }
 
-    if (!mDataFilesPage->loadSettings())
+    if (!mDataFilesPage->loadSettings()) {
         return false;
+    }
 
-    if (!mGraphicsPage->loadSettings())
+    if (!mGraphicsPage->loadSettings()) {
         return false;
+    }
 
-    if (!mSettingsPage->loadSettings())
+    if (!mSettingsPage->loadSettings()) {
         return false;
+    }
 
     return true;
 }
@@ -300,8 +315,9 @@ bool Launcher::MainDialog::setupLauncherSettings() {
     const QString path
         = Files::pathToQString(mCfgMgr.getUserConfigPath() / Config::LauncherSettings::sLauncherConfigFileName);
 
-    if (!QFile::exists(path))
+    if (!QFile::exists(path)) {
         return true;
+    }
 
     Log(Debug::Info) << "Loading Launcher config file: " << path.toUtf8().constData();
 
@@ -327,8 +343,9 @@ bool Launcher::MainDialog::setupLauncherSettings() {
         Files::pathToQString(mCfgMgr.getUserConfigPath() / Config::LauncherSettings::sLauncherConfigBackupFileName));
 
     // Read from the backup only if the watchdog is unset and the backup exists
-    if (mLauncherSettings.getWatchdog() || !file.exists())
+    if (mLauncherSettings.getWatchdog() || !file.exists()) {
         return true;
+    }
 
     Log(Debug::Warning) << "Watchdog unset. Restoring missing keys from Launcher config backup file: "
                         << file.fileName().toUtf8().constData();
@@ -381,13 +398,15 @@ bool Launcher::MainDialog::setupGameSettings() {
 
     // Load the user config file first, separately
     // So we can write it properly, uncontaminated
-    if (!loadFile(Files::getUserConfigPathQString(mCfgMgr), &Config::GameSettings::readUserFile))
+    if (!loadFile(Files::getUserConfigPathQString(mCfgMgr), &Config::GameSettings::readUserFile)) {
         return false;
+    }
 
     for (const auto& path : Files::getActiveConfigPathsQString(mCfgMgr)) {
         Log(Debug::Info) << "Loading config file: " << path.toUtf8().constData();
-        if (!loadFile(path, &Config::GameSettings::readFile))
+        if (!loadFile(path, &Config::GameSettings::readFile)) {
             return false;
+        }
     }
 
     return true;
@@ -428,8 +447,9 @@ bool Launcher::MainDialog::setupGameData() {
         msgBox.exec();
 
         if (msgBox.clickedButton() == wizardButton) {
-            if (!mWizardInvoker->startProcess(QLatin1String("openmw-wizard"), false))
+            if (!mWizardInvoker->startProcess(QLatin1String("openmw-wizard"), false)) {
                 return false;
+            }
         }
     }
 
@@ -570,19 +590,22 @@ void Launcher::MainDialog::wizardStarted() {
 }
 
 void Launcher::MainDialog::wizardFinished(std::int32_t exitCode, QProcess::ExitStatus exitStatus) {
-    if (exitCode != 0 || exitStatus == QProcess::CrashExit)
+    if (exitCode != 0 || exitStatus == QProcess::CrashExit) {
         return qApp->quit();
+    }
 
     // HACK: Ensure the pages are created, else segfault
     setup();
 
-    if (setupGameData() && reloadSettings())
+    if (setupGameData() && reloadSettings()) {
         show();
+    }
 }
 
 void Launcher::MainDialog::play() {
-    if (!writeSettings())
+    if (!writeSettings()) {
         return qApp->quit();
+    }
 
     if (!mGameSettings.hasMaster()) {
         QMessageBox msgBox;
@@ -598,8 +621,9 @@ void Launcher::MainDialog::play() {
 
     // Launch the game detached
 
-    if (mGameInvoker->startProcess(QLatin1String("openmw"), true))
+    if (mGameInvoker->startProcess(QLatin1String("openmw"), true)) {
         return qApp->quit();
+    }
 }
 
 void Launcher::MainDialog::help() {

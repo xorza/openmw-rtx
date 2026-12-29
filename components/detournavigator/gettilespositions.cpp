@@ -25,11 +25,13 @@ TilesPositionsRange makeTilesPositionsRange(
     TilePosition minTile = getTilePosition(settings, min);
     TilePosition maxTile = getTilePosition(settings, max);
 
-    if (minTile.x() > maxTile.x())
+    if (minTile.x() > maxTile.x()) {
         std::swap(minTile.x(), maxTile.x());
+    }
 
-    if (minTile.y() > maxTile.y())
+    if (minTile.y() > maxTile.y()) {
         std::swap(minTile.y(), maxTile.y());
+    }
 
     return { minTile, maxTile + osg::Vec2i(1, 1) };
 }
@@ -42,8 +44,9 @@ TilesPositionsRange makeTilesPositionsRange(
 
 TilesPositionsRange makeTilesPositionsRange(const btCollisionShape& shape, const btTransform& transform,
     const TileBounds& bounds, const RecastSettings& settings) {
-    if (const auto intersection = getIntersection(bounds, makeObjectTileBounds(shape, transform)))
+    if (const auto intersection = getIntersection(bounds, makeObjectTileBounds(shape, transform))) {
         return makeTilesPositionsRange(intersection->mMin, intersection->mMax, settings);
+    }
     return {};
 }
 
@@ -66,12 +69,14 @@ TilesPositionsRange makeTilesPositionsRange(
 TilesPositionsRange getIntersection(const TilesPositionsRange& a, const TilesPositionsRange& b) noexcept {
     const std::int32_t beginX = std::max(a.mBegin.x(), b.mBegin.x());
     const std::int32_t endX = std::min(a.mEnd.x(), b.mEnd.x());
-    if (beginX > endX)
+    if (beginX > endX) {
         return {};
+    }
     const std::int32_t beginY = std::max(a.mBegin.y(), b.mBegin.y());
     const std::int32_t endY = std::min(a.mEnd.y(), b.mEnd.y());
-    if (beginY > endY)
+    if (beginY > endY) {
         return {};
+    }
     return TilesPositionsRange{ TilePosition(beginX, beginY), TilePosition(endX, endY) };
 }
 

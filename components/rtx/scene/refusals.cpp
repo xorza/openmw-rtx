@@ -34,9 +34,11 @@ constexpr std::array<Wording, sRefusedKinds> sWording{
 
 /// A kind added to `Refused` and not here would log with no words at all.
 constexpr bool everyKindWorded() {
-    for (const Wording& wording : sWording)
-        if (wording.mNoun.empty())
+    for (const Wording& wording : sWording) {
+        if (wording.mNoun.empty()) {
             return false;
+        }
+    }
 
     return true;
 }
@@ -49,8 +51,9 @@ void Refusals::refuse(Refused kind, std::string_view name, std::string_view why)
     const Key key(kind, name, why);
     const auto keyAt = [&](const std::uint32_t at) { return KeyOf{}(mNamed[at]); };
     const auto at = std::ranges::lower_bound(mSorted, key, std::less<>(), keyAt);
-    if (at != mSorted.end() && keyAt(*at) == key)
+    if (at != mSorted.end() && keyAt(*at) == key) {
         return;
+    }
 
     mSorted.insert(at, static_cast<std::uint32_t>(mNamed.size()));
     mNamed.push_back(Refusal{ .mKind = kind, .mName = std::string(name), .mWhy = std::string(why) });
@@ -59,16 +62,18 @@ void Refusals::refuse(Refused kind, std::string_view name, std::string_view why)
     // **At Info, not as a warning**: the refusal is a record already (`getMet`), which a tour turns into its one
     // finding; a warning beside it was the same refusal counted twice more by the log's listener.
     const Wording& wording = sWording[static_cast<std::size_t>(kind)];
-    if (name.empty())
+    if (name.empty()) {
         Log(Debug::Info) << "Ray tracing " << wording.mDoes << ' ' << wording.mArticle << ' ' << wording.mNoun << ": "
                          << why;
-    else
+    } else {
         Log(Debug::Info) << "Ray tracing " << wording.mDoes << " the " << wording.mNoun << " \"" << name
                          << "\": " << why;
+    }
 }
 
 void Refusals::refuse(std::span<const Refusal> held) {
-    for (const Refusal& refusal : held)
+    for (const Refusal& refusal : held) {
         refuse(refusal.mKind, refusal.mName, refusal.mWhy);
+    }
 }
 } // namespace Rtx

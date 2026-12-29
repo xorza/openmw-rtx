@@ -118,8 +118,9 @@ protected:
             mRenderer.readPixels(pixels);
             for (std::uint32_t x = 0; x < sSize; ++x) {
                 float sum = 0.0f;
-                for (std::uint32_t y = 12; y < sSize - 12; ++y)
+                for (std::uint32_t y = 12; y < sSize - 12; ++y) {
                     sum += static_cast<float>(pixels[(std::size_t{ y } * sSize + x) * 4 + 1]);
+                }
                 column[x] = sum / static_cast<float>(sSize - 24);
             }
             return column;
@@ -136,9 +137,11 @@ protected:
         const float lit = standing[4];
         const float middle = 0.5f * (lit + *std::min_element(standing.begin(), standing.end()));
         const auto edgeOf = [&](const std::vector<float>& row) {
-            for (std::uint32_t x = 1; x < sSize; ++x)
-                if (row[x] < middle)
+            for (std::uint32_t x = 1; x < sSize; ++x) {
+                if (row[x] < middle) {
                     return static_cast<float>(x - 1) + (row[x - 1] - middle) / (row[x - 1] - row[x]);
+                }
+            }
             return static_cast<float>(sSize);
         };
         const float standingEdge = edgeOf(standing);
@@ -150,8 +153,9 @@ protected:
             scene.placements().advance();
             const std::vector<float>& moved = profile(still + moving, 100 + 1000 * draw, true);
             trail.mLag += (standingEdge - edgeOf(moved)) / static_cast<float>(draws);
-            for (std::uint32_t x = 0; x < sSize && standing[x] >= 0.9f * lit; ++x)
+            for (std::uint32_t x = 0; x < sSize && standing[x] >= 0.9f * lit; ++x) {
                 trail.mTail += std::max(standing[x] - moved[x], 0.0f) / lit / static_cast<float>(draws);
+            }
         }
         return trail;
     }
@@ -235,8 +239,9 @@ protected:
         std::vector<float> column(sSize);
         for (std::uint32_t x = 0; x < sSize; ++x) {
             float sum = 0.0f;
-            for (std::uint32_t y = 12; y < sSize - 12; ++y)
+            for (std::uint32_t y = 12; y < sSize - 12; ++y) {
                 sum += radiance[(std::size_t{ y } * sSize + x) * 4 + 1];
+            }
             column[x] = sum / static_cast<float>(sSize - 24);
         }
         return column;
@@ -253,8 +258,9 @@ protected:
         const float peak = *std::max_element(standingColumns.begin(), standingColumns.end());
 
         LampTrail trail;
-        for (std::uint32_t x = 0; x < sSize; ++x)
+        for (std::uint32_t x = 0; x < sSize; ++x) {
             trail.mTail += std::max(movedColumns[x] - standingColumns[x], 0.0f) / peak;
+        }
         double squares = 0.0;
         for (std::size_t value = 1; value < moved.size(); value += 4) {
             const auto off = static_cast<double>(moved[value] - standing[value]);
@@ -342,8 +348,9 @@ protected:
             mProbe.readComposite(radiance);
 
             double sum = 0.0;
-            for (std::size_t value = channel; value < radiance.size(); value += 4)
+            for (std::size_t value = channel; value < radiance.size(); value += 4) {
                 sum += static_cast<double>(radiance[value]);
+            }
             // A whole-number division on purpose.
             // NOLINTNEXTLINE(bugprone-integer-division)
             means.push_back(sum / static_cast<double>(radiance.size() / 4));
@@ -382,10 +389,11 @@ TEST_F(RtxBounceClampTest, theFloorFollowsASkyWhoseLightHalves) {
         const double before = meansOf({ .mAntilag = antilag }, 64, 100, sGrey, true).back();
         const std::vector<double> after = meansOf({ .mAntilag = antilag }, 21, 200, sGrey * 0.5f, false);
         const double share = after.back() / (0.5 * before);
-        if (antilag)
+        if (antilag) {
             EXPECT_LT(share, 1.1) << "the clamp did not follow the sky down";
-        else
+        } else {
             EXPECT_GT(share, 1.1) << "the history followed the sky without the clamp, so this proves nothing";
+        }
     }
 }
 
@@ -422,10 +430,11 @@ TEST_F(RtxBounceClampTest, theFloorFollowsASkyThatChangesHueAtOneLuminance) {
         const double before = meansOf({ .mAntilag = antilag }, 64, 100, warm, true, 0).back();
         const double after = meansOf({ .mAntilag = antilag }, 30, 200, cold, false, 0).back();
         const double share = after / (before / 3.0);
-        if (antilag)
+        if (antilag) {
             EXPECT_LT(share, 1.1) << "the clamp did not follow the sky's hue";
-        else
+        } else {
             EXPECT_GT(share, 1.1) << "the history followed the hue without the clamp, so this proves nothing";
+        }
     }
 }
 } // namespace

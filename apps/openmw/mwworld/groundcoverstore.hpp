@@ -47,8 +47,9 @@ public:
 
     VFS::Path::NormalizedView getGroundcoverModel(ESM::RefId id) const {
         auto it = mMeshCache.find(id);
-        if (it == mMeshCache.end())
+        if (it == mMeshCache.end()) {
             return {};
+        }
         return it->second;
     }
 

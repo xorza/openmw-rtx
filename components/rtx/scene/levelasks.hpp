@@ -25,8 +25,9 @@ public:
         assert(step < Steps && "an ask past the scale");
         ++mCounts[step];
         assert(mCounts[step] != 0 && "a count that wrapped");
-        if (step < mFinest)
+        if (step < mFinest) {
             mFinest = static_cast<std::uint8_t>(step);
+        }
     }
 
     /// One ask fewer at `step`, which one stood at.
@@ -34,20 +35,23 @@ public:
         assert(step < Steps && "an ask past the scale");
         assert(mCounts[step] > 0 && "an ask taken back that was never made");
         --mCounts[step];
-        if (step != mFinest || mCounts[step] > 0)
+        if (step != mFinest || mCounts[step] > 0) {
             return;
+        }
 
         // The finest went: the next that holds a count, at most the scale's length away.
         std::size_t next = step + 1;
-        while (next < Steps && mCounts[next] == 0)
+        while (next < Steps && mCounts[next] == 0) {
             ++next;
+        }
         mFinest = static_cast<std::uint8_t>(next);
     }
 
     /// The finest step any ask stands at, or nothing where none stands.
     std::optional<std::uint8_t> finest() const {
-        if (mFinest == Steps)
+        if (mFinest == Steps) {
             return std::nullopt;
+        }
         return mFinest;
     }
 

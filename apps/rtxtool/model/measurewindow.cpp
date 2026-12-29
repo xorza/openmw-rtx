@@ -42,8 +42,9 @@ MeasureWindow::Taken MeasureWindow::take(const WindowFrame& frame) {
 
     if (frame.mPaused && !mPlayed) {
         taken.mFirstPause = mWarmedPaused++ == 0;
-        if (mWarmedPaused > mPauseLimit)
+        if (mWarmedPaused > mPauseLimit) {
             taken.mOutcome = Outcome::PausedTooLong;
+        }
         return taken;
     }
 
@@ -59,24 +60,27 @@ MeasureWindow::Taken MeasureWindow::take(const WindowFrame& frame) {
     const bool cellNearer = mWaited++ == 0 || frame.mLack.mCellsToStand < mUnstood.mCellsToStand;
     const bool imageNearer
         = frame.mLack.mMissing.total() + frame.mLack.mDeferred < mUnstood.mMissing.total() + mUnstood.mDeferred;
-    if (cellNearer)
+    if (cellNearer) {
         mUnstood.mCellsToStand = frame.mLack.mCellsToStand;
+    }
     if (cellNearer || imageNearer) {
         mUnstood.mMissing = frame.mLack.mMissing;
         mUnstood.mDeferred = frame.mLack.mDeferred;
         mStalledMs = 0.0;
-    } else
+    } else {
         mStalledMs += frame.mSpend.at(Rtx::Timing::Frame);
+    }
     mUnstood.mArriving = frame.mLack.mArriving;
     // **A played stop's world stands from its first frame**: the change stood what the game stands for itself
     // (`RunSetup::mStandsAtChange`), and the rest of the reach streams in as the game's does, behind a clock that
     // runs. Held for the whole reach, a window at thirty cells stood still for seconds, its histories reset on
     // every frame of the wait. So it never stalls either.
     mWhole = mPlayed || frame.mLack.isWhole();
-    if (mWhole)
+    if (mWhole) {
         mStoodAt = mSeen;
-    else if (mStalledMs > sStallMs)
+    } else if (mStalledMs > sStallMs) {
         taken.mOutcome = Outcome::Stalled;
+    }
 
     return taken;
 }
@@ -84,10 +88,12 @@ MeasureWindow::Taken MeasureWindow::take(const WindowFrame& frame) {
 std::string describeUnstood(const Rtx::WorldLack& unstood) {
     std::string text;
     const auto add = [&](const bool held, const std::string_view part) {
-        if (!held)
+        if (!held) {
             return;
-        if (!text.empty())
+        }
+        if (!text.empty()) {
             text += ", ";
+        }
         text += part;
     };
     add(unstood.mCellsToStand > 0, std::format("{} cells short", unstood.mCellsToStand));
@@ -106,11 +112,13 @@ std::string describeUnstood(const Rtx::WorldLack& unstood) {
 }
 
 std::optional<std::uint32_t> MeasureWindow::getMeasuredIndex() const {
-    if (mMeasuredFrom.has_value())
+    if (mMeasuredFrom.has_value()) {
         return mSeen - *mMeasuredFrom;
+    }
 
-    if (mWhole && mWarmedRan == mWarmup)
+    if (mWhole && mWarmedRan == mWarmup) {
         return 0u;
+    }
 
     return std::nullopt;
 }

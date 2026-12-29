@@ -74,12 +74,14 @@ public:
     void forEachCellWithin(const osg::Vec3f& eye, const float radius, Each&& each) const {
         const osg::Vec2i low = cellOf(eye - osg::Vec3f(radius, radius, 0.0f));
         const osg::Vec2i high = cellOf(eye + osg::Vec3f(radius, radius, 0.0f));
-        for (std::int32_t x = low.x(); x <= high.x(); ++x)
+        for (std::int32_t x = low.x(); x <= high.x(); ++x) {
             for (std::int32_t y = low.y(); y <= high.y(); ++y) {
                 const osg::Vec2i cell(x, y);
-                if (withinReach(cell, eye, radius))
+                if (withinReach(cell, eye, radius)) {
                     each(cell);
+                }
             }
+        }
     }
 
     /// How far from the eye the world is built, in units: one number for the ground and the

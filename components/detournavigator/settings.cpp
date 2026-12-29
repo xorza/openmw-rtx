@@ -21,8 +21,9 @@ struct NavMeshLimits
 template <class T>
 std::uint32_t getMinValuableBitsNumber(const T value) {
     std::uint32_t power = 0;
-    while (power < sizeof(T) * 8 && (static_cast<T>(1) << power) < value)
+    while (power < sizeof(T) * 8 && (static_cast<T>(1) << power) < value) {
         ++power;
+    }
     return power;
 }
 
@@ -32,8 +33,9 @@ NavMeshLimits getNavMeshTileLimits(const DetourSettings& settings) {
     constexpr std::int32_t polysAndTilesBits = 22;
     const std::uint32_t polysBits = getMinValuableBitsNumber(settings.mMaxPolys);
 
-    if (polysBits >= polysAndTilesBits)
+    if (polysBits >= polysAndTilesBits) {
         throw std::invalid_argument("Too many polygons per tile: " + std::to_string(settings.mMaxPolys));
+    }
 
     const std::uint32_t tilesBits = polysAndTilesBits - polysBits;
 
@@ -100,10 +102,11 @@ Settings makeSettingsFromSettingsManager(Debug::Level maxLogLevel) {
     result.mMinUpdateInterval = std::chrono::milliseconds(::Settings::navigator().mMinUpdateIntervalMs);
     result.mEnableNavMeshDiskCache = ::Settings::navigator().mEnableNavMeshDiskCache;
 
-    if (result.mMaxTilesNumber < ::Settings::navigator().mMaxTilesNumber.get())
+    if (result.mMaxTilesNumber < ::Settings::navigator().mMaxTilesNumber.get()) {
         Log(Debug::Warning)
             << "Navigator max tiles number is adjusted due to limitation on number of bits for tile identifier: "
             << result.mMaxTilesNumber;
+    }
 
     return result;
 }

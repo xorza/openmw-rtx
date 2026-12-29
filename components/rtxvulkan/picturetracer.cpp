@@ -75,8 +75,9 @@ VkDeviceSize PictureTracer::bytesAt(const Device& device, const ChainShape& shap
 }
 
 void PictureTracer::resize(const VkExtent2D room) {
-    if (isAt(room))
+    if (isAt(room)) {
         return;
+    }
 
     const ChainShape shape = shapeAt(room, mRadiance, mMasks);
     mArena = ImageArena(mDevice.getMakers(), sharedOf(shape));
@@ -120,15 +121,17 @@ void PictureTracer::trace(const Picture& asked, const Parts& parts) {
 
     // The world's ripple field where the picture is of the world, which is the one place it
     // could have a wake in it; a subject of its own stands in no sea.
-    if (asked.mOfWorld)
+    if (asked.mOfWorld) {
         parts.mMedia.placeRipples(traced.getOrigin(), sampled);
+    }
 
     mZones.beginFrame(sPictureCheckpoint | ++mPictures);
     Batch trace(mDevice.getPool());
     {
         const VkCommandBuffer commands = trace.getCommands();
-        if (subject.mSea)
+        if (subject.mSea) {
             parts.mMedia.synthesiseSea(commands, sampled.mWaterTime, nullptr);
+        }
 
         // A doll and a map tile are one frame with no frame before them, so every history says
         // so: the accumulator becomes a pass-through handing on the largest variance there is,
@@ -169,19 +172,21 @@ void PictureTracer::trace(const Picture& asked, const Parts& parts) {
                 // Cleared only where the picture does not cover the texture, so the rest is the
                 // clear colour and not what a wider picture left there. Clear and copy are both
                 // transfer writes, which nothing orders, so the clear is left as what the copy meets.
-                if (extent.width < into.getWidth() || extent.height < into.getHeight())
+                if (extent.width < into.getWidth() || extent.height < into.getHeight()) {
                     into.clear(commands, Use::sTransferWrite,
                         VkClearColorValue{
                             .float32 = { options.mClear[0], options.mClear[1], options.mClear[2], options.mClear[3] } },
                         Use::sCopyWrite);
+                }
 
                 assert(layout == VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL
                     && "a texture lent in another layout than a copy takes");
                 mTarget.copyTo(commands, VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL, into, layout, extent);
             });
 
-        if (options.mReadBack)
+        if (options.mReadBack) {
             parts.mTextures.readBackWith(asked.mTexture, commands);
+        }
     }
     trace.defer();
 

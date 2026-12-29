@@ -58,8 +58,9 @@ public:
     Rtx::DeviceEpoch handOver(
         Rtx::SceneSlot slot, const Rtx::SceneDesc& scene, std::span<const Rtx::ResidencyOp> ops) override {
         ++mPlaced;
-        if (heldAt(slot).mRevision != scene.getStructureRevision())
+        if (heldAt(slot).mRevision != scene.getStructureRevision()) {
             ++mExtended;
+        }
         recordStood(ops);
         recordDropped(scene);
 
@@ -93,8 +94,9 @@ public:
     /// side past `mGuiSide` is refused, as a device refuses one past its own.
     Rtx::GuiSlot addGuiTexture(std::uint32_t width, std::uint32_t height) override {
         ++mGuiAsked;
-        if (width > mGuiSide || height > mGuiSide)
+        if (width > mGuiSide || height > mGuiSide) {
             return Rtx::GuiSlot();
+        }
         return Rtx::GuiSlot(mGuiTextures++);
     }
     std::span<std::uint8_t> lendGuiTexture(Rtx::GuiSlot, const Rtx::GuiRegion& region) override {
@@ -161,8 +163,9 @@ public:
     /// the first extension or placement that sees the scene's count of freed slots move. **The texture array
     /// does not shrink**, which is what `mTextures` staying put records.
     void recordDropped(const Rtx::SceneDesc& scene) {
-        if (scene.textures().getFreedCount() == mDroppedThrough)
+        if (scene.textures().getFreedCount() == mDroppedThrough) {
             return;
+        }
         const std::span<const Rtx::TextureIndex> freed = scene.textures().getFreed();
         mDropped.insert(mDropped.end(), freed.begin(), freed.end());
         mDroppedThrough = scene.textures().getFreedCount();
@@ -175,8 +178,9 @@ public:
         mDescribedBytes.clear();
         for (const Rtx::ResidencyOp& op : ops) {
             const auto* stand = std::get_if<Rtx::StandImage>(&op);
-            if (stand == nullptr || stand->mTexels == nullptr)
+            if (stand == nullptr || stand->mTexels == nullptr) {
                 continue;
+            }
             const Rtx::TextureData& texture = *stand->mTexels;
             mDescribedSlots.push_back(stand->mTexture);
             mDescribedBytes.push_back(texture.mBytes.size());

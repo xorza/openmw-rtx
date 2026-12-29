@@ -62,8 +62,9 @@ bool writeAndKeep(RunRecord& record, PictureShelf* const shelf, const std::files
         return false;
     }
 
-    if (shelf != nullptr)
+    if (shelf != nullptr) {
         shelf->keep(file, width, height, samples);
+    }
     return true;
 }
 } // namespace
@@ -82,29 +83,37 @@ void StopWriter::write(const MWRender::FrameContext& context, const MWRender::Fr
     const Actions& actions, const StopFacts& facts, RunRecord& record, PictureShelf* const shelf) {
     const Writing into{ context, report, record, shelf };
 
-    if (actions.mCapture.has_value())
+    if (actions.mCapture.has_value()) {
         writeCapture(into, *actions.mCapture);
+    }
 
-    if (actions.mMean.has_value())
+    if (actions.mMean.has_value()) {
         addToMean(into, *actions.mMean);
+    }
 
-    if (!actions.mFrameTimes.empty())
+    if (!actions.mFrameTimes.empty()) {
         writeFrameTimes(into, actions.mFrameTimes, facts.mSamples);
+    }
 
-    if (actions.mDigest)
+    if (actions.mDigest) {
         into.mRecord.note(describeScene(context.mMirror.getScene(), report.mWalked));
+    }
 
-    if (!actions.mMapTile.empty())
+    if (!actions.mMapTile.empty()) {
         writeMapTile(into, actions.mMapTile);
+    }
 
-    if (actions.mDoll.has_value())
+    if (actions.mDoll.has_value()) {
         writeDoll(into, actions.mDoll->mWho, actions.mDoll->mFile);
+    }
 
-    if (!actions.mFind.empty())
+    if (!actions.mFind.empty()) {
         reportFound(into, actions.mFind);
+    }
 
-    if (!actions.mChecks.empty())
+    if (!actions.mChecks.empty()) {
         askChecks(context, report, actions.mChecks, facts, record);
+    }
 }
 
 void StopWriter::addToMean(const Writing& into, const Actions::Mean& mean) {
@@ -119,14 +128,16 @@ void StopWriter::addToMean(const Writing& into, const Actions::Mean& mean) {
     const Rtx::FrameExtents extents = renderer.getExtents();
     renderer.readPixels(mPixels);
     mMean.add(mPixels, extents.mOutputWidth, extents.mOutputHeight);
-    if (mMean.getCount() < mean.mOf)
+    if (mMean.getCount() < mean.mOf) {
         return;
+    }
 
     mMean.mean(mSamples);
     mMean.clear();
     mMeanFile.clear();
-    if (!writePicture(into, mean.mFile, extents.mOutputWidth, extents.mOutputHeight, mSamples))
+    if (!writePicture(into, mean.mFile, extents.mOutputWidth, extents.mOutputHeight, mSamples)) {
         return;
+    }
 
     into.mRecord.note(std::format("wrote {} {}x{}, the mean of {} frames\n", Files::pathToUnicodeString(mean.mFile),
         extents.mOutputWidth, extents.mOutputHeight, mean.mOf));
@@ -145,14 +156,16 @@ void StopWriter::writeCapture(const Writing& into, const Actions::Capture& captu
         renderer.readDeepPixels(mSamples);
         return writePicture(into, file, extents.mOutputWidth, extents.mOutputHeight, mSamples);
     };
-    if (!write())
+    if (!write()) {
         return;
+    }
 
     into.mRecord.note(
         std::format("wrote {} {}x{}", Files::pathToUnicodeString(file), extents.mOutputWidth, extents.mOutputHeight));
 
-    if (extents.mRenderWidth != extents.mOutputWidth || extents.mRenderHeight != extents.mOutputHeight)
+    if (extents.mRenderWidth != extents.mOutputWidth || extents.mRenderHeight != extents.mOutputHeight) {
         into.mRecord.note(std::format(", traced at {}x{}", extents.mRenderWidth, extents.mRenderHeight));
+    }
 
     into.mRecord.note("\n");
 }
@@ -189,12 +202,14 @@ void StopWriter::writeImage(const Writing& into, const osg::Image& drawn, const 
     const auto stride = static_cast<std::size_t>(width) * 4;
     mPixels.resize(stride * static_cast<std::size_t>(height));
 
-    for (std::int32_t row = 0; row < height; ++row)
+    for (std::int32_t row = 0; row < height; ++row) {
         std::memcpy(mPixels.data() + stride * static_cast<std::size_t>(row),
             drawn.data(0, static_cast<std::uint32_t>(height - 1 - row)), stride);
+    }
 
-    if (!writePicture(into, file, static_cast<std::uint32_t>(width), static_cast<std::uint32_t>(height), mPixels))
+    if (!writePicture(into, file, static_cast<std::uint32_t>(width), static_cast<std::uint32_t>(height), mPixels)) {
         return;
+    }
 
     into.mRecord.note(std::format("wrote {} {}x{}\n", Files::pathToUnicodeString(file), width, height));
 }
@@ -271,16 +286,19 @@ void StopWriter::reportFound(const Writing& into, const std::string& needle) {
     std::uint32_t met = 0;
     scene.placements().forEachPlaced([&](Rtx::PlacementIndex, const Rtx::PlacementRow& row) {
         const Rtx::MeshInstance& instance = row.mInstance;
-        if (instance.mMaterial == Rtx::sNoRow)
+        if (instance.mMaterial == Rtx::sNoRow) {
             return;
+        }
 
         const Rtx::Material& material = scene.materials().getRows()[instance.mMaterial];
-        if (material.mDiffuse == Rtx::sNoRow)
+        if (material.mDiffuse == Rtx::sNoRow) {
             return;
+        }
 
         const std::string_view path = Rtx::pathOf(rows[material.mDiffuse]);
-        if (path.find(needle) == std::string_view::npos)
+        if (path.find(needle) == std::string_view::npos) {
             return;
+        }
 
         const Misc::WorldPosition& at = instance.mTransform.getTrans();
         into.mRecord.note(std::format("  {:.0f}, {:.0f}, {:.0f}   {}\n", at.x(), at.y(), at.z(), path));

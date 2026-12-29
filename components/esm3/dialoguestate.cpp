@@ -9,8 +9,9 @@ namespace ESM
 {
 
 void DialogueState::load(ESMReader& esm) {
-    while (esm.isNextSub("TOPI"))
+    while (esm.isNextSub("TOPI")) {
         mKnownTopics.push_back(esm.getRefId());
+    }
 
     while (esm.isNextSub("FACT")) {
         ESM::RefId faction = esm.getRefId();

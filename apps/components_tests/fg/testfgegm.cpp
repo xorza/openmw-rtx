@@ -21,8 +21,9 @@ Writer makeEgm() {
     w.mData.append(40, '\0');
     for (std::int32_t mode = 0; mode < 3; ++mode) {
         w.write(0.5f * static_cast<float>(mode + 1));
-        for (std::int32_t v = 0; v < 6; ++v)
+        for (std::int32_t v = 0; v < 6; ++v) {
             w.write(static_cast<std::int16_t>(10 * mode + v));
+        }
     }
     return w;
 }
@@ -56,8 +57,9 @@ TEST(FgEgmTest, shouldRejectVerticesPastEndOfFile) {
     w.write<std::uint32_t>(7);
     w.mData.append(40, '\0');
     w.write(1.f);
-    for (std::int32_t v = 0; v < 6; ++v)
+    for (std::int32_t v = 0; v < 6; ++v) {
         w.write<std::int16_t>(0);
+    }
     EXPECT_THROW(readEgm(w.makeStream()), std::runtime_error);
 }
 

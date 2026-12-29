@@ -260,10 +260,11 @@ float omw_EstimateFogCoverageFromUV(vec2 uv)
 )GLSL";
 
     std::stringstream extBlock;
-    for (const auto& extension : technique.getGLSLExtensions())
+    for (const auto& extension : technique.getGLSLExtensions()) {
         extBlock << "#ifdef " << extension << '\n'
                  << "\t#extension " << extension << ": enable" << '\n'
                  << "#endif" << '\n';
+    }
 
     const std::vector<std::pair<std::string, std::string>> defines = {
         { "@pointLightCount", std::to_string(SceneUtil::PPLightBuffer::sMaxPPLightsArraySize) },
@@ -289,16 +290,21 @@ float omw_EstimateFogCoverageFromUV(vec2 uv)
         { "@fragBinding", mLegacyGLSL ? "" : "out vec4 omw_FragColor;" }
     };
 
-    for (const auto& [define, value] : defines)
-        for (std::size_t pos = header.find(define); pos != std::string::npos; pos = header.find(define))
+    for (const auto& [define, value] : defines) {
+        for (std::size_t pos = header.find(define); pos != std::string::npos; pos = header.find(define)) {
             header.replace(pos, define.size(), value);
+        }
+    }
 
-    for (const auto& target : mRenderTargets)
+    for (const auto& target : mRenderTargets) {
         header.append("uniform sampler2D " + target + ";");
+    }
 
-    for (auto& uniform : technique.getUniformMap())
-        if (auto glsl = uniform->getGLSL())
+    for (auto& uniform : technique.getUniformMap()) {
+        if (auto glsl = uniform->getGLSL()) {
             header.append(glsl.value());
+        }
+    }
 
     header.append(preamble);
 
@@ -314,9 +320,10 @@ void Pass::prepareStateSet(osg::StateSet* stateSet, const std::string& name) con
         program->addShader(new osg::Shader(*mCompute));
     }
 
-    if (mUBO)
+    if (mUBO) {
         program->addBindUniformBlock(
             "_data", static_cast<std::int32_t>(Resource::SceneManager::UBOBinding::PostProcessor));
+    }
 
     program->setName(name);
 
@@ -327,11 +334,13 @@ void Pass::prepareStateSet(osg::StateSet* stateSet, const std::string& name) con
 
     stateSet->setAttribute(program);
 
-    if (mBlendSource && mBlendDest)
+    if (mBlendSource && mBlendDest) {
         stateSet->setAttributeAndModes(new osg::BlendFunc(mBlendSource.value(), mBlendDest.value()));
+    }
 
-    if (mBlendEq)
+    if (mBlendEq) {
         stateSet->setAttributeAndModes(new osg::BlendEquation(mBlendEq.value()));
+    }
 }
 
 void Pass::dirty() {
@@ -342,15 +351,17 @@ void Pass::dirty() {
 }
 
 void Pass::compile(Technique& technique, std::string_view preamble) {
-    if (mCompiled)
+    if (mCompiled) {
         return;
+    }
 
     mLegacyGLSL = technique.getGLSLVersion() < 330;
 
     if (mType == Type::Pixel) {
-        if (!mVertex)
+        if (!mVertex) {
             mVertex = new osg::Shader(
                 osg::Shader::VERTEX, Stereo::getMultiview() ? s_DefaultVertexMultiview : s_DefaultVertex);
+        }
 
         mVertex->setShaderSource(getPassHeader(technique, preamble).append(mVertex->getShaderSource()));
         mFragment->setShaderSource(getPassHeader(technique, preamble, true).append(mFragment->getShaderSource()));

@@ -51,10 +51,11 @@ std::jthread startThread(std::string_view name, Work work) {
                             const std::stop_token& stop) mutable {
         std::set_terminate(onTerminate);
         nameThisThread(name);
-        if constexpr (std::is_invocable_v<Work&, std::stop_token>)
+        if constexpr (std::is_invocable_v<Work&, std::stop_token>) {
             work(std::move(stop));
-        else
+        } else {
             work();
+        }
     });
 }
 
@@ -63,9 +64,11 @@ std::jthread startThread(std::string_view name, Work work) {
 /// joined ahead of it.
 template <class Owners, class ThreadOf>
 void stopThenJoin(Owners& owners, ThreadOf threadOf) {
-    for (auto& owner : owners)
+    for (auto& owner : owners) {
         threadOf(owner).request_stop();
-    for (auto& owner : owners)
+    }
+    for (auto& owner : owners) {
         threadOf(owner) = std::jthread();
+    }
 }
 } // namespace Platform

@@ -11,14 +11,16 @@ MWState::QuickSaveManager::QuickSaveManager(std::string& saveName, std::uint32_t
 void MWState::QuickSaveManager::visitSave(const Slot* saveSlot) {
     if (mSaveName == saveSlot->mProfile.mDescription) {
         ++mSlotsVisited;
-        if (isOldestSave(saveSlot))
+        if (isOldestSave(saveSlot)) {
             mOldestSlotVisited = saveSlot;
+        }
     }
 }
 
 bool MWState::QuickSaveManager::isOldestSave(const Slot* compare) const {
-    if (mOldestSlotVisited == nullptr)
+    if (mOldestSlotVisited == nullptr) {
         return true;
+    }
     return (compare->mTimeStamp <= mOldestSlotVisited->mTimeStamp);
 }
 
@@ -27,7 +29,8 @@ bool MWState::QuickSaveManager::shouldCreateNewSlot() const {
 }
 
 const MWState::Slot* MWState::QuickSaveManager::getNextQuickSaveSlot() {
-    if (shouldCreateNewSlot())
+    if (shouldCreateNewSlot()) {
         return nullptr;
+    }
     return mOldestSlotVisited;
 }

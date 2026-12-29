@@ -104,21 +104,24 @@ public:
             mProgress.emplace(worldspace, WorldspaceProgress{ .mExpected = tiles, .mProvider = std::move(provider) });
         }
         const std::size_t expected = mExpected += tiles;
-        if (mWriteBinaryLog)
+        if (mWriteBinaryLog) {
             serializeToStderr(ExpectedTiles{ static_cast<std::uint64_t>(expected) });
+        }
     }
 
     bool holds(const ContentStore::Key& key) override {
         const bool held = mStore.holds(key);
-        if (held)
+        if (held) {
             ++mFound;
+        }
         return held;
     }
 
     std::unique_ptr<PreparedNavMeshData> read(const ContentStore::Key& key) override {
         std::unique_ptr<PreparedNavMeshData> data = mStore.read(key);
-        if (data != nullptr)
+        if (data != nullptr) {
             ++mFound;
+        }
         return data;
     }
 
@@ -128,8 +131,9 @@ public:
 
     void cancel(std::string_view reason) override {
         Status expected = Status::Ok;
-        if (!mStatus.compare_exchange_strong(expected, Status::Cancelled))
+        if (!mStatus.compare_exchange_strong(expected, Status::Cancelled)) {
             return;
+        }
         // Predicate lock prevents missed cancellation wake-ups.
         {
             const std::scoped_lock lock(mProvidedMutex);
@@ -155,10 +159,12 @@ public:
         // Every write the store was handed is on disk, or counted as failed, before the store's figures are read.
         mStore.flush();
         const ContentStore::Stats store = mStore.getStats();
-        if (mExpected > 0)
+        if (mExpected > 0) {
             logGeneratedTiles(mProvided, mExpected);
-        if (mWriteBinaryLog)
+        }
+        if (mWriteBinaryLog) {
             logGeneratedTilesMessage(mProvided);
+        }
         return GenerateTilesResult{
             .mStatus = mStatus.load(),
             .mProvided = mProvided.load(),
@@ -202,8 +208,9 @@ private:
                 mProgress.erase(it);
             }
         }
-        if (mWriteBinaryLog)
+        if (mWriteBinaryLog) {
             logGeneratedTilesMessage(provided);
+        }
     }
 };
 
@@ -218,24 +225,27 @@ NavMeshTilesGenerator::NavMeshTilesGenerator(const AgentBounds& agentBounds, con
 Status NavMeshTilesGenerator::addWorldspace(WorldspaceData&& data) {
     mConsumer->waitTilesInFlight(maxTilesInFlight);
 
-    if (mConsumer->getStatus() != Status::Ok)
+    if (mConsumer->getStatus() != Status::Ok) {
         return mConsumer->getStatus();
+    }
 
     const std::vector<TilePosition> tiles = std::move(data.mTiles);
 
     Log(Debug::Info) << "Queued " << tiles.size() << " navmesh tiles for " << data.mWorldspace << " worldspace";
 
-    if (tiles.empty())
+    if (tiles.empty()) {
         return mConsumer->getStatus();
+    }
 
     const std::shared_ptr<RecastMeshProvider> recastMeshProvider
         = std::make_shared<RecastMeshProvider>(std::move(data.mTilesData));
 
     mConsumer->expect(data.mWorldspace, tiles.size(), recastMeshProvider);
 
-    for (const TilePosition& tilePosition : tiles)
+    for (const TilePosition& tilePosition : tiles) {
         mWorkQueue.addWorkItem(std::make_shared<GenerateNavMeshTile>(data.mWorldspace, tilePosition, recastMeshProvider,
             mAgentBounds, mSettings, mOptions.mCollectStats, mConsumer));
+    }
 
     return mConsumer->getStatus();
 }

@@ -38,8 +38,9 @@ void CSVFilter::FilterBox::setRecordFilter(const std::string& filter) {
 
 void CSVFilter::FilterBox::dropEvent(QDropEvent* event) {
     const auto* mime = dynamic_cast<const CSMWorld::TableMimeData*>(event->mimeData());
-    if (!mime) // May happen when non-records (e.g. plain text) are dragged and dropped
+    if (!mime) { // May happen when non-records (e.g. plain text) are dragged and dropped
         return;
+    }
 
     std::vector<CSMWorld::UniversalId> universalIdData = mime->getData();
     QModelIndex index = mime->getIndexAtDragStart();

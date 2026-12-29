@@ -151,8 +151,9 @@ void Wizard::UnshieldWorker::wakeAll() {
 
 bool Wizard::UnshieldWorker::setupSettings() {
     // Create Morrowind.ini settings map
-    if (getIniPath().isEmpty())
+    if (getIniPath().isEmpty()) {
         return false;
+    }
 
     const auto iniPath = Files::pathFromQString(getIniPath());
     std::ifstream file(iniPath);
@@ -168,8 +169,9 @@ bool Wizard::UnshieldWorker::setupSettings() {
 }
 
 bool Wizard::UnshieldWorker::writeSettings() {
-    if (getIniPath().isEmpty())
+    if (getIniPath().isEmpty()) {
         return false;
+    }
 
     const auto iniPath = Files::pathFromQString(getIniPath());
     std::ifstream file(iniPath);
@@ -202,8 +204,9 @@ bool Wizard::UnshieldWorker::removeDirectory(const QString& dirName) {
                 result = QFile::remove(info.absoluteFilePath());
             }
 
-            if (!result)
+            if (!result) {
                 return result;
+            }
         }
 
         result = dir.rmdir(dirName);
@@ -218,14 +221,16 @@ bool Wizard::UnshieldWorker::copyFile(const QString& source, const QString& dest
     QFileInfo info(destination);
 
     if (info.exists()) {
-        if (!dir.remove(info.absoluteFilePath()))
+        if (!dir.remove(info.absoluteFilePath())) {
             return false;
+        }
     }
 
     if (file.copy(source, destination)) {
         if (!keepSource) {
-            if (!file.remove(source))
+            if (!file.remove(source)) {
                 return false;
+            }
         } else {
             return true;
         }
@@ -242,14 +247,16 @@ bool Wizard::UnshieldWorker::copyDirectory(const QString& source, const QString&
     bool result = true;
 
     if (!destDir.exists()) {
-        if (!sourceDir.mkpath(destination))
+        if (!sourceDir.mkpath(destination)) {
             return false;
+        }
     }
 
     destDir.refresh();
 
-    if (!destDir.exists())
+    if (!destDir.exists()) {
         return false;
+    }
 
     QFileInfoList list(sourceDir.entryInfoList(
         QDir::NoDotAndDotDot | QDir::System | QDir::Hidden | QDir::AllDirs | QDir::Files, QDir::DirsFirst));
@@ -260,8 +267,9 @@ bool Wizard::UnshieldWorker::copyDirectory(const QString& source, const QString&
 
         QString destinationPath(destDir.absolutePath() + relativePath);
 
-        if (info.isSymLink())
+        if (info.isSymLink()) {
             continue;
+        }
 
         if (info.isDir()) {
             result = copyDirectory(info.absoluteFilePath(), destinationPath);
@@ -270,8 +278,9 @@ bool Wizard::UnshieldWorker::copyDirectory(const QString& source, const QString&
         }
     }
 
-    if (!keepSource)
+    if (!keepSource) {
         return result && removeDirectory(sourceDir.absolutePath());
+    }
 
     return result;
 }
@@ -285,8 +294,9 @@ bool Wizard::UnshieldWorker::installFiles(
     const QString& fileName, const QString& path, Qt::MatchFlags flags, bool keepSource, bool single) {
     QDir dir(path);
 
-    if (!dir.exists())
+    if (!dir.exists()) {
         return false;
+    }
 
     QStringList files(findFiles(fileName, path, static_cast<std::int32_t>(flags)));
 
@@ -297,8 +307,9 @@ bool Wizard::UnshieldWorker::installFiles(
         if (single) {
             return copyFile(info.absoluteFilePath(), getPath() + QDir::separator() + info.fileName(), keepSource);
         } else {
-            if (!copyFile(info.absoluteFilePath(), getPath() + QDir::separator() + info.fileName(), keepSource))
+            if (!copyFile(info.absoluteFilePath(), getPath() + QDir::separator() + info.fileName(), keepSource)) {
                 return false;
+            }
         }
     }
 
@@ -309,16 +320,18 @@ bool Wizard::UnshieldWorker::installDirectories(
     const QString& dirName, const QString& path, bool recursive, bool keepSource) {
     QDir dir(path);
 
-    if (!dir.exists())
+    if (!dir.exists()) {
         return false;
+    }
 
     QStringList directories(findDirectories(dirName, path, recursive));
 
     for (const QString& subDir : directories) {
         QFileInfo info(subDir);
         emit textChanged(tr("Installing: %1 directory").arg(info.fileName()));
-        if (!copyDirectory(info.absoluteFilePath(), getPath() + QDir::separator() + info.fileName(), keepSource))
+        if (!copyDirectory(info.absoluteFilePath(), getPath() + QDir::separator() + info.fileName(), keepSource)) {
             return false;
+        }
     }
 
     return true;
@@ -326,21 +339,27 @@ bool Wizard::UnshieldWorker::installDirectories(
 
 void Wizard::UnshieldWorker::extract() {
     if (getInstallComponent(Wizard::Component_Morrowind)) {
-        if (!getComponentDone(Wizard::Component_Morrowind))
-            if (!setupComponent(Wizard::Component_Morrowind))
+        if (!getComponentDone(Wizard::Component_Morrowind)) {
+            if (!setupComponent(Wizard::Component_Morrowind)) {
                 return;
+            }
+        }
     }
 
     if (getInstallComponent(Wizard::Component_Tribunal)) {
-        if (!getComponentDone(Wizard::Component_Tribunal))
-            if (!setupComponent(Wizard::Component_Tribunal))
+        if (!getComponentDone(Wizard::Component_Tribunal)) {
+            if (!setupComponent(Wizard::Component_Tribunal)) {
                 return;
+            }
+        }
     }
 
     if (getInstallComponent(Wizard::Component_Bloodmoon)) {
-        if (!getComponentDone(Wizard::Component_Bloodmoon))
-            if (!setupComponent(Wizard::Component_Bloodmoon))
+        if (!getComponentDone(Wizard::Component_Bloodmoon)) {
+            if (!setupComponent(Wizard::Component_Bloodmoon)) {
                 return;
+            }
+        }
     }
 
     // Update Morrowind configuration
@@ -362,8 +381,9 @@ void Wizard::UnshieldWorker::extract() {
     }
 
     // Write the settings to the Morrowind config file
-    if (!writeSettings())
+    if (!writeSettings()) {
         return;
+    }
 
     // Remove the temporary directory
     removeDirectory(getPath() + QDir::separator() + QStringLiteral("extract-temp"));
@@ -371,14 +391,17 @@ void Wizard::UnshieldWorker::extract() {
     // Fill the progress bar
     std::int32_t total = 0;
 
-    if (getInstallComponent(Wizard::Component_Morrowind))
+    if (getInstallComponent(Wizard::Component_Morrowind)) {
         total = 100;
+    }
 
-    if (getInstallComponent(Wizard::Component_Tribunal))
+    if (getInstallComponent(Wizard::Component_Tribunal)) {
         total = total + 100;
+    }
 
-    if (getInstallComponent(Wizard::Component_Bloodmoon))
+    if (getInstallComponent(Wizard::Component_Bloodmoon)) {
         total = total + 100;
+    }
 
     emit textChanged(tr("Installation finished!"));
     emit progressChanged(total);
@@ -540,8 +563,9 @@ bool Wizard::UnshieldWorker::installComponent(Component component, const QString
     }
 
     // Extract the installation files
-    if (!extractCab(info.absoluteFilePath(), temp.absolutePath()))
+    if (!extractCab(info.absoluteFilePath(), temp.absolutePath())) {
         return false;
+    }
 
     // Move the files from the temporary path to the destination folder
     emit textChanged(tr("Moving installation files"));
@@ -601,8 +625,9 @@ bool Wizard::UnshieldWorker::installComponent(Component component, const QString
         // Setup Morrowind configuration
         setIniPath(getPath() + QDir::separator() + QStringLiteral("Morrowind.ini"));
 
-        if (!setupSettings())
+        if (!setupSettings()) {
             return false;
+        }
     }
 
     if (component == Wizard::Component_Tribunal) {
@@ -685,30 +710,35 @@ bool Wizard::UnshieldWorker::extractFile(
     std::int32_t directory = unshield_file_directory(unshield, index);
 
     QString name = prefix + QLatin1Char('/');
-    if (directory >= 0)
+    if (directory >= 0) {
         name.append(QString::fromUtf8(unshield_directory_name(unshield, directory)) + QLatin1Char('/'));
+    }
     name.append(QString::fromUtf8(unshield_file_name(unshield, index)));
 
     const std::optional<std::filesystem::path> inside
         = Files::pathInside(Files::pathFromQString(destination), name.toStdString());
-    if (!inside.has_value())
+    if (!inside.has_value()) {
         return false;
+    }
     const QString path = Files::pathToQString(*inside);
 
     // Ensure the target path exists
     QDir dir;
-    if (!dir.mkpath(QFileInfo(path).path()))
+    if (!dir.mkpath(QFileInfo(path).path())) {
         return false;
+    }
 
     // Calculate the percentage done
     auto progress = static_cast<std::int32_t>(
         ((static_cast<float>(counter) / static_cast<float>(unshield_file_count(unshield))) * 100));
 
-    if (getComponentDone(Wizard::Component_Morrowind))
+    if (getComponentDone(Wizard::Component_Morrowind)) {
         progress = progress + 100;
+    }
 
-    if (getComponentDone(Wizard::Component_Tribunal))
+    if (getComponentDone(Wizard::Component_Tribunal)) {
         progress = progress + 100;
+    }
 
     emit textChanged(tr("Extracting: %1").arg(QString::fromUtf8(unshield_file_name(unshield, index))));
     emit progressChanged(progress);
@@ -790,41 +820,49 @@ QStringList Wizard::UnshieldWorker::findFiles(const QString& fileName, const QSt
     QDir dir(path);
 
     // Prevent parsing over the complete filesystem
-    if (dir == QDir::rootPath())
+    if (dir == QDir::rootPath()) {
         return QStringList();
+    }
 
-    if (!dir.exists())
+    if (!dir.exists()) {
         return QStringList();
+    }
 
     QFileInfoList list(dir.entryInfoList(QDir::NoDotAndDotDot | QDir::AllDirs | QDir::Files, QDir::DirsFirst));
     for (const QFileInfo& info : list) {
-        if (info.isSymLink())
+        if (info.isSymLink()) {
             continue;
+        }
 
         if (info.isDir()) {
             if (directories) {
                 if (!info.fileName().compare(fileName, Qt::CaseInsensitive)) {
                     result.append(info.absoluteFilePath());
                 } else {
-                    if (recursive)
+                    if (recursive) {
                         result.append(findFiles(fileName, info.absoluteFilePath(), depth + 1, recursive, true));
+                    }
                 }
             } else {
-                if (recursive)
+                if (recursive) {
                     result.append(findFiles(fileName, info.absoluteFilePath(), depth + 1));
+                }
             }
         } else {
-            if (directories)
+            if (directories) {
                 break;
+            }
 
             switch (flags) {
                 case Qt::MatchExactly:
-                    if (!info.fileName().compare(fileName, Qt::CaseInsensitive))
+                    if (!info.fileName().compare(fileName, Qt::CaseInsensitive)) {
                         result.append(info.absoluteFilePath());
+                    }
                     break;
                 case Qt::MatchEndsWith:
-                    if (info.fileName().endsWith(fileName, Qt::CaseInsensitive))
+                    if (info.fileName().endsWith(fileName, Qt::CaseInsensitive)) {
                         result.append(info.absoluteFilePath());
+                    }
                     break;
                 default:
                     break;

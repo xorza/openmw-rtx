@@ -12,10 +12,11 @@ void StolenItems::write(ESMWriter& esm) const {
     for (const auto& stolenItem : mStolenItems) {
         esm.writeHNRefId("NAME", stolenItem.first);
         for (const auto& [owner, count] : stolenItem.second) {
-            if (owner.second)
+            if (owner.second) {
                 esm.writeHNRefId("FNAM", owner.first);
-            else
+            } else {
                 esm.writeHNRefId("ONAM", owner.first);
+            }
             esm.writeHNT("COUN", count);
         }
     }

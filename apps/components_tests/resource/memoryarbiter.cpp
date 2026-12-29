@@ -115,8 +115,9 @@ TEST(ResourceMemoryArbiterTest, aClaimTheDeviceMakesEndsAsTicksGoBy) {
     const std::uint64_t claimed = 10 * sGiB + sGiB / 2 - CacheBudget::sReserveBytes - budget.getBytes();
     EXPECT_GT(claimed, 0u) << "a block given back is claimed";
 
-    for (std::int64_t second = 2; second <= 1800; ++second)
+    for (std::int64_t second = 2; second <= 1800; ++second) {
         arbiter.take(readingAt(10 * sGiB, std::chrono::seconds(second)));
+    }
     EXPECT_EQ(budget.getBytes(), 10 * sGiB + sGiB / 2 - CacheBudget::sReserveBytes) << "the claim ended";
 }
 } // namespace

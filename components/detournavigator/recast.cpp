@@ -10,8 +10,9 @@ namespace DetourNavigator
 {
 void* permRecastAlloc(std::size_t size) {
     void* const result = rcAlloc(size, RC_ALLOC_PERM);
-    if (result == nullptr)
+    if (result == nullptr) {
         throw std::bad_alloc();
+    }
     return result;
 }
 

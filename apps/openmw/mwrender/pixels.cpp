@@ -95,18 +95,21 @@ bool compositeTile(const osg::Image& tile, const osg::Image& landAlpha, osg::Ima
     }
 
     bool changed = false;
-    for (std::int32_t y = 0; y < height && !changed; ++y)
+    for (std::int32_t y = 0; y < height && !changed; ++y) {
         changed = std::memcmp(into.data(static_cast<std::uint32_t>(destination.mX),
                                   static_cast<std::uint32_t>(destination.mY + y)),
                       scratch.data() + static_cast<std::size_t>(y) * stride, stride)
             != 0;
-    if (!changed)
+    }
+    if (!changed) {
         return false;
+    }
 
-    for (std::int32_t y = 0; y < height; ++y)
+    for (std::int32_t y = 0; y < height; ++y) {
         std::memcpy(
             into.data(static_cast<std::uint32_t>(destination.mX), static_cast<std::uint32_t>(destination.mY + y)),
             scratch.data() + static_cast<std::size_t>(y) * stride, stride);
+    }
 
     return true;
 }
@@ -131,16 +134,19 @@ void resampleRegion(const osg::Image& from, const SceneUtil::ImageRegion& source
 }
 
 osg::ref_ptr<osg::Image> asRgba(osg::ref_ptr<osg::Image> image) {
-    if (image->getPixelFormat() == GL_RGBA && image->getDataType() == GL_UNSIGNED_BYTE && image->isDataContiguous())
+    if (image->getPixelFormat() == GL_RGBA && image->getDataType() == GL_UNSIGNED_BYTE && image->isDataContiguous()) {
         return image;
+    }
 
     osg::ref_ptr<osg::Image> converted = new osg::Image;
     converted->allocateImage(image->s(), image->t(), 1, GL_RGBA, GL_UNSIGNED_BYTE);
 
-    for (std::int32_t y = 0; y < image->t(); ++y)
-        for (std::int32_t x = 0; x < image->s(); ++x)
+    for (std::int32_t y = 0; y < image->t(); ++y) {
+        for (std::int32_t x = 0; x < image->s(); ++x) {
             converted->setColor(image->getColor(static_cast<std::uint32_t>(x), static_cast<std::uint32_t>(y)),
                 static_cast<std::uint32_t>(x), static_cast<std::uint32_t>(y));
+        }
+    }
 
     return converted;
 }

@@ -17,8 +17,9 @@ TexelReads& TexelReads::operator+=(const TexelReads& other) {
 Result<osg::ref_ptr<const osg::Image>, Resource::TexelsUnread> readTexels(
     const osg::Image& image, const TexelRead why, TexelReads& reads) {
     Result<osg::ref_ptr<const osg::Image>, Resource::TexelsUnread> texels = Resource::texelsOf(image);
-    if (!texels.isOk() || texels.value().get() == &image)
+    if (!texels.isOk() || texels.value().get() == &image) {
         return texels;
+    }
     ++reads.mCounts[static_cast<std::size_t>(why)];
     reads.mBytes[static_cast<std::size_t>(why)] += texels.value()->getTotalSizeInBytesIncludingMipmaps();
     return texels;

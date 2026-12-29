@@ -114,8 +114,9 @@ struct QuadShape
         const osg::Vec3f& a, const osg::Vec3f& b, const osg::Vec3f& c, const osg::Vec3f& d, const osg::Vec3f& facing) {
         const bool turned = ((b - a) ^ (c - a)) * facing < 0.0f;
         const auto base = static_cast<std::uint32_t>(mPositions.size());
-        for (const osg::Vec3f& corner : turned ? std::array{ a, d, c, b } : std::array{ a, b, c, d })
+        for (const osg::Vec3f& corner : turned ? std::array{ a, d, c, b } : std::array{ a, b, c, d }) {
             mPositions.push_back(corner);
+        }
         mIndices.insert(mIndices.end(), { base, base + 1, base + 2, base, base + 2, base + 3 });
     }
 
@@ -172,11 +173,13 @@ TEST(RtxShapeFoldTest, aPocketLosesItsLaterWallAndASlotOrAPlankKeepsBoth) {
 
     const auto pocket = [](float side, float gap, bool upperFirst) {
         QuadShape shape;
-        if (upperFirst)
+        if (upperFirst) {
             shape.addLevel(side, gap, -1.0f);
+        }
         shape.addLevel(side, 0.0f, 1.0f);
-        if (!upperFirst)
+        if (!upperFirst) {
             shape.addLevel(side, gap, -1.0f);
+        }
         return shape;
     };
 
@@ -204,11 +207,13 @@ TEST(RtxShapeFoldTest, aPocketLosesItsLaterWallAndASlotOrAPlankKeepsBoth) {
             shape.addQuad(osg::Vec3f(-5.0f, -40.0f, 2.0f), osg::Vec3f(40.0f, -40.0f, 2.0f),
                 osg::Vec3f(40.0f, 5.0f, 2.0f), osg::Vec3f(-5.0f, 5.0f, 2.0f), osg::Vec3f(0.0f, 0.0f, -1.0f));
         };
-        if (stripFirst)
+        if (stripFirst) {
             addStrip();
+        }
         shape.addLevel(100.0f, 0.0f, 1.0f);
-        if (!stripFirst)
+        if (!stripFirst) {
             addStrip();
+        }
         return shape;
     };
     const QuadShape stripOver = strip(true);
@@ -258,10 +263,12 @@ TEST(RtxSlabCoverTest, aTriangleIsCoveredWhereASurfaceStandsWithinReachOverAllOf
         covered.mShape.mPositions
             = { osg::Vec3f(0.0f, 0.0f, 0.0f), osg::Vec3f(10.0f, 0.0f, 0.0f), osg::Vec3f(0.0f, 10.0f, 0.0f) };
         covered.mShape.mIndices = { 0, 1, 2 };
-        for (const std::array<osg::Vec3f, 4>& quad : quads)
+        for (const std::array<osg::Vec3f, 4>& quad : quads) {
             covered.mShape.addQuad(quad[0], quad[1], quad[2], quad[3], osg::Vec3f(0.0f, 0.0f, 1.0f));
-        for (std::uint32_t t = 1; t < covered.mShape.mIndices.size() / 3; ++t)
+        }
+        for (std::uint32_t t = 1; t < covered.mShape.mIndices.size() / 3; ++t) {
             covered.mCovers.push_back(t);
+        }
         return covered;
     };
     const auto covered = [&](const std::vector<std::array<osg::Vec3f, 4>>& quads) {
@@ -383,9 +390,11 @@ struct Reference
 
     static std::array<osg::Vec3f, 3> spelling(const osg::Vec3f& a, const osg::Vec3f& b, const osg::Vec3f& c) {
         std::array<osg::Vec3f, 3> rotated{ a, b, c };
-        for (std::int32_t turn = 0; turn < 2; ++turn)
-            if (lower(rotated[1], rotated[0]) || lower(rotated[2], rotated[0]))
+        for (std::int32_t turn = 0; turn < 2; ++turn) {
+            if (lower(rotated[1], rotated[0]) || lower(rotated[2], rotated[0])) {
                 rotated = { rotated[1], rotated[2], rotated[0] };
+            }
+        }
 
         return rotated;
     }
@@ -409,12 +418,14 @@ struct Reference
         std::vector<Fate> fates(count, Fate::Alone);
 
         for (std::size_t t = 0; t < count; ++t) {
-            if (fates[t] != Fate::Alone)
+            if (fates[t] != Fate::Alone) {
                 continue;
+            }
 
             for (std::size_t other = 0; other < count; ++other) {
-                if (other == t || fates[other] != Fate::Alone || corners(other, false) != corners(t, true))
+                if (other == t || fates[other] != Fate::Alone || corners(other, false) != corners(t, true)) {
                     continue;
+                }
 
                 fates[t] = Fate::Kept;
                 fates[other] = Fate::Dropped;
@@ -425,10 +436,12 @@ struct Reference
         std::vector<std::uint32_t> kept;
         bool sheet = count > 0;
         for (std::size_t t = 0; t < count; ++t) {
-            if (fates[t] == Fate::Dropped)
+            if (fates[t] == Fate::Dropped) {
                 continue;
-            if (fates[t] == Fate::Alone)
+            }
+            if (fates[t] == Fate::Alone) {
                 sheet = false;
+            }
 
             kept.insert(kept.end(), indices.begin() + static_cast<std::ptrdiff_t>(3 * t),
                 indices.begin() + static_cast<std::ptrdiff_t>(3 * t + 3));
@@ -456,10 +469,11 @@ TEST(RtxShapeFoldTest, everyShapeFoldsTheWayTheRuleSaysItShould) {
     for (const std::size_t corners : { std::size_t{ 3 }, std::size_t{ 5 }, std::size_t{ 12 } }) {
         std::vector<osg::Vec3f> positions;
         positions.reserve(corners);
-        for (std::size_t at = 0; at < corners; ++at)
+        for (std::size_t at = 0; at < corners; ++at) {
             // A whole-number division on purpose.
             // NOLINTNEXTLINE(bugprone-integer-division)
             positions.push_back(osg::Vec3f(static_cast<float>(at % 3), static_cast<float>(at / 3), 0.0f));
+        }
 
         for (std::int32_t attempt = 0; attempt < 200; ++attempt) {
             const std::size_t count = 1 + random() % 24;
@@ -475,8 +489,9 @@ TEST(RtxShapeFoldTest, everyShapeFoldsTheWayTheRuleSaysItShould) {
 
                 // Half of them doubled the way the content doubles a card, so most meshes
                 // here have twins to find rather than being noise.
-                if (random() % 2 == 0)
+                if (random() % 2 == 0) {
                     indices.insert(indices.end(), { a, c, b });
+                }
             }
 
             const auto [expected, expectedSheet] = Reference::fold(positions, indices);

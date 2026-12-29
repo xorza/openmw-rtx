@@ -85,8 +85,9 @@ void addUserType(sol::state_view& lua, std::string_view name) {
             [](MutableRecord<ESM::Ingredient>& rec, const sol::object& value) {
                 auto& ingred = rec.find();
                 if (value == sol::nil) {
-                    for (std::uint32_t i = 0; i < numEffects; ++i)
+                    for (std::uint32_t i = 0; i < numEffects; ++i) {
                         blankIndex(ingred.mData, i);
+                    }
                 } else if (value.is<MutableIngredientEffectsList>()) {
                     const ESM::Ingredient& other = value.as<MutableIngredientEffectsList>().mIngredient.find();
                     for (std::uint32_t i = 0; i < numEffects; ++i) {
@@ -99,8 +100,9 @@ void addUserType(sol::state_view& lua, std::string_view name) {
                     const std::size_t length = table.size();
                     for (std::uint32_t i = 0; i < numEffects; ++i) {
                         blankIndex(ingred.mData, i);
-                        if (i < length)
+                        if (i < length) {
                             setFromTable(ingred.mData, i, table[LuaUtil::toLuaIndex(i)]);
+                        }
                     }
                 }
             });
@@ -111,19 +113,22 @@ void addUserType(sol::state_view& lua, std::string_view name) {
             = [](const MutableIngredientEffectsList& list,
                   std::uint32_t index) -> std::optional<MutableIngredientEffectsListItem> {
             list.mIngredient.find();
-            if (index == 0 || index > numEffects)
+            if (index == 0 || index > numEffects) {
                 return {};
+            }
             return MutableIngredientEffectsListItem{ list.mIngredient, index - 1 };
         };
         listType[sol::meta_function::new_index]
             = [](MutableIngredientEffectsList& list, std::uint32_t i, const sol::object& value) {
                   ESM::Ingredient& ingred = list.mIngredient.find();
-                  if (i == 0 || i > numEffects)
+                  if (i == 0 || i > numEffects) {
                       throw std::runtime_error("index out of range");
+                  }
                   --i;
                   blankIndex(ingred.mData, i);
-                  if (value != sol::nil)
+                  if (value != sol::nil) {
                       setFromTable(ingred.mData, i, value.as<sol::lua_table>());
+                  }
               };
         listType[sol::meta_function::ipairs] = lua["ipairsForArray"].template get<sol::function>();
         listType[sol::meta_function::pairs] = lua["ipairsForArray"].template get<sol::function>();
@@ -150,9 +155,11 @@ void addUserType(sol::state_view& lua, std::string_view name) {
     } else {
         record["effects"] = sol::readonly_property([lua = lua.lua_state()](const ESM::Ingredient& rec) -> sol::table {
             sol::table res(lua, sol::create);
-            for (std::uint32_t i = 0; i < 4; ++i)
-                if (auto effect = MWMechanics::getIngredientEffect(&rec, i))
+            for (std::uint32_t i = 0; i < 4; ++i) {
+                if (auto effect = MWMechanics::getIngredientEffect(&rec, i)) {
                     res[LuaUtil::toLuaIndex(i)] = *effect;
+                }
+            }
             return res;
         });
     }
@@ -161,27 +168,33 @@ void addUserType(sol::state_view& lua, std::string_view name) {
 
 ESM::Ingredient tableToIngredient(const sol::table& rec) {
     auto ingred = Types::initFromTemplate<ESM::Ingredient>(rec);
-    if (rec["name"] != sol::nil)
+    if (rec["name"] != sol::nil) {
         ingred.mName = rec["name"];
-    if (rec["model"] != sol::nil)
+    }
+    if (rec["model"] != sol::nil) {
         ingred.mModel = Misc::ResourceHelpers::meshPathForESM3(rec["model"].get<std::string_view>());
+    }
     if (rec["mwscript"] != sol::nil) {
         std::string_view scriptId = rec["mwscript"].get<std::string_view>();
         ingred.mScript = ESM::RefId::deserializeText(scriptId);
     }
-    if (rec["icon"] != sol::nil)
+    if (rec["icon"] != sol::nil) {
         ingred.mIcon = rec["icon"].get<std::string_view>();
-    if (rec["weight"] != sol::nil)
+    }
+    if (rec["weight"] != sol::nil) {
         ingred.mData.mWeight = rec["weight"].get<Misc::FiniteFloat>();
-    if (rec["value"] != sol::nil)
+    }
+    if (rec["value"] != sol::nil) {
         ingred.mData.mValue = rec["value"];
+    }
     if (rec["effects"] != sol::nil) {
         const sol::table effects = rec["effects"];
         const std::size_t length = effects.size();
         for (std::uint32_t i = 0; i < numEffects; ++i) {
             blankIndex(ingred.mData, i);
-            if (i < length)
+            if (i < length) {
                 setFromTable(ingred.mData, i, effects[LuaUtil::toLuaIndex(i)]);
+            }
         }
     }
     return ingred;

@@ -29,15 +29,17 @@ void Collection<CellRef>::removeRows(std::int32_t index, std::int32_t count) {
 template <>
 void Collection<CellRef>::insertRecord(std::unique_ptr<RecordBase> record, std::int32_t index, UniversalId::Type type) {
     auto size = static_cast<std::int32_t>(mRecords.size());
-    if (index < 0 || index > size)
+    if (index < 0 || index > size) {
         throw std::runtime_error("index out of range");
+    }
 
     std::unique_ptr<Record<CellRef>> record2(static_cast<Record<CellRef>*>(record.release()));
 
-    if (index == size)
+    if (index == size) {
         mRecords.push_back(std::move(record2));
-    else
+    } else {
         mRecords.insert(mRecords.begin() + index, std::move(record2));
+    }
 
     // index map is updated in RefCollection::insertRecord()
 }
@@ -57,10 +59,12 @@ void CSMWorld::RefCollection::load(ESM::ESMReader& reader, std::int32_t cellInde
         CellRef ref;
         ref.mNew = false;
 
-        if (!ESM::Cell::getNextRef(reader, ref, isDeleted, mref, isMoved))
+        if (!ESM::Cell::getNextRef(reader, ref, isDeleted, mref, isMoved)) {
             break;
-        if (!base && reader.getIndex() == ref.mRefNum.mContentFile)
+        }
+        if (!base && reader.getIndex() == ref.mRefNum.mContentFile) {
             ref.mRefNum.mContentFile = -1;
+        }
         // Keep mOriginalCell empty when in modified (as an indicator that the
         // original cell will always be equal the current cell).
         ref.mOriginalCell = base ? cell2.mId : ESM::RefId();
@@ -92,8 +96,9 @@ void CSMWorld::RefCollection::load(ESM::ESMReader& reader, std::int32_t cellInde
                                      std::string(), CSMDoc::Message::Severity_Warning);
                 }
             }
-        } else
+        } else {
             ref.mCell = cell2.mId;
+        }
 
         auto iter = cache.find(ref.mRefNum);
 
@@ -157,8 +162,9 @@ void CSMWorld::RefCollection::load(ESM::ESMReader& reader, std::int32_t cellInde
             ref.mIdNum = static_cast<std::uint32_t>(mNextId); // FIXME: fragile
             ref.mId = ESM::RefId::stringRefId(getNewId());
 
-            if (!base && ref.mRefNum.mIndex > mHighestUsedRefNum)
+            if (!base && ref.mRefNum.mIndex > mHighestUsedRefNum) {
                 mHighestUsedRefNum = ref.mRefNum.mIndex;
+            }
 
             cache.emplace(ref.mRefNum, ref.mIdNum);
 
@@ -193,8 +199,9 @@ std::uint32_t CSMWorld::RefCollection::getNextRefNum() {
 std::uint32_t CSMWorld::RefCollection::extractIdNum(std::string_view id) const {
     std::string::size_type separator = id.find_last_of('#');
 
-    if (separator == std::string::npos)
+    if (separator == std::string::npos) {
         throw std::runtime_error("invalid ref ID: " + std::string(id));
+    }
 
     return Misc::StringUtils::toNumeric<std::uint32_t>(id.substr(separator + 1), 0);
 }
@@ -202,8 +209,9 @@ std::uint32_t CSMWorld::RefCollection::extractIdNum(std::string_view id) const {
 std::int32_t CSMWorld::RefCollection::getIntIndex(std::uint32_t id) const {
     std::int32_t index = searchId(id);
 
-    if (index == -1)
+    if (index == -1) {
         throw std::runtime_error("invalid RefNum: " + std::to_string(id));
+    }
 
     return index;
 }
@@ -211,8 +219,9 @@ std::int32_t CSMWorld::RefCollection::getIntIndex(std::uint32_t id) const {
 std::int32_t CSMWorld::RefCollection::searchId(std::uint32_t id) const {
     auto iter = mRefIndex.find(id);
 
-    if (iter == mRefIndex.end())
+    if (iter == mRefIndex.end()) {
         return -1;
+    }
 
     return iter->second;
 }
@@ -226,10 +235,12 @@ void CSMWorld::RefCollection::removeRows(std::int32_t index, std::int32_t count)
             if (iter->second >= index + count) {
                 iter->second -= count;
                 ++iter;
-            } else
+            } else {
                 mRefIndex.erase(iter++);
-        } else
+            }
+        } else {
             ++iter;
+        }
     }
 }
 
@@ -287,8 +298,9 @@ void CSMWorld::RefCollection::insertRecord(
 
     if (index < size - 1) {
         for (auto& [_, currentIndex] : mRefIndex) {
-            if (currentIndex >= index)
+            if (currentIndex >= index) {
                 ++(currentIndex);
+            }
         }
     }
 

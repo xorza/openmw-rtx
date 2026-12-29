@@ -55,8 +55,9 @@ public:
     void execute(Runtime& runtime) override {
         T left = getData<T>(runtime[0]);
 
-        if (left == 0)
+        if (left == 0) {
             throw std::runtime_error("division by zero");
+        }
 
         T result = getData<T>(runtime[1]) / left;
 

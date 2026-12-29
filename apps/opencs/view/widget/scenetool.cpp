@@ -17,15 +17,17 @@ CSVWidget::SceneTool::SceneTool(SceneToolbar* parent, Type type)
 void CSVWidget::SceneTool::activate() {}
 
 void CSVWidget::SceneTool::mouseReleaseEvent(QMouseEvent* event) {
-    if (getType() == Type_TopAction && event->button() == Qt::RightButton)
+    if (getType() == Type_TopAction && event->button() == Qt::RightButton) {
         showPanel(parentWidget()->mapToGlobal(pos()));
-    else
+    } else {
         PushButton::mouseReleaseEvent(event);
+    }
 }
 
 void CSVWidget::SceneTool::openRequest() {
-    if (getType() == Type_TopAction)
+    if (getType() == Type_TopAction) {
         activate();
-    else
+    } else {
         showPanel(parentWidget()->mapToGlobal(pos()));
+    }
 }

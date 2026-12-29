@@ -37,8 +37,9 @@ SpriteBin::SpriteBin(const Device& device, const SpriteShadePass& shading, const
     , mReport(Buffer::readBack(device.getMakers(), sizeof(std::uint32_t), sTableUsage, "sprite report")) {
     // Every table exists from here, whether or not anything is binned: a frame carries the
     // address of the sprites and the list, and a scene with no sprites bins none.
-    for (GrowableBuffer* table : { &mSprites, &mEmitterFrames, &mOrder, &mRects, &mTileList, &mPresence })
+    for (GrowableBuffer* table : { &mSprites, &mEmitterFrames, &mOrder, &mRects, &mTileList, &mPresence }) {
         table->ensure(0);
+    }
     mReport.writable<std::uint32_t>(0, 1).front() = 0;
 }
 
@@ -76,8 +77,9 @@ SpriteTables SpriteBin::take(
     // nothing a submit in flight reads is written under it; the barrier `CommandPool::begin` records at the head of
     // these commands orders the copy after whoever read this bin's tables last. Handed to the launch and the
     // dispatch both, because the shelter launch writes it before the shade does.
-    if (bytes > 0)
+    if (bytes > 0) {
         source.mSprites->copyTo(commands, mSprites.get(), bytes);
+    }
     mSprites.get().transition(commands, Use::sBufferCopyWrite, Use::sBufferShaderReadWrite);
 
     return SpriteTables{ .mSprites = mSprites.get().addressFor(),

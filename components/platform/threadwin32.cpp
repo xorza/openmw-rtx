@@ -22,8 +22,9 @@ void nameThisThread(std::string_view name) {
 
 std::string nameOfThisThread() {
     PWSTR wide = nullptr;
-    if (FAILED(GetThreadDescription(GetCurrentThread(), &wide)))
+    if (FAILED(GetThreadDescription(GetCurrentThread(), &wide))) {
         return {};
+    }
 
     const std::int32_t length = WideCharToMultiByte(CP_UTF8, 0, wide, -1, nullptr, 0, nullptr, nullptr);
     std::string name(static_cast<std::size_t>(length > 0 ? length - 1 : 0), '\0');
@@ -46,8 +47,9 @@ std::chrono::nanoseconds cpuTimeOfThisThread() {
 
 std::error_code lowerThisThreadToIdle() {
     if (SetThreadPriority(GetCurrentThread(), THREAD_PRIORITY_LOWEST)
-        && SetThreadPriority(GetCurrentThread(), THREAD_MODE_BACKGROUND_BEGIN))
+        && SetThreadPriority(GetCurrentThread(), THREAD_MODE_BACKGROUND_BEGIN)) {
         return {};
+    }
     return std::error_code(static_cast<std::int32_t>(GetLastError()), std::system_category());
 }
 } // namespace Platform

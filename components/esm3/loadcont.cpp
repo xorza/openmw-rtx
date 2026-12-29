@@ -53,10 +53,12 @@ void Container::load(ESMReader& esm, bool& isDeleted) {
                 break;
             case fourCC("FLAG"):
                 esm.getHT(mFlags);
-                if (mFlags & 0xf4)
+                if (mFlags & 0xf4) {
                     esm.fail("Unknown flags");
-                if (!(mFlags & 0x8))
+                }
+                if (!(mFlags & 0x8)) {
                     esm.fail("Flag 8 not set");
+                }
                 hasFlags = true;
                 break;
             case fourCC("SCRI"):
@@ -75,12 +77,15 @@ void Container::load(ESMReader& esm, bool& isDeleted) {
         }
     }
 
-    if (!hasName)
+    if (!hasName) {
         esm.fail("Missing NAME subrecord");
-    if (!hasWeight && !isDeleted)
+    }
+    if (!hasWeight && !isDeleted) {
         esm.fail("Missing CNDT subrecord");
-    if (!hasFlags && !isDeleted)
+    }
+    if (!hasFlags && !isDeleted) {
         esm.fail("Missing FLAG subrecord");
+    }
 }
 
 void Container::save(ESMWriter& esm, bool isDeleted) const {

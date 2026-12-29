@@ -74,9 +74,10 @@ void SpriteBinPass::record(VkCommandBuffer commands, const Shaders::SpriteBinCon
         BufferUse{ Use::sBufferComputeReadWrite.mStage | Use::sBufferHostRead.mStage,
             Use::sBufferComputeReadWrite.mAccess | Use::sBufferHostRead.mAccess });
 
-    if (bin.mCount > 0)
+    if (bin.mCount > 0) {
         dispatch(
             commands, mRuns, bin, Groups::along(tiles * Shaders::SPRITE_RUNS_LANES, Shaders::SPRITE_RUNS_WORKGROUP));
+    }
 
     // The trace reads the list from its generation shader, and a picture's does the same.
     handOver(commands, Use::sBufferComputeWrite, Use::sBufferShaderRead);
@@ -95,8 +96,9 @@ void SpriteShadePass::record(
 
     // A frame with no emitters has nothing to shade, and the sprites it has none of carry the
     // nought they were built with.
-    if (shade.mEmitterCount == 0 || shade.mCount == 0)
+    if (shade.mEmitterCount == 0 || shade.mCount == 0) {
         return;
+    }
 
     const GpuZone timed(timer, commands, FrameZone::Shade);
 

@@ -6,8 +6,9 @@
 namespace Rtx
 {
 float SunGlare::amountFor(const Shaders::VisibilityConstants& frame) const {
-    if (mFade <= 0.0f || mFader.mAngleMax <= 0.0f)
+    if (mFade <= 0.0f || mFader.mAngleMax <= 0.0f) {
         return 0.0f;
+    }
 
     // `getAngleToSunInRadians`: the eye's own forward against the sun's, both unit. Clamped
     // before the arc cosine, which a dot a rounding past one would hand a NaN.

@@ -17,8 +17,9 @@ RegionSoundSelector::RegionSoundSelector()
 ESM::RefId RegionSoundSelector::getNextRandom(float duration, const ESM::RefId& regionName) {
     mTimePassed += duration;
 
-    if (mTimePassed < mTimeToNextEnvSound)
+    if (mTimePassed < mTimeToNextEnvSound) {
         return {};
+    }
 
     const float a = Misc::Rng::rollProbability();
     mTimeToNextEnvSound = mMinTimeBetweenSounds + (mMaxTimeBetweenSounds - mMinTimeBetweenSounds) * a;
@@ -29,23 +30,27 @@ ESM::RefId RegionSoundSelector::getNextRandom(float duration, const ESM::RefId& 
 
     if (region != nullptr) {
         for (const ESM::Region::SoundRef& sound : region->mSoundList) {
-            if (Misc::Rng::roll0to99() < sound.mChance)
+            if (Misc::Rng::roll0to99() < sound.mChance) {
                 return sound.mSound;
+            }
         }
         return {};
     }
     const ESM4::Region* region4 = store.get<ESM4::Region>().search(regionName);
 
-    if (region4 == nullptr)
+    if (region4 == nullptr) {
         return {};
+    }
 
     MWBase::SoundManager& soundManager = *MWBase::Environment::get().getSoundManager();
     for (const ESM4::Region::RegionSound& entry : region4->mSounds) {
-        if (!soundManager.isESM4SoundAllowed(entry.mSoundId))
+        if (!soundManager.isESM4SoundAllowed(entry.mSoundId)) {
             continue;
+        }
         // TODO: Account for weather flags and script conditions
-        if (!soundManager.isESM4SoundLooping(entry.mSoundId) && Misc::Rng::rollProbability() < entry.mChance)
+        if (!soundManager.isESM4SoundLooping(entry.mSoundId) && Misc::Rng::rollProbability() < entry.mChance) {
             return ESM::RefId(entry.mSoundId);
+        }
     }
     return {};
 }

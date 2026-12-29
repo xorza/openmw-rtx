@@ -118,8 +118,9 @@ void PingPongCanvas::drawImplementation(osg::RenderInfo& renderInfo) const {
     for (std::size_t i = 0; i < mPasses.size(); ++i) {
         const auto& node = mPasses[i];
 
-        if (mMask & node.mFlags)
+        if (mMask & node.mFlags) {
             continue;
+        }
 
         filtered.push_back(i);
     }
@@ -130,8 +131,9 @@ void PingPongCanvas::drawImplementation(osg::RenderInfo& renderInfo) const {
         // Into the destination where there is one, as every draw below ends: the frame a window
         // shows scaled where the two differ (`Misc::Presentation`). Drawn into whatever the
         // camera had bound, the world stood in the window outside the frame, under the frame.
-        if (mDestinationFBO)
+        if (mDestinationFBO) {
             mDestinationFBO->apply(state, osg::FrameBufferObject::READ_DRAW_FRAMEBUFFER);
+        }
 
         state.pushStateSet(resolveStateSet(false));
         state.apply();
@@ -181,11 +183,12 @@ void PingPongCanvas::drawImplementation(osg::RenderInfo& renderInfo) const {
 
         mLuminanceCalculator->dirty(mTextureScene->getTextureWidth(), mTextureScene->getTextureHeight());
 
-        if (Stereo::getStereo())
+        if (Stereo::getStereo()) {
             mRenderViewport
                 = new osg::Viewport(0, 0, mTextureScene->getTextureWidth(), mTextureScene->getTextureHeight());
-        else
+        } else {
             mRenderViewport = nullptr;
+        }
 
         mDirty = false;
     }
@@ -243,9 +246,10 @@ void PingPongCanvas::drawImplementation(osg::RenderInfo& renderInfo) const {
         const auto [w, h] = attachment.mSize.get(mTextureScene->getTextureWidth(), mTextureScene->getTextureHeight());
 
         attachment.mTarget->setTextureSize(w, h);
-        if (attachment.mMipMap)
+        if (attachment.mMipMap) {
             attachment.mTarget->setNumMipmapLevels(
                 static_cast<std::uint32_t>(osg::Image::computeNumberOfMipmapLevels(w, h)));
+        }
         attachment.mTarget->dirtyTextureObject();
 
         osg::ref_ptr<osg::FrameBufferObject> fbo = new osg::FrameBufferObject;
@@ -272,42 +276,48 @@ void PingPongCanvas::drawImplementation(osg::RenderInfo& renderInfo) const {
 
         node.mRootStateSet->setTextureAttribute(PostProcessor::Unit_Depth, mTextureDepth);
 
-        if (mAvgLum)
+        if (mAvgLum) {
             node.mRootStateSet->setTextureAttribute(
                 PostProcessor::TextureUnits::Unit_EyeAdaptation, mLuminanceCalculator->getLuminanceTexture(frameId));
+        }
 
-        if (mTextureNormals)
+        if (mTextureNormals) {
             node.mRootStateSet->setTextureAttribute(PostProcessor::TextureUnits::Unit_Normals, mTextureNormals);
+        }
 
-        if (mTextureDistortion)
+        if (mTextureDistortion) {
             node.mRootStateSet->setTextureAttribute(PostProcessor::TextureUnits::Unit_Distortion, mTextureDistortion);
+        }
 
         state.pushStateSet(node.mRootStateSet);
         state.apply();
 
         for (std::size_t passIndex = 0; passIndex < node.mPasses.size(); ++passIndex) {
-            if (mRenderViewport)
+            if (mRenderViewport) {
                 mRenderViewport->apply(state);
+            }
             const auto& pass = node.mPasses[passIndex];
 
             bool lastPass = passIndex == node.mPasses.size() - 1;
 
             // VR-TODO: This won't actually work for tex2darrays
-            if (lastShader == 0)
+            if (lastShader == 0) {
                 pass.mStateSet->setTextureAttribute(PostProcessor::Unit_LastShader, mTextureScene);
-            else
+            } else {
                 pass.mStateSet->setTextureAttribute(PostProcessor::Unit_LastShader,
                     const_cast<osg::Texture*>(mFbos[static_cast<std::size_t>(lastShader - GL_COLOR_ATTACHMENT0_EXT)]
                             ->getAttachment(osg::Camera::COLOR_BUFFER0)
                             .getTexture()));
+            }
 
-            if (lastDraw == 0)
+            if (lastDraw == 0) {
                 pass.mStateSet->setTextureAttribute(PostProcessor::Unit_LastPass, mTextureScene);
-            else
+            } else {
                 pass.mStateSet->setTextureAttribute(PostProcessor::Unit_LastPass,
                     const_cast<osg::Texture*>(mFbos[static_cast<std::size_t>(lastDraw - GL_COLOR_ATTACHMENT0_EXT)]
                             ->getAttachment(osg::Camera::COLOR_BUFFER0)
                             .getTexture()));
+            }
 
             if (pass.mRenderTarget) {
                 pass.mRenderTarget->apply(state, osg::FrameBufferObject::DRAW_FRAMEBUFFER);
@@ -340,8 +350,9 @@ void PingPongCanvas::drawImplementation(osg::RenderInfo& renderInfo) const {
             state.pushStateSet(pass.mStateSet);
             state.apply();
 
-            if (!state.getLastAppliedProgramObject())
+            if (!state.getLastAppliedProgramObject()) {
                 mFallbackProgram->apply(state);
+            }
 
             drawGeometry(renderInfo);
 

@@ -38,10 +38,12 @@ public:
 
     osg::Vec4f at(const std::size_t vertex) const {
         const std::size_t index = mPerVertex ? vertex : 0;
-        if (mFour != nullptr && index < mFour->size())
+        if (mFour != nullptr && index < mFour->size()) {
             return (*mFour)[index];
-        if (mThree != nullptr && index < mThree->size())
+        }
+        if (mThree != nullptr && index < mThree->size()) {
             return osg::Vec4f((*mThree)[index], 1.0f);
+        }
 
         return osg::Vec4f(1.0f, 1.0f, 1.0f, 1.0f);
     }
@@ -69,8 +71,9 @@ struct Taker
 
     Rtx::DebugVertex vertexAt(const std::uint32_t index) const {
         osg::Vec4f colour = mPainted->at(index);
-        if (!mDrawn.mBlends)
+        if (!mDrawn.mBlends) {
             colour.a() = 1.0f;
+        }
 
         return Rtx::DebugVertex{
             .mPosition = mOrigin.about(Misc::WorldPosition(osg::Vec3d((*mPositions)[index]) * *mHere)),
@@ -132,16 +135,19 @@ Rtx::DebugLines DebugWalk::walk(osg::Node& root, const std::uint32_t view, const
 }
 
 void DebugWalk::take(const osg::StateSet* stateSet) {
-    if (stateSet == nullptr)
+    if (stateSet == nullptr) {
         return;
+    }
 
     const auto* mode = dynamic_cast<const osg::PolygonMode*>(stateSet->getAttribute(osg::StateAttribute::POLYGONMODE));
-    if (mode != nullptr)
+    if (mode != nullptr) {
         mDrawn.mEdges = mode->getMode(osg::PolygonMode::FRONT) == osg::PolygonMode::LINE;
+    }
 
     const osg::StateAttribute::GLModeValue blend = stateSet->getMode(GL_BLEND);
-    if (blend != osg::StateAttribute::INHERIT)
+    if (blend != osg::StateAttribute::INHERIT) {
         mDrawn.mBlends = (blend & osg::StateAttribute::ON) != 0;
+    }
 }
 
 void DebugWalk::apply(osg::Node& node) {
@@ -180,12 +186,14 @@ void DebugWalk::apply(osg::Transform& transform) {
 
 void DebugWalk::apply(osg::Drawable& drawable) {
     const osg::Geometry* const geometry = drawable.asGeometry();
-    if (geometry == nullptr)
+    if (geometry == nullptr) {
         return;
+    }
 
     const auto* const positions = dynamic_cast<const osg::Vec3Array*>(geometry->getVertexArray());
-    if (positions == nullptr)
+    if (positions == nullptr) {
         return;
+    }
 
     const Drawn above = mDrawn;
     const bool underAbove = mUnderDebug;
@@ -206,8 +214,9 @@ void DebugWalk::apply(osg::Drawable& drawable) {
     taker.mLines = &mLines;
     taker.mTriangles = &mTriangles;
 
-    for (const osg::ref_ptr<osg::PrimitiveSet>& primitives : geometry->getPrimitiveSetList())
+    for (const osg::ref_ptr<osg::PrimitiveSet>& primitives : geometry->getPrimitiveSetList()) {
         primitives->accept(taker);
+    }
 
     mDrawn = above;
     mUnderDebug = underAbove;

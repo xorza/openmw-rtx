@@ -7,10 +7,11 @@ namespace ESM
 void ActorIdConverter::apply() {
     for (auto& [refNum, actorId] : mToConvert) {
         auto it = mMappings.find(actorId);
-        if (it == mMappings.end())
+        if (it == mMappings.end()) {
             refNum = {};
-        else
+        } else {
             refNum = it->second;
+        }
     }
 }
 

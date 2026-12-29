@@ -19,8 +19,9 @@ namespace MWDialogue
 Quest& Journal::getOrStartQuest(const ESM::RefId& id) {
     auto iter = mQuests.find(id);
 
-    if (iter == mQuests.end())
+    if (iter == mQuests.end()) {
         iter = mQuests.emplace(id, Quest(id)).first;
+    }
 
     return iter->second;
 }
@@ -49,12 +50,15 @@ Topic& Journal::getTopic(const ESM::RefId& id) {
 bool Journal::isThere(const ESM::RefId& topicId, const ESM::RefId& infoId) const {
     if (const ESM::Dialogue* dialogue
         = MWBase::Environment::get().getESMStore()->get<ESM::Dialogue>().search(topicId)) {
-        if (infoId.empty())
+        if (infoId.empty()) {
             return true;
+        }
 
-        for (const ESM::DialInfo& info : dialogue->mInfo)
-            if (info.mId == infoId)
+        for (const ESM::DialInfo& info : dialogue->mInfo) {
+            if (info.mId == infoId) {
                 return true;
+            }
+        }
     }
 
     return false;
@@ -71,7 +75,7 @@ void Journal::clear() {
 void Journal::addEntry(const ESM::RefId& id, std::int32_t index, const MWWorld::Ptr& actor) {
     // bail out if we already have heard this...
     const ESM::RefId& infoId = JournalEntry::idFromIndex(id, index);
-    for (const JournalEntry& entry : mJournal)
+    for (const JournalEntry& entry : mJournal) {
         if (entry.mTopic == id && entry.mInfoId == infoId) {
             if (getJournalIndex(id) < index) {
                 setJournalIndex(id, index);
@@ -79,6 +83,7 @@ void Journal::addEntry(const ESM::RefId& id, std::int32_t index, const MWWorld::
             }
             return;
         }
+    }
 
     StampedJournalEntry entry = StampedJournalEntry::makeFromQuest(id, index, actor);
 
@@ -88,8 +93,9 @@ void Journal::addEntry(const ESM::RefId& id, std::int32_t index, const MWWorld::
         // Restart all "other" quests with the same name as well
         std::string_view name = quest.getName();
         for (auto& it : mQuests) {
-            if (it.second.isFinished() && Misc::StringUtils::ciEqual(it.second.getName(), name))
+            if (it.second.isFinished() && Misc::StringUtils::ciEqual(it.second.getName(), name)) {
                 it.second.setFinished(false);
+            }
         }
     }
 
@@ -119,15 +125,17 @@ void Journal::removeLastAddedTopicResponse(const ESM::RefId& topicId, std::strin
 
     topic.removeLastAddedResponse(actorName);
 
-    if (topic.begin() == topic.end())
+    if (topic.begin() == topic.end()) {
         mTopics.erase(mTopics.find(topicId)); // All responses removed -> remove topic
+    }
 }
 
 std::int32_t Journal::getJournalIndex(const ESM::RefId& id) const {
     auto iter = mQuests.find(id);
 
-    if (iter == mQuests.end())
+    if (iter == mQuests.end()) {
         return 0;
+    }
 
     return iter->second.getIndex();
 }
@@ -135,13 +143,15 @@ std::int32_t Journal::getJournalIndex(const ESM::RefId& id) const {
 std::size_t Journal::countSavedGameRecords() const {
     std::size_t count = mQuests.size();
 
-    for (const auto& [_, quest] : mQuests)
+    for (const auto& [_, quest] : mQuests) {
         count += quest.size();
+    }
 
     count += mJournal.size();
 
-    for (const auto& [_, topic] : mTopics)
+    for (const auto& [_, topic] : mTopics) {
         count += topic.size();
+    }
 
     return count;
 }
@@ -192,7 +202,7 @@ void Journal::readRecord(ESM::ESMReader& reader, std::uint32_t type) {
         ESM::JournalEntry record;
         record.load(reader);
 
-        if (isThere(record.mTopic, record.mInfo))
+        if (isThere(record.mTopic, record.mInfo)) {
             switch (record.mType) {
                 case ESM::JournalEntry::Type_Quest:
 
@@ -211,6 +221,7 @@ void Journal::readRecord(ESM::ESMReader& reader, std::uint32_t type) {
                 default:
                     break;
             }
+        }
     } else if (type == ESM::REC_QUES) {
         ESM::QuestState record;
         record.load(reader);

@@ -87,11 +87,13 @@ void ESM4::Navigation::NavMeshInfo::loadFO3(ESM4::Reader& reader) {
         reader.get(vertexCount);
         reader.get(triangleCount);
         island.verticies.resize(vertexCount);
-        for (ESM4::Vertex& vertex : island.verticies)
+        for (ESM4::Vertex& vertex : island.verticies) {
             reader.get(vertex);
+        }
         island.triangles.resize(triangleCount);
-        for (Triangle& triangle : island.triangles)
+        for (Triangle& triangle : island.triangles) {
             reader.get(triangle);
+        }
 
         islandInfo.push_back(std::move(island));
     }
@@ -114,16 +116,18 @@ void ESM4::Navigation::NavMeshInfo::loadTES5(ESM4::Reader& reader) {
     if (count) {
         // std::cout << "NVMI countMerged " << std::dec << count << std::endl;
         formIdMerged.resize(count);
-        for (ESM::FormId& value : formIdMerged)
+        for (ESM::FormId& value : formIdMerged) {
             reader.getFormId(value);
+        }
     }
 
     reader.get(count); // countPrefMerged;
     if (count) {
         // std::cout << "NVMI countPrefMerged " << std::dec << count << std::endl;
         formIdPrefMerged.resize(count);
-        for (ESM::FormId& value : formIdPrefMerged)
+        for (ESM::FormId& value : formIdPrefMerged) {
             reader.getFormId(value);
+        }
     }
 
     reader.get(count); // countLinkedDoors;
@@ -183,8 +187,9 @@ void ESM4::Navigation::load(ESM4::Reader& reader) {
         switch (subHdr.typeId) {
             case ESM::fourCC("EDID"): // seems to be unused?
             {
-                if (!reader.getZString(mEditorId))
+                if (!reader.getZString(mEditorId)) {
                     throw std::runtime_error("NAVI EDID data read error");
+                }
                 break;
             }
             case ESM::fourCC("NVPP"): {
@@ -194,8 +199,9 @@ void ESM4::Navigation::load(ESM4::Reader& reader) {
                 for (std::vector<ESM::FormId>& path : mPreferredPaths) {
                     reader.get(count);
                     path.resize(count);
-                    for (ESM::FormId& navMesh : path)
+                    for (ESM::FormId& navMesh : path) {
                         reader.getFormId(navMesh);
+                    }
                 }
 
                 reader.get(count);

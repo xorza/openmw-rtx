@@ -18,8 +18,9 @@ void WindowCaption::initialiseOverride() {
     assignWidget(mRight, "Right");
 
     assignWidget(mClient, "Client");
-    if (!mClient)
+    if (!mClient) {
         throw std::runtime_error("WindowCaption needs an EditBox Client widget in its skin");
+    }
 }
 
 void WindowCaption::setCaption(const MyGUI::UString& value) {
@@ -44,10 +45,12 @@ void WindowCaption::align() {
 
     std::int32_t barwidth = (getWidth() - caption->getWidth()) / 2;
     caption->setPosition(barwidth, caption->getTop());
-    if (mLeft)
+    if (mLeft) {
         mLeft->setCoord(0, mLeft->getTop(), barwidth, mLeft->getHeight());
-    if (mRight)
+    }
+    if (mRight) {
         mRight->setCoord(barwidth + caption->getWidth(), mRight->getTop(), barwidth, mRight->getHeight());
+    }
 }
 
 } // namespace Gui

@@ -41,8 +41,9 @@ std::pair<MWWorld::ContainerStoreIterator, bool> findInInventory(
 
     if (std::holds_alternative<ObjectId>(item)) {
         itemPtr = MWBase::Environment::get().getWorldModel()->getPtr(std::get<ObjectId>(item));
-        if (oldIt != store.end() && *oldIt == itemPtr)
+        if (oldIt != store.end() && *oldIt == itemPtr) {
             return { oldIt, true }; // already equipped
+        }
         if (itemPtr.isEmpty() || itemPtr.getCellRef().getCount() == 0 || itemPtr.getContainerStore() != &store) {
             Log(Debug::Warning) << "Object" << std::get<ObjectId>(item).toString() << " is not in inventory";
             return { store.end(), false };
@@ -50,8 +51,9 @@ std::pair<MWWorld::ContainerStoreIterator, bool> findInInventory(
     } else {
         const auto& stringId = std::get<std::string>(item);
         ESM::RefId recordId = ESM::RefId::deserializeText(stringId);
-        if (oldIt != store.end() && oldIt->getCellRef().getRefId() == recordId)
+        if (oldIt != store.end() && oldIt->getCellRef().getRefId() == recordId) {
             return { oldIt, true }; // already equipped
+        }
         itemPtr = store.search(recordId);
         if (itemPtr.isEmpty() || itemPtr.getCellRef().getCount() == 0) {
             Log(Debug::Warning) << "There is no object with recordId='" << stringId << "' in inventory";
@@ -61,8 +63,9 @@ std::pair<MWWorld::ContainerStoreIterator, bool> findInInventory(
 
     // TODO: Refactor InventoryStore to accept Ptr and get rid of this linear search.
     MWWorld::ContainerStoreIterator it = std::find(store.begin(), store.end(), itemPtr);
-    if (it == store.end()) // should never happen
+    if (it == store.end()) { // should never happen
         throw std::logic_error("Item not found in container");
+    }
 
     return { it, false };
 }
@@ -75,10 +78,12 @@ void setEquipment(const MWWorld::Ptr& actor, const Equipment& equipment) {
 
     auto tryEquipToSlot = [&store, &usedSlots, isPlayer](std::int32_t slot, const EquipmentItem& item) -> bool {
         auto [it, alreadyEquipped] = findInInventory(store, item, slot, true);
-        if (alreadyEquipped)
+        if (alreadyEquipped) {
             return true;
-        if (it == store.end())
+        }
+        if (it == store.end()) {
             return false;
+        }
         MWWorld::Ptr itemPtr = *it;
 
         auto [allowedSlots, _] = itemPtr.getClass().getEquipmentSlots(itemPtr);
@@ -104,8 +109,9 @@ void setEquipment(const MWWorld::Ptr& actor, const Equipment& equipment) {
             }
         }
 
-        if (!skipEquip)
+        if (!skipEquip) {
             store.equip(slot, it);
+        }
 
         // return true if equipped to requested slot and false if slot was changed
         return requestedSlotIsAllowed;
@@ -115,24 +121,29 @@ void setEquipment(const MWWorld::Ptr& actor, const Equipment& equipment) {
         auto oldIt = store.getSlot(slot);
         auto newIt = equipment.find(slot);
         if (newIt == equipment.end()) {
-            if (oldIt != store.end())
+            if (oldIt != store.end()) {
                 store.unequipSlot(slot);
+            }
             continue;
         }
-        if (tryEquipToSlot(slot, newIt->second))
+        if (tryEquipToSlot(slot, newIt->second)) {
             usedSlots[static_cast<std::size_t>(slot)] = true;
+        }
     }
-    for (const auto& [slot, item] : equipment)
-        if (slot >= MWWorld::InventoryStore::Slots)
+    for (const auto& [slot, item] : equipment) {
+        if (slot >= MWWorld::InventoryStore::Slots) {
             tryEquipToSlot(sAnySlot, item);
+        }
+    }
 }
 
 void setSelectedEnchantedItem(const MWWorld::Ptr& actor, const EquipmentItem& item) {
     MWWorld::ContainerStore& contStore = actor.getClass().getContainerStore(actor);
     // We're not passing in a specific slot, so ignore the already equipped return value
     auto [it, _] = findInInventory(contStore, item, sAnySlot, actor.getClass().hasInventoryStore(actor));
-    if (it == contStore.end())
+    if (it == contStore.end()) {
         return;
+    }
     if (!actor.getClass().hasInventoryStore(actor)) {
         contStore.setSelectedEnchantItem(it);
         return;
@@ -146,15 +157,17 @@ void setSelectedEnchantedItem(const MWWorld::Ptr& actor, const EquipmentItem& it
     if (!slots.first.empty()) {
         bool alreadyEquipped = false;
         for (auto slot : slots.first) {
-            if (store.getSlot(slot) == it)
+            if (store.getSlot(slot) == it) {
                 alreadyEquipped = true;
+            }
         }
 
         if (!alreadyEquipped) {
             MWBase::Environment::get().getWindowManager()->useItem(itemPtr);
             // make sure that item was successfully equipped
-            if (!store.isEquipped(itemPtr))
+            if (!store.isEquipped(itemPtr)) {
                 return;
+            }
         }
     }
     store.setSelectedEnchantItem(it);
@@ -189,16 +202,18 @@ void addActorBindings(sol::table actor, const Context& context) {
 
     actor["getStance"] = [](const Object& o) {
         const MWWorld::Class& cls = o.ptr().getClass();
-        if (cls.isActor())
+        if (cls.isActor()) {
             return cls.getCreatureStats(o.ptr()).getDrawState();
-        else
+        } else {
             throw std::runtime_error("Actor expected");
+        }
     };
     actor["stance"] = actor["getStance"]; // for compatibility; should be removed later
     actor["setStance"] = [](const SelfObject& self, std::int32_t stance) {
         const MWWorld::Class& cls = self.ptr().getClass();
-        if (!cls.isActor())
+        if (!cls.isActor()) {
             throw std::runtime_error("Actor expected");
+        }
         auto& stats = cls.getCreatureStats(self.ptr());
         if (stance != static_cast<std::int32_t>(MWMechanics::DrawState::Nothing)
             && stance != static_cast<std::int32_t>(MWMechanics::DrawState::Weapon)
@@ -206,52 +221,60 @@ void addActorBindings(sol::table actor, const Context& context) {
             throw std::runtime_error("Incorrect stance");
         }
         auto newDrawState = static_cast<MWMechanics::DrawState>(stance);
-        if (stats.getDrawState() == newDrawState)
+        if (stats.getDrawState() == newDrawState) {
             return;
+        }
         if (newDrawState == MWMechanics::DrawState::Spell) {
             bool hasSelectedSpell = false;
-            if (self.ptr() == MWBase::Environment::get().getWorld()->getPlayerPtr())
+            if (self.ptr() == MWBase::Environment::get().getWorld()->getPlayerPtr()) {
                 // For the player selecting spell in UI doesn't change selected spell in CreatureStats (was
                 // implemented this way to prevent changing spell during casting, probably should be refactored), so
                 // we have to handle the player separately.
                 hasSelectedSpell = !MWBase::Environment::get().getWindowManager()->getSelectedSpell().empty();
-            else
+            } else {
                 hasSelectedSpell = !stats.getSpells().getSelectedSpell().empty();
+            }
             if (!hasSelectedSpell) {
                 const MWWorld::ContainerStore& store = cls.getContainerStore(self.ptr());
-                if (store.getSelectedEnchantItem() == store.end())
+                if (store.getSelectedEnchantItem() == store.end()) {
                     return; // No selected spell and no selected enchanted item; can't use magic stance.
+                }
             }
         }
         MWBase::MechanicsManager* mechanics = MWBase::Environment::get().getMechanicsManager();
         // We want to interrupt animation only if attack is preparing, but still is not triggered.
         // Otherwise we will get a "speedshooting" exploit, when player can skip reload animation by hitting "Toggle
         // Weapon" key twice.
-        if (mechanics->isAttackPreparing(self.ptr()))
+        if (mechanics->isAttackPreparing(self.ptr())) {
             stats.setAttackingOrSpell(false); // interrupt attack
-        else if (mechanics->isAttackingOrSpell(self.ptr()))
+        } else if (mechanics->isAttackingOrSpell(self.ptr())) {
             return; // can't be interrupted; ignore setStance
+        }
         stats.setDrawState(newDrawState);
     };
 
     actor["getSelectedEnchantedItem"] = [](sol::this_state thisState, const Object& o) -> sol::object {
         const MWWorld::Ptr& ptr = o.ptr();
-        if (!ptr.getClass().isActor())
+        if (!ptr.getClass().isActor()) {
             return sol::nil;
+        }
         MWWorld::ContainerStore& store = ptr.getClass().getContainerStore(ptr);
         auto it = store.getSelectedEnchantItem();
-        if (it == store.end())
+        if (it == store.end()) {
             return sol::nil;
+        }
         MWBase::Environment::get().getWorldModel()->registerPtr(*it);
-        if (o.isGObject())
+        if (o.isGObject()) {
             return sol::make_object(thisState, GObject(*it));
-        else
+        } else {
             return sol::make_object(thisState, LObject(*it));
+        }
     };
     actor["setSelectedEnchantedItem"] = [context](const SelfObject& obj, const sol::object& item) {
         const MWWorld::Ptr& ptr = obj.ptr();
-        if (!ptr.getClass().isActor())
+        if (!ptr.getClass().isActor()) {
             return;
+        }
 
         EquipmentItem ei;
         if (item.is<Object>()) {
@@ -299,59 +322,68 @@ void addActorBindings(sol::table actor, const Context& context) {
     auto getAllEquipment = [](sol::this_state thisState, const Object& o) {
         const MWWorld::Ptr& ptr = o.ptr();
         sol::table equipment(thisState, sol::create);
-        if (!ptr.getClass().hasInventoryStore(ptr))
+        if (!ptr.getClass().hasInventoryStore(ptr)) {
             return equipment;
+        }
 
         MWWorld::InventoryStore& store = ptr.getClass().getInventoryStore(ptr);
         for (std::int32_t slot = 0; slot < MWWorld::InventoryStore::Slots; ++slot) {
             auto it = store.getSlot(slot);
-            if (it == store.end())
+            if (it == store.end()) {
                 continue;
+            }
             MWBase::Environment::get().getWorldModel()->registerPtr(*it);
-            if (o.isGObject())
+            if (o.isGObject()) {
                 equipment[slot] = sol::make_object(thisState, GObject(*it));
-            else
+            } else {
                 equipment[slot] = sol::make_object(thisState, LObject(*it));
+            }
         }
         return equipment;
     };
     auto getEquipmentFromSlot = [](sol::this_state thisState, const Object& o, std::int32_t slot) -> sol::object {
         const MWWorld::Ptr& ptr = o.ptr();
-        if (!ptr.getClass().hasInventoryStore(ptr))
+        if (!ptr.getClass().hasInventoryStore(ptr)) {
             return sol::nil;
+        }
         MWWorld::InventoryStore& store = ptr.getClass().getInventoryStore(ptr);
         auto it = store.getSlot(slot);
-        if (it == store.end())
+        if (it == store.end()) {
             return sol::nil;
+        }
         MWBase::Environment::get().getWorldModel()->registerPtr(*it);
-        if (o.isGObject())
+        if (o.isGObject()) {
             return sol::make_object(thisState, GObject(*it));
-        else
+        } else {
             return sol::make_object(thisState, LObject(*it));
+        }
     };
     actor["getEquipment"] = sol::overload(getAllEquipment, getEquipmentFromSlot);
     actor["equipment"] = actor["getEquipment"]; // for compatibility; should be removed later
     actor["hasEquipped"] = [](const Object& o, const Object& item) {
         const MWWorld::Ptr& ptr = o.ptr();
-        if (!ptr.getClass().hasInventoryStore(ptr))
+        if (!ptr.getClass().hasInventoryStore(ptr)) {
             return false;
+        }
         MWWorld::InventoryStore& store = ptr.getClass().getInventoryStore(ptr);
         return store.isEquipped(item.ptr());
     };
     actor["setEquipment"] = [context](const SelfObject& obj, const sol::table& equipment) {
         const MWWorld::Ptr& ptr = obj.ptr();
         if (!ptr.getClass().hasInventoryStore(ptr)) {
-            if (!equipment.empty())
+            if (!equipment.empty()) {
                 throw std::runtime_error(obj.toString() + " has no equipment slots");
+            }
             return;
         }
         Equipment eqp;
         for (auto& [key, value] : equipment) {
             std::int32_t slot = LuaUtil::cast<std::int32_t>(key);
-            if (value.is<Object>())
+            if (value.is<Object>()) {
                 eqp[slot] = LuaUtil::cast<Object>(value).id();
-            else
+            } else {
                 eqp[slot] = LuaUtil::cast<std::string>(value);
+            }
         }
         context.mLuaManager->addAction(
             [obj = Object(ptr), eqp = std::move(eqp)] { setEquipment(obj.ptr(), eqp); }, "SetEquipmentAction");
@@ -367,14 +399,17 @@ void addActorBindings(sol::table actor, const Context& context) {
     actor["isInActorsProcessingRange"] = [](const Object& o) {
         const MWWorld::Ptr player = MWMechanics::getPlayer();
         const auto& target = o.ptr();
-        if (target == player)
+        if (target == player) {
             return true;
+        }
 
-        if (!target.getClass().isActor())
+        if (!target.getClass().isActor()) {
             throw std::runtime_error("Actor expected");
+        }
 
-        if (target.getCell()->getCell()->getWorldSpace() != player.getCell()->getCell()->getWorldSpace())
+        if (target.getCell()->getCell()->getWorldSpace() != player.getCell()->getCell()->getWorldSpace()) {
             return false;
+        }
 
         const std::int32_t actorsProcessingRange = Settings::game().mActorsProcessingRange;
         const osg::Vec3f playerPos = player.getRefData().getPosition().asVec3();
@@ -409,10 +444,12 @@ void addActorBindings(sol::table actor, const Context& context) {
     };
 
     actor["setBarterGold"] = [context](const Object& object, std::int32_t gold) {
-        if (gold < 0)
+        if (gold < 0) {
             throw std::runtime_error("Barter gold must be positive");
-        if (!object.isGObject() && !object.isSelfObject())
+        }
+        if (!object.isGObject() && !object.isSelfObject()) {
             throw std::runtime_error("Can only be used in global scripts or in local scripts on self.");
+        }
         context.mLuaManager->addAction(
             [obj = Object(object), gold] {
                 const MWWorld::Ptr ptr = obj.ptr();
@@ -431,19 +468,21 @@ void addActorBindings(sol::table actor, const Context& context) {
         }
         std::string sourceTypeStr = options.get_or<std::string>("sourceType", "unspecified");
         MWMechanics::DamageSourceType sourceType = MWMechanics::DamageSourceType::Unspecified;
-        if (sourceTypeStr == "melee")
+        if (sourceTypeStr == "melee") {
             sourceType = MWMechanics::DamageSourceType::Melee;
-        else if (sourceTypeStr == "ranged")
+        } else if (sourceTypeStr == "ranged") {
             sourceType = MWMechanics::DamageSourceType::Ranged;
-        else if (sourceTypeStr == "magic")
+        } else if (sourceTypeStr == "magic") {
             sourceType = MWMechanics::DamageSourceType::Magical;
+        }
         std::string_view ammoId = options.get_or<std::string_view>("ammo", {});
         ESM::RefId weaponId = ESM::RefId::deserializeText(ammoId);
         if (weaponId.empty()) {
             if (sol::optional<Object> weapon = options.get<sol::optional<Object>>("weapon")) {
                 MWWorld::Ptr weaponPtr = weapon->ptrOrEmpty();
-                if (!weaponPtr.isEmpty())
+                if (!weaponPtr.isEmpty()) {
                     weaponId = weaponPtr.getCellRef().getRefId();
+                }
             }
         }
 
@@ -453,8 +492,9 @@ void addActorBindings(sol::table actor, const Context& context) {
                 successful = options.get<bool>("successful"), sourceType = sourceType] {
                 MWWorld::Ptr attackerPtr;
                 MWWorld::Ptr weaponPtr;
-                if (attacker)
+                if (attacker) {
                     attackerPtr = attacker->ptr();
+                }
                 self.ptr().getClass().onHit(self.ptr(), damages, weaponId, attackerPtr, successful, sourceType);
             },
             "HitAction");
@@ -469,8 +509,9 @@ void addActorBindings(sol::table actor, const Context& context) {
     };
 
     actor["setKnockedDown"] = [context](const Object& object, bool value) {
-        if (!object.isGObject() && !object.isSelfObject())
+        if (!object.isGObject() && !object.isSelfObject()) {
             throw std::runtime_error("Can only be used in global scripts or in local scripts on self.");
+        }
         context.mLuaManager->addAction(
             [obj = Object(object), value] {
                 const MWWorld::Ptr ptr = obj.ptr();
@@ -485,8 +526,9 @@ void addActorBindings(sol::table actor, const Context& context) {
     };
 
     actor["setHitRecovery"] = [context](const Object& object, bool value) {
-        if (!object.isGObject() && !object.isSelfObject())
+        if (!object.isGObject() && !object.isSelfObject()) {
             throw std::runtime_error("Can only be used in global scripts or in local scripts on self.");
+        }
         context.mLuaManager->addAction(
             [obj = Object(object), value] {
                 const MWWorld::Ptr ptr = obj.ptr();

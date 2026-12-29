@@ -28,8 +28,9 @@ CSVWorld::PreviewSubView::PreviewSubView(const CSMWorld::UniversalId& id, CSMDoc
         referenceableIdChanged(referenceableId);
 
         mScene = new CSVRender::PreviewWidget(document.getData(), id.getId(), false, this);
-    } else
+    } else {
         mScene = new CSVRender::PreviewWidget(document.getData(), id.getId(), true, this);
+    }
 
     mScene->setExterior(true);
 
@@ -63,10 +64,11 @@ std::string CSVWorld::PreviewSubView::getTitle() const {
 }
 
 void CSVWorld::PreviewSubView::referenceableIdChanged(const std::string& id) {
-    if (id.empty())
+    if (id.empty()) {
         mTitle = "Preview: Reference to <nothing>";
-    else
+    } else {
         mTitle = "Preview: Reference to " + id;
+    }
 
     setWindowTitle(QString::fromUtf8(mTitle.c_str()));
 

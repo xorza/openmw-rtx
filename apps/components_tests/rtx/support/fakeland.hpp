@@ -114,13 +114,14 @@ public:
 
         const ESM::ExteriorCellLocation location = cellOf(centre, worldspace);
         const osg::Vec2i cell(location.mX, location.mY);
-        for (std::int32_t column = 0; column < sVerts; ++column)
+        for (std::int32_t column = 0; column < sVerts; ++column) {
             for (std::int32_t row = 0; row < sVerts; ++row) {
                 const std::size_t at = static_cast<std::size_t>(column) * sVerts + static_cast<std::size_t>(row);
                 positions[at] = positionAt(column, row);
                 normals[at] = osg::Vec3f(0.0f, 0.0f, 1.0f);
                 colours[at] = colourAt(column, row, cell);
             }
+        }
     }
 
     void getBlendmaps(float, const osg::Vec2f& centre, ImageVector& blendmaps, std::vector<Terrain::LayerInfo>& layers,
@@ -162,8 +163,9 @@ private:
 
         for (std::int32_t row = 0; row < sMaskSide; ++row) {
             std::uint8_t* along = image->data(0, static_cast<std::uint32_t>(row));
-            for (std::int32_t column = 0; column < sMaskSide; ++column)
+            for (std::int32_t column = 0; column < sMaskSide; ++column) {
                 along[column] = (column < sMaskSide / 2) == western ? 255 : 0;
+            }
         }
 
         return image;
@@ -178,12 +180,14 @@ class ImagesByPath
 public:
     Result<osg::ref_ptr<const osg::Image>, std::string> get(const VFS::Path::NormalizedView path) {
         ++mOpened;
-        if (mLost.contains(path.value()))
+        if (mLost.contains(path.value())) {
             return Err{ "no image reads from the file" };
+        }
 
         const auto found = mImages.find(path.value());
-        if (found != mImages.end())
+        if (found != mImages.end()) {
             return found->second;
+        }
 
         const osg::ref_ptr<osg::Image> image = makeFlatImage(path.value(), 4, 4, 128);
         mImages.emplace(std::string(path.value()), image);

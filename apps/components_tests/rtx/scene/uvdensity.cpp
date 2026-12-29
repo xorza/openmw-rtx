@@ -31,8 +31,9 @@ TEST(RtxUvDensityTest, theSparsestTriangleOfEachSetIsTheMeshs) {
     // The positions matter as the coordinates do: the quad doubled each way spans four times the area, and
     // lays a quarter of the texture on each unit of it.
     std::array<osg::Vec3f, 4> doubled = Testing::sUnitQuad;
-    for (osg::Vec3f& corner : doubled)
+    for (osg::Vec3f& corner : doubled) {
         corner *= 2.0f;
+    }
     EXPECT_EQ(
         uvDensityOf(doubled, first, second, Testing::sQuadIndices), (UvDensity{ .mFirst = 0.25f, .mExtra = 2.0f }));
 
@@ -46,8 +47,9 @@ TEST(RtxUvDensityTest, theSparsestTriangleOfEachSetIsTheMeshs) {
     }
     EXPECT_EQ(uvDensityOf(Testing::sUnitQuad, first, laid, Testing::sQuadIndices),
         (UvDensity{ .mFirst = 1.0f, .mExtra = 1.0f }));
-    for (std::size_t vertex = 0; vertex < 4; ++vertex)
+    for (std::size_t vertex = 0; vertex < 4; ++vertex) {
         laid[4 + vertex] = second[vertex];
+    }
     EXPECT_EQ(uvDensityOf(Testing::sUnitQuad, first, laid, Testing::sQuadIndices),
         (UvDensity{ .mFirst = 1.0f, .mExtra = 8.0f }))
         << "the second set twice, so both read 8";

@@ -75,19 +75,22 @@ void CSVTools::ReportTable::contextMenuEvent(QContextMenuEvent* event) {
             }
         }
 
-        if (found)
+        if (found) {
             menu.addAction(mReplaceAction);
+        }
     }
 
-    if (mRefreshAction)
+    if (mRefreshAction) {
         menu.addAction(mRefreshAction);
+    }
 
     menu.exec(event->globalPos());
 }
 
 void CSVTools::ReportTable::mouseMoveEvent(QMouseEvent* event) {
-    if (event->buttons() & Qt::LeftButton)
+    if (event->buttons() & Qt::LeftButton) {
         startDragFromTable(*this, indexAt(event->position().toPoint()));
+    }
 }
 
 void CSVTools::ReportTable::mouseDoubleClickEvent(QMouseEvent* event) {
@@ -157,8 +160,9 @@ CSVTools::ReportTable::ReportTable(CSMDoc::Document& document, const CSMWorld::U
 
     setItemDelegateForColumn(0, mIdTypeDelegate);
 
-    if (richTextDescription)
+    if (richTextDescription) {
         setItemDelegateForColumn(mModel->columnCount() - 1, new RichTextDelegate(this));
+    }
 
     mShowAction = new QAction(tr("Show"), this);
     connect(mShowAction, &QAction::triggered, this, &ReportTable::showSelection);
@@ -224,15 +228,17 @@ std::vector<std::int32_t> CSVTools::ReportTable::getReplaceIndices(bool selectio
         for (const auto& rowIndex : rows) {
             QString hint = mModel->data(mModel->index(rowIndex, 2)).toString();
 
-            if (!hint.isEmpty() && hint[0] == 'R')
+            if (!hint.isEmpty() && hint[0] == 'R') {
                 indices.push_back(rowIndex);
+            }
         }
     } else {
         for (std::int32_t i = 0; i < mModel->rowCount(); ++i) {
             QString hint = mModel->data(mModel->index(i, 2)).toString();
 
-            if (!hint.isEmpty() && hint[0] == 'R')
+            if (!hint.isEmpty() && hint[0] == 'R') {
                 indices.push_back(i);
+            }
         }
     }
 
@@ -251,30 +257,33 @@ void CSVTools::ReportTable::settingChanged(const CSMPrefs::Setting* setting) {
             QString modifierString = key.mid(base.size());
             Qt::KeyboardModifiers modifiers;
 
-            if (modifierString == "-s")
+            if (modifierString == "-s") {
                 modifiers = Qt::ShiftModifier;
-            else if (modifierString == "-c")
+            } else if (modifierString == "-c") {
                 modifiers = Qt::ControlModifier;
-            else if (modifierString == "-sc")
+            } else if (modifierString == "-sc") {
                 modifiers = Qt::ShiftModifier | Qt::ControlModifier;
+            }
 
             DoubleClickAction action = Action_None;
 
             std::string value = setting->toString();
 
-            if (value == "Edit")
+            if (value == "Edit") {
                 action = Action_Edit;
-            else if (value == "Remove")
+            } else if (value == "Remove") {
                 action = Action_Remove;
-            else if (value == "Edit And Remove")
+            } else if (value == "Edit And Remove") {
                 action = Action_EditAndRemove;
+            }
 
             mDoubleClickActions[modifiers] = action;
 
             return;
         }
-    } else if (*setting == "Records/type-format")
+    } else if (*setting == "Records/type-format") {
         mIdTypeDelegate->settingChanged(setting);
+    }
 }
 
 void CSVTools::ReportTable::showSelection() {
@@ -297,8 +306,9 @@ void CSVTools::ReportTable::removeSelection() {
 
     std::sort(rows.begin(), rows.end());
 
-    for (std::int32_t row : std::views::reverse(rows))
+    for (std::int32_t row : std::views::reverse(rows)) {
         mProxyModel->removeRows(row, 1);
+    }
 
     selectionModel()->clear();
 }
@@ -308,6 +318,7 @@ void CSVTools::ReportTable::clear() {
 }
 
 void CSVTools::ReportTable::stateChanged(std::int32_t state, CSMDoc::Document* document) {
-    if (mRefreshAction)
+    if (mRefreshAction) {
         mRefreshAction->setEnabled(!(state & mRefreshState));
+    }
 }

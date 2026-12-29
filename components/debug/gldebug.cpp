@@ -162,17 +162,20 @@ void EnableGLDebugOperation::operator()(osg::GraphicsContext* graphicsContext) {
         glDebugMessageCallback(debugCallback, nullptr);
 
         Log(Info) << "OpenGL debug callback attached.";
-    } else
+    } else {
         Log(Error) << "Unable to attach OpenGL debug callback.";
+    }
 }
 
 bool shouldDebugOpenGL() {
     const char* env = std::getenv("OPENMW_DEBUG_OPENGL");
-    if (!env)
+    if (!env) {
         return false;
+    }
     std::string str(env);
-    if (str.empty())
+    if (str.empty()) {
         return true;
+    }
 
     return str.find("OFF") == std::string::npos && str.find('0') == std::string::npos
         && str.find("NO") == std::string::npos;
@@ -203,11 +206,13 @@ void DebugGroup::apply(osg::State& state) const {
     while (firstNonMatch < lastAppliedStack.size()
         && ((firstNonMatch < attributeVec.size()
                 && lastAppliedStack[firstNonMatch] == attributeVec[firstNonMatch].first)
-            || lastAppliedStack[firstNonMatch] == this))
+            || lastAppliedStack[firstNonMatch] == this)) {
         firstNonMatch++;
+    }
 
-    for (std::size_t i = lastAppliedStack.size(); i > firstNonMatch; --i)
+    for (std::size_t i = lastAppliedStack.size(); i > firstNonMatch; --i) {
         lastAppliedStack[i - 1]->pop(state);
+    }
     lastAppliedStack.resize(firstNonMatch);
 
     lastAppliedStack.reserve(attributeVec.size());
@@ -234,10 +239,11 @@ std::int32_t DebugGroup::compare(const StateAttribute& sa) const {
 }
 
 void DebugGroup::releaseGLObjects(osg::State* state) const {
-    if (state)
+    if (state) {
         sLastAppliedStack.erase(state->getContextID());
-    else
+    } else {
         sLastAppliedStack.clear();
+    }
 }
 
 bool DebugGroup::isValid() const {
@@ -245,14 +251,16 @@ bool DebugGroup::isValid() const {
 }
 
 void DebugGroup::push(osg::State& state) const {
-    if (isValid())
+    if (isValid()) {
         PushDebugGroup::sInstance->glPushDebugGroup(
             mSource, mId, static_cast<GLsizei>(mMessage.size()), mMessage.c_str());
+    }
 }
 
 void DebugGroup::pop(osg::State& state) const {
-    if (isValid())
+    if (isValid()) {
         PushDebugGroup::sInstance->glPopDebugGroup();
+    }
 }
 
 std::map<std::uint32_t, std::vector<const DebugGroup*>> DebugGroup::sLastAppliedStack{};

@@ -107,19 +107,22 @@ void common_config_file_iterator::add_option(const char* name) {
         // return the next element.
         auto i = allowed_prefixes.lower_bound(s);
         if (i != allowed_prefixes.end()) {
-            if (i->starts_with(s))
+            if (i->starts_with(s)) {
                 bad_prefixes = true;
+            }
         }
         if (i != allowed_prefixes.begin()) {
             --i;
-            if (s.starts_with(*i))
+            if (s.starts_with(*i)) {
                 bad_prefixes = true;
+            }
         }
-        if (bad_prefixes)
+        if (bad_prefixes) {
             boost::throw_exception(
                 bpo::error("options '" + std::string(name) + "' and '" + *i
                     + "*' will both match the same "
                       "arguments from the configuration file"));
+        }
         allowed_prefixes.insert(s);
     }
 }
@@ -127,9 +130,9 @@ void common_config_file_iterator::add_option(const char* name) {
 std::string trim_ws(const std::string& s) {
     std::string::size_type n = 0, n2 = 0;
     n = s.find_first_not_of(" \t\r\n");
-    if (n == std::string::npos)
+    if (n == std::string::npos) {
         return std::string();
-    else {
+    } else {
         n2 = s.find_last_not_of(" \t\r\n");
         return s.substr(n, n2 - n + 1);
     }
@@ -143,24 +146,27 @@ void common_config_file_iterator::get() {
     while (this->getline(s)) {
 
         // strip '#' comments and whitespace
-        if (s.find('#') == s.find_first_not_of(" \t\r\n"))
+        if (s.find('#') == s.find_first_not_of(" \t\r\n")) {
             continue;
+        }
         s = trim_ws(s);
 
         if (!s.empty()) {
             // Handle section name
             if (*s.begin() == '[' && *s.rbegin() == ']') {
                 m_prefix = s.substr(1, s.size() - 2);
-                if (*m_prefix.rbegin() != '.')
+                if (*m_prefix.rbegin() != '.') {
                     m_prefix += '.';
+                }
             } else if (n = s.find('='); n != std::string::npos) {
 
                 std::string name = m_prefix + trim_ws(s.substr(0, n));
                 std::string value = trim_ws(s.substr(n + 1));
 
                 bool registered = allowed_option(name);
-                if (!registered && !m_allow_unregistered)
+                if (!registered && !m_allow_unregistered) {
                     boost::throw_exception(bpo::unknown_option(name));
+                }
 
                 found = true;
                 this->value().string_key = name;
@@ -176,22 +182,25 @@ void common_config_file_iterator::get() {
             }
         }
     }
-    if (!found)
+    if (!found) {
         found_eof();
+    }
 }
 
 bool common_config_file_iterator::allowed_option(const std::string& s) const {
     auto i = allowed_options.find(s);
-    if (i != allowed_options.end())
+    if (i != allowed_options.end()) {
         return true;
+    }
     // If s is "pa" where "p" is allowed prefix then
     // lower_bound should find the element after "p".
     // This depends on 'allowed_prefixes' invariant.
     i = allowed_prefixes.lower_bound(s);
     // The step inside the test is the loop it means.
     // NOLINTNEXTLINE(bugprone-inc-dec-in-conditions)
-    if (i != allowed_prefixes.begin() && s.starts_with(*--i))
+    if (i != allowed_prefixes.begin() && s.starts_with(*--i)) {
         return true;
+    }
     return false;
 }
 
@@ -242,9 +251,10 @@ bpo::basic_parsed_options<charT> parse_config_file(
     for (const auto& option : options) {
         const bpo::option_description& d = *option;
 
-        if (d.long_name().empty())
+        if (d.long_name().empty()) {
             boost::throw_exception(
                 bpo::error("abbreviated option names are not permitted in options configuration files"));
+        }
 
         allowed_options.insert(d.long_name());
     }

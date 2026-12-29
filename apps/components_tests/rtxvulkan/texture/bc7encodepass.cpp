@@ -39,8 +39,9 @@ std::array<Texel, 16> decodeMode6(std::span<const std::byte, Shaders::BC7_BLOCK_
     std::uint32_t at = 0;
     const auto take = [&](std::uint32_t bits) {
         std::uint32_t value = 0;
-        for (std::uint32_t bit = 0; bit < bits; ++bit, ++at)
+        for (std::uint32_t bit = 0; bit < bits; ++bit, ++at) {
             value |= ((std::to_integer<std::uint32_t>(block[at / 8]) >> (at % 8)) & 1u) << bit;
+        }
         return value;
     };
 
@@ -166,8 +167,9 @@ struct RtxBc7EncodePassTest : Testing::DeviceTest
                 for (std::uint32_t texel = 0; texel < 16; ++texel) {
                     const std::uint32_t x = block % across * 4 + texel % 4;
                     const std::uint32_t y = block / across * 4 + texel / 4;
-                    if (x < shape.mWidth && y < shape.mHeight)
+                    if (x < shape.mWidth && y < shape.mHeight) {
                         encoded.mHost[start + static_cast<std::size_t>(y) * shape.mWidth + x] = texelsOf[texel];
+                    }
                 }
             }
 
@@ -184,10 +186,12 @@ struct RtxBc7EncodePassTest : Testing::DeviceTest
 std::vector<Texel> twoBlocks(const Texel& colour) {
     constexpr std::array<std::uint8_t, 4> ramp{ 0, 85, 170, 255 };
     std::vector<Texel> texels(std::size_t{ sWidth } * sHeight);
-    for (std::uint32_t y = 0; y < sHeight; ++y)
-        for (std::uint32_t x = 0; x < sWidth; ++x)
+    for (std::uint32_t y = 0; y < sHeight; ++y) {
+        for (std::uint32_t x = 0; x < sWidth; ++x) {
             texels[y * sWidth + x]
                 = x < 4 ? colour : Texel{ ramp[x - 4], ramp[x - 4], ramp[x - 4], std::uint8_t{ 255 } };
+        }
+    }
     return texels;
 }
 
@@ -205,12 +209,13 @@ std::vector<Texel> twoBlocks(const Texel& colour) {
 TEST_F(RtxBc7EncodePassTest, aBlockIsModeSixAndOneColourComesBackExactly) {
     const Encoded opaque = encode(twoBlocks(Texel{ 137, 225, 0, 255 }), 1, false);
     ASSERT_EQ(opaque.mHost.size(), opaque.mDevice.size());
-    for (std::size_t texel = 0; texel < opaque.mHost.size(); ++texel)
+    for (std::size_t texel = 0; texel < opaque.mHost.size(); ++texel) {
         EXPECT_EQ(opaque.mHost[texel], opaque.mDevice[texel]) << "texel " << texel;
+    }
 
     constexpr std::array<std::uint8_t, 4> ramped{ 0, 84, 171, 255 };
     constexpr Texel colour{ 137, 225, 0, 255 };
-    for (std::uint32_t y = 0; y < sHeight; ++y)
+    for (std::uint32_t y = 0; y < sHeight; ++y) {
         for (std::uint32_t x = 0; x < sWidth; ++x) {
             const Texel& got = opaque.mDevice[y * sWidth + x];
             for (std::size_t channel = 0; channel < 3; ++channel) {
@@ -218,13 +223,17 @@ TEST_F(RtxBc7EncodePassTest, aBlockIsModeSixAndOneColourComesBackExactly) {
                 EXPECT_EQ(got[channel], owed) << "texel " << x << ", " << y << ", channel " << channel;
             }
         }
+    }
 
     const Encoded weighed = encode(twoBlocks(Texel{ 136, 224, 0, 254 }), 1, true);
-    for (std::size_t texel = 0; texel < weighed.mHost.size(); ++texel)
+    for (std::size_t texel = 0; texel < weighed.mHost.size(); ++texel) {
         EXPECT_EQ(weighed.mHost[texel], weighed.mDevice[texel]) << "texel " << texel;
-    for (std::uint32_t y = 0; y < sHeight; ++y)
-        for (std::uint32_t x = 0; x < 4; ++x)
+    }
+    for (std::uint32_t y = 0; y < sHeight; ++y) {
+        for (std::uint32_t x = 0; x < 4; ++x) {
             EXPECT_EQ(weighed.mDevice[y * sWidth + x], (Texel{ 136, 224, 0, 254 })) << "texel " << x << ", " << y;
+        }
+    }
 }
 
 /// **A block of two colours that trade one channel for another comes back exactly**: (200, 100, 50) and
@@ -236,19 +245,23 @@ TEST_F(RtxBc7EncodePassTest, aBlockOfTwoColoursAcrossTheDiagonalComesBackExactly
     constexpr Texel first{ 200, 100, 50, 255 };
     constexpr Texel second{ 100, 200, 50, 255 };
     std::vector<Texel> texels = twoBlocks(first);
-    for (std::uint32_t y = 0; y < sHeight; ++y)
-        for (std::uint32_t x = 0; x < 4; ++x)
+    for (std::uint32_t y = 0; y < sHeight; ++y) {
+        for (std::uint32_t x = 0; x < 4; ++x) {
             texels[y * sWidth + x] = (x + y) % 2 == 0 ? first : second;
+        }
+    }
 
     const Encoded encoded = encode(texels, 1, false);
-    for (std::uint32_t y = 0; y < sHeight; ++y)
+    for (std::uint32_t y = 0; y < sHeight; ++y) {
         for (std::uint32_t x = 0; x < 4; ++x) {
             const Texel& owed = (x + y) % 2 == 0 ? first : second;
             const Texel& got = encoded.mDevice[y * sWidth + x];
             EXPECT_EQ(encoded.mHost[y * sWidth + x], got) << "texel " << x << ", " << y;
-            for (std::size_t channel = 0; channel < 3; ++channel)
+            for (std::size_t channel = 0; channel < 3; ++channel) {
                 EXPECT_EQ(got[channel], owed[channel]) << "texel " << x << ", " << y << ", channel " << channel;
+            }
         }
+    }
 }
 } // namespace
 } // namespace Rtx
@@ -269,21 +282,24 @@ TEST_F(RtxBc7EncodePassTest, everyLevelOfAChainIsEncodedInItsOwnPlace) {
         Texel{ 200, 3, 77, 255 }, Texel{ 255, 128, 1, 255 } };
     std::vector<Texel> texels;
     const BlockChain chain = BlockChain::of(sWidth, sHeight, 4, Shaders::BC7_BLOCK_BYTES);
-    for (std::uint32_t level = 0; level < 4; ++level)
+    for (std::uint32_t level = 0; level < 4; ++level) {
         texels.insert(
             texels.end(), std::size_t{ chain.mLevels[level].mWidth } * chain.mLevels[level].mHeight, colours[level]);
+    }
 
     const Encoded encoded = encode(texels, 4, false);
     ASSERT_EQ(encoded.mHost.size(), texels.size());
     std::size_t at = 0;
-    for (std::uint32_t level = 0; level < 4; ++level)
+    for (std::uint32_t level = 0; level < 4; ++level) {
         for (std::uint32_t texel = 0; texel < chain.mLevels[level].mWidth * chain.mLevels[level].mHeight;
             ++texel, ++at) {
             EXPECT_EQ(encoded.mHost[at], encoded.mDevice[at]) << "level " << level << ", texel " << texel;
-            for (std::size_t channel = 0; channel < 3; ++channel)
+            for (std::size_t channel = 0; channel < 3; ++channel) {
                 EXPECT_EQ(encoded.mDevice[at][channel], colours[level][channel])
                     << "level " << level << ", texel " << texel << ", channel " << channel;
+            }
         }
+    }
 }
 } // namespace
 } // namespace Rtx

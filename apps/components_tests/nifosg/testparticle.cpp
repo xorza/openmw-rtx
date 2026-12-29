@@ -52,8 +52,9 @@ TEST(NifOsgBoxPlacerTest, placesByTheEnginesGeneratorAlone) {
 
     // The C library's stream drawn from between: the same place.
     Misc::Rng::init(7);
-    for (std::int32_t draw = 0; draw < 5; ++draw)
+    for (std::int32_t draw = 0; draw < 5; ++draw) {
         std::rand(); // NOLINT(cert-msc50-cpp)
+    }
     EXPECT_EQ(placeOne(*placer), expected);
 
     // Another seed of the engine's generator places elsewhere.

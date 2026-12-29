@@ -131,8 +131,9 @@ public:
 
     /// Notes what the walk resolved, where a root is being recorded.
     void note(const Key& key) {
-        if (mRecording)
+        if (mRecording) {
             mRecorded.push_back(key);
+        }
     }
 
     /// Freezes the root being recorded with what it resolved, where `changeable` is false, its

@@ -16,13 +16,16 @@ namespace Rtx
 {
 ShaderFolder::ShaderFolder(const std::filesystem::path& folder, const bool census) {
     const std::optional<std::vector<std::filesystem::directory_entry>> listed = Platform::listFolder(folder);
-    if (!listed.has_value())
+    if (!listed.has_value()) {
         throw InputError("cannot list the shaders in " + spelledPath(folder));
+    }
 
     std::vector<std::filesystem::path> files;
-    for (const std::filesystem::directory_entry& entry : *listed)
-        if (std::error_code typed; entry.is_regular_file(typed) && entry.path().extension() == ".spv")
+    for (const std::filesystem::directory_entry& entry : *listed) {
+        if (std::error_code typed; entry.is_regular_file(typed) && entry.path().extension() == ".spv") {
             files.push_back(entry.path());
+        }
+    }
     // By the names `ShaderSet::find` compares, which a path's own order need not be on every system.
     std::ranges::sort(files, {}, [](const std::filesystem::path& file) { return spelledPath(file.filename()); });
 
@@ -39,9 +42,10 @@ ShaderFolder::ShaderFolder(const std::filesystem::path& folder, const bool censu
 
     // The spans last, once the words stop moving.
     mModules.reserve(files.size());
-    for (std::size_t at = 0; at < files.size(); ++at)
+    for (std::size_t at = 0; at < files.size(); ++at) {
         mModules.push_back(ShaderModule{
             .mName = mNames[at], .mWords = std::span(mWords).subspan(starts[at], starts[at + 1] - starts[at]) });
+    }
 
     mSet = ShaderSet{ .mModules = mModules, .mDigest = digestShaders(mModules), .mCensus = census };
 }

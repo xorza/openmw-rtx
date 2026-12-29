@@ -22,12 +22,14 @@ void printAIPackage(const ESM::AIPackage& p) {
         std::cout << "    Distance: " << p.mWander.mDistance << std::endl;
         std::cout << "    Duration: " << p.mWander.mDuration << std::endl;
         std::cout << "    Time of Day: " << static_cast<std::int32_t>(p.mWander.mTimeOfDay) << std::endl;
-        if (p.mWander.mShouldRepeat != 1)
+        if (p.mWander.mShouldRepeat != 1) {
             std::cout << "    Should repeat: " << static_cast<bool>(p.mWander.mShouldRepeat != 0) << std::endl;
+        }
 
         std::cout << "    Idle: ";
-        for (std::uint8_t i : p.mWander.mIdle)
+        for (std::uint8_t i : p.mWander.mIdle) {
             std::cout << static_cast<std::int32_t>(i) << " ";
+        }
         std::cout << std::endl;
     } else if (p.mType == ESM::AI_Travel) {
         std::cout << "    Travel Coordinates: (" << p.mTravel.mX << "," << p.mTravel.mY << "," << p.mTravel.mZ << ")"
@@ -46,8 +48,9 @@ void printAIPackage(const ESM::AIPackage& p) {
         std::cout << std::format("    BadPackage: 0x{:08X}\n", static_cast<std::uint32_t>(p.mType));
     }
 
-    if (!p.mCellName.empty())
+    if (!p.mCellName.empty()) {
         std::cout << "    Cell Name: " << p.mCellName << std::endl;
+    }
 }
 
 std::string ruleString(const ESM::DialogueCondition& ss) {
@@ -140,15 +143,18 @@ void printEffectList(const ESM::EffectList& effects) {
     std::int32_t i = 0;
     for (const ESM::IndexedENAMstruct& effect : effects.mList) {
         std::cout << "  Effect[" << i << "]: " << effect.mData.mEffectID << std::endl;
-        if (!effect.mData.mSkill.empty())
+        if (!effect.mData.mSkill.empty()) {
             std::cout << "    Skill: " << effect.mData.mSkill << std::endl;
-        if (!effect.mData.mAttribute.empty())
+        }
+        if (!effect.mData.mAttribute.empty()) {
             std::cout << "    Attribute: " << effect.mData.mAttribute << std::endl;
+        }
         std::cout << "    Range: " << rangeTypeLabel(effect.mData.mRange) << " (" << effect.mData.mRange << ")"
                   << std::endl;
         // Area is always zero if range type is "Self"
-        if (effect.mData.mRange != ESM::RT_Self)
+        if (effect.mData.mRange != ESM::RT_Self) {
             std::cout << "    Area: " << effect.mData.mArea << std::endl;
+        }
         std::cout << "    Duration: " << effect.mData.mDuration << std::endl;
         std::cout << "    Magnitude: " << effect.mData.mMagnMin << "-" << effect.mData.mMagnMax << std::endl;
         i++;
@@ -162,8 +168,9 @@ void printTransport(const std::vector<ESM::Transport::Dest>& transport) {
         std::cout << std::format("  Destination Rotation: ({:12.3f}, {:12.3f}, {:12.3f})\n",
             osg::RadiansToDegrees(dest.mPos.rot[0]), osg::RadiansToDegrees(dest.mPos.rot[1]),
             osg::RadiansToDegrees(dest.mPos.rot[2]));
-        if (!dest.mCellName.empty())
+        if (!dest.mCellName.empty()) {
             std::cout << "  Destination Cell: " << dest.mCellName << std::endl;
+        }
     }
 }
 } // namespace
@@ -173,8 +180,9 @@ namespace EsmTool
 void CellState::load(ESM::ESMReader& reader, bool& deleted) {
     mCellState.mId = reader.getCellId();
     mCellState.load(reader);
-    if (mCellState.mHasFogOfWar)
+    if (mCellState.mHasFogOfWar) {
         mFogState.load(reader);
+    }
     deleted = false;
     reader.skipRecord();
 }
@@ -368,8 +376,9 @@ template <>
 void Record<ESM::Activator>::print() {
     std::cout << "  Name: " << mData.mName << std::endl;
     std::cout << "  Model: " << mData.mModel.getOriginal() << std::endl;
-    if (!mData.mScript.empty())
+    if (!mData.mScript.empty()) {
         std::cout << "  Script: " << mData.mScript << std::endl;
+    }
     std::cout << "  Deleted: " << mIsDeleted << std::endl;
 }
 
@@ -378,8 +387,9 @@ void Record<ESM::Potion>::print() {
     std::cout << "  Name: " << mData.mName << std::endl;
     std::cout << "  Model: " << mData.mModel.getOriginal() << std::endl;
     std::cout << "  Icon: " << mData.mIcon.getOriginal() << std::endl;
-    if (!mData.mScript.empty())
+    if (!mData.mScript.empty()) {
         std::cout << "  Script: " << mData.mScript << std::endl;
+    }
     std::cout << "  Weight: " << mData.mData.mWeight << std::endl;
     std::cout << "  Value: " << mData.mData.mValue << std::endl;
     std::cout << "  Flags: " << potionFlags(mData.mData.mFlags) << std::endl;
@@ -392,10 +402,12 @@ void Record<ESM::Armor>::print() {
     std::cout << "  Name: " << mData.mName << std::endl;
     std::cout << "  Model: " << mData.mModel.getOriginal() << std::endl;
     std::cout << "  Icon: " << mData.mIcon.getOriginal() << std::endl;
-    if (!mData.mScript.empty())
+    if (!mData.mScript.empty()) {
         std::cout << "  Script: " << mData.mScript << std::endl;
-    if (!mData.mEnchant.empty())
+    }
+    if (!mData.mEnchant.empty()) {
         std::cout << "  Enchantment: " << mData.mEnchant << std::endl;
+    }
     std::cout << "  Type: " << armorTypeLabel(mData.mData.mType) << " (" << mData.mData.mType << ")" << std::endl;
     std::cout << "  Weight: " << mData.mData.mWeight << std::endl;
     std::cout << "  Value: " << mData.mData.mValue << std::endl;
@@ -406,8 +418,9 @@ void Record<ESM::Armor>::print() {
         std::cout << "  Body Part: " << bodyPartLabel(part.mPart) << " (" << static_cast<std::int32_t>(part.mPart)
                   << ")" << std::endl;
         std::cout << "    Male Name: " << part.mMale << std::endl;
-        if (!part.mFemale.empty())
+        if (!part.mFemale.empty()) {
             std::cout << "    Female Name: " << part.mFemale << std::endl;
+        }
     }
 
     std::cout << "  Deleted: " << mIsDeleted << std::endl;
@@ -418,8 +431,9 @@ void Record<ESM::Apparatus>::print() {
     std::cout << "  Name: " << mData.mName << std::endl;
     std::cout << "  Model: " << mData.mModel.getOriginal() << std::endl;
     std::cout << "  Icon: " << mData.mIcon.getOriginal() << std::endl;
-    if (!mData.mScript.empty())
+    if (!mData.mScript.empty()) {
         std::cout << "  Script: " << mData.mScript << std::endl;
+    }
     std::cout << "  Type: " << apparatusTypeLabel(mData.mData.mType) << " (" << mData.mData.mType << ")" << std::endl;
     std::cout << "  Weight: " << mData.mData.mWeight << std::endl;
     std::cout << "  Value: " << mData.mData.mValue << std::endl;
@@ -445,10 +459,12 @@ void Record<ESM::Book>::print() {
     std::cout << "  Name: " << mData.mName << std::endl;
     std::cout << "  Model: " << mData.mModel.getOriginal() << std::endl;
     std::cout << "  Icon: " << mData.mIcon.getOriginal() << std::endl;
-    if (!mData.mScript.empty())
+    if (!mData.mScript.empty()) {
         std::cout << "  Script: " << mData.mScript << std::endl;
-    if (!mData.mEnchant.empty())
+    }
+    if (!mData.mEnchant.empty()) {
         std::cout << "  Enchantment: " << mData.mEnchant << std::endl;
+    }
     std::cout << "  Weight: " << mData.mData.mWeight << std::endl;
     std::cout << "  Value: " << mData.mData.mValue << std::endl;
     std::cout << "  IsScroll: " << mData.mData.mIsScroll << std::endl;
@@ -470,18 +486,21 @@ void Record<ESM::BirthSign>::print() {
     std::cout << "  Name: " << mData.mName << std::endl;
     std::cout << "  Texture: " << mData.mTexture.getOriginal() << std::endl;
     std::cout << "  Description: " << mData.mDescription << std::endl;
-    for (const auto& power : mData.mPowers.mList)
+    for (const auto& power : mData.mPowers.mList) {
         std::cout << "  Power: " << power << std::endl;
+    }
     std::cout << "  Deleted: " << mIsDeleted << std::endl;
 }
 
 template <>
 void Record<ESM::Cell>::print() {
     // None of the cells have names...
-    if (!mData.mName.empty())
+    if (!mData.mName.empty()) {
         std::cout << "  Name: " << mData.mName << std::endl;
-    if (!mData.mRegion.empty())
+    }
+    if (!mData.mRegion.empty()) {
         std::cout << "  Region: " << mData.mRegion << std::endl;
+    }
     std::cout << "  Flags: " << cellFlags(mData.mData.mFlags) << std::endl;
 
     std::cout << "  Coordinates: "
@@ -498,8 +517,9 @@ void Record<ESM::Cell>::print() {
             std::cout << "  No Ambient Information" << std::endl;
         }
         std::cout << "  Water Level: " << mData.mWater << std::endl;
-    } else
+    } else {
         std::cout << std::format("  Map Color: 0x{:08X}\n", mData.mMapColor);
+    }
     std::cout << "  RefId counter: " << mData.mRefNumCounter << std::endl;
     std::cout << "  Deleted: " << mIsDeleted << std::endl;
 }
@@ -510,14 +530,17 @@ void Record<ESM::Class>::print() {
     std::cout << "  Description: " << mData.mDescription << std::endl;
     std::cout << "  Playable: " << mData.mData.mIsPlayable << std::endl;
     std::cout << std::format("  AI Services: 0x{:08X}\n", mData.mData.mServices);
-    for (std::size_t i = 0; i < mData.mData.mAttribute.size(); ++i)
+    for (std::size_t i = 0; i < mData.mData.mAttribute.size(); ++i) {
         std::cout << "  Attribute" << (i + 1) << ": " << mData.mData.mAttribute[i] << std::endl;
+    }
     std::cout << "  Specialization: " << specializationLabel(mData.mData.mSpecialization) << " ("
               << mData.mData.mSpecialization << ")" << std::endl;
-    for (const ESM::RefId& skill : mData.mData.mMinorSkills)
+    for (const ESM::RefId& skill : mData.mData.mMinorSkills) {
         std::cout << "  Minor Skill: " << skill << std::endl;
-    for (const ESM::RefId& skill : mData.mData.mMajorSkills)
+    }
+    for (const ESM::RefId& skill : mData.mData.mMajorSkills) {
         std::cout << "  Major Skill: " << skill << std::endl;
+    }
     std::cout << "  Deleted: " << mIsDeleted << std::endl;
 }
 
@@ -526,10 +549,12 @@ void Record<ESM::Clothing>::print() {
     std::cout << "  Name: " << mData.mName << std::endl;
     std::cout << "  Model: " << mData.mModel.getOriginal() << std::endl;
     std::cout << "  Icon: " << mData.mIcon.getOriginal() << std::endl;
-    if (!mData.mScript.empty())
+    if (!mData.mScript.empty()) {
         std::cout << "  Script: " << mData.mScript << std::endl;
-    if (!mData.mEnchant.empty())
+    }
+    if (!mData.mEnchant.empty()) {
         std::cout << "  Enchantment: " << mData.mEnchant << std::endl;
+    }
     std::cout << "  Type: " << clothingTypeLabel(mData.mData.mType) << " (" << mData.mData.mType << ")" << std::endl;
     std::cout << "  Weight: " << mData.mData.mWeight << std::endl;
     std::cout << "  Value: " << mData.mData.mValue << std::endl;
@@ -538,8 +563,9 @@ void Record<ESM::Clothing>::print() {
         std::cout << "  Body Part: " << bodyPartLabel(part.mPart) << " (" << static_cast<std::int32_t>(part.mPart)
                   << ")" << std::endl;
         std::cout << "    Male Name: " << part.mMale << std::endl;
-        if (!part.mFemale.empty())
+        if (!part.mFemale.empty()) {
             std::cout << "    Female Name: " << part.mFemale << std::endl;
+        }
     }
     std::cout << "  Deleted: " << mIsDeleted << std::endl;
 }
@@ -548,12 +574,14 @@ template <>
 void Record<ESM::Container>::print() {
     std::cout << "  Name: " << mData.mName << std::endl;
     std::cout << "  Model: " << mData.mModel.getOriginal() << std::endl;
-    if (!mData.mScript.empty())
+    if (!mData.mScript.empty()) {
         std::cout << "  Script: " << mData.mScript << std::endl;
+    }
     std::cout << "  Flags: " << containerFlags(mData.mFlags) << std::endl;
     std::cout << "  Weight: " << mData.mWeight << std::endl;
-    for (const ESM::ContItem& item : mData.mInventory.mList)
+    for (const ESM::ContItem& item : mData.mInventory.mList) {
         std::cout << std::format("  Inventory: Count: {:4d} Item: ", item.mCount) << item.mItem << std::endl;
+    }
     std::cout << "  Deleted: " << mIsDeleted << std::endl;
 }
 
@@ -561,8 +589,9 @@ template <>
 void Record<ESM::Creature>::print() {
     std::cout << "  Name: " << mData.mName << std::endl;
     std::cout << "  Model: " << mData.mModel.getOriginal() << std::endl;
-    if (!mData.mScript.empty())
+    if (!mData.mScript.empty()) {
         std::cout << "  Script: " << mData.mScript << std::endl;
+    }
     std::cout << "  Flags: " << creatureFlags(static_cast<std::int32_t>(mData.mFlags)) << std::endl;
     std::cout << "  Blood Type: " << mData.mBloodType + 1 << std::endl;
     std::cout << "  Original: " << mData.mOriginal << std::endl;
@@ -572,8 +601,9 @@ void Record<ESM::Creature>::print() {
     std::cout << "  Level: " << mData.mData.mLevel << std::endl;
 
     std::cout << "  Attributes:" << std::endl;
-    for (const auto& [attribute, value] : mData.mData.mAttributes)
+    for (const auto& [attribute, value] : mData.mData.mAttributes) {
         std::cout << "    " << attribute << ": " << value << std::endl;
+    }
 
     std::cout << "  Health: " << mData.mData.mHealth << std::endl;
     std::cout << "  Magicka: " << mData.mData.mMana << std::endl;
@@ -587,11 +617,13 @@ void Record<ESM::Creature>::print() {
     std::cout << "  Attack3: " << mData.mData.mAttack[4] << "-" << mData.mData.mAttack[5] << std::endl;
     std::cout << "  Gold: " << mData.mData.mGold << std::endl;
 
-    for (const ESM::ContItem& item : mData.mInventory.mList)
+    for (const ESM::ContItem& item : mData.mInventory.mList) {
         std::cout << std::format("  Inventory: Count: {:4d} Item: ", item.mCount) << item.mItem << std::endl;
+    }
 
-    for (const auto& spell : mData.mSpells.mList)
+    for (const auto& spell : mData.mSpells.mList) {
         std::cout << "  Spell: " << spell << std::endl;
+    }
 
     printTransport(mData.getTransport());
 
@@ -602,8 +634,9 @@ void Record<ESM::Creature>::print() {
     std::cout << "    AI Alarm:" << static_cast<std::int32_t>(mData.mAiData.mAlarm) << std::endl;
     std::cout << std::format("    AI Services:0x{:08X}\n", mData.mAiData.mServices);
 
-    for (const ESM::AIPackage& package : mData.mAiPackage.mList)
+    for (const ESM::AIPackage& package : mData.mAiPackage.mList) {
         printAIPackage(package);
+    }
     std::cout << "  Deleted: " << mIsDeleted << std::endl;
 }
 
@@ -616,16 +649,18 @@ void Record<ESM::Dialogue>::print() {
     // Sadly, there are no DialInfos, because the loader dumps as it
     // loads, rather than loading and then dumping. :-( Anyone mind if
     // I change this?
-    for (const ESM::DialInfo& info : mData.mInfo)
+    for (const ESM::DialInfo& info : mData.mInfo) {
         std::cout << "INFO!" << info.mId << std::endl;
+    }
 }
 
 template <>
 void Record<ESM::Door>::print() {
     std::cout << "  Name: " << mData.mName << std::endl;
     std::cout << "  Model: " << mData.mModel.getOriginal() << std::endl;
-    if (!mData.mScript.empty())
+    if (!mData.mScript.empty()) {
         std::cout << "  Script: " << mData.mScript << std::endl;
+    }
     std::cout << "  OpenSound: " << mData.mOpenSound << std::endl;
     std::cout << "  CloseSound: " << mData.mCloseSound << std::endl;
     std::cout << "  Deleted: " << mIsDeleted << std::endl;
@@ -645,12 +680,15 @@ template <>
 void Record<ESM::Faction>::print() {
     std::cout << "  Name: " << mData.mName << std::endl;
     std::cout << "  Flags: " << factionFlags(mData.mData.mFlags) << std::endl;
-    for (std::size_t i = 0; i < mData.mData.mAttribute.size(); ++i)
+    for (std::size_t i = 0; i < mData.mData.mAttribute.size(); ++i) {
         std::cout << "  Attribute" << (i + 1) << ": " << mData.mData.mAttribute[i] << std::endl;
-    for (const ESM::RefId& skill : mData.mData.mSkills)
-        if (!skill.empty())
+    }
+    for (const ESM::RefId& skill : mData.mData.mSkills) {
+        if (!skill.empty()) {
             std::cout << "  Skill: " << skill << std::endl;
-    for (std::size_t i = 0; i != mData.mData.mRankData.size(); i++)
+        }
+    }
+    for (std::size_t i = 0; i != mData.mData.mRankData.size(); i++) {
         if (!mData.mRanks[i].empty()) {
             std::cout << "  Rank: " << mData.mRanks[i] << std::endl;
             std::cout << "    Attribute1 Requirement: " << mData.mData.mRankData[i].mAttribute1 << std::endl;
@@ -659,8 +697,10 @@ void Record<ESM::Faction>::print() {
             std::cout << "    Two Skills at Level: " << mData.mData.mRankData[i].mFavouredSkill << std::endl;
             std::cout << "    Faction Reputation: " << mData.mData.mRankData[i].mFactReputation << std::endl;
         }
-    for (const auto& reaction : mData.mReactions)
+    }
+    for (const auto& reaction : mData.mReactions) {
         std::cout << "  Reaction: " << reaction.second << " = " << reaction.first << std::endl;
+    }
     std::cout << "  Deleted: " << mIsDeleted << std::endl;
 }
 
@@ -678,42 +718,56 @@ void Record<ESM::GameSetting>::print() {
 template <>
 void Record<ESM::DialInfo>::print() {
     std::cout << "  Id: " << mData.mId << std::endl;
-    if (!mData.mPrev.empty())
+    if (!mData.mPrev.empty()) {
         std::cout << "  Previous ID: " << mData.mPrev << std::endl;
-    if (!mData.mNext.empty())
+    }
+    if (!mData.mNext.empty()) {
         std::cout << "  Next ID: " << mData.mNext << std::endl;
+    }
     std::cout << "  Text: " << mData.mResponse << std::endl;
-    if (!mData.mActor.empty())
+    if (!mData.mActor.empty()) {
         std::cout << "  Actor: " << mData.mActor << std::endl;
-    if (!mData.mRace.empty())
+    }
+    if (!mData.mRace.empty()) {
         std::cout << "  Race: " << mData.mRace << std::endl;
-    if (!mData.mClass.empty())
+    }
+    if (!mData.mClass.empty()) {
         std::cout << "  Class: " << mData.mClass << std::endl;
+    }
     std::cout << "  Factionless: " << mData.mFactionLess << std::endl;
-    if (!mData.mFaction.empty())
+    if (!mData.mFaction.empty()) {
         std::cout << "  NPC Faction: " << mData.mFaction << std::endl;
-    if (mData.mData.mRank != -1)
+    }
+    if (mData.mData.mRank != -1) {
         std::cout << "  NPC Rank: " << static_cast<std::int32_t>(mData.mData.mRank) << std::endl;
-    if (!mData.mPcFaction.empty())
+    }
+    if (!mData.mPcFaction.empty()) {
         std::cout << "  PC Faction: " << mData.mPcFaction << std::endl;
+    }
     // CHANGE? non-standard capitalization mPCrank -> mPCRank (mPcRank?)
-    if (mData.mData.mPCrank != -1)
+    if (mData.mData.mPCrank != -1) {
         std::cout << "  PC Rank: " << static_cast<std::int32_t>(mData.mData.mPCrank) << std::endl;
-    if (!mData.mCell.empty())
+    }
+    if (!mData.mCell.empty()) {
         std::cout << "  Cell: " << mData.mCell << std::endl;
-    if (mData.mData.mDisposition > 0)
+    }
+    if (mData.mData.mDisposition > 0) {
         std::cout << "  Disposition/Journal index: " << mData.mData.mDisposition << std::endl;
-    if (mData.mData.mGender != ESM::DialInfo::NA)
+    }
+    if (mData.mData.mGender != ESM::DialInfo::NA) {
         std::cout << "  Gender: " << static_cast<std::int32_t>(mData.mData.mGender) << std::endl;
-    if (!mData.mSound.empty())
+    }
+    if (!mData.mSound.empty()) {
         std::cout << "  Sound File: " << mData.mSound << std::endl;
+    }
 
     std::cout << "  Quest Status: " << questStatusLabel(mData.mQuestStatus) << " (" << mData.mQuestStatus << ")"
               << std::endl;
     std::cout << "  Type: " << dialogTypeLabel(mData.mData.mType) << std::endl;
 
-    for (const auto& rule : mData.mSelects)
+    for (const auto& rule : mData.mSelects) {
         std::cout << "  Select Rule: " << ruleString(rule) << std::endl;
+    }
 
     if (!mData.mResultScript.empty()) {
         if (mPrintPlain) {
@@ -733,14 +787,16 @@ void Record<ESM::Ingredient>::print() {
     std::cout << "  Name: " << mData.mName << std::endl;
     std::cout << "  Model: " << mData.mModel.getOriginal() << std::endl;
     std::cout << "  Icon: " << mData.mIcon.getOriginal() << std::endl;
-    if (!mData.mScript.empty())
+    if (!mData.mScript.empty()) {
         std::cout << "  Script: " << mData.mScript << std::endl;
+    }
     std::cout << "  Weight: " << mData.mData.mWeight << std::endl;
     std::cout << "  Value: " << mData.mData.mValue << std::endl;
     for (std::int32_t i = 0; i != 4; i++) {
         // A value of EmptyRefId means no effect
-        if (mData.mData.mEffectID[i].empty())
+        if (mData.mData.mEffectID[i].empty()) {
             continue;
+        }
 
         std::cout << "  Effect: " << mData.mData.mEffectID[i] << std::endl;
         std::cout << "  Skill: " << mData.mData.mSkills[i] << std::endl;
@@ -769,8 +825,9 @@ void Record<ESM::CreatureLevList>::print() {
     std::cout << "  Chance for None: " << static_cast<std::int32_t>(mData.mChanceNone) << std::endl;
     std::cout << "  Flags: " << creatureListFlags(mData.mFlags) << std::endl;
     std::cout << "  Number of items: " << mData.mList.size() << std::endl;
-    for (const ESM::LevelledListBase::LevelItem& item : mData.mList)
+    for (const ESM::LevelledListBase::LevelItem& item : mData.mList) {
         std::cout << "  Creature: Level: " << item.mLevel << " Creature: " << item.mId << std::endl;
+    }
     std::cout << "  Deleted: " << mIsDeleted << std::endl;
 }
 
@@ -779,21 +836,26 @@ void Record<ESM::ItemLevList>::print() {
     std::cout << "  Chance for None: " << static_cast<std::int32_t>(mData.mChanceNone) << std::endl;
     std::cout << "  Flags: " << itemListFlags(mData.mFlags) << std::endl;
     std::cout << "  Number of items: " << mData.mList.size() << std::endl;
-    for (const ESM::LevelledListBase::LevelItem& item : mData.mList)
+    for (const ESM::LevelledListBase::LevelItem& item : mData.mList) {
         std::cout << "  Inventory: Level: " << item.mLevel << " Item: " << item.mId << std::endl;
+    }
     std::cout << "  Deleted: " << mIsDeleted << std::endl;
 }
 
 template <>
 void Record<ESM::Light>::print() {
-    if (!mData.mName.empty())
+    if (!mData.mName.empty()) {
         std::cout << "  Name: " << mData.mName << std::endl;
-    if (!mData.mModel.empty())
+    }
+    if (!mData.mModel.empty()) {
         std::cout << "  Model: " << mData.mModel.getOriginal() << std::endl;
-    if (!mData.mIcon.empty())
+    }
+    if (!mData.mIcon.empty()) {
         std::cout << "  Icon: " << mData.mIcon.getOriginal() << std::endl;
-    if (!mData.mScript.empty())
+    }
+    if (!mData.mScript.empty()) {
         std::cout << "  Script: " << mData.mScript << std::endl;
+    }
     std::cout << "  Flags: " << lightFlags(mData.mData.mFlags) << std::endl;
     std::cout << "  Weight: " << mData.mData.mWeight << std::endl;
     std::cout << "  Value: " << mData.mData.mValue << std::endl;
@@ -809,8 +871,9 @@ void Record<ESM::Lockpick>::print() {
     std::cout << "  Name: " << mData.mName << std::endl;
     std::cout << "  Model: " << mData.mModel.getOriginal() << std::endl;
     std::cout << "  Icon: " << mData.mIcon.getOriginal() << std::endl;
-    if (!mData.mScript.empty())
+    if (!mData.mScript.empty()) {
         std::cout << "  Script: " << mData.mScript << std::endl;
+    }
     std::cout << "  Weight: " << mData.mData.mWeight << std::endl;
     std::cout << "  Value: " << mData.mData.mValue << std::endl;
     std::cout << "  Quality: " << mData.mData.mQuality << std::endl;
@@ -823,8 +886,9 @@ void Record<ESM::Probe>::print() {
     std::cout << "  Name: " << mData.mName << std::endl;
     std::cout << "  Model: " << mData.mModel.getOriginal() << std::endl;
     std::cout << "  Icon: " << mData.mIcon.getOriginal() << std::endl;
-    if (!mData.mScript.empty())
+    if (!mData.mScript.empty()) {
         std::cout << "  Script: " << mData.mScript << std::endl;
+    }
     std::cout << "  Weight: " << mData.mData.mWeight << std::endl;
     std::cout << "  Value: " << mData.mData.mValue << std::endl;
     std::cout << "  Quality: " << mData.mData.mQuality << std::endl;
@@ -837,8 +901,9 @@ void Record<ESM::Repair>::print() {
     std::cout << "  Name: " << mData.mName << std::endl;
     std::cout << "  Model: " << mData.mModel.getOriginal() << std::endl;
     std::cout << "  Icon: " << mData.mIcon.getOriginal() << std::endl;
-    if (!mData.mScript.empty())
+    if (!mData.mScript.empty()) {
         std::cout << "  Script: " << mData.mScript << std::endl;
+    }
     std::cout << "  Weight: " << mData.mData.mWeight << std::endl;
     std::cout << "  Value: " << mData.mData.mValue << std::endl;
     std::cout << "  Quality: " << mData.mData.mQuality << std::endl;
@@ -861,22 +926,30 @@ void Record<ESM::MagicEffect>::print() {
     std::cout << "  Icon: " << mData.mIcon.getOriginal() << std::endl;
     std::cout << "  Flags: " << magicEffectFlags(mData.mData.mFlags) << std::endl;
     std::cout << "  Particle Texture: " << mData.mParticle.getOriginal() << std::endl;
-    if (!mData.mCasting.empty())
+    if (!mData.mCasting.empty()) {
         std::cout << "  Casting Static: " << mData.mCasting << std::endl;
-    if (!mData.mCastSound.empty())
+    }
+    if (!mData.mCastSound.empty()) {
         std::cout << "  Casting Sound: " << mData.mCastSound << std::endl;
-    if (!mData.mBolt.empty())
+    }
+    if (!mData.mBolt.empty()) {
         std::cout << "  Bolt Static: " << mData.mBolt << std::endl;
-    if (!mData.mBoltSound.empty())
+    }
+    if (!mData.mBoltSound.empty()) {
         std::cout << "  Bolt Sound: " << mData.mBoltSound << std::endl;
-    if (!mData.mHit.empty())
+    }
+    if (!mData.mHit.empty()) {
         std::cout << "  Hit Static: " << mData.mHit << std::endl;
-    if (!mData.mHitSound.empty())
+    }
+    if (!mData.mHitSound.empty()) {
         std::cout << "  Hit Sound: " << mData.mHitSound << std::endl;
-    if (!mData.mArea.empty())
+    }
+    if (!mData.mArea.empty()) {
         std::cout << "  Area Static: " << mData.mArea << std::endl;
-    if (!mData.mAreaSound.empty())
+    }
+    if (!mData.mAreaSound.empty()) {
         std::cout << "  Area Sound: " << mData.mAreaSound << std::endl;
+    }
     std::cout << "  School: " << schoolLabel(ESM::MagicSchool::skillRefIdToIndex(mData.mData.mSchool)) << " ("
               << mData.mData.mSchool << ")" << std::endl;
     std::cout << "  Base Cost: " << mData.mData.mBaseCost << std::endl;
@@ -892,8 +965,9 @@ void Record<ESM::Miscellaneous>::print() {
     std::cout << "  Name: " << mData.mName << std::endl;
     std::cout << "  Model: " << mData.mModel.getOriginal() << std::endl;
     std::cout << "  Icon: " << mData.mIcon.getOriginal() << std::endl;
-    if (!mData.mScript.empty())
+    if (!mData.mScript.empty()) {
         std::cout << "  Script: " << mData.mScript << std::endl;
+    }
     std::cout << "  Weight: " << mData.mData.mWeight << std::endl;
     std::cout << "  Value: " << mData.mData.mValue << std::endl;
     std::cout << "  Is Key: " << (mData.mData.mFlags & ESM::Miscellaneous::Key) << std::endl;
@@ -908,13 +982,16 @@ void Record<ESM::NPC>::print() {
     std::cout << "  Head Model: " << mData.mHead << std::endl;
     std::cout << "  Race: " << mData.mRace << std::endl;
     std::cout << "  Class: " << mData.mClass << std::endl;
-    if (!mData.mScript.empty())
+    if (!mData.mScript.empty()) {
         std::cout << "  Script: " << mData.mScript << std::endl;
-    if (!mData.mFaction.empty())
+    }
+    if (!mData.mFaction.empty()) {
         std::cout << "  Faction: " << mData.mFaction << std::endl;
+    }
     std::cout << "  Flags: " << npcFlags(static_cast<std::int32_t>(mData.mFlags)) << std::endl;
-    if (mData.mBloodType != 0)
+    if (mData.mBloodType != 0) {
         std::cout << "  Blood Type: " << mData.mBloodType + 1 << std::endl;
+    }
 
     if (mData.mNpdtType == ESM::NPC::NPC_WITH_AUTOCALCULATED_STATS) {
         std::cout << "  Level: " << mData.mNpdt.mLevel << std::endl;
@@ -929,12 +1006,14 @@ void Record<ESM::NPC>::print() {
         std::cout << "  Rank: " << static_cast<std::int32_t>(mData.mNpdt.mRank) << std::endl;
 
         std::cout << "  Attributes:" << std::endl;
-        for (const auto& [attribute, value] : mData.mNpdt.mAttributes)
+        for (const auto& [attribute, value] : mData.mNpdt.mAttributes) {
             std::cout << "    " << attribute << ": " << static_cast<std::int32_t>(value) << std::endl;
+        }
 
         std::cout << "  Skills:" << std::endl;
-        for (const auto& [skill, value] : mData.mNpdt.mSkills)
+        for (const auto& [skill, value] : mData.mNpdt.mSkills) {
             std::cout << "    " << skill << ": " << static_cast<std::int32_t>(value) << std::endl;
+        }
 
         std::cout << "  Health: " << mData.mNpdt.mHealth << std::endl;
         std::cout << "  Magicka: " << mData.mNpdt.mMana << std::endl;
@@ -942,11 +1021,13 @@ void Record<ESM::NPC>::print() {
         std::cout << "  Gold: " << mData.mNpdt.mGold << std::endl;
     }
 
-    for (const ESM::ContItem& item : mData.mInventory.mList)
+    for (const ESM::ContItem& item : mData.mInventory.mList) {
         std::cout << std::format("  Inventory: Count: {:4d} Item: ", item.mCount) << item.mItem << std::endl;
+    }
 
-    for (const auto& spell : mData.mSpells.mList)
+    for (const auto& spell : mData.mSpells.mList) {
         std::cout << "  Spell: " << spell << std::endl;
+    }
 
     printTransport(mData.getTransport());
 
@@ -957,8 +1038,9 @@ void Record<ESM::NPC>::print() {
     std::cout << "    AI Alarm:" << static_cast<std::int32_t>(mData.mAiData.mAlarm) << std::endl;
     std::cout << std::format("    AI Services:0x{:08X}\n", mData.mAiData.mServices);
 
-    for (const ESM::AIPackage& package : mData.mAiPackage.mList)
+    for (const ESM::AIPackage& package : mData.mAiPackage.mList) {
         printAIPackage(package);
+    }
 
     std::cout << "  Deleted: " << mIsDeleted << std::endl;
 }
@@ -968,8 +1050,9 @@ void Record<ESM::Pathgrid>::print() {
     std::cout << "  Cell: " << mData.mCell << std::endl;
     std::cout << "  Coordinates: (" << mData.mData.mX << "," << mData.mData.mY << ")" << std::endl;
     std::cout << "  Granularity: " << mData.mData.mGranularity << std::endl;
-    if (mData.mData.mPoints != mData.mPoints.size())
+    if (mData.mData.mPoints != mData.mPoints.size()) {
         std::cout << "  Reported Point Count: " << mData.mData.mPoints << std::endl;
+    }
     std::cout << "  Point Count: " << mData.mPoints.size() << std::endl;
     std::cout << "  Edge Count: " << mData.mEdges.size() << std::endl;
 
@@ -985,8 +1068,9 @@ void Record<ESM::Pathgrid>::print() {
     i = 0;
     for (const ESM::Pathgrid::Edge& edge : mData.mEdges) {
         std::cout << "  Edge[" << i << "]: " << edge.mV0 << " -> " << edge.mV1 << std::endl;
-        if (edge.mV0 >= mData.mData.mPoints || edge.mV1 >= mData.mData.mPoints)
+        if (edge.mV0 >= mData.mData.mPoints || edge.mV1 >= mData.mData.mPoints) {
             std::cout << "  BAD POINT IN EDGE!" << std::endl;
+        }
         i++;
     }
 
@@ -1000,24 +1084,29 @@ void Record<ESM::Race>::print() {
     std::cout << "  Flags: " << raceFlags(mData.mData.mFlags) << std::endl;
 
     std::cout << "  Male:" << std::endl;
-    for (const auto& [id, values] : mData.mData.mAttributeValues)
+    for (const auto& [id, values] : mData.mData.mAttributeValues) {
         std::cout << "    " << id << ": " << values.mMale << std::endl;
+    }
     std::cout << "    Height: " << mData.mData.mMaleHeight << std::endl;
     std::cout << "    Weight: " << mData.mData.mMaleWeight << std::endl;
 
     std::cout << "  Female:" << std::endl;
-    for (const auto& [id, values] : mData.mData.mAttributeValues)
+    for (const auto& [id, values] : mData.mData.mAttributeValues) {
         std::cout << "    " << id << ": " << values.mFemale << std::endl;
+    }
     std::cout << "    Height: " << mData.mData.mFemaleHeight << std::endl;
     std::cout << "    Weight: " << mData.mData.mFemaleWeight << std::endl;
 
-    for (const auto& bonus : mData.mData.mBonus)
+    for (const auto& bonus : mData.mData.mBonus) {
         // Not all races have 7 skills.
-        if (!bonus.mSkill.empty())
+        if (!bonus.mSkill.empty()) {
             std::cout << "  Skill: " << bonus.mSkill << " = " << bonus.mBonus << std::endl;
+        }
+    }
 
-    for (const auto& power : mData.mPowers.mList)
+    for (const auto& power : mData.mPowers.mList) {
         std::cout << "  Power: " << power << std::endl;
+    }
 
     std::cout << "  Deleted: " << mIsDeleted << std::endl;
 }
@@ -1027,14 +1116,17 @@ void Record<ESM::Region>::print() {
     std::cout << "  Name: " << mData.mName << std::endl;
 
     std::cout << "  Weather:" << std::endl;
-    for (const auto& [id, chance] : mData.mData.mProbabilities)
+    for (const auto& [id, chance] : mData.mData.mProbabilities) {
         std::cout << "    " << id << ": " << static_cast<std::uint32_t>(chance) << std::endl;
+    }
     std::cout << "  Map Color: " << mData.mMapColor << std::endl;
-    if (!mData.mSleepList.empty())
+    if (!mData.mSleepList.empty()) {
         std::cout << "  Sleep List: " << mData.mSleepList << std::endl;
-    for (const ESM::Region::SoundRef& soundref : mData.mSoundList)
+    }
+    for (const ESM::Region::SoundRef& soundref : mData.mSoundList) {
         std::cout << "  Sound: " << static_cast<std::int32_t>(soundref.mChance) << " = " << soundref.mSound
                   << std::endl;
+    }
 }
 
 template <>
@@ -1047,12 +1139,14 @@ void Record<ESM::Script>::print() {
     std::cout << "  Script Data Size: " << mData.mScriptData.size() << std::endl;
     std::cout << "  Table Size: " << ESM::computeScriptStringTableSize(mData.mVarNames) << std::endl;
 
-    for (const std::string& variable : mData.mVarNames)
+    for (const std::string& variable : mData.mVarNames) {
         std::cout << "  Variable: " << variable << std::endl;
+    }
 
     std::cout << "  ByteCode: ";
-    for (std::uint8_t byte : mData.mScriptData)
+    for (std::uint8_t byte : mData.mScriptData) {
         std::cout << std::format("{:02X}", byte);
+    }
     std::cout << std::endl;
 
     if (mPrintPlain) {
@@ -1074,14 +1168,16 @@ void Record<ESM::Skill>::print() {
     std::cout << "  Governing Attribute: " << mData.mData.mAttribute << std::endl;
     std::cout << "  Specialization: " << specializationLabel(mData.mData.mSpecialization) << " ("
               << mData.mData.mSpecialization << ")" << std::endl;
-    for (std::int32_t i = 0; i != 4; i++)
+    for (std::int32_t i = 0; i != 4; i++) {
         std::cout << "  UseValue[" << i << "]:" << mData.mData.mUseValue[static_cast<std::size_t>(i)] << std::endl;
+    }
 }
 
 template <>
 void Record<ESM::SoundGenerator>::print() {
-    if (!mData.mCreature.empty())
+    if (!mData.mCreature.empty()) {
         std::cout << "  Creature: " << mData.mCreature << std::endl;
+    }
     std::cout << "  Sound: " << mData.mSound << std::endl;
     std::cout << "  Type: " << soundTypeLabel(mData.mType) << " (" << mData.mType << ")" << std::endl;
     std::cout << "  Deleted: " << mIsDeleted << std::endl;
@@ -1091,9 +1187,10 @@ template <>
 void Record<ESM::Sound>::print() {
     std::cout << "  Sound: " << mData.mSound << std::endl;
     std::cout << "  Volume: " << static_cast<std::int32_t>(mData.mData.mVolume) << std::endl;
-    if (mData.mData.mMinRange != 0 && mData.mData.mMaxRange != 0)
+    if (mData.mData.mMinRange != 0 && mData.mData.mMaxRange != 0) {
         std::cout << "  Range: " << static_cast<std::int32_t>(mData.mData.mMinRange) << " - "
                   << static_cast<std::int32_t>(mData.mData.mMaxRange) << std::endl;
+    }
     std::cout << "  Deleted: " << mIsDeleted << std::endl;
 }
 
@@ -1122,16 +1219,20 @@ void Record<ESM::Static>::print() {
 template <>
 void Record<ESM::Weapon>::print() {
     // No names on VFX bolts
-    if (!mData.mName.empty())
+    if (!mData.mName.empty()) {
         std::cout << "  Name: " << mData.mName << std::endl;
+    }
     std::cout << "  Model: " << mData.mModel.getOriginal() << std::endl;
     // No icons on VFX bolts or magic bolts
-    if (!mData.mIcon.empty())
+    if (!mData.mIcon.empty()) {
         std::cout << "  Icon: " << mData.mIcon.getOriginal() << std::endl;
-    if (!mData.mScript.empty())
+    }
+    if (!mData.mScript.empty()) {
         std::cout << "  Script: " << mData.mScript << std::endl;
-    if (!mData.mEnchant.empty())
+    }
+    if (!mData.mEnchant.empty()) {
         std::cout << "  Enchantment: " << mData.mEnchant << std::endl;
+    }
     const std::int32_t weaponType = ESM::Weapon::refIdToIndex(mData.mData.mType);
     std::cout << "  Type: " << weaponTypeLabel(weaponType) << " (" << weaponType << ")" << std::endl;
     std::cout << "  Flags: " << weaponFlags(mData.mData.mFlags) << std::endl;
@@ -1141,15 +1242,18 @@ void Record<ESM::Weapon>::print() {
     std::cout << "  Speed: " << mData.mData.mSpeed << std::endl;
     std::cout << "  Reach: " << mData.mData.mReach << std::endl;
     std::cout << "  Enchantment Points: " << mData.mData.mEnchant << std::endl;
-    if (mData.mData.mChop[0] != 0 && mData.mData.mChop[1] != 0)
+    if (mData.mData.mChop[0] != 0 && mData.mData.mChop[1] != 0) {
         std::cout << "  Chop: " << static_cast<std::int32_t>(mData.mData.mChop[0]) << "-"
                   << static_cast<std::int32_t>(mData.mData.mChop[1]) << std::endl;
-    if (mData.mData.mSlash[0] != 0 && mData.mData.mSlash[1] != 0)
+    }
+    if (mData.mData.mSlash[0] != 0 && mData.mData.mSlash[1] != 0) {
         std::cout << "  Slash: " << static_cast<std::int32_t>(mData.mData.mSlash[0]) << "-"
                   << static_cast<std::int32_t>(mData.mData.mSlash[1]) << std::endl;
-    if (mData.mData.mThrust[0] != 0 && mData.mData.mThrust[1] != 0)
+    }
+    if (mData.mData.mThrust[0] != 0 && mData.mData.mThrust[1] != 0) {
         std::cout << "  Thrust: " << static_cast<std::int32_t>(mData.mData.mThrust[0]) << "-"
                   << static_cast<std::int32_t>(mData.mData.mThrust[1]) << std::endl;
+    }
     std::cout << "  Deleted: " << mIsDeleted << std::endl;
 }
 

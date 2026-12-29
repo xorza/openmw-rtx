@@ -282,8 +282,9 @@ TEST(RtxRunBufferTest, aZeroedRunIsZeroedWhereverItLands) {
     const Rtx::Run again = buffer.allocateZeroed(4);
     ASSERT_EQ(again, first) << "the same room, which is what makes this worth asserting";
 
-    for (const float value : again.in(buffer.getAll()))
+    for (const float value : again.in(buffer.getAll())) {
         EXPECT_EQ(value, 0.0f);
+    }
 }
 
 /// **A buffer in blocks grows without moving what it holds, and reads as the flat buffer.**

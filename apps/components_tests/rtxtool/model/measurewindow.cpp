@@ -28,8 +28,9 @@ WindowFrame paused() {
 std::vector<MeasureWindow::Outcome> takeAll(MeasureWindow& window, const std::vector<WindowFrame>& frames) {
     std::vector<MeasureWindow::Outcome> outcomes;
     outcomes.reserve(frames.size());
-    for (const WindowFrame& frame : frames)
+    for (const WindowFrame& frame : frames) {
         outcomes.push_back(window.take(frame).mOutcome);
+    }
     return outcomes;
 }
 
@@ -182,8 +183,9 @@ TEST(RtxMeasureWindowTest, aWorldThatStopsArrivingFailsTheWaitPastTheStall) {
         return frame;
     };
     MeasureWindow images(0, 30, false);
-    for (std::uint32_t left = 40; left > 10; --left)
+    for (std::uint32_t left = 40; left > 10; --left) {
         ASSERT_EQ(images.take(making(0, left, true)).mOutcome, Outcome::Ahead) << left;
+    }
     EXPECT_DOUBLE_EQ(images.getStalledMs(), 0.0);
     EXPECT_EQ(takeAll(images, std::vector<WindowFrame>(10, making(0, 11, true))).back(), Outcome::Ahead);
     EXPECT_EQ(images.take(making(0, 11, true)).mOutcome, Outcome::Stalled);

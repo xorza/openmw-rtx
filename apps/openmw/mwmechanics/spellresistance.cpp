@@ -15,8 +15,9 @@ namespace MWMechanics
 
 float getEffectMultiplier(ESM::RefId effectId, const MWWorld::Ptr& actor, const MWWorld::Ptr& caster,
     const ESM::Spell* spell, const MagicEffects* effects) {
-    if (!actor.getClass().isActor())
+    if (!actor.getClass().isActor()) {
         return 1;
+    }
 
     float resistance = getEffectResistance(effectId, actor, caster, spell, effects);
     return 1 - resistance / 100.f;
@@ -25,15 +26,17 @@ float getEffectMultiplier(ESM::RefId effectId, const MWWorld::Ptr& actor, const 
 float getEffectResistance(ESM::RefId effectId, const MWWorld::Ptr& actor, const MWWorld::Ptr& caster,
     const ESM::Spell* spell, const MagicEffects* effects) {
     // Effects with no resistance attribute belonging to them can not be resisted
-    if (ESM::MagicEffect::getResistanceEffect(effectId).empty())
+    if (ESM::MagicEffect::getResistanceEffect(effectId).empty()) {
         return 0.f;
+    }
 
     const auto magicEffect = MWBase::Environment::get().getESMStore()->get<ESM::MagicEffect>().find(effectId);
 
     const MWMechanics::CreatureStats& stats = actor.getClass().getCreatureStats(actor);
     const MWMechanics::MagicEffects* magicEffects = &stats.getMagicEffects();
-    if (effects)
+    if (effects) {
         magicEffects = effects;
+    }
 
     float resistance = getEffectResistanceAttribute(effectId, magicEffects);
 
@@ -43,23 +46,27 @@ float getEffectResistance(ESM::RefId effectId, const MWWorld::Ptr& actor, const 
 
     // This makes spells that are easy to cast harder to resist and vice versa
     float castChance = 100.f;
-    if (spell != nullptr && !caster.isEmpty() && caster.getClass().isActor())
+    if (spell != nullptr && !caster.isEmpty() && caster.getClass().isActor()) {
         castChance = getSpellSuccessChance(spell, caster, nullptr, false, false); // Uncapped casting chance
-    if (castChance > 0)
+    }
+    if (castChance > 0) {
         x *= 50 / castChance;
+    }
 
     auto& prng = MWBase::Environment::get().getWorld()->getPrng();
     float roll = Misc::Rng::rollClosedProbability(prng) * 100;
-    if (magicEffect->mData.mFlags & ESM::MagicEffect::NoMagnitude)
+    if (magicEffect->mData.mFlags & ESM::MagicEffect::NoMagnitude) {
         roll -= resistance;
+    }
 
-    if (x <= roll)
+    if (x <= roll) {
         x = 0;
-    else {
-        if (magicEffect->mData.mFlags & ESM::MagicEffect::NoMagnitude)
+    } else {
+        if (magicEffect->mData.mFlags & ESM::MagicEffect::NoMagnitude) {
             x = 100;
-        else
+        } else {
             x = roll / std::min(x, 100.f);
+        }
     }
 
     x = std::min(x + resistance, 100.f);
@@ -72,17 +79,22 @@ float getEffectResistanceAttribute(ESM::RefId effectId, const MagicEffects* acto
     ESM::RefId resistanceEffect = ESM::MagicEffect::getResistanceEffect(effectId);
     ESM::RefId weaknessEffect = ESM::MagicEffect::getWeaknessEffect(effectId);
 
-    if (!resistanceEffect.empty())
+    if (!resistanceEffect.empty()) {
         resistance += actorEffects->getOrDefault(resistanceEffect).getMagnitude();
-    if (!weaknessEffect.empty())
+    }
+    if (!weaknessEffect.empty()) {
         resistance -= actorEffects->getOrDefault(weaknessEffect).getMagnitude();
+    }
 
-    if (effectId == ESM::MagicEffect::FireDamage)
+    if (effectId == ESM::MagicEffect::FireDamage) {
         resistance += actorEffects->getOrDefault(ESM::MagicEffect::FireShield).getMagnitude();
-    if (effectId == ESM::MagicEffect::ShockDamage)
+    }
+    if (effectId == ESM::MagicEffect::ShockDamage) {
         resistance += actorEffects->getOrDefault(ESM::MagicEffect::LightningShield).getMagnitude();
-    if (effectId == ESM::MagicEffect::FrostDamage)
+    }
+    if (effectId == ESM::MagicEffect::FrostDamage) {
         resistance += actorEffects->getOrDefault(ESM::MagicEffect::FrostShield).getMagnitude();
+    }
 
     return resistance;
 }

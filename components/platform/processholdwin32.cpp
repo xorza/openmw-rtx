@@ -25,8 +25,9 @@ ProcessHold::ProcessHold(std::uint32_t id)
             | PROCESS_DUP_HANDLE | PROCESS_TERMINATE | SYNCHRONIZE,
         FALSE, static_cast<DWORD>(id));
     // The handle kept as the integer `UniqueHold` holds.
-    if (handle != nullptr)
+    if (handle != nullptr) {
         mHeld = UniqueHold<Closing>(reinterpret_cast<std::intptr_t>(handle));
+    }
 }
 
 void ProcessHold::Closing::close(const Handle hold) noexcept {
@@ -35,18 +36,21 @@ void ProcessHold::Closing::close(const Handle hold) noexcept {
 
 ProcessEnd ProcessHold::end() const {
     const HANDLE handle = handleOf(native());
-    if (handle == nullptr)
+    if (handle == nullptr) {
         return ProcessEnd::Failed;
-    if (WaitForSingleObject(handle, 0) == WAIT_OBJECT_0)
+    }
+    if (WaitForSingleObject(handle, 0) == WAIT_OBJECT_0) {
         return ProcessEnd::Gone;
+    }
     return TerminateProcess(handle, 3) != FALSE ? ProcessEnd::Ended : ProcessEnd::Failed;
 }
 
 bool ProcessHold::waitForEnd(std::chrono::milliseconds most) const {
     assert(most >= std::chrono::milliseconds::zero());
     const HANDLE handle = handleOf(native());
-    if (handle == nullptr)
+    if (handle == nullptr) {
         return true;
+    }
     // `INFINITE` is the one wait that never ends, so a bound stops short of it.
     const DWORD wait = static_cast<DWORD>(std::clamp<std::int64_t>(most.count(), 0, INFINITE - 1));
     return WaitForSingleObject(handle, wait) != WAIT_TIMEOUT;

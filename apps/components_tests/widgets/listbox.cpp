@@ -24,8 +24,9 @@ namespace
 MyGUI::ListBox* makeList(std::string_view skin, std::size_t items) {
     auto* const list = MyGUI::Gui::getInstance().createWidget<MyGUI::ListBox>(
         skin, MyGUI::IntCoord(10, 10, 300, 200), MyGUI::Align::Default, "Windows");
-    for (std::size_t at = 0; at < items; ++at)
+    for (std::size_t at = 0; at < items; ++at) {
         list->addItem("Item " + std::to_string(at));
+    }
     return list;
 }
 
@@ -35,8 +36,9 @@ void expectLinesAt(MyGUI::ListBox& list, std::int32_t height, std::int32_t offse
     std::size_t shown = 0;
     for (std::size_t at = 0; at < client->getChildCount(); ++at) {
         MyGUI::Widget* const line = client->getChildAt(at);
-        if (!line->getVisible())
+        if (!line->getVisible()) {
             continue;
+        }
         EXPECT_EQ(line->getHeight(), height) << "line " << at;
         EXPECT_EQ(line->getTop(), static_cast<std::int32_t>(at) * height - offset) << "line " << at;
         ++shown;

@@ -12,18 +12,21 @@ namespace Compiler
 
 void StreamErrorHandler::report(const std::string& message, const TokenLoc& loc, Type type) {
     Debug::Level logLevel = Debug::Info; // Usually script warnings are not too important
-    if (type == ErrorMessage)
+    if (type == ErrorMessage) {
         logLevel = Debug::Error;
+    }
 
     std::stringstream text;
 
-    if (type == ErrorMessage)
+    if (type == ErrorMessage) {
         text << "Error: ";
-    else
+    } else {
         text << "Warning: ";
+    }
 
-    if (!mContext.empty())
+    if (!mContext.empty()) {
         text << mContext << " ";
+    }
 
     text << "line " << loc.mLine + 1 << ", column " << loc.mColumn + 1 << " (" << loc.mLiteral << "): " << message;
 
@@ -34,18 +37,21 @@ void StreamErrorHandler::report(const std::string& message, const TokenLoc& loc,
 
 void StreamErrorHandler::report(const std::string& message, Type type) {
     Debug::Level logLevel = Debug::Info;
-    if (type == ErrorMessage)
+    if (type == ErrorMessage) {
         logLevel = Debug::Error;
+    }
 
     std::stringstream text;
 
-    if (type == ErrorMessage)
+    if (type == ErrorMessage) {
         text << "Error: ";
-    else
+    } else {
         text << "Warning: ";
+    }
 
-    if (!mContext.empty())
+    if (!mContext.empty()) {
         text << mContext << " ";
+    }
 
     text << "file: " << message << std::endl;
 

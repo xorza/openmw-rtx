@@ -52,8 +52,9 @@ void ESM4::Ingredient::load(ESM4::Reader& reader) {
                 {
                     // FIXME: should be part of a struct?
                     std::string scriptEffectName;
-                    if (!reader.getZString(scriptEffectName))
+                    if (!reader.getZString(scriptEffectName)) {
                         throw std::runtime_error("INGR FULL data read error");
+                    }
 
                     mScriptEffect.push_back(std::move(scriptEffectName));
 
@@ -62,10 +63,11 @@ void ESM4::Ingredient::load(ESM4::Reader& reader) {
             }
             case ESM::fourCC("DATA"): {
                 // if (format == ESM::GameFormat::TES5)
-                if (subHdr.dataSize == 8) // FO3 is size 4
+                if (subHdr.dataSize == 8) { // FO3 is size 4
                     reader.get(mData);
-                else
+                } else {
                     reader.get(mData.weight);
+                }
 
                 break;
             }

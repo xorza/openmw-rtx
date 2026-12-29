@@ -312,14 +312,18 @@ struct Usage
             .mSystem = mSystem - earlier.mSystem,
             .mFaults = mFaults - earlier.mFaults,
         };
-        if (mCalls.has_value() && earlier.mCalls.has_value())
+        if (mCalls.has_value() && earlier.mCalls.has_value()) {
             spent.mCalls = mCalls->since(*earlier.mCalls);
-        if (mMajorFaults.has_value() && earlier.mMajorFaults.has_value())
+        }
+        if (mMajorFaults.has_value() && earlier.mMajorFaults.has_value()) {
             spent.mMajorFaults = *mMajorFaults - *earlier.mMajorFaults;
-        if (mStorage.has_value() && earlier.mStorage.has_value())
+        }
+        if (mStorage.has_value() && earlier.mStorage.has_value()) {
             spent.mStorage = mStorage->since(*earlier.mStorage);
-        if (mSwitches.has_value() && earlier.mSwitches.has_value())
+        }
+        if (mSwitches.has_value() && earlier.mSwitches.has_value()) {
             spent.mSwitches = mSwitches->since(*earlier.mSwitches);
+        }
         return spent;
     }
 };

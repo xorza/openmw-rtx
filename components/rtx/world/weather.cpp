@@ -17,8 +17,9 @@ std::optional<Weather> weatherNamed(std::string_view name) {
 }
 
 std::optional<Weather> weatherOfScriptId(const std::int32_t id) {
-    if (id < 0 || std::cmp_greater_equal(id, sWeatherCount))
+    if (id < 0 || std::cmp_greater_equal(id, sWeatherCount)) {
         return std::nullopt;
+    }
 
     return static_cast<Weather>(id);
 }

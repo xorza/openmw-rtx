@@ -76,18 +76,21 @@ void ActorAdapter::RaceData::setMalePart(ESM::BodyPart::MeshPart index, const ES
 }
 
 void ActorAdapter::RaceData::addOtherDependency(const ESM::RefId& id) {
-    if (!id.empty())
+    if (!id.empty()) {
         mDependencies.emplace(id);
+    }
 }
 
 void ActorAdapter::RaceData::reset_data(const ESM::RefId& id, const WeightsHeights& raceStats, bool isBeast) {
     mId = id;
     mIsBeast = isBeast;
     mWeightsHeights = raceStats;
-    for (auto& str : mFemaleParts)
+    for (auto& str : mFemaleParts) {
         str = ESM::RefId();
-    for (auto& str : mMaleParts)
+    }
+    for (auto& str : mMaleParts) {
         str = ESM::RefId();
+    }
     mDependencies.clear();
 
     // Mark self as a dependency
@@ -113,17 +116,19 @@ bool ActorAdapter::ActorData::isFemale() const {
 
 VFS::Path::Normalized ActorAdapter::ActorData::getSkeleton() const {
     constexpr VFS::Path::NormalizedView meshes("meshes");
-    if (mCreature || !mSkeletonOverride.empty())
+    if (mCreature || !mSkeletonOverride.empty()) {
         return VFS::Path::join(meshes, mSkeletonOverride);
+    }
 
     bool beast = mRaceData ? mRaceData->isBeast() : false;
 
-    if (beast)
+    if (beast) {
         return VFS::Path::toNormalized(CSMPrefs::get()["Models"]["baseanimkna"].toString());
-    else if (mFemale)
+    } else if (mFemale) {
         return VFS::Path::toNormalized(CSMPrefs::get()["Models"]["baseanimfemale"].toString());
-    else
+    } else {
         return VFS::Path::toNormalized(CSMPrefs::get()["Models"]["baseanim"].toString());
+    }
 }
 
 ESM::RefId ActorAdapter::ActorData::getPart(ESM::PartReferenceType index) const {
@@ -132,8 +137,9 @@ ESM::RefId ActorAdapter::ActorData::getPart(ESM::PartReferenceType index) const 
         if (mRaceData && mRaceData->handlesPart(index)) {
             if (mFemale) {
                 // Note: we should use male parts for females as fallback
-                if (const ESM::RefId femalePart = mRaceData->getFemalePart(index); !femalePart.empty())
+                if (const ESM::RefId femalePart = mRaceData->getFemalePart(index); !femalePart.empty()) {
                     return femalePart;
+                }
             }
 
             return mRaceData->getMalePart(index);
@@ -156,8 +162,9 @@ bool ActorAdapter::ActorData::hasDependency(const ESM::RefId& id) const {
 void ActorAdapter::ActorData::setPart(ESM::PartReferenceType index, const ESM::RefId& partId, std::int32_t priority) {
     auto it = mParts.find(index);
     if (it != mParts.end()) {
-        if (it->second.second >= priority)
+        if (it->second.second >= priority) {
             return;
+        }
     }
 
     mParts[index] = std::make_pair(partId, priority);
@@ -165,8 +172,9 @@ void ActorAdapter::ActorData::setPart(ESM::PartReferenceType index, const ESM::R
 }
 
 void ActorAdapter::ActorData::addOtherDependency(const ESM::RefId& id) {
-    if (!id.empty())
+    if (!id.empty()) {
         mDependencies.emplace(id);
+    }
 }
 
 void ActorAdapter::ActorData::reset_data(
@@ -181,8 +189,9 @@ void ActorAdapter::ActorData::reset_data(
 
     // Mark self and race as a dependency
     addOtherDependency(id);
-    if (raceData)
+    if (raceData) {
         addOtherDependency(raceData->getId());
+    }
 }
 
 ActorAdapter::ActorAdapter(Data& data)
@@ -239,8 +248,9 @@ void ActorAdapter::handleReferenceableChanged(const QModelIndex& topLeft, const 
     std::int32_t end = getHighestIndex(botRight).row();
 
     // A change to record status (ex. Deleted) returns an invalid botRight
-    if (end == -1)
+    if (end == -1) {
         end = start;
+    }
 
     // Handle each record
     for (std::int32_t row = start; row <= end; ++row) {
@@ -286,8 +296,9 @@ void ActorAdapter::handleRaceChanged(const QModelIndex& topLeft, const QModelInd
     std::int32_t end = getHighestIndex(botRight).row();
 
     // A change to record status (ex. Deleted) returns an invalid botRight
-    if (end == -1)
+    if (end == -1) {
         end = start;
+    }
 
     for (std::int32_t row = start; row <= end; ++row) {
         auto raceId = mRaces.getId(row);
@@ -337,8 +348,9 @@ void ActorAdapter::handleBodyPartChanged(const QModelIndex& topLeft, const QMode
     std::int32_t end = getHighestIndex(botRight).row();
 
     // A change to record status (ex. Deleted) returns an invalid botRight
-    if (end == -1)
+    if (end == -1) {
         end = start;
+    }
 
     for (std::int32_t row = start; row <= end; ++row) {
         // Race specified by part may need update
@@ -372,16 +384,18 @@ void ActorAdapter::handleBodyPartsRemoved(const QModelIndex& parent, std::int32_
 }
 
 QModelIndex ActorAdapter::getHighestIndex(QModelIndex index) const {
-    while (index.parent().isValid())
+    while (index.parent().isValid()) {
         index = index.parent();
+    }
     return index;
 }
 
 ActorAdapter::RaceDataPtr ActorAdapter::getRaceData(const ESM::RefId& id) {
     // Return cached race data if it exists
     RaceDataPtr data = mCachedRaces.get(id);
-    if (data)
+    if (data) {
         return data;
+    }
 
     // Create the race data
     data = std::make_shared<RaceData>();
@@ -459,10 +473,11 @@ void ActorAdapter::setupRace(const ESM::RefId& id, const RaceDataPtr& data) {
         if (part.mRace == id && part.mData.mType == ESM::BodyPart::MT_Skin && !ESM::isFirstPersonBodyPart(part)) {
             auto type = static_cast<ESM::BodyPart::MeshPart>(part.mData.mPart);
             bool female = part.mData.mFlags & ESM::BodyPart::BPF_Female;
-            if (female)
+            if (female) {
                 data->setFemalePart(type, part.mId);
-            else
+            } else {
                 data->setMalePart(type, part.mId);
+            }
         }
     }
 }
@@ -481,8 +496,9 @@ void ActorAdapter::setupNpc(const ESM::RefId& id, const ActorDataPtr& data) {
 
     // Add inventory items
     for (auto& item : npc.mInventory.mList) {
-        if (item.mCount <= 0)
+        if (item.mCount <= 0) {
             continue;
+        }
         auto itemId = item.mItem;
         addNpcItem(itemId, data);
     }
@@ -509,16 +525,19 @@ void ActorAdapter::addNpcItem(const ESM::RefId& itemId, ActorDataPtr data) {
             ESM::RefId partId;
             auto partType = static_cast<ESM::PartReferenceType>(part.mPart);
 
-            if (data->isFemale())
+            if (data->isFemale()) {
                 partId = part.mFemale;
-            if (partId.empty())
+            }
+            if (partId.empty()) {
                 partId = part.mMale;
+            }
 
             data->setPart(partType, partId, priority);
 
             // An another vanilla quirk: hide hairs if an item replaces Head part
-            if (partType == ESM::PRT_Head)
+            if (partType == ESM::PRT_Head) {
                 data->setPart(ESM::PRT_Hair, ESM::RefId(), priority);
+            }
         }
     };
 
@@ -568,12 +587,14 @@ void ActorAdapter::setupCreature(const ESM::RefId& id, const ActorDataPtr& data)
 
 void ActorAdapter::markDirtyDependency(const ESM::RefId& dep) {
     for (auto raceIt : mCachedRaces) {
-        if (raceIt->hasDependency(dep))
+        if (raceIt->hasDependency(dep)) {
             mDirtyRaces.emplace(raceIt->getId());
+        }
     }
     for (auto actorIt : mCachedActors) {
-        if (actorIt->hasDependency(dep))
+        if (actorIt->hasDependency(dep)) {
             mDirtyActors.emplace(actorIt->getId());
+        }
     }
 }
 
@@ -587,8 +608,9 @@ void ActorAdapter::updateDirty() {
             // Cannot use markDirtyDependency because that would invalidate
             // the current iterator.
             for (auto actorIt : mCachedActors) {
-                if (actorIt->hasDependency(race))
+                if (actorIt->hasDependency(race)) {
                     mDirtyActors.emplace(actorIt->getId());
+                }
             }
         }
     }

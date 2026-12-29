@@ -73,8 +73,9 @@ void ESM4::Cell::load(ESM4::Reader& reader) {
         const ESM4::SubRecordHeader& subHdr = reader.subRecordHeader();
         switch (subHdr.typeId) {
             case ESM::fourCC("EDID"): {
-                if (!reader.getZString(mEditorId))
+                if (!reader.getZString(mEditorId)) {
                     throw std::runtime_error("CELL EDID data read error");
+                }
                 break;
             }
             case ESM::fourCC("XCLC"): {
@@ -92,8 +93,9 @@ void ESM4::Cell::load(ESM4::Reader& reader) {
                 std::uint32_t flags = 0;
                 reader.get(mX);
                 reader.get(mY);
-                if (subHdr.dataSize == 12)
+                if (subHdr.dataSize == 12) {
                     reader.get(flags);
+                }
 
                 // Remember cell grid for later (loading LAND, NAVM which should be CELL temporary children)
                 // Note that grids only apply for external cells.  For interior cells use the cell's formid.
@@ -105,17 +107,19 @@ void ESM4::Cell::load(ESM4::Reader& reader) {
                 reader.getLocalizedString(mFullName);
                 break;
             case ESM::fourCC("DATA"): {
-                if (subHdr.dataSize == 2)
+                if (subHdr.dataSize == 2) {
                     reader.get(mCellFlags);
-                else {
-                    if (subHdr.dataSize != 1)
+                } else {
+                    if (subHdr.dataSize != 1) {
                         throw std::runtime_error("CELL unexpected DATA flag size");
+                    }
                     std::uint8_t value = 0;
                     reader.get(value);
                     mCellFlags = value;
                 }
-                if (mGameFormat > ESM::GameFormat::TES4 && (mCellFlags & CELL_Interior))
+                if (mGameFormat > ESM::GameFormat::TES4 && (mCellFlags & CELL_Interior)) {
                     mCellFlags &= static_cast<std::uint16_t>(~CELL_HasWater); // later games only use placed water
+                }
                 break;
             }
             case ESM::fourCC("XCLR"): // for exterior cells

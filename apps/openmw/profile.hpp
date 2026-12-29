@@ -119,8 +119,9 @@ public:
     ScopedProfile& operator=(const ScopedProfile&) = delete;
 
     ~ScopedProfile() {
-        if (!mStats.collectStats("engine"))
+        if (!mStats.collectStats("engine")) {
             return;
+        }
 
         const Misc::FrameClock::time_point end = Misc::FrameClock::now();
         const UserStats& stats = UserStatsValue<type>::sValue;

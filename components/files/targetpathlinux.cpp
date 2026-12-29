@@ -16,13 +16,15 @@ std::filesystem::path getUserHome() {
 
 std::filesystem::path getEnv(const std::string& envVariable, const std::filesystem::path& fallback) {
     const char* result = getenv(envVariable.c_str());
-    if (!result)
+    if (!result) {
         return fallback;
+    }
     std::filesystem::path dir(result);
-    if (dir.empty())
+    if (dir.empty()) {
         return fallback;
-    else
+    } else {
         return dir;
+    }
 }
 } // namespace
 
@@ -83,8 +85,9 @@ std::filesystem::path TargetPath::getGlobalDataPath() const {
 
 std::vector<std::filesystem::path> TargetPath::getInstallPaths() const {
     std::filesystem::path homePath = getUserHome();
-    if (homePath.empty())
+    if (homePath.empty()) {
         return {};
+    }
 
     std::vector<std::filesystem::path> paths(Wine::getInstallPaths(homePath));
     std::array steamPaths{
@@ -96,8 +99,9 @@ std::vector<std::filesystem::path> TargetPath::getInstallPaths() const {
         homePath / ".var/app/com.valvesoftware.Steam/.local/share/Steam/steamapps/common/Morrowind",
     };
     for (const std::filesystem::path& steam : steamPaths) {
-        if (std::filesystem::is_directory(steam))
+        if (std::filesystem::is_directory(steam)) {
             paths.emplace_back(steam);
+        }
     }
     std::ranges::sort(paths);
     const auto [first, last] = std::ranges::unique(paths);

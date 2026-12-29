@@ -29,8 +29,9 @@ void ActionTeleport::executeImp(const Ptr& actor) {
         bool toExterior = MWBase::Environment::get().getWorldModel()->getCell(mCellId).isExterior();
         getFollowers(actor, followers, toExterior, true);
 
-        for (const auto& follower : followers)
+        for (const auto& follower : followers) {
             teleport(follower);
+        }
     }
 
     teleport(actor);
@@ -52,16 +53,18 @@ void ActionTeleport::teleport(const Ptr& actor) {
         if (actor.getClass().getCreatureStats(actor).getAiSequence().isInCombat(world->getPlayerPtr())) {
             actor.getClass().getCreatureStats(actor).getAiSequence().stopCombat();
             return;
-        } else
+        } else {
             teleported = world->moveObject(
                 actor, &worldModel->getCell(mCellId), Misc::WorldPosition(mPosition.asVec3()), true, true);
+        }
     }
 
-    if (!world->isWaterWalkingCastableOnTarget(teleported) && MWMechanics::hasWaterWalking(teleported))
+    if (!world->isWaterWalkingCastableOnTarget(teleported) && MWMechanics::hasWaterWalking(teleported)) {
         teleported.getClass()
             .getCreatureStats(teleported)
             .getActiveSpells()
             .purgeEffect(actor, ESM::MagicEffect::WaterWalking);
+    }
 
     MWBase::Environment::get().getLuaManager()->objectTeleported(teleported);
 }
@@ -74,16 +77,19 @@ void ActionTeleport::getFollowers(
     for (auto follower : followers) {
         const ESM::RefId& script = follower.getClass().getScript(follower);
 
-        if (!includeHostiles && follower.getClass().getCreatureStats(follower).getAiSequence().isInCombat(actor))
+        if (!includeHostiles && follower.getClass().getCreatureStats(follower).getAiSequence().isInCombat(actor)) {
             continue;
+        }
 
         if (!toExterior && !script.empty() && follower.getRefData().getLocals().getIntVar(script, "stayoutside") == 1
-            && follower.getCell()->getCell()->isExterior())
+            && follower.getCell()->getCell()->isExterior()) {
             continue;
+        }
 
         if ((follower.getRefData().getPosition().asVec3() - actor.getRefData().getPosition().asVec3()).length2()
-            > 800 * 800)
+            > 800 * 800) {
             continue;
+        }
 
         out.emplace(follower);
     }

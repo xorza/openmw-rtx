@@ -100,18 +100,20 @@ concept ContentPass = requires(
 /// class's where the pass states a version a class, or the pass's one.
 template <ContentPass Pass>
 constexpr std::uint32_t entryVersionOf(const typename Pass::Input& input) {
-    if constexpr (requires { Pass::versionOf(input); })
+    if constexpr (requires { Pass::versionOf(input); }) {
         return Pass::versionOf(input);
-    else
+    } else {
         return Pass::sVersion;
+    }
 }
 
 /// Every version `Pass` makes an output under: a version a class, or its one.
 template <ContentPass Pass>
 constexpr auto entryVersionsOf() {
-    if constexpr (requires { Pass::sVersions; })
+    if constexpr (requires { Pass::sVersions; }) {
         return Pass::sVersions;
-    else
+    } else {
         return std::array<std::uint32_t, 1>{ Pass::sVersion };
+    }
 }
 } // namespace Rtx

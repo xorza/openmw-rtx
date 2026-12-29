@@ -109,8 +109,9 @@ struct IsValidShortcut
 namespace MWMechanics
 {
 float getPathDistance(const MWWorld::Ptr& actor, const osg::Vec3f& lhs, const osg::Vec3f& rhs) {
-    if (std::abs(lhs.z() - rhs.z()) > getHeight(actor) || canActorMoveByZAxis(actor))
+    if (std::abs(lhs.z() - rhs.z()) > getHeight(actor) || canActorMoveByZAxis(actor)) {
         return distance(lhs, rhs);
+    }
     return distanceIgnoreZ(lhs, rhs);
 }
 
@@ -172,8 +173,9 @@ void PathFinder::buildPathByPathgridImpl(const osg::Vec3f& startPoint, const osg
     // Refer to AiWander research topic on openmw forums for some background.
     // Maybe there is no pathgrid for this cell.  Just go to destination and let
     // physics take care of any blockages.
-    if (!pathgrid || pathgrid->mPoints.empty())
+    if (!pathgrid || pathgrid->mPoints.empty()) {
         return;
+    }
 
     // NOTE: getClosestPoint expects local coordinates
     const Misc::CoordinateConverter converter = Misc::makeCoordinateConverter(*mCell->getCell());
@@ -231,8 +233,9 @@ void PathFinder::buildPathByPathgridImpl(const osg::Vec3f& startPoint, const osg
                 const osg::Vec3f to = Misc::Convert::makeOsgVec3f(temp) + zOffset;
                 bool isPathClear
                     = !MWBase::Environment::get().getWorld()->getRayCasting()->castRay(from, to, mask).mHit;
-                if (isPathClear)
+                if (isPathClear) {
                     path.pop_front();
+                }
             }
         }
 
@@ -255,15 +258,17 @@ void PathFinder::buildPathByPathgridImpl(const osg::Vec3f& startPoint, const osg
     // unreachable pathgrid point.
     //
     // The AI routines will have to deal with such situations.
-    if (endNode.second)
+    if (endNode.second) {
         *out++ = endPoint;
+    }
 }
 
 float PathFinder::getZAngleToNext(float x, float y) const {
     // This should never happen (programmers should have an if statement checking
     // isPathConstructed that prevents this call if otherwise).
-    if (mPath.empty())
+    if (mPath.empty()) {
         return 0.;
+    }
 
     const auto& nextPoint = mPath.front();
     const float directionX = nextPoint.x() - x;
@@ -275,8 +280,9 @@ float PathFinder::getZAngleToNext(float x, float y) const {
 float PathFinder::getXAngleToNext(float x, float y, float z) const {
     // This should never happen (programmers should have an if statement checking
     // isPathConstructed that prevents this call if otherwise).
-    if (mPath.empty())
+    if (mPath.empty()) {
         return 0.;
+    }
 
     const osg::Vec3f dir = mPath.front() - osg::Vec3f(x, y, z);
 
@@ -285,43 +291,51 @@ float PathFinder::getXAngleToNext(float x, float y, float z) const {
 
 void PathFinder::update(const osg::Vec3f& position, float pointTolerance, float destinationTolerance,
     UpdateFlags updateFlags, const DetourNavigator::AgentBounds& agentBounds, DetourNavigator::Flags pathFlags) {
-    if (mPath.empty())
+    if (mPath.empty()) {
         return;
+    }
 
-    while (mPath.size() > 1 && sqrDistanceIgnoreZ(mPath.front(), position) < pointTolerance * pointTolerance)
+    while (mPath.size() > 1 && sqrDistanceIgnoreZ(mPath.front(), position) < pointTolerance * pointTolerance) {
         mPath.pop_front();
+    }
 
     const IsValidShortcut isValidShortcut{ MWBase::Environment::get().getWorld()->getNavigator(), agentBounds,
         pathFlags };
 
     if ((updateFlags & UpdateFlag_ShortenIfAlmostStraight) != 0) {
         while (mPath.size() > 2 && isAlmostStraight(mPath[0], mPath[1], mPath[2], pointTolerance)
-            && isValidShortcut(mPath[0], mPath[2]))
+            && isValidShortcut(mPath[0], mPath[2])) {
             mPath.erase(mPath.begin() + 1);
+        }
         if (mPath.size() > 1 && isAlmostStraight(position, mPath[0], mPath[1], pointTolerance)
-            && isValidShortcut(position, mPath[1]))
+            && isValidShortcut(position, mPath[1])) {
             mPath.pop_front();
+        }
     }
 
     if ((updateFlags & UpdateFlag_RemoveLoops) != 0 && mPath.size() > 1) {
         std::size_t begin = 0;
         for (std::size_t i = 1; i < mPath.size(); ++i) {
             const float sqrDistance = Misc::getVectorToLine(position, mPath[i - 1], mPath[i]).length2();
-            if (sqrDistance < pointTolerance * pointTolerance && isValidShortcut(position, mPath[i]))
+            if (sqrDistance < pointTolerance * pointTolerance && isValidShortcut(position, mPath[i])) {
                 begin = i;
+            }
         }
-        for (std::size_t i = 0; i < begin; ++i)
+        for (std::size_t i = 0; i < begin; ++i) {
             mPath.pop_front();
+        }
     }
 
     if (mPath.size() == 1) {
         float distSqr = NAN;
-        if ((updateFlags & UpdateFlag_CanMoveByZ) != 0)
+        if ((updateFlags & UpdateFlag_CanMoveByZ) != 0) {
             distSqr = (mPath.front() - position).length2();
-        else
+        } else {
             distSqr = sqrDistanceIgnoreZ(mPath.front(), position);
-        if (distSqr < destinationTolerance * destinationTolerance)
+        }
+        if (distSqr < destinationTolerance * destinationTolerance) {
             mPath.pop_front();
+        }
     }
 }
 
@@ -341,11 +355,13 @@ void PathFinder::buildPathByNavMesh(const MWWorld::ConstPtr& actor, const osg::V
     DetourNavigator::Status status = buildPathByNavigatorImpl(actor, startPoint, endPoint, agentBounds, flags,
         areaCosts, endTolerance, pathType, checkpoints, std::back_inserter(mPath));
 
-    if (status != DetourNavigator::Status::Success)
+    if (status != DetourNavigator::Status::Success) {
         mPath.clear();
+    }
 
-    if (status == DetourNavigator::Status::NavMeshNotFound)
+    if (status == DetourNavigator::Status::NavMeshNotFound) {
         mPath.push_back(endPoint);
+    }
 
     mConstructed = !mPath.empty();
 }
@@ -362,8 +378,9 @@ void PathFinder::buildPath(const MWWorld::ConstPtr& actor, const osg::Vec3f& sta
     if (!actor.getClass().isPureWaterCreature(actor) && !actor.getClass().isPureFlyingCreature(actor)) {
         status = buildPathByNavigatorImpl(actor, startPoint, endPoint, agentBounds, flags, areaCosts, endTolerance,
             pathType, checkpoints, std::back_inserter(mPath));
-        if (status != DetourNavigator::Status::Success)
+        if (status != DetourNavigator::Status::Success) {
             mPath.clear();
+        }
     }
 
     if (status != DetourNavigator::Status::NavMeshNotFound && mPath.empty()
@@ -371,15 +388,18 @@ void PathFinder::buildPath(const MWWorld::ConstPtr& actor, const osg::Vec3f& sta
         status = buildPathByNavigatorImpl(actor, startPoint, endPoint, agentBounds,
             flags | DetourNavigator::Flag_usePathgrid, areaCosts, endTolerance, pathType, checkpoints,
             std::back_inserter(mPath));
-        if (status != DetourNavigator::Status::Success)
+        if (status != DetourNavigator::Status::Success) {
             mPath.clear();
+        }
     }
 
-    if (mPath.empty())
+    if (mPath.empty()) {
         buildPathByPathgridImpl(startPoint, endPoint, pathgridGraph, std::back_inserter(mPath));
+    }
 
-    if (status == DetourNavigator::Status::NavMeshNotFound && mPath.empty())
+    if (status == DetourNavigator::Status::NavMeshNotFound && mPath.empty()) {
         mPath.push_back(endPoint);
+    }
 
     mConstructed = !mPath.empty();
 }
@@ -393,8 +413,9 @@ DetourNavigator::Status PathFinder::buildPathByNavigatorImpl(const MWWorld::Cons
     const DetourNavigator::Status status = DetourNavigator::findPath(
         navigator, agentBounds, startPoint, endPoint, flags, areaCosts, endTolerance, checkpoints, out);
 
-    if (pathType == PathType::Partial && status == DetourNavigator::Status::PartialPath)
+    if (pathType == PathType::Partial && status == DetourNavigator::Status::PartialPath) {
         return DetourNavigator::Status::Success;
+    }
 
     if (status != DetourNavigator::Status::Success) {
         Log(Debug::Debug) << "Build path by navigator error: \"" << DetourNavigator::getMessage(status) << "\" for \""
@@ -414,9 +435,10 @@ void PathFinder::buildLimitedPath(const MWWorld::ConstPtr& actor, const osg::Vec
         = std::min(navigator->getMaxNavmeshAreaRealRadius(), static_cast<float>(Constants::CellSizeInUnits));
     const auto startToEnd = endPoint - startPoint;
     const auto distance = startToEnd.length();
-    if (distance <= maxDistance)
+    if (distance <= maxDistance) {
         return buildPath(
             actor, startPoint, endPoint, pathgridGraph, agentBounds, flags, areaCosts, endTolerance, pathType);
+    }
     const auto end = startPoint + startToEnd * maxDistance / distance;
     buildPath(actor, startPoint, end, pathgridGraph, agentBounds, flags, areaCosts, endTolerance, pathType);
 }

@@ -70,16 +70,19 @@ TEST_F(RtxHdrEncodePassTest, eachValueIsWrittenAtItsOwnLight) {
     ASSERT_LT(over, 800.0f);
 
     std::vector<float> pixels;
-    for (const Row& row : rows)
+    for (const Row& row : rows) {
         pixels.insert(pixels.end(), { row.mShown[0], row.mShown[1], row.mShown[2], 1.0f });
+    }
     const std::vector<float> signal = encoded(VkExtent2D{ static_cast<std::uint32_t>(rows.size()), 1 }, pixels);
 
     const float tolerance = Shaders::HDR_DITHER_STEP + 1.0f / 2048.0f;
-    for (std::size_t at = 0; at < rows.size(); ++at)
-        for (std::size_t channel = 0; channel < 3; ++channel)
+    for (std::size_t at = 0; at < rows.size(); ++at) {
+        for (std::size_t channel = 0; channel < 3; ++channel) {
             EXPECT_NEAR(
                 signal[at * 4 + channel], Shaders::encodePq(rows[at].mNits[channel] / Shaders::PQ_PEAK_NITS), tolerance)
                 << "pixel " << at << ", channel " << channel;
+        }
+    }
 }
 
 /// **The dither turns with the present, and moves no picture**: a flat frame's mean is its value to a

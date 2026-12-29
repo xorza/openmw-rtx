@@ -32,8 +32,9 @@ namespace CSMWorld
 {
 inline std::pair<std::string_view, std::string_view> parseInfoRefId(const ESM::RefId& infoId) {
     const auto separator = infoId.getRefIdString().find('#');
-    if (separator == std::string::npos)
+    if (separator == std::string::npos) {
         throw std::runtime_error("Invalid info id: " + infoId.getRefIdString());
+    }
     const std::string_view view(infoId.getRefIdString());
     return { view.substr(0, separator), view.substr(separator + 1) };
 }
@@ -212,8 +213,9 @@ bool Collection<ESXRecordT>::reorderRowsImp(std::int32_t baseIndex, const std::v
         // check that all indices are present
         std::vector<std::int32_t> test(newOrder);
         std::sort(test.begin(), test.end());
-        if (*test.begin() != 0 || *--test.end() != size - 1)
+        if (*test.begin() != 0 || *--test.end() != size - 1) {
             return false;
+        }
 
         // reorder records
         std::vector<std::unique_ptr<Record<ESXRecordT>>> buffer(static_cast<std::size_t>(size));
@@ -222,16 +224,19 @@ bool Collection<ESXRecordT>::reorderRowsImp(std::int32_t baseIndex, const std::v
             std::unique_ptr<Record<ESXRecordT>>& moved
                 = buffer[static_cast<std::size_t>(newOrder[static_cast<std::size_t>(i)])];
             moved = std::move(mRecords[static_cast<std::size_t>(baseIndex) + static_cast<std::size_t>(i)]);
-            if (moved)
+            if (moved) {
                 moved->setModified(moved->get());
+            }
         }
 
         std::move(buffer.begin(), buffer.end(), mRecords.begin() + baseIndex);
 
         // adjust index
-        for (auto& [id, index] : mIndex)
-            if (index >= baseIndex && index < baseIndex + size)
+        for (auto& [id, index] : mIndex) {
+            if (index >= baseIndex && index < baseIndex + size) {
                 index = newOrder.at(static_cast<std::size_t>(index - baseIndex)) + baseIndex;
+            }
+        }
     }
 
     return true;
@@ -259,9 +264,10 @@ template <typename ESXRecordT>
 std::int32_t Collection<ESXRecordT>::touchRecordImp(const ESM::RefId& id) {
     const std::int32_t index = getIndex(id);
     Record<ESXRecordT>& record = *mRecords.at(static_cast<std::size_t>(index));
-    if (record.isDeleted())
+    if (record.isDeleted()) {
         throw std::runtime_error("attempt to touch deleted record from collection of "
             + std::string(ESXRecordT::getRecordType()) + ": " + id.toDebugString());
+    }
 
     if (!record.isModified()) {
         record.setModified(record.get());
@@ -302,8 +308,9 @@ inline bool Collection<Land>::touchRecord(const ESM::RefId& id) {
 
 template <typename ESXRecordT>
 Collection<ESXRecordT>::~Collection() {
-    for (auto* column : mColumns)
+    for (auto* column : mColumns) {
         delete column;
+    }
 }
 
 template <typename ESXRecordT>
@@ -337,9 +344,10 @@ template <typename ESXRecordT>
 std::int32_t Collection<ESXRecordT>::getIndex(const ESM::RefId& id) const {
     std::int32_t index = searchId(id);
 
-    if (index == -1)
+    if (index == -1) {
         throw std::runtime_error("ID is not found in collection of " + std::string(ESXRecordT::getRecordType())
             + " records: " + id.getRefIdString());
+    }
 
     return index;
 }
@@ -366,9 +374,10 @@ const ColumnBase& Collection<ESXRecordT>::getColumn(std::int32_t column) const {
 
 template <typename ESXRecordT>
 NestableColumn* Collection<ESXRecordT>::getNestableColumn(std::int32_t column) const {
-    if (column < 0 || column >= static_cast<std::int32_t>(mColumns.size()))
+    if (column < 0 || column >= static_cast<std::int32_t>(mColumns.size())) {
         throw std::runtime_error(
             "column index out of range [0, " + std::to_string(mColumns.size()) + "): " + std::to_string(column));
+    }
 
     return mColumns.at(static_cast<std::size_t>(column));
 }
@@ -380,8 +389,9 @@ void Collection<ESXRecordT>::addColumn(Column<ESXRecordT>* column) {
 
 template <typename ESXRecordT>
 void Collection<ESXRecordT>::merge() {
-    for (auto& record : mRecords)
+    for (auto& record : mRecords) {
         record->merge();
+    }
 
     purge();
 }
@@ -391,10 +401,11 @@ void Collection<ESXRecordT>::purge() {
     std::int32_t i = 0;
 
     while (i < static_cast<std::int32_t>(mRecords.size())) {
-        if (mRecords[static_cast<std::size_t>(i)]->isErased())
+        if (mRecords[static_cast<std::size_t>(i)]->isErased()) {
             removeRows(i, 1);
-        else
+        } else {
             ++i;
+        }
     }
 }
 
@@ -412,8 +423,9 @@ void Collection<ESXRecordT>::removeRows(std::int32_t index, std::int32_t count) 
             } else {
                 iter = mIndex.erase(iter);
             }
-        } else
+        } else {
             ++iter;
+        }
     }
 }
 
@@ -438,8 +450,9 @@ template <typename ESXRecordT>
 std::int32_t Collection<ESXRecordT>::searchId(const ESM::RefId& id) const {
     const auto iter = mIndex.find(id);
 
-    if (iter == mIndex.end())
+    if (iter == mIndex.end()) {
         return -1;
+    }
 
     return iter->second;
 }
@@ -466,8 +479,9 @@ std::vector<ESM::RefId> Collection<ESXRecordT>::getIds(bool listDeleted) const {
     std::vector<ESM::RefId> ids;
 
     for (const auto& entry : mIndex) {
-        if (listDeleted || !mRecords[static_cast<std::size_t>(entry.second)]->isDeleted())
+        if (listDeleted || !mRecords[static_cast<std::size_t>(entry.second)]->isDeleted()) {
             ids.push_back(getRecordId(mRecords[static_cast<std::size_t>(entry.second)]->get()));
+        }
     }
 
     return ids;
@@ -488,21 +502,24 @@ template <typename ESXRecordT>
 void Collection<ESXRecordT>::insertRecord(
     std::unique_ptr<RecordBase> record, std::int32_t index, UniversalId::Type type) {
     auto size = static_cast<std::int32_t>(mRecords.size());
-    if (index < 0 || index > size)
+    if (index < 0 || index > size) {
         throw std::runtime_error("index out of range");
+    }
 
     std::unique_ptr<Record<ESXRecordT>> record2(static_cast<Record<ESXRecordT>*>(record.release()));
     ESM::RefId id = getRecordId(record2->get());
 
-    if (index == size)
+    if (index == size) {
         mRecords.push_back(std::move(record2));
-    else
+    } else {
         mRecords.insert(mRecords.begin() + index, std::move(record2));
+    }
 
     if (index < size - 1) {
         for (auto& [key, value] : mIndex) {
-            if (value >= index)
+            if (value >= index) {
                 ++value;
+            }
         }
     }
 
@@ -511,8 +528,9 @@ void Collection<ESXRecordT>::insertRecord(
 
 template <typename ESXRecordT>
 void Collection<ESXRecordT>::setRecord(std::int32_t index, std::unique_ptr<Record<ESXRecordT>> record) {
-    if (getRecordId(mRecords.at(static_cast<std::size_t>(index))->get()) != getRecordId(record->get()))
+    if (getRecordId(mRecords.at(static_cast<std::size_t>(index))->get()) != getRecordId(record->get())) {
         throw std::runtime_error("attempt to change the ID of a record");
+    }
 
     mRecords.at(static_cast<std::size_t>(index)) = std::move(record);
 }

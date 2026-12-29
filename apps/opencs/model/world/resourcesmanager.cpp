@@ -41,18 +41,20 @@ const VFS::Manager* CSMWorld::ResourcesManager::getVFS() const {
 void CSMWorld::ResourcesManager::recreateResources() {
     auto it = mResources.begin();
     for (; it != mResources.end(); ++it) {
-        if (it->first == UniversalId::Type_Mesh)
+        if (it->first == UniversalId::Type_Mesh) {
             it->second.recreate(mVFS, getMeshExtensions());
-        else
+        } else {
             it->second.recreate(mVFS);
+        }
     }
 }
 
 const CSMWorld::Resources& CSMWorld::ResourcesManager::get(UniversalId::Type type) const {
     auto iter = mResources.find(type);
 
-    if (iter == mResources.end())
+    if (iter == mResources.end()) {
         throw std::logic_error("Unknown resource type");
+    }
 
     return iter->second;
 }

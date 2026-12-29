@@ -88,10 +88,12 @@ inline void transformBoundingSphere(const osg::Matrixf& matrix, osg::BoundingSph
     typename VT::value_type sqrlenZdash = zdash.length2();
 
     bsphere._radius = sqrlenXdash;
-    if (bsphere._radius < sqrlenYdash)
+    if (bsphere._radius < sqrlenYdash) {
         bsphere._radius = sqrlenYdash;
-    if (bsphere._radius < sqrlenZdash)
+    }
+    if (bsphere._radius < sqrlenZdash) {
         bsphere._radius = sqrlenZdash;
+    }
     bsphere._radius = sqrtf(bsphere._radius);
 }
 

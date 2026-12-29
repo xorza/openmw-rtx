@@ -7,8 +7,9 @@
 #include <apps/opencs/model/world/universalid.hpp>
 
 CSVDoc::SubViewFactoryManager::~SubViewFactoryManager() {
-    for (auto& [_, factory] : mSubViewFactories)
+    for (auto& [_, factory] : mSubViewFactories) {
         delete factory;
+    }
 }
 
 void CSVDoc::SubViewFactoryManager::add(const CSMWorld::UniversalId::Type& id, SubViewFactoryBase* factory) {
@@ -21,8 +22,9 @@ CSVDoc::SubView* CSVDoc::SubViewFactoryManager::makeSubView(
     const CSMWorld::UniversalId& id, CSMDoc::Document& document) {
     auto iter = mSubViewFactories.find(id.getType());
 
-    if (iter == mSubViewFactories.end())
+    if (iter == mSubViewFactories.end()) {
         throw std::runtime_error("Failed to create a sub view for: " + id.toString());
+    }
 
     return iter->second->makeSubView(id, document);
 }

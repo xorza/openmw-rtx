@@ -61,18 +61,21 @@ ActorAnimation::~ActorAnimation() {
 PartHolderPtr ActorAnimation::attachMesh(
     VFS::Path::NormalizedView model, std::string_view bonename, const osg::Vec4f* glowColor) {
     osg::Group* parent = getBoneByName(bonename);
-    if (!parent)
+    if (!parent) {
         return nullptr;
+    }
 
     osg::ref_ptr<osg::Node> instance = mResourceSystem->getSceneManager()->getInstance(model, parent);
 
     const NodeMap& nodeMap = getNodeMap();
     auto found = nodeMap.find(bonename);
-    if (found == nodeMap.end())
+    if (found == nodeMap.end()) {
         return {};
+    }
 
-    if (glowColor != nullptr)
+    if (glowColor != nullptr) {
         mGlowUpdater = SceneUtil::addEnchantedGlow(instance, mResourceSystem, *glowColor);
+    }
 
     return std::make_unique<PartHolder>(instance, model);
 }
@@ -83,8 +86,9 @@ osg::ref_ptr<osg::Node> ActorAnimation::attach(
 
     const NodeMap& nodeMap = getNodeMap();
     auto found = nodeMap.find(bonename);
-    if (found == nodeMap.end())
+    if (found == nodeMap.end()) {
         throw std::runtime_error("Can't find attachment node " + std::string{ bonename });
+    }
     if (isLight) {
         osg::Quat rotation(osg::DegreesToRadians(-90.f), osg::Vec3f(1, 0, 0));
         return SceneUtil::attach(
@@ -101,21 +105,25 @@ VFS::Path::Normalized ActorAnimation::getShieldMesh(const MWWorld::ConstPtr& shi
         const MWWorld::ESMStore& store = *MWBase::Environment::get().getESMStore();
         const MWWorld::Store<ESM::BodyPart>& partStore = store.get<ESM::BodyPart>();
         for (const auto& part : bodyparts) {
-            if (part.mPart != ESM::PRT_Shield)
+            if (part.mPart != ESM::PRT_Shield) {
                 continue;
+            }
 
             const ESM::RefId* bodypartName = nullptr;
-            if (female && !part.mFemale.empty())
+            if (female && !part.mFemale.empty()) {
                 bodypartName = &part.mFemale;
-            else if (!part.mMale.empty())
+            } else if (!part.mMale.empty()) {
                 bodypartName = &part.mMale;
+            }
 
             if (bodypartName && !bodypartName->empty()) {
                 const ESM::BodyPart* bodypart = partStore.search(*bodypartName);
-                if (bodypart == nullptr || bodypart->mData.mType != ESM::BodyPart::MT_Armor)
+                if (bodypart == nullptr || bodypart->mData.mType != ESM::BodyPart::MT_Armor) {
                     return VFS::Path::Normalized();
-                if (!bodypart->mModel.getNormalized().empty())
+                }
+                if (!bodypart->mModel.getNormalized().empty()) {
                     return Misc::ResourceHelpers::correctMeshPath(bodypart->mModel.getNormalized());
+                }
             }
         }
     }
@@ -125,8 +133,9 @@ VFS::Path::Normalized ActorAnimation::getShieldMesh(const MWWorld::ConstPtr& shi
 std::string ActorAnimation::getSheathedShieldMesh(const MWWorld::ConstPtr& shield) const {
     std::string mesh = getShieldMesh(shield, false);
 
-    if (mesh.empty())
+    if (mesh.empty()) {
         return mesh;
+    }
 
     const VFS::Path::Normalized holsteredName(addSuffixBeforeExtension(mesh, "_sh"));
     if (mResourceSystem->getVFS()->exists(holsteredName)) {
@@ -134,8 +143,9 @@ std::string ActorAnimation::getSheathedShieldMesh(const MWWorld::ConstPtr& shiel
         SceneUtil::FindByNameVisitor findVisitor("Bip01 Sheath");
         shieldTemplate->accept(findVisitor);
         osg::ref_ptr<osg::Node> sheathNode = findVisitor.mFoundNode;
-        if (!sheathNode)
+        if (!sheathNode) {
             return std::string();
+        }
     }
 
     return mesh;
@@ -153,8 +163,9 @@ bool ActorAnimation::updateCarriedLeftVisible(ESM::RefId weaptype) const {
                 const MWWorld::ConstContainerStoreIterator shield
                     = inv.getSlot(MWWorld::InventoryStore::Slot_CarriedLeft);
                 if (shield != inv.end() && shield->getType() == ESM::Armor::sRecordId
-                    && !getSheathedShieldMesh(*shield).empty())
+                    && !getSheathedShieldMesh(*shield).empty()) {
                     return false;
+                }
             }
         }
     }
@@ -163,38 +174,45 @@ bool ActorAnimation::updateCarriedLeftVisible(ESM::RefId weaptype) const {
 }
 
 void ActorAnimation::updateHolsteredShield(bool showCarriedLeft) {
-    if (!Settings::game().mShieldSheathing)
+    if (!Settings::game().mShieldSheathing) {
         return;
+    }
 
-    if (!mPtr.getClass().hasInventoryStore(mPtr))
+    if (!mPtr.getClass().hasInventoryStore(mPtr)) {
         return;
+    }
 
     mHolsteredShield.reset();
 
-    if (showCarriedLeft)
+    if (showCarriedLeft) {
         return;
+    }
 
     const MWWorld::InventoryStore& inv = mPtr.getClass().getInventoryStore(mPtr);
     MWWorld::ConstContainerStoreIterator shield = inv.getSlot(MWWorld::InventoryStore::Slot_CarriedLeft);
-    if (shield == inv.end() || shield->getType() != ESM::Armor::sRecordId)
+    if (shield == inv.end() || shield->getType() != ESM::Armor::sRecordId) {
         return;
+    }
 
     // Can not show holdstered shields with two-handed weapons at all
     const MWWorld::ConstContainerStoreIterator weapon = inv.getSlot(MWWorld::InventoryStore::Slot_CarriedRight);
-    if (weapon == inv.end())
+    if (weapon == inv.end()) {
         return;
+    }
 
     auto type = weapon->getType();
     if (type == ESM::Weapon::sRecordId) {
         const MWWorld::LiveCellRef<ESM::Weapon>* ref = weapon->get<ESM::Weapon>();
         const ESM::RefId weaponType = ref->mBase->mData.mType;
-        if (MWMechanics::getWeaponType(weaponType)->mFlags & ESM::WeaponType::TwoHanded)
+        if (MWMechanics::getWeaponType(weaponType)->mFlags & ESM::WeaponType::TwoHanded) {
             return;
+        }
     }
 
     const VFS::Path::Normalized mesh = getSheathedShieldMesh(*shield);
-    if (mesh.empty())
+    if (mesh.empty()) {
         return;
+    }
 
     constexpr std::string_view boneName = "Bip01 AttachShield";
     const bool isEnchanted = !shield->getClass().getEnchantment(*shield).empty();
@@ -202,13 +220,15 @@ void ActorAnimation::updateHolsteredShield(bool showCarriedLeft) {
     const VFS::Path::Normalized holsteredName = addSuffixBeforeExtension(mesh, "_sh");
 
     // If we have no dedicated sheath model, use basic shield model as fallback.
-    if (!mResourceSystem->getVFS()->exists(holsteredName))
+    if (!mResourceSystem->getVFS()->exists(holsteredName)) {
         mHolsteredShield = attachMesh(mesh, boneName, isEnchanted ? &glowColor : nullptr);
-    else
+    } else {
         mHolsteredShield = attachMesh(holsteredName, boneName, isEnchanted ? &glowColor : nullptr);
+    }
 
-    if (!mHolsteredShield)
+    if (!mHolsteredShield) {
         return;
+    }
 
     SceneUtil::FindByNameVisitor findVisitor("Bip01 Sheath");
     mHolsteredShield->getNode()->accept(findVisitor);
@@ -219,21 +239,25 @@ void ActorAnimation::updateHolsteredShield(bool showCarriedLeft) {
     // file.
     if (shieldNode && !shieldNode->getNumChildren()) {
         osg::ref_ptr<osg::Node> fallbackNode = mResourceSystem->getSceneManager()->getInstance(mesh, shieldNode);
-        if (isEnchanted)
+        if (isEnchanted) {
             SceneUtil::addEnchantedGlow(shieldNode, mResourceSystem, glowColor);
+        }
     }
 }
 
 bool ActorAnimation::useShieldAnimations() const {
-    if (!Settings::game().mShieldSheathing)
+    if (!Settings::game().mShieldSheathing) {
         return false;
+    }
 
     const MWWorld::Class& cls = mPtr.getClass();
-    if (!cls.hasInventoryStore(mPtr))
+    if (!cls.hasInventoryStore(mPtr)) {
         return false;
+    }
 
-    if (getTextKeyTime("shield: equip attach") < 0 || getTextKeyTime("shield: unequip detach") < 0)
+    if (getTextKeyTime("shield: equip attach") < 0 || getTextKeyTime("shield: unequip detach") < 0) {
         return false;
+    }
 
     const MWWorld::InventoryStore& inv = cls.getInventoryStore(mPtr);
     const MWWorld::ConstContainerStoreIterator weapon = inv.getSlot(MWWorld::InventoryStore::Slot_CarriedRight);
@@ -245,16 +269,18 @@ bool ActorAnimation::useShieldAnimations() const {
             const MWWorld::LiveCellRef<ESM::Weapon>* ref = weapon->get<ESM::Weapon>();
             const ESM::RefId weaponType = ref->mBase->mData.mType;
             return !(MWMechanics::getWeaponType(weaponType)->mFlags & ESM::WeaponType::TwoHanded);
-        } else if (type == ESM::Lockpick::sRecordId || type == ESM::Probe::sRecordId)
+        } else if (type == ESM::Lockpick::sRecordId || type == ESM::Probe::sRecordId) {
             return true;
+        }
     }
 
     return false;
 }
 
 osg::Group* ActorAnimation::getBoneByName(std::string_view boneName) const {
-    if (!mObjectRoot)
+    if (!mObjectRoot) {
         return nullptr;
+    }
 
     SceneUtil::FindByNameVisitor findVisitor(boneName);
     mObjectRoot->accept(findVisitor);
@@ -263,8 +289,9 @@ osg::Group* ActorAnimation::getBoneByName(std::string_view boneName) const {
 }
 
 std::string_view ActorAnimation::getHolsteredWeaponBoneName(const MWWorld::ConstPtr& weapon) {
-    if (weapon.isEmpty())
+    if (weapon.isEmpty()) {
         return {};
+    }
 
     auto type = weapon.getClass().getType();
     if (type == ESM::Weapon::sRecordId) {
@@ -277,8 +304,9 @@ std::string_view ActorAnimation::getHolsteredWeaponBoneName(const MWWorld::Const
 }
 
 void ActorAnimation::resetControllers(osg::Node* node) {
-    if (node == nullptr)
+    if (node == nullptr) {
         return;
+    }
 
     // This is used to avoid playing animations intended for equipped weapons on holstered weapons.
     SceneUtil::ForceControllerSourcesVisitor removeVisitor(std::make_shared<NullAnimationTime>());
@@ -286,32 +314,38 @@ void ActorAnimation::resetControllers(osg::Node* node) {
 }
 
 void ActorAnimation::updateHolsteredWeapon(bool showHolsteredWeapons) {
-    if (!Settings::game().mWeaponSheathing)
+    if (!Settings::game().mWeaponSheathing) {
         return;
+    }
 
-    if (!mPtr.getClass().hasInventoryStore(mPtr))
+    if (!mPtr.getClass().hasInventoryStore(mPtr)) {
         return;
+    }
 
     mScabbard.reset();
 
     const MWWorld::InventoryStore& inv = mPtr.getClass().getInventoryStore(mPtr);
     MWWorld::ConstContainerStoreIterator weapon = inv.getSlot(MWWorld::InventoryStore::Slot_CarriedRight);
-    if (weapon == inv.end() || weapon->getType() != ESM::Weapon::sRecordId)
+    if (weapon == inv.end() || weapon->getType() != ESM::Weapon::sRecordId) {
         return;
+    }
 
     // Since throwing weapons stack themselves, do not show such weapon itself
     const ESM::RefId type = weapon->get<ESM::Weapon>()->mBase->mData.mType;
     auto weaponClass = MWMechanics::getWeaponType(type)->mWeaponClass;
-    if (weaponClass == ESM::WeaponType::Thrown)
+    if (weaponClass == ESM::WeaponType::Thrown) {
         showHolsteredWeapons = false;
+    }
 
     const VFS::Path::Normalized mesh = weapon->getClass().getCorrectedModel(*weapon);
-    if (mesh.empty())
+    if (mesh.empty()) {
         return;
+    }
 
     const std::string_view boneName = getHolsteredWeaponBoneName(*weapon);
-    if (boneName.empty())
+    if (boneName.empty()) {
         return;
+    }
 
     // If the scabbard is not found, use the weapon mesh as fallback.
     const VFS::Path::Normalized scabbardName = addSuffixBeforeExtension(mesh, "_sh");
@@ -320,8 +354,9 @@ void ActorAnimation::updateHolsteredWeapon(bool showHolsteredWeapons) {
         if (showHolsteredWeapons) {
             const osg::Vec4f glowColor = isEnchanted ? weapon->getClass().getEnchantmentColor(*weapon) : osg::Vec4f();
             mScabbard = attachMesh(mesh, boneName, isEnchanted ? &glowColor : nullptr);
-            if (mScabbard && weaponClass == ESM::WeaponType::Ranged)
+            if (mScabbard && weaponClass == ESM::WeaponType::Ranged) {
                 resetControllers(mScabbard->getNode());
+            }
         }
 
         return;
@@ -329,18 +364,21 @@ void ActorAnimation::updateHolsteredWeapon(bool showHolsteredWeapons) {
 
     mScabbard = attachMesh(scabbardName, boneName);
 
-    if (!mScabbard || !mScabbard->getNode())
+    if (!mScabbard || !mScabbard->getNode()) {
         return;
+    }
 
-    if (weaponClass == ESM::WeaponType::Ranged)
+    if (weaponClass == ESM::WeaponType::Ranged) {
         resetControllers(mScabbard->getNode());
+    }
 
     SceneUtil::FindByNameVisitor findVisitor("Bip01 Weapon");
     mScabbard->getNode()->accept(findVisitor);
     osg::Group* weaponNode = findVisitor.mFoundNode;
 
-    if (!weaponNode)
+    if (!weaponNode) {
         return;
+    }
 
     // When we draw weapon, hide the Weapon node from sheath model.
     // Otherwise add the enchanted glow to it.
@@ -353,8 +391,9 @@ void ActorAnimation::updateHolsteredWeapon(bool showHolsteredWeapons) {
         if (!weaponNode->getNumChildren()) {
             osg::ref_ptr<osg::Node> fallbackNode = mResourceSystem->getSceneManager()->getInstance(mesh, weaponNode);
 
-            if (weaponClass == ESM::WeaponType::Ranged)
+            if (weaponClass == ESM::WeaponType::Ranged) {
                 resetControllers(fallbackNode);
+            }
         }
 
         if (isEnchanted) {
@@ -365,25 +404,30 @@ void ActorAnimation::updateHolsteredWeapon(bool showHolsteredWeapons) {
 }
 
 void ActorAnimation::updateQuiver() {
-    if (!Settings::game().mWeaponSheathing)
+    if (!Settings::game().mWeaponSheathing) {
         return;
+    }
 
-    if (!mPtr.getClass().hasInventoryStore(mPtr))
+    if (!mPtr.getClass().hasInventoryStore(mPtr)) {
         return;
+    }
 
     const MWWorld::InventoryStore& inv = mPtr.getClass().getInventoryStore(mPtr);
     MWWorld::ConstContainerStoreIterator weapon = inv.getSlot(MWWorld::InventoryStore::Slot_CarriedRight);
-    if (weapon == inv.end() || weapon->getType() != ESM::Weapon::sRecordId)
+    if (weapon == inv.end() || weapon->getType() != ESM::Weapon::sRecordId) {
         return;
+    }
 
     const VFS::Path::NormalizedView mesh = weapon->getClass().getModel(*weapon);
     std::string_view boneName = getHolsteredWeaponBoneName(*weapon);
-    if (mesh.empty() || boneName.empty())
+    if (mesh.empty() || boneName.empty()) {
         return;
+    }
 
     osg::Group* ammoNode = getBoneByName("Bip01 Ammo");
-    if (!ammoNode)
+    if (!ammoNode) {
         return;
+    }
 
     // Special case for throwing weapons - they do not use ammo, but they stack themselves
     bool suitableAmmo = false;
@@ -394,25 +438,29 @@ void ActorAnimation::updateQuiver() {
     if (weaponType->mWeaponClass == ESM::WeaponType::Thrown) {
         ammoCount = static_cast<std::uint32_t>(ammo->getCellRef().getCount());
         osg::Group* throwingWeaponNode = getBoneByName(weaponType->mAttachBone);
-        if (throwingWeaponNode && throwingWeaponNode->getNumChildren())
+        if (throwingWeaponNode && throwingWeaponNode->getNumChildren()) {
             ammoCount--;
+        }
 
         suitableAmmo = true;
     } else {
         ammo = inv.getSlot(MWWorld::InventoryStore::Slot_Ammunition);
-        if (ammo == inv.end())
+        if (ammo == inv.end()) {
             return;
+        }
 
         ammoCount = static_cast<std::uint32_t>(ammo->getCellRef().getCount());
         bool arrowAttached = isArrowAttached();
-        if (arrowAttached)
+        if (arrowAttached) {
             ammoCount--;
+        }
 
         suitableAmmo = ammo->get<ESM::Weapon>()->mBase->mData.mType == weaponType->mAmmoType;
     }
 
-    if (!suitableAmmo)
+    if (!suitableAmmo) {
         return;
+    }
 
     // We should not show more ammo than equipped and more than quiver mesh has
     ammoCount = std::min(ammoCount, ammoNode->getNumChildren());
@@ -420,8 +468,9 @@ void ActorAnimation::updateQuiver() {
     // Remove existing ammo nodes
     for (std::uint32_t i = 0; i < ammoNode->getNumChildren(); ++i) {
         osg::ref_ptr<osg::Group> arrowNode = ammoNode->getChild(i)->asGroup();
-        if (!arrowNode->getNumChildren())
+        if (!arrowNode->getNumChildren()) {
             continue;
+        }
 
         osg::ref_ptr<osg::Node> arrowChildNode = arrowNode->getChild(0);
         arrowNode->removeChild(arrowChildNode);
@@ -433,8 +482,9 @@ void ActorAnimation::updateQuiver() {
     for (std::uint32_t i = 0; i < ammoCount; ++i) {
         osg::ref_ptr<osg::Group> arrowNode = ammoNode->getChild(i)->asGroup();
         osg::ref_ptr<osg::Node> arrow = mResourceSystem->getSceneManager()->getInstance(model, arrowNode);
-        if (!ammo->getClass().getEnchantment(*ammo).empty())
+        if (!ammo->getClass().getEnchantment(*ammo).empty()) {
             mGlowUpdater = SceneUtil::addEnchantedGlow(arrow, mResourceSystem, glowColor);
+        }
     }
 }
 
@@ -446,24 +496,28 @@ void ActorAnimation::itemAdded(const MWWorld::ConstPtr& item, std::int32_t /*cou
         }
     }
 
-    if (!mPtr.getClass().hasInventoryStore(mPtr))
+    if (!mPtr.getClass().hasInventoryStore(mPtr)) {
         return;
+    }
 
     // If the count of equipped ammo or throwing weapon was changed, we should update quiver
     const MWWorld::InventoryStore& inv = mPtr.getClass().getInventoryStore(mPtr);
     MWWorld::ConstContainerStoreIterator weapon = inv.getSlot(MWWorld::InventoryStore::Slot_CarriedRight);
-    if (weapon == inv.end() || weapon->getType() != ESM::Weapon::sRecordId)
+    if (weapon == inv.end() || weapon->getType() != ESM::Weapon::sRecordId) {
         return;
+    }
 
     MWWorld::ConstContainerStoreIterator ammo = inv.end();
     const ESM::RefId type = weapon->get<ESM::Weapon>()->mBase->mData.mType;
-    if (MWMechanics::getWeaponType(type)->mWeaponClass == ESM::WeaponType::Thrown)
+    if (MWMechanics::getWeaponType(type)->mWeaponClass == ESM::WeaponType::Thrown) {
         ammo = weapon;
-    else
+    } else {
         ammo = inv.getSlot(MWWorld::InventoryStore::Slot_Ammunition);
+    }
 
-    if (ammo != inv.end() && item.getCellRef().getRefId() == ammo->getCellRef().getRefId())
+    if (ammo != inv.end() && item.getCellRef().getRefId() == ammo->getCellRef().getRefId()) {
         updateQuiver();
+    }
 }
 
 void ActorAnimation::itemRemoved(const MWWorld::ConstPtr& item, std::int32_t /*count*/) {
@@ -476,29 +530,34 @@ void ActorAnimation::itemRemoved(const MWWorld::ConstPtr& item, std::int32_t /*c
         }
     }
 
-    if (!mPtr.getClass().hasInventoryStore(mPtr))
+    if (!mPtr.getClass().hasInventoryStore(mPtr)) {
         return;
+    }
 
     // If the count of equipped ammo or throwing weapon was changed, we should update quiver
     const MWWorld::InventoryStore& inv = mPtr.getClass().getInventoryStore(mPtr);
     MWWorld::ConstContainerStoreIterator weapon = inv.getSlot(MWWorld::InventoryStore::Slot_CarriedRight);
-    if (weapon == inv.end() || weapon->getType() != ESM::Weapon::sRecordId)
+    if (weapon == inv.end() || weapon->getType() != ESM::Weapon::sRecordId) {
         return;
+    }
 
     MWWorld::ConstContainerStoreIterator ammo = inv.end();
     const ESM::RefId type = weapon->get<ESM::Weapon>()->mBase->mData.mType;
-    if (MWMechanics::getWeaponType(type)->mWeaponClass == ESM::WeaponType::Thrown)
+    if (MWMechanics::getWeaponType(type)->mWeaponClass == ESM::WeaponType::Thrown) {
         ammo = weapon;
-    else
+    } else {
         ammo = inv.getSlot(MWWorld::InventoryStore::Slot_Ammunition);
+    }
 
-    if (ammo != inv.end() && item.getCellRef().getRefId() == ammo->getCellRef().getRefId())
+    if (ammo != inv.end() && item.getCellRef().getRefId() == ammo->getCellRef().getRefId()) {
         updateQuiver();
+    }
 }
 
 void ActorAnimation::addHiddenItemLight(const MWWorld::ConstPtr& item, const ESM::Light* esmLight) {
-    if (mItemLights.contains(item))
+    if (mItemLights.contains(item)) {
         return;
+    }
 
     bool exterior = mPtr.isInCell() && mPtr.getCell()->getCell()->isExterior();
 
@@ -508,21 +567,24 @@ void ActorAnimation::addHiddenItemLight(const MWWorld::ConstPtr& item, const ESM
 
     mInsert->addChild(lightSource);
 
-    if (mLightListCallback && mPtr == MWMechanics::getPlayer())
+    if (mLightListCallback && mPtr == MWMechanics::getPlayer()) {
         mLightListCallback->getIgnoredLightSources().insert(lightSource.get());
+    }
 
     mItemLights.insert(std::make_pair(item, lightSource));
 }
 
 void ActorAnimation::removeHiddenItemLight(const MWWorld::ConstPtr& item) {
     auto iter = mItemLights.find(item);
-    if (iter == mItemLights.end())
+    if (iter == mItemLights.end()) {
         return;
+    }
 
     if (mLightListCallback && mPtr == MWMechanics::getPlayer()) {
         auto ignoredIter = mLightListCallback->getIgnoredLightSources().find(iter->second.get());
-        if (ignoredIter != mLightListCallback->getIgnoredLightSources().end())
+        if (ignoredIter != mLightListCallback->getIgnoredLightSources().end()) {
             mLightListCallback->getIgnoredLightSources().erase(ignoredIter);
+        }
     }
 
     mInsert->removeChild(iter->second);
@@ -535,7 +597,8 @@ void ActorAnimation::removeFromScene() {
 }
 
 void ActorAnimation::removeFromSceneImpl() {
-    for (const auto& [k, v] : mItemLights)
+    for (const auto& [k, v] : mItemLights) {
         mInsert->removeChild(v);
+    }
 }
 } // namespace MWRender

@@ -167,8 +167,10 @@ osg::Vec3f decodeSigned(const osg::Vec4f& encoded) {
 /// shade every surface it reached to NaN.
 Result<std::optional<Light>, std::string_view> finiteOnly(const Light& lamp) {
     if (!isFinite(lamp.mPosition) || !isFinite(lamp.mIntensity) || !std::isfinite(lamp.mReach)
-        || !std::isfinite(lamp.mSourceRadius) || !std::isfinite(lamp.mShadowRadius) || !std::isfinite(lamp.mClearance))
+        || !std::isfinite(lamp.mSourceRadius) || !std::isfinite(lamp.mShadowRadius)
+        || !std::isfinite(lamp.mClearance)) {
         return Err{ "a number it is made of is not finite" };
+    }
 
     return lamp;
 }
@@ -178,16 +180,18 @@ Result<std::optional<Light>, std::string_view> makeLight(
     const osg::Vec3f& colour, float radius, const osg::Vec3f& position) {
     // A light of no size lights nothing in the game either. One that is not a number at all
     // goes on to be refused with the rest of what is not finite.
-    if (std::isfinite(radius) && radius <= 0.0f)
+    if (std::isfinite(radius) && radius <= 0.0f) {
         return std::nullopt;
+    }
 
     // **A light that subtracts is a lamp of negative intensity**, which is what
     // `SceneUtil::createLightSource` builds out of a `Negative` record and what the record
     // overload builds to match: `Shaders::GpuLight::mIntensity` says what the trace does with
     // one. A colour that gives in one channel and takes in another is no record's.
     const bool takes = colour.x() < 0.0f || colour.y() < 0.0f || colour.z() < 0.0f;
-    if (takes && (colour.x() > 0.0f || colour.y() > 0.0f || colour.z() > 0.0f))
+    if (takes && (colour.x() > 0.0f || colour.y() > 0.0f || colour.z() > 0.0f)) {
         return Err{ "it gives light in one colour and takes it away in another" };
+    }
 
     return finiteOnly(Light{
         .mPosition = position,
@@ -212,8 +216,9 @@ Result<std::optional<Light>, std::string_view> makeSpellLight(
     const osg::Vec3f clamped(std::min(colour.x(), 1.0f), std::min(colour.y(), 1.0f), std::min(colour.z(), 1.0f));
     Result<std::optional<Light>, std::string_view> made
         = makeLight(clamped, radius, position + osg::Vec3f(0.0f, 0.0f, sSpellLightLift));
-    if (made.isOk() && made.value().has_value())
+    if (made.isOk() && made.value().has_value()) {
         capShadow(*made.value(), sSpellShadowMost);
+    }
     return made;
 }
 
@@ -223,8 +228,9 @@ void capShadow(Light& lamp, const float radius) {
 
 bool givesLight(const SceneUtil::LightSource& source) {
     const float radius = source.getSourceRadius();
-    if (!(std::isfinite(radius) && radius > 0.0f))
+    if (!(std::isfinite(radius) && radius > 0.0f)) {
         return false;
+    }
 
     // The controller's colour where there is one, as `lightColour` reads it: the game's
     // controller writes the flicker into the light's own diffuse every frame.
@@ -280,8 +286,9 @@ float lightBrightness(SceneUtil::LightController::LightType type, std::int32_t i
 }
 
 void Glow::addSheet(const Material& worn, const osg::BoundingBoxf& box, const osg::Matrixf& place, const float fade) {
-    if (!worn.isAdditive() || !box.valid())
+    if (!worn.isAdditive() || !box.valid()) {
         return;
+    }
 
     // What the crossing's alpha weighs, as `additiveAlong` weighs it: nothing under a blend
     // that adds whole, and the material's opacity under the instance's fade otherwise. The
@@ -301,13 +308,15 @@ void Glow::addSheet(const Material& worn, const osg::BoundingBoxf& box, const os
 void Glow::addSprites(const SpriteEmitter& emitter, const std::span<const Sprite> sprites, const osg::Vec3f& mean) {
     assert(sprites.size() == emitter.mCount && "an emitter handed sprites that are not its own");
 
-    if (!emitter.isAdditive() || sprites.empty())
+    if (!emitter.isAdditive() || sprites.empty()) {
         return;
+    }
 
     // `r^2 * L` a sprite, with the pi of the disc's area put on once by `makeLight`.
     osg::Vec3f discs;
-    for (const Sprite& sprite : sprites)
+    for (const Sprite& sprite : sprites) {
         discs += osg::componentMultiply(mean, sprite.mColour) * (sprite.mAlpha * sprite.mRadius * sprite.mRadius);
+    }
 
     mDiscs += discs * Shaders::SUNLIT_WHITE;
     mBall.expandBy(osg::BoundingSpheref(emitter.mCentre, emitter.mReach));
@@ -316,15 +325,18 @@ void Glow::addSprites(const SpriteEmitter& emitter, const std::span<const Sprite
 Result<std::optional<Light>, std::string_view> Glow::makeLight() const {
     // An effect of nothing, or of a point, glows nothing; a ball that is not a number is not
     // `valid` either, and goes on to be refused with the rest of what is not finite.
-    if (mLit || mBall.radius() <= 0.0f)
+    if (mLit || mBall.radius() <= 0.0f) {
         return std::nullopt;
+    }
 
     osg::Vec3f intensity = mDiscs * Shaders::PI;
-    if (mSheets.valid())
+    if (mSheets.valid()) {
         intensity += mRadiance * (2.0f * Shaders::PI * mSheets.radius() * mSheets.radius());
+    }
 
-    if (intensity == osg::Vec3f())
+    if (intensity == osg::Vec3f()) {
         return std::nullopt;
+    }
 
     // **A fill.** The ball is the source, so the shadow ray opens to the whole of it, and the
     // clearance too, so the ray stops at the ball and nothing inside it casts a shadow;
@@ -366,22 +378,27 @@ bool castsWherePlaced(const SceneUtil::LightCommon& record) {
 
 SceneUtil::LightController::LightType animationOf(const SceneUtil::LightCommon& record) {
     SceneUtil::LightController::LightType type = SceneUtil::LightController::LT_Normal;
-    if (record.mFlicker)
+    if (record.mFlicker) {
         type = SceneUtil::LightController::LT_Flicker;
-    if (record.mFlickerSlow)
+    }
+    if (record.mFlickerSlow) {
         type = SceneUtil::LightController::LT_FlickerSlow;
-    if (record.mPulse)
+    }
+    if (record.mPulse) {
         type = SceneUtil::LightController::LT_Pulse;
-    if (record.mPulseSlow)
+    }
+    if (record.mPulseSlow) {
         type = SceneUtil::LightController::LT_PulseSlow;
+    }
 
     return type;
 }
 
 Result<std::optional<Light>, std::string_view> makeLight(const SceneUtil::LightCommon& record,
     const osg::Vec3f& position, const double simulationTime, const std::int32_t id) {
-    if (!castsWherePlaced(record))
+    if (!castsWherePlaced(record)) {
         return std::nullopt;
+    }
 
     // Described the way the graph describes it, so the test above answers for both: the two
     // negate on opposite sides of the sRGB conversion, so what they agree on is the sign, which

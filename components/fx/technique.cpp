@@ -118,27 +118,31 @@ bool Technique::compile() {
 
         parse(std::move(source));
 
-        if (mPassKeys.empty())
+        if (mPassKeys.empty()) {
             error("no pass list found, ensure you define one in a 'technique' block");
+        }
 
         std::int32_t swaps = 0;
 
         for (auto& name : mPassKeys) {
             auto it = mPassMap.find(name);
 
-            if (it == mPassMap.end())
+            if (it == mPassMap.end()) {
                 error(
                     std::format("pass '{}' was found in the pass list, but there was no matching 'fragment', "
                                 "'vertex' or 'compute' block",
                         name));
+            }
 
             if (mLastAppliedType != Pass::Type::None && mLastAppliedType != it->second->mType) {
                 swaps++;
-                if (swaps == 2)
+                if (swaps == 2) {
                     Log(Debug::Warning) << "compute and pixel shaders are being swapped multiple times in shader "
                                            "chain, this can lead to serious performance drain.";
-            } else
+                }
+            } else {
                 mLastAppliedType = it->second->mType;
+            }
 
             if (Stereo::getMultiview()) {
                 mGLSLExtensions.insert("GL_OVR_multiview");
@@ -150,15 +154,17 @@ bool Technique::compile() {
 
             if (!it->second->mTarget.empty()) {
                 auto rtIt = mRenderTargets.find(it->second->mTarget);
-                if (rtIt == mRenderTargets.end())
+                if (rtIt == mRenderTargets.end()) {
                     error(std::format("target '{}' not defined", it->second->mTarget));
+                }
             }
 
             mPasses.emplace_back(it->second);
         }
 
-        if (mPasses.empty())
+        if (mPasses.empty()) {
             error("invalid pass list, no passes defined for technique");
+        }
 
         mValid = true;
     } catch (const std::runtime_error& e) {
@@ -189,19 +195,22 @@ bool Technique::setLastModificationTime(std::filesystem::file_time_type timeStam
 
 template <>
 void Technique::parseBlockImp<Lexer::Shared>() {
-    if (!mLexer->jump())
+    if (!mLexer->jump()) {
         error("unterminated 'shared' block, expected closing brackets");
+    }
 
-    if (!mShared.empty())
+    if (!mShared.empty()) {
         error("repeated 'shared' block, only one allowed per technique file");
+    }
 
     mShared = getBlockWithLineDirective();
 }
 
 template <>
 void Technique::parseBlockImp<Lexer::Technique>() {
-    if (!mPassKeys.empty())
+    if (!mPassKeys.empty()) {
         error("exactly one 'technique' block can appear per file");
+    }
 
     while (!isNext<Lexer::Close_bracket>() && !isNext<Lexer::Eof>()) {
         expect<Lexer::Literal>();
@@ -210,46 +219,50 @@ void Technique::parseBlockImp<Lexer::Technique>() {
 
         expect<Lexer::Equal>();
 
-        if (key == "passes")
+        if (key == "passes") {
             mPassKeys = parseLiteralList<Lexer::Comma>();
-        else if (key == "version")
+        } else if (key == "version") {
             mVersion = parseString();
-        else if (key == "description")
+        } else if (key == "description") {
             mDescription = parseString();
-        else if (key == "author")
+        } else if (key == "author") {
             mAuthor = parseString();
-        else if (key == "glsl_version")
+        } else if (key == "glsl_version") {
             mGLSLVersion = std::max(mGLSLVersion, parseInteger());
-        else if (key == "flags")
+        } else if (key == "flags") {
             mFlags = parseFlags();
-        else if (key == "hdr")
+        } else if (key == "hdr") {
             mHDR = parseBool();
-        else if (key == "pass_normals")
+        } else if (key == "pass_normals") {
             mNormals = parseBool() && mSupportsNormals;
-        else if (key == "pass_lights")
+        } else if (key == "pass_lights") {
             mLights = parseBool();
-        else if (key == "glsl_profile") {
+        } else if (key == "glsl_profile") {
             expect<Lexer::String>();
             mGLSLProfile = std::get<Lexer::String>(mToken).mValue;
         } else if (key == "glsl_extensions") {
-            for (const auto& ext : parseLiteralList<Lexer::Comma>())
+            for (const auto& ext : parseLiteralList<Lexer::Comma>()) {
                 mGLSLExtensions.emplace(ext);
-        } else if (key == "dynamic")
+            }
+        } else if (key == "dynamic") {
             mDynamic = parseBool();
-        else
+        } else {
             error(std::format("unexpected key '{}'", key));
+        }
 
         expect<Lexer::SemiColon>();
     }
 
-    if (mPassKeys.empty())
+    if (mPassKeys.empty()) {
         error("pass list in 'technique' block cannot be empty.");
+    }
 }
 
 template <>
 void Technique::parseBlockImp<Lexer::Render_Target>() {
-    if (mRenderTargets.contains(mBlockName))
+    if (mRenderTargets.contains(mBlockName)) {
         error(std::format("redeclaration of render target '{}'", mBlockName));
+    }
 
     Fx::Types::RenderTarget rt;
     rt.mTarget->setTextureSize(mWidth, mHeight);
@@ -267,34 +280,35 @@ void Technique::parseBlockImp<Lexer::Render_Target>() {
 
         expect<Lexer::Equal>();
 
-        if (key == "min_filter")
+        if (key == "min_filter") {
             rt.mTarget->setFilter(osg::Texture2D::MIN_FILTER, parseFilterMode());
-        else if (key == "mag_filter")
+        } else if (key == "mag_filter") {
             rt.mTarget->setFilter(osg::Texture2D::MAG_FILTER, parseFilterMode());
-        else if (key == "wrap_s")
+        } else if (key == "wrap_s") {
             rt.mTarget->setWrap(osg::Texture2D::WRAP_S, parseWrapMode());
-        else if (key == "wrap_t")
+        } else if (key == "wrap_t") {
             rt.mTarget->setWrap(osg::Texture2D::WRAP_T, parseWrapMode());
-        else if (key == "width_ratio")
+        } else if (key == "width_ratio") {
             rt.mSize.mWidthRatio = parseFloat();
-        else if (key == "height_ratio")
+        } else if (key == "height_ratio") {
             rt.mSize.mHeightRatio = parseFloat();
-        else if (key == "width")
+        } else if (key == "width") {
             rt.mSize.mWidth = parseInteger();
-        else if (key == "height")
+        } else if (key == "height") {
             rt.mSize.mHeight = parseInteger();
-        else if (key == "internal_format")
+        } else if (key == "internal_format") {
             rt.mTarget->setInternalFormat(parseInternalFormat());
-        else if (key == "source_type")
+        } else if (key == "source_type") {
             rt.mTarget->setSourceType(static_cast<GLenum>(parseSourceType()));
-        else if (key == "source_format")
+        } else if (key == "source_format") {
             rt.mTarget->setSourceFormat(static_cast<GLenum>(parseSourceFormat()));
-        else if (key == "mipmaps")
+        } else if (key == "mipmaps") {
             rt.mMipMap = parseBool();
-        else if (key == "clear_color")
+        } else if (key == "clear_color") {
             rt.mClearColor = parseVec<osg::Vec4f, Lexer::Vec4>();
-        else
+        } else {
             error(std::format("unexpected key '{}'", key));
+        }
 
         expect<Lexer::SemiColon>();
     }
@@ -304,77 +318,87 @@ void Technique::parseBlockImp<Lexer::Render_Target>() {
 
 template <>
 void Technique::parseBlockImp<Lexer::Vertex>() {
-    if (!mLexer->jump())
+    if (!mLexer->jump()) {
         error("unterminated 'vertex' block, expected closing brackets");
+    }
 
     auto& pass = mPassMap[mBlockName];
 
-    if (!pass)
+    if (!pass) {
         pass = std::make_shared<Fx::Pass>();
+    }
 
     pass->mName = mBlockName;
 
-    if (pass->mCompute)
+    if (pass->mCompute) {
         error("'compute' block already defined. Usage is ambiguous.");
-    else if (!pass->mVertex)
+    } else if (!pass->mVertex) {
         pass->mVertex = new osg::Shader(osg::Shader::VERTEX, getBlockWithLineDirective());
-    else
+    } else {
         error(std::format("duplicate vertex shader for block '{}'", mBlockName));
+    }
 
     pass->mType = Pass::Type::Pixel;
 }
 
 template <>
 void Technique::parseBlockImp<Lexer::Fragment>() {
-    if (!mLexer->jump())
+    if (!mLexer->jump()) {
         error("unterminated 'fragment' block, expected closing brackets");
+    }
 
     auto& pass = mPassMap[mBlockName];
 
-    if (!pass)
+    if (!pass) {
         pass = std::make_shared<Fx::Pass>();
+    }
 
     pass->mUBO = mUBO;
     pass->mName = mBlockName;
 
-    if (pass->mCompute)
+    if (pass->mCompute) {
         error("'compute' block already defined. Usage is ambiguous.");
-    else if (!pass->mFragment)
+    } else if (!pass->mFragment) {
         pass->mFragment = new osg::Shader(osg::Shader::FRAGMENT, getBlockWithLineDirective());
-    else
+    } else {
         error(std::format("duplicate fragment shader for block '{}'", mBlockName));
+    }
 
     pass->mType = Pass::Type::Pixel;
 }
 
 template <>
 void Technique::parseBlockImp<Lexer::Compute>() {
-    if (!mLexer->jump())
+    if (!mLexer->jump()) {
         error("unterminated 'compute' block, expected closing brackets");
+    }
 
     auto& pass = mPassMap[mBlockName];
 
-    if (!pass)
+    if (!pass) {
         pass = std::make_shared<Fx::Pass>();
+    }
 
     pass->mName = mBlockName;
 
-    if (pass->mFragment)
+    if (pass->mFragment) {
         error("'fragment' block already defined. Usage is ambiguous.");
-    else if (pass->mVertex)
+    } else if (pass->mVertex) {
         error("'vertex' block already defined. Usage is ambiguous.");
-    else if (!pass->mFragment)
+    } else if (!pass->mFragment) {
         pass->mCompute = new osg::Shader(osg::Shader::COMPUTE, getBlockWithLineDirective());
-    else
+    } else {
         error(std::format("duplicate compute shader for block '{}'", mBlockName));
+    }
 
     pass->mType = Pass::Type::Compute;
 }
 
 template <class T>
 void Technique::parseSampler() {
-    if (findUniform(mBlockName) != mDefinedUniforms.end())
+    if (findUniform(mBlockName) != mDefinedUniforms.end()) {
         error(std::format("redeclaration of uniform '{}'", mBlockName));
+    }
 
     ProxyTextureData proxy;
     osg::ref_ptr<osg::Texture> sampler;
@@ -393,57 +417,64 @@ void Technique::parseSampler() {
 
         expect<Lexer::Equal>();
 
-        if (!is1D && key == "min_filter")
+        if (!is1D && key == "min_filter") {
             proxy.mMinFilter = parseFilterMode();
-        else if (!is1D && key == "mag_filter")
+        } else if (!is1D && key == "mag_filter") {
             proxy.mMagFilter = parseFilterMode();
-        else if (key == "wrap_s")
+        } else if (key == "wrap_s") {
             proxy.mWrapS = parseWrapMode();
-        else if (key == "wrap_t")
+        } else if (key == "wrap_t") {
             proxy.mWrapT = parseWrapMode();
-        else if (is3D && key == "wrap_r")
+        } else if (is3D && key == "wrap_r") {
             proxy.mWrapR = parseWrapMode();
-        else if (key == "compression")
+        } else if (key == "compression") {
             proxy.mCompression = parseCompression();
-        else if (key == "source_type")
+        } else if (key == "source_type") {
             proxy.mSourceType = parseSourceType();
-        else if (key == "source_format")
+        } else if (key == "source_format") {
             proxy.mSourceFormat = parseSourceFormat();
-        else if (key == "internal_format")
+        } else if (key == "internal_format") {
             proxy.mInternalFormat = parseInternalFormat();
-        else if (key == "source") {
+        } else if (key == "source") {
             expect<Lexer::String>();
             const osg::ref_ptr<osg::Image> image
                 = mImageManager.getImage(VFS::Path::Normalized(std::get<Lexer::String>(mToken).mValue), is3D);
-            if constexpr (is1D)
+            if constexpr (is1D) {
                 sampler = new osg::Texture1D(image);
-            else if constexpr (is3D)
+            } else if constexpr (is3D) {
                 sampler = new osg::Texture3D(image);
-            else
+            } else {
                 sampler = new osg::Texture2D(image);
-        } else
+            }
+        } else {
             error(std::format("unexpected key '{}'", key));
+        }
 
         expect<Lexer::SemiColon>();
     }
-    if (!sampler)
+    if (!sampler) {
         error(std::format("{} '{}' requires a filename", T::mRepresentation, mBlockName));
+    }
 
     if (!is1D) {
         sampler->setFilter(osg::Texture::MIN_FILTER, proxy.mMinFilter);
         sampler->setFilter(osg::Texture::MAG_FILTER, proxy.mMagFilter);
     }
-    if (is3D)
+    if (is3D) {
         sampler->setWrap(osg::Texture::WRAP_R, proxy.mWrapR);
+    }
     sampler->setWrap(osg::Texture::WRAP_S, proxy.mWrapS);
     sampler->setWrap(osg::Texture::WRAP_T, proxy.mWrapT);
     sampler->setInternalFormatMode(proxy.mCompression);
-    if (proxy.mInternalFormat.has_value())
+    if (proxy.mInternalFormat.has_value()) {
         sampler->setInternalFormat(proxy.mInternalFormat.value());
-    if (proxy.mSourceType.has_value())
+    }
+    if (proxy.mSourceType.has_value()) {
         sampler->setSourceType(static_cast<GLenum>(proxy.mSourceType.value()));
-    if (proxy.mInternalFormat.has_value())
+    }
+    if (proxy.mInternalFormat.has_value()) {
         sampler->setSourceFormat(static_cast<GLenum>(proxy.mInternalFormat.value()));
+    }
     sampler->setName(std::string{ mBlockName });
     sampler->setResizeNonPowerOfTwoHint(false);
 
@@ -478,8 +509,9 @@ SrcT Technique::getUniformValue() {
 
 template <class SrcT, class T>
 void Technique::parseUniform() {
-    if (findUniform(mBlockName) != mDefinedUniforms.end())
+    if (findUniform(mBlockName) != mDefinedUniforms.end()) {
         error(std::format("redeclaration of uniform '{}'", mBlockName));
+    }
 
     std::shared_ptr<Types::UniformBase> uniform = std::make_shared<Types::UniformBase>();
     Types::Uniform<SrcT> data = Types::Uniform<SrcT>();
@@ -494,22 +526,23 @@ void Technique::parseUniform() {
         if (key == "default") {
             data.mDefault = getUniformValue<SrcT, T>();
         } else if (key == "size") {
-            if constexpr (std::is_same_v<bool, SrcT>)
+            if constexpr (std::is_same_v<bool, SrcT>) {
                 error("bool arrays currently unsupported");
-            else {
+            } else {
                 std::int32_t size = parseInteger();
-                if (size > 1)
+                if (size > 1) {
                     data.mArray = std::vector<SrcT>(static_cast<std::size_t>(size));
+                }
             }
         } else if (key == "min") {
             data.mMin = getUniformValue<SrcT, T>();
         } else if (key == "max") {
             data.mMax = getUniformValue<SrcT, T>();
-        } else if (key == "step")
+        } else if (key == "step") {
             uniform->mStep = parseFloat();
-        else if (key == "static")
+        } else if (key == "static") {
             uniform->mStatic = parseBool();
-        else if (key == "description") {
+        } else if (key == "description") {
             uniform->mDescription = parseString();
         } else if (key == "header") {
             uniform->mHeader = parseString();
@@ -517,14 +550,16 @@ void Technique::parseUniform() {
             uniform->mDisplayName = parseString();
         } else if (key == "widget_type") {
             parseWidgetType<SrcT, T>(data);
-        } else
+        } else {
             error(std::format("unexpected key '{}'", key));
+        }
 
         expect<Lexer::SemiColon>();
     }
 
-    if (data.isArray())
+    if (data.isArray()) {
         uniform->mStatic = false;
+    }
 
     uniform->mName = mBlockName;
     uniform->mData = data;
@@ -532,8 +567,9 @@ void Technique::parseUniform() {
 
     if (data.mArray) {
         if constexpr (!std::is_same_v<bool, SrcT>) {
-            if (auto cached = Settings::ShaderManager::get().getValue<std::vector<SrcT>>(mName, uniform->mName))
+            if (auto cached = Settings::ShaderManager::get().getValue<std::vector<SrcT>>(mName, uniform->mName)) {
                 uniform->setValue(cached.value());
+            }
         }
     } else if (auto cached = Settings::ShaderManager::get().getValue<SrcT>(mName, uniform->mName)) {
         uniform->setValue(cached.value());
@@ -591,10 +627,11 @@ template <class T>
 void Technique::expect(std::string_view err) {
     mToken = mLexer->next();
     if (!std::holds_alternative<T>(mToken)) {
-        if (err.empty())
+        if (err.empty()) {
             error(std::format("Expected {}", T::mRepresentation));
-        else
+        } else {
             error(std::format("{}. Expected {}", err, T::mRepresentation));
+        }
     }
 }
 
@@ -602,10 +639,11 @@ template <class T, class T2>
 void Technique::expect(std::string_view err) {
     mToken = mLexer->next();
     if (!std::holds_alternative<T>(mToken) && !std::holds_alternative<T2>(mToken)) {
-        if (err.empty())
+        if (err.empty()) {
             error(std::format("Expected {} or {}", T::mRepresentation, T2::mRepresentation));
-        else
+        } else {
             error(std::format("{}. Expected {} or {}", err, T::mRepresentation, T2::mRepresentation));
+        }
     }
 }
 
@@ -624,38 +662,39 @@ void Technique::parse(std::string&& buffer) {
             [this](auto&& arg) {
                 using T = std::decay_t<decltype(arg)>;
 
-                if constexpr (std::is_same_v<Lexer::Shared, T>)
+                if constexpr (std::is_same_v<Lexer::Shared, T>) {
                     parseBlock<Lexer::Shared>(false);
-                else if constexpr (std::is_same_v<Lexer::Technique, T>)
+                } else if constexpr (std::is_same_v<Lexer::Technique, T>) {
                     parseBlock<Lexer::Technique>(false);
-                else if constexpr (std::is_same_v<Lexer::Render_Target, T>)
+                } else if constexpr (std::is_same_v<Lexer::Render_Target, T>) {
                     parseBlock<Lexer::Render_Target>();
-                else if constexpr (std::is_same_v<Lexer::Vertex, T>)
+                } else if constexpr (std::is_same_v<Lexer::Vertex, T>) {
                     parseBlock<Lexer::Vertex>();
-                else if constexpr (std::is_same_v<Lexer::Fragment, T>)
+                } else if constexpr (std::is_same_v<Lexer::Fragment, T>) {
                     parseBlock<Lexer::Fragment>();
-                else if constexpr (std::is_same_v<Lexer::Compute, T>)
+                } else if constexpr (std::is_same_v<Lexer::Compute, T>) {
                     parseBlock<Lexer::Compute>();
-                else if constexpr (std::is_same_v<Lexer::Sampler_1D, T>)
+                } else if constexpr (std::is_same_v<Lexer::Sampler_1D, T>) {
                     parseBlock<Lexer::Sampler_1D>();
-                else if constexpr (std::is_same_v<Lexer::Sampler_2D, T>)
+                } else if constexpr (std::is_same_v<Lexer::Sampler_2D, T>) {
                     parseBlock<Lexer::Sampler_2D>();
-                else if constexpr (std::is_same_v<Lexer::Sampler_3D, T>)
+                } else if constexpr (std::is_same_v<Lexer::Sampler_3D, T>) {
                     parseBlock<Lexer::Sampler_3D>();
-                else if constexpr (std::is_same_v<Lexer::Uniform_Bool, T>)
+                } else if constexpr (std::is_same_v<Lexer::Uniform_Bool, T>) {
                     parseBlock<Lexer::Uniform_Bool>();
-                else if constexpr (std::is_same_v<Lexer::Uniform_Float, T>)
+                } else if constexpr (std::is_same_v<Lexer::Uniform_Float, T>) {
                     parseBlock<Lexer::Uniform_Float>();
-                else if constexpr (std::is_same_v<Lexer::Uniform_Int, T>)
+                } else if constexpr (std::is_same_v<Lexer::Uniform_Int, T>) {
                     parseBlock<Lexer::Uniform_Int>();
-                else if constexpr (std::is_same_v<Lexer::Uniform_Vec2, T>)
+                } else if constexpr (std::is_same_v<Lexer::Uniform_Vec2, T>) {
                     parseBlock<Lexer::Uniform_Vec2>();
-                else if constexpr (std::is_same_v<Lexer::Uniform_Vec3, T>)
+                } else if constexpr (std::is_same_v<Lexer::Uniform_Vec3, T>) {
                     parseBlock<Lexer::Uniform_Vec3>();
-                else if constexpr (std::is_same_v<Lexer::Uniform_Vec4, T>)
+                } else if constexpr (std::is_same_v<Lexer::Uniform_Vec4, T>) {
                     parseBlock<Lexer::Uniform_Vec4>();
-                else
+                } else {
                     error("invalid top level block");
+                }
             },
             t);
     }
@@ -670,8 +709,9 @@ void Technique::parseBlock(bool named) {
 
         mBlockName = std::get<Lexer::Literal>(mToken).mValue;
 
-        if (isNext<Lexer::Open_Parenthesis>())
+        if (isNext<Lexer::Open_Parenthesis>()) {
             parseBlockHeader();
+        }
     }
 
     expect<Lexer::Open_bracket>();
@@ -690,8 +730,9 @@ std::vector<std::string_view> Technique::parseLiteralList() {
 
         data.emplace_back(std::get<Lexer::Literal>(mToken).mValue);
 
-        if (!isNext<TDelimeter>())
+        if (!isNext<TDelimeter>()) {
             break;
+        }
 
         mLexer->next();
     }
@@ -709,8 +750,9 @@ void Technique::parseBlockHeader() {
 
     auto& pass = mPassMap[mBlockName];
 
-    if (!pass)
+    if (!pass) {
         pass = std::make_shared<Fx::Pass>();
+    }
 
     while (!isNext<Lexer::Eof>()) {
         expect<Lexer::Literal>("invalid key in block header");
@@ -742,22 +784,26 @@ void Technique::parseBlockHeader() {
 
             pass->mBlendSource = blendSrc;
             pass->mBlendDest = blendDest;
-            if (blendEq != osg::BlendEquation::FUNC_ADD)
+            if (blendEq != osg::BlendEquation::FUNC_ADD) {
                 pass->mBlendEq = blendEq;
-        } else
+            }
+        } else {
             error(std::format("unrecognized key '{}' in block header", key));
+        }
 
         mToken = mLexer->next();
 
         if (std::holds_alternative<Lexer::Comma>(mToken)) {
-            if (std::holds_alternative<Lexer::Close_Parenthesis>(mLexer->peek()))
+            if (std::holds_alternative<Lexer::Close_Parenthesis>(mLexer->peek())) {
                 error(std::format("leading comma in '{}' is not allowed", mBlockName));
-            else
+            } else {
                 continue;
+            }
         }
 
-        if (std::holds_alternative<Lexer::Close_Parenthesis>(mToken))
+        if (std::holds_alternative<Lexer::Close_Parenthesis>(mToken)) {
             return;
+        }
     }
 
     error("malformed block header");
@@ -770,15 +816,17 @@ std::string_view Technique::asLiteral() const {
 FlagsType Technique::parseFlags() {
     auto parseBit = [this](std::string_view term) {
         for (const auto& [identifer, bit] : Constants::TechniqueFlag) {
-            if (Misc::StringUtils::ciEqual(term, identifer))
+            if (Misc::StringUtils::ciEqual(term, identifer)) {
                 return bit;
+            }
         }
         error(std::format("unrecognized flag '{}'", term));
     };
 
     FlagsType flag = 0;
-    for (const auto& bit : parseLiteralList<Lexer::Comma>())
+    for (const auto& bit : parseLiteralList<Lexer::Comma>()) {
         flag |= parseBit(bit);
+    }
 
     return flag;
 }
@@ -787,8 +835,9 @@ osg::Texture::FilterMode Technique::parseFilterMode() {
     expect<Lexer::Literal>();
 
     for (const auto& [identifer, mode] : Constants::FilterMode) {
-        if (asLiteral() == identifer)
+        if (asLiteral() == identifer) {
             return mode;
+        }
     }
 
     error(std::format("unrecognized filter mode '{}'", asLiteral()));
@@ -798,14 +847,16 @@ osg::Texture::WrapMode Technique::parseWrapMode() {
     expect<Lexer::Literal>();
 
     for (const auto& [identifer, mode] : Constants::WrapMode) {
-        if (asLiteral() == identifer)
+        if (asLiteral() == identifer) {
             return mode;
+        }
     }
 
-    if (asLiteral() == "clamp")
+    if (asLiteral() == "clamp") {
         error(
             "unsupported wrap mode 'clamp'; 'clamp_to_edge' was likely intended, look for an updated shader or "
             "contact author");
+    }
 
     error(std::format("unrecognized wrap mode '{}'", asLiteral()));
 }
@@ -814,8 +865,9 @@ osg::Texture::InternalFormatMode Technique::parseCompression() {
     expect<Lexer::Literal>();
 
     for (const auto& [identifer, mode] : Constants::Compression) {
-        if (asLiteral() == identifer)
+        if (asLiteral() == identifer) {
             return mode;
+        }
     }
 
     error(std::format("unrecognized compression '{}'", asLiteral()));
@@ -825,8 +877,9 @@ std::int32_t Technique::parseInternalFormat() {
     expect<Lexer::Literal>();
 
     for (const auto& [identifer, mode] : Constants::InternalFormat) {
-        if (asLiteral() == identifer)
+        if (asLiteral() == identifer) {
             return mode;
+        }
     }
 
     error(std::format("unrecognized internal format '{}'", asLiteral()));
@@ -836,8 +889,9 @@ std::int32_t Technique::parseSourceType() {
     expect<Lexer::Literal>();
 
     for (const auto& [identifer, mode] : Constants::SourceType) {
-        if (asLiteral() == identifer)
+        if (asLiteral() == identifer) {
             return mode;
+        }
     }
 
     error(std::format("unrecognized source type '{}'", asLiteral()));
@@ -847,8 +901,9 @@ std::int32_t Technique::parseSourceFormat() {
     expect<Lexer::Literal>();
 
     for (const auto& [identifer, mode] : Constants::SourceFormat) {
-        if (asLiteral() == identifer)
+        if (asLiteral() == identifer) {
             return mode;
+        }
     }
 
     error(std::format("unrecognized source format '{}'", asLiteral()));
@@ -858,8 +913,9 @@ osg::BlendEquation::Equation Technique::parseBlendEquation() {
     expect<Lexer::Literal>();
 
     for (const auto& [identifer, mode] : Constants::BlendEquation) {
-        if (asLiteral() == identifer)
+        if (asLiteral() == identifer) {
             return mode;
+        }
     }
 
     error(std::format("unrecognized blend equation '{}'", asLiteral()));
@@ -869,8 +925,9 @@ osg::BlendFunc::BlendFuncMode Technique::parseBlendFuncMode() {
     expect<Lexer::Literal>();
 
     for (const auto& [identifer, mode] : Constants::BlendFunc) {
-        if (asLiteral() == identifer)
+        if (asLiteral() == identifer) {
             return mode;
+        }
     }
 
     error(std::format("unrecognized blend function '{}'", asLiteral()));
@@ -926,10 +983,12 @@ void Technique::parseWidgetType(Types::Uniform<SrcT>& uniform) {
 bool Technique::parseBool() {
     mToken = mLexer->next();
 
-    if (std::holds_alternative<Lexer::True>(mToken))
+    if (std::holds_alternative<Lexer::True>(mToken)) {
         return true;
-    if (std::holds_alternative<Lexer::False>(mToken))
+    }
+    if (std::holds_alternative<Lexer::False>(mToken)) {
         return false;
+    }
 
     error("expected 'true' or 'false' as boolean value");
 }
@@ -943,10 +1002,12 @@ std::string_view Technique::parseString() {
 float Technique::parseFloat() {
     mToken = mLexer->next();
 
-    if (std::holds_alternative<Lexer::Float>(mToken))
+    if (std::holds_alternative<Lexer::Float>(mToken)) {
         return std::get<Lexer::Float>(mToken).mValue;
-    if (std::holds_alternative<Lexer::Integer>(mToken))
+    }
+    if (std::holds_alternative<Lexer::Integer>(mToken)) {
         return static_cast<float>(std::get<Lexer::Integer>(mToken).mValue);
+    }
 
     error("expected float value");
 }
@@ -967,8 +1028,9 @@ OSGVec Technique::parseVec() {
     for (std::int32_t i = 0; i < OSGVec::num_components; ++i) {
         value.ptr()[i] = parseFloat();
 
-        if (i < OSGVec::num_components - 1)
+        if (i < OSGVec::num_components - 1) {
             expect<Lexer::Comma>();
+        }
     }
 
     expect<Lexer::Close_Parenthesis>("check definition of the vector");

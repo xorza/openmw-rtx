@@ -70,11 +70,13 @@ public:
         osg::ref_ptr<osg::StateSet> stateset = new osg::StateSet;
         auto& sm = Stereo::Manager::instance();
         auto* fullViewport = camera->getViewport();
-        if (sm.getEye(cv) == Stereo::Eye::Left)
+        if (sm.getEye(cv) == Stereo::Eye::Left) {
             stateset->setAttributeAndModes(new osg::Viewport(0, 0, fullViewport->width() / 2, fullViewport->height()));
-        if (sm.getEye(cv) == Stereo::Eye::Right)
+        }
+        if (sm.getEye(cv) == Stereo::Eye::Right) {
             stateset->setAttributeAndModes(
                 new osg::Viewport(fullViewport->width() / 2, 0, fullViewport->width() / 2, fullViewport->height()));
+        }
 
         cv->pushStateSet(stateset);
         traverse(camera, cv);
@@ -131,8 +133,9 @@ PostProcessor::PostProcessor(RenderingManager& rendering, osgViewer::Viewer* vie
 
     std::shared_ptr<LuminanceCalculator> luminanceCalculator = std::make_shared<LuminanceCalculator>(shaderManager);
 
-    for (auto& canvas : mCanvases)
+    for (auto& canvas : mCanvases) {
         canvas = new PingPongCanvas(shaderManager, luminanceCalculator);
+    }
 
     mHUDCamera->setReferenceFrame(osg::Camera::ABSOLUTE_RF);
     mHUDCamera->setRenderOrder(osg::Camera::POST_RENDER);
@@ -202,13 +205,15 @@ PostProcessor::PostProcessor(RenderingManager& rendering, osgViewer::Viewer* vie
     mWidth = frame.x();
     mHeight = frame.y();
 
-    if (!ext->glDisablei && ext->glDisableIndexedEXT)
+    if (!ext->glDisablei && ext->glDisableIndexedEXT) {
         ext->glDisablei = ext->glDisableIndexedEXT;
+    }
 
-    if (ext->glDisablei)
+    if (ext->glDisablei) {
         mNormalsSupported = true;
-    else
+    } else {
         Log(Debug::Error) << "'glDisablei' unsupported, pass normals will not be available to shaders.";
+    }
 
     mGLSLVersion = static_cast<std::int32_t>(ext->glslLanguageVersion * 100);
     mUBO = ext->isUniformBufferObjectSupported && mGLSLVersion >= 330;
@@ -223,8 +228,9 @@ PostProcessor::PostProcessor(RenderingManager& rendering, osgViewer::Viewer* vie
 
     setCullCallback(mStateUpdater);
 
-    if (mUsePostProcessing)
+    if (mUsePostProcessing) {
         enable();
+    }
 }
 
 void PostProcessor::setupTransparentBin(const Water* water) {
@@ -235,15 +241,17 @@ void PostProcessor::setupTransparentBin(const Water* water) {
 }
 
 PostProcessor::~PostProcessor() {
-    if (auto* bin = osgUtil::RenderBin::getRenderBinPrototype("DepthSortedBin"))
+    if (auto* bin = osgUtil::RenderBin::getRenderBinPrototype("DepthSortedBin")) {
         bin->setDrawCallback(nullptr);
+    }
 }
 
 void PostProcessor::resize() {
     mHUDCamera->resize(mWidth, mHeight);
     mViewer->getCamera()->resize(mWidth, mHeight);
-    if (Stereo::getStereo())
+    if (Stereo::getStereo()) {
         Stereo::Manager::instance().screenResolutionChanged();
+    }
 
     std::size_t frameId = frame() % 2;
 
@@ -279,12 +287,16 @@ void PostProcessor::disable() {
 void PostProcessor::releaseGLObjects(osg::State* state) const {
     osg::Group::releaseGLObjects(state);
 
-    for (const FBOArray& fbos : mFbos)
-        for (const osg::ref_ptr<osg::FrameBufferObject>& fbo : fbos)
+    for (const FBOArray& fbos : mFbos) {
+        for (const osg::ref_ptr<osg::FrameBufferObject>& fbo : fbos) {
             osg::releaseGLObjects(fbo, state);
-    for (const TextureArray& textures : mTextures)
-        for (const osg::ref_ptr<osg::Texture>& texture : textures)
+        }
+    }
+    for (const TextureArray& textures : mTextures) {
+        for (const osg::ref_ptr<osg::Texture>& texture : textures) {
             osg::releaseGLObjects(texture, state);
+        }
+    }
 
     osg::releaseGLObjects(mTransparentDepthPostPass, state);
     osg::releaseGLObjects(mOpaqueColorResolve, state);
@@ -293,10 +305,11 @@ void PostProcessor::releaseGLObjects(osg::State* state) const {
 void PostProcessor::traverse(osg::NodeVisitor& nv) {
     std::uint32_t frameId = nv.getTraversalNumber() % 2;
 
-    if (nv.getVisitorType() == osg::NodeVisitor::CULL_VISITOR)
+    if (nv.getVisitorType() == osg::NodeVisitor::CULL_VISITOR) {
         cull(frameId, static_cast<osgUtil::CullVisitor*>(&nv));
-    else if (nv.getVisitorType() == osg::NodeVisitor::UPDATE_VISITOR)
+    } else if (nv.getVisitorType() == osg::NodeVisitor::UPDATE_VISITOR) {
         update(frameId);
+    }
 
     osg::Group::traverse(nv);
 }
@@ -304,8 +317,9 @@ void PostProcessor::traverse(osg::NodeVisitor& nv) {
 void PostProcessor::cull(std::uint32_t frameId, osgUtil::CullVisitor* cv) {
     if (const auto& fbo = getFbo(FBO_Intercept, frameId)) {
         osgUtil::RenderStage* rs = cv->getRenderStage();
-        if (rs && rs->getMultisampleResolveFramebufferObject())
+        if (rs && rs->getMultisampleResolveFramebufferObject()) {
             rs->setMultisampleResolveFramebufferObject(fbo);
+        }
     }
 
     mCanvases[frameId]->setPostProcessing(mUsePostProcessing);
@@ -348,45 +362,52 @@ void PostProcessor::cull(std::uint32_t frameId, osgUtil::CullVisitor* cv) {
 
         for (const auto& dispatchNode : mCanvases[frameId]->getPasses()) {
             for (auto& uniform : dispatchNode.mHandle->getUniformMap()) {
-                if (uniform->getType().has_value() && !uniform->mSamplerType)
-                    if (auto* u = dispatchNode.mRootStateSet->getUniform(uniform->mName))
+                if (uniform->getType().has_value() && !uniform->mSamplerType) {
+                    if (auto* u = dispatchNode.mRootStateSet->getUniform(uniform->mName)) {
                         uniform->setUniform(u);
+                    }
+                }
             }
         }
     }
 }
 
 void PostProcessor::updateLiveReload() {
-    if (!mEnableLiveReload && !mTriggerShaderReload)
+    if (!mEnableLiveReload && !mTriggerShaderReload) {
         return;
+    }
 
     mTriggerShaderReload = false; // Done only once
 
     for (auto& technique : mTechniques) {
-        if (technique->getStatus() == Fx::Technique::Status::File_Not_exists)
+        if (technique->getStatus() == Fx::Technique::Status::File_Not_exists) {
             continue;
+        }
 
         const auto lastWriteTime = mVFS->getLastModified(technique->getFileName());
         const bool isDirty = technique->setLastModificationTime(lastWriteTime);
 
-        if (!isDirty)
+        if (!isDirty) {
             continue;
+        }
 
         // TODO: Temporary workaround to avoid conflicts with external programs saving the file, especially
         // problematic on Windows.
         //       If we move to a file watcher using native APIs this should be removed.
         std::this_thread::sleep_for(std::chrono::milliseconds(5));
 
-        if (technique->compile())
+        if (technique->compile()) {
             Log(Debug::Info) << "Reloaded technique : " << technique->getFileName();
+        }
 
         mReload = technique->isValid();
     }
 }
 
 void PostProcessor::reloadIfRequired() {
-    if (!mReload)
+    if (!mReload) {
         return;
+    }
 
     mReload = false;
 
@@ -449,10 +470,11 @@ void PostProcessor::createObjectsForFrame(std::size_t frameId) {
 
     for (osg::ref_ptr<osg::Texture>& texture : textures) {
         if (!texture) {
-            if (Stereo::getMultiview())
+            if (Stereo::getMultiview()) {
                 texture = new osg::Texture2DArray;
-            else
+            } else {
                 texture = new osg::Texture2D;
+            }
         }
         Stereo::setMultiviewCompatibleTextureSize(texture, width, height);
         texture->setSourceFormat(GL_RGBA);
@@ -499,9 +521,10 @@ void PostProcessor::createObjectsForFrame(std::size_t frameId) {
     fbos[FBO_Primary] = new osg::FrameBufferObject;
     fbos[FBO_Primary]->setAttachment(
         osg::Camera::COLOR_BUFFER0, Stereo::createMultiviewCompatibleAttachment(textures[Tex_Scene]));
-    if (mNormals && mNormalsSupported)
+    if (mNormals && mNormalsSupported) {
         fbos[FBO_Primary]->setAttachment(
             osg::Camera::COLOR_BUFFER1, Stereo::createMultiviewCompatibleAttachment(textures[Tex_Normal]));
+    }
     fbos[FBO_Primary]->setAttachment(
         osg::Camera::PACKED_DEPTH_STENCIL_BUFFER, Stereo::createMultiviewCompatibleAttachment(textures[Tex_Depth]));
 
@@ -537,9 +560,10 @@ void PostProcessor::createObjectsForFrame(std::size_t frameId) {
     } else {
         fbos[FBO_FirstPerson]->setAttachment(osg::FrameBufferObject::BufferComponent::COLOR_BUFFER0,
             Stereo::createMultiviewCompatibleAttachment(textures[Tex_Scene]));
-        if (mNormals && mNormalsSupported)
+        if (mNormals && mNormalsSupported) {
             fbos[FBO_FirstPerson]->setAttachment(osg::FrameBufferObject::BufferComponent::COLOR_BUFFER1,
                 Stereo::createMultiviewCompatibleAttachment(textures[Tex_Normal]));
+        }
     }
 
     fbos[FBO_OpaqueDepth] = new osg::FrameBufferObject;
@@ -571,8 +595,9 @@ void PostProcessor::dirtyTechniques(bool dirtyAttachments) {
     std::vector<Fx::Types::RenderTarget> attachmentsToDirty;
 
     for (const auto& technique : mTechniques) {
-        if (!technique->isValid())
+        if (!technique->isValid()) {
             continue;
+        }
 
         if (technique->getGLSLVersion() > mGLSLVersion) {
             Log(Debug::Warning) << "Technique " << technique->getName() << " requires GLSL version "
@@ -584,17 +609,21 @@ void PostProcessor::dirtyTechniques(bool dirtyAttachments) {
 
         node.mFlags = technique->getFlags();
 
-        if (technique->getHDR())
+        if (technique->getHDR()) {
             mHDR = true;
+        }
 
-        if (technique->getNormals())
+        if (technique->getNormals()) {
             mNormals = true;
+        }
 
-        if (technique->getLights())
+        if (technique->getLights()) {
             mPassLights = true;
+        }
 
-        if (node.mFlags & Fx::Technique::Flag_Disable_SunGlare)
+        if (node.mFlags & Fx::Technique::Flag_Disable_SunGlare) {
             sunglare = false;
+        }
 
         // required default samplers available to every shader pass
         node.mRootStateSet->addUniform(new osg::Uniform("omw_SamplerLastShader", Unit_LastShader));
@@ -602,11 +631,13 @@ void PostProcessor::dirtyTechniques(bool dirtyAttachments) {
         node.mRootStateSet->addUniform(new osg::Uniform("omw_SamplerDepth", Unit_Depth));
         node.mRootStateSet->addUniform(new osg::Uniform("omw_SamplerDistortion", Unit_Distortion));
 
-        if (mNormals)
+        if (mNormals) {
             node.mRootStateSet->addUniform(new osg::Uniform("omw_SamplerNormals", Unit_Normals));
+        }
 
-        if (technique->getHDR())
+        if (technique->getHDR()) {
             node.mRootStateSet->addUniform(new osg::Uniform("omw_EyeAdaptation", Unit_EyeAdaptation));
+        }
 
         node.mRootStateSet->addUniform(new osg::Uniform("omw_SamplerDistortion", Unit_Distortion));
 
@@ -614,27 +645,30 @@ void PostProcessor::dirtyTechniques(bool dirtyAttachments) {
 
         // user-defined samplers
         for (const osg::Texture* texture : technique->getTextures()) {
-            if (const auto* tex1D = dynamic_cast<const osg::Texture1D*>(texture))
+            if (const auto* tex1D = dynamic_cast<const osg::Texture1D*>(texture)) {
                 node.mRootStateSet->setTextureAttribute(
                     static_cast<std::uint32_t>(texUnit), new osg::Texture1D(*tex1D));
-            else if (const auto* tex2D = dynamic_cast<const osg::Texture2D*>(texture))
+            } else if (const auto* tex2D = dynamic_cast<const osg::Texture2D*>(texture)) {
                 node.mRootStateSet->setTextureAttribute(
                     static_cast<std::uint32_t>(texUnit), new osg::Texture2D(*tex2D));
-            else if (const auto* tex3D = dynamic_cast<const osg::Texture3D*>(texture))
+            } else if (const auto* tex3D = dynamic_cast<const osg::Texture3D*>(texture)) {
                 node.mRootStateSet->setTextureAttribute(
                     static_cast<std::uint32_t>(texUnit), new osg::Texture3D(*tex3D));
+            }
 
             node.mRootStateSet->addUniform(new osg::Uniform(texture->getName().c_str(), texUnit++));
         }
 
         // user-defined uniforms
         for (auto& uniform : technique->getUniformMap()) {
-            if (uniform->mSamplerType)
+            if (uniform->mSamplerType) {
                 continue;
+            }
 
-            if (auto type = uniform->getType())
+            if (auto type = uniform->getType()) {
                 uniform->setUniform(node.mRootStateSet->getOrCreateUniform(
                     uniform->mName, *type, static_cast<std::uint32_t>(uniform->getNumElements())));
+            }
         }
 
         for (const auto& pass : technique->getPasses()) {
@@ -703,20 +737,24 @@ void PostProcessor::dirtyTechniques(bool dirtyAttachments) {
 
     mCanvases[frameId]->setPasses(Fx::DispatchArray(mTemplateData));
 
-    if (auto hud = MWBase::Environment::get().getWindowManager()->getPostProcessorHud())
+    if (auto hud = MWBase::Environment::get().getWindowManager()->getPostProcessorHud()) {
         hud->updateTechniques();
+    }
 
-    if (mUsePostProcessing)
+    if (mUsePostProcessing) {
         mSky.setSunglare(sunglare);
+    }
 
-    if (dirtyAttachments)
+    if (dirtyAttachments) {
         mCanvases[frameId]->setDirtyAttachments(attachmentsToDirty);
+    }
 }
 
 PostProcessor::Status PostProcessor::enableTechnique(
     const std::shared_ptr<Fx::Technique>& technique, std::optional<std::int32_t> location) {
-    if (technique->getLocked() || (location.has_value() && location.value() < 0))
+    if (technique->getLocked() || (location.has_value() && location.value() < 0)) {
         return Status_Error;
+    }
 
     disableTechnique(technique, false);
 
@@ -731,23 +769,27 @@ PostProcessor::Status PostProcessor::enableTechnique(
 }
 
 PostProcessor::Status PostProcessor::disableTechnique(const std::shared_ptr<Fx::Technique>& technique, bool dirty) {
-    if (technique->getLocked())
+    if (technique->getLocked()) {
         return Status_Error;
+    }
 
     auto it = std::find(mTechniques.begin(), mTechniques.end(), technique);
-    if (it == std::end(mTechniques))
+    if (it == std::end(mTechniques)) {
         return Status_Unchanged;
+    }
 
     mTechniques.erase(it);
-    if (dirty)
+    if (dirty) {
         dirtyTechniques();
+    }
 
     return Status_Toggled;
 }
 
 bool PostProcessor::isTechniqueEnabled(const std::shared_ptr<Fx::Technique>& technique) const {
-    if (auto it = std::find(mTechniques.begin(), mTechniques.end(), technique); it == mTechniques.end())
+    if (auto it = std::find(mTechniques.begin(), mTechniques.end(), technique); it == mTechniques.end()) {
         return false;
+    }
 
     return technique->isValid();
 }
@@ -758,27 +800,33 @@ std::shared_ptr<Fx::Technique> PostProcessor::loadTechnique(std::string_view nam
 }
 
 std::shared_ptr<Fx::Technique> PostProcessor::loadTechnique(VFS::Path::NormalizedView path, bool loadNextFrame) {
-    for (const auto& technique : mTemplates)
-        if (technique->getFileName() == path)
+    for (const auto& technique : mTemplates) {
+        if (technique->getFileName() == path) {
             return technique;
+        }
+    }
 
-    for (const auto& technique : mQueuedTemplates)
-        if (technique->getFileName() == path)
+    for (const auto& technique : mQueuedTemplates) {
+        if (technique->getFileName() == path) {
             return technique;
+        }
+    }
 
     std::string name;
-    if (mTechniqueFiles.contains(path))
+    if (mTechniqueFiles.contains(path)) {
         name = mVFS->getStem(path);
-    else
+    } else {
         name = path.stem();
+    }
 
     auto technique = std::make_shared<Fx::Technique>(*mVFS, *mRendering.getResourceSystem()->getImageManager(), path,
         std::move(name), renderWidth(), renderHeight(), mUBO, mNormalsSupported);
 
     technique->compile();
 
-    if (technique->getStatus() != Fx::Technique::Status::File_Not_exists)
+    if (technique->getStatus() != Fx::Technique::Status::File_Not_exists) {
         technique->setLastModificationTime(mVFS->getLastModified(path));
+    }
 
     if (loadNextFrame) {
         mQueuedTemplates.push_back(technique);
@@ -802,8 +850,9 @@ void PostProcessor::loadChain() {
     }
 
     for (const std::string& techniqueName : Settings::postProcessing().mChain.get()) {
-        if (techniqueName.empty())
+        if (techniqueName.empty()) {
             continue;
+        }
 
         mTechniques.push_back(loadTechnique(techniqueName));
     }
@@ -815,8 +864,9 @@ void PostProcessor::saveChain() {
     std::vector<std::string> chain;
 
     for (const auto& technique : mTechniques) {
-        if (technique->getDynamic() || technique->getInternal())
+        if (technique->getDynamic() || technique->getInternal()) {
             continue;
+        }
         chain.push_back(technique->getName());
     }
 
@@ -825,8 +875,9 @@ void PostProcessor::saveChain() {
 
 void PostProcessor::toggleMode() {
     for (auto& technique : mTemplates) {
-        if (technique->getStatus() == Fx::Technique::Status::File_Not_exists)
+        if (technique->getStatus() == Fx::Technique::Status::File_Not_exists) {
             continue;
+        }
         technique->compile();
     }
 
@@ -836,19 +887,22 @@ void PostProcessor::toggleMode() {
 void PostProcessor::disableDynamicShaders() {
     auto erased = std::erase_if(mTechniques, [](const auto& technique) { return technique->getDynamic(); });
 
-    if (erased)
+    if (erased) {
         dirtyTechniques();
+    }
 }
 
 std::int32_t PostProcessor::renderWidth() const {
-    if (Stereo::getStereo())
+    if (Stereo::getStereo()) {
         return Stereo::Manager::instance().eyeResolution().x();
+    }
     return mWidth;
 }
 
 std::int32_t PostProcessor::renderHeight() const {
-    if (Stereo::getStereo())
+    if (Stereo::getStereo()) {
         return Stereo::Manager::instance().eyeResolution().y();
+    }
     return mHeight;
 }
 

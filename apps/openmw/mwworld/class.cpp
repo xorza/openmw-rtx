@@ -70,10 +70,11 @@ bool Class::hasItemHealth(const ConstPtr& ptr) const {
 }
 
 std::int32_t Class::getItemHealth(const ConstPtr& ptr) const {
-    if (ptr.getCellRef().getCharge() == -1)
+    if (ptr.getCellRef().getCharge() == -1) {
         return getItemMaxHealth(ptr);
-    else
+    } else {
         return ptr.getCellRef().getCharge();
+    }
 }
 
 float Class::getItemNormalizedHealth(const ConstPtr& ptr) const {
@@ -198,8 +199,9 @@ const Class& Class::get(std::uint32_t key) {
     const auto& classes = getClasses();
     auto iter = classes.find(key);
 
-    if (iter == classes.end())
+    if (iter == classes.end()) {
         throw std::logic_error("Class::get(): unknown class key: " + std::to_string(key));
+    }
 
     return *iter->second;
 }
@@ -255,8 +257,9 @@ VFS::Path::NormalizedView Class::getModel(const MWWorld::ConstPtr& ptr) const {
 
 VFS::Path::Normalized Class::getCorrectedModel(const MWWorld::ConstPtr& ptr) const {
     const VFS::Path::NormalizedView model = getModel(ptr);
-    if (!model.empty())
+    if (!model.empty()) {
         return Misc::ResourceHelpers::correctMeshPath(model);
+    }
     return {};
 }
 
@@ -266,8 +269,9 @@ bool Class::useAnim() const {
 
 void Class::getModelsToPreload(const ConstPtr& ptr, std::vector<VFS::Path::NormalizedView>& models) const {
     const VFS::Path::NormalizedView model = getModel(ptr);
-    if (!model.empty())
+    if (!model.empty()) {
         models.push_back(model);
+    }
 }
 
 const ESM::RefId& Class::applyEnchantment(
@@ -283,12 +287,14 @@ std::pair<std::int32_t, std::string_view> Class::canBeEquipped(
 void Class::adjustPosition(const MWWorld::Ptr& ptr, bool force) const {}
 
 std::unique_ptr<Action> Class::defaultItemActivate(const Ptr& ptr, const Ptr& actor) const {
-    if (!MWBase::Environment::get().getWindowManager()->isAllowed(MWGui::GW_Inventory))
+    if (!MWBase::Environment::get().getWindowManager()->isAllowed(MWGui::GW_Inventory)) {
         return std::make_unique<NullAction>();
+    }
 
     std::unique_ptr<Action> werewolfAction = getWerewolfRefusalAction(actor);
-    if (werewolfAction)
+    if (werewolfAction) {
         return werewolfAction;
+    }
 
     std::unique_ptr<Action> action = std::make_unique<ActionTake>(ptr);
     action->setSound(getUpSoundId(ptr));
@@ -305,8 +311,9 @@ std::unique_ptr<Action> Class::getWerewolfRefusalAction(const Ptr& actor) const 
         const ESM::Sound* sound = store.get<ESM::Sound>().searchRandom(soundId, prng);
 
         std::unique_ptr<Action> action = std::make_unique<FailedAction>("#{sWerewolfRefusal}");
-        if (sound)
+        if (sound) {
             action->setSound(sound->mId);
+        }
 
         return action;
     }
@@ -411,14 +418,16 @@ float Class::getNormalizedEncumbrance(const Ptr& ptr) const {
 
     // Intentional deviation: Morrowind doesn't do this
     // but handling (0 / 0) as 1.0 encumbrance feels like a clear oversight
-    if (encumbrance == 0)
+    if (encumbrance == 0) {
         return 0.f;
+    }
 
     // Another deviation: handle (non-zero encumbrance / zero capacity) as "overencumbered"
     // Morrowind uses 1, but this means that for zero capacity,
     // normalized encumbrance cannot be used to detect overencumbrance
-    if (capacity == 0)
+    if (capacity == 0) {
         return 1.f + 1e-6f;
+    }
 
     return encumbrance / capacity;
 }
@@ -446,18 +455,21 @@ float Class::getSkillAdjustedArmorRating(
 osg::Vec4f Class::getEnchantmentColor(const MWWorld::ConstPtr& item) const {
     osg::Vec4f result(1, 1, 1, 1);
     const ESM::RefId& enchantmentName = item.getClass().getEnchantment(item);
-    if (enchantmentName.empty())
+    if (enchantmentName.empty()) {
         return result;
+    }
 
     const ESM::Enchantment* enchantment
         = MWBase::Environment::get().getESMStore()->get<ESM::Enchantment>().search(enchantmentName);
-    if (!enchantment || enchantment->mEffects.mList.empty())
+    if (!enchantment || enchantment->mEffects.mList.empty()) {
         return result;
+    }
 
     const ESM::MagicEffect* magicEffect = MWBase::Environment::get().getESMStore()->get<ESM::MagicEffect>().search(
         enchantment->mEffects.mList.front().mData.mEffectID);
-    if (!magicEffect)
+    if (!magicEffect) {
         return result;
+    }
 
     result.x() = static_cast<float>(magicEffect->mData.mRed) / 255.f;
     result.y() = static_cast<float>(magicEffect->mData.mGreen) / 255.f;

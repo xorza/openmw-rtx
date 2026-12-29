@@ -63,8 +63,9 @@ TEST(RtxGuiTextureTest, aNarrowTextureIsWidenedToFourChannelsAtItsUnlock) {
         EXPECT_EQ(texture.getNumElemBytes(), texel.size());
         for (std::int32_t fill = 0; fill < 2; ++fill) {
             auto* const bytes = static_cast<std::uint8_t*>(texture.lock(MyGUI::TextureUsage::Write));
-            for (std::size_t at = 0; at < 2; ++at)
+            for (std::size_t at = 0; at < 2; ++at) {
                 std::memcpy(bytes + at * texel.size(), texel.data(), texel.size());
+            }
             texture.unlock();
         }
         return std::vector<std::uint8_t>(renderer.mLending.begin(), renderer.mLending.end());

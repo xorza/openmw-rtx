@@ -42,14 +42,16 @@ Launcher::ImportPage::ImportPage(const Files::ConfigurationManager& cfg, Config:
         QDir dir(path.value);
         dir.setPath(dir.canonicalPath()); // Resolve symlinks
 
-        if (dir.exists(QString("Morrowind.ini")))
+        if (dir.exists(QString("Morrowind.ini"))) {
             iniPaths.append(dir.absoluteFilePath(QString("Morrowind.ini")));
-        else {
-            if (!dir.cdUp())
+        } else {
+            if (!dir.cdUp()) {
                 continue; // Cannot move from Data Files
+            }
 
-            if (dir.exists(QString("Morrowind.ini")))
+            if (dir.exists(QString("Morrowind.ini"))) {
                 iniPaths.append(dir.absoluteFilePath(QString("Morrowind.ini")));
+            }
         }
     }
 
@@ -71,8 +73,9 @@ Launcher::ImportPage::~ImportPage() {
 void Launcher::ImportPage::on_wizardButton_clicked() {
     mMain->writeSettings();
 
-    if (!mWizardInvoker->startProcess(QLatin1String("openmw-wizard"), false))
+    if (!mWizardInvoker->startProcess(QLatin1String("openmw-wizard"), false)) {
         return;
+    }
 }
 
 void Launcher::ImportPage::on_importerButton_clicked() {
@@ -105,11 +108,13 @@ void Launcher::ImportPage::on_importerButton_clicked() {
     // Construct the arguments to run the importer
     QStringList arguments;
 
-    if (addonsCheckBox->isChecked())
+    if (addonsCheckBox->isChecked()) {
         arguments.append(QString("--game-files"));
+    }
 
-    if (fontsCheckBox->isChecked())
+    if (fontsCheckBox->isChecked()) {
         arguments.append(QString("--fonts"));
+    }
 
     arguments.append(QString("--encoding"));
     arguments.append(mGameSettings.value(QString("encoding"), { "win1252" }).value);
@@ -132,13 +137,15 @@ void Launcher::ImportPage::on_browseButton_clicked() {
     QString iniFile = QFileDialog::getOpenFileName(this, QObject::tr("Select configuration file"), QDir::currentPath(),
         QString(tr("Morrowind configuration file (*.ini)")));
 
-    if (iniFile.isEmpty())
+    if (iniFile.isEmpty()) {
         return;
+    }
 
     QFileInfo info(iniFile);
 
-    if (!info.exists() || !info.isReadable())
+    if (!info.exists() || !info.isReadable()) {
         return;
+    }
 
     const QString path(QDir::toNativeSeparators(info.absoluteFilePath()));
 
@@ -156,8 +163,9 @@ void Launcher::ImportPage::wizardStarted() {
 }
 
 void Launcher::ImportPage::wizardFinished(std::int32_t exitCode, QProcess::ExitStatus exitStatus) {
-    if (exitCode != 0 || exitStatus == QProcess::CrashExit)
+    if (exitCode != 0 || exitStatus == QProcess::CrashExit) {
         return qApp->quit();
+    }
 
     mMain->reloadSettings();
     wizardButton->setEnabled(true);

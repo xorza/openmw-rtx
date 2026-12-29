@@ -66,9 +66,11 @@ TEST(RtxNodeKindTest, aTableHoldingEveryClassStillTellsThemApart) {
     const NodeKinds kinds;
     const std::array<Named, 11> named = everyKind();
 
-    for (std::int32_t round = 0; round < 3; ++round)
-        for (const Named& one : named)
+    for (std::int32_t round = 0; round < 3; ++round) {
+        for (const Named& one : named) {
             EXPECT_EQ(kinds.of(*one.mObject), one.mKind) << "round " << round << " at " << one.mName;
+        }
+    }
 }
 
 /// `as` hands back the object where the kind matches and nothing where it does not.

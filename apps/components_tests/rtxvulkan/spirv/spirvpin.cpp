@@ -35,8 +35,9 @@ void append(std::vector<std::uint32_t>& words, spv::Op op, std::initializer_list
 
 std::vector<std::uint32_t> spell(std::string_view text) {
     std::vector<std::uint32_t> words(text.size() / 4 + 1, 0);
-    for (std::size_t at = 0; at < text.size(); ++at)
+    for (std::size_t at = 0; at < text.size(); ++at) {
         words[at / 4] |= static_cast<std::uint32_t>(static_cast<std::uint8_t>(text[at])) << (8 * (at % 4));
+    }
     return words;
 }
 
@@ -54,8 +55,9 @@ public:
     explicit Writer(bool glsl = true) {
         append(mCapabilities, spv::OpCapability, { spv::CapabilityShader });
         append(mCapabilities, spv::OpCapability, { spv::CapabilityFloat16 });
-        if (glsl)
+        if (glsl) {
             importSet(mGlsl, "GLSL.std.450");
+        }
 
         append(mTypes, spv::OpTypeVoid, { mVoid });
         append(mTypes, spv::OpTypeFunction, { mFunctionType, mVoid });
@@ -193,12 +195,15 @@ Decoded decode(const std::vector<std::uint32_t>& words) {
         bool result = false;
         bool type = false;
         spv::HasResultAndType(made.mOp, &result, &type);
-        if (made.mOp == spv::OpDecorate && made.mOperands[1] == spv::DecorationNoContraction)
+        if (made.mOp == spv::OpDecorate && made.mOperands[1] == spv::DecorationNoContraction) {
             ++decoded.mNoContraction[made.mOperands[0]];
-        if (made.mOp == spv::OpConstant)
+        }
+        if (made.mOp == spv::OpConstant) {
             decoded.mConstants[made.mOperands[1]] = std::bit_cast<float>(made.mOperands[2]);
-        if (result)
+        }
+        if (result) {
             decoded.mDefinitions[made.mOperands[type ? 1 : 0]] = made;
+        }
     }
     return decoded;
 }
@@ -237,21 +242,25 @@ std::string glslName(std::uint32_t which) {
 /// What `id` computes, spelled out to the inputs and the constants, so an order is a string to
 /// compare: `add(mul(a.0, b.0), mul(a.1, b.1))`.
 std::string describe(const Decoded& module, const std::map<std::uint32_t, std::string>& names, std::uint32_t id) {
-    if (const auto named = names.find(id); named != names.end())
+    if (const auto named = names.find(id); named != names.end()) {
         return named->second;
-    if (const auto constant = module.mConstants.find(id); constant != module.mConstants.end())
+    }
+    if (const auto constant = module.mConstants.find(id); constant != module.mConstants.end()) {
         return std::format("{}", constant->second);
+    }
 
     const auto found = module.mDefinitions.find(id);
-    if (found == module.mDefinitions.end())
+    if (found == module.mDefinitions.end()) {
         return std::format("%{}", id);
+    }
     const Decoded::Made& made = found->second;
     const auto at = [&](std::size_t index) { return describe(module, names, made.mOperands.at(index)); };
     const auto call = [&](std::string_view name, std::size_t from) {
         std::string text(name);
         text += '(';
-        for (std::size_t index = from; index < made.mOperands.size(); ++index)
+        for (std::size_t index = from; index < made.mOperands.size(); ++index) {
             text += (index == from ? "" : ", ") + at(index);
+        }
         return text + ')';
     };
 
@@ -276,8 +285,9 @@ std::string describe(const Decoded& module, const std::map<std::uint32_t, std::s
             return call("vec", 2);
         case spv::OpCompositeExtract: {
             std::string text = at(2);
-            for (std::size_t index = 3; index < made.mOperands.size(); ++index)
+            for (std::size_t index = 3; index < made.mOperands.size(); ++index) {
                 text += std::format(".{}", made.mOperands[index]);
+            }
             return text;
         }
         case spv::OpExtInst:
@@ -477,8 +487,9 @@ TEST(RtxSpirvPinTest, everyRoundingStepIsNoContractionOnce) {
         const auto found = pinned.mNoContraction.find(id);
         return found == pinned.mNoContraction.end() ? 0 : found->second;
     };
-    for (const std::uint32_t step : { added, taken, product, quotient, scaled, matrix, outer })
+    for (const std::uint32_t step : { added, taken, product, quotient, scaled, matrix, outer }) {
         EXPECT_EQ(decorations(step), 1) << describe(pinned, writer.names(), step);
+    }
     EXPECT_EQ(decorations(root), 0) << "a square root is the device's and takes no decoration";
     EXPECT_EQ(pinned.mDefinitions.at(root).mOp, spv::OpExtInst);
 
@@ -488,19 +499,24 @@ TEST(RtxSpirvPinTest, everyRoundingStepIsNoContractionOnce) {
     std::size_t lastDecoration = 0;
     for (std::size_t at = 0; at < pinned.mOrder.size(); ++at) {
         const Decoded::Made& made = pinned.mOrder[at];
-        if (made.mOp == spv::OpCapability)
+        if (made.mOp == spv::OpCapability) {
             capabilities.push_back(made.mOperands[0]);
+        }
         if (made.mOp == spv::OpExtension) {
             std::string text;
-            for (const std::uint32_t word : made.mOperands)
-                for (std::int32_t byte = 0; byte < 4 && ((word >> (8 * byte)) & 0xFFu) != 0; ++byte)
+            for (const std::uint32_t word : made.mOperands) {
+                for (std::int32_t byte = 0; byte < 4 && ((word >> (8 * byte)) & 0xFFu) != 0; ++byte) {
                     text.push_back(static_cast<char>((word >> (8 * byte)) & 0xFFu));
+                }
+            }
             extensions.push_back(text);
         }
-        if (made.mOp == spv::OpDecorate)
+        if (made.mOp == spv::OpDecorate) {
             lastDecoration = at;
-        if (firstType == 0 && made.mOp == spv::OpTypeVoid)
+        }
+        if (firstType == 0 && made.mOp == spv::OpTypeVoid) {
             firstType = at;
+        }
     }
     EXPECT_EQ(capabilities,
         (std::vector<std::uint32_t>{
@@ -509,8 +525,9 @@ TEST(RtxSpirvPinTest, everyRoundingStepIsNoContractionOnce) {
     EXPECT_LT(lastDecoration, firstType) << "a decoration after the first type is out of SPIR-V's layout";
 
     std::uint32_t highest = 0;
-    for (const auto& [id, made] : pinned.mDefinitions)
+    for (const auto& [id, made] : pinned.mDefinitions) {
         highest = std::max(highest, id);
+    }
     EXPECT_GT(pinned.mBound, highest);
 }
 
@@ -533,9 +550,11 @@ TEST(RtxSpirvPinTest, theGuardIsWhatThePinningTakesOffAndNothingElse) {
 
     const Decoded guarded = decode(guardFloatArithmetic(module));
     std::map<std::uint32_t, std::int32_t> marks;
-    for (const Decoded::Made& made : guarded.mOrder)
-        if (made.mOp == spv::OpDecorateString && made.mOperands[1] == spv::DecorationUserSemantic)
+    for (const Decoded::Made& made : guarded.mOrder) {
+        if (made.mOp == spv::OpDecorateString && made.mOperands[1] == spv::DecorationUserSemantic) {
             ++marks[made.mOperands[0]];
+        }
+    }
     for (const std::uint32_t id : { product, sum, preciseSum, quotient }) {
         EXPECT_EQ(guarded.mNoContraction.at(id), 1) << describe(guarded, writer.names(), id);
         EXPECT_EQ(marks[id], 1) << describe(guarded, writer.names(), id);
@@ -593,14 +612,17 @@ TEST(RtxSpirvPinTest, constantArithmeticIsFoldedHereAndADivisionByAConstantIsIts
     const Decoded pinned = decode(pinModule(writer.finish()));
     const auto copied = [&](std::uint32_t id) -> std::vector<float> {
         const Decoded::Made& made = pinned.mDefinitions.at(id);
-        if (made.mOp != spv::OpCopyObject)
+        if (made.mOp != spv::OpCopyObject) {
             return {};
+        }
         const Decoded::Made& source = pinned.mDefinitions.at(made.mOperands[2]);
-        if (source.mOp == spv::OpConstant)
+        if (source.mOp == spv::OpConstant) {
             return { std::bit_cast<float>(source.mOperands[2]) };
+        }
         std::vector<float> components;
-        for (std::size_t at = 2; at < source.mOperands.size(); ++at)
+        for (std::size_t at = 2; at < source.mOperands.size(); ++at) {
             components.push_back(pinned.mConstants.at(source.mOperands[at]));
+        }
         return components;
     };
 
@@ -645,8 +667,9 @@ TEST(RtxSpirvPinTest, aRewriteThatNeedsTheGlslSetImportsIt) {
             ++imports;
             lastImport = at;
         }
-        if (pinned.mOrder[at].mOp == spv::OpMemoryModel)
+        if (pinned.mOrder[at].mOp == spv::OpMemoryModel) {
             memoryModel = at;
+        }
     }
     EXPECT_EQ(imports, 1u);
     EXPECT_LT(lastImport, memoryModel) << "an import after the memory model is out of SPIR-V's layout";

@@ -10,8 +10,9 @@ Animation::Animation(const Animation& anim, const osg::CopyOp& copyop)
     , mDuration(0.0f)
     , mStartTime(0.0f) {
     const osgAnimation::ChannelList& channels = anim.getChannels();
-    for (const auto& channel : channels)
+    for (const auto& channel : channels) {
         addChannel(channel.get()->clone());
+    }
 }
 
 void Animation::addChannel(const osg::ref_ptr<osgAnimation::Channel>& pChannel) {

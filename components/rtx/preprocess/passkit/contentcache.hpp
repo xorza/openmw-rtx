@@ -38,10 +38,12 @@ public:
     template <ContentPass Pass>
         requires StoredOutput<typename Pass::Output>
     bool find(const ContentStore::Key& key, const typename Pass::Input& input, typename Pass::Output& output) {
-        if (!mStore->read(key, storeKindOf(Pass::sPass), entryVersionOf<Pass>(input), mPayload))
+        if (!mStore->read(key, storeKindOf(Pass::sPass), entryVersionOf<Pass>(input), mPayload)) {
             return false;
-        if (ContentCodec<typename Pass::Output>::decode(mPayload, output) && fits<Pass>(input, output))
+        }
+        if (ContentCodec<typename Pass::Output>::decode(mPayload, output) && fits<Pass>(input, output)) {
             return true;
+        }
         mStore->discard(key, storeKindOf(Pass::sPass));
         return false;
     }
@@ -85,8 +87,9 @@ public:
             .mVersion = entryVersionOf<Pass>(input),
             .mPayload = {},
             .mSegmentEnds = {} };
-        if constexpr (requires { Pass::segmentEndsOf(input, output, entry.mSegmentEnds); })
+        if constexpr (requires { Pass::segmentEndsOf(input, output, entry.mSegmentEnds); }) {
             Pass::segmentEndsOf(input, output, entry.mSegmentEnds);
+        }
         ContentCodec<typename Pass::Output>::encode(std::forward<Output>(output), entry.mPayload);
         mStore->write(std::move(entry));
     }
@@ -95,10 +98,11 @@ private:
     /// Whether `output` can be `input`'s, where the pass says what an output must hold of its input.
     template <ContentPass Pass>
     static bool fits(const typename Pass::Input& input, const typename Pass::Output& output) {
-        if constexpr (requires { Pass::fits(input, output); })
+        if constexpr (requires { Pass::fits(input, output); }) {
             return Pass::fits(input, output);
-        else
+        } else {
             return true;
+        }
     }
 
     ContentStore::Store* mStore;

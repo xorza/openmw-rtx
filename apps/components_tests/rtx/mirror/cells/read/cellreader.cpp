@@ -70,15 +70,17 @@ public:
 TEST(RtxCellReaderTest, aRecordsModelPathIsBuiltOnceWhateverNamesIt) {
     FakeLand land;
     FewStatics storage;
-    for (std::uint32_t at = 0; at < 3; ++at)
+    for (std::uint32_t at = 0; at < 3; ++at) {
         storage.mPlaced.push_back(
             Placed{ .mCell = osg::Vec2i(0, 0), .mModel = "face", .mRefNum = ESM::RefNum{ at, 0 } });
+    }
     ShortMorph content;
 
     CellReader reader(CellWorld{
         .mStorage = &storage, .mGround = &land, .mContent = &content, .mWorldspace = ESM::Cell::sDefaultWorldspaceId });
-    for (std::int32_t pass = 0; pass < 3; ++pass)
+    for (std::int32_t pass = 0; pass < 3; ++pass) {
         reader.giveBack(reader.read(osg::Vec2i(0, 0), {}));
+    }
 
     EXPECT_EQ(storage.mModelsAsked, 1) << "the storage was asked for a record's model more than once";
 }

@@ -25,13 +25,14 @@ TEST(RtxDispatchTest, aDispatchCoversItsLanesAndNeverFallsShort) {
 
     // Every lane covered and no group spare, at every extent and every workgroup — which is
     // the property, where the figures above are one reading of it.
-    for (std::uint32_t workgroup = 1; workgroup <= 64; ++workgroup)
+    for (std::uint32_t workgroup = 1; workgroup <= 64; ++workgroup) {
         for (std::uint32_t extent = 1; extent < 200; ++extent) {
             const std::uint32_t groups = groupsFor(extent, workgroup);
             ASSERT_GE(groups * workgroup, extent) << extent << " lanes of " << workgroup << " fell short";
             ASSERT_LT((groups - 1) * workgroup, extent)
                 << extent << " lanes of " << workgroup << " took a group too many";
         }
+    }
 
     // **`Groups` is that rounding on each axis it covers, and one group on the others.** A
     // row of 9 lanes at 8 is 2 by 1 by 1. 1920 by 1080 at a square 8 is 240 by 135. The

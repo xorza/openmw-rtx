@@ -72,19 +72,21 @@ void SpellWindow::onPinToggled() {
 }
 
 void SpellWindow::onTitleDoubleClicked() {
-    if (Settings::gui().mControllerMenus)
+    if (Settings::gui().mControllerMenus) {
         return;
-    else if (MyGUI::InputManager::getInstance().isShiftPressed())
+    } else if (MyGUI::InputManager::getInstance().isShiftPressed()) {
         MWBase::Environment::get().getWindowManager()->toggleMaximized(this);
-    else if (!mPinned)
+    } else if (!mPinned) {
         MWBase::Environment::get().getWindowManager()->toggleVisible(GW_Magic);
+    }
 }
 
 void SpellWindow::onOpen() {
     // Reset the filter focus when opening the window
     MyGUI::Widget* focus = MyGUI::InputManager::getInstance().getKeyFocusWidget();
-    if (focus == mFilterEdit)
+    if (focus == mFilterEdit) {
         MWBase::Environment::get().getWindowManager()->setKeyFocusWidget(nullptr);
+    }
 
     updateSpells();
 }
@@ -98,8 +100,9 @@ void SpellWindow::onFrame(float dt) {
     }
 
     // Update effects if the time is unpaused for any reason (e.g. the window is pinned)
-    if (!MWBase::Environment::get().getWorld()->getTimeManager()->isPaused())
+    if (!MWBase::Environment::get().getWorld()->getTimeManager()->isPaused()) {
         mSpellIcons->updateWidgets(mEffectBox, false);
+    }
 }
 
 void SpellWindow::refitText() {
@@ -123,15 +126,17 @@ void SpellWindow::onEnchantedItemSelected(MWWorld::Ptr item, bool alreadyEquippe
             break;
         }
     }
-    if (it == store.end())
+    if (it == store.end()) {
         throw std::runtime_error("can't find selected item");
+    }
 
     // equip, if it can be equipped and is not already equipped
     if (!alreadyEquipped && !item.getClass().getEquipmentSlots(item).first.empty()) {
         MWBase::Environment::get().getWindowManager()->useItem(item);
         // make sure that item was successfully equipped
-        if (!store.isEquipped(item))
+        if (!store.isEquipped(item)) {
             return;
+        }
     }
 
     store.setSelectedEnchantItem(it);
@@ -177,10 +182,11 @@ void SpellWindow::onModelIndexSelected(SpellModel::ModelIndex index) {
     if (spell.mType == Spell::Type_EnchantedItem) {
         onEnchantedItemSelected(spell.mItem, spell.mActive);
     } else {
-        if (MyGUI::InputManager::getInstance().isShiftPressed())
+        if (MyGUI::InputManager::getInstance().isShiftPressed()) {
             askDeleteSpell(spell.mId);
-        else
+        } else {
             onSpellSelected(spell.mId);
+        }
     }
 }
 
@@ -190,12 +196,14 @@ void SpellWindow::onFilterChanged(MyGUI::EditBox* sender) {
 
 void SpellWindow::onDeleteClicked(MyGUI::Widget* widget) {
     SpellModel::ModelIndex selected = mSpellView->getModel()->getSelectedIndex();
-    if (selected < 0)
+    if (selected < 0) {
         return;
+    }
 
     const Spell& spell = mSpellView->getModel()->getItem(selected);
-    if (spell.mType != Spell::Type_EnchantedItem)
+    if (spell.mType != Spell::Type_EnchantedItem) {
         askDeleteSpell(spell.mId);
+    }
 }
 
 void SpellWindow::onSpellSelected(const ESM::RefId& spellId) {
@@ -213,8 +221,9 @@ void SpellWindow::onDeleteSpellAccept() {
     MWMechanics::CreatureStats& stats = player.getClass().getCreatureStats(player);
     MWMechanics::Spells& spells = stats.getSpells();
 
-    if (MWBase::Environment::get().getWindowManager()->getSelectedSpell() == mSpellToDelete)
+    if (MWBase::Environment::get().getWindowManager()->getSelectedSpell() == mSpellToDelete) {
         MWBase::Environment::get().getWindowManager()->unsetSelectedSpell();
+    }
 
     spells.remove(mSpellToDelete);
 
@@ -224,17 +233,20 @@ void SpellWindow::onDeleteSpellAccept() {
 void SpellWindow::cycle(bool next) {
     MWWorld::Ptr player = MWMechanics::getPlayer();
 
-    if (MWBase::Environment::get().getMechanicsManager()->isAttackingOrSpell(player))
+    if (MWBase::Environment::get().getMechanicsManager()->isAttackingOrSpell(player)) {
         return;
+    }
 
     const MWMechanics::CreatureStats& stats = player.getClass().getCreatureStats(player);
-    if (stats.isParalyzed() || stats.getKnockedDown() || stats.isDead() || stats.getHitRecovery())
+    if (stats.isParalyzed() || stats.getKnockedDown() || stats.isDead() || stats.getHitRecovery()) {
         return;
+    }
 
     mSpellView->setModel(new SpellModel(MWMechanics::getPlayer()));
     auto itemCount = static_cast<std::int32_t>(mSpellView->getModel()->getItemCount());
-    if (itemCount == 0)
+    if (itemCount == 0) {
         return;
+    }
 
     SpellModel::ModelIndex nextIndex = 0;
     SpellModel::ModelIndex currentIndex = mSpellView->getModel()->getSelectedIndex();
@@ -253,34 +265,39 @@ void SpellWindow::cycle(bool next) {
             //   * we're not switching off of an enchanted item
             //   * we're not switching to an enchanted item
             //   * the next item wouldn't stack with the current item
-            if (currentSpell.mType != Spell::Type_EnchantedItem)
+            if (currentSpell.mType != Spell::Type_EnchantedItem) {
                 break;
+            }
 
             const Spell& nextSpell = mSpellView->getModel()->getItem(nextIndex);
-            if (nextSpell.mType != Spell::Type_EnchantedItem || !store.stacks(currentSpell.mItem, nextSpell.mItem))
+            if (nextSpell.mType != Spell::Type_EnchantedItem || !store.stacks(currentSpell.mItem, nextSpell.mItem)) {
                 break;
+            }
         }
     }
     // Otherwise, the first selection is always index 0
-    else
+    else {
         nextIndex = 0;
+    }
 
     // Only trigger the selection event if the selection is actually changing.
     // The itemCount check earlier ensures we have at least one spell to select.
     if (nextIndex != currentIndex) {
         const Spell& selectedSpell = mSpellView->getModel()->getItem(nextIndex);
-        if (selectedSpell.mType == Spell::Type_EnchantedItem)
+        if (selectedSpell.mType == Spell::Type_EnchantedItem) {
             onEnchantedItemSelected(selectedSpell.mItem, selectedSpell.mActive);
-        else
+        } else {
             onSpellSelected(selectedSpell.mId);
+        }
     }
 }
 
 bool SpellWindow::onControllerButtonEvent(const SDL_GamepadButtonEvent& arg) {
-    if (arg.button == SDL_GAMEPAD_BUTTON_EAST)
+    if (arg.button == SDL_GAMEPAD_BUTTON_EAST) {
         MWBase::Environment::get().getWindowManager()->exitCurrentGuiMode();
-    else
+    } else {
         mSpellView->onControllerButton(arg.button);
+    }
 
     return true;
 }

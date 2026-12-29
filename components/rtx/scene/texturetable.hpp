@@ -352,8 +352,9 @@ public:
     bool stands(std::uint32_t bit, std::uint64_t room) const { return mAt == room && (mBits & bit) != 0; }
 
     void refuse(std::uint32_t bit, std::uint64_t room) {
-        if (mAt != room)
+        if (mAt != room) {
             mBits = 0;
+        }
 
         mBits |= bit;
         mAt = room;

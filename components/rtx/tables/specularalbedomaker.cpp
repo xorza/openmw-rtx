@@ -52,8 +52,9 @@ std::vector<float> makeSpecularAlbedo() {
 
                 const float eyeHalf = eye * half;
                 const float lightCosine = 2.0f * eyeHalf * half.z() - cosine;
-                if (!(eyeHalf > 0.0f) || !(lightCosine > 0.0f))
+                if (!(eyeHalf > 0.0f) || !(lightCosine > 0.0f)) {
                     continue;
+                }
 
                 const float weight = Shaders::smithShadowingGivenMasking(alpha, cosine, lightCosine);
                 climbing += static_cast<double>(weight * Shaders::schlickWeight(eyeHalf));

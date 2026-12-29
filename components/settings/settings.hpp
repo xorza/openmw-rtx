@@ -82,8 +82,9 @@ public:
     template <class T>
     static T getOrDefault(std::string_view setting, std::string_view category, const T& defaultValue) {
         const auto key = std::make_pair(category, setting);
-        if (!mUserSettings.contains(key) && !mDefaultSettings.contains(key))
+        if (!mUserSettings.contains(key) && !mDefaultSettings.contains(key)) {
             return defaultValue;
+        }
         return get<T>(setting, category);
     }
 
@@ -220,26 +221,30 @@ inline NavMeshRenderMode Manager::getImpl<NavMeshRenderMode>(std::string_view se
 template <>
 inline HrtfMode Manager::getImpl<HrtfMode>(std::string_view setting, std::string_view category) {
     const std::int32_t value = getInt(setting, category);
-    if (value < 0)
+    if (value < 0) {
         return HrtfMode::Auto;
-    if (value > 0)
+    }
+    if (value > 0) {
         return HrtfMode::Enable;
+    }
     return HrtfMode::Disable;
 }
 
 template <>
 inline WindowMode Manager::getImpl<WindowMode>(std::string_view setting, std::string_view category) {
     const std::int32_t value = getInt(setting, category);
-    if (value < 0 || 2 < value)
+    if (value < 0 || 2 < value) {
         return WindowMode::Fullscreen;
+    }
     return static_cast<WindowMode>(value);
 }
 
 template <>
 inline SDLUtil::VSyncMode Manager::getImpl<SDLUtil::VSyncMode>(std::string_view setting, std::string_view category) {
     const std::int32_t value = getInt(setting, category);
-    if (value < 0 || 2 < value)
+    if (value < 0 || 2 < value) {
         return SDLUtil::VSyncMode::Disabled;
+    }
     return static_cast<SDLUtil::VSyncMode>(value);
 }
 

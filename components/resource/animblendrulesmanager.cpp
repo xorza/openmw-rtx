@@ -21,17 +21,20 @@ std::shared_ptr<const AnimBlendRules> AnimBlendRulesManager::getRules(
     const VFS::Path::NormalizedView path, const VFS::Path::NormalizedView overridePath) {
     // Note: Providing a non-existing path but an existing overridePath is not supported!
     auto tmpl = loadRules(path);
-    if (!tmpl)
+    if (!tmpl) {
         return nullptr;
+    }
 
     // Cached rules are immutable, so callers without overrides can share them. Only a ruleset with overrides
     // applied needs its own copy.
-    if (overridePath.value().empty())
+    if (overridePath.value().empty()) {
         return tmpl;
+    }
 
     auto blendRuleOverrides = loadRules(overridePath);
-    if (!blendRuleOverrides)
+    if (!blendRuleOverrides) {
         return tmpl;
+    }
 
     // Keep the cached sources referenced for as long as the merged rules live, so the cache doesn't expire and
     // reparse them while actors still use the result.
@@ -47,8 +50,9 @@ std::shared_ptr<const AnimBlendRules> AnimBlendRulesManager::getRules(
 }
 
 std::shared_ptr<const AnimBlendRules> AnimBlendRulesManager::loadRules(VFS::Path::NormalizedView path) {
-    if (std::optional<std::shared_ptr<const AnimBlendRules>> cached = mCache->getRefFromObjectCacheOrNone(path))
+    if (std::optional<std::shared_ptr<const AnimBlendRules>> cached = mCache->getRefFromObjectCacheOrNone(path)) {
         return *cached;
+    }
 
     std::shared_ptr<AnimBlendRules> blendRules = AnimBlendRules::fromFile(mVFS, path);
     mCache->addEntryToObjectCache(path.value(), blendRules);

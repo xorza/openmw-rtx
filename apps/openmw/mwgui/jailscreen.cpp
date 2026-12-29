@@ -55,13 +55,15 @@ void JailScreen::onFrame(float dt) {
     mTimeAdvancer.onFrame(dt);
 
     // Serve a day per frame so that scripts see every day pass
-    if (mDaysServed < mDays)
+    if (mDaysServed < mDays) {
         serveDay();
+    }
 
     updateProgressBar();
 
-    if (mDaysServed == mDays && !mTimeAdvancer.isRunning())
+    if (mDaysServed == mDays && !mTimeAdvancer.isRunning()) {
         onJailFinished();
+    }
 }
 
 void JailScreen::updateFadeOut(float dt) {

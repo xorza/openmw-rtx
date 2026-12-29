@@ -15,8 +15,9 @@ namespace Rtx
 bool describeSurface(std::span<const Shading> shading, SurfaceDescription& material) {
     SurfaceLocks locks;
     bool said = false;
-    for (const Shading& link : shading)
+    for (const Shading& link : shading) {
         said = describeStateSet(*link.mStateSet, material, locks) || said;
+    }
 
     return said;
 }
@@ -69,14 +70,16 @@ Fade fadeThrough(const osg::StateSet& stateSet, const Fade& inherited) {
     const osg::StateSet::RefUniformPair* const hiddenSet = findUniform(stateSet, "alpha");
     const osg::Uniform* const fade = fadeSet != nullptr ? fadeSet->first.get() : nullptr;
     const osg::Uniform* const hidden = hiddenSet != nullptr ? hiddenSet->first.get() : nullptr;
-    if (fade == nullptr)
+    if (fade == nullptr) {
         return hidden != nullptr ? Fade{ .mPlacement = inherited.mActor, .mActor = inherited.mActor } : inherited;
+    }
 
     float actorFade = 1.0f;
     float alpha = 1.0f;
     fade->get(actorFade);
-    if (hidden != nullptr)
+    if (hidden != nullptr) {
         hidden->get(alpha);
+    }
 
     return Fade{ .mPlacement = actorFade * alpha, .mActor = actorFade };
 }

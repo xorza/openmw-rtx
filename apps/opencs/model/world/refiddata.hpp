@@ -185,8 +185,9 @@ std::int32_t RefIdDataContainer<RecordT>::load(ESM::ESMReader& reader, bool base
 
 template <typename RecordT>
 void RefIdDataContainer<RecordT>::erase(std::int32_t index, std::int32_t count) {
-    if (index < 0 || index + count > getSize())
+    if (index < 0 || index + count > getSize()) {
         throw std::runtime_error("invalid RefIdDataContainer index");
+    }
 
     mContainer.erase(mContainer.begin() + index, mContainer.begin() + index + count);
 }

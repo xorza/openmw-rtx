@@ -62,8 +62,9 @@ TEST(RtxJobTest, aJobIsCountedAsItGoesAndDoneOnlyOnceItReturns) {
     });
 
     JobProgress progress = job.waitFor(std::chrono::milliseconds(1));
-    while (progress.mMade < 3)
+    while (progress.mMade < 3) {
         progress = job.waitFor(std::chrono::milliseconds(1));
+    }
     EXPECT_EQ(progress.mMade, 3u);
     EXPECT_EQ(progress.mCount, 4u);
     EXPECT_FALSE(progress.isDone());

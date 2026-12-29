@@ -57,14 +57,18 @@ bool offers(std::span<const VkExtensionProperties> extensions, const char* name)
 
 std::vector<const char*> surfaceMaintenanceAmong(const std::span<const VkExtensionProperties> offered) {
     std::vector<const char*> taken;
-    if (!offers(offered, VK_KHR_GET_SURFACE_CAPABILITIES_2_EXTENSION_NAME))
+    if (!offers(offered, VK_KHR_GET_SURFACE_CAPABILITIES_2_EXTENSION_NAME)) {
         return taken;
+    }
     for (const char* const spelling :
-        { VK_KHR_SURFACE_MAINTENANCE_1_EXTENSION_NAME, VK_EXT_SURFACE_MAINTENANCE_1_EXTENSION_NAME })
-        if (offers(offered, spelling))
+        { VK_KHR_SURFACE_MAINTENANCE_1_EXTENSION_NAME, VK_EXT_SURFACE_MAINTENANCE_1_EXTENSION_NAME }) {
+        if (offers(offered, spelling)) {
             taken.push_back(spelling);
-    if (!taken.empty())
+        }
+    }
+    if (!taken.empty()) {
         taken.push_back(VK_KHR_GET_SURFACE_CAPABILITIES_2_EXTENSION_NAME);
+    }
     return taken;
 }
 
@@ -101,8 +105,9 @@ LayerAsk askOfLayer(const ValidationOptions& options) {
     // **The layer's shader checks**: `spirv-val` over each module with a pipeline's specialization constants put
     // in, and the module against the pipeline. The layer keeps what it checked by a module's code alone, so every
     // tuple of a kernel is checked again at every start, which is what a caller that leaves them out is spared.
-    if (options.mShaders == ShaderValidation::Skipped)
+    if (options.mShaders == ShaderValidation::Skipped) {
         ask.mDisabled = VK_VALIDATION_FEATURE_DISABLE_SHADERS_EXT;
+    }
 
     return ask;
 }
@@ -120,19 +125,23 @@ Instance::Instance(const ValidationOptions& options, const std::span<const char*
     // A feature's extension is enabled where the loader offers it. One it does not is left
     // out, so `auto` can fall back to the other upscaler instead of failing the instance; an
     // explicit choice then fails where the feature is created, naming its own reason.
-    for (const std::string& name : extraExtensions)
+    for (const std::string& name : extraExtensions) {
         if (offers(offered, name.c_str()) && std::none_of(extensions.begin(), extensions.end(), [&](const char* held) {
                 return std::strcmp(held, name.c_str()) == 0;
-            }))
+            })) {
             extensions.push_back(name.c_str());
+        }
+    }
 
     if (!surfaceExtensions.empty()) {
-        for (const char* const name : surfaceMaintenanceAmong(offered))
+        for (const char* const name : surfaceMaintenanceAmong(offered)) {
             extensions.push_back(name);
+        }
 
         // What names the colour spaces past sRGB, an HDR display's among them: without it a surface lists none.
-        if (offers(offered, VK_EXT_SWAPCHAIN_COLOR_SPACE_EXTENSION_NAME))
+        if (offers(offered, VK_EXT_SWAPCHAIN_COLOR_SPACE_EXTENSION_NAME)) {
             extensions.push_back(VK_EXT_SWAPCHAIN_COLOR_SPACE_EXTENSION_NAME);
+        }
     }
 
     // Asked for wherever the loader offers it, which is every build: command-buffer labels are
@@ -151,14 +160,16 @@ Instance::Instance(const ValidationOptions& options, const std::span<const char*
         // A run that asked for validation and cannot have it fails rather than reporting
         // nothing, or a gate reads an empty validation log as a clean pass. A build
         // that merely switched the layers on by default still warns.
-        if (options.mDemanded)
+        if (options.mDemanded) {
             throw Unsupported("Vulkan validation was asked for and " + missing + " is missing");
+        }
 
         Log(Debug::Warning) << "Vulkan validation was requested but " << missing << " is missing.";
     }
 
-    if (debugUtils)
+    if (debugUtils) {
         extensions.push_back(VK_EXT_DEBUG_UTILS_EXTENSION_NAME);
+    }
 
     if (validation) {
         mValidationLog = std::make_unique<ValidationLog>(options.mAbortOnError);
@@ -263,18 +274,21 @@ Instance::Instance(const ValidationOptions& options, const std::span<const char*
         { "vkQueueSubmit2", reinterpret_cast<PFN_vkVoidFunction>(vkQueueSubmit2) },
         { "vkQueuePresentKHR", reinterpret_cast<PFN_vkVoidFunction>(vkQueuePresentKHR) },
     };
-    for (const auto& [name, held] : sameForEvery)
-        if (vkGetInstanceProcAddr(mHandle.get(), name) != held)
+    for (const auto& [name, held] : sameForEvery) {
+        if (vkGetInstanceProcAddr(mHandle.get(), name) != held) {
             throw Unsupported(std::string("the Vulkan loader answers ") + name
                 + " differently for each instance, which this renderer does not support");
+        }
+    }
 
     if (validation) {
         const auto create = reinterpret_cast<PFN_vkCreateDebugUtilsMessengerEXT>(
             vkGetInstanceProcAddr(mHandle.get(), "vkCreateDebugUtilsMessengerEXT"));
         const auto destroy = reinterpret_cast<PFN_vkDestroyDebugUtilsMessengerEXT>(
             vkGetInstanceProcAddr(mHandle.get(), "vkDestroyDebugUtilsMessengerEXT"));
-        if (create == nullptr || destroy == nullptr)
+        if (create == nullptr || destroy == nullptr) {
             throw Unsupported("the validation layer is loaded but the debug messenger's entry points are missing");
+        }
 
         VkDebugUtilsMessengerEXT messenger = VK_NULL_HANDLE;
         checkVkWithoutDevice(
@@ -289,18 +303,21 @@ std::uint32_t Instance::getLoaderVersion() {
 
 std::uint32_t Instance::requireLoader() {
     const std::uint32_t version = getLoaderVersion();
-    if (version == 0)
+    if (version == 0) {
         throw Unsupported("there is no Vulkan loader on this system: the graphics driver installs it");
-    if (version < sApiVersion)
+    }
+    if (version < sApiVersion) {
         throw Unsupported("the Vulkan loader offers " + versionString(version) + ", and this renderer is written "
                 "against " + versionString(sApiVersion));
+    }
     return version;
 }
 
 void Instance::requireSurface() {
     requireLoader();
-    if (!offers(loaderExtensions(), VK_KHR_SURFACE_EXTENSION_NAME))
+    if (!offers(loaderExtensions(), VK_KHR_SURFACE_EXTENSION_NAME)) {
         throw Unsupported("no Vulkan driver is installed that presents to a window");
+    }
 }
 
 bool Instance::hasExtension(const std::string_view name) const {

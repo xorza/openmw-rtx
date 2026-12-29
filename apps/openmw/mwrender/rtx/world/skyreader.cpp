@@ -60,9 +60,10 @@ Rtx::SkySources SkyReader::sources() {
         .mStarsFallback = Settings::models().mSkynight01,
         .mCloudSheets = {},
     };
-    for (std::size_t weather = 0; weather < Rtx::sWeatherCount; ++weather)
+    for (std::size_t weather = 0; weather < Rtx::sWeatherCount; ++weather) {
         sources.mCloudSheets[weather] = Fallback::Map::getString(
             std::format("Weather_{}_Cloud_Texture", Rtx::nameOf(static_cast<Rtx::Weather>(weather))));
+    }
     return sources;
 }
 
@@ -71,12 +72,14 @@ void SkyReader::listAssets(
     const Rtx::SkySources sky = sources();
     models.push_back(sky.mClouds);
     models.push_back(sky.mAtmosphere);
-    if (vfs.exists(sky.mStars))
+    if (vfs.exists(sky.mStars)) {
         models.push_back(sky.mStars);
+    }
     models.push_back(sky.mStarsFallback);
 
-    for (const Rtx::Moon moon : { Rtx::Moon::Masser, Rtx::Moon::Secunda })
+    for (const Rtx::Moon moon : { Rtx::Moon::Masser, Rtx::Moon::Secunda }) {
         textures.emplace_back(Rtx::moonFaceOf(moon));
+    }
 }
 
 void SkyReader::attach(Rtx::SceneDesc& scene, Resource::SceneManager& scenes, Rtx::ThreadContent& thread) {
@@ -87,9 +90,11 @@ void SkyReader::attach(Rtx::SceneDesc& scene, Resource::SceneManager& scenes, Rt
 
 void SkyReader::follow(
     const SkyState& sky, Rtx::SceneDesc& scene, Resource::SceneManager& scenes, Rtx::ThreadContent& thread) {
-    for (const VFS::Path::NormalizedView name : { sky.mWeather.mCloudTexture, sky.mWeather.mNextCloudTexture })
-        if (!name.empty() && mSkyContent.sheetNamed(name.value()) == Rtx::sNoSheet)
+    for (const VFS::Path::NormalizedView name : { sky.mWeather.mCloudTexture, sky.mWeather.mNextCloudTexture }) {
+        if (!name.empty() && mSkyContent.sheetNamed(name.value()) == Rtx::sNoSheet) {
             Rtx::addCloudSheet(scene, scenes, thread, mHolds, name.value(), mSkyContent);
+        }
+    }
 }
 
 void SkyReader::detach(Rtx::SceneDesc& scene) {
@@ -106,8 +111,9 @@ Rtx::WorldReading SkyReader::read(const SkyState& sky, const WorldState& world, 
     // which `match sunlight to sun` may have left on the orbit; nothing that traces can hold both.
     const osg::Vec4f disc = sunDiscOf(sky, world);
     osg::Vec3f discAt(disc.x(), disc.y(), disc.z());
-    if (discAt.length2() > 0.0f)
+    if (discAt.length2() > 0.0f) {
         discAt.normalize();
+    }
 
     // A room's light out of the record the cell wrote and not the rasterizer's reading of it,
     // which lifts the ambient for its own falloff and points a directional light.
@@ -170,8 +176,9 @@ Rtx::WorldReading SkyReader::read(const SkyState& sky, const WorldState& world, 
     }
 
     // Secunda alone, as `SkyManager::setMoonColour` paints it.
-    if (world.mMoonRed)
+    if (world.mMoonRed) {
         moons[static_cast<std::size_t>(Rtx::Moon::Secunda)].mPaint = mMoonPaint;
+    }
 
     // Nothing recorded is not a rate: `MWWorld::Weather::cloudBlendFactor` divides by
     // `Clouds_Maximum_Percent`. The fallbacks' nought for ash and blight no longer reaches it

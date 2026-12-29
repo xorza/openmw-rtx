@@ -39,8 +39,9 @@ LiveCellRefBase::LiveCellRefBase(LiveCellRefBase&& other) noexcept
     , mWorldModel(std::exchange(other.mWorldModel, nullptr)) {}
 
 LiveCellRefBase::~LiveCellRefBase() {
-    if (mWorldModel != nullptr)
+    if (mWorldModel != nullptr) {
         mWorldModel->deregisterLiveCellRef(*this);
+    }
 }
 
 LiveCellRefBase& LiveCellRefBase::operator=(LiveCellRefBase&& other) noexcept {
@@ -114,10 +115,11 @@ std::string makeDynamicCastErrorMessage(const LiveCellRefBase* value, std::strin
 
     message << "Bad LiveCellRef cast to " << recordType << " from ";
 
-    if (value != nullptr)
+    if (value != nullptr) {
         message << value->getTypeDescription();
-    else
+    } else {
         message << "an empty object";
+    }
 
     return message.str();
 }

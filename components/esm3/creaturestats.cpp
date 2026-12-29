@@ -25,16 +25,18 @@ void CreatureStats::load(ESMReader& esm) {
         }
     }
 
-    for (auto& dynamic : mDynamic)
+    for (auto& dynamic : mDynamic) {
         dynamic.load(esm);
+    }
 
     mGoldPool = 0;
     esm.getHNOT(mGoldPool, "GOLD");
 
     mTradeTime.mDay = 0;
     mTradeTime.mHour = 0;
-    if (esm.peekNextSub("TIME"))
+    if (esm.peekNextSub("TIME")) {
         mTradeTime.load(esm);
+    }
 
     std::int32_t flags = 0;
     mDead = false;
@@ -90,8 +92,9 @@ void CreatureStats::load(ESMReader& esm) {
 
     mLastHitAttemptObject = esm.getHNORefId("LHAT");
 
-    if (esm.getFormatVersion() <= MaxUnoptimizedCharacterDataFormatVersion)
+    if (esm.getFormatVersion() <= MaxUnoptimizedCharacterDataFormatVersion) {
         esm.getHNOT(mRecalcDynamicStats, "CALC");
+    }
 
     mDrawState = 0;
     esm.getHNOT(mDrawState, "DRAW");
@@ -107,8 +110,9 @@ void CreatureStats::load(ESMReader& esm) {
 
     mTimeOfDeath.mDay = 0;
     mTimeOfDeath.mHour = 0;
-    if (esm.peekNextSub("DTIM"))
+    if (esm.peekNextSub("DTIM")) {
         mTimeOfDeath.load(esm, "DTIM");
+    }
 
     mSpells.load(esm);
     mActiveSpells.load(esm);
@@ -135,13 +139,15 @@ void CreatureStats::load(ESMReader& esm) {
                 std::int32_t magicEffect = 0;
                 esm.getHT(magicEffect);
                 effectId = ESM::MagicEffect::indexToRefId(magicEffect);
-            } else
+            } else {
                 effectId = esm.getRefId();
+            }
             RefNum actor;
-            if (esm.getFormatVersion() <= MaxActorIdSaveGameFormatVersion)
+            if (esm.getFormatVersion() <= MaxActorIdSaveGameFormatVersion) {
                 esm.getHNT(actor.mIndex, "ACID");
-            else
+            } else {
                 actor = esm.getFormId(true, "ACID");
+            }
             mSummonedCreatures.emplace(effectId, actor);
         }
     }
@@ -156,8 +162,9 @@ void CreatureStats::load(ESMReader& esm) {
     esm.getHNOT(mHasAiSettings, "AISE");
 
     if (mHasAiSettings) {
-        for (auto& setting : mAiSettings)
+        for (auto& setting : mAiSettings) {
             setting.load(esm);
+        }
     }
 
     while (esm.isNextSub("CORP")) {
@@ -169,9 +176,9 @@ void CreatureStats::load(ESMReader& esm) {
 
         mCorprusSpells[id] = stats;
     }
-    if (esm.getFormatVersion() <= MaxOldSkillsAndAttributesFormatVersion)
+    if (esm.getFormatVersion() <= MaxOldSkillsAndAttributesFormatVersion) {
         mMissingACDT = mGoldPool == std::numeric_limits<std::int32_t>::min();
-    else {
+    } else {
         mMissingACDT = false;
         esm.getHNOT(mMissingACDT, "NOAC");
     }
@@ -182,10 +189,11 @@ void CreatureStats::save(ESMWriter& esm) const {
         // This branch is only used in tests. It probably shouldn't exist.
         for (std::int32_t i = 0; i < ESM::Attribute::Length; ++i) {
             const auto it = mAttributes.find(ESM::Attribute::indexToRefId(i));
-            if (it != mAttributes.end())
+            if (it != mAttributes.end()) {
                 it->second.save(esm);
-            else
+            } else {
                 StatState<float>{}.save(esm);
+            }
         }
     } else {
         for (const auto& [attribute, value] : mAttributes) {
@@ -194,69 +202,94 @@ void CreatureStats::save(ESMWriter& esm) const {
         }
     }
 
-    for (const auto& dynamic : mDynamic)
+    for (const auto& dynamic : mDynamic) {
         dynamic.save(esm);
+    }
 
-    if (mGoldPool)
+    if (mGoldPool) {
         esm.writeHNT("GOLD", mGoldPool);
+    }
 
-    if (mTradeTime.mDay != 0 || mTradeTime.mHour != 0)
+    if (mTradeTime.mDay != 0 || mTradeTime.mHour != 0) {
         esm.writeHNT("TIME", mTradeTime);
+    }
 
     std::int32_t flags = 0;
-    if (mDead)
+    if (mDead) {
         flags |= Dead;
-    if (mDeathAnimationFinished)
+    }
+    if (mDeathAnimationFinished) {
         flags |= DeathAnimationFinished;
-    if (mDied)
+    }
+    if (mDied) {
         flags |= Died;
-    if (mMurdered)
+    }
+    if (mMurdered) {
         flags |= Murdered;
-    if (mTalkedTo)
+    }
+    if (mTalkedTo) {
         flags |= TalkedTo;
-    if (mAlarmed)
+    }
+    if (mAlarmed) {
         flags |= Alarmed;
-    if (mAttacked)
+    }
+    if (mAttacked) {
         flags |= Attacked;
-    if (mKnockdown)
+    }
+    if (mKnockdown) {
         flags |= Knockdown;
-    if (mKnockdownOneFrame)
+    }
+    if (mKnockdownOneFrame) {
         flags |= KnockdownOneFrame;
-    if (mKnockdownOverOneFrame)
+    }
+    if (mKnockdownOverOneFrame) {
         flags |= KnockdownOverOneFrame;
-    if (mHitRecovery)
+    }
+    if (mHitRecovery) {
         flags |= HitRecovery;
-    if (mBlock)
+    }
+    if (mBlock) {
         flags |= Block;
-    if (mRecalcDynamicStats)
+    }
+    if (mRecalcDynamicStats) {
         flags |= RecalcDynamicStats;
+    }
 
-    if (flags)
+    if (flags) {
         esm.writeHNT("AFLG", flags);
+    }
 
-    if (mMovementFlags)
+    if (mMovementFlags) {
         esm.writeHNT("MOVE", mMovementFlags);
+    }
 
-    if (static_cast<bool>(mFallHeight))
+    if (static_cast<bool>(mFallHeight)) {
         esm.writeHNT("FALL", mFallHeight);
+    }
 
-    if (!mLastHitObject.empty())
+    if (!mLastHitObject.empty()) {
         esm.writeHNRefId("LHIT", mLastHitObject);
+    }
 
-    if (!mLastHitAttemptObject.empty())
+    if (!mLastHitAttemptObject.empty()) {
         esm.writeHNRefId("LHAT", mLastHitAttemptObject);
+    }
 
-    if (mDrawState)
+    if (mDrawState) {
         esm.writeHNT("DRAW", mDrawState);
+    }
 
-    if (mLevel != 1)
+    if (mLevel != 1) {
         esm.writeHNT("LEVL", mLevel);
+    }
 
-    if (mDeathAnimation != -1)
+    if (mDeathAnimation != -1) {
         esm.writeHNT("DANM", mDeathAnimation);
+    }
 
-    if (mTimeOfDeath.mHour != 0 || mTimeOfDeath.mDay != 0)
+    if (mTimeOfDeath.mHour != 0 || mTimeOfDeath.mDay != 0) {
         esm.writeHNT("DTIM", mTimeOfDeath);
+    }
 
     mSpells.save(esm);
     mActiveSpells.save(esm);
@@ -270,11 +303,13 @@ void CreatureStats::save(ESMWriter& esm) const {
 
     esm.writeHNT("AISE", mHasAiSettings);
     if (mHasAiSettings) {
-        for (const auto& setting : mAiSettings)
+        for (const auto& setting : mAiSettings) {
             setting.save(esm);
+        }
     }
-    if (mMissingACDT)
+    if (mMissingACDT) {
         esm.writeHNT("NOAC", mMissingACDT);
+    }
 }
 
 void CreatureStats::blank() {

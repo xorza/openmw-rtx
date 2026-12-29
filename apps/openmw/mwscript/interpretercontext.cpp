@@ -38,11 +38,13 @@ MWWorld::Ptr InterpreterContext::getReferenceImp(const ESM::RefId& id, bool acti
     if (!id.empty()) {
         return MWBase::Environment::get().getWorld()->getPtr(id, activeOnly);
     } else {
-        if (mReference.isEmpty() && mGlobalScriptDesc)
+        if (mReference.isEmpty() && mGlobalScriptDesc) {
             mReference = mGlobalScriptDesc->getPtr();
+        }
 
-        if (mReference.isEmpty() && doThrow)
+        if (mReference.isEmpty() && doThrow) {
             throw MissingImplicitRefError();
+        }
 
         return mReference;
     }
@@ -83,8 +85,9 @@ std::int32_t InterpreterContext::findLocalVariableIndex(
     const ESM::RefId& scriptId, std::string_view name, char type) const {
     std::int32_t index = MWBase::Environment::get().getScriptManager()->getLocals(scriptId).searchIndex(type, name);
 
-    if (index != -1)
+    if (index != -1) {
         return index;
+    }
 
     std::ostringstream stream;
 
@@ -119,67 +122,76 @@ InterpreterContext::InterpreterContext(std::shared_ptr<GlobalScriptDesc> globalS
     // A nullptr here signifies that the script's target has not yet been resolved after loading the game.
     // Script targets are lazily resolved to MWWorld::Ptrs (which can, upon resolution, be empty)
     // because scripts started through dialogue often don't use their implicit target.
-    if (ptr)
+    if (ptr) {
         mReference = *ptr;
-    else
+    } else {
         mGlobalScriptDesc = std::move(globalScriptDesc);
+    }
 }
 
 ESM::RefId InterpreterContext::getTarget() const {
-    if (!mReference.isEmpty())
+    if (!mReference.isEmpty()) {
         return mReference.mRef->mRef.getRefId();
-    else if (mGlobalScriptDesc)
+    } else if (mGlobalScriptDesc) {
         return mGlobalScriptDesc->getId();
+    }
     return ESM::RefId();
 }
 
 std::int32_t InterpreterContext::getLocalShort(std::int32_t index) const {
-    if (!mLocals)
+    if (!mLocals) {
         throw std::runtime_error("local variables not available in this context");
+    }
 
     return mLocals->mShorts.at(static_cast<std::size_t>(index));
 }
 
 std::int32_t InterpreterContext::getLocalLong(std::int32_t index) const {
-    if (!mLocals)
+    if (!mLocals) {
         throw std::runtime_error("local variables not available in this context");
+    }
 
     return mLocals->mLongs.at(static_cast<std::size_t>(index));
 }
 
 float InterpreterContext::getLocalFloat(std::int32_t index) const {
-    if (!mLocals)
+    if (!mLocals) {
         throw std::runtime_error("local variables not available in this context");
+    }
 
     return mLocals->mFloats.at(static_cast<std::size_t>(index));
 }
 
 void InterpreterContext::setLocalShort(std::int32_t index, std::int32_t value) {
-    if (!mLocals)
+    if (!mLocals) {
         throw std::runtime_error("local variables not available in this context");
+    }
 
     mLocals->mShorts.at(static_cast<std::size_t>(index)) = static_cast<Interpreter::Type_Short>(value);
 }
 
 void InterpreterContext::setLocalLong(std::int32_t index, std::int32_t value) {
-    if (!mLocals)
+    if (!mLocals) {
         throw std::runtime_error("local variables not available in this context");
+    }
 
     mLocals->mLongs.at(static_cast<std::size_t>(index)) = value;
 }
 
 void InterpreterContext::setLocalFloat(std::int32_t index, float value) {
-    if (!mLocals)
+    if (!mLocals) {
         throw std::runtime_error("local variables not available in this context");
+    }
 
     mLocals->mFloats.at(static_cast<std::size_t>(index)) = value;
 }
 
 void InterpreterContext::messageBox(std::string_view message, const std::vector<std::string>& buttons) {
-    if (buttons.empty())
+    if (buttons.empty()) {
         MWBase::Environment::get().getWindowManager()->messageBox(message);
-    else
+    } else {
         MWBase::Environment::get().getWindowManager()->scriptMessageBox(message, buttons);
+    }
 }
 
 void InterpreterContext::report(const std::string& message) {}
@@ -230,14 +242,16 @@ std::string InterpreterContext::getActionBinding(std::string_view targetAction) 
     const auto& actions = input->getActionKeySorting();
     for (const std::int32_t action : actions) {
         std::string_view desc = input->getActionDescription(action);
-        if (desc.empty())
+        if (desc.empty()) {
             continue;
+        }
 
         if (desc == targetAction) {
-            if (input->joystickLastUsed())
+            if (input->joystickLastUsed()) {
                 return input->getActionControllerBindingName(action);
-            else
+            } else {
                 return input->getActionKeyBindingName(action);
+            }
         }
     }
 
@@ -333,19 +347,22 @@ std::string_view InterpreterContext::getPCRank() const {
     const auto& ranks = player.getClass().getNpcStats(player).getFactionRanks();
     auto it = ranks.find(factionId);
     std::int32_t rank = -1;
-    if (it != ranks.end())
+    if (it != ranks.end()) {
         rank = it->second;
+    }
 
     // If you are not in the faction, PcRank returns the first rank, for whatever reason.
     // This is used by the dialogue when joining the Thieves Guild in Balmora.
-    if (rank == -1)
+    if (rank == -1) {
         rank = 0;
+    }
 
     const MWWorld::ESMStore& store = world->getStore();
     const ESM::Faction* faction = store.get<ESM::Faction>().find(factionId);
 
-    if (rank < 0 || rank > 9) // there are only 10 ranks
+    if (rank < 0 || rank > 9) { // there are only 10 ranks
         return {};
+    }
 
     return faction->mRanks[static_cast<std::size_t>(rank)];
 }
@@ -363,8 +380,9 @@ std::string_view InterpreterContext::getPCNextRank() const {
     const auto& ranks = player.getClass().getNpcStats(player).getFactionRanks();
     auto it = ranks.find(factionId);
     std::int32_t rank = -1;
-    if (it != ranks.end())
+    if (it != ranks.end()) {
         rank = it->second;
+    }
 
     ++rank; // Next rank
 
@@ -374,8 +392,9 @@ std::string_view InterpreterContext::getPCNextRank() const {
     const MWWorld::ESMStore& store = world->getStore();
     const ESM::Faction* faction = store.get<ESM::Faction>().find(factionId);
 
-    if (rank < 0)
+    if (rank < 0) {
         return {};
+    }
 
     return faction->mRanks[static_cast<std::size_t>(rank)];
 }
@@ -443,8 +462,9 @@ MWWorld::Ptr InterpreterContext::getReference(bool required) const {
 void InterpreterContext::updatePtr(const MWWorld::Ptr& base, const MWWorld::Ptr& updated) {
     if (!mReference.isEmpty() && base == mReference) {
         mReference = updated;
-        if (mLocals == &base.getRefData().getLocals())
+        if (mLocals == &base.getRefData().getLocals()) {
             mLocals = &mReference.getRefData().getLocals();
+        }
     }
 }
 } // namespace MWScript

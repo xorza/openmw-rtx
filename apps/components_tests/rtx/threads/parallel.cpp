@@ -28,8 +28,9 @@ TEST(RtxParallelTest, everyIndexRunsOnceAndTheRunWaitsForAllOfThem) {
     runInParallel(
         "parallel", count, Hands::Every, std::stop_token{}, [] { return 0; }, [&](std::size_t at) { ++ran[at]; });
 
-    for (std::size_t at = 0; at < count; ++at)
+    for (std::size_t at = 0; at < count; ++at) {
         EXPECT_EQ(ran[at].load(), 1) << "index " << at;
+    }
 }
 
 /// The first throw is what comes back, and every other index still runs.
@@ -44,8 +45,9 @@ TEST(RtxParallelTest, theFirstThrowComesBackAndTheRestOfTheBatchStillRuns) {
         runInParallel(
             "parallel", count, Hands::Every, std::stop_token{}, [] { return 0; },
             [&](std::size_t at) {
-                if (at == 0)
+                if (at == 0) {
                     throw std::runtime_error("nought");
+                }
 
                 ++ran;
             });
@@ -154,8 +156,9 @@ TEST(RtxParallelTest, theCallerIsOneOfTheHands) {
                 ++byCaller;
                 return;
             }
-            for (const Testing::WaitBound bound(Testing::sHandOverPatience); byCaller == 0 && !bound.passed();)
+            for (const Testing::WaitBound bound(Testing::sHandOverPatience); byCaller == 0 && !bound.passed();) {
                 std::this_thread::yield();
+            }
         });
 
     EXPECT_GT(byCaller.load(), 0u);
@@ -181,8 +184,9 @@ TEST(RtxParallelTest, theCallerIsOneOfTheHands) {
 /// **What a hand's equipment throws comes back as a body's would**, and that hand takes no
 /// index while the others take every one. The caller's equipment is the one that throws.
 TEST(RtxParallelTest, aThrowFromAHandsEquipmentComesBack) {
-    if (Platform::Process::usableCpuCount() < 2)
+    if (Platform::Process::usableCpuCount() < 2) {
         GTEST_SKIP() << "one hand, which is the caller's";
+    }
 
     constexpr std::size_t count = 64;
     const std::thread::id caller = std::this_thread::get_id();
@@ -192,8 +196,9 @@ TEST(RtxParallelTest, aThrowFromAHandsEquipmentComesBack) {
         runInParallel(
             "parallel", count, Hands::Every, std::stop_token{},
             [caller] {
-                if (std::this_thread::get_id() == caller)
+                if (std::this_thread::get_id() == caller) {
                     throw std::runtime_error("unequipped");
+                }
                 return 0;
             },
             [&](std::size_t) { ++ran; });

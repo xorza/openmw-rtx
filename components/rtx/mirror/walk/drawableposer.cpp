@@ -16,8 +16,9 @@ DrawablePoser::DrawablePoser(Traversals& traversals)
 
 void DrawablePoser::pose(osg::Drawable& drawable, const osg::FrameStamp& frame) {
     if (const auto* rig = as<const SceneUtil::RigGeometry>(mKinds.of(drawable), NodeKind::RigGeometry, drawable);
-        rig != nullptr && !rig->hasSkeleton())
+        rig != nullptr && !rig->hasSkeleton()) {
         return;
+    }
 
     if (mFrame != frame.getFrameNumber()) {
         mFrame = frame.getFrameNumber();

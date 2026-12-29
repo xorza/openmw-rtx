@@ -17,7 +17,7 @@ Entry::Entry(const ESM::RefId& topic, const ESM::RefId& infoId, const MWWorld::P
     : mInfoId(infoId) {
     const ESM::Dialogue* dialogue = MWBase::Environment::get().getESMStore()->get<ESM::Dialogue>().find(topic);
 
-    for (const auto& entry : dialogue->mInfo)
+    for (const auto& entry : dialogue->mInfo) {
         if (entry.mId == mInfoId) {
             if (actor.isEmpty()) {
                 MWScript::InterpreterContext interpreterContext(nullptr, MWWorld::Ptr());
@@ -29,6 +29,7 @@ Entry::Entry(const ESM::RefId& topic, const ESM::RefId& infoId, const MWWorld::P
 
             return;
         }
+    }
 
     throw std::runtime_error("unknown info ID " + mInfoId.toDebugString() + " for topic " + topic.toDebugString());
 }
@@ -68,10 +69,11 @@ JournalEntry JournalEntry::makeFromQuest(const ESM::RefId& topic, std::int32_t i
 const ESM::RefId& JournalEntry::idFromIndex(const ESM::RefId& topic, std::int32_t index) {
     const ESM::Dialogue* dialogue = MWBase::Environment::get().getESMStore()->get<ESM::Dialogue>().find(topic);
 
-    for (const auto& entry : dialogue->mInfo)
+    for (const auto& entry : dialogue->mInfo) {
         if (entry.mData.mJournalIndex == index) {
             return entry.mId;
         }
+    }
 
     throw std::runtime_error("unknown journal index for topic " + topic.toDebugString());
 }

@@ -54,15 +54,16 @@ void ESM4::DialogInfo::load(ESM4::Reader& reader) {
                 reader.getFormId(mSound);
                 break; // FO3 (not used in FNV?)
             case ESM::fourCC("TRDT"): {
-                if (subHdr.dataSize == 16) // TES4
+                if (subHdr.dataSize == 16) { // TES4
                     reader.get(&mResponseData, 16);
-                else if (subHdr.dataSize == 20) // FO3
+                } else if (subHdr.dataSize == 20) { // FO3
                     reader.get(&mResponseData, 20);
-                else // FO3/FNV
+                } else // FO3/FNV
                 {
                     reader.get(mResponseData);
-                    if (mResponseData.sound)
+                    if (mResponseData.sound) {
                         reader.adjustFormId(mResponseData.sound);
+                    }
                 }
 
                 break;
@@ -78,33 +79,37 @@ void ESM4::DialogInfo::load(ESM4::Reader& reader) {
                 break; // not in TES4
             case ESM::fourCC("CTDA"): // FIXME: how to detect if 1st/2nd param is a formid?
             {
-                if (subHdr.dataSize == 24) // TES4
+                if (subHdr.dataSize == 24) { // TES4
                     reader.get(&mTargetCondition, 24);
-                else if (subHdr.dataSize == 20) // FO3
+                } else if (subHdr.dataSize == 20) { // FO3
                     reader.get(&mTargetCondition, 20);
-                else if (subHdr.dataSize == 28) {
+                } else if (subHdr.dataSize == 28) {
                     reader.get(mTargetCondition); // FO3/FNV
-                    if (mTargetCondition.reference)
+                    if (mTargetCondition.reference) {
                         reader.adjustFormId(mTargetCondition.reference);
+                    }
                 } else // TES5
                 {
                     reader.get(&mTargetCondition, 20);
-                    if (subHdr.dataSize == 36)
+                    if (subHdr.dataSize == 36) {
                         reader.getFormId(mParam3);
+                    }
                     reader.get(mTargetCondition.runOn);
                     reader.get(mTargetCondition.reference);
-                    if (mTargetCondition.reference)
+                    if (mTargetCondition.reference) {
                         reader.adjustFormId(mTargetCondition.reference);
+                    }
                     reader.skipSubRecordData(4); // unknown
                 }
 
                 break;
             }
             case ESM::fourCC("SCHR"): {
-                if (!ignore)
+                if (!ignore) {
                     reader.get(mScript.scriptHeader);
-                else
+                } else {
                     reader.skipSubRecordData(); // TODO: does the second one ever used?
+                }
 
                 break;
             }
@@ -132,10 +137,11 @@ void ESM4::DialogInfo::load(ESM4::Reader& reader) {
             }
             case ESM::fourCC("SCVR"): // assumed always pair with SLSD
             {
-                if (!mScript.localVarData.empty())
+                if (!mScript.localVarData.empty()) {
                     reader.getZString(mScript.localVarData.back().variableName);
-                else
+                } else {
                     reader.skipSubRecordData();
+                }
 
                 break;
             }
@@ -160,8 +166,9 @@ void ESM4::DialogInfo::load(ESM4::Reader& reader) {
                     reader.get(mDialType);
                     reader.get(mNextSpeaker);
                     reader.get(mInfoFlags);
-                } else
+                } else {
                     reader.skipSubRecordData(); // FIXME
+                }
                 break;
             }
             case ESM::fourCC("NAME"): // FormId add topic (not always present)

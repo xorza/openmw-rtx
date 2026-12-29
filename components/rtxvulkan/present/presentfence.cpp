@@ -18,8 +18,9 @@ PresentFence::PresentFence(const Device& device)
     : mFence(makeFence(device)) {}
 
 void PresentFence::settle(const Device& device, const char* what, const std::uint64_t patience) {
-    if (!mOwed)
+    if (!mOwed) {
         return;
+    }
     awaitVk(device.getLogical(), mFence.get(), what, patience);
     mOwed = false;
 }

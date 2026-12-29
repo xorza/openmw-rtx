@@ -44,8 +44,9 @@ TEST(Esm3CStringIdTest, dialNameShouldBeNullTerminated) {
             reader.getExact(buffer.data(), size);
             ASSERT_EQ(buffer[size - 1], '\0');
             return;
-        } else
+        } else {
             reader.skipHSub();
+        }
     }
     ASSERT_FALSE(true);
 }

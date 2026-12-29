@@ -32,12 +32,14 @@ void Security::pickLock(const MWWorld::Ptr& lock, const MWWorld::Ptr& lockpick, 
     std::string_view& resultSound) {
     // If it's unlocked or can not be unlocked back out immediately. Note that we're not strictly speaking checking
     // if the ref is locked, lock levels <= 0 can exist but they cannot be picked
-    if (lock.getCellRef().getLockLevel() <= 0 || !lock.getClass().hasToolTip(lock))
+    if (lock.getCellRef().getLockLevel() <= 0 || !lock.getClass().hasToolTip(lock)) {
         return;
+    }
 
     std::int32_t uses = lockpick.getClass().getItemHealth(lockpick);
-    if (uses == 0)
+    if (uses == 0) {
         return;
+    }
 
     std::int32_t lockStrength = lock.getCellRef().getLockLevel();
 
@@ -53,32 +55,36 @@ void Security::pickLock(const MWWorld::Ptr& lock, const MWWorld::Ptr& lockpick, 
     MWBase::Environment::get().getMechanicsManager()->unlockAttempted(mActor, lock);
 
     resultSound = "Open Lock Fail";
-    if (x <= 0)
+    if (x <= 0) {
         resultMessage = "#{sLockImpossible}";
-    else {
+    } else {
         auto& prng = MWBase::Environment::get().getWorld()->getPrng();
         if (static_cast<float>(Misc::Rng::roll0to99(prng)) <= x) {
             lock.getCellRef().unlock();
             resultMessage = "#{sLockSuccess}";
             resultSound = "Open Lock";
             mActor.getClass().skillUsageSucceeded(mActor, ESM::Skill::Security, ESM::Skill::Security_PickLock);
-        } else
+        } else {
             resultMessage = "#{sLockFail}";
+        }
     }
 
     lockpick.getCellRef().setCharge(--uses);
-    if (!uses)
+    if (!uses) {
         lockpick.getContainerStore()->remove(lockpick, 1);
+    }
 }
 
 void Security::probeTrap(const MWWorld::Ptr& trap, const MWWorld::Ptr& probe, std::string_view& resultMessage,
     std::string_view& resultSound) {
-    if (trap.getCellRef().getTrap().empty())
+    if (trap.getCellRef().getTrap().empty()) {
         return;
+    }
 
     std::int32_t uses = probe.getClass().getItemHealth(probe);
-    if (uses == 0)
+    if (uses == 0) {
         return;
+    }
 
     float probeQuality = probe.get<ESM::Probe>()->mBase->mData.mQuality;
 
@@ -96,9 +102,9 @@ void Security::probeTrap(const MWWorld::Ptr& trap, const MWWorld::Ptr& probe, st
     MWBase::Environment::get().getMechanicsManager()->unlockAttempted(mActor, trap);
 
     resultSound = "Disarm Trap Fail";
-    if (x <= 0)
+    if (x <= 0) {
         resultMessage = "#{sTrapImpossible}";
-    else {
+    } else {
         auto& prng = MWBase::Environment::get().getWorld()->getPrng();
         if (static_cast<float>(Misc::Rng::roll0to99(prng)) <= x) {
             trap.getCellRef().setTrap(ESM::RefId());
@@ -106,13 +112,15 @@ void Security::probeTrap(const MWWorld::Ptr& trap, const MWWorld::Ptr& probe, st
             resultSound = "Disarm Trap";
             resultMessage = "#{sTrapSuccess}";
             mActor.getClass().skillUsageSucceeded(mActor, ESM::Skill::Security, ESM::Skill::Security_DisarmTrap);
-        } else
+        } else {
             resultMessage = "#{sTrapFail}";
+        }
     }
 
     probe.getCellRef().setCharge(--uses);
-    if (!uses)
+    if (!uses) {
         probe.getContainerStore()->remove(probe, 1);
+    }
 }
 
 } // namespace MWMechanics

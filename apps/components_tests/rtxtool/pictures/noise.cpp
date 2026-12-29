@@ -283,8 +283,9 @@ TEST(RtxNoisePlanTest, aPlacePassedOverIsNoFrameToMeasure) {
     const auto frames = [](const std::vector<NoiseSide>& sides) {
         std::vector<std::string> named;
         named.reserve(sides.size());
-        for (const NoiseSide& side : sides)
+        for (const NoiseSide& side : sides) {
             named.push_back(side.mFrame);
+        }
         return named;
     };
     const std::vector<std::string> none;
@@ -292,9 +293,11 @@ TEST(RtxNoisePlanTest, aPlacePassedOverIsNoFrameToMeasure) {
 
     // What a session passes over of a place: every stop planned at it, a name once a stop.
     std::vector<std::string> passedOver;
-    for (const Stop& stop : plan.mStops)
-        if (stop.mPlace.mName.starts_with("ember-keep"))
+    for (const Stop& stop : plan.mStops) {
+        if (stop.mPlace.mName.starts_with("ember-keep")) {
             passedOver.push_back(stop.mPlace.mName);
+        }
+    }
     ASSERT_EQ(passedOver.size(), plan.mStops.size() / 2);
     EXPECT_EQ(frames(sidesStood(plan.mSides, passedOver)), (std::vector<std::string>{ "pier" }));
     EXPECT_EQ(frames(sidesStood(plan.mVersusSides, passedOver)), (std::vector<std::string>{ "pier-versus" }));
@@ -303,9 +306,11 @@ TEST(RtxNoisePlanTest, aPlacePassedOverIsNoFrameToMeasure) {
     EXPECT_EQ(frames(sidesStood(plan.mSides, meanAlone)), (std::vector<std::string>{ "pier", "ember-keep" }))
         << "a side goes with its frame's stop, by its whole name";
 
-    for (const Stop& stop : plan.mStops)
-        if (stop.mPlace.mName.starts_with("pier"))
+    for (const Stop& stop : plan.mStops) {
+        if (stop.mPlace.mName.starts_with("pier")) {
             passedOver.push_back(stop.mPlace.mName);
+        }
+    }
     EXPECT_TRUE(sidesStood(plan.mSides, passedOver).empty());
     EXPECT_TRUE(sidesStood(plan.mVersusSides, passedOver).empty());
 }

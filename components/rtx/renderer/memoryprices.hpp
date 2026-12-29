@@ -110,8 +110,9 @@ std::uint64_t chainTexelBytes(TextureFormat format, std::uint32_t side);
 /// How many levels a square of `side` holds down to one texel.
 constexpr std::uint32_t chainLevels(std::uint32_t side) {
     std::uint32_t levels = 1;
-    for (; side > 1; side /= 2)
+    for (; side > 1; side /= 2) {
         ++levels;
+    }
     return levels;
 }
 

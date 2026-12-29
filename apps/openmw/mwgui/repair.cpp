@@ -52,8 +52,9 @@ void Repair::onOpen() {
 }
 
 void Repair::setPtr(const MWWorld::Ptr& item) {
-    if (item.isEmpty() || !item.getClass().isItem(item))
+    if (item.isEmpty() || !item.getClass().isItem(item)) {
         throw std::runtime_error("Invalid argument in Repair::setPtr");
+    }
 
     MWBase::Environment::get().getWindowManager()->playSound(ESM::RefId::stringRefId("Item Repair Up"));
 
@@ -93,8 +94,9 @@ void Repair::updateRepairView() {
     mRepairBox->update();
 
     auto* box = dynamic_cast<Gui::Box*>(mMainWidget);
-    if (box == nullptr)
+    if (box == nullptr) {
         throw std::runtime_error("main widget must be a box");
+    }
 
     box->notifyChildrenSizeChanged();
     center();
@@ -131,8 +133,9 @@ void Repair::onCancel(MyGUI::Widget* /*sender*/) {
 }
 
 void Repair::onRepairItem(MyGUI::Widget* /*sender*/, const MWWorld::Ptr& ptr) {
-    if (!mRepair.getTool().getCellRef().getCount())
+    if (!mRepair.getTool().getCellRef().getCount()) {
         return;
+    }
 
     mRepair.repair(ptr);
 
@@ -143,10 +146,11 @@ bool Repair::onControllerButtonEvent(const SDL_GamepadButtonEvent& arg) {
     if ((arg.button == SDL_GAMEPAD_BUTTON_SOUTH && !mToolBox->getVisible()) || arg.button == SDL_GAMEPAD_BUTTON_NORTH) {
         onSelectItem(mToolIcon);
         MWBase::Environment::get().getWindowManager()->playSound(ESM::RefId::stringRefId("Menu Click"));
-    } else if (arg.button == SDL_GAMEPAD_BUTTON_EAST)
+    } else if (arg.button == SDL_GAMEPAD_BUTTON_EAST) {
         onCancel(mCancelButton);
-    else
+    } else {
         mRepairBox->onControllerButton(arg.button);
+    }
 
     return true;
 }

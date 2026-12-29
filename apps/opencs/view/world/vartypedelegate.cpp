@@ -64,17 +64,21 @@ CSVWorld::VarTypeDelegate::VarTypeDelegate(const std::vector<std::pair<std::int3
 
 CSVWorld::VarTypeDelegateFactory::VarTypeDelegateFactory(
     ESM::VarType type0, ESM::VarType type1, ESM::VarType type2, ESM::VarType type3) {
-    if (type0 != ESM::VT_Unknown)
+    if (type0 != ESM::VT_Unknown) {
         add(type0);
+    }
 
-    if (type1 != ESM::VT_Unknown)
+    if (type1 != ESM::VT_Unknown) {
         add(type1);
+    }
 
-    if (type2 != ESM::VT_Unknown)
+    if (type2 != ESM::VT_Unknown) {
         add(type2);
+    }
 
-    if (type3 != ESM::VT_Unknown)
+    if (type3 != ESM::VT_Unknown) {
         add(type3);
+    }
 }
 
 CSVWorld::CommandDelegate* CSVWorld::VarTypeDelegateFactory::makeDelegate(
@@ -86,8 +90,9 @@ void CSVWorld::VarTypeDelegateFactory::add(ESM::VarType type) {
     std::vector<std::pair<std::int32_t, std::string>> enums
         = CSMWorld::Columns::getEnums(CSMWorld::Columns::ColumnId_ValueType);
 
-    if (static_cast<std::size_t>(type) >= enums.size())
+    if (static_cast<std::size_t>(type) >= enums.size()) {
         throw std::logic_error("Unsupported variable type");
+    }
 
     mValues.emplace_back(type, QString::fromUtf8(enums[type].second.c_str()));
 }

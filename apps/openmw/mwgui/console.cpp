@@ -114,8 +114,9 @@ void Console::listNames() {
         for (const auto* store : esmStore) {
             store->listIdentifier(ids);
             for (auto id : ids) {
-                if (id.is<ESM::StringRefId>())
+                if (id.is<ESM::StringRefId>()) {
                     mNames.push_back(id.getRefIdString());
+                }
             }
             ids.clear();
         }
@@ -123,13 +124,15 @@ void Console::listNames() {
         // exterior cell names and editor IDs aren't technically identifiers,
         // but since the COC function accepts them, we should list them too
         for (auto it = esmStore.get<ESM::Cell>().extBegin(); it != esmStore.get<ESM::Cell>().extEnd(); ++it) {
-            if (!it->mName.empty())
+            if (!it->mName.empty()) {
                 mNames.push_back(it->mName);
+            }
         }
 
         for (const auto& cell : esmStore.get<ESM4::Cell>()) {
-            if (!cell.mEditorId.empty())
+            if (!cell.mEditorId.empty()) {
                 mNames.push_back(cell.mEditorId);
+            }
         }
 
         // sort
@@ -180,8 +183,9 @@ Console::Console(std::int32_t w, std::int32_t h, bool consoleOnlyScripts, Files:
 }
 
 Console::~Console() {
-    if (mCommandHistoryFile && mCommandHistoryFile.is_open())
+    if (mCommandHistoryFile && mCommandHistoryFile.is_open()) {
         mCommandHistoryFile.close();
+    }
 }
 
 void Console::onOpen() {
@@ -205,10 +209,11 @@ void Console::printError(const std::string& msg) {
 
 void Console::execute(const std::string& command) {
     // Log the command
-    if (mConsoleMode.empty())
+    if (mConsoleMode.empty()) {
         print("> " + command + "\n");
-    else
+    } else {
         print(mConsoleMode + " " + command + "\n");
+    }
 
     if (!mConsoleMode.empty() || (command.size() >= 3 && std::string_view(command).starts_with("lua"))) {
         MWBase::Environment::get().getLuaManager()->handleConsoleCommand(mConsoleMode, command, mPtr);
@@ -218,8 +223,9 @@ void Console::execute(const std::string& command) {
     Compiler::Locals locals;
     if (!mPtr.isEmpty()) {
         const ESM::RefId& script = mPtr.getClass().getScript(mPtr);
-        if (!script.empty())
+        if (!script.empty()) {
             locals = MWBase::Environment::get().getScriptManager()->getLocals(script);
+        }
     }
     Compiler::Output output(locals);
 
@@ -246,8 +252,9 @@ void Console::executeFile(const std::filesystem::path& path) {
     }
 
     std::string line;
-    while (std::getline(stream, line))
+    while (std::getline(stream, line)) {
         execute(line);
+    }
 }
 
 void Console::clear() {
@@ -258,13 +265,16 @@ void Console::commandBoxKeyPress(MyGUI::Widget* /*sender*/, MyGUI::KeyCode key, 
     if (MyGUI::InputManager::getInstance().isControlPressed()) {
         if (key == MyGUI::KeyCode::W) {
             auto caption = mCommandLine->getOnlyText();
-            if (caption.empty())
+            if (caption.empty()) {
                 return;
+            }
             std::size_t max = mCommandLine->getTextCursor();
-            while (max > 0 && (isWhitespace(caption[max - 1]) || caption[max - 1] == '>'))
+            while (max > 0 && (isWhitespace(caption[max - 1]) || caption[max - 1] == '>')) {
                 max--;
-            while (max > 0 && !isWhitespace(caption[max - 1]) && caption[max - 1] != '>')
+            }
+            while (max > 0 && !isWhitespace(caption[max - 1]) && caption[max - 1] != '>') {
                 max--;
+            }
             std::size_t length = mCommandLine->getTextCursor() - max;
             if (length > 0) {
                 caption.erase(max, length);
@@ -291,8 +301,9 @@ void Console::commandBoxKeyPress(MyGUI::Widget* /*sender*/, MyGUI::KeyCode key, 
             std::int32_t i = 0;
             printOK({});
             for (std::string& match : matches) {
-                if (i == 50)
+                if (i == 50) {
                     break;
+                }
 
                 printOK(match);
                 i++;
@@ -300,14 +311,16 @@ void Console::commandBoxKeyPress(MyGUI::Widget* /*sender*/, MyGUI::KeyCode key, 
         }
     }
 
-    if (mCommandHistory.empty())
+    if (mCommandHistory.empty()) {
         return;
+    }
 
     // Traverse history with up and down arrows
     if (key == MyGUI::KeyCode::ArrowUp) {
         // If the user was editing a string, store it for later
-        if (mCurrent == mCommandHistory.end())
+        if (mCurrent == mCommandHistory.end()) {
             mEditString = mCommandLine->getOnlyText();
+        }
 
         if (mCurrent != mCommandHistory.begin()) {
             --mCurrent;
@@ -317,27 +330,30 @@ void Console::commandBoxKeyPress(MyGUI::Widget* /*sender*/, MyGUI::KeyCode key, 
         if (mCurrent != mCommandHistory.end()) {
             ++mCurrent;
 
-            if (mCurrent != mCommandHistory.end())
+            if (mCurrent != mCommandHistory.end()) {
                 mCommandLine->setOnlyText(*mCurrent);
-            else
+            } else {
                 // Restore the edit string
                 mCommandLine->setOnlyText(mEditString);
+            }
         }
     }
 }
 
 void Console::acceptCommand(MyGUI::EditBox* /*sender*/) {
     const std::string& cm = mCommandLine->getOnlyText();
-    if (cm.empty())
+    if (cm.empty()) {
         return;
+    }
 
     // Add the command to the history, and set the current pointer to
     // the end of the list
     if (mCommandHistory.empty() || mCommandHistory.back() != cm) {
         mCommandHistory.push_back(cm);
 
-        if (mCommandHistoryFile && mCommandHistoryFile.good())
+        if (mCommandHistoryFile && mCommandHistoryFile.good()) {
             mCommandHistoryFile << cm << std::endl;
+        }
     }
     mCurrent = mCommandHistory.end();
     mEditString.clear();
@@ -561,8 +577,9 @@ std::string Console::complete(std::string input, std::vector<std::string>& match
     if (tmp.find('"') != std::string::npos) {
         std::int32_t numquotes = 0;
         for (std::string::iterator it = tmp.begin(); it < tmp.end(); ++it) {
-            if (*it == '"')
+            if (*it == '"') {
                 numquotes++;
+            }
         }
 
         /* Is it terminated?*/
@@ -606,8 +623,9 @@ std::string Console::complete(std::string input, std::vector<std::string>& match
         bool stringDifferent = false;
 
         /* Is the string shorter than the input string? If yes skip it. */
-        if (name.length() < tmp.length())
+        if (name.length() < tmp.length()) {
             continue;
+        }
 
         /* Is the beginning of the string different from the input string? If yes skip it. */
         for (std::string::iterator iter = tmp.begin(), iter2 = name.begin(); iter < tmp.end(); ++iter, ++iter2) {
@@ -617,8 +635,9 @@ std::string Console::complete(std::string input, std::vector<std::string>& match
             }
         }
 
-        if (stringDifferent)
+        if (stringDifferent) {
             continue;
+        }
 
         /* The beginning of the string matches the input string, save it for the next test. */
         matches.push_back(name);
@@ -633,8 +652,9 @@ std::string Console::complete(std::string input, std::vector<std::string>& match
     if (matches.size() == 1) {
         /* Adding quotation marks when the input string started with a quotation mark or has spaces in it*/
         if ((matches.front().find(' ') != std::string::npos)) {
-            if (!hasFrontQuote)
+            if (!hasFrontQuote) {
                 output += '"';
+            }
             return output.append(matches.front() + std::string("\" "));
         } else if (hasFrontQuote) {
             return output.append(matches.front() + std::string("\" "));
@@ -662,32 +682,37 @@ std::string Console::complete(std::string input, std::vector<std::string>& match
 }
 
 void Console::updateSelectedObjectPtr(const MWWorld::Ptr& currentPtr, const MWWorld::Ptr& newPtr) {
-    if (mPtr == currentPtr)
+    if (mPtr == currentPtr) {
         mPtr = newPtr;
+    }
 }
 
 void Console::setSelectedObject(const MWWorld::Ptr& object) {
     if (!object.isEmpty()) {
-        if (object == mPtr)
+        if (object == mPtr) {
             mPtr = MWWorld::Ptr();
-        else
+        } else {
             mPtr = object;
+        }
         // User clicked on an object. Restore focus to the console command line.
         MWBase::Environment::get().getWindowManager()->setKeyFocusWidget(mCommandLine);
-    } else
+    } else {
         mPtr = MWWorld::Ptr();
+    }
     updateConsoleTitle();
 }
 
 void Console::updateConsoleTitle() {
     std::string title = "#{OMWEngine:ConsoleWindow}";
-    if (!mConsoleMode.empty())
+    if (!mConsoleMode.empty()) {
         title = mConsoleMode + " " + title;
+    }
     if (!mPtr.isEmpty()) {
         if (ESM::isESM4Rec(static_cast<ESM::RecNameInts>(mPtr.getType()))) {
             const std::string_view name = mPtr.getClass().getName(mPtr);
-            if (!name.empty())
+            if (!name.empty()) {
                 title += std::format(" \"{}\"", MyGUI::TextIterator::toTagsString(MyGUI::UString(name)).asUTF8());
+            }
         }
         title += std::format(" ({})", mPtr.getCellRef().getRefId().toDebugString());
     }
@@ -718,8 +743,9 @@ void Console::initConsoleHistory() {
         std::string line;
         while (std::getline(historyFile, line)) {
             // Truncate the list if it exceeds the retrieval limit
-            if (mCommandHistory.size() >= retrievalLimit)
+            if (mCommandHistory.size() >= retrievalLimit) {
                 mCommandHistory.pop_front();
+            }
             mCommandHistory.push_back(line);
         }
         historyFile.close();
@@ -731,8 +757,9 @@ void Console::initConsoleHistory() {
         mCommandHistoryFile.open(filePath, std::ios_base::trunc);
 
         //  Update the history file
-        for (const auto& histObj : mCommandHistory)
+        for (const auto& histObj : mCommandHistory) {
             mCommandHistoryFile << histObj << std::endl;
+        }
         mCommandHistoryFile.close();
 
         mCommandHistoryFile.open(filePath, std::ios_base::app);

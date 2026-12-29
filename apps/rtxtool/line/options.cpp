@@ -65,8 +65,9 @@ using StringsVector = std::vector<std::string>;
 template <class Enum, std::size_t N>
 Enum valueNamed(const Rtx::NamedEnum<Enum, N>& names, const std::string_view option, const std::string_view spelling) {
     const std::optional<Enum> value = names.named(spelling);
-    if (!value.has_value())
+    if (!value.has_value()) {
         throw LineRefused(std::format("--{} is \"{}\", and takes {}", option, spelling, names.list()));
+    }
     return *value;
 }
 
@@ -101,8 +102,9 @@ constexpr std::array<SwitchReader, sReconstructionSwitches.size()> sSwitchReader
     { "soft-edge-dither",
         [](const Value& value, Request& request) {
             const auto& dither = value.as<std::string>();
-            if (dither != "auto" && dither != "true" && dither != "false")
+            if (dither != "auto" && dither != "true" && dither != "false") {
                 throw LineRefused("--soft-edge-dither takes auto, true or false, not " + dither);
+            }
             request.mSoftEdgeDither = dither == "auto" ? std::nullopt : std::optional(dither == "true");
         } },
     { "water-interleave",
@@ -119,9 +121,11 @@ constexpr std::array<SwitchReader, sReconstructionSwitches.size()> sSwitchReader
 } };
 
 constexpr bool readsEverySwitch() {
-    for (std::size_t at = 0; at < sSwitchReaders.size(); ++at)
-        if (sSwitchReaders[at].mName != sReconstructionSwitches[at])
+    for (std::size_t at = 0; at < sSwitchReaders.size(); ++at) {
+        if (sSwitchReaders[at].mName != sReconstructionSwitches[at]) {
             return false;
+        }
+    }
     return true;
 }
 static_assert(readsEverySwitch(), "a switch `--versus` may name that no reader writes, or one out of order");
@@ -134,20 +138,23 @@ FrameSize parseSize(const std::string_view text) {
     const std::optional<std::uint32_t> height
         = cross != std::string_view::npos ? numberOf<std::uint32_t>(text.substr(cross + 1)) : std::nullopt;
 
-    if (!width.has_value() || !height.has_value() || *width == 0 || *height == 0)
+    if (!width.has_value() || !height.has_value() || *width == 0 || *height == 0) {
         throw LineRefused(std::format("--size={} is not WIDTHxHEIGHT", text));
+    }
 
     return FrameSize{ .mWidth = *width, .mHeight = *height };
 }
 
 /// What `--exposure` asked for: a number to hold it at, or nothing to measure it.
 Rtx::ExposureRule parseExposure(const std::string_view text) {
-    if (text == "auto")
+    if (text == "auto") {
         return Rtx::MeasuredExposure{};
+    }
 
     const std::optional<float> value = numberOf<float>(text);
-    if (!value.has_value() || !(*value > 0.0f))
+    if (!value.has_value() || !(*value > 0.0f)) {
         throw LineRefused(std::format("--exposure={} is neither auto nor a number over nought", text));
+    }
 
     return Rtx::FixedExposure{ *value };
 }
@@ -156,24 +163,27 @@ Rtx::ExposureRule parseExposure(const std::string_view text) {
 /// it where it is none of the ten.
 Rtx::Weather weatherNamed(const std::string_view option, const std::string_view weather) {
     const Result<Rtx::Weather, std::string_view> named = readWeather(weather);
-    if (!named.isOk())
+    if (!named.isOk()) {
         throw LineRefused(std::format("--{}: \"{}\" {}: {}", option, weather, named.error(), listWeathers()));
+    }
     return named.value();
 }
 
 /// The air `text` names, or nothing where it names none. Text that names no air is refused,
 /// quoted whole.
 std::optional<Rtx::AirClock> airNamed(const std::string& text) {
-    if (text.empty())
+    if (text.empty()) {
         return std::nullopt;
+    }
 
     const std::optional<Rtx::AirClock> air = parseAir(text);
-    if (!air.has_value())
+    if (!air.has_value()) {
         throw LineRefused(
             std::format("--air is not the sky's seconds from nought, the deck's scroll "
                         "from nought up to but not including four, and the drift's two "
                         "coordinates, separated by commas: \"{}\"",
                 text));
+    }
 
     return air;
 }
@@ -181,12 +191,14 @@ std::optional<Rtx::AirClock> airNamed(const std::string& text) {
 /// The point `--<name>` names in `text`, or nothing where it names none. Text that names no
 /// point is refused, quoted whole.
 std::optional<Misc::WorldPosition> pointNamed(const std::string_view name, const std::string& text) {
-    if (text.empty())
+    if (text.empty()) {
         return std::nullopt;
+    }
 
     const std::optional<Misc::WorldPosition> point = parsePosition(text);
-    if (!point.has_value())
+    if (!point.has_value()) {
         throw LineRefused(std::format("--{} is not three numbers separated by commas: \"{}\"", name, text));
+    }
 
     return point;
 }
@@ -217,8 +229,9 @@ constexpr float sSecondsByDefault = 20.0f;
 /// it wrong.
 std::string describeReaders(const VerbSet verbs) {
     const VerbSet missing = verbs.complement();
-    if (missing.size() < verbs.size())
+    if (missing.size() < verbs.size()) {
         return std::format("every command but {}", describeVerbs(missing));
+    }
 
     return describeVerbs(verbs);
 }
@@ -228,8 +241,9 @@ std::string describeReaders(const VerbSet verbs) {
 /// An option every command reads opens with nothing at all: there is no command it would
 /// be telling the reader about.
 std::string describeOption(const VerbSet verbs, const std::string_view description) {
-    if (verbs == VerbSet::every())
+    if (verbs == VerbSet::every()) {
         return std::string(description);
+    }
 
     return std::format("with {}, {}", describeReaders(verbs), description);
 }
@@ -238,10 +252,11 @@ std::string describeOption(const VerbSet verbs, const std::string_view descripti
 /// constant (`HAS_RELIEF`), no frame's test, so `--variants=false` would march it all the same and the
 /// run would measure nothing of what it names.
 void refuseReliefOfTheFullTuple(const bool variants, const Rtx::ReconstructionRequest& asked) {
-    if (!variants && !asked.mSampling.mRelief)
+    if (!variants && !asked.mSampling.mRelief) {
         throw LineRefused(
             "--relief=false takes the march out of a tuple's kernels, and "
             "--variants=false runs the full tuple's alone, which march it: name one");
+    }
 }
 } // namespace
 
@@ -251,8 +266,9 @@ Rtx::ReconstructionRequest ToolOptions::versus(
     const auto reader = std::ranges::find(sSwitchReaders, name, &SwitchReader::mName);
     if (reader == sSwitchReaders.end()) {
         std::string switches;
-        for (const std::string_view known : sReconstructionSwitches)
+        for (const std::string_view known : sReconstructionSwitches) {
             switches += std::format("{}{}", switches.empty() ? "" : ", ", known);
+        }
         throw LineRefused(
             std::format("--versus={} names no switch of the reconstruction, which are {}", asked, switches));
     }
@@ -274,8 +290,9 @@ Rtx::ReconstructionRequest ToolOptions::versus(
 
 VerbSet ToolOptions::readsOption(const std::string_view name) const {
     for (const OptionOwner& owner : mOwners) {
-        if (owner.mName == name)
+        if (owner.mName == name) {
             return owner.mVerbs;
+        }
     }
 
     return VerbSet::every();
@@ -287,13 +304,15 @@ std::string ToolOptions::complainAbout(const bpo::parsed_options& line, const Ve
 
     for (const bpo::option& given : line.options) {
         const VerbSet reads = readsOption(given.string_key);
-        if (reads.contains(verb))
+        if (reads.contains(verb)) {
             continue;
+        }
 
         // A composing option arrives once per time it was written, and a run that named three
         // creatures is not owed three complaints about `--actor`.
-        if (std::find(said.begin(), said.end(), given.string_key) != said.end())
+        if (std::find(said.begin(), said.end(), given.string_key) != said.end()) {
             continue;
+        }
 
         said.push_back(given.string_key);
         complaint += std::format("`{}` does not read --{}, which belongs to {}.\n", verbName(verb), given.string_key,
@@ -965,8 +984,9 @@ ToolLine ToolOptions::read(const bpo::variables_map& variables, const Verb verb)
     line.mFolders = on("folders");
     line.mPrices = on("prices");
     line.mResources = variables["resources"].as<Files::MaybeQuotedPath>();
-    if (named("out"))
+    if (named("out")) {
         line.mOut = std::filesystem::path(text("out"));
+    }
     line.mAgainst = text("against");
     line.mKeys = text("keys");
     line.mFind = text("find");
@@ -986,45 +1006,57 @@ ToolLine ToolOptions::read(const bpo::variables_map& variables, const Verb verb)
                                 : parseSize(text("size"));
     frame.mFieldOfView = real("fov");
     frame.mDay = { variables["day"].as<std::int32_t>(), named("day") };
-    if (const Result<void, std::string_view> checked = checkDay(frame.mDay.mValue); !checked.isOk())
+    if (const Result<void, std::string_view> checked = checkDay(frame.mDay.mValue); !checked.isOk()) {
         throw LineRefused(std::format("--day={} {}", frame.mDay.mValue, checked.error()));
+    }
     frame.mUpscale = { valueNamed(Rtx::sUpscaleModeNames, "upscale", text("upscale")), named("upscale") };
     frame.mUpscaler = { valueNamed(Rtx::sUpscalerNames, "upscaler", text("upscaler")), named("upscaler") };
-    if (named("grass"))
+    if (named("grass")) {
         frame.mGrass = on("grass");
-    if (named("distant-cells"))
+    }
+    if (named("distant-cells")) {
         frame.mDistantCells = real("distant-cells");
-    if (named("distant-statics"))
+    }
+    if (named("distant-statics")) {
         frame.mDistantStatics = on("distant-statics");
-    if (named("gamma"))
+    }
+    if (named("gamma")) {
         frame.mGamma = real("gamma");
-    if (named("hdr"))
+    }
+    if (named("hdr")) {
         frame.mHdr = on("hdr");
-    if (named("memory-budget"))
+    }
+    if (named("memory-budget")) {
         frame.mMemoryBudget = variables["memory-budget"].as<std::uint64_t>() * 1024 * 1024;
-    if (named("cache-budget"))
+    }
+    if (named("cache-budget")) {
         frame.mCacheBudget = variables["cache-budget"].as<std::uint64_t>() * 1024 * 1024;
-    if (named("hang-seconds"))
+    }
+    if (named("hang-seconds")) {
         frame.mHangLimit = std::chrono::seconds(variables["hang-seconds"].as<std::uint32_t>());
-    if (const std::string& pages = text("transparent-huge-pages"); pages == "off")
+    }
+    if (const std::string& pages = text("transparent-huge-pages"); pages == "off") {
         frame.mTransparentHugePages = TransparentHugePages::Off;
-    else if (pages != "system")
+    } else if (pages != "system") {
         throw LineRefused("--transparent-huge-pages is system or off, and not \"" + pages + "\"");
+    }
     frame.mPipelineCode = text("pipeline-code");
-    if (const std::string& store = text("content-cache"); store == "off")
+    if (const std::string& store = text("content-cache"); store == "off") {
         frame.mContentCache = NoContentCache{};
-    else if (store == "game")
+    } else if (store == "game") {
         frame.mContentCache = GameContentCache{};
-    else if (store.empty())
+    } else if (store.empty()) {
         throw LineRefused("--content-cache names nothing: game, off or a directory");
-    else
+    } else {
         frame.mContentCache = std::filesystem::path(store);
+    }
     frame.mShow = valueNamed(Rtx::sSurfaceViewNames, "show", text("show"));
     frame.mExposure = parseExposure(text("exposure"));
     frame.mHold = { on("hold"), named("hold") };
     frame.mVariants = on("variants");
-    for (const SwitchReader& reader : sSwitchReaders)
+    for (const SwitchReader& reader : sSwitchReaders) {
         reader.mRead(variables[std::string(reader.mName)], frame.mReconstruction);
+    }
     frame.mBouncesNamed = { named("indirect"), named("bounce-rays") };
     refuseReliefOfTheFullTuple(frame.mVariants, frame.mReconstruction);
 
@@ -1033,32 +1065,40 @@ ToolLine ToolOptions::read(const bpo::variables_map& variables, const Verb verb)
     places.mCell = CellAddress(text("cell"));
     places.mPos = pointNamed("pos", text("pos"));
     places.mLook = pointNamed("look", text("look"));
-    if (!text("views").empty())
+    if (!text("views").empty()) {
         places.mViews = splitNames(text("views"));
-    if (named("suite"))
+    }
+    if (named("suite")) {
         places.mSuite = text("suite");
+    }
     places.mSave = variables["load-savegame"].as<Files::MaybeQuotedPath>();
 
     // **A place named on the line beside `--views` is refused**: every stop comes from the file,
     // and `shot --views=balmora --pos=...` drew Balmora at its file's eye and said nothing.
-    if (places.mViews.has_value())
-        for (const char* place : { "cell", "view", "pos", "look" })
-            if (named(place))
+    if (places.mViews.has_value()) {
+        for (const char* place : { "cell", "view", "pos", "look" }) {
+            if (named(place)) {
                 throw LineRefused(
                     std::format("--views takes its places from the file, and --{} names one beside them", place));
+            }
+        }
+    }
 
     ToolLine::Sky& sky = line.mSky;
     if (named("hour")) {
         const float hour = real("hour");
-        if (const Result<void, std::string_view> checked = checkHour(hour); !checked.isOk())
+        if (const Result<void, std::string_view> checked = checkHour(hour); !checked.isOk()) {
             throw LineRefused(std::format("--hour={} {}", hour, checked.error()));
+        }
         sky.mHour = hour;
     }
-    if (named("weather"))
+    if (named("weather")) {
         sky.mWeather = weatherNamed("weather", text("weather"));
+    }
     sky.mAir = airNamed(text("air"));
-    for (const std::string& weather : splitNames(text("turn-weather")))
+    for (const std::string& weather : splitNames(text("turn-weather"))) {
         sky.mTurn.push_back(weatherNamed("turn-weather", weather));
+    }
 
     line.mSession = ToolLine::Session{
         .mHud = on("hud"),
@@ -1072,8 +1112,9 @@ ToolLine ToolOptions::read(const bpo::variables_map& variables, const Verb verb)
     ToolLine::Bench& bench = line.mBench;
     bench.mFrames = count("frames");
     bench.mSeconds = real("seconds");
-    if (bench.mFrames > 0 && named("seconds"))
+    if (bench.mFrames > 0 && named("seconds")) {
         throw LineRefused("--frames and --seconds each say how long a stop runs, so only one can be named");
+    }
     bench.mWarmup = real("warmup");
     bench.mWindow = on("window");
     bench.mCounters = on("counters");
@@ -1082,9 +1123,10 @@ ToolLine ToolOptions::read(const bpo::variables_map& variables, const Verb verb)
     bench.mPerfControl = text("perf-control");
     bench.mPictures = on("pictures");
 
-    if (count("accumulate") > 0 && named("repeat"))
+    if (count("accumulate") > 0 && named("repeat")) {
         throw LineRefused(
             "--accumulate and --repeat each say how many frames a picture takes, so only one can be named");
+    }
     line.mShot = ToolLine::Shot{
         .mAccumulate = count("accumulate"),
         .mRepeat = count("repeat"),
@@ -1107,23 +1149,29 @@ ToolLine ToolOptions::read(const bpo::variables_map& variables, const Verb verb)
     FilmPacing& pacing = film.mPacing;
     film.mPlan = on("plan");
     pacing.mStep = 1.0f / real("fps");
-    if (named("speed"))
+    if (named("speed")) {
         pacing.mSpeed = real("speed");
+    }
     if (named("length")) {
-        if (named("speed"))
+        if (named("speed")) {
             throw LineRefused("--length sets the speed, so --speed cannot be named beside it");
+        }
         pacing.mLength = FilmLength{ .mSeconds = real("length"), .mSource = FilmLengthSource::Named };
-    } else if (!named("speed"))
+    } else if (!named("speed")) {
         pacing.mLength = FilmLength{ .mSeconds = FilmPacing::sLengthByDefault, .mSource = FilmLengthSource::ByDefault };
+    }
     pacing.mEase = real("ease");
     pacing.mPanSeconds = real("pan-seconds");
     pacing.mHourSeconds = real("hour-seconds");
-    if (named("crossing"))
+    if (named("crossing")) {
         pacing.mCrossingSeconds = real("crossing");
-    if (named("clock"))
+    }
+    if (named("clock")) {
         pacing.mClock = real("clock");
-    if (named("weather-hold"))
+    }
+    if (named("weather-hold")) {
         pacing.mWeatherHold = real("weather-hold");
+    }
     pacing.mStillSeconds = real("still");
     pacing.mCutDistance = real("cut-distance");
     film.mEncode = on("encode");
@@ -1131,32 +1179,40 @@ ToolLine ToolOptions::read(const bpo::variables_map& variables, const Verb verb)
     ToolLine::Tour& tour = line.mTour;
     TourPacing& touring = tour.mPacing;
     tour.mPlan = film.mPlan;
-    if (named("speed"))
+    if (named("speed")) {
         touring.mSpeed = real("speed");
-    if (named("crossing"))
+    }
+    if (named("crossing")) {
         touring.mCrossingSeconds = real("crossing");
-    if (named("clock"))
+    }
+    if (named("clock")) {
         touring.mClock = real("clock");
-    if (named("weather-hold"))
+    }
+    if (named("weather-hold")) {
         touring.mWeatherHold = real("weather-hold");
+    }
     touring.mRooms = count("rooms");
     tour.mFrameMs = real("frame-ms");
     const Result<LegSelection, std::string> legs = LegSelection::parse(text("legs"), count("every"));
-    if (!legs.isOk())
+    if (!legs.isOk()) {
         throw LineRefused(legs.error());
+    }
     tour.mLegs = legs.value();
-    if (const std::string& pace = text("pace"); pace == "real")
+    if (const std::string& pace = text("pace"); pace == "real") {
         tour.mPaced = true;
-    else if (pace != "card")
+    } else if (pace != "card") {
         throw LineRefused(std::format("--pace={} is neither card nor real", pace));
+    }
     for (const std::string& kind : splitNames(text("fail-on"))) {
         const std::optional<FindingKind> found = findingNamed(kind);
-        if (!found.has_value())
+        if (!found.has_value()) {
             throw LineRefused(std::format("--fail-on names no kind of finding called \"{}\"", kind));
+        }
         tour.mFailOn.push_back(*found);
     }
-    if (const std::string& expected = text("expected"); !expected.empty())
+    if (const std::string& expected = text("expected"); !expected.empty()) {
         tour.mExpected = Expectations::load(expectationsFile(expected));
+    }
 
     ToolLine::Game& game = line.mGame;
     game.mContent = strings("content");

@@ -39,8 +39,9 @@ void ErrorHandler::warning(const std::string& message, const TokenLoc& loc) {
         (mWarningsMode == 2 && mDowngradeErrors)) {
         ++mWarnings;
         report(message, loc, WarningMessage);
-    } else if (mWarningsMode == 2)
+    } else if (mWarningsMode == 2) {
         error(message, loc);
+    }
 }
 
 // Generate an error message.

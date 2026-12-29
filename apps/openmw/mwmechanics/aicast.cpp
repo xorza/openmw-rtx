@@ -37,8 +37,9 @@ bool MWMechanics::AiCast::execute(const MWWorld::Ptr& actor, MWMechanics::Charac
         target = actor;
     } else {
         target = getTarget();
-        if (target.isEmpty())
+        if (target.isEmpty()) {
             return true;
+        }
 
         if (!mScripted
             && !pathTo(actor, target.getRefData().getPosition().asVec3(), duration,
@@ -64,13 +65,15 @@ bool MWMechanics::AiCast::execute(const MWWorld::Ptr& actor, MWMechanics::Charac
     bool turned = smoothTurn(actor, getZAngleToDir(dir), 2, osg::DegreesToRadians(3.f));
     turned &= smoothTurn(actor, getXAngleToDir(dir), 0, osg::DegreesToRadians(3.f));
 
-    if (!turned)
+    if (!turned) {
         return false;
+    }
 
     // Check if the actor is already casting another spell
     bool isCasting = MWBase::Environment::get().getMechanicsManager()->isCastingSpell(actor);
-    if (isCasting && !mCasting)
+    if (isCasting && !mCasting) {
         return false;
+    }
 
     if (!mCasting) {
         MWBase::Environment::get().getMechanicsManager()->castSpell(actor, mSpellId, mScripted);

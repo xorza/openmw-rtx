@@ -81,8 +81,9 @@ DisplayChain::DisplayChain(
 
 void DisplayChain::resize(const std::uint32_t width, const std::uint32_t height, const VkFormat target) {
     mBloom.resize(width, height);
-    if (!mLines.has_value() || mLines->getTargetFormat() != target)
+    if (!mLines.has_value() || mLines->getTargetFormat() != target) {
         mLines.emplace(mDevice, target);
+    }
 }
 
 void DisplayChain::beginGlare(const VkCommandBuffer commands) const {
@@ -91,8 +92,9 @@ void DisplayChain::beginGlare(const VkCommandBuffer commands) const {
 
 void DisplayChain::recordFixedExposure(
     const VkCommandBuffer commands, const ExposureRule& exposure, GpuTimer* const timer) const {
-    if (const auto* fixed = std::get_if<FixedExposure>(&exposure); fixed != nullptr)
+    if (const auto* fixed = std::get_if<FixedExposure>(&exposure); fixed != nullptr) {
         mExposure.recordFixed(commands, fixed->mScale, timer);
+    }
 }
 
 const Image& DisplayChain::record(const VkCommandBuffer commands, const Display& what) {
@@ -128,9 +130,10 @@ const Image& DisplayChain::record(const VkCommandBuffer commands, const Display&
         if (ontoCanvas) {
             shownImage->addTransition(opened, what.mShown.mLeftAs, Use::sCopyReadGeneral);
             canvas.addTransition(opened, what.mTrace.mCanvas.mLeftAs, Use::sCopyWrite);
-        } else
+        } else {
             shownImage->addTransition(
                 opened, what.mShown.mLeftAs, puffs ? Use::sTraceReadWrite : Use::sComputeReadOrSample);
+        }
         opened.flush();
     }
     if (puffs) {
@@ -181,8 +184,9 @@ const Image& DisplayChain::record(const VkCommandBuffer commands, const Display&
     // the curve maps this frame with, which the lines above settled. Nothing is written back
     // over the frame — `BloomPass` says why the trace's own answer has to reach `readComposite`
     // untouched.
-    if (look != nullptr)
+    if (look != nullptr) {
         mBloom.record(commands, shown, *exposure, timer);
+    }
 
     // What the eye saw of the sun's quad, eased at the query's own rate, which the curve lays
     // the glare fader over the picture by. Read after the trace and before the curve, on the
@@ -227,8 +231,9 @@ const Image& DisplayChain::record(const VkCommandBuffer commands, const Display&
         look->mDeep->transition(commands, Use::sComputeWrite, what.mLeftAs);
     }
 
-    if (look != nullptr)
+    if (look != nullptr) {
         recordDebugLines(commands, what, *look);
+    }
 
     what.mTarget.transition(commands, Use::sComputeWrite, what.mLeftAs);
     return shown;
@@ -236,8 +241,9 @@ const Image& DisplayChain::record(const VkCommandBuffer commands, const Display&
 
 void DisplayChain::recordDebugLines(const VkCommandBuffer commands, const Display& what, const FrameLook& look) {
     const DebugLines& debug = look.mDebug;
-    if (debug.empty())
+    if (debug.empty()) {
         return;
+    }
 
     const GBuffer& channels = what.mTrace.mInputs.mChannels;
 

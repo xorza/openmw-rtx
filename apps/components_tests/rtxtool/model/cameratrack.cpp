@@ -132,8 +132,9 @@ TEST(RtxCameraTrackTest, aKeyBetweenASlowLegAndAFastOneIsPassedAtTheSlowSpeed) {
     back[1].mTiming.mSpeed = 50.0;
     back[2].mTiming.mSpeed = 5.0;
     const CameraTrack returning = trackOf(back, cruise);
-    for (std::uint32_t frame = 0; frame <= 44; ++frame)
+    for (std::uint32_t frame = 0; frame <= 44; ++frame) {
         EXPECT_NEAR(returning.pose(44 - frame).mEye.x(), track.pose(frame).mEye.x(), 1e-3) << "frame " << frame;
+    }
 }
 
 /// **A key passed between two frames is passed at the flight's speed.** A hundred units in
@@ -156,11 +157,13 @@ TEST(RtxCameraTrackTest, aPanOnTheSpotDoesNotLeaveTheSpot) {
     const std::vector<Key> keys{ keyAt(0, 0.0f), keyAt(10, 1000.0f), keyAt(40, 1000.0f, 90.0f) };
     const CameraTrack track = trackOf(keys);
 
-    for (std::uint32_t frame = 10; frame <= 40; ++frame)
+    for (std::uint32_t frame = 10; frame <= 40; ++frame) {
         EXPECT_DOUBLE_EQ(track.pose(frame).mEye.x(), 1000.0) << "frame " << frame;
+    }
 
-    for (std::uint32_t frame = 0; frame < 10; ++frame)
+    for (std::uint32_t frame = 0; frame < 10; ++frame) {
         EXPECT_LE(track.pose(frame).mEye.x(), 1000.0) << "frame " << frame;
+    }
 
     EXPECT_NEAR(track.pose(25).mRotation.z(), 45.0f * sDegree, 1e-5f);
 }
@@ -176,8 +179,9 @@ TEST(RtxCameraTrackTest, aTurnGoesTheShortWay) {
     const CameraTrack track = trackOf(keys);
 
     EXPECT_NEAR(std::cos(track.pose(5).mRotation.z()), -1.0f, 1e-6f);
-    for (std::uint32_t frame = 0; frame <= 10; ++frame)
+    for (std::uint32_t frame = 0; frame <= 10; ++frame) {
         EXPECT_LT(std::cos(track.pose(frame).mRotation.z()), -0.98f) << "frame " << frame;
+    }
 }
 
 /// 22:00 to 02:00 is four hours forward through midnight, so halfway is two hours on. A key
@@ -205,8 +209,9 @@ TEST(RtxCameraTrackTest, theClockNeverRunsBackwards) {
     const CameraTrack track = trackOf(keys);
 
     EXPECT_NEAR(track.pose(5).mHoursOn, 0.125, 1e-12);
-    for (std::uint32_t frame = 0; frame < 60; ++frame)
+    for (std::uint32_t frame = 0; frame < 60; ++frame) {
         EXPECT_LE(track.pose(frame).mHoursOn, track.pose(frame + 1).mHoursOn) << "frame " << frame;
+    }
     EXPECT_DOUBLE_EQ(track.pose(40).mHoursOn, 12.0);
 }
 

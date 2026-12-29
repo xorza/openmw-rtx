@@ -187,8 +187,9 @@ TEST(RtxMoonBuilderTest, theFaceStandsSquareToWhereTheMoonIs) {
 /// draws a quad of no extent for it; the sky would measure a disc by a limb of zero, so the
 /// placement is one the sky skips before it measures anything.
 TEST(RtxMoonBuilderTest, aMoonOffItsArcIsNotDrawnAndTheWeatherDimsOneThatIs) {
-    for (const float size : { 0.0f, -40.0f, std::numeric_limits<float>::quiet_NaN() })
+    for (const float size : { 0.0f, -40.0f, std::numeric_limits<float>::quiet_NaN() }) {
         EXPECT_EQ(moonAngularRadius(size), 0.0f) << "a size of " << size;
+    }
 
     const MoonPlacement unsized = placeMoon(MoonFaces{}, Moon::Masser, 47.0f, 35.0f, 0.0f, 1.0f);
     EXPECT_EQ(unsized.mAngularRadius, 0.0f);
@@ -299,8 +300,9 @@ TEST(RtxMoonBuilderTest, theDiscIsHandedTheLightThePhaseAndTheSunMake) {
         return describeMoon(moon, towardSun);
     };
     const auto expectNear = [](const osg::Vec3f& got, const osg::Vec3f& expected, std::string_view what) {
-        for (std::int32_t axis = 0; axis < 3; ++axis)
+        for (std::int32_t axis = 0; axis < 3; ++axis) {
             EXPECT_NEAR(got[axis], expected[axis], 1e-6f) << what << ", axis " << axis;
+        }
     };
 
     const Shaders::MoonDisc full = described(0.0f, sun);

@@ -43,8 +43,9 @@ VmaAllocationCreateInfo askingFor(
     create.requiredFlags = properties;
     create.memoryTypeBits = memoryTypesFor(memory, properties);
     create.priority = memoryPriorityOf(use);
-    if ((properties & VK_MEMORY_PROPERTY_HOST_VISIBLE_BIT) != 0)
+    if ((properties & VK_MEMORY_PROPERTY_HOST_VISIBLE_BIT) != 0) {
         create.flags = VMA_ALLOCATION_CREATE_MAPPED_BIT;
+    }
 
     return create;
 }
@@ -92,13 +93,15 @@ DeviceMemory& DeviceMemory::operator=(DeviceMemory&& other) noexcept {
 }
 
 void DeviceMemory::bury() {
-    if (mOwner != nullptr)
+    if (mOwner != nullptr) {
         mOwner->retire(std::move(*this));
+    }
 }
 
 void DeviceMemory::releaseNow() {
-    if (mOwner != nullptr)
+    if (mOwner != nullptr) {
         std::exchange(mOwner, nullptr)->give(*this);
+    }
 }
 
 MemoryAllocator::Library::Library(const LogicalDevice& device, const MemoryExtensions extensions) {
@@ -109,13 +112,16 @@ MemoryAllocator::Library::Library(const LogicalDevice& device, const MemoryExten
     // Every allocation may back a buffer that is addressed, so every one carries the flag.
     VmaAllocatorCreateInfo create{};
     create.flags = VMA_ALLOCATOR_CREATE_BUFFER_DEVICE_ADDRESS_BIT;
-    if (extensions.mBudget)
+    if (extensions.mBudget) {
         create.flags |= VMA_ALLOCATOR_CREATE_EXT_MEMORY_BUDGET_BIT;
-    if (extensions.mPriority)
+    }
+    if (extensions.mPriority) {
         create.flags |= VMA_ALLOCATOR_CREATE_EXT_MEMORY_PRIORITY_BIT;
+    }
     // The library leaves AMD's device-coherent types out unless told they may be used.
-    if (extensions.mDeviceCoherent)
+    if (extensions.mDeviceCoherent) {
         create.flags |= VMA_ALLOCATOR_CREATE_AMD_DEVICE_COHERENT_MEMORY_BIT;
+    }
     create.physicalDevice = device.getPhysicalDevice().getHandle();
     create.device = device.getHandle();
     create.instance = device.getInstanceHandle();
@@ -154,12 +160,14 @@ std::uint32_t memoryTypesFor(const VkPhysicalDeviceMemoryProperties& memory, con
     std::uint32_t having = 0;
     for (std::uint32_t type = 0; type < memory.memoryTypeCount; ++type) {
         const VkMemoryPropertyFlags flags = memory.memoryTypes[type].propertyFlags;
-        if ((flags & never) != 0 || (flags & required) != required)
+        if ((flags & never) != 0 || (flags & required) != required) {
             continue;
+        }
 
         having |= 1u << type;
-        if ((flags & placement) == (required & placement))
+        if ((flags & placement) == (required & placement)) {
             exact |= 1u << type;
+        }
     }
 
     return exact != 0 ? exact : having;
@@ -167,8 +175,9 @@ std::uint32_t memoryTypesFor(const VkPhysicalDeviceMemoryProperties& memory, con
 
 ContentTypes contentTypesOf(const VkPhysicalDeviceMemoryProperties& memory) {
     const std::uint32_t types = memoryTypesFor(memory, VK_MEMORY_PROPERTY_DEVICE_LOCAL_BIT);
-    if (types == 0)
+    if (types == 0) {
         throw Unsupported("no memory type is video memory alone among those this device offers");
+    }
 
     return ContentTypes{ .mTypes = types, .mHeap = memory.memoryTypes[std::countr_zero(types)].heapIndex };
 }
@@ -206,11 +215,13 @@ void MemoryAllocator::checkTaken(const VkResult result, const VkMemoryPropertyFl
     const VkDeviceSize bytes, const MemoryUse use, const std::string_view name) const {
     // A memory type nobody offers is a wrong request on hardware that qualifies, and everything
     // else is the device's.
-    if (result == VK_ERROR_FEATURE_NOT_PRESENT)
+    if (result == VK_ERROR_FEATURE_NOT_PRESENT) {
         throw Unsupported(
             "no memory type has properties " + std::to_string(properties) + " among those this device offers");
-    if (result != VK_SUCCESS)
+    }
+    if (result != VK_SUCCESS) {
         throw DeviceError(describeRefusedTake(result, bytes, use, name, reportHeaps()));
+    }
 }
 
 DeviceMemory MemoryAllocator::take(const VkBuffer buffer, const VkMemoryPropertyFlags properties,
@@ -273,15 +284,17 @@ std::optional<DeviceMemory> MemoryAllocator::takeBlock(const std::uint32_t type,
     create.memoryTypeBits = 1u << type;
     create.flags |= VMA_ALLOCATION_CREATE_DEDICATED_MEMORY_BIT;
     const VkMemoryRequirements requirements{ .size = bytes, .alignment = 1, .memoryTypeBits = 1u << type };
-    if (heldOn(mMemory.memoryTypes[type].heapIndex) + bytes > mBlockLimit)
+    if (heldOn(mMemory.memoryTypes[type].heapIndex) + bytes > mBlockLimit) {
         return std::nullopt;
+    }
 
     VmaAllocation allocation = nullptr;
     VmaAllocationInfo placed{};
     const VkResult result = vmaAllocateMemory(mLibrary.get(), &requirements, &create, &allocation, &placed);
     // Either answer for no memory leaves nothing half made, and the frame goes on from it: lowered, not ended.
-    if (result == VK_ERROR_OUT_OF_DEVICE_MEMORY || result == VK_ERROR_OUT_OF_HOST_MEMORY)
+    if (result == VK_ERROR_OUT_OF_DEVICE_MEMORY || result == VK_ERROR_OUT_OF_HOST_MEMORY) {
         return std::nullopt;
+    }
     checkTaken(result, VK_MEMORY_PROPERTY_DEVICE_LOCAL_BIT, bytes, MemoryUse::Content, "a content block");
     return hold(allocation, placed.deviceMemory, placed.offset, placed.pMappedData, placed.size, placed.memoryType,
         MemoryUse::Content);
@@ -307,8 +320,9 @@ DeviceMemory MemoryAllocator::hold(VmaAllocation_T* const allocation, const VkDe
 
 VkDeviceSize MemoryAllocator::heldOn(const std::uint32_t heap) const {
     VkDeviceSize held = 0;
-    for (const std::atomic<VkDeviceSize>& use : mHeld[heap])
+    for (const std::atomic<VkDeviceSize>& use : mHeld[heap]) {
         held += use;
+    }
     return held;
 }
 
@@ -345,8 +359,9 @@ std::size_t MemoryAllocator::getBuriedCount() const {
 }
 
 void MemoryAllocator::give(DeviceMemory& memory) {
-    if (memory.mBuried)
+    if (memory.mBuried) {
         mBuriedOwn[memory.mStanding.mHeap] -= memory.mSize;
+    }
     mHeld[memory.mStanding.mHeap][static_cast<std::size_t>(memory.mStanding.mUse)] -= memory.mSize;
     vmaFreeMemory(mLibrary.get(), memory.mAllocation);
 }
@@ -378,8 +393,9 @@ std::size_t MemoryAllocator::getLiveCount() const {
     vmaGetHeapBudgets(mLibrary.get(), budgets);
 
     std::size_t ranges = 0;
-    for (std::uint32_t heap = 0; heap < mMemory.memoryHeapCount; ++heap)
+    for (std::uint32_t heap = 0; heap < mMemory.memoryHeapCount; ++heap) {
         ranges += budgets[heap].statistics.allocationCount;
+    }
 
     return ranges;
 }
@@ -389,8 +405,9 @@ std::size_t MemoryAllocator::getBlockCount() const {
     vmaGetHeapBudgets(mLibrary.get(), budgets);
 
     std::size_t blocks = 0;
-    for (std::uint32_t heap = 0; heap < mMemory.memoryHeapCount; ++heap)
+    for (std::uint32_t heap = 0; heap < mMemory.memoryHeapCount; ++heap) {
         blocks += budgets[heap].statistics.blockCount;
+    }
 
     return blocks;
 }

@@ -88,11 +88,13 @@ void WaitDialog::setPtr(const MWWorld::Ptr& ptr) {
     const bool solidGround = !underwater && !inAir;
 
     if (!solidGround || enemiesNearby) {
-        if (!solidGround)
+        if (!solidGround) {
             MWBase::Environment::get().getWindowManager()->messageBox("#{sNotifyMessage1}");
+        }
 
-        if (enemiesNearby)
+        if (enemiesNearby) {
             MWBase::Environment::get().getWindowManager()->messageBox("#{sNotifyMessage2}");
+        }
 
         MWBase::Environment::get().getWindowManager()->popGuiMode();
         return;
@@ -101,10 +103,11 @@ void WaitDialog::setPtr(const MWWorld::Ptr& ptr) {
     const bool canSleep = !ptr.isEmpty() || (restFlags & MWBase::World::Rest_CanSleep) != 0;
     setCanRest(canSleep);
 
-    if (mUntilHealedButton->getVisible())
+    if (mUntilHealedButton->getVisible()) {
         MWBase::Environment::get().getWindowManager()->setKeyFocusWidget(mUntilHealedButton);
-    else
+    } else {
         MWBase::Environment::get().getWindowManager()->setKeyFocusWidget(mWaitButton);
+    }
 }
 
 bool WaitDialog::exit() {
@@ -161,8 +164,9 @@ void WaitDialog::onWaitButtonClicked(MyGUI::Widget* /*sender*/) {
 }
 
 void WaitDialog::startWaiting(std::int32_t hoursToWait) {
-    if (Settings::saves().mAutosave) // autosaves when enabled
+    if (Settings::saves().mAutosave) { // autosaves when enabled
         MWBase::Environment::get().getStateManager()->quickSave("Autosave");
+    }
 
     MWBase::World* world = MWBase::Environment::get().getWorld();
     MWBase::Environment::get().getWindowManager()->fadeScreenOut(0.2f);
@@ -211,14 +215,15 @@ void WaitDialog::onHourSliderChangedPosition(MyGUI::ScrollBar* sender, std::size
 }
 
 void WaitDialog::onKeyButtonPressed(MyGUI::Widget* /*sender*/, MyGUI::KeyCode key, MyGUI::Char character) {
-    if (key == MyGUI::KeyCode::ArrowUp)
+    if (key == MyGUI::KeyCode::ArrowUp) {
         mHourSlider->setScrollPosition(
             std::min(mHourSlider->getScrollPosition() + 1, mHourSlider->getScrollRange() - 1));
-    else if (key == MyGUI::KeyCode::ArrowDown)
+    } else if (key == MyGUI::KeyCode::ArrowDown) {
         mHourSlider->setScrollPosition(
             static_cast<std::size_t>(std::max(static_cast<std::int32_t>(mHourSlider->getScrollPosition()) - 1, 0)));
-    else
+    } else {
         return;
+    }
     onHourSliderChangedPosition(mHourSlider, mHourSlider->getScrollPosition());
 }
 
@@ -228,8 +233,9 @@ void WaitDialog::onWaitingProgressChanged(std::int32_t cur, std::int32_t total) 
     MWBase::Environment::get().getWorld()->advanceTime(1);
 
     MWWorld::Ptr player = MWBase::Environment::get().getWorld()->getPlayerPtr();
-    if (player.getClass().getCreatureStats(player).isDead())
+    if (player.getClass().getCreatureStats(player).isDead()) {
         stopWaiting();
+    }
 }
 
 void WaitDialog::onWaitingInterrupted() {
@@ -267,8 +273,9 @@ void WaitDialog::setCanRest(bool canRest) {
     mSleeping = canRest;
 
     auto* box = dynamic_cast<Gui::Box*>(mMainWidget);
-    if (box == nullptr)
+    if (box == nullptr) {
         throw std::runtime_error("main widget must be a box");
+    }
     box->notifyChildrenSizeChanged();
     center();
 }
@@ -276,8 +283,9 @@ void WaitDialog::setCanRest(bool canRest) {
 void WaitDialog::onFrame(float dt) {
     mTimeAdvancer.onFrame(dt);
 
-    if (mFadeTimeRemaining <= 0)
+    if (mFadeTimeRemaining <= 0) {
         return;
+    }
 
     mFadeTimeRemaining -= dt;
 
@@ -291,8 +299,9 @@ ControllerButtons* WaitDialog::getControllerButtons() {
     mControllerButtons.mX.clear();
     if (mSleeping) {
         mControllerButtons.mA = "#{Interface:Rest}";
-        if (mUntilHealedButton->getVisible())
+        if (mUntilHealedButton->getVisible()) {
             mControllerButtons.mX = "#{Interface:UntilHealed}";
+        }
     } else {
         mControllerButtons.mA = "#{Interface:Wait}";
     }
@@ -303,16 +312,16 @@ bool WaitDialog::onControllerButtonEvent(const SDL_GamepadButtonEvent& arg) {
     if (arg.button == SDL_GAMEPAD_BUTTON_SOUTH) {
         onWaitButtonClicked(mWaitButton);
         MWBase::Environment::get().getWindowManager()->playSound(ESM::RefId::stringRefId("Menu Click"));
-    } else if (arg.button == SDL_GAMEPAD_BUTTON_EAST)
+    } else if (arg.button == SDL_GAMEPAD_BUTTON_EAST) {
         onCancelButtonClicked(mCancelButton);
-    else if (arg.button == SDL_GAMEPAD_BUTTON_WEST && mUntilHealedButton->getVisible()) {
+    } else if (arg.button == SDL_GAMEPAD_BUTTON_WEST && mUntilHealedButton->getVisible()) {
         onUntilHealedButtonClicked(mUntilHealedButton);
         MWBase::Environment::get().getWindowManager()->playSound(ESM::RefId::stringRefId("Menu Click"));
-    } else if (arg.button == SDL_GAMEPAD_BUTTON_DPAD_LEFT)
+    } else if (arg.button == SDL_GAMEPAD_BUTTON_DPAD_LEFT) {
         MWBase::Environment::get().getWindowManager()->injectKeyPress(MyGUI::KeyCode::ArrowDown, 0, false);
-    else if (arg.button == SDL_GAMEPAD_BUTTON_DPAD_RIGHT)
+    } else if (arg.button == SDL_GAMEPAD_BUTTON_DPAD_RIGHT) {
         MWBase::Environment::get().getWindowManager()->injectKeyPress(MyGUI::KeyCode::ArrowUp, 0, false);
-    else if (arg.button == SDL_GAMEPAD_BUTTON_LEFT_SHOULDER) {
+    } else if (arg.button == SDL_GAMEPAD_BUTTON_LEFT_SHOULDER) {
         mHourSlider->setScrollPosition(0);
         onHourSliderChangedPosition(mHourSlider, mHourSlider->getScrollPosition());
     } else if (arg.button == SDL_GAMEPAD_BUTTON_RIGHT_SHOULDER) {
@@ -332,10 +341,11 @@ void WaitDialog::stopWaiting() {
 
 void WaitDialog::wakeUp() {
     mSleeping = false;
-    if (mInterruptAt != -1)
+    if (mInterruptAt != -1) {
         onWaitingInterrupted();
-    else
+    } else {
         stopWaiting();
+    }
 }
 
 } // namespace MWGui

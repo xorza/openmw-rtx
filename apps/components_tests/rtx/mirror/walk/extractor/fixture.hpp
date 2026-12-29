@@ -68,10 +68,11 @@ inline Plume makePlume(const osg::Matrix& place, bool additive, osg::Image* spri
     plume.mRoot = new osg::MatrixTransform(place);
 
     osg::StateSet& state = *plume.mRoot->getOrCreateStateSet();
-    if (sprite != nullptr)
+    if (sprite != nullptr) {
         paint(state, *sprite);
-    else
+    } else {
         paint(state, "textures/tx_fire_00.dds");
+    }
     state.setAttributeAndModes(new osg::BlendFunc(osg::BlendFunc::SRC_ALPHA,
                                    additive ? osg::BlendFunc::ONE : osg::BlendFunc::ONE_MINUS_SRC_ALPHA),
         osg::StateAttribute::ON);
@@ -219,8 +220,9 @@ public:
     void setDefaults(osg::StateSet* stateset) override {
         stateset->setAttribute(new SceneUtil::Material, osg::StateAttribute::ON);
 
-        if (mDiffuse != nullptr)
+        if (mDiffuse != nullptr) {
             paint(*stateset, *mDiffuse);
+        }
     }
 
     void apply(osg::StateSet* stateset, osg::NodeVisitor*) override {

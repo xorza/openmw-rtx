@@ -22,8 +22,9 @@ TEST(RtxPictureMeanTest, aMeanIsKeptBetweenTheBytesRoundedToTheNearest) {
         { 1, 0, 255, 8 },
         { 1, 1, 255, 9 },
     } };
-    for (const std::array<std::uint8_t, 4>& picture : pictures)
+    for (const std::array<std::uint8_t, 4>& picture : pictures) {
         mean.add(picture, 1, 1);
+    }
 
     EXPECT_EQ(mean.getCount(), 3u);
     std::vector<std::uint16_t> samples;

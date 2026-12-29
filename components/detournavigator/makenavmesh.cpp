@@ -187,8 +187,9 @@ bool isSupportedCoordinates(Iterator begin, Iterator end) {
     for (std::size_t i = 0; i < vertices.size(); i += verticesPerTriangle) {
         for (std::size_t j = 0; j < verticesPerTriangle; ++j) {
             const float coordinate = toNavMeshCoordinates(settings, vertices[i + j]);
-            if (!isSupportedCoordinate(coordinate))
+            if (!isSupportedCoordinate(coordinate)) {
                 return false;
+            }
             vertices[i + j] = coordinate;
         }
         std::swap(vertices[i + 1], vertices[i + 2]);
@@ -219,8 +220,9 @@ bool isSupportedCoordinates(Iterator begin, Iterator end) {
         rectangle.mBounds.mMin.y(), // vertex 3
     };
 
-    if (!isSupportedCoordinates(vertices.begin(), vertices.end()))
+    if (!isSupportedCoordinates(vertices.begin(), vertices.end())) {
         return false;
+    }
 
     const std::array indices{
         0,
@@ -245,8 +247,9 @@ bool isSupportedCoordinates(Iterator begin, Iterator end) {
         if (auto intersection = getIntersection(realTileBounds, cellTileBounds)) {
             const Rectangle rectangle{ toNavMeshCoordinates(settings, *intersection),
                 toNavMeshCoordinates(settings, getSwimLevel(settings, cellWater.mWater.mLevel, agentHalfExtentsZ)) };
-            if (!rasterizeTriangles(context, rectangle, AreaType_water, params, solid))
+            if (!rasterizeTriangles(context, rectangle, AreaType_water, params, solid)) {
                 return false;
+            }
         }
     }
     return true;
@@ -260,8 +263,9 @@ bool isSupportedCoordinates(Iterator begin, Iterator end) {
         if (auto intersection = getIntersection(realTileBounds, cellTileBounds)) {
             const Rectangle rectangle{ toNavMeshCoordinates(settings, *intersection),
                 toNavMeshCoordinates(settings, heightfield.mHeight) };
-            if (!rasterizeTriangles(context, rectangle, AreaType_ground, params, solid))
+            if (!rasterizeTriangles(context, rectangle, AreaType_ground, params, solid)) {
                 return false;
+            }
         }
     }
     return true;
@@ -271,8 +275,9 @@ bool isSupportedCoordinates(Iterator begin, Iterator end) {
     const RecastSettings& settings, const RecastParams& params, rcHeightfield& solid) {
     for (const Heightfield& heightfield : heightfields) {
         const Mesh mesh = makeMesh(heightfield);
-        if (!rasterizeTriangles(context, mesh, settings, params, solid))
+        if (!rasterizeTriangles(context, mesh, settings, params, solid)) {
             return false;
+        }
     }
     return true;
 }
@@ -391,41 +396,50 @@ bool isValidWalkableRadius(std::int32_t value) {
 }
 
 void setPolyMeshFlags(rcPolyMesh& polyMesh) {
-    for (std::int32_t i = 0; i < polyMesh.npolys; ++i)
+    for (std::int32_t i = 0; i < polyMesh.npolys; ++i) {
         polyMesh.flags[i] = getFlag(static_cast<AreaType>(polyMesh.areas[i]));
+    }
 }
 
 [[nodiscard]] bool fillPolyMesh(RecastContext& context, const RecastSettings& settings, const RecastParams& params,
     rcHeightfield& solid, rcPolyMesh& polyMesh, rcPolyMeshDetail& polyMeshDetail) {
     rcCompactHeightfield compact;
-    if (!buildCompactHeightfield(context, params.mWalkableHeight, params.mWalkableClimb, solid, compact))
+    if (!buildCompactHeightfield(context, params.mWalkableHeight, params.mWalkableClimb, solid, compact)) {
         return false;
+    }
 
-    if (!erodeWalkableArea(context, params.mWalkableRadius, compact))
+    if (!erodeWalkableArea(context, params.mWalkableRadius, compact)) {
         return false;
+    }
 
-    if (!buildDistanceField(context, compact))
+    if (!buildDistanceField(context, compact)) {
         return false;
+    }
 
-    if (!buildRegions(context, compact, settings.mBorderSize, settings.mRegionMinArea, settings.mRegionMergeArea))
+    if (!buildRegions(context, compact, settings.mBorderSize, settings.mRegionMinArea, settings.mRegionMergeArea)) {
         return false;
+    }
 
     rcContourSet contourSet;
-    if (!buildContours(context, compact, settings.mMaxSimplificationError, params.mMaxEdgeLen, contourSet))
+    if (!buildContours(context, compact, settings.mMaxSimplificationError, params.mMaxEdgeLen, contourSet)) {
         return false;
+    }
 
     // **Nothing to walk on is an answer, and no failure**: the build came this far and found no region,
     // which the same input comes to every time, so the mesh is left with no polygon and kept as that
     // (`docs/architecture.md`, "A navigator tile with no mesh is kept as one"). Every other way out is a
     // build that did not end, which may be the machine's and is never kept.
-    if (contourSet.nconts == 0)
+    if (contourSet.nconts == 0) {
         return true;
+    }
 
-    if (!buildPolyMesh(context, contourSet, settings.mMaxVertsPerPoly, polyMesh))
+    if (!buildPolyMesh(context, contourSet, settings.mMaxVertsPerPoly, polyMesh)) {
         return false;
+    }
 
-    if (!buildPolyMeshDetail(context, polyMesh, compact, params.mSampleDist, params.mSampleMaxError, polyMeshDetail))
+    if (!buildPolyMeshDetail(context, polyMesh, compact, params.mSampleDist, params.mSampleMaxError, polyMeshDetail)) {
         return false;
+    }
 
     setPolyMeshFlags(polyMesh);
 
@@ -450,8 +464,9 @@ std::pair<float, float> getBoundsByZ(
     }
 
     for (const Heightfield& heightfield : recastMesh.getHeightfields()) {
-        if (heightfield.mHeights.empty())
+        if (heightfield.mHeights.empty()) {
             continue;
+        }
         const auto [minHeight, maxHeight]
             = std::minmax_element(heightfield.mHeights.begin(), heightfield.mHeights.end());
         minZ = std::min(minZ, *minHeight);
@@ -475,13 +490,15 @@ std::unique_ptr<PreparedNavMeshData> prepareNavMeshTileData(const RecastMesh& re
 
     rcHeightfield solid;
     if (!initHeightfield(context, tilePosition, toNavMeshCoordinates(settings, minZ),
-            toNavMeshCoordinates(settings, maxZ), settings, solid))
+            toNavMeshCoordinates(settings, maxZ), settings, solid)) {
         return nullptr;
+    }
 
     const RecastParams params = makeRecastParams(settings, agentBounds);
 
-    if (!rasterizeTriangles(context, tilePosition, agentBounds.mHalfExtents.z(), recastMesh, settings, params, solid))
+    if (!rasterizeTriangles(context, tilePosition, agentBounds.mHalfExtents.z(), recastMesh, settings, params, solid)) {
         return nullptr;
+    }
 
     rcFilterLowHangingWalkableObstacles(&context, params.mWalkableClimb, solid);
     rcFilterLedgeSpans(&context, params.mWalkableHeight, params.mWalkableClimb, solid);
@@ -489,8 +506,9 @@ std::unique_ptr<PreparedNavMeshData> prepareNavMeshTileData(const RecastMesh& re
 
     std::unique_ptr<PreparedNavMeshData> result = std::make_unique<PreparedNavMeshData>();
 
-    if (!fillPolyMesh(context, settings, params, solid, result->mPolyMesh, result->mPolyMeshDetail))
+    if (!fillPolyMesh(context, settings, params, solid, result->mPolyMesh, result->mPolyMeshDetail)) {
         return nullptr;
+    }
 
     result->mCellSize = settings.mCellSize;
     result->mCellHeight = settings.mCellHeight;
@@ -542,8 +560,9 @@ NavMeshData makeNavMeshTileData(const PreparedNavMeshData& data, std::span<const
     std::uint8_t* navMeshData = nullptr;
     std::int32_t navMeshDataSize = 0;
 
-    if (!dtCreateNavMeshData(&params, &navMeshData, &navMeshDataSize))
+    if (!dtCreateNavMeshData(&params, &navMeshData, &navMeshDataSize)) {
         throw NavigatorException("Failed to create navmesh tile data");
+    }
 
     return NavMeshData(navMeshData, navMeshDataSize);
 }
@@ -558,8 +577,9 @@ void initEmptyNavMesh(const Settings& settings, dtNavMesh& navMesh) {
 
     const auto status = navMesh.init(&params);
 
-    if (!dtStatusSucceed(status))
+    if (!dtStatusSucceed(status)) {
         throw NavigatorException("Failed to init navmesh");
+    }
 }
 
 bool isSupportedAgentBounds(const RecastSettings& settings, const AgentBounds& agentBounds) {

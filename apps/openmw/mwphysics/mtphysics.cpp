@@ -40,8 +40,9 @@ namespace
 {
 template <class Mutex>
 std::optional<std::unique_lock<Mutex>> makeExclusiveLock(Mutex& mutex, LockingPolicy lockingPolicy) {
-    if (lockingPolicy == LockingPolicy::NoLocks)
+    if (lockingPolicy == LockingPolicy::NoLocks) {
         return {};
+    }
     return std::unique_lock(mutex);
 }
 
@@ -61,8 +62,9 @@ private:
 
 template <class Mutex>
 std::optional<std::shared_lock<Mutex>> makeSharedLock(Mutex& mutex, LockingPolicy lockingPolicy) {
-    if (lockingPolicy == LockingPolicy::NoLocks)
+    if (lockingPolicy == LockingPolicy::NoLocks) {
         return {};
+    }
     return std::shared_lock(mutex);
 }
 
@@ -148,8 +150,9 @@ struct WithLockedPtr
     template <class Ptr, class FrameData>
     void operator()(MWPhysics::SimulationImpl<Ptr, FrameData>& sim) const {
         auto locked = sim.lock();
-        if (!locked.has_value())
+        if (!locked.has_value()) {
             return;
+        }
         auto&& [ptr, frameData] = *std::move(locked);
         // Locked shared_ptr has to be destructed after releasing mCollisionWorldMutex to avoid
         // possible deadlock. Ptr destructor also acquires mCollisionWorldMutex.
@@ -164,8 +167,9 @@ struct InitPosition
     const btCollisionWorld* mCollisionWorld;
     void operator()(MWPhysics::ActorSimulation& sim) const {
         auto locked = sim.lock();
-        if (!locked.has_value())
+        if (!locked.has_value()) {
             return;
+        }
         auto& [actor, frameDataRef] = *locked;
         auto& frameData = frameDataRef.get();
         frameData.mPosition = actor->applyOffsetChange();
@@ -225,8 +229,9 @@ struct Move
         MWPhysics::MovementSolver::move(sim.second, mPhysicsDt, mCollisionWorld, mWorldFrameData);
     }
     void operator()(const LockedProjectileSimulation& sim) const {
-        if (sim.first->isActive())
+        if (sim.first->isActive()) {
             MWPhysics::MovementSolver::move(sim.second, mPhysicsDt, mCollisionWorld);
+        }
     }
 };
 
@@ -238,8 +243,9 @@ struct Sync
     const MWPhysics::PhysicsTaskScheduler* scheduler;
     void operator()(MWPhysics::ActorSimulation& sim) const {
         auto locked = sim.lock();
-        if (!locked.has_value())
+        if (!locked.has_value()) {
             return;
+        }
         auto& [actor, frameDataRef] = *locked;
         auto& frameData = frameDataRef.get();
         auto ptr = actor->getPtr();
@@ -248,10 +254,11 @@ struct Sync
         const float heightDiff = static_cast<float>(frameData.mPosition.z()) - frameData.mOldHeight;
         const bool isStillOnGround = (mAdvanceSimulation && frameData.mWasOnGround && frameData.mIsOnGround);
 
-        if (isStillOnGround || frameData.mFlying || isUnderWater(frameData) || frameData.mSlowFall < 1)
+        if (isStillOnGround || frameData.mFlying || isUnderWater(frameData) || frameData.mSlowFall < 1) {
             stats.land(ptr == MWMechanics::getPlayer() && (frameData.mFlying || isUnderWater(frameData)));
-        else if (heightDiff < 0)
+        } else if (heightDiff < 0) {
             stats.addToFallHeight(-heightDiff);
+        }
 
         actor->setSimulationPosition(MWPhysics::interpolateMovements(*actor, mTimeAccum, mPhysicsDt));
         actor->setLastStuckPosition(frameData.mLastStuckPosition);
@@ -261,14 +268,16 @@ struct Sync
             if (frameData.mStandingOn != nullptr) {
                 auto* const ptrHolder
                     = static_cast<MWPhysics::PtrHolder*>(scheduler->getUserPointer(frameData.mStandingOn));
-                if (ptrHolder != nullptr)
+                if (ptrHolder != nullptr) {
                     standingOn = ptrHolder->getPtr();
+                }
             }
             actor->setStandingOnPtr(standingOn);
             // the "on ground" state of an actor might have been updated by a traceDown, don't overwrite the
             // change
-            if (actor->getOnGround() == frameData.mWasOnGround)
+            if (actor->getOnGround() == frameData.mWasOnGround) {
                 actor->setOnGround(frameData.mIsOnGround);
+            }
             actor->setOnSlope(frameData.mIsOnSlope);
             actor->setWalkingOnWater(frameData.mWalkingOnWater);
             actor->setInertialForce(frameData.mInertia);
@@ -276,8 +285,9 @@ struct Sync
     }
     void operator()(MWPhysics::ProjectileSimulation& sim) const {
         auto locked = sim.lock();
-        if (!locked.has_value())
+        if (!locked.has_value()) {
             return;
+        }
         auto& [proj, frameData] = *locked;
         proj->setSimulationPosition(MWPhysics::interpolateMovements(*proj, mTimeAccum, mPhysicsDt));
     }
@@ -296,10 +306,12 @@ std::uint32_t getMaxBulletSupportedThreads() {
 }
 
 LockingPolicy detectLockingPolicy() {
-    if (Settings::physics().mAsyncNumThreads < 1)
+    if (Settings::physics().mAsyncNumThreads < 1) {
         return LockingPolicy::NoLocks;
-    if (getMaxBulletSupportedThreads() > 1)
+    }
+    if (getMaxBulletSupportedThreads() > 1) {
         return LockingPolicy::AllowSharedLocks;
+    }
     Log(Debug::Warning) << "Bullet was not compiled with multithreading support, 1 async thread will be used";
     return LockingPolicy::ExclusiveLocksOnly;
 }
@@ -325,8 +337,9 @@ class PhysicsTaskScheduler::WorkersSync
 public:
     void waitForWorkers() {
         std::unique_lock lock(mWorkersDoneMutex);
-        if (mFrameCounter != mWorkersFrameCounter)
+        if (mFrameCounter != mWorkersFrameCounter) {
             mWorkersDone.wait(lock);
+        }
     }
 
     void wakeUpWorkers() {
@@ -401,8 +414,9 @@ PhysicsTaskScheduler::PhysicsTaskScheduler(float physicsDt, btCollisionWorld* co
     , mWorkersSync(mNumThreads >= 1 ? std::make_unique<WorkersSync>() : nullptr) {
     if (mNumThreads >= 1) {
         Log(Debug::Info) << "Using " << mNumThreads << " async physics threads";
-        for (std::uint32_t i = 0; i < mNumThreads; ++i)
+        for (std::uint32_t i = 0; i < mNumThreads; ++i) {
             mThreads.emplace_back([&] { worker(); });
+        }
     } else {
         mLOSCacheExpiry = 0;
     }
@@ -421,10 +435,12 @@ PhysicsTaskScheduler::~PhysicsTaskScheduler() {
         mNumJobs = 0;
         mRemainingSteps = 0;
     }
-    if (mWorkersSync != nullptr)
+    if (mWorkersSync != nullptr) {
         mWorkersSync->stopWorkers();
-    for (auto& thread : mThreads)
+    }
+    for (auto& thread : mThreads) {
         thread.join();
+    }
 }
 
 std::tuple<std::uint32_t, float> PhysicsTaskScheduler::calculateStepConfig(float timeAccum) const {
@@ -446,11 +462,13 @@ std::tuple<std::uint32_t, float> PhysicsTaskScheduler::calculateStepConfig(float
     // ensure sane minimum value
     budgetMeasurement = std::max(0.00001f, budgetMeasurement);
     // we're spending almost or more than realtime per physics frame; limit to a single step
-    if (budgetMeasurement > 0.95f)
+    if (budgetMeasurement > 0.95f) {
         maxAllowedSteps = 1;
+    }
     // physics is fairly cheap; limit based on expense
-    if (budgetMeasurement < 0.5f)
+    if (budgetMeasurement < 0.5f) {
         maxAllowedSteps = static_cast<std::uint32_t>(std::ceil(1.f / budgetMeasurement));
+    }
     // limit to a reasonable amount
     maxAllowedSteps = std::min(10u, maxAllowedSteps);
 
@@ -477,8 +495,9 @@ void PhysicsTaskScheduler::applyQueuedMovements(float& timeAccum, std::vector<Si
 
     waitForWorkers();
     prepareWork(timeAccum, simulations, statsEpoch, frameNumber, stats);
-    if (mWorkersSync != nullptr)
+    if (mWorkersSync != nullptr) {
         mWorkersSync->wakeUpWorkers();
+    }
 }
 
 void PhysicsTaskScheduler::prepareWork(float& timeAccum, std::vector<Simulation>& simulations,
@@ -494,8 +513,9 @@ void PhysicsTaskScheduler::prepareWork(float& timeAccum, std::vector<Simulation>
     if (mNumThreads != 0) {
         syncWithMainThread();
 
-        if (mAdvanceSimulation)
+        if (mAdvanceSimulation) {
             mAsyncBudget.update(Misc::secondsBetween(mAsyncStartTime, mTimeEnd), mPrevStepCount, mBudgetCursor);
+        }
         updateStats(statsEpoch, frameNumber, stats);
     }
 
@@ -517,23 +537,27 @@ void PhysicsTaskScheduler::prepareWork(float& timeAccum, std::vector<Simulation>
     mNextLOS.store(0, std::memory_order_relaxed);
     mNextJob.store(0, std::memory_order_release);
 
-    if (mAdvanceSimulation)
+    if (mAdvanceSimulation) {
         mWorldFrameData = std::make_unique<WorldFrameData>();
+    }
 
-    if (mAdvanceSimulation)
+    if (mAdvanceSimulation) {
         mBudgetCursor += 1;
+    }
 
     if (mNumThreads == 0) {
         doSimulation();
         syncWithMainThread();
-        if (mAdvanceSimulation)
+        if (mAdvanceSimulation) {
             mBudget.update(Misc::secondsBetween(timeStart, Misc::FrameClock::now()), numSteps, mBudgetCursor);
+        }
         return;
     }
 
     mAsyncStartTime = Misc::FrameClock::now();
-    if (mAdvanceSimulation)
+    if (mAdvanceSimulation) {
         mBudget.update(Misc::secondsBetween(timeStart, Misc::FrameClock::now()), 1, mBudgetCursor);
+    }
 }
 
 void PhysicsTaskScheduler::resetSimulation(const ActorMap& actors) {
@@ -579,9 +603,10 @@ std::optional<btVector3> PhysicsTaskScheduler::getHitPoint(const btTransform& fr
     btCollisionWorld::ClosestRayResultCallback cb(from.getOrigin(), rayTo.getOrigin());
 
     mCollisionWorld->rayTestSingle(from, rayTo, target, target->getCollisionShape(), target->getWorldTransform(), cb);
-    if (!cb.hasHit())
+    if (!cb.hasHit()) {
         // didn't hit the target. this could happen if point is already inside the collision box
         return std::nullopt;
+    }
     return { cb.m_hitPointWorld };
 }
 
@@ -650,10 +675,11 @@ void PhysicsTaskScheduler::refreshLOSCache() {
         auto actorPtr1 = req.mActors[0].lock();
         auto actorPtr2 = req.mActors[1].lock();
 
-        if (req.mAge++ > mLOSCacheExpiry || !actorPtr1 || !actorPtr2)
+        if (req.mAge++ > mLOSCacheExpiry || !actorPtr1 || !actorPtr2) {
             req.mStale = true;
-        else
+        } else {
             req.mResult = hasLineOfSight(actorPtr1.get(), actorPtr2.get());
+        }
     }
 }
 
@@ -661,8 +687,9 @@ void PhysicsTaskScheduler::updateAabbs() {
     MaybeExclusiveLock lock(mUpdateAabbMutex, mLockingPolicy);
     std::for_each(mUpdateAabb.begin(), mUpdateAabb.end(), [this](const std::weak_ptr<PtrHolder>& ptr) {
         auto p = ptr.lock();
-        if (p != nullptr)
+        if (p != nullptr) {
             updatePtrAabb(p);
+        }
     });
     mUpdateAabb.clear();
 }
@@ -692,8 +719,9 @@ void PhysicsTaskScheduler::updateActorsPositions() {
     const Visitors::UpdatePosition impl{ mCollisionWorld };
     const Visitors::WithLockedPtr<Visitors::UpdatePosition, MaybeExclusiveLock> vis{ impl, mCollisionWorldMutex,
         mLockingPolicy };
-    for (Simulation& sim : *mSimulations)
+    for (Simulation& sim : *mSimulations) {
         std::visit(vis, sim);
+    }
 }
 
 bool PhysicsTaskScheduler::hasLineOfSight(const Actor* actor1, const Actor* actor2) {
@@ -702,8 +730,9 @@ bool PhysicsTaskScheduler::hasLineOfSight(const Actor* actor1, const Actor* acto
     btVector3 pos2 = Misc::Convert::toBullet(
         actor2->getCollisionObjectPosition() + osg::Vec3f(0, 0, actor2->getHalfExtents().z() * 0.9f));
 
-    if ((pos2 - pos1).fuzzyZero())
+    if ((pos2 - pos1).fuzzyZero()) {
         return true;
+    }
 
     AnyHitRayResultCallback resultCallback;
     resultCallback.m_collisionFilterGroup = CollisionType_AnyPhysical;
@@ -721,8 +750,9 @@ void PhysicsTaskScheduler::doSimulation() {
         std::int32_t job = 0;
         const Visitors::Move impl{ mPhysicsDt, mCollisionWorld, *mWorldFrameData };
         const Visitors::WithLockedPtr<Visitors::Move, MaybeLock> vis{ impl, mCollisionWorldMutex, mLockingPolicy };
-        while ((job = mNextJob.fetch_add(1, std::memory_order_relaxed)) < mNumJobs)
+        while ((job = mNextJob.fetch_add(1, std::memory_order_relaxed)) < mNumJobs) {
             std::visit(vis, (*mSimulations)[static_cast<std::size_t>(job)]);
+        }
 
         mPostStepBarrier->wait([this] { afterPostStep(); });
     }
@@ -733,8 +763,9 @@ void PhysicsTaskScheduler::doSimulation() {
 
 void PhysicsTaskScheduler::updateStats(
     Misc::FrameClock::time_point statsEpoch, std::uint32_t frameNumber, Misc::FrameStats& stats) {
-    if (!stats.collectStats("engine"))
+    if (!stats.collectStats("engine")) {
         return;
+    }
     if (mFrameNumber == frameNumber - 1) {
         stats.setAttribute(mFrameNumber, "physicsworker_time_begin", Misc::secondsBetween(mStatsEpoch, mTimeBegin));
         stats.setAttribute(mFrameNumber, "physicsworker_time_taken", Misc::secondsBetween(mTimeBegin, mTimeEnd));
@@ -755,8 +786,9 @@ void PhysicsTaskScheduler::debugDraw() {
 
 void* PhysicsTaskScheduler::getUserPointer(const btCollisionObject* object) const {
     auto it = mCollisionObjects.find(object);
-    if (it == mCollisionObjects.end())
+    if (it == mCollisionObjects.end()) {
         return nullptr;
+    }
     return (*it)->getUserPointer();
 }
 
@@ -772,13 +804,15 @@ void PhysicsTaskScheduler::releaseSharedStates() {
 
 void PhysicsTaskScheduler::afterPreStep() {
     updateAabbs();
-    if (!mRemainingSteps)
+    if (!mRemainingSteps) {
         return;
+    }
     const Visitors::PreStep impl{ mCollisionWorld };
     const Visitors::WithLockedPtr<Visitors::PreStep, MaybeExclusiveLock> vis{ impl, mCollisionWorldMutex,
         mLockingPolicy };
-    for (auto& sim : *mSimulations)
+    for (auto& sim : *mSimulations) {
         std::visit(vis, sim);
+    }
 }
 
 void PhysicsTaskScheduler::afterPostStep() {
@@ -797,16 +831,19 @@ void PhysicsTaskScheduler::afterPostSim() {
             mLOSCache.end());
     }
     mTimeEnd = Misc::FrameClock::now();
-    if (mWorkersSync != nullptr)
+    if (mWorkersSync != nullptr) {
         mWorkersSync->workIsDone();
+    }
 }
 
 void PhysicsTaskScheduler::syncWithMainThread() {
-    if (mSimulations == nullptr)
+    if (mSimulations == nullptr) {
         return;
+    }
     const Visitors::Sync vis{ mAdvanceSimulation, mTimeAccum, mPhysicsDt, this };
-    for (auto& sim : *mSimulations)
+    for (auto& sim : *mSimulations) {
         std::visit(vis, sim);
+    }
     mSimulations->clear();
     mSimulations = nullptr;
 }
@@ -818,7 +855,8 @@ void PhysicsTaskScheduler::syncWithMainThread() {
 // for the absence of such priority:
 // https://docs.microsoft.com/en-us/windows/win32/sync/slim-reader-writer--srw--locks
 void PhysicsTaskScheduler::waitForWorkers() {
-    if (mWorkersSync != nullptr)
+    if (mWorkersSync != nullptr) {
         mWorkersSync->waitForWorkers();
+    }
 }
 } // namespace MWPhysics

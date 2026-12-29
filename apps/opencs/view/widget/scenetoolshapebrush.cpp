@@ -146,14 +146,18 @@ void CSVWidget::ShapeBrushWindow::setBrushSize(std::int32_t brushSize) {
 }
 
 void CSVWidget::ShapeBrushWindow::setBrushShape() {
-    if (mButtonPoint->isChecked())
+    if (mButtonPoint->isChecked()) {
         mBrushShape = BrushShape_Point;
-    if (mButtonSquare->isChecked())
+    }
+    if (mButtonSquare->isChecked()) {
         mBrushShape = BrushShape_Square;
-    if (mButtonCircle->isChecked())
+    }
+    if (mButtonCircle->isChecked()) {
         mBrushShape = BrushShape_Circle;
-    if (mButtonCustom->isChecked())
+    }
+    if (mButtonCustom->isChecked()) {
         mBrushShape = BrushShape_Custom;
+    }
     emit passBrushShape(mBrushShape);
 }
 

@@ -96,13 +96,14 @@ TEST(CrashNoteTest, aThreadPastTheTableNotesNothingAndEndedThreadsGiveTheirSlots
         std::latch read(1);
         std::vector<std::thread> threads;
         threads.reserve(Crash::sNoteThreads);
-        for (std::size_t i = 0; i < Crash::sNoteThreads; ++i)
+        for (std::size_t i = 0; i < Crash::sNoteThreads; ++i) {
             threads.emplace_back([&, i] {
                 const Crash::NoteScope mine("thread \"{}\"", std::to_string(i));
                 const Crash::NoteScope again("again");
                 noting.count_down();
                 read.wait();
             });
+        }
 
         noting.wait();
         const Crash::NotesRead full = readAll();
@@ -111,8 +112,9 @@ TEST(CrashNoteTest, aThreadPastTheTableNotesNothingAndEndedThreadsGiveTheirSlots
         EXPECT_EQ(std::string_view(full.mNotes[0].mText), "filling the table");
 
         read.count_down();
-        for (std::thread& thread : threads)
+        for (std::thread& thread : threads) {
             thread.join();
+        }
     }
 }
 
@@ -145,8 +147,9 @@ TEST(CrashNoteTest, aNoteLongerThanItsSlotIsCutToIt) {
 /// characters and half of one, which goes too.
 TEST(CrashNoteTest, aCutFallsBeforeACharacterAndNeverInsideOne) {
     std::string omega;
-    for (std::int32_t i = 0; i < 200; ++i)
+    for (std::int32_t i = 0; i < 200; ++i) {
         omega += reinterpret_cast<const char*>(u8"Ω");
+    }
 
     {
         const Crash::NoteScope noted("ab \"{}\"", omega);
@@ -245,9 +248,11 @@ TEST(CrashNoteTest, aCopyOfTheTableReadsAsTheLiveOneWithTheNamedThreadFirst) {
     // odd: one step on from the count the copy holds is the worker stopped halfway.
     std::vector<std::byte> halfway = copy;
     std::vector<std::size_t> slots;
-    for (std::size_t at = 0; at + sizeof(other) <= halfway.size(); at += alignof(std::uint64_t))
-        if (std::memcmp(halfway.data() + at, &other, sizeof(other)) == 0)
+    for (std::size_t at = 0; at + sizeof(other) <= halfway.size(); at += alignof(std::uint64_t)) {
+        if (std::memcmp(halfway.data() + at, &other, sizeof(other)) == 0) {
             slots.push_back(at);
+        }
+    }
     ASSERT_EQ(slots.size(), 1u) << "the worker's id is not in one place of the table";
     std::uint32_t sequence = 0;
     std::memcpy(&sequence, halfway.data() + slots[0] + sizeof(other), sizeof(sequence));

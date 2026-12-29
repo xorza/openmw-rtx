@@ -42,8 +42,9 @@ void ShapePass::run(const Input& input, Output& output) {
     // **The normals as the device's words read them back**, the form the store keeps them in
     // (`ContentCodec<ShapePass::Output>`): a shape is one output whether a store holds it, it was run
     // here, or no store stands at all, where `--content-cache=off` handed the mesh table the floats.
-    for (osg::Vec3f& normal : output.mNormals)
+    for (osg::Vec3f& normal : output.mNormals) {
         normal = Shaders::unpackNormal(Shaders::packNormal(normal));
+    }
 }
 
 bool ShapePass::fits(const Input& input, const Output& output) {

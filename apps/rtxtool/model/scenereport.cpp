@@ -66,12 +66,15 @@ std::string describeScene(const Rtx::SceneDesc& scene, const MWRender::WalkRepor
         const Rtx::FormatCount& count = formats.mMet[at];
         const auto format = static_cast<Rtx::TextureFormat>(at);
 
-        if (count.mMipped > 0)
+        if (count.mMipped > 0) {
             out += (std::format("  {} x {}, with mips\n", count.mMipped, Rtx::nameOf(format)));
-        if (count.mMet > count.mMipped)
+        }
+        if (count.mMet > count.mMipped) {
             out += (std::format("  {} x {}, one level\n", count.mMet - count.mMipped, Rtx::nameOf(format)));
-        if (count.mMet > 0 && format == Rtx::TextureFormat::Unnamed)
+        }
+        if (count.mMet > 0 && format == Rtx::TextureFormat::Unnamed) {
             out += (std::format("    which was pixel format {}\n", formats.mUnnamed));
+        }
     }
 
     // Which materials traversal will have to stop and ask about, which of those asked for it outright, and which
@@ -111,8 +114,9 @@ std::string describeScene(const Rtx::SceneDesc& scene, const MWRender::WalkRepor
         const Rtx::MaterialIndex worn = row.mInstance.mMaterial;
         ambientApart += worn != Rtx::sNoRow && scene.materials().getRows()[worn].hasAmbientApart() ? 1 : 0;
         seeThrough += row.mWorn.placedAt(row.mInstance.mOpacity).mTranslucent ? 1 : 0;
-        if (!row.mInstance.mLampBody)
+        if (!row.mInstance.mLampBody) {
             return;
+        }
         ++lampBodies;
         const Rtx::MaterialIndex material = row.mInstance.mMaterial;
         glowingBodies += material != Rtx::sNoRow && glows(scene.materials().getRows()[material]) ? 1 : 0;

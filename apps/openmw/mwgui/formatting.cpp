@@ -42,15 +42,17 @@ BookTextParser::BookTextParser(std::string text, bool shrinkTextAtLastTag)
         std::size_t pIndex = lowerText.rfind("<p>");
         mPlainTextEnd = 0;
         if (brIndex != pIndex) {
-            if (brIndex != std::string::npos && pIndex != std::string::npos)
+            if (brIndex != std::string::npos && pIndex != std::string::npos) {
                 mPlainTextEnd = std::max(brIndex, pIndex);
-            else if (brIndex != std::string::npos)
+            } else if (brIndex != std::string::npos) {
                 mPlainTextEnd = brIndex;
-            else
+            } else {
                 mPlainTextEnd = pIndex;
+            }
         }
-    } else
+    } else {
         mPlainTextEnd = mText.size();
+    }
 
     registerTag("br", Event_BrTag);
     registerTag("p", Event_PTag);
@@ -82,8 +84,9 @@ BookTextParser::Events BookTextParser::next() {
         if (ch == '<') {
             const std::size_t tagStart = mIndex + 1;
             const std::size_t tagEnd = mText.find('>', tagStart);
-            if (tagEnd == std::string::npos)
+            if (tagEnd == std::string::npos) {
                 throw std::runtime_error("BookTextParser Error: Tag is not terminated");
+            }
             parseTag(mText.substr(tagStart, tagEnd - tagStart));
             mIndex = tagEnd;
 
@@ -92,17 +95,19 @@ BookTextParser::Events BookTextParser::next() {
 
                 if (type == Event_BrTag || type == Event_PTag) {
                     if (!mIgnoreNewlineTags) {
-                        if (type == Event_BrTag)
+                        if (type == Event_BrTag) {
                             mBuffer.push_back('\n');
-                        else {
+                        } else {
                             mBuffer.append("\n\n");
                         }
                     }
                     mIgnoreLineEndings = true;
-                    if (type == Event_PTag && !mAttributes.empty())
+                    if (type == Event_PTag && !mAttributes.empty()) {
                         flushBuffer();
-                } else
+                    }
+                } else {
                     flushBuffer();
+                }
 
                 if (type == Event_ImgTag) {
                     mIgnoreNewlineTags = false;
@@ -113,8 +118,9 @@ BookTextParser::Events BookTextParser::next() {
             }
         } else {
             if (!mIgnoreLineEndings || ch != '\n') {
-                if (mIndex < mPlainTextEnd)
+                if (mIndex < mPlainTextEnd) {
                     mBuffer.push_back(ch);
+                }
                 mIgnoreLineEndings = false;
                 mIgnoreNewlineTags = false;
             }
@@ -145,8 +151,9 @@ void BookTextParser::parseTag(std::string tag) {
     mAttributes.clear();
     mTag = tag.substr(0, tagNameEndPos);
     Misc::StringUtils::lowerCaseInPlace(mTag);
-    if (mTag.empty())
+    if (mTag.empty()) {
         return;
+    }
 
     mClosingTag = (mTag[0] == '/');
     if (mClosingTag) {
@@ -154,14 +161,16 @@ void BookTextParser::parseTag(std::string tag) {
         return;
     }
 
-    if (tagNameEndPos == std::string::npos)
+    if (tagNameEndPos == std::string::npos) {
         return;
+    }
     tag.erase(0, tagNameEndPos + 1);
 
     while (!tag.empty()) {
         std::size_t sepPos = tag.find('=');
-        if (sepPos == std::string::npos)
+        if (sepPos == std::string::npos) {
             return;
+        }
 
         std::string key = tag.substr(0, sepPos);
         Misc::StringUtils::lowerCaseInPlace(key);
@@ -169,13 +178,15 @@ void BookTextParser::parseTag(std::string tag) {
 
         std::string value;
 
-        if (tag.empty())
+        if (tag.empty()) {
             return;
+        }
 
         if (tag[0] == '"' || tag[0] == '\'') {
             std::size_t quoteEndPos = tag.find(tag[0], 1);
-            if (quoteEndPos == std::string::npos)
+            if (quoteEndPos == std::string::npos) {
                 throw std::runtime_error("BookTextParser Error: Missing end quote in tag");
+            }
             value = tag.substr(1, quoteEndPos - 1);
             tag.erase(0, quoteEndPos + 2);
         } else {
@@ -217,8 +228,9 @@ Paginator::Pages BookFormatter::markupToWidget(MyGUI::Widget* parent, const std:
     for (;;) {
         BookTextParser::Events event = parser.next();
         if (event == BookTextParser::Event_BrTag
-            || (event == BookTextParser::Event_PTag && parser.getAttributes().empty()))
+            || (event == BookTextParser::Event_PTag && parser.getAttributes().empty())) {
             continue;
+        }
 
         std::string plainText = parser.getReadyText();
 
@@ -227,29 +239,31 @@ Paginator::Pages BookFormatter::markupToWidget(MyGUI::Widget* parent, const std:
         // removed
         if (pag.getIgnoreLeadingEmptyLines()) {
             while (!plainText.empty()) {
-                if (plainText[0] == '\n')
+                if (plainText[0] == '\n') {
                     plainText.erase(plainText.begin());
-                else {
+                } else {
                     pag.setIgnoreLeadingEmptyLines(false);
                     break;
                 }
             }
         }
 
-        if (plainText.empty())
+        if (plainText.empty()) {
             brBeforeLastTag = true;
-        else {
+        } else {
             // Each block of text (between two tags / boundary and tag) will be displayed in a separate editbox
             // widget, which means an additional linebreak will be created between them. ^ This is not what vanilla
             // MW assumes, so we must deal with line breaks around tags appropriately.
             bool brAtStart = (plainText[0] == '\n');
             bool brAtEnd = (plainText[plainText.size() - 1] == '\n');
 
-            if (brAtStart && !brBeforeLastTag && !isPrevImg)
+            if (brAtStart && !brBeforeLastTag && !isPrevImg) {
                 plainText.erase(plainText.begin());
+            }
 
-            if (!plainText.empty() && brAtEnd)
+            if (!plainText.empty() && brAtEnd) {
                 plainText.erase(plainText.end() - 1);
+            }
 
             if (!plainText.empty() || brBeforeLastTag || isPrevImg) {
                 if (inlineImageInserted) {
@@ -264,8 +278,9 @@ Paginator::Pages BookFormatter::markupToWidget(MyGUI::Widget* parent, const std:
             brBeforeLastTag = brAtEnd;
         }
 
-        if (event == BookTextParser::Event_EOF)
+        if (event == BookTextParser::Event_EOF) {
             break;
+        }
 
         isPrevImg = (event == BookTextParser::Event_ImgTag);
 
@@ -278,14 +293,17 @@ Paginator::Pages BookFormatter::markupToWidget(MyGUI::Widget* parent, const std:
                 const BookTextParser::Attributes& attr = parser.getAttributes();
 
                 auto srcIt = attr.find("src");
-                if (srcIt == attr.end())
+                if (srcIt == attr.end()) {
                     continue;
+                }
                 std::int32_t width = 0;
-                if (auto widthIt = attr.find("width"); widthIt != attr.end())
+                if (auto widthIt = attr.find("width"); widthIt != attr.end()) {
                     width = MyGUI::utility::parseInt(widthIt->second);
+                }
                 std::int32_t height = 0;
-                if (auto heightIt = attr.find("height"); heightIt != attr.end())
+                if (auto heightIt = attr.find("height"); heightIt != attr.end()) {
                     height = MyGUI::utility::parseInt(heightIt->second);
+                }
 
                 const std::string_view src = srcIt->second;
                 auto vfs = MWBase::Environment::get().getResourceSystem()->getVFS();
@@ -299,11 +317,13 @@ Paginator::Pages BookFormatter::markupToWidget(MyGUI::Widget* parent, const std:
                         width = 50;
                         inlineImageInserted = true;
                     }
-                    if (height == 0)
+                    if (height == 0) {
                         height = 50;
+                    }
                 } else {
-                    if (width == 0 || height == 0)
+                    if (width == 0 || height == 0) {
                         continue;
+                    }
                     correctedSrc
                         = Misc::ResourceHelpers::correctBookartPath(VFS::Path::toNormalized(src), width, height, *vfs);
                 }
@@ -320,10 +340,11 @@ Paginator::Pages BookFormatter::markupToWidget(MyGUI::Widget* parent, const std:
                 break;
             }
             case BookTextParser::Event_FontTag:
-                if (parser.isClosingTag())
+                if (parser.isClosingTag()) {
                     resetFontProperties();
-                else
+                } else {
                     handleFont(parser.getAttributes());
+                }
                 break;
             case BookTextParser::Event_PTag:
             case BookTextParser::Event_DivTag:
@@ -335,8 +356,9 @@ Paginator::Pages BookFormatter::markupToWidget(MyGUI::Widget* parent, const std:
     }
 
     // insert last page
-    if (pag.getStartTop() != pag.getCurrentTop())
+    if (pag.getStartTop() != pag.getCurrentTop()) {
         pag << Paginator::Page(pag.getStartTop(), pag.getStartTop() + pag.getPageHeight());
+    }
 
     paper->setSize(paper->getWidth(), pag.getCurrentTop());
 
@@ -354,17 +376,19 @@ void BookFormatter::resetFontProperties() {
 
 void BookFormatter::handleDiv(const BookTextParser::Attributes& attr) {
     auto it = attr.find("align");
-    if (it == attr.end())
+    if (it == attr.end()) {
         return;
+    }
 
     const std::string& align = it->second;
 
-    if (Misc::StringUtils::ciEqual(align, "center"))
+    if (Misc::StringUtils::ciEqual(align, "center")) {
         mBlockStyle.mAlign = MyGUI::Align::HCenter;
-    else if (Misc::StringUtils::ciEqual(align, "left"))
+    } else if (Misc::StringUtils::ciEqual(align, "left")) {
         mBlockStyle.mAlign = MyGUI::Align::Left;
-    else if (Misc::StringUtils::ciEqual(align, "right"))
+    } else if (Misc::StringUtils::ciEqual(align, "right")) {
         mBlockStyle.mAlign = MyGUI::Align::Right;
+    }
 }
 
 void BookFormatter::handleFont(const BookTextParser::Attributes& attr) {
@@ -441,8 +465,9 @@ std::int32_t TextElement::pageSplit() {
     const std::int32_t lineHeight = MWBase::Environment::get().getWindowManager()->getFontSize();
     std::uint32_t lastLine = (static_cast<std::uint32_t>(
         mPaginator.getStartTop() + mPaginator.getPageHeight() - mPaginator.getCurrentTop()));
-    if (lineHeight > 0)
+    if (lineHeight > 0) {
         lastLine /= static_cast<std::uint32_t>(lineHeight);
+    }
     auto ret = static_cast<std::int32_t>(
         static_cast<std::uint32_t>(mPaginator.getCurrentTop()) + lastLine * static_cast<std::uint32_t>(lineHeight));
 
@@ -451,9 +476,9 @@ std::int32_t TextElement::pageSplit() {
 
     const MyGUI::VectorLineInfo& lines = mEditBox->getSubWidgetText()->castType<MyGUI::EditText>()->getLineInfo();
     for (std::size_t i = lastLine; i < lines.size(); ++i) {
-        if (lines[i].width == 0)
+        if (lines[i].width == 0) {
             ret += lineHeight;
-        else {
+        } else {
             mPaginator.setIgnoreLeadingEmptyLines(false);
             break;
         }
@@ -467,12 +492,13 @@ ImageElement::ImageElement(MyGUI::Widget* parent, Paginator& pag, const BlockSty
     : GraphicElement(parent, pag, blockStyle)
     , mImageHeight(height) {
     std::int32_t left = 0;
-    if (mBlockStyle.mAlign.isHCenter())
+    if (mBlockStyle.mAlign.isHCenter()) {
         left += (pag.getPageWidth() - width) / 2;
-    else if (mBlockStyle.mAlign.isLeft())
+    } else if (mBlockStyle.mAlign.isLeft()) {
         left = 0;
-    else if (mBlockStyle.mAlign.isRight())
+    } else if (mBlockStyle.mAlign.isRight()) {
         left += pag.getPageWidth() - width;
+    }
 
     mImageBox = parent->createWidget<MyGUI::ImageBox>("ImageBox",
         MyGUI::IntCoord(left, pag.getCurrentTop(), width, mImageHeight), MyGUI::Align::Left | MyGUI::Align::Top,
@@ -488,8 +514,9 @@ std::int32_t ImageElement::getHeight() {
 
 std::int32_t ImageElement::pageSplit() {
     // if the image is larger than the page, fall back to the default pageSplit implementation
-    if (mImageHeight > mPaginator.getPageHeight())
+    if (mImageHeight > mPaginator.getPageHeight()) {
         return GraphicElement::pageSplit();
+    }
     return mPaginator.getCurrentTop();
 }
 } // namespace MWGui::Formatting

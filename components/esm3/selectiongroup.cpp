@@ -25,8 +25,9 @@ void SelectionGroup::load(ESMReader& esm, bool& isDeleted) {
 
 void SelectionGroup::save(ESMWriter& esm, bool isDeleted) const {
     esm.writeHNCRefId("SELC", mId);
-    for (const std::string& id : selectedInstances)
+    for (const std::string& id : selectedInstances) {
         esm.writeHNCString("SELI", id);
+    }
 }
 
 void SelectionGroup::blank() {}

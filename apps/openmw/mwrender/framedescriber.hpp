@@ -123,8 +123,9 @@ public:
         assert(stamped != nullptr && "a jump of a node the game stamped no identity on");
         const std::uint64_t id = stamped->getId();
         const auto at = std::ranges::lower_bound(mJumped, id);
-        if (at == mJumped.end() || *at != id)
+        if (at == mJumped.end() || *at != id) {
             mJumped.insert(at, id);
+        }
     }
 
     /// The described frame was drawn: lets go of the jumps it carried.

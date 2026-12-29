@@ -56,8 +56,9 @@ constexpr std::uint32_t minimumWanderDistance = destinationTolerance * 2;
 constexpr std::size_t maxIdleSize = 8;
 
 inline std::int32_t getCountBeforeReset(const MWWorld::ConstPtr& actor) {
-    if (actor.getClass().isPureWaterCreature(actor) || actor.getClass().isPureFlyingCreature(actor))
+    if (actor.getClass().isPureWaterCreature(actor) || actor.getClass().isPureFlyingCreature(actor)) {
         return 1;
+    }
     return countBeforeReset;
 }
 
@@ -206,11 +207,13 @@ AiWander::AiWander(std::int32_t distance, std::int32_t duration, std::int32_t ti
 bool AiWander::execute(
     const MWWorld::Ptr& actor, CharacterController& characterController, AiState& state, float duration) {
     MWMechanics::CreatureStats& cStats = actor.getClass().getCreatureStats(actor);
-    if (cStats.isDead() || cStats.getHealth().getCurrent() <= 0)
+    if (cStats.isDead() || cStats.getHealth().getCurrent() <= 0) {
         return true; // Don't bother with dead actors
+    }
 
-    if (!actor.getClass().isMobile(actor))
+    if (!actor.getClass().isMobile(actor)) {
         return false; // Don't bother with immobile creatures
+    }
 
     // get or create temporary storage
     auto& storage = state.get<AiWanderStorage>();
@@ -235,8 +238,9 @@ bool AiWander::execute(
         mPathFinder.buildPath(actor, pos.asVec3(), mDestination, getPathGridGraph(pathgrid), agentBounds,
             navigatorFlags, areaCosts, endTolerance, PathType::Full);
 
-        if (mPathFinder.isPathConstructed())
+        if (mPathFinder.isPathConstructed()) {
             storage.setState(AiWanderStorage::Wander_Walking, !mUsePathgrid);
+        }
     }
 
     if (!cStats.getMovementFlag(CreatureStats::Flag_ForceJump)
@@ -255,8 +259,9 @@ bool AiWander::execute(
 
     doPerFrameActionsForState(actor, duration, characterController.getSupportedMovementDirections(), storage);
 
-    if (storage.mReaction.update(duration) == Misc::TimerStatus::Waiting)
+    if (storage.mReaction.update(duration) == Misc::TimerStatus::Waiting) {
         return false;
+    }
 
     return reactionTimeActions(actor, storage, pos);
 }
@@ -321,15 +326,17 @@ bool AiWander::reactionTimeActions(const MWWorld::Ptr& actor, AiWanderStorage& s
 
     if (storage.mIsWanderingManually && storage.mState == AiWanderStorage::Wander_Walking
         && (mPathFinder.getPathSize() == 0 || isDestinationHidden(actor, mPathFinder.getPath().back())
-            || world.isAreaOccupiedByOtherActor(actor, mPathFinder.getPath().back())))
+            || world.isAreaOccupiedByOtherActor(actor, mPathFinder.getPath().back()))) {
         completeManualWalking(actor, storage);
+    }
 
     return false; // AiWander package not yet completed
 }
 
 osg::Vec3f AiWander::getDestination(const MWWorld::Ptr& actor) const {
-    if (mHasDestination)
+    if (mHasDestination) {
         return mDestination;
+    }
 
     return actor.getRefData().getPosition().asVec3();
 }
@@ -374,32 +381,38 @@ void AiWander::wanderNearStart(const MWWorld::Ptr& actor, AiWanderStorage& stora
                     destination = DetourNavigator::raycast(
                         *navigator, agentBounds, currentPosition, adjustedDestination, navigatorFlags);
                     if (destination.has_value()
-                        && (*destination - mInitialActorPosition).length() > static_cast<float>(wanderDistance))
+                        && (*destination - mInitialActorPosition).length() > static_cast<float>(wanderDistance)) {
                         continue;
+                    }
                 }
             }
             mDestination
                 = destination.has_value() ? *destination : getRandomPointAround(mInitialActorPosition, wanderRadius);
-        } else
+        } else {
             mDestination = getRandomPointAround(mInitialActorPosition, wanderRadius);
+        }
 
         // Check if land creature will walk onto water or if water creature will swim onto land
-        if (!isWaterCreature && destinationIsAtWater(actor, mDestination))
+        if (!isWaterCreature && destinationIsAtWater(actor, mDestination)) {
             continue;
+        }
 
-        if (isDestinationHidden(actor, mDestination))
+        if (isDestinationHidden(actor, mDestination)) {
             continue;
+        }
 
-        if (world.isAreaOccupiedByOtherActor(actor, mDestination))
+        if (world.isAreaOccupiedByOtherActor(actor, mDestination)) {
             continue;
+        }
 
         constexpr float endTolerance = 0;
 
-        if (isWaterCreature || isFlyingCreature)
+        if (isWaterCreature || isFlyingCreature) {
             mPathFinder.buildStraightPath(mDestination);
-        else
+        } else {
             mPathFinder.buildPathByNavMesh(actor, currentPosition, mDestination, agentBounds, navigatorFlags, areaCosts,
                 endTolerance, PathType::Full);
+        }
 
         if (mPathFinder.isPathConstructed()) {
             storage.setState(AiWanderStorage::Wander_Walking, true);
@@ -435,8 +448,9 @@ void AiWander::doPerFrameActionsForState(const MWWorld::Ptr& actor, float durati
         switch (storage.mState) {
             case AiWanderStorage::Wander_IdleNow: {
                 onIdleStatePerFrameActions(actor, duration, storage);
-                if (storage.mState != AiWanderStorage::Wander_ChooseAction)
+                if (storage.mState != AiWanderStorage::Wander_ChooseAction) {
                     return;
+                }
                 continue;
             }
             case AiWanderStorage::Wander_Walking:
@@ -445,8 +459,9 @@ void AiWander::doPerFrameActionsForState(const MWWorld::Ptr& actor, float durati
 
             case AiWanderStorage::Wander_ChooseAction: {
                 onChooseActionStatePerFrameActions(actor, storage);
-                if (storage.mState != AiWanderStorage::Wander_IdleNow)
+                if (storage.mState != AiWanderStorage::Wander_IdleNow) {
                     return;
+                }
                 continue;
             }
             case AiWanderStorage::Wander_MoveNow:
@@ -463,8 +478,9 @@ void AiWander::doPerFrameActionsForState(const MWWorld::Ptr& actor, float durati
 void AiWander::onIdleStatePerFrameActions(const MWWorld::Ptr& actor, float duration, AiWanderStorage& storage) {
     if (storage.mGreeting) {
         const MWBase::MechanicsManager& mechMgr = *MWBase::Environment::get().getMechanicsManager();
-        if (mechMgr.getGreetingState(actor) == GreetingState::InProgress || checkIdle(actor, 2))
+        if (mechMgr.getGreetingState(actor) == GreetingState::InProgress || checkIdle(actor, 2)) {
             return;
+        }
 
         storage.mGreeting = false;
     }
@@ -484,10 +500,11 @@ void AiWander::onIdleStatePerFrameActions(const MWWorld::Ptr& actor, float durat
 
     // Check if idle animation finished
     if (!checkIdle(actor, storage.mIdleAnimation)) {
-        if (mPathFinder.isPathConstructed())
+        if (mPathFinder.isPathConstructed()) {
             storage.setState(AiWanderStorage::Wander_Walking, !mUsePathgrid);
-        else
+        } else {
             storage.setState(AiWanderStorage::Wander_ChooseAction);
+        }
     }
 }
 
@@ -515,8 +532,9 @@ void AiWander::onWalkingStatePerFrameActions(const MWWorld::Ptr& actor, float du
 
 void AiWander::onChooseActionStatePerFrameActions(const MWWorld::Ptr& actor, AiWanderStorage& storage) {
     // Wait while fully stop before starting idle animation (important if "smooth movement" is enabled).
-    if (actor.getClass().getCurrentSpeed(actor) > 0)
+    if (actor.getClass().getCurrentSpeed(actor) > 0) {
         return;
+    }
 
     std::uint16_t idleAnimation = getRandomIdle();
     storage.mIdleAnimation = idleAnimation;
@@ -598,8 +616,9 @@ void AiWander::setPathToAnAllowedPosition(
     path.pop_front();
 
     std::vector<osg::Vec3f> checkpoints(path.size());
-    for (std::size_t i = 0; i < path.size(); ++i)
+    for (std::size_t i = 0; i < path.size(); ++i) {
         checkpoints[i] = Misc::Convert::makeOsgVec3f(converter.toWorldPoint(path[i]));
+    }
 
     const DetourNavigator::AgentBounds agentBounds = world.getPathfindingAgentBounds(actor);
     const DetourNavigator::Flags flags = getNavigatorFlags(actor);
@@ -622,10 +641,11 @@ void AiWander::setPathToAnAllowedPosition(
     storage.mAllowedPositions.erase(
         storage.mAllowedPositions.begin() + static_cast<std::ptrdiff_t>(randomAllowedPositionIndex));
     // check if mCurrentPosition was taken out of mAllowedPositions
-    if (storage.mTrimCurrentPosition && storage.mAllowedPositions.size() > 1)
+    if (storage.mTrimCurrentPosition && storage.mAllowedPositions.size() > 1) {
         storage.mTrimCurrentPosition = false;
-    else
+    } else {
         storage.mAllowedPositions.push_back(storage.mCurrentPosition);
+    }
     storage.mCurrentPosition = randomAllowedPosition;
 
     storage.setState(AiWanderStorage::Wander_Walking);
@@ -667,8 +687,9 @@ std::uint16_t AiWander::getRandomIdle() const {
     MWBase::World* world = MWBase::Environment::get().getWorld();
     static const float fIdleChanceMultiplier
         = world->getStore().get<ESM::GameSetting>().find("fIdleChanceMultiplier")->mValue.getFloat();
-    if (Misc::Rng::rollClosedProbability(world->getPrng()) > fIdleChanceMultiplier)
+    if (Misc::Rng::rollClosedProbability(world->getPrng()) > fIdleChanceMultiplier) {
         return 0;
+    }
 
     std::uint16_t newIdle = 0;
     float maxRoll = 0.f;
@@ -686,15 +707,18 @@ std::uint16_t AiWander::getRandomIdle() const {
 void AiWander::fastForward(const MWWorld::Ptr& actor, AiState& state) {
     // Update duration counter
     mRemainingDuration--;
-    if (mDistance == 0)
+    if (mDistance == 0) {
         return;
+    }
 
     auto& storage = state.get<AiWanderStorage>();
-    if (storage.mPopulateAvailablePositions)
+    if (storage.mPopulateAvailablePositions) {
         fillAllowedPositions(actor, storage);
+    }
 
-    if (storage.mAllowedPositions.empty())
+    if (storage.mAllowedPositions.empty()) {
         return;
+    }
 
     auto& prng = MWBase::Environment::get().getWorld()->getPrng();
     std::size_t index = Misc::Rng::rollDice(storage.mAllowedPositions.size(), prng);
@@ -710,8 +734,9 @@ void AiWander::fastForward(const MWWorld::Ptr& actor, AiState& state) {
         getNeighbouringNodes(dest, actor.getCell(), points);
 
         // there are no neighbouring nodes, nowhere to move
-        if (points.empty())
+        if (points.empty()) {
             return;
+        }
 
         bool isOccupied = false;
         // AI will try to move the NPC towards every neighboring node until suitable place will be found
@@ -731,20 +756,23 @@ void AiWander::fastForward(const MWWorld::Ptr& actor, AiState& state) {
                 isOccupied = MWBase::Environment::get().getMechanicsManager()->isAnyActorInRange(
                     converter.toWorldVec3(dest), 60);
 
-                if (!isOccupied)
+                if (!isOccupied) {
                     break;
+                }
             }
 
-            if (!isOccupied)
+            if (!isOccupied) {
                 break;
+            }
 
             // Will try an another neighboring node
             points.erase(points.begin() + static_cast<std::ptrdiff_t>(randomIndex));
         }
 
         // there is no free space, nowhere to move
-        if (isOccupied)
+        if (isOccupied) {
             return;
+        }
     }
 
     // place above to prevent moving inside objects, e.g. stairs, because a vector between pathgrids can be
@@ -764,8 +792,9 @@ void AiWander::getNeighbouringNodes(
     const ESM::Pathgrid* pathgrid
         = MWBase::Environment::get().getESMStore()->get<ESM::Pathgrid>().search(*currentCell->getCell());
 
-    if (pathgrid == nullptr || pathgrid->mPoints.empty())
+    if (pathgrid == nullptr || pathgrid->mPoints.empty()) {
         return;
+    }
 
     const std::size_t index = Misc::getClosestPoint(*pathgrid, dest);
 
@@ -784,8 +813,9 @@ void AiWander::fillAllowedPositions(const MWWorld::Ptr& actor, AiWanderStorage& 
     // https://forum.openmw.org/viewtopic.php?t=1556
     // http://www.fliggerty.com/phpBB3/viewtopic.php?f=30&t=5833
     // Note: In order to wander, need at least two points.
-    if (!pathgrid || (pathgrid->mPoints.size() < 2))
+    if (!pathgrid || (pathgrid->mPoints.size() < 2)) {
         storage.mCanWanderAlongPathGrid = false;
+    }
 
     // A distance value passed into the constructor indicates how far the
     // actor can  wander from the spawn position.  AiWander assumes that
@@ -871,10 +901,11 @@ void AiWander::setCurrentPositionToClosestAllowedPosition(AiWanderStorage& stora
 
 void AiWander::writeState(ESM::AiSequence::AiSequence& sequence) const {
     float remainingDuration = NAN;
-    if (mRemainingDuration > 0 && mRemainingDuration < 24)
+    if (mRemainingDuration > 0 && mRemainingDuration < 24) {
         remainingDuration = mRemainingDuration;
-    else
+    } else {
         remainingDuration = static_cast<float>(mDuration);
+    }
 
     auto wander = std::make_unique<ESM::AiSequence::AiWander>();
     wander->mData.mDistance = static_cast<std::int16_t>(mDistance);
@@ -882,12 +913,14 @@ void AiWander::writeState(ESM::AiSequence::AiSequence& sequence) const {
     wander->mData.mTimeOfDay = static_cast<std::uint8_t>(mTimeOfDay);
     wander->mDurationData.mRemainingDuration = remainingDuration;
     assert(mIdle.size() == 8);
-    for (std::int32_t i = 0; i < 8; ++i)
+    for (std::int32_t i = 0; i < 8; ++i) {
         wander->mData.mIdle[i] = mIdle[static_cast<std::size_t>(i)];
+    }
     wander->mData.mShouldRepeat = mOptions.mRepeat;
     wander->mStoredInitialActorPosition = mStoredInitialActorPosition;
-    if (mStoredInitialActorPosition)
+    if (mStoredInitialActorPosition) {
         wander->mInitialActorPosition = mInitialActorPosition;
+    }
 
     ESM::AiSequence::AiPackageContainer package;
     package.mType = ESM::AiSequence::Ai_Wander;
@@ -905,9 +938,11 @@ AiWander::AiWander(const ESM::AiSequence::AiWander* wander)
     , mStoredInitialActorPosition(wander->mStoredInitialActorPosition)
     , mHasDestination(false)
     , mUsePathgrid(false) {
-    if (mStoredInitialActorPosition)
+    if (mStoredInitialActorPosition) {
         mInitialActorPosition = wander->mInitialActorPosition;
-    if (mRemainingDuration <= 0 || mRemainingDuration >= 24)
+    }
+    if (mRemainingDuration <= 0 || mRemainingDuration >= 24) {
         mRemainingDuration = static_cast<float>(mDuration);
+    }
 }
 } // namespace MWMechanics

@@ -133,9 +133,10 @@ void RaceDialog::setNextButtonShow(bool shown) {
         okButton->setCaption(
             MyGUI::UString(MWBase::Environment::get().getWindowManager()->getGameSettingString("sDone", {})));
         mControllerButtons.mX = "#{Interface:Done}";
-    } else
+    } else {
         okButton->setCaption(
             MyGUI::UString(MWBase::Environment::get().getWindowManager()->getGameSettingString("sOK", {})));
+    }
 }
 
 void RaceDialog::onOpen() {
@@ -163,13 +164,15 @@ void RaceDialog::onOpen() {
     recountParts();
 
     for (std::size_t i = 0; i < mAvailableHeads.size(); ++i) {
-        if (mAvailableHeads[i] == proto.mHead)
+        if (mAvailableHeads[i] == proto.mHead) {
             mFaceIndex = i;
+        }
     }
 
     for (std::size_t i = 0; i < mAvailableHairs.size(); ++i) {
-        if (mAvailableHairs[i] == proto.mHair)
+        if (mAvailableHairs[i] == proto.mHair) {
             mHairIndex = i;
+        }
     }
 
     mPreviewDirty = true;
@@ -207,8 +210,9 @@ void RaceDialog::onClose() {
 // widget controls
 
 void RaceDialog::onOkClicked(MyGUI::Widget* /*sender*/) {
-    if (mRaceList->getIndexSelected() == MyGUI::ITEM_NONE)
+    if (mRaceList->getIndexSelected() == MyGUI::ITEM_NONE) {
         return;
+    }
     eventDone(this);
 }
 
@@ -220,10 +224,11 @@ void RaceDialog::onPreviewScroll(MyGUI::Widget*, std::int32_t delta) {
     std::size_t oldPos = mHeadRotate->getScrollPosition();
     std::size_t maxPos = mHeadRotate->getScrollRange() - 1;
     std::size_t scrollPage = mHeadRotate->getScrollWheelPage();
-    if (delta < 0)
+    if (delta < 0) {
         mHeadRotate->setScrollPosition(oldPos + std::min(maxPos - oldPos, scrollPage));
-    else
+    } else {
         mHeadRotate->setScrollPosition(oldPos - std::min(oldPos, scrollPage));
+    }
 
     onHeadRotate(mHeadRotate, mHeadRotate->getScrollPosition());
 }
@@ -271,12 +276,14 @@ void RaceDialog::onSelectNextHair(MyGUI::Widget*) {
 }
 
 void RaceDialog::onSelectRace(MyGUI::ListBox* sender, std::size_t index) {
-    if (index == MyGUI::ITEM_NONE)
+    if (index == MyGUI::ITEM_NONE) {
         return;
+    }
 
     ESM::RefId& raceId = *mRaceList->getItemDataAt<ESM::RefId>(index);
-    if (mCurrentRaceId == raceId)
+    if (mCurrentRaceId == raceId) {
         return;
+    }
 
     mCurrentRaceId = raceId;
 
@@ -289,8 +296,9 @@ void RaceDialog::onSelectRace(MyGUI::ListBox* sender, std::size_t index) {
 
 void RaceDialog::onAccept(MyGUI::ListBox* sender, std::size_t index) {
     onSelectRace(sender, index);
-    if (mRaceList->getIndexSelected() == MyGUI::ITEM_NONE)
+    if (mRaceList->getIndexSelected() == MyGUI::ITEM_NONE) {
         return;
+    }
     eventDone(this);
 }
 
@@ -299,18 +307,24 @@ void RaceDialog::getBodyParts(std::int32_t part, std::vector<ESM::RefId>& out) {
     const MWWorld::Store<ESM::BodyPart>& store = MWBase::Environment::get().getESMStore()->get<ESM::BodyPart>();
 
     for (const ESM::BodyPart& bodypart : store) {
-        if (bodypart.mData.mFlags & ESM::BodyPart::BPF_NotPlayable)
+        if (bodypart.mData.mFlags & ESM::BodyPart::BPF_NotPlayable) {
             continue;
-        if (bodypart.mData.mType != ESM::BodyPart::MT_Skin)
+        }
+        if (bodypart.mData.mType != ESM::BodyPart::MT_Skin) {
             continue;
-        if (bodypart.mData.mPart != static_cast<ESM::BodyPart::MeshPart>(part))
+        }
+        if (bodypart.mData.mPart != static_cast<ESM::BodyPart::MeshPart>(part)) {
             continue;
-        if (std::cmp_not_equal(mGenderIndex, (bodypart.mData.mFlags & ESM::BodyPart::BPF_Female)))
+        }
+        if (std::cmp_not_equal(mGenderIndex, (bodypart.mData.mFlags & ESM::BodyPart::BPF_Female))) {
             continue;
-        if (ESM::isFirstPersonBodyPart(bodypart))
+        }
+        if (ESM::isFirstPersonBodyPart(bodypart)) {
             continue;
-        if (bodypart.mRace == mCurrentRaceId)
+        }
+        if (bodypart.mRace == mCurrentRaceId) {
             out.push_back(bodypart.mId);
+        }
     }
 }
 
@@ -329,11 +343,13 @@ void RaceDialog::updatePreview() {
     record.mRace = mCurrentRaceId;
     record.setIsMale(mGenderIndex == 0);
 
-    if (mFaceIndex < mAvailableHeads.size())
+    if (mFaceIndex < mAvailableHeads.size()) {
         record.mHead = mAvailableHeads[mFaceIndex];
+    }
 
-    if (mHairIndex < mAvailableHairs.size())
+    if (mHairIndex < mAvailableHairs.size()) {
         record.mHair = mAvailableHairs[mHairIndex];
+    }
 
     try {
         mPreview->setPrototype(record);
@@ -350,8 +366,9 @@ void RaceDialog::updateRaces() {
     std::vector<std::pair<ESM::RefId, std::string>> items; // ID, name
     for (const ESM::Race& race : races) {
         bool playable = race.mData.mFlags & ESM::Race::Playable;
-        if (!playable) // Only display playable races
+        if (!playable) { // Only display playable races
             continue;
+        }
 
         items.emplace_back(race.mId, race.mName);
     }
@@ -360,8 +377,9 @@ void RaceDialog::updateRaces() {
     std::int32_t index = 0;
     for (auto& item : items) {
         mRaceList->addItem(item.second, item.first);
-        if (item.first == mCurrentRaceId)
+        if (item.first == mCurrentRaceId) {
             mRaceList->setIndexSelected(static_cast<std::size_t>(index));
+        }
         ++index;
     }
 }
@@ -377,8 +395,9 @@ void RaceDialog::updateSkills() {
     }
     mSkillItems.clear();
 
-    if (mCurrentRaceId.empty())
+    if (mCurrentRaceId.empty()) {
         return;
+    }
 
     Widgets::MWSkillPtr skillWidget = nullptr;
     const std::int32_t lineHeight = MWBase::Environment::get().getWindowManager()->getFontSize() + 2;
@@ -387,8 +406,9 @@ void RaceDialog::updateSkills() {
     const MWWorld::ESMStore& store = *MWBase::Environment::get().getESMStore();
     const ESM::Race* race = store.get<ESM::Race>().find(mCurrentRaceId);
     for (const auto& bonus : race->mData.mBonus) {
-        if (bonus.mSkill.empty()) // Skip unknown skill indexes
+        if (bonus.mSkill.empty()) { // Skip unknown skill indexes
             continue;
+        }
 
         skillWidget = mSkillList->createWidget<Widgets::MWSkill>("MW_StatNameValue", coord1, MyGUI::Align::Default);
         skillWidget->setSkillId(bonus.mSkill);
@@ -407,8 +427,9 @@ void RaceDialog::updateSpellPowers() {
     }
     mSpellPowerItems.clear();
 
-    if (mCurrentRaceId.empty())
+    if (mCurrentRaceId.empty()) {
         return;
+    }
 
     const std::int32_t lineHeight = MWBase::Environment::get().getWindowManager()->getFontSize() + 2;
     MyGUI::IntCoord coord(0, 0, mSpellPowerList->getWidth(), lineHeight);
@@ -418,8 +439,9 @@ void RaceDialog::updateSpellPowers() {
 
     std::int32_t i = 0;
     for (const ESM::RefId& spellpower : race->mPowers.mList) {
-        if (!store.get<ESM::Spell>().search(spellpower))
+        if (!store.get<ESM::Spell>().search(spellpower)) {
             continue;
+        }
         auto spellPowerWidget = mSpellPowerList->createWidget<Widgets::MWSpell>(
             "MW_StatName", coord, MyGUI::Align::Default, std::string("SpellPower") + MyGUI::utility::toString(i));
         spellPowerWidget->setSpellId(spellpower);

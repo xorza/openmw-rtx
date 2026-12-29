@@ -52,12 +52,15 @@ void DriverCache::sweep() const {
     // Listed whole before anything is removed, because an iterator over a directory being
     // emptied may or may not visit what follows the removal.
     const std::optional<std::vector<std::filesystem::directory_entry>> listed = Platform::listFolder(mRoot);
-    if (!listed.has_value())
+    if (!listed.has_value()) {
         return;
+    }
 
     std::error_code failed;
-    for (const std::filesystem::directory_entry& entry : *listed)
-        if (entry.path() != mDirectory)
+    for (const std::filesystem::directory_entry& entry : *listed) {
+        if (entry.path() != mDirectory) {
             std::filesystem::remove_all(entry.path(), failed);
+        }
+    }
 }
 } // namespace RtxTool

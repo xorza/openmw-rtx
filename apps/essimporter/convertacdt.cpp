@@ -12,10 +12,11 @@ namespace ESSImport
 {
 
 std::int32_t translateDynamicIndex(std::int32_t mwIndex) {
-    if (mwIndex == 1)
+    if (mwIndex == 1) {
         return 2;
-    else if (mwIndex == 2)
+    } else if (mwIndex == 2) {
         return 1;
+    }
     return mwIndex;
 }
 
@@ -86,9 +87,10 @@ void convertANIS(const ANIS& anis, ESM::AnimationState& state) {
         // Neither loop count nor queueing seems to be supported by the ess format.
         scriptedAnim.mLoopCount = std::numeric_limits<std::size_t>::max();
         state.mScriptedAnims.push_back(std::move(scriptedAnim));
-    } else
+    } else {
         // TODO: Handle 0xFF index, which seems to be used for finished animations.
         std::cerr << "unknown animation group index: " << static_cast<std::uint32_t>(anis.mGroupIndex) << std::endl;
+    }
 }
 
 } // namespace ESSImport

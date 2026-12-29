@@ -30,8 +30,9 @@ public:
 
     void waitTillDone() {
         std::unique_lock<std::mutex> lock(mMutex);
-        if (mDone)
+        if (mDone) {
             return;
+        }
         mCondition.wait(lock);
     }
 

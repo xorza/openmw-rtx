@@ -29,8 +29,9 @@ public:
         : mWeakPtr(std::move(ptr)) {}
 
     ScriptsContainer* operator*() const noexcept {
-        if (auto ptr = mWeakPtr.get())
+        if (auto ptr = mWeakPtr.get()) {
             return *ptr;
+        }
         // this shouldn't happen unless you use it after a move or try to be funny by constructing from nullptr
         return nullptr;
     }
@@ -201,8 +202,9 @@ protected:
                 auto o = interface->get_or<sol::object>(identifier, sol::nil);
                 if (o.is<sol::function>()) {
                     sol::object luaRes = o.as<sol::function>().call(args...);
-                    if (luaRes.is<T>())
+                    if (luaRes.is<T>()) {
                         res = luaRes.as<T>();
+                    }
                 }
             }
         });

@@ -95,29 +95,37 @@ constexpr std::uint32_t sMagic = 0x43585452u;
 /// where it holds for the entry `asked` and a file of `fileBytes`. The table's and the segments' digests are
 /// the read's alone, which has them.
 std::string_view checkTrailer(const EntryTrailer& trailer, const Asked& asked, const std::uint64_t fileBytes) {
-    if (trailer.mMagic != sMagic)
+    if (trailer.mMagic != sMagic) {
         return "its magic";
+    }
     // **A format past this build's is refused as a fault is, and not left standing**: the build that wrote
     // it reads this build's, so the entry made again in its place serves both, where a file left standing
     // had this build make its entry again at every start, a write passing over a key whose file stands.
-    if (trailer.mFormat < Store::sEntryFormatOldest || trailer.mFormat > Store::sEntryFormat)
+    if (trailer.mFormat < Store::sEntryFormatOldest || trailer.mFormat > Store::sEntryFormat) {
         return "its format";
-    if (trailer.mKey != asked.mKey.mHash)
+    }
+    if (trailer.mKey != asked.mKey.mHash) {
         return "its key";
+    }
     // The key is made of its maker's name and version and the file stands in its kind's folder, so a file
     // that names another kind or version is a fault in the file, and not another's entry.
-    if (trailer.mKind != asked.mKind)
+    if (trailer.mKind != asked.mKind) {
         return "its kind";
-    if (trailer.mVersion != asked.mVersion)
+    }
+    if (trailer.mVersion != asked.mVersion) {
         return "its version";
-    if (trailer.mSegments == 0 || trailer.mSegments > sSegmentsMost || trailer.mReserved != 0)
+    }
+    if (trailer.mSegments == 0 || trailer.mSegments > sSegmentsMost || trailer.mReserved != 0) {
         return "its segments";
+    }
     const std::uint64_t tail = tailBytesOf(trailer.mSegments);
-    if (fileBytes < tail || trailer.mPayloadBytes != fileBytes - tail)
+    if (fileBytes < tail || trailer.mPayloadBytes != fileBytes - tail) {
         return "its length";
+    }
     // On every path, the ranged read's among them, which takes a buffer by what the trailer says.
-    if (trailer.mPayloadBytes > Store::sPayloadMost)
+    if (trailer.mPayloadBytes > Store::sPayloadMost) {
         return "its size";
+    }
     return {};
 }
 
@@ -137,8 +145,9 @@ enum class Read : std::uint8_t
 Read readAt(const Platform::File::ScopedHandle& file, const std::uint64_t offset, const std::span<std::byte> into,
     std::error_code& failed) {
     const Result<std::size_t, std::error_code> read = Platform::File::readAt(file, offset, into.data(), into.size());
-    if (read.isOk())
+    if (read.isOk()) {
         return read.value() == into.size() ? Read::Whole : Read::Short;
+    }
     failed = read.error();
     return Read::Failed;
 }
@@ -147,8 +156,9 @@ Read readAt(const Platform::File::ScopedHandle& file, const std::uint64_t offset
 /// `fileBytes` long.
 Read readTail(const Platform::File::ScopedHandle& file, const std::uint64_t fileBytes, EntryTrailer& trailer,
     std::error_code& failed) {
-    if (fileBytes < sizeof(trailer))
+    if (fileBytes < sizeof(trailer)) {
         return Read::Short;
+    }
     return readAt(file, fileBytes - sizeof(trailer), std::as_writable_bytes(std::span(&trailer, 1)), failed);
 }
 
@@ -162,13 +172,15 @@ Misc::DigestWords digestOf(std::span<const std::byte> payload) {
 /// them: the check that failed, or nothing where its digest holds and its ends never fall, pass the payload's
 /// length or stop short of it.
 std::string_view checkTable(const EntryTrailer& trailer, const std::span<const SegmentRecord> records) {
-    if (digestOf(std::as_bytes(records)) != trailer.mTableDigest)
+    if (digestOf(std::as_bytes(records)) != trailer.mTableDigest) {
         return "its table's digest";
+    }
 
     std::uint64_t start = 0;
     for (const SegmentRecord& record : records) {
-        if (record.mEnd < start || record.mEnd > trailer.mPayloadBytes)
+        if (record.mEnd < start || record.mEnd > trailer.mPayloadBytes) {
             return "its segments";
+        }
         start = record.mEnd;
     }
     return start == trailer.mPayloadBytes ? std::string_view() : "its segments";
@@ -180,14 +192,16 @@ std::string_view checkSegments(const EntryTrailer& trailer, std::span<const std:
     std::array<SegmentRecord, sSegmentsMost> records{};
     const std::span<SegmentRecord> table(records.data(), trailer.mSegments);
     std::memcpy(table.data(), file.data() + static_cast<std::size_t>(trailer.mPayloadBytes), table.size_bytes());
-    if (const std::string_view failed = checkTable(trailer, table); !failed.empty())
+    if (const std::string_view failed = checkTable(trailer, table); !failed.empty()) {
         return failed;
+    }
 
     std::uint64_t start = 0;
     for (const SegmentRecord& record : table) {
         if (digestOf(file.subspan(static_cast<std::size_t>(start), static_cast<std::size_t>(record.mEnd - start)))
-            != record.mDigest)
+            != record.mDigest) {
             return "its digest";
+        }
         start = record.mEnd;
     }
     return {};
@@ -199,13 +213,15 @@ constexpr std::string_view sRetiredSuffix = ".retired";
 /// The number `name` is in decimal digits, as `std::to_string` writes it, after `prefix`: a version's
 /// folder, a format's after its "v", and a retired folder's before its suffix. Nothing for any other name.
 std::optional<std::uint32_t> numberOf(std::string_view name, const std::string_view prefix) {
-    if (!name.starts_with(prefix))
+    if (!name.starts_with(prefix)) {
         return std::nullopt;
+    }
     name.remove_prefix(prefix.size());
     std::uint32_t number = 0;
     const std::from_chars_result parsed = std::from_chars(name.data(), name.data() + name.size(), number);
-    if (parsed.ec != std::errc() || parsed.ptr != name.data() + name.size() || std::to_string(number) != name)
+    if (parsed.ec != std::errc() || parsed.ptr != name.data() + name.size() || std::to_string(number) != name) {
         return std::nullopt;
+    }
     return number;
 }
 
@@ -253,20 +269,23 @@ constexpr std::string_view sMarkerName = "versions";
 std::vector<std::uint32_t> readMarker(const std::filesystem::path& path, const std::uint32_t kinds) {
     Misc::ByteBuffer read;
     const std::size_t most = sizeof(std::uint32_t) * (3 + std::size_t{ sGenerationsMost } * sKindsMost);
-    if (!Platform::readWhole(path, read, most).isOk() || read.size() < 3 * sizeof(std::uint32_t))
+    if (!Platform::readWhole(path, read, most).isOk() || read.size() < 3 * sizeof(std::uint32_t)) {
         return {};
+    }
     std::array<std::uint32_t, 3> head{};
     std::memcpy(head.data(), read.data(), sizeof(head));
     const std::size_t stated = head[1];
     const std::size_t tables = head[2];
     if (head[0] != sMarkerMagic || stated == 0 || stated > sKindsMost || tables > sGenerationsMost
-        || read.size() != sizeof(head) + sizeof(std::uint32_t) * tables * stated)
+        || read.size() != sizeof(head) + sizeof(std::uint32_t) * tables * stated) {
         return {};
+    }
     std::vector<std::uint32_t> versions(tables * kinds);
     const std::size_t shared = std::min<std::size_t>(stated, kinds);
-    for (std::size_t table = 0; table < tables; ++table)
+    for (std::size_t table = 0; table < tables; ++table) {
         std::memcpy(versions.data() + table * kinds,
             read.data() + sizeof(head) + sizeof(std::uint32_t) * table * stated, sizeof(std::uint32_t) * shared);
+    }
     return versions;
 }
 
@@ -278,18 +297,22 @@ std::vector<std::filesystem::path> foldersNoBuildMakes(
     for (std::uint32_t kind = 0; kind < kinds; ++kind) {
         const std::optional<std::vector<std::filesystem::directory_entry>> versions
             = Platform::listFolder(directory / std::to_string(kind));
-        if (!versions.has_value())
+        if (!versions.has_value()) {
             continue;
+        }
         for (const std::filesystem::directory_entry& entry : *versions) {
             const std::optional<std::uint32_t> version
                 = numberOf(Files::pathToUnicodeString(entry.path().filename()), {});
-            if (!version.has_value() || !isFolder(entry))
+            if (!version.has_value() || !isFolder(entry)) {
                 continue;
+            }
             bool made = false;
-            for (std::size_t table = 0; table < kept.size() / kinds && !made; ++table)
+            for (std::size_t table = 0; table < kept.size() / kinds && !made; ++table) {
                 made = kept[table * kinds + kind] == *version;
-            if (!made)
+            }
+            if (!made) {
                 folders.push_back(entry.path());
+            }
         }
     }
     return folders;
@@ -309,13 +332,15 @@ void adoptOlderLayout(const std::filesystem::path& older, const std::filesystem:
     const std::span<const std::uint32_t> versions) {
     // A start cut short before it wrote the marker finds this layout without one, and goes on.
     std::error_code failed;
-    if (std::filesystem::exists(directory / sMarkerName, failed))
+    if (std::filesystem::exists(directory / sMarkerName, failed)) {
         return;
+    }
 
     for (std::size_t kind = 0; kind < versions.size(); ++kind) {
         const std::filesystem::directory_entry from(older / std::to_string(kind), failed);
-        if (versions[kind] == 0 || !isFolder(from))
+        if (versions[kind] == 0 || !isFolder(from)) {
             continue;
+        }
         const std::filesystem::path to = directory / std::to_string(kind) / std::to_string(versions[kind]);
         std::filesystem::create_directories(to.parent_path(), failed);
         std::filesystem::rename(from.path(), to, failed);
@@ -324,12 +349,14 @@ void adoptOlderLayout(const std::filesystem::path& older, const std::filesystem:
     // A file beside the entries is its owner's to check as it reads it, as it is where it was written. The
     // marker stays: the builds it names filed in no folder of this layout.
     if (const std::optional<std::vector<std::filesystem::directory_entry>> beside = Platform::listFolder(older);
-        beside.has_value())
+        beside.has_value()) {
         for (const std::filesystem::directory_entry& entry : *beside) {
             const std::filesystem::path to = directory / entry.path().filename();
-            if (entry.path().filename() != sMarkerName && isFile(entry) && !std::filesystem::exists(to, failed))
+            if (entry.path().filename() != sMarkerName && isFile(entry) && !std::filesystem::exists(to, failed)) {
                 std::filesystem::rename(entry.path(), to, failed);
+            }
         }
+    }
 }
 
 /// Removes every temporary under `folder` older than `Platform::sPartialStaleAfter`, and finds the retired
@@ -337,8 +364,9 @@ void adoptOlderLayout(const std::filesystem::path& older, const std::filesystem:
 Temporaries sweepTemporaries(const std::filesystem::path& folder) {
     Temporaries found;
     const std::optional<std::vector<std::filesystem::directory_entry>> listed = Platform::listFolder(folder);
-    if (!listed.has_value())
+    if (!listed.has_value()) {
         return found;
+    }
     const std::filesystem::file_time_type now = std::filesystem::file_time_type::clock::now();
     for (const std::filesystem::directory_entry& entry : *listed) {
         const std::string name = Files::pathToUnicodeString(entry.path().filename());
@@ -346,10 +374,12 @@ Temporaries sweepTemporaries(const std::filesystem::path& folder) {
             found.mRetired.push_back(entry.path());
             if (const std::optional<std::uint32_t> number
                 = numberOf(std::string_view(name).substr(0, name.size() - sRetiredSuffix.size()), {});
-                number.has_value() && *number < std::numeric_limits<std::uint32_t>::max())
+                number.has_value() && *number < std::numeric_limits<std::uint32_t>::max()) {
                 found.mNextRetired = std::max(found.mNextRetired, *number + 1);
-        } else
+            }
+        } else {
             found.mStale += Platform::sweepStalePartial(entry, now) == Platform::Partial::Removed ? 1 : 0;
+        }
     }
     return found;
 }
@@ -365,9 +395,10 @@ Store::Store(const std::filesystem::path& directory, const Policy& policy)
     assert(policy.mVersions.size() <= sKindsMost && "more kinds than a marker states");
     std::error_code failed;
     std::filesystem::create_directories(mTemporaries, failed);
-    if (failed)
+    if (failed) {
         Log(Debug::Warning) << "The content store at " << Files::pathToUnicodeString(mDirectory)
                             << " could not be made, and will miss: " << failed.message();
+    }
 
     // **Before anything is read here, and not at the start**: a file beside the entries is read by its owner as
     // soon as the store is made, and an entry is asked for before the store's thread has run.
@@ -399,33 +430,38 @@ std::filesystem::path Store::pathOf(const Key& key, const std::uint32_t kind) co
 bool Store::adopt(const Key& key, const std::uint32_t kind, const std::filesystem::path& path) {
     // A store whose thread is gone has read no table, and takes nothing over.
     if (!mStarted.load(std::memory_order_acquire)
-        && !mMonitor.await([&] { return mStarted.load(std::memory_order_relaxed); }))
+        && !mMonitor.await([&] { return mStarted.load(std::memory_order_relaxed); })) {
         return false;
+    }
 
     const std::size_t kinds = mPolicy.mVersions.size();
     const std::uint32_t own = mPolicy.mVersions[kind];
     for (std::size_t table = 1; table < mKept.size() / kinds; ++table) {
         const std::uint32_t version = mKept[table * kinds + kind];
-        if (version == 0 || version == own)
+        if (version == 0 || version == own) {
             continue;
+        }
         const std::filesystem::path from = pathIn(key, kind, version);
-        if (!Platform::statOf(from).isOk())
+        if (!Platform::statOf(from).isOk()) {
             continue;
+        }
 
         // **Linked, so the build that left it reads it still**, and an A/B of the two makes it once; moved where
         // the volume links nothing, as exFAT does not, and that build then makes its own again.
         std::error_code failed;
         std::filesystem::create_directories(path.parent_path(), failed);
         std::filesystem::create_hard_link(from, path, failed);
-        if (failed && failed != std::errc::file_exists)
+        if (failed && failed != std::errc::file_exists) {
             std::filesystem::rename(from, path, failed);
+        }
         if (!failed) {
             mMonitor.under([&] { ++mStats.mAdopted; });
             return true;
         }
         // Another thread or process took it over first, or it would not come.
-        if (Platform::statOf(path).isOk())
+        if (Platform::statOf(path).isOk()) {
             return true;
+        }
     }
     return false;
 }
@@ -434,14 +470,16 @@ bool Store::read(const Key& key, const std::uint32_t kind, const std::uint32_t v
     const Asked asked{ .mKey = key, .mKind = kind, .mVersion = version };
     const std::filesystem::path path = pathOf(key, kind);
     Whole whole = readFile(path, asked, payload);
-    if (whole == Whole::Missing && adopt(key, kind, path))
+    if (whole == Whole::Missing && adopt(key, kind, path)) {
         whole = readFile(path, asked, payload);
+    }
     const bool found = whole == Whole::Read;
 
     mMonitor.under([&] {
         ++(found ? mStats.mFound : mStats.mMissed);
-        if (found)
+        if (found) {
             mStats.mReadBytes += payload.size();
+        }
     });
     return found;
 }
@@ -456,16 +494,18 @@ std::optional<Opened> Store::open(const Key& key, const std::uint32_t kind, cons
         && openFile(opened, Asked{ .mKey = key, .mKind = kind, .mVersion = version });
 
     mMonitor.under([&] { ++(found ? mStats.mFound : mStats.mMissed); });
-    if (!found)
+    if (!found) {
         return std::nullopt;
+    }
     return opened;
 }
 
 void Store::noteReadFailure(const std::filesystem::path& path, const std::error_code& failed) {
     // Said once, as a whole file that would not read is (`readFile`), and counted as the miss it is.
-    if (!mReadFailureLogged.exchange(true, std::memory_order_relaxed))
+    if (!mReadFailureLogged.exchange(true, std::memory_order_relaxed)) {
         Log(Debug::Warning) << "The content store could not read " << Files::pathToUnicodeString(path)
                             << ", and counts every miss after it: " << failed.message();
+    }
 }
 
 bool Store::openFile(Opened& opened, const Asked& asked) {
@@ -475,8 +515,9 @@ bool Store::openFile(Opened& opened, const Asked& asked) {
         fileBytes = Platform::File::size(opened.mFile);
     } catch (const std::system_error& failed) {
         // Gone since it was found is the miss it reads as; any other failure leaves the entry unread every session.
-        if (failed.code() != std::errc::no_such_file_or_directory)
+        if (failed.code() != std::errc::no_such_file_or_directory) {
             noteReadFailure(opened.mPath, failed.code());
+        }
         opened.mFile = Platform::File::ScopedHandle();
         return false;
     }
@@ -485,17 +526,20 @@ bool Store::openFile(Opened& opened, const Asked& asked) {
     std::string_view failed;
     std::error_code unread;
     Read read = readTail(opened.mFile, fileBytes, trailer, unread);
-    if (read == Read::Short)
+    if (read == Read::Short) {
         failed = "its length";
-    if (read == Read::Whole)
+    }
+    if (read == Read::Whole) {
         failed = checkTrailer(trailer, asked, fileBytes);
+    }
 
     std::array<SegmentRecord, sSegmentsMost> records{};
     const std::span<SegmentRecord> table(records.data(), failed.empty() ? trailer.mSegments : 0);
     if (read == Read::Whole && failed.empty()) {
         read = readAt(opened.mFile, trailer.mPayloadBytes, std::as_writable_bytes(table), unread);
-        if (read == Read::Short)
+        if (read == Read::Short) {
             failed = "its length";
+        }
     }
     // **A read the system failed is a miss, and the file stays**: the fault is the disk's or the moment's, and an
     // entry deleted for it is one a play computes again for nothing.
@@ -504,8 +548,9 @@ bool Store::openFile(Opened& opened, const Asked& asked) {
         opened.mFile = Platform::File::ScopedHandle();
         return false;
     }
-    if (failed.empty())
+    if (failed.empty()) {
         failed = checkTable(trailer, table);
+    }
     if (!failed.empty()) {
         opened.mFile = Platform::File::ScopedHandle();
         refuse(opened.mPath, failed);
@@ -530,18 +575,21 @@ bool Store::readSegments(
     std::error_code unread;
     const Read read = readAt(entry.mFile, start, into, unread);
     bool whole = read == Read::Whole;
-    for (std::uint32_t at = first; whole && at < first + count; ++at)
+    for (std::uint32_t at = first; whole && at < first + count; ++at) {
         whole = digestOf(into.subspan(static_cast<std::size_t>(entry.startOf(at) - start),
                     static_cast<std::size_t>(entry.endOf(at) - entry.startOf(at))))
             == entry.mDigests[at];
+    }
     if (!whole) {
-        if (read == Read::Failed)
+        if (read == Read::Failed) {
             noteReadFailure(entry.mPath, unread);
-        else
+        } else {
             refuse(entry.mPath, read == Read::Short ? "its length" : "its digest");
+        }
         entry.mFile = Platform::File::ScopedHandle();
-    } else
+    } else {
         mMonitor.under([&] { mStats.mReadBytes += into.size(); });
+    }
     return whole;
 }
 
@@ -627,12 +675,14 @@ void Store::serve(const std::stop_token& stop) {
         stop, [&] { return !mQueue.empty() || mRetiring; },
         [&] {
             handed = !mQueue.empty();
-            if (!handed)
+            if (!handed) {
                 return;
+            }
             task = std::move(mQueue.front());
             mQueue.pop_front();
-            if (const Filed* const write = std::get_if<Filed>(&task))
+            if (const Filed* const write = std::get_if<Filed>(&task)) {
                 mQueuedBytes -= write->mPayload.size();
+            }
             ++mInFlight;
         },
         [&](const std::stop_token&) {
@@ -650,17 +700,18 @@ void Store::serve(const std::stop_token& stop) {
 void Store::run(Task& task) {
     std::visit(
         [this]<class Kind>(Kind& one) {
-            if constexpr (std::is_same_v<Kind, StartTask>)
+            if constexpr (std::is_same_v<Kind, StartTask>) {
                 start();
-            else if constexpr (std::is_same_v<Kind, Filed>)
+            } else if constexpr (std::is_same_v<Kind, Filed>) {
                 writeFile(one);
-            else if constexpr (std::is_same_v<Kind, BesideTask>) {
+            } else if constexpr (std::is_same_v<Kind, BesideTask>) {
                 const std::filesystem::path path = mDirectory / one.mName;
                 const Result<void, Platform::IoError> written = Platform::writeWhole(path,
                     std::array{ std::span<const std::byte>(one.mBytes) }, Platform::Durability::Whole, mTemporaries);
                 noteWritten(path, one.mBytes.size(), written.isOk() ? std::error_code{} : written.error().mCode);
-            } else
+            } else {
                 refuse(pathOf(one.mKey, one.mKind), "a payload its owner could not read");
+            }
         },
         task);
 }
@@ -677,8 +728,9 @@ void Store::start() {
         to += sRetiredSuffix;
         std::error_code failed;
         std::filesystem::rename(folder, to, failed);
-        if (failed)
+        if (failed) {
             return false;
+        }
         ++found.mNextRetired;
         found.mRetired.push_back(std::move(to));
         return true;
@@ -689,12 +741,15 @@ void Store::start() {
     // was met. A newer layout's is left.
     if (const std::optional<std::vector<std::filesystem::directory_entry>> beside
         = Platform::listFolder(mDirectory.parent_path());
-        beside.has_value())
-        for (const std::filesystem::directory_entry& entry : *beside)
+        beside.has_value()) {
+        for (const std::filesystem::directory_entry& entry : *beside) {
             if (const std::optional<std::uint32_t> layout
                 = numberOf(Files::pathToUnicodeString(entry.path().filename()), "v");
-                layout.has_value() && *layout < sLayout && isFolder(entry))
+                layout.has_value() && *layout < sLayout && isFolder(entry)) {
                 retire(entry.path());
+            }
+        }
+    }
 
     // **The folders of versions no build kept makes, retired once as a build the marker does not hold starts**:
     // the marker beside the kinds holds the last builds' version tables, the newest first; each kind's folder is
@@ -705,17 +760,21 @@ void Store::start() {
     const std::vector<std::uint32_t> held = readMarker(marker, kinds);
     const auto tableAt = [&](const std::size_t table) { return std::span(held).subspan(table * kinds, kinds); };
     std::optional<std::size_t> met;
-    for (std::size_t table = 0; table < held.size() / kinds && !met.has_value(); ++table)
-        if (std::ranges::equal(tableAt(table), now))
+    for (std::size_t table = 0; table < held.size() / kinds && !met.has_value(); ++table) {
+        if (std::ranges::equal(tableAt(table), now)) {
             met = table;
+        }
+    }
 
     // This build's table first, then the others the marker held, as many as are kept. **Said to every thread
     // that asks before anything is retired** (`adopt`): no folder a kept table states is among what follows.
     mKept.assign(now.begin(), now.end());
     for (std::size_t table = 0;
-        table < held.size() / kinds && mKept.size() < std::size_t{ mPolicy.mGenerationsKept } * kinds; ++table)
-        if (table != met)
+        table < held.size() / kinds && mKept.size() < std::size_t{ mPolicy.mGenerationsKept } * kinds; ++table) {
+        if (table != met) {
             mKept.insert(mKept.end(), tableAt(table).begin(), tableAt(table).end());
+        }
+    }
     mMonitor.hand([&] { mStarted.store(true, std::memory_order_release); });
 
     if (mKept != held) {
@@ -723,9 +782,11 @@ void Store::start() {
         // now. The marker is written once every such folder is retired, so a start that could not retire
         // one looks again.
         bool retired = true;
-        if (!met.has_value() || mKept.size() < held.size())
-            for (const std::filesystem::path& folder : foldersNoBuildMakes(mDirectory, kinds, mKept))
+        if (!met.has_value() || mKept.size() < held.size()) {
+            for (const std::filesystem::path& folder : foldersNoBuildMakes(mDirectory, kinds, mKept)) {
                 retired = retire(folder) && retired;
+            }
+        }
         if (retired) {
             // Through the store's own folder of temporaries, as an entry is, which is the one folder swept for
             // what a killed process left.
@@ -750,8 +811,9 @@ void Store::retireSome() {
 
     // **A folder that will not go is left where it stands**, for the next start to try: a turn that removed
     // nothing removes nothing the next time, and would be taken for ever.
-    if (removed.mGone || removed.mFiles + removed.mFolders == 0)
+    if (removed.mGone || removed.mFiles + removed.mFolders == 0) {
         mRetired.pop_back();
+    }
     mMonitor.hand([&] {
         mStats.mOutdated += removed.mFiles;
         mRetiring = !mRetired.empty();
@@ -764,14 +826,17 @@ Store::Whole Store::readFile(const std::filesystem::path& path, const Asked& ask
     if (const Result<void, Platform::IoError> read
         = Platform::readWhole(path, payload, tailBytesOf(sSegmentsMost) + sPayloadMost);
         !read.isOk()) {
-        if (read.error().mFailure == Platform::IoFailure::NotFound)
+        if (read.error().mFailure == Platform::IoFailure::NotFound) {
             return Whole::Missing;
-        if (read.error().mFailure == Platform::IoFailure::TooLarge)
+        }
+        if (read.error().mFailure == Platform::IoFailure::TooLarge) {
             refuse(path, "its size");
+        }
         // The first failure of a read that is no missing file is said, and the rest counted: a folder the store
         // cannot read is a miss a player should hear of.
-        else
+        else {
             noteReadFailure(path, read.error().mCode);
+        }
         return Whole::Unread;
     }
 
@@ -783,8 +848,9 @@ Store::Whole Store::readFile(const std::filesystem::path& path, const Asked& ask
     const std::size_t fileBytes = payload.size();
     std::memcpy(&trailer, payload.data() + fileBytes - sizeof(trailer), sizeof(trailer));
     std::string_view failed = checkTrailer(trailer, asked, fileBytes);
-    if (failed.empty())
+    if (failed.empty()) {
         failed = checkSegments(trailer, payload);
+    }
     if (!failed.empty()) {
         refuse(path, failed);
         return Whole::Unread;
@@ -799,10 +865,11 @@ void Store::refuse(const std::filesystem::path& path, const std::string_view che
     std::error_code failed;
     const bool deleted = std::filesystem::remove(path, failed);
     mMonitor.under([&] { ++mStats.mRefused; });
-    if (!mRefusalLogged.exchange(true, std::memory_order_relaxed))
+    if (!mRefusalLogged.exchange(true, std::memory_order_relaxed)) {
         Log(Debug::Warning) << "The content store refused " << Files::pathToUnicodeString(path) << " on " << check
                             << (deleted ? ", deleted it" : ", could not delete it: " + failed.message())
                             << ", and counts every refusal after it";
+    }
 }
 
 void Store::writeFile(const Filed& task) {
@@ -812,8 +879,9 @@ void Store::writeFile(const Filed& task) {
     // A key whose file stands is not written again: a key is its entry's whole input, so the file holds these
     // bytes. A file a fault left as long as a trailer is refused by the next read that reaches it, and the next
     // write makes it; a shorter one is written over here (`entryStands`).
-    if (entryStands(path))
+    if (entryStands(path)) {
         return;
+    }
 
     std::filesystem::create_directories(path.parent_path(), failed);
 
@@ -848,8 +916,9 @@ void Store::writeFile(const Filed& task) {
         std::as_bytes(table), std::as_bytes(std::span(&trailer, 1)) };
     if (const Result<void, Platform::IoError> written
         = Platform::writeWhole(path, parts, Platform::Durability::Whole, mTemporaries);
-        !written.isOk())
+        !written.isOk()) {
         failed = written.error().mCode;
+    }
 
     noteWritten(path, whole, failed);
 }
@@ -857,14 +926,17 @@ void Store::writeFile(const Filed& task) {
 void Store::noteWritten(const std::filesystem::path& path, const std::uint64_t bytes, const std::error_code& failed) {
     mMonitor.under([&] {
         ++(failed ? mStats.mDropped : mStats.mWritten);
-        if (!failed)
+        if (!failed) {
             mStats.mWrittenBytes += bytes;
+        }
     });
-    if (!failed)
+    if (!failed) {
         return;
-    if (!mWriteFailureLogged)
+    }
+    if (!mWriteFailureLogged) {
         Log(Debug::Warning) << "The content store could not write " << Files::pathToUnicodeString(path)
                             << ", and counts every write that fails after it: " << failed.message();
+    }
     mWriteFailureLogged = true;
 }
 } // namespace ContentStore

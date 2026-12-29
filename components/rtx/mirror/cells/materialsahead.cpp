@@ -43,8 +43,9 @@ MaterialsAhead::~MaterialsAhead() = default;
 void MaterialsAhead::follow(const World& world, SceneDesc& scene) {
     mOnFrame.check();
     const std::scoped_lock lock(mMutex);
-    if (mWorld == world)
+    if (mWorld == world) {
         return;
+    }
     letGoOfAll(scene);
     mWorld = world;
 }
@@ -61,15 +62,17 @@ void MaterialsAhead::read(const osg::Node& model) {
     std::optional<World> world;
     {
         const std::scoped_lock lock(mMutex);
-        if (!mWorld.has_value())
+        if (!mWorld.has_value()) {
             return;
+        }
         if (const auto held = find(&model); held != mIndex.end()) {
             held->mTold = ++mClock;
             return;
         }
         if (std::ranges::any_of(
-                mWaiting, [&](const ModelMaterials& waiting) { return waiting.mTemplate.get() == &model; }))
+                mWaiting, [&](const ModelMaterials& waiting) { return waiting.mTemplate.get() == &model; })) {
             return;
+        }
         if (mWaiting.size() == sModelsMost) {
             ++mDropped;
             return;
@@ -123,8 +126,9 @@ std::uint32_t MaterialsAhead::adopt(ModelMaterials&& read, SceneAdopter& into) {
         assert(made.mKey != nullptr && "a material read under no chain");
         HeldMaterial& material = held.mMaterials.emplace_back();
         material.mKey = made.mKey;
-        if (made.mIndex == sNoRow)
+        if (made.mIndex == sNoRow) {
             continue;
+        }
         material.mHidden = scene.holdMaterial(made.mIndex, HoldTier::Hidden);
         material.mAsked = scene.askMaterial(made.mIndex, sFootprintSteps - 1);
     }
@@ -155,19 +159,23 @@ void MaterialsAhead::letGo(const std::vector<Indexed>::iterator held, SceneDesc&
 }
 
 void MaterialsAhead::letGoOfAll(SceneDesc& scene) {
-    while (!mIndex.empty())
+    while (!mIndex.empty()) {
         letGo(std::prev(mIndex.end()), scene);
-    for (ModelMaterials& waiting : mWaiting)
+    }
+    for (ModelMaterials& waiting : mWaiting) {
         spare(std::move(waiting));
+    }
     mWaiting.clear();
 }
 
 void MaterialsAhead::spare(ModelMaterials&& emptied) {
-    if (emptied.mTemplate != nullptr)
+    if (emptied.mTemplate != nullptr) {
         mGone.push_back(std::move(emptied.mTemplate));
+    }
     emptied.reuse();
-    if (mSpare.size() < sModelsMost)
+    if (mSpare.size() < sModelsMost) {
         mSpare.push_back(std::move(emptied));
+    }
 }
 
 void MaterialsAhead::collect(SceneAdopter& into) {
@@ -177,8 +185,9 @@ void MaterialsAhead::collect(SceneAdopter& into) {
 
         std::uint32_t adopted = 0;
         std::size_t taken = 0;
-        while (taken < mWaiting.size() && adopted < sAdoptedAWalkMost)
+        while (taken < mWaiting.size() && adopted < sAdoptedAWalkMost) {
             adopted += adopt(std::move(mWaiting[taken++]), into);
+        }
         mWaiting.erase(mWaiting.begin(), mWaiting.begin() + static_cast<std::ptrdiff_t>(taken));
 
         // **Those told longest ago, picked in one pass over the index**: a walk at the bound lets go of as many
@@ -187,8 +196,9 @@ void MaterialsAhead::collect(SceneAdopter& into) {
             const auto over = static_cast<std::ptrdiff_t>(mIndex.size() - sModelsMost);
             mOldest.assign(mIndex.begin(), mIndex.end());
             std::ranges::partial_sort(mOldest, mOldest.begin() + over, {}, &Indexed::mTold);
-            for (const Indexed& gone : std::span(mOldest).first(static_cast<std::size_t>(over)))
+            for (const Indexed& gone : std::span(mOldest).first(static_cast<std::size_t>(over))) {
                 letGo(find(gone.mModel), into.getScene());
+            }
         }
     }
     release(into);
@@ -203,8 +213,9 @@ void MaterialsAhead::forget(SceneDesc& scene) {
 
 void MaterialsAhead::release(SceneAdopter& into) {
     mOnFrame.check();
-    for (const osg::StateSet* const key : mReleasing)
+    for (const osg::StateSet* const key : mReleasing) {
         into.releaseMaterial(key);
+    }
     mReleasing.clear();
 }
 

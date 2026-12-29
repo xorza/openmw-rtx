@@ -42,8 +42,9 @@ std::string asJson(std::string_view text) {
 
 /// Null where no reading read it.
 std::string asJson(const ClockRange& range) {
-    if (range.mReadings == 0)
+    if (range.mReadings == 0) {
         return "null";
+    }
 
     return std::format(R"({{"meanMhz": {}, "lowestMhz": {}, "highestMhz": {}, "readings": {}}})", range.getMeanMhz(),
         range.mLowestMhz, range.mHighestMhz, range.mReadings);
@@ -53,8 +54,9 @@ std::string asJson(const ClockRange& range) {
 /// rather than claiming one of zero; and null for each part the instrument cannot read. The mean and the
 /// count are in it because they say whether two records ran at one clock.
 std::string asJson(const GpuClock& clock) {
-    if (!clock.mRead)
+    if (!clock.mRead) {
         return "null";
+    }
 
     const std::string throttle
         = clock.mThrottleMask.has_value() ? asJson(describeThrottle(*clock.mThrottleMask)) : "null";
@@ -65,13 +67,15 @@ std::string asJson(const GpuClock& clock) {
 /// Null where nothing looked, for the same reason; in the record at all because a run another process drew
 /// through is not the same run as one on another commit.
 std::string asJson(const CardShare& card) {
-    if (!card.mViewed)
+    if (!card.mViewed) {
         return "null";
+    }
 
     std::string holders = "[";
-    for (std::size_t at = 0; at < card.mHolders.size(); ++at)
+    for (std::size_t at = 0; at < card.mHolders.size(); ++at) {
         holders += std::format(R"({}{{"name": {}, "samples": {}}})", at == 0 ? "" : ", ",
             asJson(card.mHolders[at].mName), card.mHolders[at].mSamples);
+    }
     holders += ']';
 
     return std::format(R"({{"seconds": {}, "samples": {}, "others": {}, "holders": {}}})", jsonNumber(card.mSeconds, 2),
@@ -81,8 +85,9 @@ std::string asJson(const CardShare& card) {
 /// Null where nothing was counted, for the same reason; and every count, so a record read
 /// against another can tell a drift in the host rows from a layout that misses more.
 std::string asJson(const ThreadCounts& counts) {
-    if (!counts.mRead)
+    if (!counts.mRead) {
         return "null";
+    }
 
     return std::format(
         R"({{"cycles": {}, "instructions": {}, "cacheMisses": {}, "runningNs": {}, "efficiencyNs": {}, "counted": {}, "kernelCounted": {}, "twoKinds": {}}})",
@@ -136,8 +141,9 @@ std::string asJson(const Rtx::MemoryReport& memory) {
 
 /// What the graphics driver held, by region, or null where the system states none.
 std::string asJson(const std::optional<Platform::Process::DriverMemory>& driver) {
-    if (!driver.has_value())
+    if (!driver.has_value()) {
         return "null";
+    }
     return std::format(R"({{"totalVram": {}, "residentVram": {}, "totalGtt": {}, "residentGtt": {}, )"
                        R"("residentCpu": {}}})",
         driver->mTotalVram, driver->mResidentVram, driver->mTotalGtt, driver->mResidentGtt, driver->mResidentCpu);
@@ -193,8 +199,9 @@ std::string asJson(const ResidencyMost& most) {
 /// What the process held, or null where the system said nothing: what is kept elsewhere under the key of
 /// what it is on this system, the other null, so that no key means two things.
 std::string asJson(const std::optional<HostMemory>& host) {
-    if (!host.has_value())
+    if (!host.has_value()) {
         return "null";
+    }
     using Platform::Process::MemoryHeld;
     const MemoryHeld& memory = host->mMemory;
     const auto elsewhere = [&](const MemoryHeld::Elsewhere is) {
@@ -217,9 +224,10 @@ std::string asJson(const MachineMemory& machine) {
 
 std::string asJson(const CachesHeld& caches) {
     std::string out = R"({"resources": [)";
-    for (const CachesHeld::Cache& cache : caches.mResources)
+    for (const CachesHeld::Cache& cache : caches.mResources) {
         out += std::format(R"({}{{"name": {}, "entries": {}, "bytes": {}}})",
             &cache == caches.mResources.data() ? "" : ", ", asJson(cache.mName), cache.mEntries, cache.mBytes);
+    }
     return out
         + std::format(R"(], "navigatorBytes": {}, "navigatorUsedTiles": {}, "navigatorKeptTiles": {}, )"
                       R"("budgetHeld": {}, "budgetBytes": {}}})",
@@ -229,11 +237,12 @@ std::string asJson(const CachesHeld& caches) {
 
 std::string asJson(const CacheAsks& asked) {
     std::string out = R"({"resources": [)";
-    for (const CacheAsks::Cache& cache : asked.mResources)
+    for (const CacheAsks::Cache& cache : asked.mResources) {
         out += std::format(R"({}{{"name": {}, "asks": {}, "hits": {}, "loaded": {}, "loadedAgain": {}, )"
                            R"("waited": {}, "expired": {}}})",
             &cache == asked.mResources.data() ? "" : ", ", asJson(cache.mName), cache.mAsks, cache.mHits, cache.mLoaded,
             cache.mReloaded, cache.mCoalesced, cache.mExpired);
+    }
     return out
         + std::format(R"(], "navigatorAsks": {}, "navigatorHits": {}, "navigatorStoreReads": {}, )"
                       R"("navigatorStoreWrites": {}, "starvedLooks": {}}})",
@@ -256,8 +265,9 @@ std::string asJson(const Rtx::DeviceTraffic& traffic) {
 }
 
 std::string asJson(const std::optional<ContentStore::Stats>& store) {
-    if (!store.has_value())
+    if (!store.has_value()) {
         return "null";
+    }
     return std::format(R"({{"found": {}, "readBytes": {}, "missed": {}, "held": {}, "unheld": {}, )"
                        R"("refused": {}, "adopted": {}, "written": {}, "writtenBytes": {}, "dropped": {}, )"
                        R"("superseded": {}, "stale": {}, "outdated": {}}})",
@@ -272,8 +282,9 @@ double secondsOf(const std::chrono::nanoseconds span) {
 
 /// Null where the system said nothing, and for each count it does not tell apart.
 std::string asJson(const std::optional<Platform::Process::Usage>& usage) {
-    if (!usage.has_value())
+    if (!usage.has_value()) {
         return "null";
+    }
     const auto part = [](const auto& value, const auto field) {
         return value.has_value() ? std::format("{}", (*value).*field) : std::string("null");
     };
@@ -291,8 +302,9 @@ std::string asJson(const std::optional<Platform::Process::Usage>& usage) {
 }
 
 std::string asJson(const std::optional<Platform::Process::MachineStalls>& stalls) {
-    if (!stalls.has_value())
+    if (!stalls.has_value()) {
         return "null";
+    }
     return std::format(R"({{"memorySomeSeconds": {}, "memoryFullSeconds": {}, "storageSomeSeconds": {}, )"
                        R"("storageFullSeconds": {}, "swappedInBytes": {}, "swappedOutBytes": {}}})",
         jsonNumber(secondsOf(stalls->mMemorySome), 6), jsonNumber(secondsOf(stalls->mMemoryFull), 6),
@@ -329,9 +341,10 @@ std::string asJson(const Counters& spent) {
 
 std::string asJson(const Arrivals& arrivals) {
     std::string worst = "[";
-    for (const WorstFrame& frame : arrivals.mWorst.get())
+    for (const WorstFrame& frame : arrivals.mWorst.get()) {
         worst += std::format(R"({}{{"frameMs": {}, "arrivedMeshes": {}}})", worst.size() == 1 ? "" : ", ",
             jsonNumber(frame.getFrameMs(), 2), frame.mArrivedMeshes);
+    }
     worst += ']';
 
     return std::format(R"({{"frames": {}, "meshes": {}, "worstMs": {}, "meanMs": {}, "worst": {}}})", arrivals.mFrames,
@@ -370,14 +383,16 @@ std::string recordPlaceLine(const BenchPlace& place, const Counters& spent) {
          << std::format(R"(, "overlap": {{"mean": {}, "least": {}}}, "travelled": {}, )",
                 jsonNumber(place.mOverlap.getMean(), 4), place.mOverlap.mLeast, jsonNumber(place.mTravelled, 4));
 
-    for (const Rtx::Timing timing : Rtx::sTimings.values())
+    for (const Rtx::Timing timing : Rtx::sTimings.values()) {
         file << std::format(R"("{}Ms": )", Rtx::sTimings.name(timing)) << asJson(place.mRows[indexOf(timing)]) << ", ";
+    }
 
     file << R"("gpuMs": {)";
 
-    for (std::size_t zone = 0; zone < place.mGpu.size(); ++zone)
+    for (std::size_t zone = 0; zone < place.mGpu.size(); ++zone) {
         file << std::format(R"({}{}: {})", zone == 0 ? "" : ", ",
             asJson(Rtx::sFrameZoneNames.name(place.mGpu[zone].mZone)), asJson(place.mGpu[zone]));
+    }
 
     // Beside the times and not inside them, so a record read for its times reads as it did.
     file << R"(}, "gpuCounters": {)";

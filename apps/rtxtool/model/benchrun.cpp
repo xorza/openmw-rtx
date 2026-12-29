@@ -92,8 +92,9 @@ constexpr std::array sChecks{
 
 constexpr std::array<Check, sChecks.size()> sEvery = [] {
     std::array<Check, sChecks.size()> every{};
-    for (std::size_t at = 0; at < sChecks.size(); ++at)
+    for (std::size_t at = 0; at < sChecks.size(); ++at) {
         every[at] = sChecks[at].mCheck;
+    }
     return every;
 }();
 
@@ -138,8 +139,9 @@ bool Actions::walksTwice() const {
 }
 
 std::optional<std::string> SessionRequest::stopAt(const Rtx::FrameResult& finished) const {
-    if (!mPlayed || finished.mNotFinite.total() == 0)
+    if (!mPlayed || finished.mNotFinite.total() == 0) {
         return std::nullopt;
+    }
 
     return std::format("frame {}: {}", finished.mFrame, describeNotFinite(finished.mNotFinite));
 }
@@ -149,8 +151,9 @@ namespace
 /// Why `who` cannot be traced at `upscale` with `asked` under an upscaler that takes `input`, or nothing.
 std::optional<std::string> refusalAt(const std::string_view who, const Rtx::Upscale upscale,
     const Rtx::ReconstructionRequest& asked, const Rtx::UpscalerInput input) {
-    if (asked.mDenoise || Rtx::rendererFilters(upscale, input))
+    if (asked.mDenoise || Rtx::rendererFilters(upscale, input)) {
         return std::nullopt;
+    }
     return std::format(
         "{} asks for the light unfiltered at the {} mode, and the upscaler filters the "
         "light itself there: name --filter=true or another --upscaler",
@@ -164,17 +167,20 @@ std::optional<std::string> refusalOf(const Rtx::RenderProfile& profile, const Rt
 
 Result<std::vector<Stop>, std::string> settleStops(
     std::vector<Stop> stops, const Rtx::RenderProfile& profile, const TracedUnder& under) {
-    for (const Stop& stop : stops)
+    for (const Stop& stop : stops) {
         if (std::optional<std::string> refused
             = refusalAt(stop.mPlace.mName, stop.mSchedule.mUpscale.value_or(profile.mUpscale),
                 stop.mSchedule.mReconstruction.value_or(profile.mReconstruction), under.mInput);
-            refused.has_value())
+            refused.has_value()) {
             return Err{ std::move(*refused) };
+        }
+    }
 
     for (Stop& stop : stops) {
         Schedule& schedule = stop.mSchedule;
-        if (!schedule.mHeld.has_value())
+        if (!schedule.mHeld.has_value()) {
             continue;
+        }
 
         const std::uint32_t frames = schedule.mHeld->under(under.mExtents);
         schedule.mSpec.mRun = BenchSpan::frames(frames);
@@ -188,9 +194,11 @@ MWRender::RunSetup SessionRequest::rendererSetup() const {
     MWRender::RunSetup setup = mSetup;
     std::vector<Rtx::Upscale>& reserved = setup.mRun.mReservedUpscales;
     reserved.assign(1, setup.mRun.mProfile.mUpscale);
-    for (const Stop& stop : mStops)
-        if (stop.mSchedule.mUpscale.has_value())
+    for (const Stop& stop : mStops) {
+        if (stop.mSchedule.mUpscale.has_value()) {
             reserved.push_back(*stop.mSchedule.mUpscale);
+        }
+    }
 
     std::ranges::sort(reserved);
     reserved.erase(std::ranges::unique(reserved).begin(), reserved.end());

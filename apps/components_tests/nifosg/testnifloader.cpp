@@ -49,8 +49,9 @@ struct BaseNifOsgLoaderTest
     BaseNifOsgLoaderTest() {
         SceneUtil::registerSerializers();
 
-        if (mReaderWriter == nullptr)
+        if (mReaderWriter == nullptr) {
             throw std::runtime_error("osgt reader writer is not found");
+        }
 
         mOptions->setPluginStringData("fileType", "Ascii");
         mOptions->setPluginStringData("WriteImageHint", "UseExternal");
@@ -61,8 +62,9 @@ struct BaseNifOsgLoaderTest
         mReaderWriter->writeNode(node, stream, mOptions);
         std::string result;
         for (std::string line; std::getline(stream, line);) {
-            if (line.starts_with('#'))
+            if (line.starts_with('#')) {
                 continue;
+            }
             line.erase(line.find_last_not_of(" \t\n\r\f\v") + 1);
             result += line;
             result += '\n';
@@ -432,8 +434,9 @@ struct NifOsgLoaderMaterialTest : NifOsgLoaderTest
         auto result = Loader::load(file, &mTextureManager, &mMaterialManager);
 
         const osg::StateSet* stateSet = result->asGroup()->getChild(0)->getStateSet();
-        if (stateSet == nullptr)
+        if (stateSet == nullptr) {
             return nullptr;
+        }
         return static_cast<const SceneUtil::Material*>(stateSet->getAttribute(osg::StateAttribute::MATERIAL));
     }
 };

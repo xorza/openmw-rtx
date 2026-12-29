@@ -114,11 +114,11 @@ void normalise(std::vector<float>& field, std::int32_t size) {
     double total = 0.0;
     double squares = 0.0;
     std::size_t count = 0;
-    for (std::int32_t z = 0; z < size; ++z)
-        for (std::int32_t y = 0; y < size; ++y)
-            for (std::int32_t x = 0; x < size; ++x)
-                for (const float w : taps)
-                    for (const float v : taps)
+    for (std::int32_t z = 0; z < size; ++z) {
+        for (std::int32_t y = 0; y < size; ++y) {
+            for (std::int32_t x = 0; x < size; ++x) {
+                for (const float w : taps) {
+                    for (const float v : taps) {
                         for (const float u : taps) {
                             const double read = double{ sampledAt(field, size,
                                 osg::Vec3f(
@@ -127,13 +127,19 @@ void normalise(std::vector<float>& field, std::int32_t size) {
                             squares += read * read;
                             ++count;
                         }
+                    }
+                }
+            }
+        }
+    }
 
     const double mean = total / static_cast<double>(count);
     const double spread = std::sqrt(std::max(squares / static_cast<double>(count) - mean * mean, 0.0));
     const double scale = spread > 0.0 ? double{ Shaders::FOG_FIELD_SPREAD } / spread : 0.0;
 
-    for (float& value : field)
+    for (float& value : field) {
         value = std::clamp(static_cast<float>(0.5 + (double{ value } - mean) * scale), 0.0f, 1.0f);
+    }
 }
 
 /// The eight texels over each texel of the level below, averaged.
@@ -143,8 +149,8 @@ std::vector<float> halved(const std::vector<float>& field, std::int32_t level) {
     std::vector<float> out(
         static_cast<std::size_t>(half) * static_cast<std::size_t>(half) * static_cast<std::size_t>(half), 0.0f);
 
-    for (std::int32_t z = 0; z < half; ++z)
-        for (std::int32_t y = 0; y < half; ++y)
+    for (std::int32_t z = 0; z < half; ++z) {
+        for (std::int32_t y = 0; y < half; ++y) {
             for (std::int32_t x = 0; x < half; ++x) {
                 float total = 0.0f;
                 for (std::int32_t corner = 0; corner < 8; ++corner) {
@@ -160,6 +166,8 @@ std::vector<float> halved(const std::vector<float>& field, std::int32_t level) {
                         * static_cast<std::size_t>(half)
                     + static_cast<std::size_t>(x)] = total * 0.125f;
             }
+        }
+    }
 
     return out;
 }
@@ -173,8 +181,8 @@ std::vector<std::uint8_t> makeFogNoise() {
     for (std::uint32_t channel = 0; channel < channels.size(); ++channel) {
         channels[channel].resize(static_cast<std::size_t>(sSize) * sSize * sSize);
 
-        for (std::int32_t z = 0; z < sSize; ++z)
-            for (std::int32_t y = 0; y < sSize; ++y)
+        for (std::int32_t z = 0; z < sSize; ++z) {
+            for (std::int32_t y = 0; y < sSize; ++y) {
                 for (std::int32_t x = 0; x < sSize; ++x) {
                     // The texel's centre, which is where a sampler puts the texel's own value.
                     const osg::Vec3f unit((static_cast<float>(x) + 0.5f) / static_cast<float>(sSize),
@@ -188,6 +196,8 @@ std::vector<std::uint8_t> makeFogNoise() {
                         + static_cast<std::size_t>(x)]
                         = noiseAt(unit * static_cast<float>(sCells), sCells, 0x9e3779b9u * (channel + 1u));
                 }
+            }
+        }
     }
 
     std::vector<std::uint8_t> noise;
@@ -195,18 +205,23 @@ std::vector<std::uint8_t> makeFogNoise() {
     for (std::int32_t level = 0; level < sLevels; ++level) {
         assert(noise.size() == fogFieldOffsetAt(static_cast<std::uint32_t>(level)));
 
-        for (auto& channel : channels)
+        for (auto& channel : channels) {
             normalise(channel, sizeAt(level));
+        }
 
         const std::size_t count = static_cast<std::size_t>(sizeAt(level)) * static_cast<std::size_t>(sizeAt(level))
             * static_cast<std::size_t>(sizeAt(level));
-        for (std::size_t at = 0; at < count; ++at)
-            for (const auto& channel : channels)
+        for (std::size_t at = 0; at < count; ++at) {
+            for (const auto& channel : channels) {
                 noise.push_back(static_cast<std::uint8_t>(std::lround(channel[at] * 255.0f)));
+            }
+        }
 
-        if (level + 1 < sLevels)
-            for (auto& channel : channels)
+        if (level + 1 < sLevels) {
+            for (auto& channel : channels) {
                 channel = halved(channel, level);
+            }
+        }
     }
 
     assert(noise.size() == sFogFieldBytes);

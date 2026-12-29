@@ -13,8 +13,9 @@ using ESM::GameFormat;
 
 std::vector<ESM::MasterData> masters(std::initializer_list<const char*> names) {
     std::vector<ESM::MasterData> result;
-    for (const char* name : names)
+    for (const char* name : names) {
         result.push_back({ name, 0 });
+    }
     return result;
 }
 

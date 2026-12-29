@@ -40,13 +40,14 @@ namespace
 {
 /// The module an address lies in, and the offset in it: "openmw.exe+0x112a9a7".
 std::string locate(const std::vector<const crashpad::ModuleSnapshot*>& modules, std::uint64_t address) {
-    for (const crashpad::ModuleSnapshot* module : modules)
+    for (const crashpad::ModuleSnapshot* module : modules) {
         if (address >= module->Address() && address - module->Address() < module->Size()) {
             const std::string path = module->Name();
             const std::size_t slash = path.find_last_of("/\\");
             return (slash == std::string::npos ? path : path.substr(slash + 1)) + "+"
                 + hex(address - module->Address());
         }
+    }
 
     return {};
 }
@@ -75,13 +76,15 @@ void scanStack(const crashpad::ProcessSnapshot& snapshot, std::uint64_t thread, 
 
     for (const crashpad::ThreadSnapshot* one : snapshot.Threads()) {
         const crashpad::MemorySnapshot* const stack = one->ThreadID() == thread ? one->Stack() : nullptr;
-        if (stack == nullptr)
+        if (stack == nullptr) {
             continue;
+        }
 
         std::vector<std::uint8_t> bytes;
         Collect collect(bytes);
-        if (!stack->Read(&collect))
+        if (!stack->Read(&collect)) {
             return;
+        }
 
         const std::size_t word = context.Is64Bit() ? 8 : 4;
         const std::uint64_t sp = context.StackPointer();
@@ -95,8 +98,9 @@ void scanStack(const crashpad::ProcessSnapshot& snapshot, std::uint64_t thread, 
             std::uint64_t value = 0;
             std::copy_n(bytes.data() + at, word, reinterpret_cast<std::uint8_t*>(&value));
             // A value spilled twice in a row is one address, and names one frame at most.
-            if (std::string where = locate(modules, value); !where.empty() && (into.empty() || into.back() != where))
+            if (std::string where = locate(modules, value); !where.empty() && (into.empty() || into.back() != where)) {
                 into.push_back(std::move(where));
+            }
         }
         return;
     }
@@ -105,9 +109,11 @@ void scanStack(const crashpad::ProcessSnapshot& snapshot, std::uint64_t thread, 
 /// The registers `thread` stood at as the snapshot was taken, or null where it holds no such
 /// thread.
 const crashpad::CPUContext* contextOf(const crashpad::ProcessSnapshot& snapshot, std::uint64_t thread) {
-    for (const crashpad::ThreadSnapshot* one : snapshot.Threads())
-        if (one->ThreadID() == thread)
+    for (const crashpad::ThreadSnapshot* one : snapshot.Threads()) {
+        if (one->ThreadID() == thread) {
             return one->Context();
+        }
+    }
     return nullptr;
 }
 
@@ -197,8 +203,9 @@ std::unique_ptr<crashpad::MinidumpUserExtensionStreamDataSource> SummarySource::
 std::string SummarySource::describe(
     const crashpad::ProcessSnapshot& process, const std::string& dump, CrashFacts& facts) {
     const crashpad::ExceptionSnapshot* const exception = process.Exception();
-    if (exception != nullptr)
+    if (exception != nullptr) {
         facts.mException = Monitor::describeException(*exception, mParts.mArguments.mClient);
+    }
 
     // **A crash is about the thread that raised it, and a hang about the one that draws**, which
     // the page names: a hang's snapshot has no exception.
@@ -206,24 +213,29 @@ std::string SummarySource::describe(
     const std::uint64_t thread = facts.mKind == ReportKind::Hang
         ? (page != nullptr ? std::atomic_ref(page->mDrawing).load() : 0)
         : (exception != nullptr ? exception->ThreadID() : 0);
-    if (page != nullptr)
+    if (page != nullptr) {
         facts.mFrames = std::atomic_ref(page->mFrames).load();
+    }
 
     // The table travels as an annotation of the module that holds it, which is this executable.
     // Copied, as a module answers its annotations by value.
     std::vector<std::uint8_t> table;
-    for (const crashpad::ModuleSnapshot* module : process.Modules())
-        for (crashpad::AnnotationSnapshot& annotation : module->AnnotationObjects())
-            if (annotation.name == sNotesAnnotation)
+    for (const crashpad::ModuleSnapshot* module : process.Modules()) {
+        for (crashpad::AnnotationSnapshot& annotation : module->AnnotationObjects()) {
+            if (annotation.name == sNotesAnnotation) {
                 table = std::move(annotation.value);
+            }
+        }
+    }
     readNotes(std::as_bytes(std::span(table)), thread, facts.mNotes);
 
     timeval started{};
     timeval taken{};
     process.ProcessStartTime(&started);
     process.SnapshotTime(&taken);
-    if (started.tv_sec != 0 && taken.tv_sec >= started.tv_sec)
+    if (started.tv_sec != 0 && taken.tv_sec >= started.tv_sec) {
         facts.mUptime = std::chrono::seconds(taken.tv_sec - started.tv_sec);
+    }
 
     const crashpad::CPUContext* const context
         = exception != nullptr && thread == exception->ThreadID() ? exception->Context() : contextOf(process, thread);
@@ -232,11 +244,14 @@ std::string SummarySource::describe(
         scanStack(process, thread, *context, facts.mStack);
     }
 
-    for (const auto& [key, value] : process.AnnotationsSimpleMap())
+    for (const auto& [key, value] : process.AnnotationsSimpleMap()) {
         facts.mAnnotations.emplace_back(key, value);
-    for (const crashpad::ModuleSnapshot* module : process.Modules())
-        for (const auto& [key, value] : module->AnnotationsSimpleMap())
+    }
+    for (const crashpad::ModuleSnapshot* module : process.Modules()) {
+        for (const auto& [key, value] : module->AnnotationsSimpleMap()) {
             facts.mAnnotations.emplace_back(key, value);
+        }
+    }
 
     facts.mDump = dump;
 
@@ -255,8 +270,9 @@ std::string SummarySource::describe(
     mParts.mReports.setLast(LastReport{ title(facts, anybody), std::move(shared) });
 
     std::string text;
-    for (const std::string& line : lines)
+    for (const std::string& line : lines) {
         text += line + '\n';
+    }
     return text;
 }
 } // namespace Crash

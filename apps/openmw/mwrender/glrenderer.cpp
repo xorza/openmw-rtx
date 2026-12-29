@@ -117,8 +117,9 @@ void initStatsHandler(Resource::Profiler& profiler) {
     });
     // the forEachUserStatsValue loop is "run" at compile time, hence the settings manager is not available.
     // Unconditionnally add the async physics stats, and then remove it at runtime if necessary
-    if (Settings::physics().mAsyncNumThreads == 0)
+    if (Settings::physics().mAsyncNumThreads == 0) {
         profiler.removeUserStatsLine(" -Async");
+    }
 }
 
 // Upstream's, from loadingscreen.cpp.
@@ -142,8 +143,9 @@ public:
     }
 
     std::int32_t getMaxTextureImageUnits() const {
-        if (mMaxTextureImageUnits == 0)
+        if (mMaxTextureImageUnits == 0) {
             throw std::logic_error("mMaxTextureImageUnits is not initialized");
+        }
         return mMaxTextureImageUnits;
     }
 
@@ -207,8 +209,9 @@ void GlRenderer::createWindow() {
     // resized is no reason for OSG to stretch it.
     camera.setProjectionResizePolicy(osg::Camera::FIXED);
 
-    if (Stereo::getStereo())
+    if (Stereo::getStereo()) {
         presentAtNative();
+    }
     presentIn(osg::Vec2i(graphicsWindow.getTraits()->width, graphicsWindow.getTraits()->height));
 
     osg::ref_ptr<SceneUtil::OperationSequence> realizeOperations = new SceneUtil::OperationSequence(false);
@@ -217,8 +220,9 @@ void GlRenderer::createWindow() {
     realizeOperations->add(identifyOp);
     realizeOperations->add(new SceneUtil::GetGLExtensionsOperation());
 
-    if (Debug::shouldDebugOpenGL())
+    if (Debug::shouldDebugOpenGL()) {
         realizeOperations->add(new Debug::EnableGLDebugOperation());
+    }
 
     realizeOperations->add(mSelectDepthFormatOperation);
     realizeOperations->add(mSelectColorFormatOperation);
@@ -273,9 +277,10 @@ void GlRenderer::createWindow() {
                 };
         }
 
-        if (Settings::stereo().mUseCustomEyeResolution)
+        if (Settings::stereo().mUseCustomEyeResolution) {
             settings.mEyeResolution
                 = osg::Vec2i(Settings::stereoView().mEyeResolutionX, Settings::stereoView().mEyeResolutionY);
+        }
 
         realizeOperations->add(new Stereo::InitializeStereoOperation(settings));
     }
@@ -359,21 +364,24 @@ PostProcessor* GlRenderer::getPostProcessor() {
 
 std::string_view GlRenderer::reloadShaders() {
     getResources().getSceneManager()->getShaderManager().triggerShaderReload();
-    if (mWorld)
+    if (mWorld) {
         mWorld->getPostProcessor().triggerShaderReload();
+    }
     return {};
 }
 
 std::string_view GlRenderer::setLiveShaderReload(const bool enabled) {
     getResources().getSceneManager()->getShaderManager().setHotReloadEnabled(enabled);
-    if (mWorld)
+    if (mWorld) {
         mWorld->getPostProcessor().mEnableLiveReload = enabled;
+    }
     return {};
 }
 
 void GlRenderer::forgetScriptState() {
-    if (mWorld)
+    if (mWorld) {
         mWorld->getPostProcessor().disableDynamicShaders();
+    }
 }
 
 void GlRenderer::adoptTraversalRoot(osg::Group& root) {
@@ -393,15 +401,17 @@ void GlRenderer::applyWorldShown() {
     cull(covered ? sCoveredCullMask : worldViewMask());
 
     // The water's reflection reads `tws` on its own, and a cover leaves it as it was.
-    if (mWorld)
+    if (mWorld) {
         mWorld->setWorldShown(isWorldToggled());
+    }
 }
 
 void GlRenderer::applyViewMask() {
     // **Not while a screen covers the world.** The camera then carries the two bits the
     // interface is drawn with, and `applyWorldShown` writes the seam's word when the screen ends.
-    if (isWorldShown())
+    if (isWorldShown()) {
         cull(worldViewMask());
+    }
 }
 
 bool GlRenderer::toggleOwnRenderMode(const RenderMode mode) {
@@ -415,8 +425,9 @@ void GlRenderer::advance(double simulationTime) {
     // Every frame this renderer stamps, a loading screen's included, dumped once when its
     // figures have landed.
     const std::uint32_t frameNumber = mViewer->getFrameStamp()->getFrameNumber();
-    if (mStatsFile.is_open() && frameNumber >= sStatsReportDelay)
+    if (mStatsFile.is_open() && frameNumber >= sStatsReportDelay) {
         reportStats(frameNumber - sStatsReportDelay);
+    }
 }
 
 void GlRenderer::eventTraversal() {
@@ -438,8 +449,9 @@ void GlRenderer::describeFrame(const SceneFrame& frame) {
 
     // Between the traversals, where the graph may be changed: upstream's `WindowManager::onFrame`
     // ran it before the frame's traversals for the same reason.
-    if (mMapOverlay != nullptr)
+    if (mMapOverlay != nullptr) {
         mMapOverlay->cleanupCameras();
+    }
 
     mWorld->describe(frame);
 }
@@ -459,11 +471,12 @@ namespace
 {
 /// Binds `source` to be read from, or the window where null.
 void readFrom(osg::State& state, const osg::FrameBufferObject* source) {
-    if (source != nullptr)
+    if (source != nullptr) {
         source->apply(state, osg::FrameBufferObject::READ_FRAMEBUFFER);
-    else
+    } else {
         state.get<osg::GLExtensions>()->glBindFramebuffer(
             GL_READ_FRAMEBUFFER_EXT, state.getGraphicsContext()->getDefaultFboId());
+    }
 }
 } // namespace
 
@@ -476,8 +489,9 @@ public:
         : mTexture(texture) {}
 
     void operator()(osg::RenderInfo& renderInfo) const override {
-        if (renderInfo.getState()->getFrameStamp()->getFrameNumber() != mFrame)
+        if (renderInfo.getState()->getFrameStamp()->getFrameNumber() != mFrame) {
             return;
+        }
 
         const osg::Viewport* viewPort
             = Crash::notNull(renderInfo.getCurrentCamera(), "a draw with no camera")->getViewport();
@@ -521,8 +535,9 @@ public:
         // Under the lock throughout, because the key can be pressed again while the draw thread
         // reads the frame the last press asked for.
         const std::scoped_lock lock(mMutex);
-        if (!mArmed)
+        if (!mArmed) {
             return;
+        }
         mArmed = false;
 
         osg::State& state = *renderInfo.getState();
@@ -603,9 +618,10 @@ std::unique_ptr<Ground> GlRenderer::createGround(const GroundSpec& spec) {
             resourceSystem->addResourceManager(groundcover.get());
         }
         terrain = std::move(quadTreeWorld);
-    } else
+    } else {
         terrain = std::make_unique<Terrain::TerrainGrid>(sceneRoot, rootNode, resourceSystem, storage, Mask_Terrain,
             worldspace, expiryDelay, Mask_PreCompile, Mask_Debug);
+    }
 
     // The composite map's pace and the water's cull against the ground are this renderer's
     // chunks' to answer; the view distance is the game's and it sets that itself.
@@ -664,8 +680,9 @@ void GlRenderer::capture(osg::Image& image, std::int32_t width, std::int32_t hei
 }
 
 void GlRenderer::saveScreenshot() {
-    if (mScreenshot == nullptr)
+    if (mScreenshot == nullptr) {
         mScreenshot = new FrameCapture(getScreenshotWriter());
+    }
 
     const Misc::Presentation& presentation = getPresentation();
     mScreenshot->arm(mFrameFbo, presentation.mFrame);
@@ -684,8 +701,9 @@ void GlRenderer::resumeDraw() {
 }
 
 void GlRenderer::compileIncrementally() {
-    if (getenv("OPENMW_DONT_PRECOMPILE") != nullptr)
+    if (getenv("OPENMW_DONT_PRECOMPILE") != nullptr) {
         return;
+    }
 
     const osg::ref_ptr<osgUtil::IncrementalCompileOperation> ico = new osgUtil::IncrementalCompileOperation;
     ico->setTargetFrameRate(Settings::cells().mTargetFramerate);
@@ -709,12 +727,14 @@ bool GlRenderer::offersHdr() const {
 }
 
 void GlRenderer::applyChangedSettings(const Settings::CategorySettingVector& changed) {
-    if (!mWorld)
+    if (!mWorld) {
         return;
+    }
 
     mWorld->processChangedSettings(changed);
-    if (changed.contains({ "Video", "gamma" }))
+    if (changed.contains({ "Video", "gamma" })) {
         mWorld->getPostProcessor().setGamma(Settings::video().mGamma);
+    }
 }
 
 void GlRenderer::addCell(const MWWorld::CellStore* cell) {
@@ -742,10 +762,11 @@ void GlRenderer::setVSync(SDLUtil::VSyncMode mode) {
     mViewer->getWindows(windows);
     mViewer->stopThreading();
     for (osgViewer::GraphicsWindow* window : windows) {
-        if (auto* sdlWindow = dynamic_cast<SDLUtil::GraphicsWindowSDL*>(window))
+        if (auto* sdlWindow = dynamic_cast<SDLUtil::GraphicsWindowSDL*>(window)) {
             sdlWindow->setSyncToVBlank(mode);
-        else
+        } else {
             window->setSyncToVBlank(mode != SDLUtil::VSyncMode::Disabled);
+        }
     }
     mViewer->startThreading();
 }
@@ -838,10 +859,11 @@ void GlRenderer::beginEvents() {
 std::string_view GlRenderer::functionKey(const std::int32_t index, const SDLUtil::KeyChange change) {
     // A repeat is a press, as upstream's wrapper handed OpenSceneGraph every key down.
     const std::int32_t key = osgGA::GUIEventAdapter::KEY_F1 + index;
-    if (change == SDLUtil::KeyChange::Released)
+    if (change == SDLUtil::KeyChange::Released) {
         mViewer->getEventQueue()->keyRelease(key);
-    else
+    } else {
         mViewer->getEventQueue()->keyPress(key);
+    }
     return {};
 }
 
@@ -906,8 +928,9 @@ void GlRenderer::wireFrame() {
         if (mFrame != nullptr) {
             mGuiCamera->setRenderTargetImplementation(osg::Camera::FRAME_BUFFER_OBJECT);
             mGuiCamera->attach(osg::Camera::COLOR_BUFFER0, mFrame.get());
-        } else
+        } else {
             mGuiCamera->setRenderTargetImplementation(osg::Camera::FRAME_BUFFER);
+        }
         // Set up anew, rather than trusting stages cached for another target to notice.
         mGuiCamera->setRenderingCache(nullptr);
 
@@ -915,22 +938,26 @@ void GlRenderer::wireFrame() {
         // so it clears the texture as the main camera clears the window.
         mGuiCamera->setClearMask(mFrame != nullptr && mWorld == nullptr ? GL_COLOR_BUFFER_BIT : GL_NONE);
     }
-    if (PostProcessor* postProcessor = getPostProcessor())
+    if (PostProcessor* postProcessor = getPostProcessor()) {
         postProcessor->setOutput(mFrameFbo);
-    if (mFreezeFrame != nullptr)
+    }
+    if (mFreezeFrame != nullptr) {
         mFreezeFrame->setSource(mFrameFbo);
+    }
     if (mPresent != nullptr) {
         mPresent->setNodeMask(mFrame != nullptr ? Mask_GUI : 0u);
-        if (mFrame != nullptr)
+        if (mFrame != nullptr) {
             mPresentQuad->getStateSet()->setTextureAttributeAndModes(0, mFrame, osg::StateAttribute::ON);
-        else
+        } else {
             mPresentQuad->getStateSet()->removeTextureAttribute(0, osg::StateAttribute::TEXTURE);
+        }
     }
 }
 
 void GlRenderer::placeFrame() {
-    if (mPresent == nullptr || !mFramed)
+    if (mPresent == nullptr || !mFramed) {
         return;
+    }
 
     const Misc::Presentation& presentation = getPresentation();
     const auto toFloat
@@ -962,11 +989,12 @@ void GlRenderer::installStatsOverlay(const VFS::Manager& vfs) {
     const std::filesystem::path path = Platform::Process::environmentPath("OPENMW_OSG_STATS_FILE").value_or("");
     if (!path.empty()) {
         mStatsFile.open(path, std::ios_base::out);
-        if (mStatsFile.is_open())
+        if (mStatsFile.is_open()) {
             Log(Debug::Info) << "OSG stats will be written to: " << path;
-        else
+        } else {
             Log(Debug::Warning) << "Failed to open file to write OSG stats \"" << path
                                 << "\": " << std::generic_category().message(errno);
+        }
     }
 
     const bool toFile = mStatsFile.is_open();
@@ -977,15 +1005,17 @@ void GlRenderer::installStatsOverlay(const VFS::Manager& vfs) {
 
     mViewer->addEventHandler(new Resource::StatsHandler(toFile, vfs));
 
-    if (toFile)
+    if (toFile) {
         Resource::collectStatistics(*mViewer);
+    }
 }
 
 void GlRenderer::reportStats(std::uint32_t frameNumber) {
     mViewer->getViewerStats()->report(mStatsFile, frameNumber);
     osgViewer::Viewer::Cameras cameras;
     mViewer->getCameras(cameras);
-    for (osg::Camera* camera : cameras)
+    for (osg::Camera* camera : cameras) {
         camera->getStats()->report(mStatsFile, frameNumber);
+    }
 }
 } // namespace MWRender

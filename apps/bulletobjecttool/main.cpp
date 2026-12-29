@@ -97,8 +97,9 @@ struct WriteArray
     const float (&mValue)[3];
 
     friend std::ostream& operator<<(std::ostream& stream, const WriteArray& value) {
-        for (std::size_t i = 0; i < 2; ++i)
+        for (std::size_t i = 0; i < 2; ++i) {
             stream << std::setprecision(std::numeric_limits<float>::max_exponent10) << value.mValue[i] << ", ";
+        }
         return stream << std::setprecision(std::numeric_limits<float>::max_exponent10) << value.mValue[2];
     }
 };
@@ -132,8 +133,9 @@ std::int32_t runBulletObjectTool(std::int32_t argc, char* argv[]) {
     Files::PathContainer dataDirs(asPathContainer(variables["data"].as<Files::MaybeQuotedPathContainer>()));
 
     auto local = variables["data-local"].as<Files::MaybeQuotedPathContainer::value_type>();
-    if (!local.empty())
+    if (!local.empty()) {
         dataDirs.push_back(std::move(local));
+    }
 
     config.filterOutNonExistingPaths(dataDirs);
 

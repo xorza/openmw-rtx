@@ -63,8 +63,9 @@ static_assert(imageAt(keptAt(DigestImages::sCount - 1)) == DigestImages::sCount 
 /// What `NotFiniteFrame` calls the image kept at `kept`.
 std::string_view nameAt(const std::uint32_t kept) {
     const std::size_t image = imageAt(kept);
-    if (image == 0)
+    if (image == 0) {
         return "composed";
+    }
     return image < Shaders::DIGEST_IMAGES
         ? channelName(static_cast<Channel>(image))
         : sDenoiserImageNames.name(static_cast<DenoiserImage>(image - Shaders::DIGEST_IMAGES));
@@ -117,10 +118,12 @@ void NotFiniteKeep::record(const VkCommandBuffer commands, const DigestImages& i
         const auto keptOf = [](const std::size_t image) {
             return image < DigestImages::sCount ? keptAt(image) : Shaders::KEEP_IMAGES - 1;
         };
-        for (std::uint32_t slot = 0; slot < Shaders::DIGEST_FLOAT_SLOTS; ++slot)
+        for (std::uint32_t slot = 0; slot < Shaders::DIGEST_FLOAT_SLOTS; ++slot) {
             constants.mKeptAt[slot] = keptOf(bound.mFloatImages[slot]);
-        for (std::uint32_t slot = 0; slot < Shaders::DIGEST_WORD_SLOTS; ++slot)
+        }
+        for (std::uint32_t slot = 0; slot < Shaders::DIGEST_WORD_SLOTS; ++slot) {
             constants.mKeptAt[Shaders::DIGEST_FLOAT_SLOTS + slot] = keptOf(bound.mWordImages[slot]);
+        }
         return constants;
     };
 
@@ -149,8 +152,9 @@ void NotFiniteKeep::record(const VkCommandBuffer commands, const DigestImages& i
 
 std::optional<NotFiniteFrame> NotFiniteKeep::take() {
     auto& kept = *static_cast<Shaders::NotFiniteKept*>(mKept.map());
-    if (kept.mKept == 0)
+    if (kept.mKept == 0) {
         return std::nullopt;
+    }
 
     const auto placeOf = [](const std::uint32_t key) {
         return key == 0
@@ -166,8 +170,9 @@ std::optional<NotFiniteFrame> NotFiniteKeep::take() {
         .mImages = {},
     };
     for (std::uint32_t at = 0; at < Shaders::KEEP_IMAGES; ++at) {
-        if (kept.mTaken[at] == 0)
+        if (kept.mTaken[at] == 0) {
             continue;
+        }
 
         NotFiniteImage& read = frame.mImages.emplace_back(NotFiniteImage{
             .mName = nameAt(at),
@@ -176,9 +181,11 @@ std::optional<NotFiniteFrame> NotFiniteKeep::take() {
             .mTexels = {},
         });
         const std::uint32_t* const texels = &kept.mTexels[static_cast<std::size_t>(at * Shaders::KEEP_TEXELS * 4)];
-        for (std::uint32_t texel = 0; texel < Shaders::KEEP_TEXELS; ++texel)
-            for (std::uint32_t word = 0; word < 4; ++word)
+        for (std::uint32_t texel = 0; texel < Shaders::KEEP_TEXELS; ++texel) {
+            for (std::uint32_t word = 0; word < 4; ++word) {
                 read.mTexels[texel][word] = texels[texel * 4 + word];
+            }
+        }
     }
 
     // Every word, firsts included, which the search reaches by their maximum. A write the next submit

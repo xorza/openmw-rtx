@@ -53,28 +53,34 @@ struct FindMaterial : osg::NodeVisitor
     }
 
     void apply(osg::Node& node) override {
-        if (node.getStateSet() != nullptr)
+        if (node.getStateSet() != nullptr) {
             mChain.push_back(node.getStateSet());
+        }
 
         traverse(node);
 
-        if (node.getStateSet() != nullptr)
+        if (node.getStateSet() != nullptr) {
             mChain.pop_back();
+        }
     }
 
     void apply(osg::Drawable& drawable) override {
-        if (mFound.has_value())
+        if (mFound.has_value()) {
             return;
+        }
 
         Rtx::SurfaceDescription material;
         bool said = false;
-        for (const osg::StateSet* state : mChain)
+        for (const osg::StateSet* state : mChain) {
             said = Rtx::describeStateSet(*state, material) || said;
-        if (drawable.getStateSet() != nullptr)
+        }
+        if (drawable.getStateSet() != nullptr) {
             said = Rtx::describeStateSet(*drawable.getStateSet(), material) || said;
+        }
 
-        if (said)
+        if (said) {
             mFound = material;
+        }
     }
 };
 
@@ -102,8 +108,9 @@ struct RtxNifSurfaceTest : Test
         shape.mShaderProperty = Nif::BSShaderPropertyPtr(nullptr);
         shape.mAlphaProperty = Nif::NiAlphaPropertyPtr(nullptr);
         shape.mData = Nif::NiGeometryDataPtr(&data);
-        for (Nif::NiProperty* property : properties)
+        for (Nif::NiProperty* property : properties) {
             shape.mProperties.push_back(Nif::RecordPtrT<Nif::NiProperty>(property));
+        }
 
         Nif::NIFFile file(testNif);
         file.mRoots.push_back(&shape);

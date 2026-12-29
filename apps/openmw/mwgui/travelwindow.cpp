@@ -58,10 +58,11 @@ void TravelWindow::addDestination(const ESM::RefId& name, const ESM::Position& p
         double d = std::sqrt(std::pow(pos.pos[0] - playerPos.pos[0], 2) + std::pow(pos.pos[1] - playerPos.pos[1], 2)
             + std::pow(pos.pos[2] - playerPos.pos[2], 2));
         float fTravelMult = gmst.find("fTravelMult")->mValue.getFloat();
-        if (fTravelMult != 0)
+        if (fTravelMult != 0) {
             price = static_cast<std::int32_t>(d / static_cast<double>(fTravelMult));
-        else
+        } else {
             price = static_cast<std::int32_t>(d);
+        }
     }
 
     // Add price for the travelling followers
@@ -80,10 +81,11 @@ void TravelWindow::addDestination(const ESM::RefId& name, const ESM::Position& p
         "SandTextButton", 0, mCurrentY, 200, lineHeight, MyGUI::Align::Default);
     toAdd->setEnabled(price <= playerGold);
     mCurrentY += lineHeight;
-    if (interior)
+    if (interior) {
         toAdd->setUserString("interior", "y");
-    else
+    } else {
         toAdd->setUserString("interior", "n");
+    }
 
     const std::string& nameString = name.getRefIdString();
     toAdd->setUserString("price", std::to_string(price));
@@ -93,31 +95,35 @@ void TravelWindow::addDestination(const ESM::RefId& name, const ESM::Position& p
     toAdd->setUserString("Destination", nameString);
     toAdd->setUserData(pos);
     toAdd->eventMouseButtonClick += MyGUI::newDelegate(this, &TravelWindow::onTravelButtonClick);
-    if (price <= playerGold)
+    if (price <= playerGold) {
         mDestinationButtons.emplace_back(toAdd);
+    }
 }
 
 void TravelWindow::clearDestinations() {
     mDestinationsView->setViewOffset(MyGUI::IntPoint(0, 0));
     mCurrentY = 0;
-    while (mDestinationsView->getChildCount())
+    while (mDestinationsView->getChildCount()) {
         MyGUI::Gui::getInstance().destroyWidget(mDestinationsView->getChildAt(0));
+    }
     mDestinationButtons.clear();
 }
 
 void TravelWindow::setPtr(const MWWorld::Ptr& actor) {
-    if (actor.isEmpty() || !actor.getClass().isActor())
+    if (actor.isEmpty() || !actor.getClass().isActor()) {
         throw std::runtime_error("Invalid argument in TravelWindow::setPtr");
+    }
 
     center();
     mPtr = actor;
     clearDestinations();
 
     std::vector<ESM::Transport::Dest> transport;
-    if (mPtr.getClass().isNpc())
+    if (mPtr.getClass().isNpc()) {
         transport = mPtr.get<ESM::NPC>()->mBase->getTransport();
-    else if (mPtr.getType() == ESM::Creature::sRecordId)
+    } else if (mPtr.getType() == ESM::Creature::sRecordId) {
         transport = mPtr.get<ESM::Creature>()->mBase->getTransport();
+    }
 
     for (const auto& dest : transport) {
         std::string_view cellname = dest.mCellName;
@@ -144,8 +150,9 @@ void TravelWindow::setPtr(const MWWorld::Ptr& actor) {
 
     if (Settings::gui().mControllerMenus) {
         mControllerFocus = 0;
-        if (!mDestinationButtons.empty())
+        if (!mDestinationButtons.empty()) {
             mDestinationButtons[0]->setStateSelected(true);
+        }
     }
 
     // Canvas size must be expressed with VScroll disabled, otherwise MyGUI would expand the scroll area when the
@@ -162,16 +169,18 @@ void TravelWindow::onTravelButtonClick(MyGUI::Widget* sender) {
     MWWorld::Ptr player = MWMechanics::getPlayer();
     std::int32_t playerGold = player.getClass().getContainerStore(player).count(MWWorld::ContainerStore::sGoldId);
 
-    if (playerGold < price)
+    if (playerGold < price) {
         return;
+    }
 
     // Set "traveling" flag, so GetPCTraveling can detect teleportation.
     // We will reset this flag during next world update.
     MWBase::Environment::get().getWorld()->setPlayerTraveling(true);
 
-    if (!mPtr.getCell()->isExterior())
+    if (!mPtr.getCell()->isExterior()) {
         // Interior cell -> mages guild transport
         MWBase::Environment::get().getWindowManager()->playSound(ESM::RefId::stringRefId("mysticism cast"));
+    }
 
     player.getClass().getContainerStore(player).remove(MWWorld::ContainerStore::sGoldId, price);
 
@@ -229,12 +238,13 @@ void TravelWindow::onReferenceUnavailable() {
 }
 
 void TravelWindow::onMouseWheel(MyGUI::Widget* /*sender*/, std::int32_t rel) {
-    if (static_cast<float>(mDestinationsView->getViewOffset().top) + static_cast<float>(rel) * 0.3f > 0)
+    if (static_cast<float>(mDestinationsView->getViewOffset().top) + static_cast<float>(rel) * 0.3f > 0) {
         mDestinationsView->setViewOffset(MyGUI::IntPoint(0, 0));
-    else
+    } else {
         mDestinationsView->setViewOffset(MyGUI::IntPoint(0,
             static_cast<std::int32_t>(
                 static_cast<float>(mDestinationsView->getViewOffset().top) + static_cast<float>(rel) * 0.3f)));
+    }
 }
 
 bool TravelWindow::onControllerButtonEvent(const SDL_GamepadButtonEvent& arg) {
@@ -246,15 +256,17 @@ bool TravelWindow::onControllerButtonEvent(const SDL_GamepadButtonEvent& arg) {
     } else if (arg.button == SDL_GAMEPAD_BUTTON_EAST) {
         onCancelButtonClicked(mCancelButton);
     } else if (arg.button == SDL_GAMEPAD_BUTTON_DPAD_UP) {
-        if (mDestinationButtons.size() <= 1)
+        if (mDestinationButtons.size() <= 1) {
             return true;
+        }
 
         setControllerFocus(mDestinationButtons, mControllerFocus, false);
         mControllerFocus = wrap(mControllerFocus, mDestinationButtons.size(), -1);
         setControllerFocus(mDestinationButtons, mControllerFocus, true);
     } else if (arg.button == SDL_GAMEPAD_BUTTON_DPAD_DOWN) {
-        if (mDestinationButtons.size() <= 1)
+        if (mDestinationButtons.size() <= 1) {
             return true;
+        }
 
         setControllerFocus(mDestinationButtons, mControllerFocus, false);
         mControllerFocus = wrap(mControllerFocus, mDestinationButtons.size(), 1);
@@ -262,9 +274,9 @@ bool TravelWindow::onControllerButtonEvent(const SDL_GamepadButtonEvent& arg) {
     }
 
     // Scroll the list to keep the active item in view
-    if (mControllerFocus <= 5)
+    if (mControllerFocus <= 5) {
         mDestinationsView->setViewOffset(MyGUI::IntPoint(0, 0));
-    else {
+    } else {
         const std::int32_t lineHeight = MWBase::Environment::get().getWindowManager()->getFontSize() + 2;
         mDestinationsView->setViewOffset(
             MyGUI::IntPoint(0, -lineHeight * static_cast<std::int32_t>(mControllerFocus - 5)));

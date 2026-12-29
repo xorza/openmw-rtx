@@ -19,14 +19,16 @@ namespace
 std::optional<float> constantIn(std::string_view source, std::string_view name) {
     const std::string declared = "const float " + std::string(name) + " = ";
     const std::size_t at = source.find(declared);
-    if (at == std::string_view::npos)
+    if (at == std::string_view::npos) {
         return std::nullopt;
+    }
 
     const std::string_view value = source.substr(at + declared.size());
     float read = 0.0f;
     const std::from_chars_result parsed = std::from_chars(value.data(), value.data() + value.size(), read);
-    if (parsed.ec != std::errc() || parsed.ptr == value.data() + value.size() || *parsed.ptr != ';')
+    if (parsed.ec != std::errc() || parsed.ptr == value.data() + value.size() || *parsed.ptr != ';') {
         return std::nullopt;
+    }
 
     return read;
 }

@@ -37,24 +37,31 @@ void addUserType(sol::state_view& lua, std::string_view name) {
 
 ESM::Repair tableToRepair(const sol::table& rec) {
     auto repair = Types::initFromTemplate<ESM::Repair>(rec);
-    if (rec["name"] != sol::nil)
+    if (rec["name"] != sol::nil) {
         repair.mName = rec["name"];
-    if (rec["model"] != sol::nil)
+    }
+    if (rec["model"] != sol::nil) {
         repair.mModel = Misc::ResourceHelpers::meshPathForESM3(rec["model"].get<std::string_view>());
+    }
     if (rec["mwscript"] != sol::nil) {
         std::string_view scriptId = rec["mwscript"].get<std::string_view>();
         repair.mScript = ESM::RefId::deserializeText(scriptId);
     }
-    if (rec["icon"] != sol::nil)
+    if (rec["icon"] != sol::nil) {
         repair.mIcon = rec["icon"].get<std::string_view>();
-    if (rec["maxCondition"] != sol::nil)
+    }
+    if (rec["maxCondition"] != sol::nil) {
         repair.mData.mUses = rec["maxCondition"];
-    if (rec["value"] != sol::nil)
+    }
+    if (rec["value"] != sol::nil) {
         repair.mData.mValue = rec["value"];
-    if (rec["weight"] != sol::nil)
+    }
+    if (rec["weight"] != sol::nil) {
         repair.mData.mWeight = rec["weight"].get<Misc::FiniteFloat>();
-    if (rec["quality"] != sol::nil)
+    }
+    if (rec["quality"] != sol::nil) {
         repair.mData.mQuality = rec["quality"].get<Misc::FiniteFloat>();
+    }
     return repair;
 }
 

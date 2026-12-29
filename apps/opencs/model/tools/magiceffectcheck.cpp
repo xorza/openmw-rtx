@@ -23,10 +23,11 @@ struct Sound;
 std::string CSMTools::MagicEffectCheckStage::checkObject(
     const ESM::RefId& id, const CSMWorld::UniversalId& type, const std::string& column) const {
     CSMWorld::RefIdData::LocalIndex index = mObjects.getDataSet().searchId(id);
-    if (index.first == -1)
+    if (index.first == -1) {
         return (column + " '" + id.getRefIdString() + "' does not exist");
-    else if (index.second != type.getType())
+    } else if (index.second != type.getType()) {
         return (column + " '" + id.getRefIdString() + "' does not have " + type.getTypeName() + " type");
+    }
     return std::string();
 }
 
@@ -51,8 +52,9 @@ void CSMTools::MagicEffectCheckStage::perform(std::int32_t stage, CSMDoc::Messag
     const CSMWorld::Record<ESM::MagicEffect>& record = mMagicEffects.getRecord(stage);
 
     // Skip "Base" records (setting!) and "Deleted" records
-    if ((mIgnoreBaseRecords && record.mState == CSMWorld::RecordBase::State_BaseOnly) || record.isDeleted())
+    if ((mIgnoreBaseRecords && record.mState == CSMWorld::RecordBase::State_BaseOnly) || record.isDeleted()) {
         return;
+    }
 
     ESM::MagicEffect effect = record.get();
     CSMWorld::UniversalId id(CSMWorld::UniversalId::Type_MagicEffect, CSMWorld::getRecordId(effect));
@@ -74,55 +76,65 @@ void CSMTools::MagicEffectCheckStage::perform(std::int32_t stage, CSMDoc::Messag
     } else {
         if (mIcons.searchId(effect.mIcon.getOriginal()) == -1) {
             std::string ddsIcon = effect.mIcon.getOriginal();
-            if (!(Misc::ResourceHelpers::changeExtensionToDds(ddsIcon) && mIcons.searchId(ddsIcon) != -1))
+            if (!(Misc::ResourceHelpers::changeExtensionToDds(ddsIcon) && mIcons.searchId(ddsIcon) != -1)) {
                 messages.add(id, std::format("Icon '{}' does not exist", effect.mIcon.getOriginal()), "",
                     CSMDoc::Message::Severity_Error);
+            }
         }
     }
 
     if (!effect.mParticle.empty()) {
         if (mTextures.searchId(effect.mParticle.getOriginal()) == -1) {
             std::string ddsParticle = effect.mParticle.getOriginal();
-            if (!(Misc::ResourceHelpers::changeExtensionToDds(ddsParticle) && mTextures.searchId(ddsParticle) != -1))
+            if (!(Misc::ResourceHelpers::changeExtensionToDds(ddsParticle) && mTextures.searchId(ddsParticle) != -1)) {
                 messages.add(id, std::format("Particle texture '{}' does not exist", effect.mParticle.getOriginal()),
                     "", CSMDoc::Message::Severity_Error);
+            }
         }
     }
 
     if (!effect.mCasting.empty()) {
         const std::string error = checkObject(effect.mCasting, CSMWorld::UniversalId::Type_Static, "Casting object");
-        if (!error.empty())
+        if (!error.empty()) {
             messages.add(id, error, "", CSMDoc::Message::Severity_Error);
+        }
     }
 
     if (!effect.mHit.empty()) {
         const std::string error = checkObject(effect.mHit, CSMWorld::UniversalId::Type_Static, "Hit object");
-        if (!error.empty())
+        if (!error.empty()) {
             messages.add(id, error, "", CSMDoc::Message::Severity_Error);
+        }
     }
 
     if (!effect.mArea.empty()) {
         const std::string error = checkObject(effect.mArea, CSMWorld::UniversalId::Type_Static, "Area object");
-        if (!error.empty())
+        if (!error.empty()) {
             messages.add(id, error, "", CSMDoc::Message::Severity_Error);
+        }
     }
 
     if (!effect.mBolt.empty()) {
         const std::string error = checkObject(effect.mBolt, CSMWorld::UniversalId::Type_Weapon, "Bolt object");
-        if (!error.empty())
+        if (!error.empty()) {
             messages.add(id, error, "", CSMDoc::Message::Severity_Error);
+        }
     }
 
-    if (!effect.mCastSound.empty() && mSounds.searchId(effect.mCastSound) == -1)
+    if (!effect.mCastSound.empty() && mSounds.searchId(effect.mCastSound) == -1) {
         messages.add(id, "Casting sound '" + effect.mCastSound.getRefIdString() + "' does not exist", "",
             CSMDoc::Message::Severity_Error);
-    if (!effect.mHitSound.empty() && mSounds.searchId(effect.mHitSound) == -1)
+    }
+    if (!effect.mHitSound.empty() && mSounds.searchId(effect.mHitSound) == -1) {
         messages.add(id, "Hit sound '" + effect.mHitSound.getRefIdString() + "' does not exist", "",
             CSMDoc::Message::Severity_Error);
-    if (!effect.mAreaSound.empty() && mSounds.searchId(effect.mAreaSound) == -1)
+    }
+    if (!effect.mAreaSound.empty() && mSounds.searchId(effect.mAreaSound) == -1) {
         messages.add(id, "Area sound '" + effect.mAreaSound.getRefIdString() + "' does not exist", "",
             CSMDoc::Message::Severity_Error);
-    if (!effect.mBoltSound.empty() && mSounds.searchId(effect.mBoltSound) == -1)
+    }
+    if (!effect.mBoltSound.empty() && mSounds.searchId(effect.mBoltSound) == -1) {
         messages.add(id, "Bolt sound '" + effect.mBoltSound.getRefIdString() + "' does not exist", "",
             CSMDoc::Message::Severity_Error);
+    }
 }

@@ -31,9 +31,11 @@ template <class... Args>
 std::vector<std::string> generateSupportedCharacters(Args&&... args) {
     std::vector<std::string> result;
     (result.emplace_back(makeString(args)), ...);
-    for (std::int32_t i = 1; i <= 127; ++i)
-        if (i != '&' && i != '"' && i != ' ' && i != '\n')
+    for (std::int32_t i = 1; i <= 127; ++i) {
+        if (i != '&' && i != '"' && i != ' ' && i != '\n') {
             result.push_back(std::string(1, static_cast<char>(i)));
+        }
+    }
     return result;
 }
 

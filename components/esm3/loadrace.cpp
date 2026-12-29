@@ -14,19 +14,22 @@ namespace ESM
 {
 std::int32_t Race::RADTstruct::getAttribute(ESM::RefId attribute, bool male) const {
     const auto it = mAttributeValues.find(attribute);
-    if (it == mAttributeValues.end())
+    if (it == mAttributeValues.end()) {
         return 0;
-    if (male)
+    }
+    if (male) {
         return it->second.mMale;
+    }
     return it->second.mFemale;
 }
 
 void Race::RADTstruct::setAttribute(ESM::RefId attribute, bool male, std::int32_t value) {
     auto& values = mAttributeValues[attribute];
-    if (male)
+    if (male) {
         values.mMale = value;
-    else
+    } else {
         values.mFemale = value;
+    }
 }
 
 // Found by argument-dependent lookup, which an unnamed namespace would hide.
@@ -51,8 +54,9 @@ void Race::RADTstruct::load(ESMReader& esm) {
             bonus.mSkill = ESM::Skill::indexToRefId(skill);
             esm.getT(bonus.mBonus);
         }
-        for (std::int32_t i = 0; i < ESM::Attribute::Length; ++i)
+        for (std::int32_t i = 0; i < ESM::Attribute::Length; ++i) {
             esm.getComposite(mAttributeValues[ESM::Attribute::indexToRefId(i)]);
+        }
         esm.getT(mMaleHeight);
         esm.getT(mFemaleHeight);
         esm.getT(mMaleWeight);
@@ -85,10 +89,11 @@ void Race::RADTstruct::save(ESMWriter& esm) const {
         }
         for (std::int32_t i = 0; i < ESM::Attribute::Length; ++i) {
             const auto it = mAttributeValues.find(ESM::Attribute::indexToRefId(i));
-            if (it == mAttributeValues.end())
+            if (it == mAttributeValues.end()) {
                 esm.writeComposite(AttributeValues{});
-            else
+            } else {
                 esm.writeComposite(it->second);
+            }
         }
         esm.writeT(mMaleHeight);
         esm.writeT(mFemaleHeight);
@@ -99,16 +104,18 @@ void Race::RADTstruct::save(ESMWriter& esm) const {
     } else {
         esm.writeNamedComposite("RADT", *this);
         for (const auto& bonus : mBonus) {
-            if (bonus.mSkill.empty())
+            if (bonus.mSkill.empty()) {
                 continue;
+            }
             esm.startSubRecord("SKIL");
             esm.writeT(bonus.mBonus);
             esm.writeHRefId(bonus.mSkill);
             esm.endRecord("SKIL");
         }
         for (const auto& [attribute, value] : mAttributeValues) {
-            if (attribute.empty() || (value.mFemale == 0 && value.mMale == 0))
+            if (attribute.empty() || (value.mFemale == 0 && value.mMale == 0)) {
                 continue;
+            }
             esm.startSubRecord("ATTR");
             esm.writeComposite(value);
             esm.writeHRefId(attribute);
@@ -154,10 +161,12 @@ void Race::load(ESMReader& esm, bool& isDeleted) {
         }
     }
 
-    if (!hasName)
+    if (!hasName) {
         esm.fail("Missing NAME subrecord");
-    if (!hasData && !isDeleted)
+    }
+    if (!hasData && !isDeleted) {
         esm.fail("Missing RADT subrecord");
+    }
 }
 void Race::save(ESMWriter& esm, bool isDeleted) const {
     esm.writeHNCRefId("NAME", mId);

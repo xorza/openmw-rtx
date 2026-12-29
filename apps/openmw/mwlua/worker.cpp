@@ -19,8 +19,9 @@ constexpr std::int32_t sGcStepSize = 10;
 
 Worker::Worker(LuaManager& manager)
     : mManager(manager) {
-    if (Settings::lua().mLuaNumThreads > 0)
+    if (Settings::lua().mLuaNumThreads > 0) {
         mThread = std::thread([this] { run(); });
+    }
 }
 
 Worker::~Worker() {
@@ -32,8 +33,9 @@ Worker::~Worker() {
 }
 
 void Worker::allowUpdate(Misc::FrameClock::time_point statsEpoch, std::uint32_t frameNumber, Misc::FrameStats& stats) {
-    if (!mThread)
+    if (!mThread) {
         return;
+    }
     {
         std::scoped_lock lk(mMutex);
         mUpdateRequest = UpdateRequest{ .mStatsEpoch = statsEpoch, .mFrameNumber = frameNumber, .mStats = &stats };
@@ -45,14 +47,16 @@ void Worker::finishUpdate(Misc::FrameClock::time_point statsEpoch, std::uint32_t
     if (mThread) {
         std::unique_lock<std::mutex> lk(mMutex);
         mCV.wait(lk, [&] { return !mUpdateRequest.has_value(); });
-    } else
+    } else {
         update(statsEpoch, frameNumber, stats);
+    }
 }
 
 void Worker::gc() {
     const std::int32_t steps = Settings::lua().mGcStepsPerFrame;
-    if (steps <= 0)
+    if (steps <= 0) {
         return;
+    }
     if (!mThread) {
         mManager.gcStep(steps);
         return;
@@ -65,8 +69,9 @@ void Worker::gc() {
 }
 
 void Worker::finishGc() {
-    if (!mThread)
+    if (!mThread) {
         return;
+    }
     std::unique_lock<std::mutex> lk(mMutex);
     mGcRequest = false;
     mCV.wait(lk, [&] { return !mGcInProgress; });
@@ -93,8 +98,9 @@ void Worker::run() noexcept {
     while (true) {
         std::unique_lock<std::mutex> lk(mMutex);
         mCV.wait(lk, [&] { return mUpdateRequest.has_value() || mGcRequest || mJoinRequest; });
-        if (mJoinRequest)
+        if (mJoinRequest) {
             break;
+        }
 
         if (!mUpdateRequest.has_value()) {
             // GC step with the lock dropped: finishGc() can post its stop request
@@ -110,8 +116,9 @@ void Worker::run() noexcept {
             }
             lk.lock();
             mGcInProgress = false;
-            if (cycleFinished)
+            if (cycleFinished) {
                 mGcRequest = false;
+            }
             if (!mGcRequest) {
                 lk.unlock();
                 mCV.notify_one();

@@ -127,8 +127,9 @@ std::pair<std::int32_t, std::string_view> Lockpick::canBeEquipped(
     // Do not allow equip tools from inventory during attack
     if (MWBase::Environment::get().getMechanicsManager()->isAttackingOrSpell(npc)
         && !MWBase::Environment::get().getMechanicsManager()->isCastingSpell(npc)
-        && MWBase::Environment::get().getWindowManager()->isGuiMode())
+        && MWBase::Environment::get().getWindowManager()->isGuiMode()) {
         return { 0, "#{sCantEquipWeapWarning}" };
+    }
 
     return { 1, {} };
 }

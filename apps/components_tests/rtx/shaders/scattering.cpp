@@ -22,10 +22,12 @@ double phaseOf(const double g, const double cosine) {
 /// at `g = 0` whatever the angle; at six tenths, head-on `0.64 / (4 pi 0.064) = 0.7958`, broadside
 /// `0.64 / (4 pi 1.36^1.5) = 0.0321`, and backward `0.64 / (4 pi 2.56^1.5) = 0.0124`.
 TEST(RtxScatteringTest, henyeyGreensteinIsTheEvenShareWithNoAsymmetryAndItsCurveWithOne) {
-    for (const float cosine : { -1.0f, 0.0f, 0.5f, 1.0f })
+    for (const float cosine : { -1.0f, 0.0f, 0.5f, 1.0f }) {
         EXPECT_NEAR(henyeyGreenstein(0.0f, cosine), 0.25 / std::numbers::pi, 1.0e-7) << cosine;
-    for (const float cosine : { -1.0f, 0.0f, 1.0f })
+    }
+    for (const float cosine : { -1.0f, 0.0f, 1.0f }) {
         EXPECT_NEAR(henyeyGreenstein(0.6f, cosine), phaseOf(0.6, cosine), 1.0e-6 * phaseOf(0.6, cosine)) << cosine;
+    }
 }
 
 /// **Smoke's scattering is eight octaves, each a half of the light and of the asymmetry before it**:
@@ -44,8 +46,9 @@ TEST(RtxScatteringTest, smokeScattersAsEightOctavesOfHalvingLightAndAsymmetry) {
         }
         return total;
     };
-    for (const float cosine : { -1.0f, 0.0f, 1.0f })
+    for (const float cosine : { -1.0f, 0.0f, 1.0f }) {
         EXPECT_NEAR(smokeScatter(cosine), summed(cosine), 1.0e-5 * summed(cosine)) << cosine;
+    }
 
     // Simpson's rule over the cosine, `2 pi` for the azimuth: the solid angle's measure is `dc dphi`.
     constexpr std::int32_t sSteps = 4000;
@@ -63,8 +66,9 @@ TEST(RtxScatteringTest, smokeScattersAsEightOctavesOfHalvingLightAndAsymmetry) {
         { 0.0f, 3.17179f },
         { -1.0f, 4.68744f },
     } };
-    for (const auto& [cosine, gained] : sGained)
+    for (const auto& [cosine, gained] : sGained) {
         EXPECT_NEAR(smokeScatter(cosine) / henyeyGreenstein(0.6f, cosine), gained, 1.0e-4f) << cosine;
+    }
 }
 } // namespace
 } // namespace Rtx::Shaders

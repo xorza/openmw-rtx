@@ -82,8 +82,9 @@ TEST(RtxTemporalTurnsTest, parityAlternatesAndAFilterIsFreshAfterAFrameItDidNotR
     TemporalTurns turns;
     for (std::size_t at = 0; at < frames.size(); ++at) {
         const Frame& frame = frames[at];
-        if (frame.mResetBefore)
+        if (frame.mResetBefore) {
             turns.reset();
+        }
 
         const TemporalTurns::Step step = turns.next(frame.mRuns, frame.mNumber);
         EXPECT_EQ(step.mBefore, frame.mBefore) << "frame " << at;

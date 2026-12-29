@@ -13,8 +13,9 @@ namespace glm
 template <length_t L, typename T, qualifier Q>
 std::ostream& operator<<(std::ostream& stream, const vec<L, T, Q>& value) {
     for (length_t i = 0; i < L; ++i) {
-        if (i != 0)
+        if (i != 0) {
             stream << ' ';
+        }
         stream << value[i];
     }
     return stream;
@@ -30,8 +31,9 @@ std::ostream& operator<<(std::ostream& stream, const mat<C, R, T, Q>& value) {
     stream << '{' << std::endl;
     for (length_t i = 0; i < C; ++i) {
         stream << '\t';
-        for (length_t j = 0; j < R; ++j)
+        for (length_t j = 0; j < R; ++j) {
             stream << value[i][j] << ' ';
+        }
         stream << std::endl;
     }
     stream << '}' << std::endl;

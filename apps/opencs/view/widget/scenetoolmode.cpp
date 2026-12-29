@@ -18,13 +18,15 @@
 
 void CSVWidget::SceneToolMode::contextMenuEvent(QContextMenuEvent* event) {
     QMenu menu(this);
-    if (createContextMenu(&menu))
+    if (createContextMenu(&menu)) {
         menu.exec(event->globalPos());
+    }
 }
 
 bool CSVWidget::SceneToolMode::createContextMenu(QMenu* menu) {
-    if (mCurrent)
+    if (mCurrent) {
         return mCurrent->createContextMenu(menu);
+    }
 
     return false;
 }
@@ -36,22 +38,25 @@ void CSVWidget::SceneToolMode::adjustToolTip(const ModeButton* activeMode) {
 
     toolTip += "<p>(left click to change mode)";
 
-    if (createContextMenu(nullptr))
+    if (createContextMenu(nullptr)) {
         toolTip += "<br>(right click to access context menu)";
+    }
 
     setToolTip(toolTip);
 }
 
 void CSVWidget::SceneToolMode::setButton(std::map<ModeButton*, std::string>::iterator iter) {
-    for (auto iter2 = mButtons.cbegin(); iter2 != mButtons.end(); ++iter2)
+    for (auto iter2 = mButtons.cbegin(); iter2 != mButtons.end(); ++iter2) {
         iter2->first->setChecked(iter2 == iter);
+    }
 
     setIcon(iter->first->icon());
     adjustToolTip(iter->first);
 
     if (mCurrent != iter->first) {
-        if (mCurrent)
+        if (mCurrent) {
             mCurrent->deactivate(mToolbar);
+        }
 
         mCurrent = iter->first;
         mCurrent->activate(mToolbar);
@@ -81,8 +86,9 @@ void CSVWidget::SceneToolMode::showPanel(const QPoint& position) {
     mPanel->move(position);
     mPanel->show();
 
-    if (mFirst)
+    if (mFirst) {
         mFirst->setFocus(Qt::OtherFocusReason);
+    }
 }
 
 void CSVWidget::SceneToolMode::addButton(const std::string& icon, const std::string& id, const QString& tooltip) {
@@ -123,11 +129,12 @@ std::string CSVWidget::SceneToolMode::getCurrentId() const {
 }
 
 void CSVWidget::SceneToolMode::setButton(const std::string& id) {
-    for (auto iter = mButtons.begin(); iter != mButtons.end(); ++iter)
+    for (auto iter = mButtons.begin(); iter != mButtons.end(); ++iter) {
         if (iter->second == id) {
             setButton(iter);
             break;
         }
+    }
 }
 
 bool CSVWidget::SceneToolMode::event(QEvent* event) {
@@ -142,8 +149,9 @@ void CSVWidget::SceneToolMode::selected() {
     auto iter = mButtons.find(dynamic_cast<ModeButton*>(sender()));
 
     if (iter != mButtons.end()) {
-        if (!iter->first->hasKeepOpen())
+        if (!iter->first->hasKeepOpen()) {
             mPanel->hide();
+        }
 
         setButton(iter);
     }

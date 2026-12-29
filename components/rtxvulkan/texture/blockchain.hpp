@@ -49,8 +49,9 @@ struct BlockChain
     /// How many workgroups encode the chain: every level's blocks in whole groups of its own.
     constexpr std::uint32_t groups() const {
         std::uint32_t total = 0;
-        for (std::uint32_t at = 0; at < mCount; ++at)
+        for (std::uint32_t at = 0; at < mCount; ++at) {
             total += (mLevels[at].mBlocks + Shaders::BLOCK_ENCODE_WORKGROUP - 1) / Shaders::BLOCK_ENCODE_WORKGROUP;
+        }
         return total;
     }
 };

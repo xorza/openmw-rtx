@@ -189,15 +189,17 @@ std::vector<osg::ref_ptr<osg::StateSet>> createPasses(Resource::SceneManager* sc
         stateset->setTextureAttribute(0, it->mDiffuseMap);
         stateset->addUniform(UniformCollection::value().mDiffuseMap);
 
-        if (layerTileSize != 1.f)
+        if (layerTileSize != 1.f) {
             stateset->addUniform(LayerTexMat::value(layerTileSize));
+        }
 
         if (!blendmaps.empty()) {
             const osg::ref_ptr<osg::Texture2D>& blendmap = blendmaps.at(blendmapIndex++);
 
             stateset->setTextureAttribute(1, blendmap.get());
-            if (!esm4terrain)
+            if (!esm4terrain) {
                 stateset->addUniform(BlendmapTexMat::value(blendmapScale));
+            }
             stateset->addUniform(UniformCollection::value().mBlendMap);
         }
         if (isComposite) {

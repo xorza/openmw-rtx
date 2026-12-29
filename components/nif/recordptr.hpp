@@ -69,8 +69,9 @@ public:
 
         // Store the index for later
         const auto index = nif->get<std::int32_t>();
-        if (index < -1)
+        if (index < -1) {
             throw std::runtime_error(std::format("Invalid index: {}", index));
+        }
 
         mIndex = index;
     }
@@ -81,16 +82,18 @@ public:
         assert(mState == State::Index);
 #endif
 
-        if (mIndex < 0)
+        if (mIndex < 0) {
             mPtr = nullptr;
-        else {
+        } else {
             Record* const r = nif.getRecord(static_cast<std::size_t>(mIndex));
-            if (r == nullptr)
+            if (r == nullptr) {
                 throw std::runtime_error(std::format("Record at {} is nullptr", mIndex));
+            }
 
             X* const ptr = dynamic_cast<X*>(r);
-            if (ptr == nullptr)
+            if (ptr == nullptr) {
                 throw std::runtime_error(std::format("Failed to cast record pointer to {}", typeid(X).name()));
+            }
 
             mPtr = ptr;
         }
@@ -149,8 +152,9 @@ void readRecordList(NIFStream* nif, RecordListT<T>& list) {
 
 template <class T>
 void postRecordList(Reader& nif, RecordListT<T>& list) {
-    for (auto& value : list)
+    for (auto& value : list) {
         value.post(nif);
+    }
 }
 
 struct NiAVObject;

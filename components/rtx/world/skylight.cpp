@@ -154,16 +154,18 @@ float sunShareAt(float hour, const Sky::TimeOfDaySettings& times) {
     // through the night, since a rasterizer that has hidden the disc has no use for it; a tracer asks
     // this to decide whether to cast a shadow, so the gate that hides the disc is folded in, and the
     // ramp is bounded because it passes one where a sunrise window is longer than an hour.
-    if (!Sky::sunUp(hour, times))
+    if (!Sky::sunUp(hour, times)) {
         return 0.0f;
+    }
 
     return std::min(1.0f, Sky::sunDiscAlpha(hour, times));
 }
 
 float sunDescentPerHour(const Sky::TimeOfDaySettings& times) {
     const float day = dayLength(times);
-    if (!(day > 0.0f))
+    if (!(day > 0.0f)) {
         return 0.0f;
+    }
 
     // The disc stands at `swing - |east|` over a horizontal `hypot(swing, northing)`, so near
     // either end its elevation is that ratio times what the orbit has left to run — and the
@@ -176,8 +178,9 @@ float sunShareAloft(float hour, const Sky::TimeOfDaySettings& times) {
     // disc takes to fall that far.
     const float dip = std::sqrt(2.0f * sCloudAltitude / sWorldRadius);
     const float descent = sunDescentPerHour(times);
-    if (!(descent > 0.0f))
+    if (!(descent > 0.0f)) {
         return sunShareAt(hour, times);
+    }
 
     // The larger of the ramp read either side, because the layer's day is the ground's widened at both
     // ends: earlier in the morning and later in the evening are opposite shifts of one clock.

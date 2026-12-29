@@ -35,8 +35,9 @@ constexpr std::array sCounters{
 } // namespace
 
 ExtractionStats& ExtractionStats::operator+=(const ExtractionStats& other) {
-    for (const auto counter : sCounters)
+    for (const auto counter : sCounters) {
         this->*counter += other.*counter;
+    }
 
     mPreprocessed += other.mPreprocessed;
 

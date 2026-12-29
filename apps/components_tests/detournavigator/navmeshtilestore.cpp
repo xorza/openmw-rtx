@@ -402,10 +402,11 @@ TEST(DetourNavigatorGenerateNavMeshTileTest, aTileIsWrittenUnderItsMeshesKeyOnce
     bare.addObject(ObjectId(&pebble), collisionOf(pebble, "meshes/pebble.nif", ""), btTransform::getIdentity(),
         AreaType_ground, ObjectPlacement::Placed, nullptr);
     const auto bareMeshes = std::make_shared<ManagerMeshes>(bare);
-    for (const bool collectStats : { false, false, true })
+    for (const bool collectStats : { false, false, true }) {
         GenerateNavMeshTile(input.mWorldspace, input.mTilePosition, bareMeshes, input.mAgentBounds, input.mSettings,
             collectStats, tiles)
             .doWork();
+    }
     EXPECT_EQ(tiles->mWrites, 3u);
     const auto none = tiles->mTiles.find(keyOfMesh(input, *bare.getNewMesh(input.mWorldspace, input.mTilePosition)));
     ASSERT_NE(none, tiles->mTiles.end());

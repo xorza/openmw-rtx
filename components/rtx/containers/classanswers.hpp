@@ -18,9 +18,11 @@ public:
     /// What `type` answers: the table's, else `learn()`, kept while the table has room.
     template <class Learn>
     Answer of(const std::type_info& type, Learn&& learn) {
-        for (std::size_t at = 0; at < mHeld; ++at)
-            if (mLearned[at].mClass == &type)
+        for (std::size_t at = 0; at < mHeld; ++at) {
+            if (mLearned[at].mClass == &type) {
                 return mLearned[at].mAnswer;
+            }
+        }
 
         const Answer answer = learn();
         if (mHeld < Kept) {

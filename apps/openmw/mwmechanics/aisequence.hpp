@@ -78,8 +78,9 @@ public:
         mPackages.erase(std::remove_if(mPackages.begin(), mPackages.end(),
                             [&](auto& entry) {
                                 const bool doRemove = pred(entry);
-                                if (doRemove)
+                                if (doRemove) {
                                     onPackageRemoved(*entry);
+                                }
                                 return doRemove;
                             }),
             mPackages.end());
@@ -89,8 +90,9 @@ public:
     template <typename F>
     void erasePackageIf(const F&& pred) {
         auto it = std::find_if(mPackages.begin(), mPackages.end(), pred);
-        if (it == mPackages.end())
+        if (it == mPackages.end()) {
             return;
+        }
         erase(it);
     }
 

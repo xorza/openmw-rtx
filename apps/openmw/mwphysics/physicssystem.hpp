@@ -123,8 +123,9 @@ public:
         , mData(data) {}
 
     std::optional<std::pair<std::shared_ptr<Ptr>, std::reference_wrapper<FrameData>>> lock() {
-        if (auto locked = mPtr.lock())
+        if (auto locked = mPtr.lock()) {
             return { { std::move(locked), std::ref(mData) } };
+        }
         return std::nullopt;
     }
 

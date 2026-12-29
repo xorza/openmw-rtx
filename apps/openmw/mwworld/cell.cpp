@@ -18,8 +18,9 @@ namespace MWWorld
 namespace
 {
 std::string getDescription(const ESM4::World& value) {
-    if (!value.mEditorId.empty())
+    if (!value.mEditorId.empty()) {
         return value.mEditorId;
+    }
 
     return ESM::RefId(value.mId).serializeText();
 }
@@ -27,15 +28,17 @@ std::string getDescription(const ESM4::World& value) {
 std::string getCellDescription(const ESM4::Cell& cell, const ESM4::World* world) {
     std::string result;
 
-    if (!cell.mEditorId.empty())
+    if (!cell.mEditorId.empty()) {
         result = cell.mEditorId;
-    else if (world != nullptr && cell.isExterior())
+    } else if (world != nullptr && cell.isExterior()) {
         result = getDescription(*world);
-    else
+    } else {
         result = cell.mId.serializeText();
+    }
 
-    if (cell.isExterior())
+    if (cell.isExterior()) {
         result += " (" + std::to_string(cell.mX) + ", " + std::to_string(cell.mY) + ")";
+    }
 
     return result;
 }
@@ -63,16 +66,20 @@ Cell::Cell(const ESM4::Cell& cell)
     const MWWorld::ESMStore& store = *MWBase::Environment::get().getESMStore();
     const ESM4::World* world = store.get<ESM4::World>().search(mParent);
     if (isExterior()) {
-        if (world == nullptr)
+        if (world == nullptr) {
             throw std::runtime_error(
                 "Cell " + cell.mId.toDebugString() + " parent world " + mParent.toDebugString() + " is not found");
+        }
         mWaterHeight = world->mWaterLevel;
     }
-    if (!cell.mAcousticSpace.isZeroOrUnset())
+    if (!cell.mAcousticSpace.isZeroOrUnset()) {
         mAcousticSpace = store.get<ESM4::AcousticSpace>().search(cell.mAcousticSpace);
-    for (const ESM::FormId& regionId : cell.mRegions)
-        if (store.get<ESM4::Region>().search(regionId) != nullptr)
+    }
+    for (const ESM::FormId& regionId : cell.mRegions) {
+        if (store.get<ESM4::Region>().search(regionId) != nullptr) {
             mRegions.push_back(regionId);
+        }
+    }
     mDescription = getCellDescription(cell, world);
 }
 
@@ -95,20 +102,24 @@ Cell::Cell(const ESM::Cell& cell)
         .mFogColor = cell.mAmbi.mFog,
         .mFogDensity = cell.mAmbi.mFogDensity,
     } {
-    if (!cell.mRegion.empty())
+    if (!cell.mRegion.empty()) {
         mRegions.push_back(cell.mRegion);
+    }
     if (isExterior()) {
         mWaterHeight = -1.f;
         mHasWater = true;
-    } else
+    } else {
         mGridPos = {};
+    }
 }
 
 ESM::RefId Cell::getRegion(ESM::RegionDataType type) const {
-    if (!isEsm4())
+    if (!isEsm4()) {
         return mRegions.empty() ? ESM::RefId() : mRegions.front();
-    if (type == ESM::RegionDataType::None)
+    }
+    if (type == ESM::RegionDataType::None) {
         return ESM::RefId();
+    }
 
     // Search for the active ESM4 region of the given type
     const Store<ESM4::Region>& store = MWBase::Environment::get().getESMStore()->get<ESM4::Region>();
@@ -116,11 +127,13 @@ ESM::RefId Cell::getRegion(ESM::RegionDataType type) const {
     std::int32_t maxPriority = -1;
     for (const ESM::RefId& id : mRegions) {
         const ESM4::Region* region = store.search(id);
-        if (region == nullptr)
+        if (region == nullptr) {
             continue;
+        }
         const ESM4::Region::RegionData* data = region->getData(type);
-        if (data == nullptr)
+        if (data == nullptr) {
             continue;
+        }
         const std::int32_t priority = (data->mFlag == ESM4::Region::RDAT_Override ? 256 : 0) + data->mPriority;
         if (priority > maxPriority) {
             result = id;

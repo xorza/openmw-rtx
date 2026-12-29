@@ -179,8 +179,9 @@ public:
 
         std::vector<ESM::RefId>& spells = raceOrBthSgn.mPowers.mList;
 
-        if (rowToRemove < 0 || std::cmp_greater_equal(rowToRemove, spells.size()))
+        if (rowToRemove < 0 || std::cmp_greater_equal(rowToRemove, spells.size())) {
             throw std::runtime_error("index out of range");
+        }
 
         spells.erase(spells.begin() + rowToRemove);
 
@@ -206,8 +207,9 @@ public:
 
         std::vector<ESM::RefId>& spells = raceOrBthSgn.mPowers.mList;
 
-        if (subRowIndex < 0 || std::cmp_greater_equal(subRowIndex, spells.size()))
+        if (subRowIndex < 0 || std::cmp_greater_equal(subRowIndex, spells.size())) {
             throw std::runtime_error("index out of range");
+        }
 
         ESM::RefId spell = spells[static_cast<std::size_t>(subRowIndex)];
         switch (subColIndex) {
@@ -224,8 +226,9 @@ public:
 
         std::vector<ESM::RefId>& spells = raceOrBthSgn.mPowers.mList;
 
-        if (subRowIndex < 0 || std::cmp_greater_equal(subRowIndex, spells.size()))
+        if (subRowIndex < 0 || std::cmp_greater_equal(subRowIndex, spells.size())) {
             throw std::runtime_error("index out of range");
+        }
 
         ESM::RefId spell = spells[static_cast<std::size_t>(subRowIndex)];
         switch (subColIndex) {
@@ -283,8 +286,9 @@ public:
 
         std::vector<ESM::IndexedENAMstruct>& effectsList = magic.mEffects.mList;
 
-        if (rowToRemove < 0 || std::cmp_greater_equal(rowToRemove, effectsList.size()))
+        if (rowToRemove < 0 || std::cmp_greater_equal(rowToRemove, effectsList.size())) {
             throw std::runtime_error("index out of range");
+        }
 
         effectsList.erase(effectsList.begin() + rowToRemove);
         magic.mEffects.updateIndexes();
@@ -311,8 +315,9 @@ public:
 
         std::vector<ESM::IndexedENAMstruct>& effectsList = magic.mEffects.mList;
 
-        if (subRowIndex < 0 || std::cmp_greater_equal(subRowIndex, effectsList.size()))
+        if (subRowIndex < 0 || std::cmp_greater_equal(subRowIndex, effectsList.size())) {
             throw std::runtime_error("index out of range");
+        }
 
         ESM::ENAMstruct effect = effectsList[static_cast<std::size_t>(subRowIndex)].mData;
         bool targetSkill = false, targetAttribute = false;
@@ -328,16 +333,18 @@ public:
             case 0:
                 return ESM::MagicEffect::refIdToIndex(effect.mEffectID);
             case 1: {
-                if (targetSkill)
+                if (targetSkill) {
                     return ESM::Skill::refIdToIndex(effect.mSkill);
-                else
+                } else {
                     return QVariant();
+                }
             }
             case 2: {
-                if (targetAttribute)
+                if (targetAttribute) {
                     return ESM::Attribute::refIdToIndex(effect.mAttribute);
-                else
+                } else {
                     return QVariant();
+                }
             }
             case 3:
                 return effect.mRange;
@@ -360,8 +367,9 @@ public:
 
         std::vector<ESM::IndexedENAMstruct>& effectsList = magic.mEffects.mList;
 
-        if (subRowIndex < 0 || std::cmp_greater_equal(subRowIndex, effectsList.size()))
+        if (subRowIndex < 0 || std::cmp_greater_equal(subRowIndex, effectsList.size())) {
             throw std::runtime_error("index out of range");
+        }
 
         ESM::ENAMstruct effect = effectsList[static_cast<std::size_t>(subRowIndex)].mData;
         switch (subColIndex) {
@@ -374,10 +382,12 @@ public:
                     targetSkill = mgef.mData.mFlags & ESM::MagicEffect::TargetSkill;
                     targetAttribute = mgef.mData.mFlags & ESM::MagicEffect::TargetAttribute;
                 }
-                if (!targetSkill)
+                if (!targetSkill) {
                     effect.mSkill = ESM::RefId();
-                if (!targetAttribute)
+                }
+                if (!targetAttribute) {
                     effect.mAttribute = ESM::RefId();
+                }
                 break;
             }
             case 1: {

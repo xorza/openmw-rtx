@@ -140,8 +140,9 @@ void Pathgrid::selectAll() {
 
     const CSMWorld::Pathgrid* source = getPathgridSource();
     if (source) {
-        for (std::uint16_t i = 0; i < static_cast<std::uint16_t>(source->mPoints.size()); ++i)
+        for (std::uint16_t i = 0; i < static_cast<std::uint16_t>(source->mPoints.size()); ++i) {
             mSelected.push_back(i);
+        }
 
         createSelectedGeometry(*source);
     } else {
@@ -167,8 +168,9 @@ void Pathgrid::invertSelected() {
     const CSMWorld::Pathgrid* source = getPathgridSource();
     if (source) {
         for (std::uint16_t i = 0; i < static_cast<std::uint16_t>(source->mPoints.size()); ++i) {
-            if (std::find(temp.begin(), temp.end(), i) == temp.end())
+            if (std::find(temp.begin(), temp.end(), i) == temp.end()) {
                 mSelected.push_back(i);
+            }
         }
 
         createSelectedGeometry(*source);
@@ -385,11 +387,13 @@ void Pathgrid::applyRemoveNodes(CSMWorld::CommandMacro& commands) {
                     break;
                 }
 
-                if (source->mEdges[edge].mV0 > point)
+                if (source->mEdges[edge].mV0 > point) {
                     ++adjustment0;
+                }
 
-                if (source->mEdges[edge].mV1 > point)
+                if (source->mEdges[edge].mV1 > point) {
                     ++adjustment1;
+                }
             }
 
             if (adjustment0 != 0) {
@@ -524,8 +528,9 @@ void Pathgrid::removeSelectedGeometry() {
 }
 
 void Pathgrid::createDragGeometry(const osg::Vec3f& start, const osg::Vec3f& end, bool valid) {
-    if (mDragGeometry)
+    if (mDragGeometry) {
         mPathgridGroup->removeChild(mDragGeometry);
+    }
 
     mDragGeometry = new osg::Geometry();
 
@@ -563,8 +568,9 @@ const CSMWorld::Pathgrid* Pathgrid::getPathgridSource() {
 
 std::int32_t Pathgrid::edgeExists(const CSMWorld::Pathgrid& source, std::uint16_t node1, std::uint16_t node2) {
     for (std::size_t i = 0; i < source.mEdges.size(); ++i) {
-        if (source.mEdges[i].mV0 == node1 && source.mEdges[i].mV1 == node2)
+        if (source.mEdges[i].mV0 == node1 && source.mEdges[i].mV1 == node2) {
             return static_cast<std::int32_t>(i);
+        }
     }
 
     return -1;
@@ -605,14 +611,15 @@ std::int32_t Pathgrid::clampToCell(std::int32_t v) {
 
     // Each branch states its own case, kept apart to be read and changed as its own.
     // NOLINTBEGIN(bugprone-branch-clone)
-    if (mInterior)
+    if (mInterior) {
         return v;
-    else if (v > cellExtent)
+    } else if (v > cellExtent) {
         return cellExtent;
-    else if (v < 0)
+    } else if (v < 0) {
         return 0;
-    else
+    } else {
         return v;
+    }
     // NOLINTEND(bugprone-branch-clone)
 }
 } // namespace CSVRender

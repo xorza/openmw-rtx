@@ -54,10 +54,12 @@ void Probe::load(ESMReader& esm, bool& isDeleted) {
         }
     }
 
-    if (!hasName)
+    if (!hasName) {
         esm.fail("Missing NAME subrecord");
-    if (!hasData && !isDeleted)
+    }
+    if (!hasData && !isDeleted) {
         esm.fail("Missing PBDT subrecord");
+    }
 }
 
 void Probe::save(ESMWriter& esm, bool isDeleted) const {

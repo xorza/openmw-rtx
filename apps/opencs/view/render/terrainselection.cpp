@@ -77,8 +77,9 @@ void CSVRender::TerrainSelection::clearTemporarySelection() {
 }
 
 void CSVRender::TerrainSelection::activate() {
-    if (!mParentNode->containsNode(mSelectionNode))
+    if (!mParentNode->containsNode(mSelectionNode)) {
         mParentNode->addChild(mSelectionNode);
+    }
 }
 
 void CSVRender::TerrainSelection::deactivate() {
@@ -103,8 +104,9 @@ void CSVRender::TerrainSelection::update() {
     mGeometry->setVertexArray(vertices);
     osg::ref_ptr<osg::DrawArrays> drawArrays = new osg::DrawArrays(osg::PrimitiveSet::LINES);
     drawArrays->setCount(static_cast<GLsizei>(vertices->size()));
-    if (!vertices->empty())
+    if (!vertices->empty()) {
         mGeometry->addPrimitiveSet(drawArrays);
+    }
     mSelectionNode->addChild(mGeometry);
 }
 
@@ -294,8 +296,9 @@ bool CSVRender::TerrainSelection::noLandLoaded(const std::string& cellId) {
 }
 
 bool CSVRender::TerrainSelection::isLandLoaded(const std::string& cellId) {
-    if (!noCell(cellId) && !noLand(cellId) && !noLandLoaded(cellId))
+    if (!noCell(cellId) && !noLand(cellId) && !noLandLoaded(cellId)) {
         return true;
+    }
     return false;
 }
 

@@ -37,12 +37,13 @@ TEST(RtxTangentTest, theAxesComeBackExactlyWithTheirHandedness) {
         osg::Vec3f(0.0f, 0.0f, 1.0f),
         osg::Vec3f(0.0f, 0.0f, -1.0f),
     };
-    for (const osg::Vec3f& axis : axes)
+    for (const osg::Vec3f& axis : axes) {
         for (const float handedness : { 1.0f, -1.0f }) {
             EXPECT_EQ(
                 Shaders::unpackTangent(Shaders::packTangent(axis, handedness < 0.0f)), osg::Vec4f(axis, handedness))
                 << axis.x() << ' ' << axis.y() << ' ' << axis.z() << ' ' << handedness;
         }
+    }
 }
 
 /// A tangent of no length is none, whatever its handedness, and so is one the generator
@@ -75,11 +76,12 @@ TEST(RtxTangentTest, noLengthIsNoTangent) {
 TEST(RtxTangentTest, everyDirectionComesBackWithinTheBoundOfTheSteps) {
     const float bound = std::sqrt(4.5f) / 16383.0f + 1e-6f;
 
-    for (std::int32_t x = -3; x <= 3; ++x)
-        for (std::int32_t y = -3; y <= 3; ++y)
+    for (std::int32_t x = -3; x <= 3; ++x) {
+        for (std::int32_t y = -3; y <= 3; ++y) {
             for (std::int32_t z = -3; z <= 3; ++z) {
-                if (x == 0 && y == 0 && z == 0)
+                if (x == 0 && y == 0 && z == 0) {
                     continue;
+                }
 
                 const osg::Vec3f direction(static_cast<float>(x), static_cast<float>(y), static_cast<float>(z));
                 for (const float handedness : { 1.0f, -1.0f }) {
@@ -96,6 +98,8 @@ TEST(RtxTangentTest, everyDirectionComesBackWithinTheBoundOfTheSteps) {
                         << "the length was stored: " << x << ' ' << y << ' ' << z;
                 }
             }
+        }
+    }
 }
 
 /// **A normal's word reads back to its direction**, which a stored shape's normals rest on
@@ -112,9 +116,11 @@ TEST(RtxTangentTest, aNormalsWordReadsBackToItsDirection) {
         EXPECT_EQ(Shaders::unpackNormal(packed), direction) << x << ", " << y;
         EXPECT_EQ(Shaders::packNormal(Shaders::unpackNormal(packed)), packed) << x << ", " << y;
     };
-    for (std::uint32_t y = 0; y <= last; y += 97)
-        for (std::uint32_t x = 0; x <= last; x += 97)
+    for (std::uint32_t y = 0; y <= last; y += 97) {
+        for (std::uint32_t x = 0; x <= last; x += 97) {
             check(x, y);
+        }
+    }
     for (std::uint32_t along = 0; along <= last; ++along) {
         check(along, 0);
         check(along, last);
@@ -129,7 +135,7 @@ TEST(RtxTangentTest, aNormalsWordReadsBackToItsDirection) {
 TEST(RtxTangentTest, aNormalIsATangentWordWithNoHandedness) {
     EXPECT_EQ(Shaders::packNormal(osg::Vec3f(1.0f, 0.0f, 0.0f)), 0x9FFFFFFEu);
     EXPECT_EQ(Shaders::packNormal(osg::Vec3f(0.0f, 0.0f, 1.0f)), 0x9FFFBFFFu);
-    for (std::int32_t x = -2; x <= 2; ++x)
+    for (std::int32_t x = -2; x <= 2; ++x) {
         for (std::int32_t z = -2; z <= 2; ++z) {
             const osg::Vec3f direction(static_cast<float>(x), 1.0f, static_cast<float>(z));
             const std::uint32_t packed = Shaders::packNormal(direction);
@@ -138,6 +144,7 @@ TEST(RtxTangentTest, aNormalIsATangentWordWithNoHandedness) {
             const osg::Vec4f tangent = Shaders::unpackTangent(packed);
             EXPECT_EQ(Shaders::unpackNormal(packed), osg::Vec3f(tangent.x(), tangent.y(), tangent.z()));
         }
+    }
     EXPECT_EQ(Shaders::packNormal(osg::Vec3f()), 0u);
     EXPECT_EQ(Shaders::unpackNormal(0u), osg::Vec3f());
 }

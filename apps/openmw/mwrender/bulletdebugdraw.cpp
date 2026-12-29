@@ -167,10 +167,11 @@ void DebugDrawer::reportErrorWarning(const char* warningString) {
 void DebugDrawer::setDebugMode(std::int32_t isOn) {
     mDebugOn = (isOn != 0);
 
-    if (!mDebugOn)
+    if (!mDebugOn) {
         destroyGeometry();
-    else
+    } else {
         createGeometry();
+    }
 }
 
 std::int32_t DebugDrawer::getDebugMode() const {

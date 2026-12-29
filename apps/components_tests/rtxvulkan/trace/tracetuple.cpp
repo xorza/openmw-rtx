@@ -24,8 +24,9 @@ namespace
 /// tuples holds a place nothing fills.
 TEST(RtxTraceTupleTest, aTupleIsOneOfSixByItsSeaAndItsClass) {
     ASSERT_EQ(TraceTuple::sCount, 6u);
-    for (std::uint32_t at = 0; at < TraceTuple::sCount; ++at)
+    for (std::uint32_t at = 0; at < TraceTuple::sCount; ++at) {
         EXPECT_EQ(TraceTuple::at(at).index(), at);
+    }
 
     EXPECT_EQ((TraceTuple{ .mSea = false, .mClass = StageClass::Plain }).index(), 0u);
     EXPECT_EQ((TraceTuple{ .mSea = false, .mClass = StageClass::Maps }).index(), 1u);
@@ -70,7 +71,7 @@ TEST(RtxTraceStagesTest, theFrameDecidesWhichStagesItRecords) {
     const TraceTuple dry{ .mSea = false };
     const auto records
         = [](const Stage stage, const StageFrame& frame) { return recordsIn(rowOf(stage).mWhen, frame); };
-    for (const bool sun : { false, true })
+    for (const bool sun : { false, true }) {
         for (const std::uint32_t rays : { 0u, 1u, 3u }) {
             SCOPED_TRACE(std::string(sun ? "sun up, " : "sun down, ") + std::to_string(rays) + " rays");
             const StageFrame wet{ .mTuple = sea, .mSunUp = sun, .mBounceRays = rays };
@@ -81,13 +82,15 @@ TEST(RtxTraceStagesTest, theFrameDecidesWhichStagesItRecords) {
             EXPECT_FALSE(records(Stage::Media, arid));
             for (const StageFrame& frame : { wet, arid }) {
                 for (const Stage always :
-                    { Stage::Visibility, Stage::Paint, Stage::Direct, Stage::LampLists, Stage::Panes })
+                    { Stage::Visibility, Stage::Paint, Stage::Direct, Stage::LampLists, Stage::Panes }) {
                     EXPECT_TRUE(records(always, frame));
+                }
                 EXPECT_EQ(records(Stage::Bounce, frame), rays > 0);
                 EXPECT_EQ(records(Stage::Landing, frame), rays > 0);
                 EXPECT_EQ(records(Stage::Unbounced, frame), rays == 0);
             }
         }
+    }
 
     for (std::size_t row = 0; row < sStages.size(); ++row) {
         const bool walksWater = static_cast<Stage>(row) == Stage::Water || static_cast<Stage>(row) == Stage::Media;
@@ -105,8 +108,10 @@ TEST(RtxTraceStagesTest, everyRowNamesAShippedModuleAndTheRaysRowsStandTogether)
         EXPECT_TRUE(std::filesystem::exists(std::filesystem::path(OPENMW_RTX_SHADER_DIR) / stage.mModule))
             << stage.mModule << " is no module of " << OPENMW_RTX_SHADER_DIR;
         EXPECT_EQ(std::ranges::count(sStages, stage.mName, &StageRow::mName), 1) << stage.mName;
-        if (stage.mWhen == StageWhen::EachBounceRay && (row == 0 || sStages[row - 1].mWhen != StageWhen::EachBounceRay))
+        if (stage.mWhen == StageWhen::EachBounceRay
+            && (row == 0 || sStages[row - 1].mWhen != StageWhen::EachBounceRay)) {
             ++runs;
+        }
     }
     EXPECT_EQ(runs, 1u) << "the rows a bounce ray records, in more than one run";
     EXPECT_EQ(rowOf(Stage::Bounce).mWhen, StageWhen::EachBounceRay);

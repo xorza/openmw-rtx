@@ -15,15 +15,17 @@ PassStats& PassStats::operator+=(const PassStats& other) {
 
 double ContentStats::getMs() const {
     double total = 0.0;
-    for (const PassStats& pass : mPasses)
+    for (const PassStats& pass : mPasses) {
         total += pass.mKeyMs + pass.mFoundMs + pass.mRunMs;
+    }
 
     return total;
 }
 
 ContentStats& ContentStats::operator+=(const ContentStats& other) {
-    for (std::size_t at = 0; at < mPasses.size(); ++at)
+    for (std::size_t at = 0; at < mPasses.size(); ++at) {
         mPasses[at] += other.mPasses[at];
+    }
     mTexelReads += other.mTexelReads;
     mFileKeys += other.mFileKeys;
 

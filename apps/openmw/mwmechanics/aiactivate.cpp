@@ -25,8 +25,9 @@ bool AiActivate::execute(
 
     // Stop if the target doesn't exist
     // Really we should be checking whether the target is currently registered with the MechanicsManager
-    if (target == MWWorld::Ptr() || !target.getCellRef().getCount() || !target.getRefData().isEnabled())
+    if (target == MWWorld::Ptr() || !target.getCellRef().getCount() || !target.getRefData().isEnabled()) {
         return true;
+    }
 
     // Turn to target and move to it directly, without pathfinding.
     const osg::Vec3f targetDir = target.getRefData().getPosition().asVec3() - actor.getRefData().getPosition().asVec3();

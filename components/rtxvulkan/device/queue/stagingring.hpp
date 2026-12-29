@@ -80,12 +80,14 @@ public:
         std::span<const std::size_t> spare, SizeOf&& sizeOf, FreedAt&& freedAt, const std::uint64_t finished) {
         std::optional<std::size_t> best;
         for (std::size_t at = 0; at < spare.size(); ++at) {
-            if (finished < freedAt(spare[at]) + sStagingIdleSubmits)
+            if (finished < freedAt(spare[at]) + sStagingIdleSubmits) {
                 continue;
+            }
             const VkDeviceSize size = sizeOf(spare[at]);
             if (!best.has_value() || size > sizeOf(spare[*best])
-                || (size == sizeOf(spare[*best]) && spare[at] < spare[*best]))
+                || (size == sizeOf(spare[*best]) && spare[at] < spare[*best])) {
                 best = at;
+            }
         }
         return best;
     }
@@ -104,8 +106,9 @@ public:
         VkDeviceSize bestSize = 0;
         for (std::size_t at = 0; at < spare.size(); ++at) {
             const VkDeviceSize size = sizeOf(spare[at]);
-            if (size < bytes)
+            if (size < bytes) {
                 continue;
+            }
             if (!best.has_value() || size < bestSize || (size == bestSize && spare[at] < spare[*best])) {
                 best = at;
                 bestSize = size;

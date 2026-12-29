@@ -69,11 +69,13 @@ void Container::ensureCustomData(const MWWorld::Ptr& ptr) const {
 }
 
 bool Container::canBeHarvested(const MWWorld::ConstPtr& ptr) const {
-    if (!Settings::game().mGraphicHerbalism)
+    if (!Settings::game().mGraphicHerbalism) {
         return false;
+    }
     const MWRender::Animation* animation = MWBase::Environment::get().getWorld()->getAnimation(ptr);
-    if (animation == nullptr)
+    if (animation == nullptr) {
         return false;
+    }
 
     return animation->canBeHarvested();
 }
@@ -82,8 +84,9 @@ void Container::respawn(const MWWorld::Ptr& ptr) const {
     MWWorld::LiveCellRef<ESM::Container>* ref = ptr.get<ESM::Container>();
     if (ref->mBase->mFlags & ESM::Container::Respawn) {
         // Container was not touched, there is no need to modify its content.
-        if (ptr.getRefData().getCustomData() == nullptr)
+        if (ptr.getRefData().getCustomData() == nullptr) {
             return;
+        }
 
         MWBase::Environment::get().getWorld()->removeContainerScripts(ptr);
         ptr.getRefData().setCustomData(nullptr);
@@ -116,12 +119,14 @@ bool Container::useAnim() const {
 }
 
 std::unique_ptr<MWWorld::Action> Container::activate(const MWWorld::Ptr& ptr, const MWWorld::Ptr& actor) const {
-    if (!MWBase::Environment::get().getWindowManager()->isAllowed(MWGui::GW_Inventory))
+    if (!MWBase::Environment::get().getWindowManager()->isAllowed(MWGui::GW_Inventory)) {
         return std::make_unique<MWWorld::NullAction>();
+    }
 
     std::unique_ptr<MWWorld::Action> werewolfAction = getWerewolfRefusalAction(actor);
-    if (werewolfAction)
+    if (werewolfAction) {
         return werewolfAction;
+    }
 
     MWWorld::Ptr player = MWBase::Environment::get().getWorld()->getPlayerPtr();
     MWWorld::InventoryStore& invStore = player.getClass().getInventoryStore(player);
@@ -154,11 +159,13 @@ std::unique_ptr<MWWorld::Action> Container::activate(const MWWorld::Ptr& ptr, co
 
     if (!isLocked || hasKey) {
         if (!isTrapped) {
-            if (!canBeHarvested(ptr))
+            if (!canBeHarvested(ptr)) {
                 return std::make_unique<MWWorld::ActionOpen>(ptr);
+            }
 
-            if (hasToolTip(ptr))
+            if (hasToolTip(ptr)) {
                 return std::make_unique<MWWorld::ActionHarvest>(ptr);
+            }
 
             return std::make_unique<MWWorld::FailedAction>(std::string_view{}, ptr);
         } else {
@@ -191,8 +198,9 @@ ESM::RefId Container::getScript(const MWWorld::ConstPtr& ptr) const {
 }
 
 bool Container::hasToolTip(const MWWorld::ConstPtr& ptr) const {
-    if (const MWWorld::CustomData* data = ptr.getRefData().getCustomData())
+    if (const MWWorld::CustomData* data = ptr.getRefData().getCustomData()) {
         return !canBeHarvested(ptr) || data->asContainerCustomData().mStore.hasVisibleItems();
+    }
     return true;
 }
 
@@ -206,19 +214,22 @@ MWGui::ToolTipInfo Container::getToolTipInfo(const MWWorld::ConstPtr& ptr, std::
     std::string text;
     std::int32_t lockLevel = ptr.getCellRef().getLockLevel();
     if (lockLevel) {
-        if (ptr.getCellRef().isLocked())
+        if (ptr.getCellRef().isLocked()) {
             text += "\n#{sLockLevel}: " + MWGui::ToolTips::toString(lockLevel);
-        else
+        } else {
             text += "\n#{sUnlocked}";
+        }
     }
-    if (ptr.getCellRef().getTrap() != ESM::RefId())
+    if (ptr.getCellRef().getTrap() != ESM::RefId()) {
         text += "\n#{sTrapped}";
+    }
 
     if (MWBase::Environment::get().getWindowManager()->getFullHelp()) {
         info.extra += MWGui::ToolTips::getCellRefString(ptr.getCellRef());
         info.extra += MWGui::ToolTips::getMiscString(ref->mBase->mScript.getRefIdString(), "Script");
-        if (ptr.getCellRef().getRefId() == "stolen_goods")
+        if (ptr.getCellRef().getRefId() == "stolen_goods") {
             info.extra += "\nYou cannot use evidence chests";
+        }
     }
 
     info.text = std::move(text);
@@ -257,8 +268,9 @@ MWWorld::Ptr Container::copyToCellImpl(const MWWorld::ConstPtr& ptr, MWWorld::Ce
 }
 
 void Container::readAdditionalState(const MWWorld::Ptr& ptr, const ESM::ObjectState& state) const {
-    if (!state.mHasCustomState)
+    if (!state.mHasCustomState) {
         return;
+    }
 
     const ESM::ContainerState& containerState = state.asContainerState();
     ptr.getRefData().setCustomData(std::make_unique<ContainerCustomData>(containerState.mInventory));

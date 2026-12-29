@@ -70,15 +70,18 @@ EncodedColour stated(const osg::Vec4f& colour) {
 std::optional<TextureRole> roleBySampler(const osg::StateSet& stateSet, const std::uint32_t unit) {
     for (const auto& [name, uniform] : stateSet.getUniformList()) {
         const osg::Uniform* candidate = uniform.first.get();
-        if (candidate == nullptr || candidate->getType() != osg::Uniform::INT)
+        if (candidate == nullptr || candidate->getType() != osg::Uniform::INT) {
             continue;
+        }
 
         std::int32_t bound = -1;
-        if (!candidate->get(bound) || std::cmp_not_equal(bound, unit))
+        if (!candidate->get(bound) || std::cmp_not_equal(bound, unit)) {
             continue;
+        }
 
-        if (const std::optional<TextureRole> role = sTextureRoleNames.named(name))
+        if (const std::optional<TextureRole> role = sTextureRoleNames.named(name)) {
             return role;
+        }
     }
 
     return std::nullopt;
@@ -89,8 +92,9 @@ std::optional<TextureRole> roleBySampler(const osg::StateSet& stateSet, const st
 BlendKind blendKindOf(const osg::BlendFunc& blend) {
     const bool adds
         = blend.getDestination() == osg::BlendFunc::ONE || blend.getDestination() == osg::BlendFunc::DST_ALPHA;
-    if (!adds)
+    if (!adds) {
         return BlendKind::Over;
+    }
 
     return blend.getSource() == osg::BlendFunc::ONE ? BlendKind::AddWhole : BlendKind::Add;
 }
@@ -121,8 +125,9 @@ enum class StateRole
 StateRole roleOf(const osg::StateAttribute::Type type) {
     // The loader's own type, past OpenSceneGraph's: the role a unit is bound as, which the
     // texture loop reads.
-    if (type == SceneUtil::TextureType::AttributeType)
+    if (type == SceneUtil::TextureType::AttributeType) {
         return StateRole::Carried;
+    }
 
     switch (type) {
         case osg::StateAttribute::TEXTURE:
@@ -241,8 +246,9 @@ StateRole roleOf(const osg::StateAttribute::GLMode mode) {
 /// What one attribute of a state set says that this reader does not carry: nothing for a
 /// carried or a raster one, and for an examined one whatever the material reports unread.
 void readAttribute(const osg::StateAttribute& attribute, SurfaceDescription& material) {
-    if (roleOf(attribute.getType()) != StateRole::Examined)
+    if (roleOf(attribute.getType()) != StateRole::Examined) {
         return;
+    }
 
     switch (attribute.getType()) {
         case osg::StateAttribute::BLENDFUNC:
@@ -290,8 +296,9 @@ void readAttribute(const osg::StateAttribute& attribute, SurfaceDescription& mat
 /// The same for a mode, by what `value` turns on.
 void readMode(const osg::StateAttribute::GLMode mode, const osg::StateAttribute::GLModeValue value,
     SurfaceDescription& material) {
-    if (roleOf(mode) != StateRole::Examined)
+    if (roleOf(mode) != StateRole::Examined) {
         return;
+    }
 
     switch (mode) {
         case GL_FOG:
@@ -345,12 +352,14 @@ void readTransforms(const osg::StateSet& stateSet, SurfaceDescription& material,
         std::uint32_t unit = 0;
         const auto [past, failed] = std::from_chars(digits.data(), digits.data() + digits.size(), unit);
         if (failed != std::errc() || past != digits.data() + digits.size() || unit >= Shaders::MATERIAL_UNITS
-            || !SurfaceLocks::takes(locks.mTextureMatrices[unit], at->second.second))
+            || !SurfaceLocks::takes(locks.mTextureMatrices[unit], at->second.second)) {
             continue;
+        }
 
         osg::Matrixf transform;
-        if (!at->second.first->get(transform))
+        if (!at->second.first->get(transform)) {
             continue;
+        }
 
         // The matrix `NifOsg::UVController` builds: scaled about the middle of the texture and
         // then offset, `(p - o) * s + o + t` with `o` at a half. Undone here to the two numbers
@@ -369,8 +378,9 @@ bool SurfaceLocks::takesTexture(const TextureRole role, const osg::StateAttribut
     const std::uint32_t bit = 1u << static_cast<std::uint32_t>(role);
     bool lock = (mTextures & bit) != 0;
     const bool taken = takes(lock, flags);
-    if (lock)
+    if (lock) {
         mTextures |= bit;
+    }
     return taken;
 }
 
@@ -383,8 +393,9 @@ bool describeStateSet(const osg::StateSet& stateSet, SurfaceDescription& materia
     bool said = false;
 
     if (const osg::StateSet::RefAttributePair* colours = stateSet.getAttributePair(osg::StateAttribute::MATERIAL)) {
-        if (SurfaceLocks::takes(locks.mMaterial, colours->second))
+        if (SurfaceLocks::takes(locks.mMaterial, colours->second)) {
             readColours(*colours->first, material);
+        }
         said = true;
     }
 
@@ -396,30 +407,35 @@ bool describeStateSet(const osg::StateSet& stateSet, SurfaceDescription& materia
         const osg::StateSet::RefAttributePair* pair
             = stateSet.getTextureAttributePair(unit, osg::StateAttribute::TEXTURE);
         const osg::Texture* texture = pair != nullptr ? pair->first->asTexture() : nullptr;
-        if (texture == nullptr)
+        if (texture == nullptr) {
             continue;
+        }
 
         // **A unit nothing names is not a surface's**, whatever the shader visitor makes of unit nought. Every
         // loader names what it binds (`NifOsg` with a `TextureType`, the terrain with a sampler uniform), and the
         // hand-built state sets that do not are the rasterizer's own effects: the water's ripple particles, the
         // sky's dome. The one such picture both renderers draw, the rain, is named where it is built.
         std::optional<TextureRole> role = sTextureRoleNames.named(SceneUtil::getTextureType(stateSet, *texture, unit));
-        if (!role.has_value())
+        if (!role.has_value()) {
             role = roleBySampler(stateSet, unit);
-        if (!role.has_value())
+        }
+        if (!role.has_value()) {
             continue;
+        }
 
         said = true;
 
         const SurfaceMap map = mapOf(*role);
-        if (!locks.takesTexture(*role, pair->second))
+        if (!locks.takesTexture(*role, pair->second)) {
             continue;
+        }
 
         material.setTexture(map, texture);
         material.mUnits[static_cast<std::size_t>(map)] = static_cast<std::uint8_t>(unit);
-        if (map == SurfaceMap::Normal)
+        if (map == SurfaceMap::Normal) {
             material.mNormalHeight = *role == TextureRole::NormalHeight && texture->getImage(0) != nullptr
                 && carriesHeight(*texture->getImage(0));
+        }
     }
 
     // **The alpha test, its reference from wherever the visitor left it.** `Shader::ShaderVisitor` replaces the
@@ -430,8 +446,9 @@ bool describeStateSet(const osg::StateSet& stateSet, SurfaceDescription& materia
         tested != nullptr && SurfaceLocks::takes(locks.mAlphaFunc, tested->second)) {
         const auto* alpha = static_cast<const osg::AlphaFunc*>(tested->first.get());
         float reference = alpha->getReferenceValue();
-        if (const osg::StateSet::RefUniformPair* carried = findUniform(stateSet, "alphaRef"))
+        if (const osg::StateSet::RefUniformPair* carried = findUniform(stateSet, "alphaRef")) {
             carried->first->get(reference);
+        }
 
         // A test that cuts nothing is no test, and is one value whatever its reference: two
         // surfaces that differ in nothing else are one material.
@@ -441,8 +458,9 @@ bool describeStateSet(const osg::StateSet& stateSet, SurfaceDescription& materia
             .mPasses = static_cast<std::uint32_t>(alpha->getFunction() - osg::AlphaFunc::NEVER),
         };
         material.mAlphaTest = stated.cuts() ? stated : AlphaTest{};
-        if (material.mAlphaMode != AlphaMode::Blend)
+        if (material.mAlphaMode != AlphaMode::Blend) {
             material.mAlphaMode = material.mAlphaTest.cuts() ? AlphaMode::Cutout : AlphaMode::Opaque;
+        }
     }
 
     // Blending wins over testing, and the threshold survives for a renderer that would rather cut.
@@ -450,67 +468,84 @@ bool describeStateSet(const osg::StateSet& stateSet, SurfaceDescription& materia
     // keeps the two: a function attached with its mode off (`setAttributeAndModes(function, OFF)`, a parent's way
     // of turning a subgraph's blending off) blends nothing, and read by its presence it blended.
     if (const osg::StateSet::RefAttributePair* blended = stateSet.getAttributePair(osg::StateAttribute::BLENDFUNC);
-        blended != nullptr && SurfaceLocks::takes(locks.mBlendFunction, blended->second))
+        blended != nullptr && SurfaceLocks::takes(locks.mBlendFunction, blended->second)) {
         material.mBlend = blendKindOf(*static_cast<const osg::BlendFunc*>(blended->first.get()));
+    }
     if (const osg::StateAttribute::GLModeValue blend = stateSet.getMode(GL_BLEND);
-        blend != osg::StateAttribute::INHERIT && SurfaceLocks::takes(locks.mBlend, blend))
+        blend != osg::StateAttribute::INHERIT && SurfaceLocks::takes(locks.mBlend, blend)) {
         material.mAlphaMode = (blend & osg::StateAttribute::ON) ? AlphaMode::Blend
             : material.mAlphaTest.cuts()                        ? AlphaMode::Cutout
                                                                 : AlphaMode::Opaque;
+    }
 
     // Only ever off by the content: a stencil property drawing both faces, or a material file's
     // two-sided flag. The scene root turns it on for everything under it.
     if (const osg::StateAttribute::GLModeValue cull = stateSet.getMode(GL_CULL_FACE);
-        cull != osg::StateAttribute::INHERIT && SurfaceLocks::takes(locks.mCull, cull))
+        cull != osg::StateAttribute::INHERIT && SurfaceLocks::takes(locks.mCull, cull)) {
         material.mTwoSided = (cull & osg::StateAttribute::ON) == 0;
+    }
 
     // What `NifOsg::AlphaController` animates. `MWRender::TransparencyUpdater` writes the same
     // name beside `actorFade` to fade a whole actor, which is not the surface's own opacity and
     // is read by the walk as a fade instead.
-    if (const osg::StateSet::RefUniformPair* animated = findUniform(stateSet, "alpha"))
-        if (findUniform(stateSet, "actorFade") == nullptr && SurfaceLocks::takes(locks.mAlpha, animated->second))
+    if (const osg::StateSet::RefUniformPair* animated = findUniform(stateSet, "alpha")) {
+        if (findUniform(stateSet, "actorFade") == nullptr && SurfaceLocks::takes(locks.mAlpha, animated->second)) {
             animated->first->get(material.mOpacity);
+        }
+    }
 
     // What `NifOsg` sets white under a `NiTextureEffect` and `SceneUtil::GlowUpdater` sets to
     // the enchantment's colour. Read on its own lock rather than the texture's, because the
     // glow updater rewrites the texture every frame and the colour once.
-    if (const osg::StateSet::RefUniformPair* tint = findUniform(stateSet, "envMapColor"))
+    if (const osg::StateSet::RefUniformPair* tint = findUniform(stateSet, "envMapColor")) {
         if (SurfaceLocks::takes(locks.mEnvironmentColour, tint->second)) {
             osg::Vec4f colour;
-            if (tint->first->get(colour))
+            if (tint->first->get(colour)) {
                 material.mEnvironmentColour = stated(colour);
+            }
         }
+    }
 
     // What `NifOsg` hands the rasterizer beside a bump map: how it moves the environment map, and how it dims it.
-    if (const osg::StateSet::RefUniformPair* matrix = findUniform(stateSet, "bumpMapMatrix"))
+    if (const osg::StateSet::RefUniformPair* matrix = findUniform(stateSet, "bumpMapMatrix")) {
         if (SurfaceLocks::takes(locks.mBumpMatrix, matrix->second)) {
             osg::Matrix2 read;
-            if (matrix->first->get(read))
+            if (matrix->first->get(read)) {
                 material.mBumpMatrix = osg::Vec4f(read(0, 0), read(0, 1), read(1, 0), read(1, 1));
+            }
         }
-    if (const osg::StateSet::RefUniformPair* luma = findUniform(stateSet, "envMapLumaBias"))
-        if (SurfaceLocks::takes(locks.mBumpLuma, luma->second))
+    }
+    if (const osg::StateSet::RefUniformPair* luma = findUniform(stateSet, "envMapLumaBias")) {
+        if (SurfaceLocks::takes(locks.mBumpLuma, luma->second)) {
             luma->first->get(material.mBumpLuma);
+        }
+    }
 
     // The ambient the game overrides for a magic effect — `SceneUtil::configureSunAmbientOverride`.
-    if (const osg::StateSet::RefUniformPair* ambient = findUniform(stateSet, "sun.ambient"))
+    if (const osg::StateSet::RefUniformPair* ambient = findUniform(stateSet, "sun.ambient")) {
         if (SurfaceLocks::takes(locks.mAmbientOverride, ambient->second)) {
             osg::Vec4f colour;
-            if (ambient->first->get(colour))
+            if (ambient->first->get(colour)) {
                 material.mAmbientOverride = stated(colour);
+            }
         }
+    }
 
     readTransforms(stateSet, material, locks);
 
     // **Whatever else the state set states**, every attribute and mode, each carried, of the
     // raster pipeline, or unread.
-    for (const auto& [type, attribute] : stateSet.getAttributeList())
+    for (const auto& [type, attribute] : stateSet.getAttributeList()) {
         readAttribute(*attribute.first, material);
-    for (const osg::StateSet::AttributeList& unit : units)
-        for (const auto& [type, attribute] : unit)
+    }
+    for (const osg::StateSet::AttributeList& unit : units) {
+        for (const auto& [type, attribute] : unit) {
             readAttribute(*attribute.first, material);
-    for (const auto& [mode, value] : stateSet.getModeList())
+        }
+    }
+    for (const auto& [mode, value] : stateSet.getModeList()) {
         readMode(mode, value, material);
+    }
 
     return said;
 }
@@ -519,23 +554,30 @@ bool describesAnything(const osg::StateSet& stateSet) {
     // A texture or a uniform whatever it is: the reader reads several by name, and a key that
     // takes one too many costs a material read twice, where one too few is a material wrong.
     if (!stateSet.getTextureAttributeList().empty() || !stateSet.getTextureModeList().empty()
-        || !stateSet.getUniformList().empty())
+        || !stateSet.getUniformList().empty()) {
         return true;
+    }
 
-    for (const auto& [type, attribute] : stateSet.getAttributeList())
-        if (roleOf(attribute.first->getType()) != StateRole::Raster)
+    for (const auto& [type, attribute] : stateSet.getAttributeList()) {
+        if (roleOf(attribute.first->getType()) != StateRole::Raster) {
             return true;
-    for (const auto& [mode, value] : stateSet.getModeList())
-        if (roleOf(mode) != StateRole::Raster)
+        }
+    }
+    for (const auto& [mode, value] : stateSet.getModeList()) {
+        if (roleOf(mode) != StateRole::Raster) {
             return true;
+        }
+    }
 
     return false;
 }
 
 const osg::StateSet::RefUniformPair* findUniform(const osg::StateSet& stateSet, std::string_view name) {
-    for (const auto& [held, uniform] : stateSet.getUniformList())
-        if (held == name)
+    for (const auto& [held, uniform] : stateSet.getUniformList()) {
+        if (held == name) {
             return &uniform;
+        }
+    }
 
     return nullptr;
 }

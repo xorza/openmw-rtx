@@ -17,29 +17,33 @@
 using namespace MWGui;
 
 std::size_t MWGui::wrap(std::size_t index, std::size_t max, std::int32_t delta) {
-    if (max == 0)
+    if (max == 0) {
         return 0;
+    }
     if (delta >= 0) {
         auto absDelta = static_cast<std::uint32_t>(delta);
         // Each branch states its own case, kept apart to be read and changed as its own.
         // NOLINTBEGIN(bugprone-branch-clone)
-        if (absDelta >= max)
+        if (absDelta >= max) {
             return 0;
-        else if (index >= max - absDelta)
+        } else if (index >= max - absDelta) {
             return 0;
+        }
         // NOLINTEND(bugprone-branch-clone)
         return index + absDelta;
     }
     auto absDelta = static_cast<std::size_t>(-static_cast<std::ptrdiff_t>(delta));
     index = std::min(index, max);
-    if (index >= absDelta)
+    if (index >= absDelta) {
         return index - absDelta;
+    }
     return max - 1;
 }
 
 void MWGui::setControllerFocus(const std::vector<MyGUI::Button*>& buttons, std::size_t index, bool focused) {
-    if (index < buttons.size())
+    if (index < buttons.size()) {
         buttons[index]->setStateSelected(focused);
+    }
 }
 
 WindowBase::WindowBase(std::string_view parLayout)
@@ -47,23 +51,27 @@ WindowBase::WindowBase(std::string_view parLayout)
     mMainWidget->setVisible(false);
 
     auto* window = mMainWidget->castType<Window>(false);
-    if (!window)
+    if (!window) {
         return;
+    }
 
     MyGUI::Button* button = nullptr;
     MyGUI::VectorWidgetPtr widgets = window->getSkinWidgetsByName("Action");
     for (MyGUI::Widget* widget : widgets) {
-        if (widget->isUserString("SupportDoubleClick"))
+        if (widget->isUserString("SupportDoubleClick")) {
             button = widget->castType<MyGUI::Button>();
+        }
     }
 
-    if (button)
+    if (button) {
         button->eventMouseButtonDoubleClick += MyGUI::newDelegate(this, &WindowBase::onDoubleClick);
+    }
 }
 
 void WindowBase::onTitleDoubleClicked() {
-    if (MyGUI::InputManager::getInstance().isShiftPressed())
+    if (MyGUI::InputManager::getInstance().isShiftPressed()) {
         MWBase::Environment::get().getWindowManager()->toggleMaximized(this);
+    }
 }
 
 void WindowBase::onDoubleClick(MyGUI::Widget* /*sender*/) {
@@ -75,10 +83,11 @@ void WindowBase::setVisible(bool visible) {
     bool wasVisible = mMainWidget->getVisible();
     mMainWidget->setVisible(visible);
 
-    if (visible)
+    if (visible) {
         onOpen();
-    else if (wasVisible)
+    } else if (wasVisible) {
         onClose();
+    }
 }
 
 bool WindowBase::isVisible() const {
@@ -89,8 +98,9 @@ void WindowBase::center() {
     // Centre dialog
 
     MyGUI::IntSize layerSize = MyGUI::RenderManager::getInstance().getViewSize();
-    if (mMainWidget->getLayer())
+    if (mMainWidget->getLayer()) {
         layerSize = mMainWidget->getLayer()->getSize();
+    }
 
     MyGUI::IntCoord coord = mMainWidget->getCoord();
     coord.left = (layerSize.width - coord.width) / 2;
@@ -100,29 +110,35 @@ void WindowBase::center() {
 
 void WindowBase::clampWindowCoordinates(MyGUI::Window* window) {
     MyGUI::IntSize viewSize = MyGUI::RenderManager::getInstance().getViewSize();
-    if (window->getLayer())
+    if (window->getLayer()) {
         viewSize = window->getLayer()->getSize();
+    }
 
     // Window's minimum size is larger than the screen size, can not clamp coordinates
     auto minSize = window->getMinSize();
-    if (minSize.width > viewSize.width || minSize.height > viewSize.height)
+    if (minSize.width > viewSize.width || minSize.height > viewSize.height) {
         return;
+    }
 
     std::int32_t left = std::max(0, window->getPosition().left);
     std::int32_t top = std::max(0, window->getPosition().top);
     std::int32_t width = std::clamp(window->getSize().width, 0, viewSize.width);
     std::int32_t height = std::clamp(window->getSize().height, 0, viewSize.height);
-    if (left + width > viewSize.width)
+    if (left + width > viewSize.width) {
         left = viewSize.width - width;
+    }
 
-    if (top + height > viewSize.height)
+    if (top + height > viewSize.height) {
         top = viewSize.height - height;
+    }
 
-    if (window->getSize().width != width || window->getSize().height != height)
+    if (window->getSize().width != width || window->getSize().height != height) {
         window->setSize(width, height);
+    }
 
-    if (window->getPosition().left != left || window->getPosition().top != top)
+    if (window->getPosition().left != left || window->getPosition().top != top) {
         window->setPosition(left, top);
+    }
 }
 
 WindowModal::WindowModal(const std::string& parLayout)
@@ -149,21 +165,25 @@ NoDrop::NoDrop(DragAndDrop* drag, MyGUI::Widget* widget)
     , mTransparent(false) {}
 
 void NoDrop::onFrame(float dt) {
-    if (!mWidget)
+    if (!mWidget) {
         return;
+    }
 
     MyGUI::IntPoint mousePos = MyGUI::InputManager::getInstance().getMousePosition();
 
     if (mDrag->mIsOnDragAndDrop) {
         MyGUI::Widget* focus = MyGUI::InputManager::getInstance().getMouseFocusWidget();
-        while (focus && focus != mWidget)
+        while (focus && focus != mWidget) {
             focus = focus->getParent();
+        }
 
-        if (focus == mWidget)
+        if (focus == mWidget) {
             mTransparent = true;
+        }
     }
-    if (!mWidget->getAbsoluteCoord().inside(mousePos))
+    if (!mWidget->getAbsoluteCoord().inside(mousePos)) {
         mTransparent = false;
+    }
 
     if (mTransparent) {
         mWidget->setNeedMouseFocus(false); // Allow click-through
@@ -175,8 +195,9 @@ void NoDrop::onFrame(float dt) {
 }
 
 void NoDrop::setAlpha(float alpha) {
-    if (mWidget)
+    if (mWidget) {
         mWidget->setAlpha(alpha);
+    }
 }
 
 BookWindowBase::BookWindowBase(std::string_view parLayout)

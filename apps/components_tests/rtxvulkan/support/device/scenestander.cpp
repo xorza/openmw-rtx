@@ -60,8 +60,9 @@ SceneStander::SceneStander(ResidencyDevice& device)
     }()) {}
 
 SceneStander::~SceneStander() {
-    for (const BlockIndex block : mBlocks)
+    for (const BlockIndex block : mBlocks) {
         mDevice.releaseBlock(block);
+    }
 }
 
 void SceneStander::openFrame(ResidencyDevice& device) {
@@ -71,8 +72,9 @@ void SceneStander::openFrame(ResidencyDevice& device) {
         mLedger.blockArrived(block);
         mBlocks.push_back(block);
     }
-    for (const BlockIndex block : mEvents.mBlocksRefused)
+    for (const BlockIndex block : mEvents.mBlocksRefused) {
         mLedger.blockRefused(block);
+    }
 }
 
 Slot SceneStander::reserve(ResidencyDevice& device, const ClassIndex of, const SceneSlot scene,
@@ -91,8 +93,9 @@ Slot SceneStander::reserveSlot(ResidencyDevice& device, const ClassIndex of) {
         // failure in every build, as the harness's waits are, and not an assert, which a release build compiles
         // out and leaves a wait with no end.
         for (const WaitBound bound(std::chrono::seconds(30)); !mLedger.hasRoom(of);) {
-            if (bound.passed())
+            if (bound.passed()) {
                 throw std::runtime_error("a block the device never made");
+            }
             std::this_thread::yield();
             openFrame(device);
         }
@@ -104,8 +107,9 @@ Slot SceneStander::reserveSlot(ResidencyDevice& device, const ClassIndex of) {
 
 void SceneStander::buildStructure(const SceneSlot slot, const SceneDesc& scene, const MeshIndex mesh) {
     const MeshRange& range = scene.meshes().getRows()[mesh];
-    if (range.getTriangleCount() == 0)
+    if (range.getTriangleCount() == 0) {
         return;
+    }
     const StructureShape shape{ .mTriangles = range.getTriangleCount(),
         .mVertices = range.mVertices.mCount,
         .mRefits = range.mDeformed.has_value() };
@@ -121,30 +125,38 @@ void SceneStander::buildStructure(const SceneSlot slot, const SceneDesc& scene, 
 void SceneStander::structureOperations(
     const SceneSlot slot, const SceneDesc& scene, MeshesSeen& seen, const bool every) {
     const MeshTable& meshes = scene.meshes();
-    if (meshes.getFreedCount() != seen.mFreed)
-        for (const MeshIndex gone : meshes.getFreed())
+    if (meshes.getFreedCount() != seen.mFreed) {
+        for (const MeshIndex gone : meshes.getFreed()) {
             std::erase_if(mStructures, [&](const StructureStanding& standing) {
-                if (standing.mScene != slot || standing.mMesh != gone)
+                if (standing.mScene != slot || standing.mMesh != gone) {
                     return false;
+                }
                 mOps.push_back(DropStructure{ .mMesh = gone, .mFrom = standing.mSlot });
                 mFreed.push_back(standing.mSlot);
                 return true;
             });
+        }
+    }
     if (every) {
-        for (std::uint32_t at = 0; at < meshes.getRows().size(); ++at)
-            if (meshes.isLive(MeshIndex(at)))
+        for (std::uint32_t at = 0; at < meshes.getRows().size(); ++at) {
+            if (meshes.isLive(MeshIndex(at))) {
                 buildStructure(slot, scene, MeshIndex(at));
-    } else if (meshes.getRevision() != seen.mRevision)
-        for (const MeshIndex arrived : meshes.getArrived())
+            }
+        }
+    } else if (meshes.getRevision() != seen.mRevision) {
+        for (const MeshIndex arrived : meshes.getArrived()) {
             buildStructure(slot, scene, arrived);
+        }
+    }
     seen = MeshesSeen{ .mRevision = meshes.getRevision(), .mFreed = meshes.getFreedCount() };
 }
 
 void SceneStander::letGo(const SceneSlot scene, const TextureIndex texture) {
     std::erase_if(mStanding, [&](const Standing& standing) {
         const bool goes = standing.mScene == scene && (texture == sNoRow || standing.mTexture == texture);
-        if (goes)
+        if (goes) {
             mFreed.push_back(standing.mSlot);
+        }
         return goes;
     });
 }
@@ -172,13 +184,16 @@ void SceneStander::setScene(
 
     // A build places what it built; a hand-over follows only for something to stand, so a scene of nothing leaves
     // nothing deferred behind a build that waited.
-    if (textures.empty() && scene.meshes().getLiveCount() == 0)
+    if (textures.empty() && scene.meshes().getLiveCount() == 0) {
         return;
+    }
     extendScene(slot, scene, textures);
     mArrived.clear();
-    for (const Queued& queued : mQueued)
-        if (queued.mScene == slot)
+    for (const Queued& queued : mQueued) {
+        if (queued.mScene == slot) {
             mArrived.push_back(queued.mTexels);
+        }
+    }
     std::erase_if(mQueued, [&](const Queued& queued) { return queued.mScene == slot; });
     std::ignore = operationsFor(holder, slot, mArrived, {});
     MeshesSeen& seen = mMeshesSeen[at];
@@ -188,15 +203,18 @@ void SceneStander::setScene(
 }
 
 void SceneStander::extendScene(const SceneSlot slot, const SceneDesc& /*scene*/, std::span<const TextureData> arrived) {
-    for (const TextureData& texture : arrived)
+    for (const TextureData& texture : arrived) {
         mQueued.push_back(Queued{ .mScene = slot, .mTexels = texture });
+    }
 }
 
 void SceneStander::placeScene(SceneHolder& holder, const SceneSlot slot, const SceneDesc& scene) {
     mArrived.clear();
-    for (const Queued& queued : mQueued)
-        if (queued.mScene == slot)
+    for (const Queued& queued : mQueued) {
+        if (queued.mScene == slot) {
             mArrived.push_back(queued.mTexels);
+        }
+    }
     std::erase_if(mQueued, [&](const Queued& queued) { return queued.mScene == slot; });
     // What the scene freed since it was last read, as the device reads it: once its count of freed slots moves.
     std::uint64_t& seen = mFreedSeen[slot.isWorld() ? 0 : slot.getViewIndex() + 1];
@@ -218,19 +236,25 @@ std::span<const ResidencyOp> SceneStander::operationsFor(ResidencyDevice& device
     mOps.clear();
 
     // What the scene gave back since: what stood of it goes as residency's drops would.
-    for (const TextureIndex gone : freed)
-        for (const Standing& standing : mStanding)
-            if (standing.mScene == slot && standing.mTexture == gone)
+    for (const TextureIndex gone : freed) {
+        for (const Standing& standing : mStanding) {
+            if (standing.mScene == slot && standing.mTexture == gone) {
                 mOps.push_back(DropImage{ .mTexture = gone, .mFrom = standing.mSlot });
-    for (const ResidencyOp& op : mOps)
+            }
+        }
+    }
+    for (const ResidencyOp& op : mOps) {
         letGo(slot, std::get<DropImage>(op).mTexture);
+    }
 
     // Every source before every bake, as the device records them; what stood of a slot stood again goes as the
     // hand-over rides.
     mTexels.clear();
-    for (const TextureData& texture : textures)
-        if (texture.mSource != TextureSource::StandIn)
+    for (const TextureData& texture : textures) {
+        if (texture.mSource != TextureSource::StandIn) {
             mTexels.push_back(texture);
+        }
+    }
     std::ranges::stable_sort(mTexels, {}, [](const TextureData& texture) {
         return texture.mSource == TextureSource::File ? 0 : texture.mSource == TextureSource::SpriteBake ? 1 : 2;
     });
@@ -248,14 +272,18 @@ std::span<const ResidencyOp> SceneStander::operationsFor(ResidencyDevice& device
             shape.mCompanion = TextureCompanion::Neutral;
         }
         const std::optional<ContentPrice> price = device.priceImage(shape);
-        if (!price.has_value())
+        if (!price.has_value()) {
             continue;
+        }
         std::optional<Slot> from;
-        for (const Standing& standing : mStanding)
-            if (standing.mScene == slot && standing.mTexture == texture.mSlot)
+        for (const Standing& standing : mStanding) {
+            if (standing.mScene == slot && standing.mTexture == texture.mSlot) {
                 from = standing.mSlot;
-        if (from.has_value())
+            }
+        }
+        if (from.has_value()) {
             letGo(slot, texture.mSlot);
+        }
         const ClassIndex of = mLedger.classOf(SlotKind::Image, price->mBytes, price->mAlignment);
         const Slot to = reserve(device, of, slot, texture.mSlot, shape);
         mOps.push_back(StandImage{ .mTexture = texture.mSlot,
@@ -288,8 +316,9 @@ std::map<const ResidencyDevice*, std::unique_ptr<SceneStander>>& standers() {
 
 SceneStander& standerOf(ResidencyDevice& renderer) {
     std::unique_ptr<SceneStander>& stander = standers()[&renderer];
-    if (stander == nullptr)
+    if (stander == nullptr) {
         stander = std::make_unique<SceneStander>(renderer);
+    }
     return *stander;
 }
 

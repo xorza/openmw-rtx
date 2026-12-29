@@ -28,8 +28,9 @@ void ControlSwitch::clear() {
 
 bool ControlSwitch::get(std::string_view key) {
     auto it = mSwitches.find(key);
-    if (it == mSwitches.end())
+    if (it == mSwitches.end()) {
         throw std::runtime_error("Incorrect ControlSwitch: " + std::string(key));
+    }
     return it->second;
 }
 
@@ -39,8 +40,9 @@ void ControlSwitch::set(std::string_view key, bool value) {
         world->rotateObject(world->getPlayerPtr(), osg::Vec3f());
     }
     auto it = mSwitches.find(key);
-    if (it == mSwitches.end())
+    if (it == mSwitches.end()) {
         throw std::runtime_error("Incorrect ControlSwitch: " + std::string(key));
+    }
     it->second = value;
 }
 

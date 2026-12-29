@@ -107,16 +107,18 @@ Framed frameFrom(const Command& command) {
     framed.mWindow.mWidth = line.mSize.mWidth;
     framed.mWindow.mHeight = line.mSize.mHeight;
     framed.mWindow.mFieldOfView = line.mFieldOfView;
-    if (watched)
+    if (watched) {
         framed.mWindow.keepPlayersLimit();
+    }
     framed.mDay = line.mDay.mValue;
 
     // The settings the ray tracer reads, from one source and through the game's one derivation: the line's
     // where it names them, else the player's for a window or the shipped defaults' for a measured run
     // (`overLine`).
     const MWRender::RtxSettingValues values = overLine(line, [&] {
-        if (watched)
+        if (watched) {
             return MWRender::RtxSettingValues::fromRegistry();
+        }
         const MWRender::RtxSettingValues measured = measuredSettings(command.mShipped, line);
         return command.mVerb == Verb::Tour ? touredSettings(command.mShipped, measured) : measured;
     }());
@@ -140,12 +142,13 @@ Framed frameFrom(const Command& command) {
     framed.mSetup.mContentStore = std::visit(
         [&](const auto& choice) -> std::optional<std::filesystem::path> {
             using Choice = std::decay_t<decltype(choice)>;
-            if constexpr (std::is_same_v<Choice, GameContentCache>)
+            if constexpr (std::is_same_v<Choice, GameContentCache>) {
                 return command.mConfig.getCachePath() / Rtx::sContentStoreFolder;
-            else if constexpr (std::is_same_v<Choice, NoContentCache>)
+            } else if constexpr (std::is_same_v<Choice, NoContentCache>) {
                 return std::nullopt;
-            else
+            } else {
                 return choice;
+            }
         },
         line.mContentCache);
 
@@ -158,9 +161,10 @@ Framed frameFrom(const Command& command) {
     profile.mReconstruction = line.mReconstruction;
     derived.applyTo(profile);
 
-    if (watched)
+    if (watched) {
         framed.mAsks.mMenuBounces = HostAsks::MenuBounces{ .mIndirectLighting = derived.mIndirectLighting,
             .mBounceRays = static_cast<std::int32_t>(derived.mBounceRays) };
+    }
 
     return framed;
 }
@@ -171,11 +175,13 @@ ExitStatus runListViews() {
 
         // A place that fixes a condition is a different frame from the same camera at noon
         // under a clear sky, and this listing is how a view is found.
-        if (view.mPlace.mSky.mHour.has_value())
+        if (view.mPlace.mSky.mHour.has_value()) {
             Debug::getRawStdout() << " at " << describeHour(*view.mPlace.mSky.mHour);
+        }
 
-        if (view.mPlace.mSky.mWeather.has_value())
+        if (view.mPlace.mSky.mWeather.has_value()) {
             Debug::getRawStdout() << " in " << Rtx::nameOf(*view.mPlace.mSky.mWeather);
+        }
 
         Debug::getRawStdout() << "\n      " << view.mPlace.mNote << '\n';
     }
@@ -205,10 +211,11 @@ ExitStatus commandInfo(const Command& command) {
             .mRun = { .mValidation = validation },
         });
         Debug::getRawStdout() << renderer->describeDevice() << '\n';
-        if (command.mLine.mPrices)
+        if (command.mLine.mPrices) {
             Debug::getRawStdout() << '\n'
                                   << Rtx::describe(renderer->priceMemory()) << '\n'
                                   << Rtx::describe(std::span<const Rtx::CopyRate>(renderer->measureCopies()));
+        }
         return ExitStatus::Passed;
     } catch (const Rtx::Unsupported& obstacle) {
         Debug::getRawStdout() << obstacle.what() << '\n';
@@ -235,8 +242,9 @@ ExitStatus commandShot(const Command& command) {
     ShotPlan plan = planShot(command, frameFrom(command));
     const std::filesystem::path& against = command.mLine.mAgainst;
 
-    if (const Result<void, std::string> checked = checkAgainst(plan.mOut, against); !checked.isOk())
+    if (const Result<void, std::string> checked = checkAgainst(plan.mOut, against); !checked.isOk()) {
         throw std::runtime_error(checked.error());
+    }
 
     plan.mRun.mRequest.mKeepsPictures = !against.empty();
 
@@ -250,9 +258,11 @@ ExitStatus commandShot(const Command& command) {
 ExitStatus commandBench(const Command& command) {
     HostedRun run = planBench(command, frameFrom(command));
 
-    if (const std::optional<std::filesystem::path>& out = command.mLine.mOut; out.has_value())
-        if (const Result<void, std::string> checked = checkAgainst(*out, command.mLine.mAgainst); !checked.isOk())
+    if (const std::optional<std::filesystem::path>& out = command.mLine.mOut; out.has_value()) {
+        if (const Result<void, std::string> checked = checkAgainst(*out, command.mLine.mAgainst); !checked.isOk()) {
             throw std::runtime_error(checked.error());
+        }
+    }
 
     return runHosted(command, std::move(run)).mExitStatus;
 }
@@ -311,8 +321,9 @@ ExitStatus commandNoise(const Command& command) {
     std::filesystem::remove(record);
 
     const SessionResult ran = runHosted(command, std::move(noise.mRun));
-    if (ran.mExitStatus != ExitStatus::Passed)
+    if (ran.mExitStatus != ExitStatus::Passed) {
         return ran.mExitStatus;
+    }
     // A run that passed made its renderer, which noted the extents it traced at.
     assert(ran.mTraced.has_value());
     const PictureShelf& drawn = ran.mShelf;
@@ -345,15 +356,18 @@ ExitStatus commandFilm(const Command& command) {
     FilmRun film = planFilmRun(command, frameFrom(command));
     const FilmPlan& plan = film.mPlan;
     Debug::getRawStdout() << describePlan(plan) << std::flush;
-    if (command.mLine.mFilm.mPlan)
+    if (command.mLine.mFilm.mPlan) {
         return ExitStatus::Passed;
+    }
 
     const std::filesystem::path& frames = film.mFrames;
-    if (const std::size_t cleared = clearFrames(frames); cleared > 0)
+    if (const std::size_t cleared = clearFrames(frames); cleared > 0) {
         Debug::getRawStdout() << std::format("cleared {} frames of the last film\n", cleared);
+    }
 
-    if (const ExitStatus status = runHosted(command, std::move(film.mRun)).mExitStatus; status != ExitStatus::Passed)
+    if (const ExitStatus status = runHosted(command, std::move(film.mRun)).mExitStatus; status != ExitStatus::Passed) {
         return status;
+    }
 
     std::filesystem::path video = outOf(command) / command.mLine.mKeys.stem();
     video += ".mp4";
@@ -412,9 +426,11 @@ constexpr std::array<CommandRow, static_cast<std::size_t>(Verb::Count)> sCommand
 
 static_assert(
     [] {
-        for (std::size_t at = 0; at < sCommands.size(); ++at)
-            if (static_cast<std::size_t>(sCommands[at].mVerb) != at)
+        for (std::size_t at = 0; at < sCommands.size(); ++at) {
+            if (static_cast<std::size_t>(sCommands[at].mVerb) != at) {
                 return false;
+            }
+        }
         return true;
     }(),
     "a command out of the enum's order");
@@ -424,8 +440,9 @@ void printUsage(const bpo::options_description& options) {
                              "Usage: openmw-rtxtool <command> [options]\n\n"
                              "Commands:\n";
 
-    for (const CommandRow& row : sCommands)
+    for (const CommandRow& row : sCommands) {
         Debug::getRawStdout() << std::format("  {:<8} {}\n", verbName(row.mVerb), row.mSummary);
+    }
 
     Debug::getRawStdout()
         << "\nWith no arguments at all: a window on the ship at Seyda Neen, where the game starts.\n"
@@ -478,13 +495,15 @@ ExitStatus dispatch(std::int32_t argc, char* argv[]) {
     // **Every verb on one kind of core**, before any thread of the run starts. Eight legs of
     // `one-cell-walk` in turn: the walk's p99 read 1.75 to 1.85 ms in three of the four held
     // to the performance cores, and 2.42 to 2.96 ms in the four the system placed.
-    if (const std::size_t kept = Platform::Process::keepToPerformanceCores(); kept > 0)
+    if (const std::size_t kept = Platform::Process::keepToPerformanceCores(); kept > 0) {
         Log(Debug::Info) << "Kept to the " << kept << " logical CPUs of the performance cores";
+    }
 
     // Before the verb, as `--help` is: a switch that answers instead of the command is one
     // the command never sees.
-    if (variables["list-views"].as<bool>())
+    if (variables["list-views"].as<bool>()) {
         return runListViews();
+    }
 
     const std::optional<Verb> chosen = verbNamed(command);
     if (!chosen.has_value()) {
@@ -540,10 +559,12 @@ std::int32_t run(std::int32_t argc, char* argv[]) {
 int main(std::int32_t argc, char* argv[]) {
     // **Huge pages for a verb whose row asks them (`VerbPolicy::mRestartsOnHugePages`), before anything else**,
     // since the process this starts keeps no thread and no state of this one.
-    if (argc > 1)
+    if (argc > 1) {
         if (const std::optional<RtxTool::Verb> verb = RtxTool::verbNamed(argv[1]);
-            verb.has_value() && RtxTool::policyOf(*verb).mRestartsOnHugePages)
+            verb.has_value() && RtxTool::policyOf(*verb).mRestartsOnHugePages) {
             Platform::Process::restartOnHugePages(argv);
+        }
+    }
 
     // The catcher's box is off and the catcher is on: a dialog waiting for a click is a run that never finishes,
     // and a measured run that crashes or hangs should still leave the report a player's game would. Not

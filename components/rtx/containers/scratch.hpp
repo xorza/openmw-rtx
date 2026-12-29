@@ -22,8 +22,9 @@ template <class Buffer>
         buffer.reserve(count);
     }
 void reserveGrowing(Buffer& buffer, const std::size_t count) {
-    if (buffer.capacity() < count)
+    if (buffer.capacity() < count) {
         buffer.reserve(std::max(count, 2 * buffer.capacity()));
+    }
 }
 
 /// Values given back whole and taken again, so that what a row's vectors grew is room the next
@@ -128,8 +129,9 @@ public:
     /// `visit(object, spare)` over every object this made, lent or spare.
     template <class Visit>
     void forEach(Visit&& visit) const {
-        for (const std::unique_ptr<T>& object : mAll)
+        for (const std::unique_ptr<T>& object : mAll) {
             visit(*object, object->mIsSpare);
+        }
     }
 
 private:
@@ -170,8 +172,9 @@ concept Reusable = requires(Buffer& buffer) { buffer.reuse(); };
 /// tenant grew it to, which a pool lending one object to model after model converges on in every object it holds.
 template <class Buffer>
 void trimSlack(Buffer& buffer) {
-    if (buffer.capacity() > 2 * buffer.size())
+    if (buffer.capacity() > 2 * buffer.size()) {
         Buffer(std::make_move_iterator(buffer.begin()), std::make_move_iterator(buffer.end())).swap(buffer);
+    }
 }
 
 /// Empties `buffer`, and cuts its room back to `kept` elements where it stood past them: a buffer one large fill
@@ -186,8 +189,9 @@ template <std::default_initializable Buffer>
     }
 void emptyKeeping(Buffer& buffer, const std::size_t kept) {
     buffer.clear();
-    if (buffer.capacity() <= kept)
+    if (buffer.capacity() <= kept) {
         return;
+    }
     Buffer().swap(buffer);
     buffer.reserve(kept);
 }
@@ -200,17 +204,19 @@ void emptyKeeping(Buffer& buffer, const std::size_t kept) {
 template <class T, class... Buffers>
 void reuseKeeping(T& object, Buffers T::*... buffers) {
     [[maybe_unused]] const auto empty = []<class Buffer>(Buffer& buffer) {
-        if constexpr (Reusable<Buffer>)
+        if constexpr (Reusable<Buffer>) {
             buffer.reuse();
-        else
+        } else {
             buffer.clear();
+        }
     };
 
     T fresh;
     (std::swap(fresh.*buffers, object.*buffers), ...);
     (empty(fresh.*buffers), ...);
-    if constexpr (std::derived_from<T, Lent>)
+    if constexpr (std::derived_from<T, Lent>) {
         static_cast<Lent&>(fresh) = static_cast<const Lent&>(object);
+    }
     object = std::move(fresh);
 }
 } // namespace Rtx

@@ -30,19 +30,20 @@ std::vector<T> parseIgnoreList(const sol::table& options) {
     std::vector<T> ignore;
 
     if (const auto& ignoreObj = options.get<sol::optional<sol::object>>("ignore")) {
-        if (ignoreObj->is<MWLua::LObject>())
+        if (ignoreObj->is<MWLua::LObject>()) {
             ignore.push_back(ignoreObj->as<MWLua::LObject>().ptr());
-        else if (ignoreObj->is<MWLua::LObjectList>()) {
+        } else if (ignoreObj->is<MWLua::LObjectList>()) {
             for (const MWLua::ObjectId& id : *ignoreObj->as<MWLua::LObjectList>().mIds) {
                 ignore.push_back(MWLua::LObject(id).ptr());
             }
         } else {
             // ignoreObj->as throws if the type doesn't match, but an unchecked value.as crashes...
             ignoreObj->as<sol::lua_table>().for_each([&](const sol::object& _, const sol::object& value) {
-                if (value.is<MWLua::LObject>())
+                if (value.is<MWLua::LObject>()) {
                     ignore.push_back(value.as<MWLua::LObject>().ptr());
-                else
+                } else {
                     throw std::runtime_error("Table value is not a GameObject");
+                }
             });
         }
     }
@@ -51,8 +52,9 @@ std::vector<T> parseIgnoreList(const sol::table& options) {
 }
 
 std::optional<glm::vec3> toGlm(const std::optional<osg::Vec3f>& value) {
-    if (!value.has_value())
+    if (!value.has_value()) {
         return std::nullopt;
+    }
     return Misc::Convert::toGlm(*value);
 }
 } // namespace
@@ -76,23 +78,26 @@ sol::table initNearbyPackage(const Context& context) {
         = lua.new_usertype<MWPhysics::RayCastingResult>("RayCastingResult");
     rayResult["hit"] = sol::readonly_property([](const MWPhysics::RayCastingResult& r) { return r.mHit; });
     rayResult["hitPos"] = sol::readonly_property([](const MWPhysics::RayCastingResult& r) -> sol::optional<glm::vec3> {
-        if (r.mHit)
+        if (r.mHit) {
             return Misc::Convert::toGlm(r.mHitPos);
-        else
+        } else {
             return sol::nullopt;
+        }
     });
     rayResult["hitNormal"]
         = sol::readonly_property([](const MWPhysics::RayCastingResult& r) -> sol::optional<glm::vec3> {
-              if (r.mHit)
+              if (r.mHit) {
                   return Misc::Convert::toGlm(r.mHitNormal);
-              else
+              } else {
                   return sol::nullopt;
+              }
           });
     rayResult["hitObject"] = sol::readonly_property([](const MWPhysics::RayCastingResult& r) -> sol::optional<LObject> {
-        if (r.mHitObject.isEmpty())
+        if (r.mHitObject.isEmpty()) {
             return sol::nullopt;
-        else
+        } else {
             return LObject(getId(r.mHitObject));
+        }
     });
 
     api["COLLISION_TYPE"]
@@ -126,8 +131,9 @@ sol::table initNearbyPackage(const Context& context) {
             return rayCasting->castRay(from, to, ignore, {}, collisionType);
         } else {
             for (const auto& ptr : ignore) {
-                if (!ptr.isEmpty())
+                if (!ptr.isEmpty()) {
                     throw std::logic_error("Currently castRay doesn't support `ignore` when radius > 0");
+                }
             }
             return rayCasting->castSphere(from, to, radius, collisionType);
         }
@@ -187,8 +193,9 @@ sol::table initNearbyPackage(const Context& context) {
 
     api["getObjectByFormId"] = [](std::string_view formIdStr) -> LObject {
         ESM::RefId refId = ESM::RefId::deserializeText(formIdStr);
-        if (!refId.is<ESM::FormId>())
+        if (!refId.is<ESM::FormId>()) {
             throw std::runtime_error("FormId expected, got " + std::string(formIdStr) + "; use core.getFormId");
+        }
         return LObject(*refId.getIf<ESM::FormId>());
     };
 
@@ -250,31 +257,40 @@ sol::table initNearbyPackage(const Context& context) {
 
               if (options.has_value()) {
                   if (const auto& t = options->get<sol::optional<sol::table>>("agentBounds")) {
-                      if (const auto& v = t->get<sol::optional<DetourNavigator::CollisionShapeType>>("shapeType"))
+                      if (const auto& v = t->get<sol::optional<DetourNavigator::CollisionShapeType>>("shapeType")) {
                           agentBounds.mShapeType = *v;
-                      if (const auto& v = t->get<sol::optional<glm::vec3>>("halfExtents"))
+                      }
+                      if (const auto& v = t->get<sol::optional<glm::vec3>>("halfExtents")) {
                           agentBounds.mHalfExtents = Misc::Convert::toOsg(*v);
+                      }
                   }
-                  if (const auto& v = options->get<sol::optional<DetourNavigator::Flags>>("includeFlags"))
+                  if (const auto& v = options->get<sol::optional<DetourNavigator::Flags>>("includeFlags")) {
                       includeFlags = *v;
-                  if (const auto& t = options->get<sol::optional<sol::table>>("areaCosts")) {
-                      if (const auto& v = t->get<sol::optional<float>>("water"))
-                          areaCosts.mWater = *v;
-                      if (const auto& v = t->get<sol::optional<float>>("door"))
-                          areaCosts.mDoor = *v;
-                      if (const auto& v = t->get<sol::optional<float>>("pathgrid"))
-                          areaCosts.mPathgrid = *v;
-                      if (const auto& v = t->get<sol::optional<float>>("ground"))
-                          areaCosts.mGround = *v;
                   }
-                  if (const auto& v = options->get<sol::optional<float>>("destinationTolerance"))
+                  if (const auto& t = options->get<sol::optional<sol::table>>("areaCosts")) {
+                      if (const auto& v = t->get<sol::optional<float>>("water")) {
+                          areaCosts.mWater = *v;
+                      }
+                      if (const auto& v = t->get<sol::optional<float>>("door")) {
+                          areaCosts.mDoor = *v;
+                      }
+                      if (const auto& v = t->get<sol::optional<float>>("pathgrid")) {
+                          areaCosts.mPathgrid = *v;
+                      }
+                      if (const auto& v = t->get<sol::optional<float>>("ground")) {
+                          areaCosts.mGround = *v;
+                      }
+                  }
+                  if (const auto& v = options->get<sol::optional<float>>("destinationTolerance")) {
                       destinationTolerance = *v;
+                  }
                   if (const auto& t = options->get<sol::optional<sol::table>>("checkpoints")) {
                       for (const auto& [k, v] : *t) {
                           const std::int32_t index = k.as<std::int32_t>();
                           const osg::Vec3f position = Misc::Convert::toOsg(v.as<glm::vec3>());
-                          if (std::cmp_not_equal(index, checkpoints.size() + 1))
+                          if (std::cmp_not_equal(index, checkpoints.size() + 1)) {
                               throw std::runtime_error("checkpoints is not an array");
+                          }
                           checkpoints.push_back(position);
                       }
                   }
@@ -287,8 +303,9 @@ sol::table initNearbyPackage(const Context& context) {
                   includeFlags, areaCosts, destinationTolerance, checkpoints, std::back_inserter(path));
 
               sol::table result(lua, sol::create);
-              for (std::size_t i = 0; i < path.size(); ++i)
+              for (std::size_t i = 0; i < path.size(); ++i) {
                   result[i + 1] = Misc::Convert::toGlm(path[i]);
+              }
               return std::make_tuple(status, result);
           };
 
@@ -300,13 +317,16 @@ sol::table initNearbyPackage(const Context& context) {
 
               if (options.has_value()) {
                   if (const auto& t = options->get<sol::optional<sol::table>>("agentBounds")) {
-                      if (const auto& v = t->get<sol::optional<DetourNavigator::CollisionShapeType>>("shapeType"))
+                      if (const auto& v = t->get<sol::optional<DetourNavigator::CollisionShapeType>>("shapeType")) {
                           agentBounds.mShapeType = *v;
-                      if (const auto& v = t->get<sol::optional<glm::vec3>>("halfExtents"))
+                      }
+                      if (const auto& v = t->get<sol::optional<glm::vec3>>("halfExtents")) {
                           agentBounds.mHalfExtents = Misc::Convert::toOsg(*v);
+                      }
                   }
-                  if (const auto& v = options->get<sol::optional<DetourNavigator::Flags>>("includeFlags"))
+                  if (const auto& v = options->get<sol::optional<DetourNavigator::Flags>>("includeFlags")) {
                       includeFlags = *v;
+                  }
               }
 
               constexpr auto getRandom
@@ -326,13 +346,16 @@ sol::table initNearbyPackage(const Context& context) {
 
               if (options.has_value()) {
                   if (const auto& t = options->get<sol::optional<sol::table>>("agentBounds")) {
-                      if (const auto& v = t->get<sol::optional<DetourNavigator::CollisionShapeType>>("shapeType"))
+                      if (const auto& v = t->get<sol::optional<DetourNavigator::CollisionShapeType>>("shapeType")) {
                           agentBounds.mShapeType = *v;
-                      if (const auto& v = t->get<sol::optional<glm::vec3>>("halfExtents"))
+                      }
+                      if (const auto& v = t->get<sol::optional<glm::vec3>>("halfExtents")) {
                           agentBounds.mHalfExtents = Misc::Convert::toOsg(*v);
+                      }
                   }
-                  if (const auto& v = options->get<sol::optional<DetourNavigator::Flags>>("includeFlags"))
+                  if (const auto& v = options->get<sol::optional<DetourNavigator::Flags>>("includeFlags")) {
                       includeFlags = *v;
+                  }
               }
 
               return toGlm(DetourNavigator::raycast(
@@ -347,15 +370,19 @@ sol::table initNearbyPackage(const Context& context) {
 
         if (options.has_value()) {
             if (const auto& t = options->get<sol::optional<sol::table>>("agentBounds")) {
-                if (const auto& v = t->get<sol::optional<DetourNavigator::CollisionShapeType>>("shapeType"))
+                if (const auto& v = t->get<sol::optional<DetourNavigator::CollisionShapeType>>("shapeType")) {
                     agentBounds.mShapeType = *v;
-                if (const auto& v = t->get<sol::optional<glm::vec3>>("halfExtents"))
+                }
+                if (const auto& v = t->get<sol::optional<glm::vec3>>("halfExtents")) {
                     agentBounds.mHalfExtents = Misc::Convert::toOsg(*v);
+                }
             }
-            if (const auto& v = options->get<sol::optional<glm::vec3>>("searchAreaHalfExtents"))
+            if (const auto& v = options->get<sol::optional<glm::vec3>>("searchAreaHalfExtents")) {
                 searchAreaHalfExtents = Misc::Convert::toOsg(*v);
-            if (const auto& v = options->get<sol::optional<DetourNavigator::Flags>>("includeFlags"))
+            }
+            if (const auto& v = options->get<sol::optional<DetourNavigator::Flags>>("includeFlags")) {
                 includeFlags = *v;
+            }
         }
 
         if (!searchAreaHalfExtents.has_value()) {

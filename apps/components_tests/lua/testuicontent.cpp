@@ -19,8 +19,9 @@ struct LuaUiContentTest : Test
 
     LuaUi::ContentView makeContent(const sol::table& source) {
         auto result = mNew.call(source);
-        if (result.get_type() != sol::type::table)
+        if (result.get_type() != sol::type::table) {
             throw std::logic_error("Expected table");
+        }
         return LuaUi::ContentView(result.get<sol::table>());
     }
 

@@ -21,8 +21,9 @@ PaintedTexture::PaintedTexture(osg::Image* image) {
 }
 
 void PaintedTexture::paint(const ImageRegion& region) {
-    if (region.empty())
+    if (region.empty()) {
         return;
+    }
 
     assert(region.mX >= 0 && region.mY >= 0 && region.mX + region.mWidth <= getImage()->s()
         && region.mY + region.mHeight <= getImage()->t() && "painted outside the picture");
@@ -41,15 +42,18 @@ void PaintedTexture::paintAll() {
 Painted PaintedTexture::since(const std::uint32_t seen) const {
     const std::uint32_t now = mPaints;
     const std::uint32_t behind = now - seen;
-    if (behind == 0)
+    if (behind == 0) {
         return Painted{ .mRegion = {}, .mPaints = now };
+    }
 
-    if (behind > sRemembered)
+    if (behind > sRemembered) {
         return Painted{ .mRegion = whole(), .mPaints = now };
+    }
 
     ImageRegion region;
-    for (std::uint32_t paint = seen + 1; paint <= now; ++paint)
+    for (std::uint32_t paint = seen + 1; paint <= now; ++paint) {
         region = region.joined(mRecent[(paint - 1) % sRemembered]);
+    }
 
     return Painted{ .mRegion = region, .mPaints = now };
 }

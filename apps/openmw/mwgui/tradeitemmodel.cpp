@@ -22,10 +22,12 @@ bool TradeItemModel::allowedToUseItems() const {
 }
 
 ItemStack TradeItemModel::getItem(ModelIndex index) {
-    if (index < 0)
+    if (index < 0) {
         throw std::runtime_error("Invalid index supplied");
-    if (mItems.size() <= static_cast<std::size_t>(index))
+    }
+    if (mItems.size() <= static_cast<std::size_t>(index)) {
         throw std::runtime_error("Item index out of range");
+    }
     return mItems[static_cast<std::size_t>(index)];
 }
 
@@ -42,8 +44,9 @@ void TradeItemModel::borrowImpl(const ItemStack& item, std::vector<ItemStack>& o
             break;
         }
     }
-    if (!found)
+    if (!found) {
         out.push_back(item);
+    }
 }
 
 void TradeItemModel::unborrowImpl(const ItemStack& item, std::size_t count, std::vector<ItemStack>& out) {
@@ -51,17 +54,20 @@ void TradeItemModel::unborrowImpl(const ItemStack& item, std::size_t count, std:
     bool found = false;
     for (; it != out.end(); ++it) {
         if (it->mBase == item.mBase) {
-            if (it->mCount < count)
+            if (it->mCount < count) {
                 throw std::runtime_error("Not enough borrowed items to return");
+            }
             it->mCount -= count;
-            if (it->mCount == 0)
+            if (it->mCount == 0) {
                 out.erase(it);
+            }
             found = true;
             break;
         }
     }
-    if (!found)
+    if (!found) {
         throw std::runtime_error("Can't find borrowed item to return");
+    }
 }
 
 void TradeItemModel::borrowItemFromUs(ModelIndex itemIndex, std::size_t count) {
@@ -103,10 +109,11 @@ void TradeItemModel::updateBorrowed() {
         for (auto it = list.begin(); it != list.end();) {
             auto actualCount = static_cast<std::size_t>(it->mBase.getCellRef().getCount());
             it->mCount = std::min(actualCount, it->mCount);
-            if (it->mCount == 0)
+            if (it->mCount == 0) {
                 it = list.erase(it);
-            else
+            } else {
                 ++it;
+            }
         }
     };
 
@@ -129,11 +136,13 @@ void TradeItemModel::transferItems() {
         ItemModel* sourceModel = itemStack.mCreator;
         std::size_t i = 0;
         for (; i < sourceModel->getItemCount(); ++i) {
-            if (itemStack.mBase == sourceModel->getItem(static_cast<ModelIndex>(i)).mBase)
+            if (itemStack.mBase == sourceModel->getItem(static_cast<ModelIndex>(i)).mBase) {
                 break;
+            }
         }
-        if (i == sourceModel->getItemCount())
+        if (i == sourceModel->getItemCount()) {
             throw std::runtime_error("The borrowed item disappeared");
+        }
 
         sourceModel->moveItem(sourceModel->getItem(static_cast<ModelIndex>(i)), itemStack.mCount, this,
             !Settings::game().mPreventMerchantEquipping);
@@ -146,8 +155,9 @@ void TradeItemModel::update() {
     mSourceModel->update();
 
     std::int32_t services = 0;
-    if (!mMerchant.isEmpty())
+    if (!mMerchant.isEmpty()) {
         services = mMerchant.getClass().getServices(mMerchant);
+    }
 
     mItems.clear();
     // add regular items
@@ -155,38 +165,45 @@ void TradeItemModel::update() {
         ItemStack item = mSourceModel->getItem(static_cast<ModelIndex>(i));
         if (!mMerchant.isEmpty()) {
             MWWorld::Ptr base = item.mBase;
-            if (base.getCellRef().getRefId() == MWWorld::ContainerStore::sGoldId)
+            if (base.getCellRef().getRefId() == MWWorld::ContainerStore::sGoldId) {
                 continue;
+            }
 
-            if (!base.getClass().showsInInventory(base))
+            if (!base.getClass().showsInInventory(base)) {
                 return;
+            }
 
-            if (!base.getClass().canSell(base, services))
+            if (!base.getClass().canSell(base, services)) {
                 continue;
+            }
 
             // Bound items may not be bought
-            if (item.mFlags & ItemStack::Flag_Bound)
+            if (item.mFlags & ItemStack::Flag_Bound) {
                 continue;
+            }
 
             // don't show equipped items
             if (mMerchant.getClass().hasInventoryStore(mMerchant)) {
                 MWWorld::InventoryStore& store = mMerchant.getClass().getInventoryStore(mMerchant);
-                if (store.isEquipped(base))
+                if (store.isEquipped(base)) {
                     continue;
+                }
             }
         }
 
         // don't show items that we borrowed to someone else
         for (ItemStack& itemStack : mBorrowedFromUs) {
             if (itemStack.mBase == item.mBase) {
-                if (item.mCount < itemStack.mCount)
+                if (item.mCount < itemStack.mCount) {
                     throw std::runtime_error("Lent more items than present");
+                }
                 item.mCount -= itemStack.mCount;
             }
         }
 
-        if (item.mCount > 0)
+        if (item.mCount > 0) {
             mItems.push_back(item);
+        }
     }
 
     // add items borrowed to us

@@ -51,8 +51,9 @@ KeyBindingPage::KeyBindingPage(CSMPrefs::Category& category, QWidget* parent)
     topLayout->setSizeConstraint(QLayout::SetMinAndMaxSize);
 
     // Add each option
-    for (auto& entry : category)
+    for (auto& entry : category) {
         addSetting(entry);
+    }
 
     setWidgetResizable(true);
     setWidget(topWidget);

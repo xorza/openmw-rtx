@@ -12,8 +12,9 @@ namespace
 {
 std::string_view removePseudoAsterisks(std::string_view phrase) {
     std::size_t lastNonAsteriskPos = phrase.find_last_not_of('\x7F');
-    if (lastNonAsteriskPos == std::string_view::npos)
+    if (lastNonAsteriskPos == std::string_view::npos) {
         return {};
+    }
     return phrase.substr(0, lastNonAsteriskPos + 1);
 }
 } // namespace
@@ -21,8 +22,9 @@ std::string_view removePseudoAsterisks(std::string_view phrase) {
 namespace MWDialogue
 {
 void KeywordSearch::seed(std::string_view keyword, std::string_view value) {
-    if (keyword.empty())
+    if (keyword.empty()) {
         return;
+    }
     buildTrie(keyword, value, 0, mRoot);
 }
 
@@ -38,23 +40,26 @@ void KeywordSearch::highlightKeywords(Point beg, Point end, std::vector<Match>& 
             Point prev = i;
             --prev;
             constexpr std::string_view wordSeparators = "\n\r \t'\"([";
-            if (wordSeparators.find(*prev) == std::string_view::npos)
+            if (wordSeparators.find(*prev) == std::string_view::npos) {
                 continue;
+            }
         }
 
         const Entry* current = &mRoot;
         for (Point it = i; it != end; ++it) {
             auto found = current->mChildren.find(Misc::StringUtils::toLower(*it));
-            if (found == current->mChildren.end())
+            if (found == current->mChildren.end()) {
                 break;
+            }
             current = &found->second;
             if (!current->mKeyword.empty()) {
                 std::string_view remainingText(it + 1, end);
                 std::string_view remainingKeyword
                     = std::string_view(current->mKeyword).substr(static_cast<std::size_t>(it + 1 - i));
-                if (Misc::StringUtils::ciStartsWith(remainingText, remainingKeyword))
+                if (Misc::StringUtils::ciStartsWith(remainingText, remainingKeyword)) {
                     matches.emplace_back(
                         i, i + static_cast<std::ptrdiff_t>(current->mKeyword.size()), current->mTopicId);
+                }
             }
         }
     }
@@ -71,8 +76,9 @@ void KeywordSearch::highlightKeywords(Point beg, Point end, std::vector<Match>& 
 
             auto next = it + 1;
 
-            if (next == matches.end())
+            if (next == matches.end()) {
                 break;
+            }
 
             if (it->mEnd <= next->mBeg) {
                 break; // no overlap
@@ -100,10 +106,12 @@ void KeywordSearch::buildTrie(std::string_view keyword, std::string_view topicId
     } else {
         if (!found->second.mKeyword.empty()) {
             std::string_view existingKeyword = found->second.mKeyword;
-            if (Misc::StringUtils::ciEqual(keyword, existingKeyword))
+            if (Misc::StringUtils::ciEqual(keyword, existingKeyword)) {
                 return;
-            if (depth >= existingKeyword.size())
+            }
+            if (depth >= existingKeyword.size()) {
                 throw std::runtime_error("unexpected trie depth");
+            }
             // Turn this Entry into a branch and append a leaf to hold its current ID
             if (depth + 1 < existingKeyword.size()) {
                 buildTrie(existingKeyword, found->second.mTopicId, depth + 1, found->second);
@@ -127,13 +135,15 @@ std::vector<KeywordSearch::Match> KeywordSearch::parseHyperText(
 
     for (;;) {
         const std::size_t posBegin = text.find('@', iterationPos);
-        if (posBegin != std::string::npos)
+        if (posBegin != std::string::npos) {
             posEnd = text.find('#', posBegin);
+        }
 
         if (posBegin != std::string::npos && posEnd != std::string::npos) {
-            if (posBegin != iterationPos)
+            if (posBegin != iterationPos) {
                 highlightKeywords(text.begin() + static_cast<std::ptrdiff_t>(iterationPos),
                     text.begin() + static_cast<std::ptrdiff_t>(posBegin), matches);
+            }
 
             Match token;
             token.mExplicit = true;
@@ -151,8 +161,9 @@ std::vector<KeywordSearch::Match> KeywordSearch::parseHyperText(
 
             iterationPos = posEnd + 1;
         } else {
-            if (iterationPos < text.size())
+            if (iterationPos < text.size()) {
                 highlightKeywords(text.begin() + static_cast<std::ptrdiff_t>(iterationPos), text.end(), matches);
+            }
             break;
         }
     }
@@ -161,8 +172,9 @@ std::vector<KeywordSearch::Match> KeywordSearch::parseHyperText(
 }
 
 std::string_view KeywordSearch::Match::getDisplayName() const {
-    if (mExplicit)
+    if (mExplicit) {
         return removePseudoAsterisks(std::string_view(mBeg + 1, mEnd - 1));
+    }
     return std::string_view(mBeg, mEnd);
 }
 } // namespace MWDialogue

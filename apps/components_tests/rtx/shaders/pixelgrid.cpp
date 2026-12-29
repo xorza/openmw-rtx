@@ -41,28 +41,33 @@ TEST(RtxPixelGridTest, aTracedPixelsRunIsTheShownPixelsWhoseCentreLandsOnIt) {
 /// traces for them.
 TEST(RtxPixelGridTest, theRunsCoverEveryShownPixelOnceAtEveryPairOfExtents) {
     const auto covers = [](const std::uint32_t shown, const std::uint32_t traced) {
-        if (shownPixelsFrom(0, shown, traced) != 0 || shownPixelsFrom(traced, shown, traced) != shown)
+        if (shownPixelsFrom(0, shown, traced) != 0 || shownPixelsFrom(traced, shown, traced) != shown) {
             return false;
+        }
         for (std::uint32_t pixel = 0; pixel < shown; ++pixel) {
             const std::uint32_t under = tracedPixelUnder(pixel, shown, traced);
             if (under >= traced || pixel < shownPixelsFrom(under, shown, traced)
-                || pixel >= shownPixelsFrom(under + 1, shown, traced))
+                || pixel >= shownPixelsFrom(under + 1, shown, traced)) {
                 return false;
+            }
         }
         return true;
     };
 
-    for (std::uint32_t shown = 1; shown <= 128; ++shown)
-        for (std::uint32_t traced = 1; traced <= 128; ++traced)
+    for (std::uint32_t shown = 1; shown <= 128; ++shown) {
+        for (std::uint32_t traced = 1; traced <= 128; ++traced) {
             ASSERT_TRUE(covers(shown, traced)) << shown << " shown over " << traced << " traced";
+        }
+    }
 
     constexpr std::array<std::uint32_t, 7> sides{ 720, 1080, 1440, 1920, 2160, 3840, 7680 };
     constexpr std::array<double, 6> scales{ 1.0, 1.0 / 1.5, 1.0 / 1.724, 0.5, 1.0 / 3.0, 1.5 };
-    for (const std::uint32_t shown : sides)
+    for (const std::uint32_t shown : sides) {
         for (const double scale : scales) {
             const auto traced = static_cast<std::uint32_t>(std::lround(shown * scale));
             ASSERT_TRUE(covers(shown, traced)) << shown << " shown over " << traced << " traced";
         }
+    }
 }
 } // namespace
 } // namespace Rtx

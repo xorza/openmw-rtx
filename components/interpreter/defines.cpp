@@ -80,8 +80,9 @@ bool findReplacement(std::string_view temp, std::size_t& i, std::size_t& start, 
     for (const auto& [name, methods] : sContextMethods) {
         const auto& method = dialogue ? methods.first : methods.second;
         if (check(temp, name, i, start)) {
-            if (method) // Not all variables are available outside of dialogue
+            if (method) { // Not all variables are available outside of dialogue
                 retval << (context.*method)();
+            }
             return true;
         }
     }

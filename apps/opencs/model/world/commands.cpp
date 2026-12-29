@@ -70,10 +70,12 @@ void CSMWorld::ImportLandTexturesCommand::redo() {
     std::unordered_map<std::uint16_t, std::uint16_t> indexMapping;
     for (std::uint16_t index : mOld) {
         // All indices are offset by 1 for a default texture
-        if (index == 0)
+        if (index == 0) {
             continue;
-        if (indexMapping.contains(index))
+        }
+        if (indexMapping.contains(index)) {
             continue;
+        }
         const CSMWorld::Record<ESM::LandTexture>* record
             = static_cast<LandTextureIdTable&>(mLtexs).searchRecord(index - 1, oldPlugin);
         if (!record || record->isDeleted()) {
@@ -326,8 +328,9 @@ void CSMWorld::ReorderRowsCommand::undo() {
     auto size = static_cast<std::int32_t>(mNewOrder.size());
     std::vector<std::int32_t> reverse(static_cast<std::size_t>(size));
 
-    for (std::int32_t i = 0; i < size; ++i)
+    for (std::int32_t i = 0; i < size; ++i) {
         reverse.at(static_cast<std::size_t>(mNewOrder[static_cast<std::size_t>(i)])) = i;
+    }
 
     mModel.reorderRows(mBaseIndex, reverse);
 }

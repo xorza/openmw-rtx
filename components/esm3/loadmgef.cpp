@@ -181,8 +181,9 @@ void MagicEffect::load(ESMReader& esm, bool& isDeleted) {
 
     std::int32_t index = -1;
     esm.getHNT(index, "INDX");
-    if (index < 0 || index >= Length)
+    if (index < 0 || index >= Length) {
         esm.fail("Invalid Index!");
+    }
 
     mId = indexToRefId(index);
 
@@ -203,8 +204,9 @@ void MagicEffect::load(ESMReader& esm, bool& isDeleted) {
     if (esm.getFormatVersion() == DefaultFormatVersion) {
         // don't allow mods to change fixed flags in the legacy format
         mData.mFlags &= (AllowSpellmaking | AllowEnchanting | NegativeLight);
-        if (index >= 0 && index < NumberOfHardcodedFlags)
+        if (index >= 0 && index < NumberOfHardcodedFlags) {
             mData.mFlags |= HardcodedFlags[index];
+        }
     }
 
     // vanilla MW accepts the _SND subrecords before or after DESC... I hope
@@ -349,8 +351,9 @@ RefId MagicEffect::getResistanceEffect(RefId effectId) {
     // <Effect, Effect providing resistance against first effect>
     static const std::unordered_map<RefId, RefId> effects = makeResistancesMap();
 
-    if (const auto it = effects.find(effectId); it != effects.end())
+    if (const auto it = effects.find(effectId); it != effects.end()) {
         return it->second;
+    }
 
     return {};
 }
@@ -417,8 +420,9 @@ std::unordered_map<RefId, RefId> makeWeaknessesMap() {
 RefId MagicEffect::getWeaknessEffect(RefId effectId) {
     static const std::unordered_map<RefId, RefId> effects = makeWeaknessesMap();
 
-    if (const auto it = effects.find(effectId); it != effects.end())
+    if (const auto it = effects.find(effectId); it != effects.end()) {
         return it->second;
+    }
 
     return {};
 }
@@ -730,8 +734,9 @@ template <typename Collection, typename Comparator = std::less<typename Collecti
 std::map<typename Collection::value_type, std::int32_t, Comparator> initToIndexMap(
     const Collection& data, Comparator comp = Comparator()) {
     std::map<typename Collection::value_type, std::int32_t, Comparator> map(comp);
-    for (std::size_t i = 0; i < data.size(); ++i)
+    for (std::size_t i = 0; i < data.size(); ++i) {
         map[data[i]] = static_cast<std::int32_t>(i);
+    }
     return map;
 }
 } // namespace
@@ -743,17 +748,22 @@ const std::map<RefId, std::int32_t> sMagicEffectIdToIndexMap = initToIndexMap(sM
 
 MagicEffect::MagnitudeDisplayType MagicEffect::getMagnitudeDisplayType() const {
     std::int32_t index = refIdToIndex(mId);
-    if (mData.mFlags & NoMagnitude)
+    if (mData.mFlags & NoMagnitude) {
         return MDT_None;
-    if (index == 84)
+    }
+    if (index == 84) {
         return MDT_TimesInt;
-    if (index == 59 || (index >= 64 && index <= 66))
+    }
+    if (index == 59 || (index >= 64 && index <= 66)) {
         return MDT_Feet;
-    if (index == 118 || index == 119)
+    }
+    if (index == 118 || index == 119) {
         return MDT_Level;
+    }
     if ((index >= 28 && index <= 36) || (index >= 90 && index <= 99) || index == 40 || index == 47 || index == 57
-        || index == 68)
+        || index == 68) {
         return MDT_Percentage;
+    }
 
     return MDT_Points;
 }
@@ -786,41 +796,47 @@ void MagicEffect::blank() {
 glm::vec4 MagicEffect::getColor() const {
     const glm::vec4 color{ static_cast<float>(mData.mRed) / 255.f, static_cast<float>(mData.mGreen) / 255.f,
         static_cast<float>(mData.mBlue) / 255.f, 1.f };
-    if (mData.mFlags & NegativeLight)
+    if (mData.mFlags & NegativeLight) {
         return glm::vec4(1.f, 1.f, 1.f, 2.f) - color;
+    }
     return color;
 }
 
 std::string_view MagicEffect::refIdToGmstString(RefId effectId) {
     std::int32_t index = refIdToIndex(effectId);
-    if (index < 0 || index >= Length)
+    if (index < 0 || index >= Length) {
         return {};
+    }
     return sGmstEffectIds[static_cast<std::size_t>(index)];
 }
 
 RefId MagicEffect::effectGmstIdToRefId(std::string_view gmstId) {
     auto it = sGmstEffectIdToIndexMap.find(gmstId);
-    if (it == sGmstEffectIdToIndexMap.end())
+    if (it == sGmstEffectIdToIndexMap.end()) {
         return {};
+    }
     return sMagicEffectIds[static_cast<std::size_t>(it->second)];
 }
 
 RefId MagicEffect::indexToRefId(std::int32_t index) {
-    if (index < 0 || index >= Length)
+    if (index < 0 || index >= Length) {
         return {};
+    }
     return sMagicEffectIds[static_cast<std::size_t>(index)];
 }
 
 std::int32_t MagicEffect::refIdToIndex(RefId effectId) {
     const auto it = sMagicEffectIdToIndexMap.find(effectId);
-    if (it != sMagicEffectIdToIndexMap.end())
+    if (it != sMagicEffectIdToIndexMap.end()) {
         return it->second;
+    }
     return -1;
 }
 
 std::string_view MagicEffect::indexToName(std::int32_t index) {
-    if (index < 0 || index >= Length)
+    if (index < 0 || index >= Length) {
         return {};
+    }
     return sMagicEffectIds[static_cast<std::size_t>(index)].getRefIdString();
 }
 } // namespace ESM

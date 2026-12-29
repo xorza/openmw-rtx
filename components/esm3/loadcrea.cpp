@@ -40,8 +40,9 @@ void toBinary(const Creature::NPDTstruct& src, EsmNPDTstruct& dst) {
     dst.mCombat = src.mCombat;
     dst.mMagic = src.mMagic;
     dst.mStealth = src.mStealth;
-    for (std::size_t i = 0; i < std::size(dst.mAttack); ++i)
+    for (std::size_t i = 0; i < std::size(dst.mAttack); ++i) {
         dst.mAttack[i] = src.mAttack[i];
+    }
     dst.mGold = src.mGold;
 }
 
@@ -60,8 +61,9 @@ void fromBinary(const EsmNPDTstruct& src, Creature::NPDTstruct& dst) {
     dst.mCombat = src.mCombat;
     dst.mMagic = src.mMagic;
     dst.mStealth = src.mStealth;
-    for (std::size_t i = 0; i < std::size(dst.mAttack); ++i)
+    for (std::size_t i = 0; i < std::size(dst.mAttack); ++i) {
         dst.mAttack[i] = src.mAttack[i];
+    }
     dst.mGold = src.mGold;
 }
 } // namespace
@@ -183,12 +185,15 @@ void Creature::load(ESMReader& esm, bool& isDeleted) {
         }
     }
 
-    if (!hasName)
+    if (!hasName) {
         esm.fail("Missing NAME subrecord");
-    if (!hasNpdt && !isDeleted)
+    }
+    if (!hasNpdt && !isDeleted) {
         esm.fail("Missing NPDT subrecord");
-    if (!hasFlags && !isDeleted)
+    }
+    if (!hasFlags && !isDeleted) {
         esm.fail("Missing FLAG subrecord");
+    }
 }
 
 void Creature::save(ESMWriter& esm, bool isDeleted) const {
@@ -238,8 +243,9 @@ void Creature::blank() {
     mData.mHealth = mData.mMana = mData.mFatigue = 0;
     mData.mSoul = 0;
     mData.mCombat = mData.mMagic = mData.mStealth = 0;
-    for (std::int32_t& i : mData.mAttack)
+    for (std::int32_t& i : mData.mAttack) {
         i = 0;
+    }
     mData.mGold = 0;
     mBloodType = 0;
     mFlags = 0;
@@ -263,8 +269,9 @@ const std::vector<Transport::Dest>& Creature::getTransport() const {
 
 std::int32_t Creature::NPDTstruct::getAttribute(ESM::RefId id) const {
     const auto it = mAttributes.find(id);
-    if (it != mAttributes.end())
+    if (it != mAttributes.end()) {
         return it->second;
+    }
     return 0;
 }
 } // namespace ESM

@@ -54,8 +54,9 @@ std::size_t vertexCountOf(const osg::Geometry& geometry) {
 /// the box would overwrite what it worked out from the bone spheres.
 osg::BoundingBoxf reachOf(const osg::Drawable& drawable) {
     const osg::BoundingSphere& sphere = drawable.getBound();
-    if (!sphere.valid())
+    if (!sphere.valid()) {
         return osg::BoundingBoxf();
+    }
 
     const osg::Vec3f centre(sphere.center());
     const osg::Vec3f reach(sphere.radius(), sphere.radius(), sphere.radius());
@@ -128,8 +129,9 @@ MeshIndex MeshResolver::resolve(
         model != nullptr ? modelNameOf(*model) : std::string_view());
     MeshReading reading;
     const Result<MeshRead, std::string> readMesh = mReader.read(mContent, read, model, reading);
-    if (!readMesh.isOk())
+    if (!readMesh.isOk()) {
         return refuse(drawable, model, readMesh.error());
+    }
 
     // Vertices and no triangle: nothing to place, and filed as a refusal is, with nothing to
     // report, so the next walk does not read and decode it again. Lines and points the reader
@@ -140,14 +142,16 @@ MeshIndex MeshResolver::resolve(
         return sNoRow;
     }
 
-    if (const Result<void, std::string> fits = MeshTable::checkFits(reading.mArrays); !fits.isOk())
+    if (const Result<void, std::string> fits = MeshTable::checkFits(reading.mArrays); !fits.isOk()) {
         return refuse(drawable, model, fits.error());
+    }
 
     mPacked.clear();
     const Result<MeshIndex, std::string> added
         = addMesh(read, mPacked.of(mPacked.append(reading.mArrays, reading.mShape)));
-    if (!added.isOk())
+    if (!added.isOk()) {
         return refuse(drawable, model, added.error());
+    }
 
     const MeshIndex mesh = added.value();
 
@@ -249,8 +253,9 @@ MeshIndex MeshResolver::refuse(const osg::Drawable& drawable, const osg::Node* m
 Result<MeshIndex, std::string> MeshResolver::addMesh(const DrawableRead& read, const PackedMesh& reading) {
     const Crash::NoteScope noted("adding the mesh \"{}\"", read.mGeometry->getName());
 
-    if (read.mDeform == Deform::None)
+    if (read.mDeform == Deform::None) {
         return mScene.addMesh(reading);
+    }
 
     // A deformer the mirror holds that fits this drawable — the same kind, the same targets
     // and exactly these vertices — is added once per skin and once per set of targets however
@@ -270,24 +275,28 @@ Result<MeshIndex, std::string> MeshResolver::addMesh(const DrawableRead& read, c
     DeformedMesh added;
     if (read.mDeform == Deform::Rig) {
         const Result<RigSpec, std::string> rig = readRig(*read.mRig);
-        if (!rig.isOk())
+        if (!rig.isOk()) {
             return Err{ rig.error() };
+        }
 
         const Result<void, std::string> posed
             = SceneDesc::checkPoses(rig.value().getVertexCount(), reading.mPositions.size());
-        if (!posed.isOk())
+        if (!posed.isOk()) {
             return Err{ posed.error() };
+        }
 
         added = mScene.addMesh(reading, rig.value());
     } else {
         const Result<MorphSpec, std::string> morph = readMorph(*read.mMorph);
-        if (!morph.isOk())
+        if (!morph.isOk()) {
             return Err{ morph.error() };
+        }
 
         const Result<void, std::string> posed
             = SceneDesc::checkPoses(morph.value().getVertexCount(), reading.mPositions.size());
-        if (!posed.isOk())
+        if (!posed.isOk()) {
             return Err{ posed.error() };
+        }
 
         added = mScene.addMesh(reading, morph.value());
     }
@@ -295,20 +304,23 @@ Result<MeshIndex, std::string> MeshResolver::addMesh(const DrawableRead& read, c
     if (held.mEntry != mDeformers.end()) {
         held.mEntry->second.mIndex = added.mDeformer;
         mDeformers.stamp(held.mEntry);
-    } else
+    } else {
         mDeformers.add(deformerKeyOf(read), Known<DeformerIndex>{ .mIndex = added.mDeformer });
+    }
 
     return added.mMesh;
 }
 
 MeshResolver::Held MeshResolver::holdDeformer(const DrawableRead& read) {
     Held held;
-    if (read.mDeform == Deform::None)
+    if (read.mDeform == Deform::None) {
         return held;
+    }
 
     held.mEntry = mDeformers.find(deformerKeyOf(read));
-    if (held.mEntry != mDeformers.end() && fits(held.mEntry->second.mIndex, read))
+    if (held.mEntry != mDeformers.end() && fits(held.mEntry->second.mIndex, read)) {
         held.mIndex = held.mEntry->second.mIndex;
+    }
 
     return held;
 }
@@ -325,8 +337,9 @@ void MeshResolver::stampDeformer(const Held& held) {
 /// A pose is rows and not vertices, which is why the mirror pays a few dozen matrices for what
 /// is actually moving.
 void MeshResolver::pose(const MeshIndex mesh, const DrawableRead& read, ExtractionStats& stats) {
-    if (read.mDeform == Deform::None)
+    if (read.mDeform == Deform::None) {
         return;
+    }
 
     if (read.mDeform == Deform::Rig) {
         const SceneUtil::RigGeometry& rig = *read.mRig;
@@ -351,8 +364,9 @@ void MeshResolver::pose(const MeshIndex mesh, const DrawableRead& read, Extracti
         // traversal left: a skeleton it skipped is one whose bones did not move. A bone the skeleton lacks is rows
         // of nought, as `cull` skips it.
         osg::Matrixf transform = skin.mTransform;
-        if (const osg::RefMatrix* skinToSkel = rig.getSkinToSkelMatrix())
+        if (const osg::RefMatrix* skinToSkel = rig.getSkinToSkelMatrix()) {
             transform = (*skinToSkel) * skin.mTransform;
+        }
 
         mBoneScratch.clear();
         mBoneScratch.reserve(bones.size());
@@ -370,9 +384,9 @@ void MeshResolver::pose(const MeshIndex mesh, const DrawableRead& read, Extracti
 
         // A body never posed is held at zeroed rows, which stand every vertex a bone moves at
         // the origin, and nothing is drawn of them.
-        if (!finite)
+        if (!finite) {
             holdPose(mesh, rig, osg::BoundingBoxf(osg::Vec3f(), osg::Vec3f()));
-        else {
+        } else {
             packRig(toGpuBone(transform), mBoneScratch, mPoseScratch);
             mScene.pose(mesh, mPoseScratch, reachOf(rig));
         }
@@ -382,14 +396,15 @@ void MeshResolver::pose(const MeshIndex mesh, const DrawableRead& read, Extracti
 
         mWeightScratch.clear();
         mWeightScratch.reserve(targets.size());
-        for (const SceneUtil::MorphGeometry::MorphTarget& target : targets)
+        for (const SceneUtil::MorphGeometry::MorphTarget& target : targets) {
             mWeightScratch.push_back(target.getWeight());
+        }
 
         // A face never posed is held at zeroed weights, which are its base, whose box the mesh
         // took as it arrived.
-        if (!std::ranges::all_of(mWeightScratch, [](float weight) { return std::isfinite(weight); }))
+        if (!std::ranges::all_of(mWeightScratch, [](float weight) { return std::isfinite(weight); })) {
             holdPose(mesh, morph, mScene.meshes().getRows()[mesh].mBounds);
-        else {
+        } else {
             packWeights(mWeightScratch, mPoseScratch);
             mScene.pose(mesh, mPoseScratch, reachOf(morph));
         }
@@ -404,8 +419,9 @@ void MeshResolver::holdPose(const MeshIndex mesh, const osg::Drawable& drawable,
     // are active, which an update may not. A body held a frame is the nearest the trace can come without building
     // its structure again.
     mScene.refusals().refuse(Refused::Mesh, drawable.getName(), "its pose is not a finite number");
-    if (mScene.meshes().getRows()[mesh].mDeformed.value().mPosed)
+    if (mScene.meshes().getRows()[mesh].mDeformed.value().mPosed) {
         return;
+    }
 
     mPoseScratch.assign(mScene.getMeshPose(mesh).size(), PoseWord{});
     mScene.pose(mesh, mPoseScratch, first);
@@ -425,20 +441,23 @@ Result<RigSpec, std::string> MeshResolver::readRig(const SceneUtil::RigGeometry&
     mRunScratch.assign(vertices, 0);
     mInfluenceScratch.clear();
     for (const auto& [weights, group] : skin->mInfluences) {
-        if (weights.size() > Shaders::RUN_COUNT_MASK)
+        if (weights.size() > Shaders::RUN_COUNT_MASK) {
             return Err{ "a vertex of it is skinned by " + std::to_string(weights.size()) + " bones, past the "
                 + std::to_string(Shaders::RUN_COUNT_MASK) + " a run word holds" };
+        }
 
         const auto first = static_cast<std::uint32_t>(mInfluenceScratch.size());
         for (const auto& [bone, weight] : weights) {
             // **What the file says, held to what the skin is**: the kernel reads a bone's rows
             // at the index with no check of its own, so an index past the skin's bones reads
             // another mesh's pose, and a weight that is not a number poses a vertex at none.
-            if (bone >= skin->mBones.size())
+            if (bone >= skin->mBones.size()) {
                 return Err{ "its skin names bone " + std::to_string(bone) + " of "
                     + std::to_string(skin->mBones.size()) };
-            if (!std::isfinite(weight))
+            }
+            if (!std::isfinite(weight)) {
                 return Err{ std::string("its skin weighs a vertex by a number that is not finite") };
+            }
 
             mInfluenceScratch.push_back(Shaders::GpuInfluence{
                 .mBone = static_cast<std::uint32_t>(bone),
@@ -448,8 +467,9 @@ Result<RigSpec, std::string> MeshResolver::readRig(const SceneUtil::RigGeometry&
 
         const std::uint32_t run = Shaders::runWord(first, static_cast<std::uint32_t>(weights.size()));
         for (const std::uint16_t vertex : group) {
-            if (vertex >= vertices)
+            if (vertex >= vertices) {
                 return Err{ "its skin names vertex " + std::to_string(vertex) + " of " + std::to_string(vertices) };
+            }
 
             mRunScratch[vertex] = run;
         }
@@ -474,14 +494,16 @@ Result<MorphSpec, std::string> MeshResolver::readMorph(const SceneUtil::MorphGeo
     mOffsetScratch.assign(vertices * targets.size(), osg::Vec3f());
     for (std::size_t target = 1; target < targets.size(); ++target) {
         const osg::Vec3Array* offsets = targets[target].getOffsets();
-        if (offsets == nullptr)
+        if (offsets == nullptr) {
             continue;
+        }
 
         const std::size_t count = std::min<std::size_t>(offsets->size(), vertices);
         const auto read = offsets->begin();
         if (!std::all_of(read, read + static_cast<std::ptrdiff_t>(count),
-                [](const osg::Vec3f& offset) { return isFinite(offset); }))
+                [](const osg::Vec3f& offset) { return isFinite(offset); })) {
             return Err{ std::string("a target's offsets are not finite numbers") };
+        }
 
         std::copy_n(read, count, mOffsetScratch.begin() + static_cast<std::ptrdiff_t>(target * vertices));
     }

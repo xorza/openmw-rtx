@@ -32,11 +32,13 @@ void loadVarNames(const Script::SCHD& header, std::vector<std::string>& varNames
     // not using getHExact, vanilla doesn't seem to mind unused bytes at the end
     esm.getSubHeader();
     std::uint32_t left = esm.getSubSize();
-    if (left < s)
+    if (left < s) {
         esm.fail("SCVR string list is smaller than specified");
+    }
     esm.getExact(tmp.data(), s);
-    if (left > s)
+    if (left > s) {
         esm.skip(left - s); // skip the leftover junk
+    }
 
     // Set up the list of variable names
     varNames.resize(header.mNumShorts + header.mNumLongs + header.mNumFloats);
@@ -44,8 +46,9 @@ void loadVarNames(const Script::SCHD& header, std::vector<std::string>& varNames
     // The tmp buffer is a null-byte separated string list, we
     // just have to pick out one string at a time.
     if (tmp.empty()) {
-        if (!varNames.empty())
+        if (!varNames.empty()) {
             Log(Debug::Warning) << "SCVR with no variable names";
+        }
 
         return;
     }
@@ -111,13 +114,15 @@ void Script::load(ESMReader& esm, bool& isDeleted) {
                 break;
             }
             case fourCC("SCVR"):
-                if (!header.has_value())
+                if (!header.has_value()) {
                     esm.fail("SCVR is placed before SCHD record");
+                }
                 loadVarNames(*header, mVarNames, esm);
                 break;
             case fourCC("SCDT"): {
-                if (!header.has_value())
+                if (!header.has_value()) {
                     esm.fail("SCDT is placed before SCHD record");
+                }
 
                 // compiled script
                 esm.getSubHeader();
@@ -148,8 +153,9 @@ void Script::load(ESMReader& esm, bool& isDeleted) {
         }
     }
 
-    if (!header.has_value())
+    if (!header.has_value()) {
         esm.fail("Missing SCHD subrecord");
+    }
 }
 
 void Script::save(ESMWriter& esm, bool isDeleted) const {
@@ -171,8 +177,9 @@ void Script::save(ESMWriter& esm, bool isDeleted) const {
 
     if (!mVarNames.empty()) {
         esm.startSubRecord("SCVR");
-        for (const std::string& v : mVarNames)
+        for (const std::string& v : mVarNames) {
             esm.writeHCString(v);
+        }
         esm.endRecord("SCVR");
     }
 
@@ -192,10 +199,11 @@ void Script::blank() {
     mVarNames.clear();
     mScriptData.clear();
     const std::string& stringId = mId.getRefIdString();
-    if (stringId.find("::") != std::string::npos)
+    if (stringId.find("::") != std::string::npos) {
         mScriptText = "Begin \"" + stringId + "\"\n\nEnd " + stringId + "\n";
-    else
+    } else {
         mScriptText = "Begin " + stringId + "\n\nEnd " + stringId + "\n";
+    }
 }
 
 std::uint32_t computeScriptStringTableSize(const std::vector<std::string>& varNames) {

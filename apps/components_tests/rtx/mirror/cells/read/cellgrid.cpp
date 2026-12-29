@@ -91,10 +91,13 @@ TEST(RtxCellGridTest, theWalkOverTheDiscIsExactlyTheCellsInReachInOneOrder) {
         // (-2, -2) to (2, 2), and of its 25 cells the four corners stand sqrt(2) * 1.5 = 2.12
         // cells away and are out.
         std::vector<osg::Vec2i> expected;
-        for (std::int32_t x = -2; x <= 2; ++x)
-            for (std::int32_t y = -2; y <= 2; ++y)
-                if (!((x == -2 || x == 2) && (y == -2 || y == 2)))
+        for (std::int32_t x = -2; x <= 2; ++x) {
+            for (std::int32_t y = -2; y <= 2; ++y) {
+                if (!((x == -2 || x == 2) && (y == -2 || y == 2))) {
                     expected.emplace_back(x, y);
+                }
+            }
+        }
 
         EXPECT_EQ(walked, expected);
         EXPECT_EQ(walked.size(), std::size_t{ 21 });

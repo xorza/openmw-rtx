@@ -31,24 +31,29 @@ RtxWindow::RtxWindow(
     : mHasSurface(surface.has_value()) {
     // The backend's own flags, and no `SDL_GL_SetAttribute`: no GL context is ever made.
     mWindow.reset(openWindow(surface.value_or(SDL_WindowFlags{ 0 }), pixels));
-    if (mWindow == nullptr)
+    if (mWindow == nullptr) {
         throw Rtx::Unsupported(std::string("the window could not be made: ") + SDL_GetError());
-    if (const char* const driver = SDL_GetCurrentVideoDriver())
+    }
+    if (const char* const driver = SDL_GetCurrentVideoDriver()) {
         Crash::annotate("video driver", driver);
+    }
 
     // Hidden and not absent: a surface still needs a window, and a swapchain on one nobody is looking at
     // costs a present per frame, so a headless run is the same renderer rather than a second path.
-    if (hidden)
+    if (hidden) {
         return;
+    }
     SDL_ShowWindow(mWindow.get());
 
     // A hidden Wayland window takes the largest scale of any display, and keeps its size in
     // points on the display it shows on: a run's pixels are made again at that one's density.
-    if (!pixels.has_value())
+    if (!pixels.has_value()) {
         return;
+    }
     SDL_SyncWindow(mWindow.get());
-    if (readSize() == *pixels)
+    if (readSize() == *pixels) {
         return;
+    }
     const float density = SDLUtil::pixelDensity(mWindow.get());
     SDL_SetWindowSize(
         mWindow.get(), SDLUtil::windowPoints(pixels->x(), density), SDLUtil::windowPoints(pixels->y(), density));
@@ -73,8 +78,9 @@ void RtxWindow::fit(
         mAskedSince = now;
     }
 
-    if (now - mAskedSince < sSettleSeconds)
+    if (now - mAskedSince < sSettleSeconds) {
         return;
+    }
 
     apply(renderer, camera, presentation);
 }
@@ -94,8 +100,9 @@ void RtxWindow::apply(Rtx::Renderer& renderer, osg::Camera& camera, const Misc::
 }
 
 void RtxWindow::setTitle(const Misc::CStringView title) {
-    if ((SDL_GetWindowFlags(mWindow.get()) & SDL_WINDOW_HIDDEN) != 0)
+    if ((SDL_GetWindowFlags(mWindow.get()) & SDL_WINDOW_HIDDEN) != 0) {
         return;
+    }
 
     SDL_SetWindowTitle(mWindow.get(), title.c_str());
 }

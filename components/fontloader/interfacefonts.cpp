@@ -13,8 +13,9 @@ void InterfaceFonts::fit(const FontFit& fit) {
     // A bitmap font is not rasterized at a size, and a text drawn with one still takes the
     // new height.
     const bool resized = fit.mFontSize != getFit().mFontSize;
-    if (!mLoader.fit(fit) && !resized)
+    if (!mLoader.fit(fit) && !resized) {
         return;
+    }
 
     mTexts.refit(fit.mFontSize);
     mLists.refit(fit.mFontSize);

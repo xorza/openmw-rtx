@@ -236,7 +236,7 @@ TEST_F(RtxGuiDrawTest, aRegionWriteChangesItsRectangleAndNothingElse) {
     EXPECT_EQ(mRenderer.getTraffic().since(before),
         (DeviceTraffic{ .mBufferBytes = 0, .mImageBytes = 72, .mReadBackBytes = 0 }));
 
-    for (std::uint32_t row = 0; row < side; ++row)
+    for (std::uint32_t row = 0; row < side; ++row) {
         for (std::uint32_t column = 0; column < side; ++column) {
             const bool written = row == 2 && (column == 1 || column == 2);
             const std::array<std::uint8_t, 4> expected = written ? std::array<std::uint8_t, 4>{ 0, 255, 0, 255 }
@@ -245,6 +245,7 @@ TEST_F(RtxGuiDrawTest, aRegionWriteChangesItsRectangleAndNothingElse) {
             EXPECT_EQ(inTexture(texture, side, column, row), expected)
                 << "texel " << column << ", " << row << (written ? " was not written" : " was not left alone");
         }
+    }
 }
 
 /// A slot given back is taken over before the table grows.
@@ -319,8 +320,9 @@ TEST_F(RtxGuiDrawTest, texturesWrittenBeforeAnyIsReadEachHoldTheirOwn) {
 
         rows.clear();
         rows.reserve(std::size_t{ one.mSide } * one.mSide * 4);
-        for (std::uint32_t texel = 0; texel < one.mSide * one.mSide; ++texel)
+        for (std::uint32_t texel = 0; texel < one.mSide * one.mSide; ++texel) {
             rows.insert(rows.end(), one.mColour.begin(), one.mColour.end());
+        }
 
         Testing::writeTexture(mRenderer, one.mSlot, GuiRegion{ 0, 0, one.mSide, one.mSide }, rows);
     }
@@ -394,8 +396,9 @@ TEST_F(RtxGuiDrawTest, stagingLentInOneFrameIsNotLentAgainBeforeItsCopyHasRun) {
         drawQuad(textures[frame], -1.0f, 1.0f, 1.0f, -1.0f, Testing::packColour(255, 255, 255, 255));
     }
 
-    for (std::uint32_t frame = 0; frame < frames; ++frame)
+    for (std::uint32_t frame = 0; frame < frames; ++frame) {
         EXPECT_EQ(inTexture(textures[frame], 1, 0, 0), colourOf(frame)) << "frame " << frame;
+    }
 }
 
 /// A texture given back while a write to it is still pending is let go without complaint.
@@ -683,8 +686,9 @@ TEST_F(RtxGuiDrawTest, aTracedPictureFillsAGuiTextureAndSaysWhereItStops) {
     // path where the copy is the first thing to write it, and the second of the two starts from a texture the
     // first left where it found it, and must leave the picture the first drew.
     camera.mTransparentBackground = 0;
-    for (std::int32_t again = 0; again < 2; ++again)
+    for (std::int32_t again = 0; again < 2; ++again) {
         mProbe.tracePicture(texture, SceneSlot::world(), camera, GuiTraceOptions{});
+    }
 
     EXPECT_EQ(inTexture(texture, extent, 5, 8), (std::array<std::uint8_t, 4>{ 0, 0, 0, 255 }))
         << "past the sheet, and opaque";
@@ -958,9 +962,11 @@ TEST_F(RtxGuiDrawTest, aPictureCanBeOfASceneTheWorldDoesNotHold) {
         mProbe.tracePicture(texture, scene, camera, GuiTraceOptions{});
 
         std::uint32_t across = 0;
-        for (std::uint32_t x = 0; x < extent; ++x)
-            if (inTexture(texture, extent, x, 8)[3] != 0)
+        for (std::uint32_t x = 0; x < extent; ++x) {
+            if (inTexture(texture, extent, x, 8)[3] != 0) {
                 ++across;
+            }
+        }
 
         return across;
     };
@@ -1001,9 +1007,11 @@ TEST_F(RtxGuiDrawTest, aPlacementIntoAViewSceneReachesThePictureAndLeavesTheWorl
         mProbe.tracePicture(texture, scene, camera, GuiTraceOptions{});
 
         std::uint32_t across = 0;
-        for (std::uint32_t x = 0; x < extent; ++x)
-            if (inTexture(texture, extent, x, 8)[3] != 0)
+        for (std::uint32_t x = 0; x < extent; ++x) {
+            if (inTexture(texture, extent, x, 8)[3] != 0) {
                 ++across;
+            }
+        }
 
         return across;
     };
@@ -1136,8 +1144,9 @@ TEST_F(RtxGuiDrawTest, aPictureInsideTheInterfaceLeavesTheFramesExposureAlone) {
     // of it, which is exactly what a picture between the two must not change.
     const auto dimFrameAfterBright = [&](bool withPicture) {
         frame(bright, MeasuredExposure{}, HistoryLoss::Cut);
-        if (withPicture)
+        if (withPicture) {
             mProbe.tracePicture(texture, SceneSlot::world(), picture, GuiTraceOptions{});
+        }
 
         return frame(dim, MeasuredExposure{});
     };

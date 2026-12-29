@@ -28,16 +28,18 @@ namespace
 {
 std::string parseTextKey(const std::string& line) {
     const std::size_t spacePos = line.find_last_of(' ');
-    if (spacePos != std::string::npos)
+    if (spacePos != std::string::npos) {
         return line.substr(0, spacePos);
+    }
     return {};
 }
 
 double parseTimeSignature(std::string_view line) {
     const std::size_t spacePos = line.find_last_of(' ');
     double time = 0.0;
-    if (spacePos != std::string_view::npos && spacePos + 1 < line.size())
+    if (spacePos != std::string_view::npos && spacePos + 1 < line.size()) {
         time = Misc::StringUtils::toNumeric<double>(line.substr(spacePos + 1), time);
+    }
     return time;
 }
 } // namespace
@@ -61,8 +63,9 @@ bool RetrieveAnimationsVisitor::belongsToLeftUpperExtremity(const std::string& n
         "bip01 l middle3", "bip01 l pointer1", "bip01 l pointer2", "bip01 l pointer3", "bip01 l thumb1",
         "bip01 l thumb2", "bip01 l thumb3", "left forearm" };
 
-    if (std::find(boneNames.begin(), boneNames.end(), name) != boneNames.end())
+    if (std::find(boneNames.begin(), boneNames.end(), name) != boneNames.end()) {
         return true;
+    }
 
     return false;
 }
@@ -74,8 +77,9 @@ bool RetrieveAnimationsVisitor::belongsToRightUpperExtremity(const std::string& 
         "bip01 r ring2", "bip01 r ring3", "bip01 r middle1", "bip01 r middle2", "bip01 r middle3", "bip01 r pointer1",
         "bip01 r pointer2", "bip01 r pointer3", "right forearm" };
 
-    if (std::find(boneNames.begin(), boneNames.end(), name) != boneNames.end())
+    if (std::find(boneNames.begin(), boneNames.end(), name) != boneNames.end()) {
         return true;
+    }
 
     return false;
 }
@@ -84,8 +88,9 @@ bool RetrieveAnimationsVisitor::belongsToTorso(const std::string& name) {
     static const std::array boneNames
         = { "bip01 spine1", "bip01 spine2", "bip01 neck", "bip01 head", "head", "neck", "chest", "groin" };
 
-    if (std::find(boneNames.begin(), boneNames.end(), name) != boneNames.end())
+    if (std::find(boneNames.begin(), boneNames.end(), name) != boneNames.end()) {
         return true;
+    }
 
     return false;
 }
@@ -111,18 +116,22 @@ void RetrieveAnimationsVisitor::addKeyframeController(const std::string& name, c
             const osgAnimation::ChannelList& channels = animation->getChannels();
             for (const auto& channel : channels) {
                 if (name == "Bip01 R Clavicle") {
-                    if (!belongsToRightUpperExtremity(channel->getTargetName()))
+                    if (!belongsToRightUpperExtremity(channel->getTargetName())) {
                         continue;
+                    }
                 } else if (name == "Bip01 L Clavicle") {
-                    if (!belongsToLeftUpperExtremity(channel->getTargetName()))
+                    if (!belongsToLeftUpperExtremity(channel->getTargetName())) {
                         continue;
+                    }
                 } else if (name == "Bip01 Spine1") {
-                    if (!belongsToTorso(channel->getTargetName()))
+                    if (!belongsToTorso(channel->getTargetName())) {
                         continue;
+                    }
                 } else if (belongsToRightUpperExtremity(channel->getTargetName())
                     || belongsToLeftUpperExtremity(channel->getTargetName())
-                    || belongsToTorso(channel->getTargetName()))
+                    || belongsToTorso(channel->getTargetName())) {
                     continue;
+                }
 
                 mergedAnimationTrack->addChannel(channel.get()->clone());
             }
@@ -150,8 +159,9 @@ void RetrieveAnimationsVisitor::addKeyframeController(const std::string& name, c
     if (const Files::IStreamPtr textKeysFile = mVFS->find(mPath)) {
         try {
             std::string line;
-            while (getline(*textKeysFile, line))
+            while (getline(*textKeysFile, line)) {
                 mTarget.mTextKeys.emplace(static_cast<float>(parseTimeSignature(line)), parseTextKey(line));
+            }
         } catch (const std::exception& e) {
             Log(Debug::Warning) << "Failed to read text key file \"" << mPath << "\": " << e.what();
         }

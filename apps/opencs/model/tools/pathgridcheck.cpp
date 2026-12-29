@@ -31,18 +31,20 @@ void CSMTools::PathgridCheckStage::perform(std::int32_t stage, CSMDoc::Messages&
     const CSMWorld::Record<CSMWorld::Pathgrid>& record = mPathgrids.getRecord(stage);
 
     // Skip "Base" records (setting!) and "Deleted" records
-    if ((mIgnoreBaseRecords && record.mState == CSMWorld::RecordBase::State_BaseOnly) || record.isDeleted())
+    if ((mIgnoreBaseRecords && record.mState == CSMWorld::RecordBase::State_BaseOnly) || record.isDeleted()) {
         return;
+    }
 
     const CSMWorld::Pathgrid& pathgrid = record.get();
 
     CSMWorld::UniversalId id(CSMWorld::UniversalId::Type_Pathgrid, pathgrid.mId);
 
     // check the number of pathgrid points
-    if (pathgrid.mData.mPoints < pathgrid.mPoints.size())
+    if (pathgrid.mData.mPoints < pathgrid.mPoints.size()) {
         messages.add(id, "Less points than expected", "", CSMDoc::Message::Severity_Error);
-    else if (pathgrid.mData.mPoints > pathgrid.mPoints.size())
+    } else if (pathgrid.mData.mPoints > pathgrid.mPoints.size()) {
         messages.add(id, "More points than expected", "", CSMDoc::Message::Severity_Error);
+    }
 
     std::vector<CSMTools::Point> pointList(pathgrid.mPoints.size());
     std::vector<std::size_t> duplList;
@@ -63,8 +65,9 @@ void CSMTools::PathgridCheckStage::perform(std::int32_t stage, CSMDoc::Messages&
             }
 
             // only add if not a duplicate
-            if (j == point.mOtherIndex.size())
+            if (j == point.mOtherIndex.size()) {
                 point.mOtherIndex.push_back(edge.mV1);
+            }
         } else {
             std::ostringstream ss;
             ss << "An edge is connected to a non-existent point #" << edge.mV0;

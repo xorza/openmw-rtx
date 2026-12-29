@@ -14,14 +14,17 @@ struct AnimPriority
     // One priority converts to the same priority for every part of a group.
     // NOLINTNEXTLINE(google-explicit-constructor)
     AnimPriority(std::int32_t priority) {
-        for (std::int32_t& i : mPriority)
+        for (std::int32_t& i : mPriority) {
             i = priority;
+        }
     }
 
     bool operator==(const AnimPriority& other) const {
-        for (std::uint32_t i = 0; i < sNumBlendMasks; ++i)
-            if (other.mPriority[i] != mPriority[i])
+        for (std::uint32_t i = 0; i < sNumBlendMasks; ++i) {
+            if (other.mPriority[i] != mPriority[i]) {
                 return false;
+            }
+        }
         return true;
     }
 
@@ -30,9 +33,11 @@ struct AnimPriority
     const std::int32_t& operator[](BoneGroup n) const { return mPriority[n]; }
 
     bool contains(std::int32_t priority) const {
-        for (std::int32_t i : mPriority)
-            if (priority == i)
+        for (std::int32_t i : mPriority) {
+            if (priority == i) {
                 return true;
+            }
+        }
         return false;
     }
 

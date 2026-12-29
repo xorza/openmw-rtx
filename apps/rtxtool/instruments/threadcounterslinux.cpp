@@ -30,13 +30,15 @@ constexpr std::size_t sEvents = 3;
 /// other. Nothing where the kernel lists no such kind.
 std::optional<std::uint64_t> kindNumbered(const char* path) {
     std::string text;
-    if (!Platform::readWhole(path, text, Platform::sUnbounded).isOk())
+    if (!Platform::readWhole(path, text, Platform::sUnbounded).isOk()) {
         return std::nullopt;
+    }
 
     std::uint64_t type = 0;
     const char* const end = text.data() + text.size();
-    if (std::from_chars(text.data(), end, type).ec != std::errc())
+    if (std::from_chars(text.data(), end, type).ec != std::errc()) {
         return std::nullopt;
+    }
     return type;
 }
 
@@ -80,8 +82,9 @@ struct Group
 /// One read of `group`, or nothing where the kernel's came back short.
 std::optional<GroupRead> readGroup(const Group& group) {
     GroupRead read{};
-    if (::read(group.mFds[0], &read, sizeof(read)) != static_cast<ssize_t>(sizeof(read)) || read.mCount != sEvents)
+    if (::read(group.mFds[0], &read, sizeof(read)) != static_cast<ssize_t>(sizeof(read)) || read.mCount != sEvents) {
         return std::nullopt;
+    }
     return read;
 }
 } // namespace
@@ -104,12 +107,14 @@ struct ThreadCounters::Events
     ~Events() { closeAll(); }
 
     void closeAll() {
-        for (Group& group : mGroups)
-            for (std::int32_t& fd : group.mFds)
+        for (Group& group : mGroups) {
+            for (std::int32_t& fd : group.mFds) {
                 if (fd >= 0) {
                     close(fd);
                     fd = -1;
                 }
+            }
+        }
     }
 
     /// Opens every group, kernel time counted or not. False where the kernel refuses an event.
@@ -160,13 +165,15 @@ ThreadCounters::ThreadCounters()
     if (events.mTwoKinds) {
         events.mGroups.push_back(Group{ .mKind = *performance << 32 });
         events.mGroups.push_back(Group{ .mKind = *efficiency << 32, .mEfficiency = true });
-    } else
+    } else {
         events.mGroups.push_back(Group{});
+    }
 
     // **The kernel's time counted where the kernel allows it**, so the cycles are the clock over
     // the thread's running time, which counts it; without it the clock is not said.
-    if (events.open(true) || events.open(false))
+    if (events.open(true) || events.open(false)) {
         return;
+    }
 
     mWhyNot = events.mRefusal == EACCES || events.mRefusal == EPERM
         ? "the kernel keeps the counters from this user (perf_event_paranoid)"
@@ -177,8 +184,9 @@ ThreadCounters::ThreadCounters()
 ThreadCounters::~ThreadCounters() = default;
 
 void ThreadCounters::start() {
-    if (mEvents == nullptr)
+    if (mEvents == nullptr) {
         return;
+    }
 
     // NOLINTNEXTLINE(cppcoreguidelines-pro-type-vararg): Linux's syscall
     assert(static_cast<pid_t>(syscall(SYS_gettid)) == mEvents->mThread && "counted on another thread");
@@ -207,18 +215,22 @@ void ThreadCounters::start() {
 }
 
 ThreadCounts ThreadCounters::stop() {
-    if (mEvents == nullptr)
+    if (mEvents == nullptr) {
         return ThreadCounts{ .mWhyNot = mWhyNot };
+    }
 
     // Every group stopped, whatever `start` managed: a group it enabled before one it could not counts on.
     bool stopped = true;
-    for (const Group& group : mEvents->mGroups)
+    for (const Group& group : mEvents->mGroups) {
         // NOLINTNEXTLINE(cppcoreguidelines-pro-type-vararg): Linux's ioctl
         stopped = ioctl(group.mFds[0], PERF_EVENT_IOC_DISABLE, PERF_IOC_FLAG_GROUP) != -1 && stopped;
-    if (!mEvents->mStartRefused.empty())
+    }
+    if (!mEvents->mStartRefused.empty()) {
         return ThreadCounts{ .mWhyNot = mEvents->mStartRefused };
-    if (!stopped)
+    }
+    if (!stopped) {
         return ThreadCounts{ .mWhyNot = "the kernel refused to stop the counters" };
+    }
 
     // A group for each kind of core at most, which a part has one or two of.
     std::array<GroupCounts, 2> reads{};
@@ -226,8 +238,9 @@ ThreadCounts ThreadCounters::stop() {
     std::size_t count = 0;
     for (const Group& group : mEvents->mGroups) {
         const std::optional<GroupRead> read = readGroup(group);
-        if (!read.has_value())
+        if (!read.has_value()) {
             return ThreadCounts{ .mWhyNot = "the kernel's read of the counters came back short" };
+        }
 
         reads[count++] = GroupCounts{
             .mCycles = read->mValues[0],

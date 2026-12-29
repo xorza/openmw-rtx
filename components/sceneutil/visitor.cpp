@@ -21,28 +21,32 @@ bool FindByNameVisitor::checkGroup(osg::Group& group) {
 }
 
 void FindByClassVisitor::apply(osg::Node& node) {
-    if (Misc::StringUtils::ciEqual(node.className(), mNameToFind))
+    if (Misc::StringUtils::ciEqual(node.className(), mNameToFind)) {
         mFoundNodes.push_back(&node);
+    }
 
     traverse(node);
 }
 
 void FindByNameVisitor::apply(osg::Group& group) {
-    if (!mFoundNode && !checkGroup(group))
+    if (!mFoundNode && !checkGroup(group)) {
         traverse(group);
+    }
 }
 
 void FindByNameVisitor::apply(osg::MatrixTransform& node) {
-    if (!mFoundNode && !checkGroup(node))
+    if (!mFoundNode && !checkGroup(node)) {
         traverse(node);
+    }
 }
 
 void FindByNameVisitor::apply(osg::Geometry&) {}
 
 void NodeMapVisitorBoneOnly::apply(osg::MatrixTransform& trans) {
     // Choose first found bone in file
-    if (dynamic_cast<osgAnimation::Bone*>(&trans) != nullptr)
+    if (dynamic_cast<osgAnimation::Bone*>(&trans) != nullptr) {
         mMap.emplace(trans.getName(), &trans);
+    }
 
     traverse(trans);
 }
@@ -55,8 +59,9 @@ void NodeMapVisitor::apply(osg::MatrixTransform& trans) {
 
 void RemoveVisitor::remove() {
     for (auto& entry : mToRemove) {
-        if (!entry.second->removeChild(entry.first))
+        if (!entry.second->removeChild(entry.first)) {
             Log(Debug::Error) << "error removing " << entry.first->getName();
+        }
     }
 }
 
@@ -77,13 +82,15 @@ void CleanObjectRootVisitor::apply(osg::Node& node) {
 }
 
 void CleanObjectRootVisitor::applyNode(osg::Node& node) {
-    if (node.getStateSet())
+    if (node.getStateSet()) {
         node.setStateSet(nullptr);
+    }
 
-    if (node.getNodeMask() == 0x1 && node.getNumParents() == 1)
+    if (node.getNodeMask() == 0x1 && node.getNumParents() == 1) {
         mToRemove.emplace_back(&node, node.getParent(0));
-    else
+    } else {
         traverse(node);
+    }
 }
 
 void CleanObjectRootVisitor::applyDrawable(osg::Node& node) {

@@ -165,8 +165,9 @@ void IndexedStore<T>::setUp() {}
 template <typename T>
 const T* IndexedStore<T>::search(std::int32_t index) const {
     typename Static::const_iterator it = mStatic.find(index);
-    if (it != mStatic.end())
+    if (it != mStatic.end()) {
         return &(it->second);
+    }
     return nullptr;
 }
 template <typename T>
@@ -198,20 +199,23 @@ void TypedDynamicStore<T, Id>::clearDynamic() {
 template <class T, class Id>
 const T* TypedDynamicStore<T, Id>::search(const Id& id) const {
     auto dit = mDynamic.find(id);
-    if (dit != mDynamic.end())
+    if (dit != mDynamic.end()) {
         return &dit->second;
+    }
 
     auto it = mStatic.find(id);
-    if (it != mStatic.end())
+    if (it != mStatic.end()) {
         return &(it->second);
+    }
 
     return nullptr;
 }
 template <class T, class Id>
 const T* TypedDynamicStore<T, Id>::searchStatic(const Id& id) const {
     auto it = mStatic.find(id);
-    if (it != mStatic.end())
+    if (it != mStatic.end()) {
         return &(it->second);
+    }
 
     return nullptr;
 }
@@ -225,18 +229,21 @@ template <class T, class Id>
 const T* TypedDynamicStore<T, Id>::searchRandom(const std::string_view prefix, Misc::Rng::Generator& prng) const {
     if constexpr (std::is_same_v<Id, ESM::RefId>) {
         if (prefix.empty()) {
-            if (!mShared.empty())
+            if (!mShared.empty()) {
                 return mShared[Misc::Rng::rollDice(mShared.size(), prng)];
+            }
         } else if constexpr (!std::is_same_v<decltype(T::mId), ESM::FormId>) {
             std::vector<const T*> results;
             std::copy_if(mShared.begin(), mShared.end(), std::back_inserter(results),
                 [prefix](const T* item) { return item->mId.startsWith(prefix); });
-            if (!results.empty())
+            if (!results.empty()) {
                 return results[Misc::Rng::rollDice(results.size(), prng)];
+            }
         }
         return nullptr;
-    } else
+    } else {
         throw std::runtime_error("Store<T>::searchRandom is supported only if Id is ESM::RefId");
+    }
 }
 template <class T, class Id>
 const T* TypedDynamicStore<T, Id>::find(const Id& id) const {
@@ -261,13 +268,15 @@ RecordId TypedDynamicStore<T, Id>::load(ESM::ESMReader& esm) {
         record.load(esm, isDeleted);
 
         std::pair<typename Static::iterator, bool> inserted = mStatic.insert_or_assign(record.mId, record);
-        if (inserted.second)
+        if (inserted.second) {
             mShared.push_back(&inserted.first->second);
+        }
 
-        if constexpr (std::is_same_v<Id, ESM::RefId>)
+        if constexpr (std::is_same_v<Id, ESM::RefId>) {
             return RecordId(record.mId, isDeleted);
-        else
+        } else {
             return RecordId();
+        }
     } else {
         std::stringstream msg;
         msg << "Can not load record of type ESM::REC_" << getRecNameString(T::sRecordId).toStringView()
@@ -308,25 +317,29 @@ void TypedDynamicStore<T, Id>::listIdentifier(std::vector<Id>& list) const {
 
 template <class T, class Id>
 T* TypedDynamicStore<T, Id>::insert(const T& item, bool overrideOnly) {
-    if constexpr (std::is_same_v<decltype(item.mId), ESM::RefId>)
+    if constexpr (std::is_same_v<decltype(item.mId), ESM::RefId>) {
         overrideOnly = overrideOnly && !item.mId.template is<ESM::GeneratedRefId>();
+    }
     if (overrideOnly) {
         auto it = mStatic.find(item.mId);
-        if (it == mStatic.end())
+        if (it == mStatic.end()) {
             return nullptr;
+        }
     }
     std::pair<typename Dynamic::iterator, bool> result = mDynamic.insert_or_assign(item.mId, item);
     T* ptr = &result.first->second;
-    if (result.second)
+    if (result.second) {
         mShared.push_back(ptr);
+    }
     return ptr;
 }
 template <class T, class Id>
 T* TypedDynamicStore<T, Id>::insertStatic(const T& item) {
     std::pair<typename Static::iterator, bool> result = mStatic.insert_or_assign(item.mId, item);
     T* ptr = &result.first->second;
-    if (result.second)
+    if (result.second) {
         mShared.push_back(ptr);
+    }
     return ptr;
 }
 template <class T, class Id>
@@ -353,8 +366,9 @@ bool TypedDynamicStore<T, Id>::eraseStatic(const Id& id) {
 
 template <class T, class Id>
 bool TypedDynamicStore<T, Id>::erase(const Id& id) {
-    if (!eraseFromMap(mDynamic, id))
+    if (!eraseFromMap(mDynamic, id)) {
         return false;
+    }
 
     // have to reinit the whole shared part
     assert(mShared.size() >= mStatic.size());
@@ -372,10 +386,11 @@ template <class T, class Id>
 void TypedDynamicStore<T, Id>::write(ESM::ESMWriter& writer, Loading::Listener& progress) const {
     for (const auto& [_, record] : mDynamic) {
         if constexpr (!ESM::isESM4Rec(T::sRecordId)) {
-            if constexpr (HasRecordFlags<T>)
+            if constexpr (HasRecordFlags<T>) {
                 writer.startRecord(T::sRecordId, record.mRecordFlags);
-            else
+            } else {
                 writer.startRecord(T::sRecordId);
+            }
             record.save(writer);
             writer.endRecord(T::sRecordId);
         }
@@ -390,10 +405,11 @@ RecordId TypedDynamicStore<T, Id>::read(ESM::ESMReader& reader, bool overrideOnl
 
         insert(record, overrideOnly);
 
-        if constexpr (std::is_same_v<Id, ESM::RefId>)
+        if constexpr (std::is_same_v<Id, ESM::RefId>) {
             return RecordId(record.mId, isDeleted);
-        else
+        } else {
             return RecordId();
+        }
     } else {
         std::stringstream msg;
         msg << "Can not load record of type ESM::REC_" << getRecNameString(T::sRecordId).toStringView()
@@ -408,11 +424,13 @@ Store<ESM::LandTexture>::Store() = default;
 
 const ESM::Path* Store<ESM::LandTexture>::search(std::uint32_t index, std::int32_t plugin) const {
     auto mapping = mMappings.find(PluginIndex{ plugin, index });
-    if (mapping == mMappings.end())
+    if (mapping == mMappings.end()) {
         return nullptr;
+    }
     auto texture = mStatic.find(mapping->second);
-    if (texture == mStatic.end())
+    if (texture == mStatic.end()) {
         return nullptr;
+    }
     return &texture->second;
 }
 
@@ -455,8 +473,9 @@ Store<ESM::Land>::iterator Store<ESM::Land>::end() const {
 }
 const ESM::Land* Store<ESM::Land>::search(std::int32_t x, std::int32_t y) const {
     std::pair<std::int32_t, std::int32_t> comp(x, y);
-    if (auto it = mStatic.find(comp); it != mStatic.end() && it->mX == x && it->mY == y)
+    if (auto it = mStatic.find(comp); it != mStatic.end() && it->mX == x && it->mY == y) {
         return &*it;
+    }
     return nullptr;
 }
 const ESM::Land* Store<ESM::Land>::find(std::int32_t x, std::int32_t y) const {
@@ -479,15 +498,17 @@ RecordId Store<ESM::Land>::load(ESM::ESMReader& esm) {
         auto nh = mStatic.extract(it);
         nh.value() = std::move(land);
         mStatic.insert(std::move(nh));
-    } else
+    } else {
         mStatic.insert(it, std::move(land));
+    }
 
     return RecordId(ESM::RefId(), isDeleted);
 }
 void Store<ESM::Land>::setUp() {
     // The land is static for given game session, there is no need to refresh it every load.
-    if (mBuilt)
+    if (mBuilt) {
         throw std::logic_error("Store<ESM::Land>::setUp() is called twice");
+    }
 
     mBuilt = true;
 }
@@ -497,8 +518,9 @@ void Store<ESM::Land>::setUp() {
 
 const ESM::Cell* Store<ESM::Cell>::search(const ESM::RefId& cellId) const {
     auto foundCellIt = mCells.find(cellId);
-    if (foundCellIt != mCells.end())
+    if (foundCellIt != mCells.end()) {
         return &foundCellIt->second;
+    }
     return nullptr;
 }
 
@@ -521,8 +543,9 @@ void Store<ESM::Cell>::handleMovedCellRefs(ESM::ESMReader& esm, ESM::Cell* cell)
     // Get regular moved reference data. Adapted from CellStore::loadRefs. Maybe we can optimize the following
     //  implementation when the oher implementation works as well.
     while (ESM::Cell::getNextRef(esm, ref, deleted, cMRef, moved, ESM::Cell::GetNextRefMode::LoadOnlyMoved)) {
-        if (!moved)
+        if (!moved) {
             continue;
+        }
 
         auto* cellAlt = const_cast<ESM::Cell*>(searchOrCreate(cMRef.mTarget[0], cMRef.mTarget[1]));
 
@@ -533,10 +556,11 @@ void Store<ESM::Cell>::handleMovedCellRefs(ESM::ESMReader& esm, ESM::Cell* cell)
         // But there may be duplicates here!
         auto iter = std::find_if(
             cellAlt->mLeasedRefs.begin(), cellAlt->mLeasedRefs.end(), ESM::CellRefTrackerPredicate(ref.mRefNum));
-        if (iter == cellAlt->mLeasedRefs.end())
+        if (iter == cellAlt->mLeasedRefs.end()) {
             cellAlt->mLeasedRefs.emplace_back(std::move(ref), deleted);
-        else
+        } else {
             *iter = std::make_pair(std::move(ref), deleted);
+        }
 
         cMRef.mRefNum.mIndex = 0;
     }
@@ -559,30 +583,35 @@ const ESM::Cell* Store<ESM::Cell>::search(std::string_view name) const {
 const ESM::Cell* Store<ESM::Cell>::search(std::int32_t x, std::int32_t y) const {
     std::pair<std::int32_t, std::int32_t> key(x, y);
     auto it = mExt.find(key);
-    if (it != mExt.end())
+    if (it != mExt.end()) {
         return it->second;
+    }
 
     auto dit = mDynamicExt.find(key);
-    if (dit != mDynamicExt.end())
+    if (dit != mDynamicExt.end()) {
         return dit->second;
+    }
 
     return nullptr;
 }
 const ESM::Cell* Store<ESM::Cell>::searchStatic(std::int32_t x, std::int32_t y) const {
     auto it = mExt.find(std::make_pair(x, y));
-    if (it != mExt.end())
+    if (it != mExt.end()) {
         return (it->second);
+    }
     return nullptr;
 }
 const ESM::Cell* Store<ESM::Cell>::searchOrCreate(std::int32_t x, std::int32_t y) {
     std::pair<std::int32_t, std::int32_t> key(x, y);
     auto it = mExt.find(key);
-    if (it != mExt.end())
+    if (it != mExt.end()) {
         return (it->second);
+    }
 
     auto dit = mDynamicExt.find(key);
-    if (dit != mDynamicExt.end())
+    if (dit != mDynamicExt.end()) {
         return dit->second;
+    }
 
     ESM::Cell newCell;
     newCell.mData.mX = x;
@@ -624,11 +653,13 @@ const ESM::Cell* Store<ESM::Cell>::find(std::int32_t x, std::int32_t y) const {
     return ptr;
 }
 void Store<ESM::Cell>::clearDynamic() {
-    for (const auto& [_, cell] : mDynamicExt)
+    for (const auto& [_, cell] : mDynamicExt) {
         mCells.erase(cell->mId);
+    }
     mDynamicExt.clear();
-    for (const auto& [_, cell] : mDynamicInt)
+    for (const auto& [_, cell] : mDynamicInt) {
         mCells.erase(cell->mId);
+    }
     mDynamicInt.clear();
 
     mSharedInt.erase(mSharedInt.begin() + static_cast<std::ptrdiff_t>(mInt.size()), mSharedInt.end());
@@ -687,15 +718,17 @@ RecordId Store<ESM::Cell>::load(ESM::ESMReader& esm) {
                         auto* wipecell = const_cast<ESM::Cell*>(search(itOld->mTarget[0], itOld->mTarget[1]));
                         auto itLease = std::find_if(wipecell->mLeasedRefs.begin(), wipecell->mLeasedRefs.end(),
                             ESM::CellRefTrackerPredicate(movedRef.mRefNum));
-                        if (itLease != wipecell->mLeasedRefs.end())
+                        if (itLease != wipecell->mLeasedRefs.end()) {
                             wipecell->mLeasedRefs.erase(itLease);
-                        else
+                        } else {
                             Log(Debug::Error) << "Error: can't find " << movedRef.mRefNum.mIndex << " "
                                               << movedRef.mRefNum.mContentFile << " in leasedRefs";
+                        }
                     }
                     *itOld = movedRef;
-                } else
+                } else {
                     cell.mMovedRefs.push_back(movedRef);
+                }
             }
 
             // We don't need to merge mLeasedRefs of cell / oldcell. This list is filled when another cell moves a
@@ -790,8 +823,9 @@ RecordId Store<ESM::Pathgrid>::load(ESM::ESMReader& esm) {
 
     // Try to overwrite existing record
     auto ret = mStatic.emplace(cell, pathgrid);
-    if (!ret.second)
+    if (!ret.second) {
         ret.first->second = std::move(pathgrid);
+    }
 
     return RecordId(ESM::RefId(), isDeleted);
 }
@@ -801,14 +835,16 @@ std::size_t Store<ESM::Pathgrid>::getSize() const {
 void Store<ESM::Pathgrid>::setUp() {}
 const ESM::Pathgrid* Store<ESM::Pathgrid>::search(const ESM::RefId& name) const {
     auto it = mStatic.find(name);
-    if (it != mStatic.end())
+    if (it != mStatic.end()) {
         return &(it->second);
+    }
     return nullptr;
 }
 const ESM::Pathgrid* Store<ESM::Pathgrid>::find(const ESM::RefId& name) const {
     const ESM::Pathgrid* pathgrid = search(name);
-    if (pathgrid == nullptr)
+    if (pathgrid == nullptr) {
         throw std::runtime_error("Pathgrid in cell " + name.toDebugString() + " is not found");
+    }
     return pathgrid;
 }
 const ESM::Pathgrid* Store<ESM::Pathgrid>::search(const ESM::Cell& cell) const {
@@ -879,8 +915,9 @@ void Store<ESM::WeaponType>::setUp() {
         { Type::Bolt, "", "", "Item Ammo", "ArrowBone", "", ESM::Skill::Marksman, Type::Ammo, {}, 0 },
     };
 
-    for (const Type& type : types)
+    for (const Type& type : types) {
         insertStatic(type);
+    }
 }
 
 // Dialogue
@@ -891,13 +928,15 @@ Store<ESM::Dialogue>::Store() {}
 void Store<ESM::Dialogue>::setUp() {
     // DialInfos marked as deleted are kept during the loading phase, so that the linked list
     // structure is kept intact for inserting further INFOs. Delete them now that loading is done.
-    for (auto& [_, dial] : mStatic)
+    for (auto& [_, dial] : mStatic) {
         dial.setUp();
+    }
 
     mShared.clear();
     mShared.reserve(mStatic.size());
-    for (auto& [_, dial] : mStatic)
+    for (auto& [_, dial] : mStatic) {
         mShared.push_back(&dial);
+    }
     // TODO: verify and document this inconsistent behaviour
     // TODO: if we require this behaviour, maybe we should move it to the place that requires it
     std::sort(mShared.begin(), mShared.end(),
@@ -908,8 +947,9 @@ void Store<ESM::Dialogue>::setUp() {
 
 const ESM::Dialogue* Store<ESM::Dialogue>::search(const ESM::RefId& id) const {
     auto it = mStatic.find(id);
-    if (it != mStatic.end())
+    if (it != mStatic.end()) {
         return &(it->second);
+    }
 
     return nullptr;
 }
@@ -958,16 +998,18 @@ inline RecordId Store<ESM::Dialogue>::load(ESM::ESMReader& esm) {
 }
 
 bool Store<ESM::Dialogue>::eraseStatic(const ESM::RefId& id) {
-    if (eraseFromMap(mStatic, id))
+    if (eraseFromMap(mStatic, id)) {
         mKeywordSearchModFlag = true;
+    }
 
     return true;
 }
 
 void Store<ESM::Dialogue>::listIdentifier(std::vector<ESM::RefId>& list) const {
     list.reserve(list.size() + getSize());
-    for (const auto& dialogue : mShared)
+    for (const auto& dialogue : mShared) {
         list.push_back(dialogue->mId);
+    }
 }
 
 bool Store<ESM::Dialogue>::getKeywordSearchModFlag() const {
@@ -979,15 +1021,17 @@ bool Store<ESM::Dialogue>::getKeywordSearchModFlag() const {
 
 const ESM4::Cell* Store<ESM4::Cell>::searchCellName(std::string_view cellName) const {
     const auto foundCell = mCellNameIndex.find(cellName);
-    if (foundCell == mCellNameIndex.end())
+    if (foundCell == mCellNameIndex.end()) {
         return nullptr;
+    }
     return foundCell->second;
 }
 
 const ESM4::Cell* Store<ESM4::Cell>::searchExterior(ESM::ExteriorCellLocation cellIndex) const {
     const auto foundCell = mExteriors.find(cellIndex);
-    if (foundCell == mExteriors.end())
+    if (foundCell == mExteriors.end()) {
         return nullptr;
+    }
     return foundCell->second;
 }
 
@@ -1006,13 +1050,16 @@ ESM4::Cell* Store<ESM4::Cell>::insertStatic(const ESM4::Cell& item) {
 void Store<ESM4::Cell>::insertCell(ESM4::Cell* cellPtr) {
     // Do not index exterior cells with Rec_Persistent flag because they are not real cells.
     // References from these cells are merged into normal cells.
-    if (cellPtr->isExterior() && cellPtr->mFlags & ESM4::Rec_Persistent)
+    if (cellPtr->isExterior() && cellPtr->mFlags & ESM4::Rec_Persistent) {
         return;
+    }
 
-    if (!cellPtr->mEditorId.empty())
+    if (!cellPtr->mEditorId.empty()) {
         mCellNameIndex[cellPtr->mEditorId] = cellPtr;
-    if (cellPtr->isExterior())
+    }
+    if (cellPtr->isExterior()) {
         mExteriors[ESM::ExteriorCellLocation(cellPtr->mX, cellPtr->mY, cellPtr->mParent)] = cellPtr;
+    }
 }
 
 void Store<ESM4::Cell>::clearDynamic() {
@@ -1021,8 +1068,9 @@ void Store<ESM4::Cell>::clearDynamic() {
         if (cellToDelete.isExterior()) {
             mExteriors.erase({ cellToDelete.mX, cellToDelete.mY, cellToDelete.mParent });
         }
-        if (!cellToDelete.mEditorId.empty())
+        if (!cellToDelete.mEditorId.empty()) {
             mCellNameIndex.erase(cellToDelete.mEditorId);
+        }
     }
     MWWorld::TypedDynamicStore<ESM4::Cell>::clearDynamic();
 }
@@ -1045,8 +1093,9 @@ void Store<ESM4::Land>::updateLandPositions(const Store<ESM4::Cell>& cells) {
 
 const ESM4::Land* MWWorld::Store<ESM4::Land>::search(ESM::ExteriorCellLocation cellLocation) const {
     auto foundLand = mLands.find(cellLocation);
-    if (foundLand == mLands.end())
+    if (foundLand == mLands.end()) {
         return nullptr;
+    }
     return foundLand->second;
 }
 } // namespace MWWorld

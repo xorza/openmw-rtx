@@ -53,14 +53,16 @@ protected:
 
     void applyLeft(osg::StateSet* stateset, osgUtil::CullVisitor* nv) override {
         auto* uProjectionMatrix = stateset->getUniform("projectionMatrix");
-        if (uProjectionMatrix)
+        if (uProjectionMatrix) {
             uProjectionMatrix->set(mManager->computeEyeProjection(0, SceneUtil::AutoDepth::isReversed()));
+        }
     }
 
     void applyRight(osg::StateSet* stateset, osgUtil::CullVisitor* nv) override {
         auto* uProjectionMatrix = stateset->getUniform("projectionMatrix");
-        if (uProjectionMatrix)
+        if (uProjectionMatrix) {
             uProjectionMatrix->set(mManager->computeEyeProjection(1, SceneUtil::AutoDepth::isReversed()));
+        }
     }
 
 private:
@@ -110,8 +112,9 @@ Manager::Manager(osgViewer::Viewer* viewer, bool enableStereo, float near, float
     , mFar(far)
     , mFrustumManager(nullptr)
     , mUpdateViewCallback(nullptr) {
-    if (sInstance)
+    if (sInstance) {
         throw std::logic_error("Double instance of Stereo::Manager");
+    }
     sInstance = this;
     sStereoEnabled = enableStereo;
 }
@@ -125,10 +128,11 @@ void Manager::initializeStereo(osg::GraphicsContext* gc, bool enableMultiview, b
     mMainCamera->addUpdateCallback(mUpdateCallback);
     mFrustumManager = std::make_unique<StereoFrustumManager>(sharedShadowMaps, mViewer->getCamera());
 
-    if (getMultiview())
+    if (getMultiview()) {
         setupOVRMultiView2Technique();
-    else
+    } else {
         setupBruteForceTechnique();
+    }
 
     updateStereoFramebuffer();
 }
@@ -156,8 +160,9 @@ void Manager::screenResolutionChanged() {
 }
 
 osg::Vec2i Manager::eyeResolution() {
-    if (mEyeResolutionOverriden)
+    if (mEyeResolutionOverriden) {
         return mEyeResolutionOverride;
+    }
     auto width = static_cast<std::int32_t>(mMainCamera->getViewport()->width() / 2);
     auto height = static_cast<std::int32_t>(mMainCamera->getViewport()->height());
 
@@ -170,8 +175,9 @@ void Manager::disableStereoForNode(osg::Node* node) {
 }
 
 void Manager::setShadowTechnique(SceneUtil::MWShadowTechnique* shadowTechnique) {
-    if (mFrustumManager)
+    if (mFrustumManager) {
         mFrustumManager->setShadowTechnique(shadowTechnique);
+    }
 }
 
 void Manager::setupBruteForceTechnique() {
@@ -215,12 +221,15 @@ void Manager::setupBruteForceTechnique() {
         auto* cvMain = sceneView->getCullVisitor();
         auto* cvLeft = sceneView->getCullVisitorLeft();
         auto* cvRight = sceneView->getCullVisitorRight();
-        if (!cvMain)
+        if (!cvMain) {
             sceneView->setCullVisitor(cvMain = new osgUtil::CullVisitor());
-        if (!cvLeft)
+        }
+        if (!cvLeft) {
             sceneView->setCullVisitor(cvLeft = cvMain->clone());
-        if (!cvRight)
+        }
+        if (!cvRight) {
             sceneView->setCullVisitor(cvRight = cvMain->clone());
+        }
 
         // Osg by default gives cullVisitorLeft and cullVisitor the same identifier.
         // So we make our own to avoid confusion
@@ -294,9 +303,10 @@ void Manager::update() {
 void Manager::updateMultiviewStateset(osg::StateSet* stateset) {
     std::array<osg::Matrix, 2> projectionMatrices;
 
-    for (std::int32_t view : { 0, 1 })
+    for (std::int32_t view : { 0, 1 }) {
         projectionMatrices[static_cast<std::size_t>(view)]
             = computeEyeViewOffset(view) * computeEyeProjection(view, SceneUtil::AutoDepth::isReversed());
+    }
 
     Stereo::setMultiviewMatrices(stateset, projectionMatrices, true);
 }
@@ -319,12 +329,15 @@ osg::Matrixd Manager::computeEyeViewOffset(std::int32_t view) const {
 }
 
 Eye Manager::getEye(const osgUtil::CullVisitor* cv) const {
-    if (cv->getIdentifier() == mIdentifierMain)
+    if (cv->getIdentifier() == mIdentifierMain) {
         return Eye::Center;
-    if (cv->getIdentifier() == mIdentifierLeft)
+    }
+    if (cv->getIdentifier() == mIdentifierLeft) {
         return Eye::Left;
-    if (cv->getIdentifier() == mIdentifierRight)
+    }
+    if (cv->getIdentifier() == mIdentifierRight) {
         return Eye::Right;
+    }
     return Eye::Center;
 }
 
@@ -356,12 +369,14 @@ InitializeStereoOperation::InitializeStereoOperation(const Settings& settings)
 void InitializeStereoOperation::operator()(osg::GraphicsContext* graphicsContext) {
     auto& sm = Stereo::Manager::instance();
 
-    if (mCustomView.has_value())
+    if (mCustomView.has_value()) {
         sm.setUpdateViewCallback(
             std::make_shared<Stereo::Manager::CustomViewCallback>(mCustomView->mLeft, mCustomView->mRight));
+    }
 
-    if (mEyeResolution.has_value())
+    if (mEyeResolution.has_value()) {
         sm.overrideEyeResolution(*mEyeResolution);
+    }
 
     sm.initializeStereo(graphicsContext, mMultiview, mSharedShadowMaps);
 }

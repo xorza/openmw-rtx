@@ -28,16 +28,18 @@ void CSMTools::StartScriptCheckStage::perform(std::int32_t stage, CSMDoc::Messag
     const CSMWorld::Record<ESM::StartScript>& record = mStartScripts.getRecord(stage);
 
     // Skip "Base" records (setting!) and "Deleted" records
-    if ((mIgnoreBaseRecords && record.mState == CSMWorld::RecordBase::State_BaseOnly) || record.isDeleted())
+    if ((mIgnoreBaseRecords && record.mState == CSMWorld::RecordBase::State_BaseOnly) || record.isDeleted()) {
         return;
+    }
 
     const auto& scriptId = record.get().mId;
 
     CSMWorld::UniversalId id(CSMWorld::UniversalId::Type_StartScript, scriptId);
 
-    if (mScripts.searchId(scriptId) == -1)
+    if (mScripts.searchId(scriptId) == -1) {
         messages.add(
             id, "Start script " + scriptId.getRefIdString() + " does not exist", "", CSMDoc::Message::Severity_Error);
+    }
 }
 
 std::int32_t CSMTools::StartScriptCheckStage::setup() {

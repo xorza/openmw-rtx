@@ -26,24 +26,28 @@ constexpr float sCell = 8192.0f;
 
 WorldMap landAt(const std::vector<osg::Vec2i>& cells, const float highest = 0.0f) {
     WorldMap map;
-    for (const osg::Vec2i& cell : cells)
+    for (const osg::Vec2i& cell : cells) {
         map.mLand.push_back(LandCell{ .mCell = cell, .mHighest = highest });
+    }
     return map;
 }
 
 /// The plan's legs from the `from`th on, their numbers from nought: what a tour flies from a leg on.
 std::vector<std::size_t> legsFrom(const TourPlan& plan, const std::size_t from = 0) {
     std::vector<std::size_t> legs;
-    for (std::size_t number = from; number < plan.mLegs.size(); ++number)
+    for (std::size_t number = from; number < plan.mLegs.size(); ++number) {
         legs.push_back(number);
+    }
     return legs;
 }
 
 std::vector<const TourLeg*> legsOf(const TourPlan& plan, const LegKind kind) {
     std::vector<const TourLeg*> legs;
-    for (const TourLeg& leg : plan.mLegs)
-        if (leg.mKind == kind)
+    for (const TourLeg& leg : plan.mLegs) {
+        if (leg.mKind == kind) {
             legs.push_back(&leg);
+        }
+    }
     return legs;
 }
 
@@ -156,8 +160,9 @@ TEST(RtxTourTest, theHeightIsTheLandsOwn) {
     ASSERT_EQ(leg.mTimings.size(), 9u);
     std::vector<double> heights;
     heights.reserve(leg.mPath.getPoints().size());
-    for (const PathPoint& point : leg.mPath.getPoints())
+    for (const PathPoint& point : leg.mPath.getPoints()) {
         heights.push_back(point.mEye.z());
+    }
     EXPECT_EQ(heights, (std::vector<double>{ 2048, 2048, 5048, 5048, 5048, 5048, 2048, 2048, 2048 }));
 }
 
@@ -196,8 +201,9 @@ TEST(RtxTourTest, theRoomsAreAFilesLargestAFewASettlement) {
     WorldMap map;
     map.mFiles = { "Morrowind.esm" };
     for (const auto& [name, references] : std::vector<std::pair<const char*, std::uint32_t>>{ { "Vivec, A", 100 },
-             { "Vivec, B", 90 }, { "Vivec, C", 80 }, { "Vivec, D", 70 }, { "Balmora", 10 }, { "Ald-ruhn", 5 } })
+             { "Vivec, B", 90 }, { "Vivec, C", 80 }, { "Vivec, D", 70 }, { "Balmora", 10 }, { "Ald-ruhn", 5 } }) {
         map.mRooms.push_back(Room{ .mName = name, .mFile = 0, .mReferences = references });
+    }
     std::vector<std::string> asked;
     std::string noPlaceIn;
     map.mEyeIn = [&](const std::string_view room) -> std::optional<Misc::WorldPosition> {
@@ -211,8 +217,9 @@ TEST(RtxTourTest, theRoomsAreAFilesLargestAFewASettlement) {
     pacing.mNamedRooms = { "Vivec, D", "Nowhere" };
     const auto roomsOf = [](const TourPlan& plan) {
         std::vector<std::string> rooms;
-        for (const TourLeg* leg : legsOf(plan, LegKind::Room))
+        for (const TourLeg* leg : legsOf(plan, LegKind::Room)) {
             rooms.push_back(leg->mCell.getSpelling());
+        }
         return rooms;
     };
     const TourPlan plan = planTour(map, pacing);

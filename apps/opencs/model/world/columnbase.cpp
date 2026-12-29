@@ -95,9 +95,11 @@ bool CSMWorld::ColumnBase::isId(Display display) {
         Display_None,
     };
 
-    for (std::int32_t i = 0; ids[i] != Display_None; ++i)
-        if (ids[i] == display)
+    for (std::int32_t i = 0; ids[i] != Display_None; ++i) {
+        if (ids[i] == display) {
             return true;
+        }
+    }
 
     return false;
 }
@@ -116,8 +118,9 @@ void CSMWorld::NestableColumn::addColumn(CSMWorld::NestableColumn* column) {
 }
 
 const CSMWorld::ColumnBase& CSMWorld::NestableColumn::nestedColumn(std::int32_t subColumn) const {
-    if (mNestedColumns.empty())
+    if (mNestedColumns.empty()) {
         throw std::logic_error("Tried to access nested column of the non-nest column");
+    }
 
     return *mNestedColumns.at(static_cast<std::size_t>(subColumn));
 }

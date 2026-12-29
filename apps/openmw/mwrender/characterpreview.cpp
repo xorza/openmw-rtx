@@ -123,8 +123,9 @@ void InventoryPreview::setViewport(std::int32_t sizeX, std::int32_t sizeY) {
 }
 
 void InventoryPreview::update() {
-    if (!mAnimation.get())
+    if (!mAnimation.get()) {
         return;
+    }
 
     mAnimation->showWeapons(true);
     mAnimation->updateParts();
@@ -145,9 +146,9 @@ void InventoryPreview::update() {
             inventoryGroup = "inventory" + inventoryGroup;
 
             // We still should use one-handed animation as fallback
-            if (mAnimation->hasAnimation(inventoryGroup))
+            if (mAnimation->hasAnimation(inventoryGroup)) {
                 groupname = std::move(inventoryGroup);
-            else {
+            } else {
                 static const std::string oneHandFallback
                     = "inventory" + MWMechanics::getWeaponType(ESM::WeaponType::LongBladeOneHand)->mLongGroup;
                 static const std::string twoHandFallback
@@ -155,10 +156,11 @@ void InventoryPreview::update() {
 
                 // For real two-handed melee weapons use 2h swords animations as fallback, otherwise use the 1h ones
                 if (weaponInfo->mFlags & ESM::WeaponType::TwoHanded
-                    && weaponInfo->mWeaponClass == ESM::WeaponType::Melee)
+                    && weaponInfo->mWeaponClass == ESM::WeaponType::Melee) {
                     groupname = twoHandFallback;
-                else
+                } else {
                     groupname = oneHandFallback;
+                }
             }
         }
     }
@@ -170,11 +172,13 @@ void InventoryPreview::update() {
 
     MWWorld::ConstContainerStoreIterator torch = inv.getSlot(MWWorld::InventoryStore::Slot_CarriedLeft);
     if (torch != inv.end() && torch->getType() == ESM::Light::sRecordId && showCarriedLeft) {
-        if (!mAnimation->getInfo("torch"))
+        if (!mAnimation->getInfo("torch")) {
             mAnimation->play("torch", 2, BlendMask::BlendMask_LeftArm, false, 1.0f, "start", "stop", 0.0f,
                 std::numeric_limits<std::uint32_t>::max(), true);
-    } else if (mAnimation->getInfo("torch"))
+        }
+    } else if (mAnimation->getInfo("torch")) {
         mAnimation->disable("torch");
+    }
 
     mAnimation->runAnimation(0.0f);
 
@@ -184,15 +188,17 @@ void InventoryPreview::update() {
 }
 
 std::int32_t InventoryPreview::getSlotSelected(std::int32_t posX, std::int32_t posY) {
-    if (mExtentX <= 0 || mExtentY <= 0)
+    if (mExtentX <= 0 || mExtentY <= 0) {
         return -1;
+    }
 
     const float projX = (static_cast<float>(posX) / static_cast<float>(mExtentX)) * 2 - 1;
     const float projY = (static_cast<float>(posY) / static_cast<float>(mExtentY)) * 2 - 1;
 
     osg::NodePath hit;
-    if (!mView->pick(projX, projY, hit))
+    if (!mView->pick(projX, projY, hit)) {
         return -1;
+    }
 
     return mAnimation->getSlot(hit);
 }
@@ -253,8 +259,9 @@ public:
 
         // Now update camera utilizing the updated head position
         osg::NodePathList nodepaths = mNodeToFollow->getParentalNodePaths();
-        if (nodepaths.empty())
+        if (nodepaths.empty()) {
             return;
+        }
         osg::Matrix worldMat = osg::computeLocalToWorld(nodepaths[0]);
         osg::Vec3 headOffset = worldMat.getTrans();
 
@@ -274,15 +281,17 @@ void RaceSelectionPreview::onSetup() {
     mAnimation->runAnimation(0.f);
 
     // attach camera to follow the head node
-    if (mUpdateCameraCallback)
+    if (mUpdateCameraCallback) {
         mScene->removeUpdateCallback(mUpdateCameraCallback);
+    }
 
     const osg::Node* head = mAnimation->getNode("Bip01 Head");
     if (head) {
         mUpdateCameraCallback = new UpdateCameraCallback(*mView, head, mPosition, mLookAt);
         mScene->addUpdateCallback(mUpdateCameraCallback);
-    } else
+    } else {
         Log(Debug::Error) << "Error: Bip01 Head node not found";
+    }
 }
 
 } // namespace MWRender

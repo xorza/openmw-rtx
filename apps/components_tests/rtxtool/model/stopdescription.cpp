@@ -310,8 +310,9 @@ TEST(RtxViewpointTest, theKeysSpellAnHourAsTheHarnessDoes) {
         const float half = (static_cast<float>(minute) + 0.5f) / 60.0f;
         for (const float hour : { std::nextafter(half, 0.0f), half, std::nextafter(half, 24.0f) }) {
             const std::string fromLua = describe(static_cast<double>(hour));
-            if (fromLua != RtxTool::describeHour(hour) && parted++ < 4)
+            if (fromLua != RtxTool::describeHour(hour) && parted++ < 4) {
                 ADD_FAILURE() << "at " << hour << ": " << fromLua << " against " << RtxTool::describeHour(hour);
+            }
         }
     }
     EXPECT_EQ(parted, 0u);

@@ -31,11 +31,13 @@ std::string describeThrottle(std::uint64_t mask) {
 
     std::string named;
     for (const auto& [bit, name] : sReasons) {
-        if ((mask & bit) == 0)
+        if ((mask & bit) == 0) {
             continue;
+        }
 
-        if (!named.empty())
+        if (!named.empty()) {
             named += ", ";
+        }
 
         named += name;
     }
@@ -43,12 +45,14 @@ std::string describeThrottle(std::uint64_t mask) {
     // A bit this does not know is still worth saying: a driver that grew a reason should read as
     // an unknown one rather than as a card nothing is holding back.
     std::uint64_t known = 0;
-    for (const auto& [bit, name] : sReasons)
+    for (const auto& [bit, name] : sReasons) {
         known |= bit;
+    }
 
     if ((mask & ~known) != 0) {
-        if (!named.empty())
+        if (!named.empty()) {
             named += ", ";
+        }
 
         named += std::format("unknown reason {:#018x}", mask & ~known);
     }
@@ -57,8 +61,9 @@ std::string describeThrottle(std::uint64_t mask) {
 }
 
 void ClockRange::add(const ClockRange& other) {
-    if (other.mReadings == 0)
+    if (other.mReadings == 0) {
         return;
+    }
 
     if (mReadings == 0) {
         *this = other;
@@ -72,8 +77,9 @@ void ClockRange::add(const ClockRange& other) {
 }
 
 void GpuClock::add(const GpuClock& other) {
-    if (!other.mRead)
+    if (!other.mRead) {
         return;
+    }
 
     if (!mRead) {
         *this = other;
@@ -82,10 +88,12 @@ void GpuClock::add(const GpuClock& other) {
 
     mCore.add(other.mCore);
     mMemory.add(other.mMemory);
-    if (other.mTemperatureC.has_value())
+    if (other.mTemperatureC.has_value()) {
         mTemperatureC = std::max(mTemperatureC.value_or(0), *other.mTemperatureC);
-    if (other.mThrottleMask.has_value())
+    }
+    if (other.mThrottleMask.has_value()) {
         mThrottleMask = mThrottleMask.value_or(0) | *other.mThrottleMask;
+    }
 }
 
 GpuClock GpuClock::reading(const std::uint32_t coreMhz, const std::optional<std::uint32_t> memoryMhz,
@@ -103,8 +111,9 @@ namespace
 {
 /// The ends, where the clock moved between them.
 std::string spreadOf(const ClockRange& range) {
-    if (range.mLowestMhz == range.mHighestMhz)
+    if (range.mLowestMhz == range.mHighestMhz) {
         return {};
+    }
     return std::format(", {}–{}", range.mLowestMhz, range.mHighestMhz);
 }
 
@@ -114,8 +123,9 @@ std::string_view plural(std::uint32_t count) {
 } // namespace
 
 std::string describeClock(const GpuClock& clock) {
-    if (!clock.mRead)
+    if (!clock.mRead) {
         return {};
+    }
 
     // The mean first, being the number a frame time is read against, with the ends saying whether the
     // card moved. The count is printed whether or not the clock moved: a card that held still over
@@ -127,17 +137,20 @@ std::string describeClock(const GpuClock& clock) {
     // The memory's count only where it is not the core's, which is where a reading read the one
     // and not the other.
     const ClockRange& memory = clock.mMemory;
-    if (memory.mReadings > 0)
+    if (memory.mReadings > 0) {
         line += std::format(", {} MHz memory{}{}", memory.getMeanMhz(),
             memory.mReadings == readings
                 ? std::string()
                 : std::format(" over {} reading{}", memory.mReadings, plural(memory.mReadings)),
             spreadOf(memory));
-    if (clock.mTemperatureC.has_value())
+    }
+    if (clock.mTemperatureC.has_value()) {
         line += std::format(", {} °C", *clock.mTemperatureC);
+    }
 
-    if (!clock.mThrottleMask.has_value())
+    if (!clock.mThrottleMask.has_value()) {
         return line + " — what holds it back is not read\n";
+    }
 
     const std::string throttle = describeThrottle(*clock.mThrottleMask);
     return line + " — " + (throttle.empty() ? "nothing holding it back" : throttle) + "\n";

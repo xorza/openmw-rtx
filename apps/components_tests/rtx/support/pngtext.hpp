@@ -24,8 +24,9 @@ struct PngText
 
 inline std::uint32_t pngWordAt(const std::string& bytes, const std::size_t at) {
     std::uint32_t value = 0;
-    for (std::size_t i = 0; i < 4; ++i)
+    for (std::size_t i = 0; i < 4; ++i) {
         value = (value << 8) | static_cast<std::uint8_t>(bytes[at + i]);
+    }
     return value;
 }
 
@@ -72,8 +73,9 @@ inline std::vector<PngChunk> readPngChunks(const std::filesystem::path& path) {
 inline std::vector<PngText> readPngTexts(const std::filesystem::path& path) {
     std::vector<PngText> texts;
     for (const PngChunk& chunk : readPngChunks(path)) {
-        if (chunk.mType != "iTXt")
+        if (chunk.mType != "iTXt") {
             continue;
+        }
 
         // keyword, 0, compression flag, method, language, 0, translated keyword, 0, text.
         const std::string_view data = chunk.mData;
@@ -90,9 +92,11 @@ inline std::vector<PngText> readPngTexts(const std::filesystem::path& path) {
 /// inflated, each row its filter byte and its samples, `bytes` long.
 inline std::string readPngRows(const std::filesystem::path& path, std::size_t bytes) {
     std::string deflated;
-    for (const PngChunk& chunk : readPngChunks(path))
-        if (chunk.mType == "IDAT")
+    for (const PngChunk& chunk : readPngChunks(path)) {
+        if (chunk.mType == "IDAT") {
             deflated += chunk.mData;
+        }
+    }
 
     std::string rows(bytes, '\0');
     auto inflated = static_cast<uLongf>(bytes);

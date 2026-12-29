@@ -21,8 +21,9 @@ constexpr std::uint32_t fogFieldSideAt(std::uint32_t level) {
 /// Where `level` begins in the field's bytes, two channels a texel and every level before it whole.
 constexpr std::size_t fogFieldOffsetAt(std::uint32_t level) {
     std::size_t offset = 0;
-    for (std::uint32_t before = 0; before < level; ++before)
+    for (std::uint32_t before = 0; before < level; ++before) {
         offset += std::size_t{ 2 } * fogFieldSideAt(before) * fogFieldSideAt(before) * fogFieldSideAt(before);
+    }
     return offset;
 }
 

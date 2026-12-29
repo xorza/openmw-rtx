@@ -44,8 +44,9 @@ namespace MWLua
 
 sol::table initInputPackage(const Context& context) {
     sol::object cached = context.getTypePackage("openmw_input");
-    if (cached != sol::nil)
+    if (cached != sol::nil) {
         return cached;
+    }
     sol::state_view lua = context.sol();
 
     context.cachePackage("openmw_input_keyevent", [&lua]() {
@@ -88,10 +89,11 @@ sol::table initInputPackage(const Context& context) {
                 auto next = [](LuaUtil::InputAction::Registry& registry, sol::optional<std::string_view> key)
                     -> sol::optional<std::tuple<std::string, LuaUtil::InputAction::Info>> {
                     std::optional<std::string> nextKey(key.has_value() ? registry.nextKey(*key) : registry.firstKey());
-                    if (!nextKey.has_value())
+                    if (!nextKey.has_value()) {
                         return sol::nullopt;
-                    else
+                    } else {
                         return std::make_tuple(*nextKey, registry[*nextKey].value());
+                    }
                 };
                 return std::make_tuple(next, self, sol::nil);
             };
@@ -125,10 +127,11 @@ sol::table initInputPackage(const Context& context) {
                 auto next = [](LuaUtil::InputTrigger::Registry& registry, sol::optional<std::string_view> key)
                     -> sol::optional<std::tuple<std::string, LuaUtil::InputTrigger::Info>> {
                     std::optional<std::string> nextKey(key.has_value() ? registry.nextKey(*key) : registry.firstKey());
-                    if (!nextKey.has_value())
+                    if (!nextKey.has_value()) {
                         return sol::nullopt;
-                    else
+                    } else {
                         return std::make_tuple(*nextKey, registry[*nextKey].value());
+                    }
                 };
                 return std::make_tuple(next, self, sol::nil);
             };
@@ -180,12 +183,14 @@ sol::table initInputPackage(const Context& context) {
               parsedDependencies.reserve(dependencies.size());
               for (std::size_t i = 1; i <= dependencies.size(); ++i) {
                   sol::object dependency = dependencies[i];
-                  if (!dependency.is<std::string_view>())
+                  if (!dependency.is<std::string_view>()) {
                       throw std::domain_error("The dependencies argument must be a list of Action keys");
+                  }
                   parsedDependencies.push_back(dependency.as<std::string_view>());
               }
-              if (!manager->inputActions().bind(key, LuaUtil::Callback::fromLua(callback), parsedDependencies))
+              if (!manager->inputActions().bind(key, LuaUtil::Callback::fromLua(callback), parsedDependencies)) {
                   throw std::domain_error("Cyclic action binding");
+              }
           };
     api["registerActionHandler"] = [manager = context.mLuaManager](std::string_view key, const sol::table& callback) {
         manager->inputActions().registerHandler(key, LuaUtil::Callback::fromLua(callback));
@@ -222,10 +227,11 @@ sol::table initInputPackage(const Context& context) {
     api["isKeyPressed"] = [](SDL_Scancode code) -> bool {
         std::int32_t maxCode = 0;
         const auto* state = SDL_GetKeyboardState(&maxCode);
-        if (code >= 0 && code < maxCode)
+        if (code >= 0 && code < maxCode) {
             return state[code] != 0;
-        else
+        } else {
             return false;
+        }
     };
     api["isShiftPressed"] = []() -> bool { return SDL_GetModState() & SDL_KMOD_SHIFT; };
     api["isCtrlPressed"] = []() -> bool { return SDL_GetModState() & SDL_KMOD_CTRL; };
@@ -245,10 +251,11 @@ sol::table initInputPackage(const Context& context) {
     api["getMouseMoveX"] = [input]() { return input->getMouseMoveX(); };
     api["getMouseMoveY"] = [input]() { return input->getMouseMoveY(); };
     api["getAxisValue"] = [input](std::int32_t axis) {
-        if (axis < SDL_GAMEPAD_AXIS_COUNT)
+        if (axis < SDL_GAMEPAD_AXIS_COUNT) {
             return input->getControllerAxisValue(static_cast<SDL_GamepadAxis>(axis));
-        else
+        } else {
             return input->getActionValue(axis - SDL_GAMEPAD_AXIS_COUNT) * 2 - 1;
+        }
     };
 
     // input.CONTROL_SWITCH is deprecated, remove after releasing 0.49

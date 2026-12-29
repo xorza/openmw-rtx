@@ -31,8 +31,9 @@ ActorConvexCallback sweepHelper(const btCollisionObject* actor, const btVector3&
     // Inherit the actor's collision group and mask
     traceCallback.m_collisionFilterGroup = actor->getBroadphaseHandle()->m_collisionFilterGroup;
     traceCallback.m_collisionFilterMask = actor->getBroadphaseHandle()->m_collisionFilterMask;
-    if (actorFilter)
+    if (actorFilter) {
         traceCallback.m_collisionFilterMask &= ~CollisionType_Actor;
+    }
 
     world->convexSweepTest(static_cast<const btConvexShape*>(shape), transFrom, transTo, traceCallback);
     return traceCallback;
@@ -68,8 +69,9 @@ void ActorTracer::doTrace(const btCollisionObject* actor, const osg::Vec3d& star
     if (traceCallback.hasHit()) {
         mFraction = static_cast<float>(traceCallback.m_closestHitFraction);
         // ensure fraction is correct (covers intended distance traveled instead of actual distance traveled)
-        if (doingShortTrace && (end - start).length2() > 0.0)
+        if (doingShortTrace && (end - start).length2() > 0.0) {
             mFraction *= static_cast<float>((btend - btstart).length() / (end - start).length());
+        }
         mPlaneNormal = Misc::Convert::toOsg(traceCallback.m_hitNormalWorld);
         mEndPos = (end - start) * mFraction + start;
         mHitPoint = Misc::Convert::toOsg(traceCallback.m_hitPointWorld);

@@ -63,8 +63,9 @@ public:
 template <typename Key, typename Value>
 sol::table tableFromPairs(lua_State* state, std::initializer_list<std::pair<Key, Value>> list) {
     sol::table res(state, sol::create);
-    for (const auto& [k, v] : list)
+    for (const auto& [k, v] : list) {
         res[k] = v;
+    }
     return res;
 }
 
@@ -72,8 +73,9 @@ sol::table tableFromPairs(lua_State* state, std::initializer_list<std::pair<Key,
 // stack
 template <class Function>
 [[nodiscard]] std::int32_t invokeProtectedCall(lua_State* luaState, Function&& function) {
-    if (!lua_checkstack(luaState, 2))
+    if (!lua_checkstack(luaState, 2)) {
         return LUA_ERRMEM;
+    }
     lua_pushcfunction(luaState, [](lua_State* state) {
         void* f = lua_touserdata(state, 1);
         LuaView view(state);
@@ -94,8 +96,9 @@ void protectedCall(lua_State* luaState, Lambda&& f) {
             throw std::runtime_error("Lua error: out of memory");
         case LUA_ERRRUN: {
             sol::optional<std::string> error = sol::stack::check_get<std::string>(luaState);
-            if (error)
+            if (error) {
                 throw std::runtime_error(*error);
+            }
         }
             [[fallthrough]];
         default:
@@ -255,16 +258,19 @@ sol::protected_function_result call(ScriptId scriptId, const sol::protected_func
     }
     try {
         auto res = LuaState::throwIfError(fn(std::forward<Args>(args)...));
-        if (luaState)
+        if (luaState) {
             luaState->mActiveScriptIdStack.pop_back();
+        }
         return res;
     } catch (std::exception&) {
-        if (luaState)
+        if (luaState) {
             luaState->mActiveScriptIdStack.pop_back();
+        }
         throw;
     } catch (...) {
-        if (luaState)
+        if (luaState) {
             luaState->mActiveScriptIdStack.pop_back();
+        }
         throw std::runtime_error("Unknown error");
     }
 }
@@ -277,33 +283,38 @@ sol::object safeGet(const sol::lua_table& table, const Key& key) {
         sol::metatable_key, sol::meta_function::index);
     if (index) {
         sol::protected_function_result result = index.value()(table, key);
-        if (result.valid())
+        if (result.valid()) {
             return result.get<sol::object>();
-        else
+        } else {
             throw result.get<sol::error>();
-    } else
+        }
+    } else {
         return table.raw_get<sol::object>(key);
+    }
 }
 
 // getFieldOrNil(table, "a", "b", "c") returns table["a"]["b"]["c"] or nil if some of the fields doesn't exist.
 template <class... Str>
 sol::object getFieldOrNil(const sol::object& table, std::string_view first, const Str&... str) {
-    if (!table.is<sol::lua_table>())
+    if (!table.is<sol::lua_table>()) {
         return sol::nil;
+    }
     sol::object value = safeGet(table.as<sol::lua_table>(), first);
-    if constexpr (sizeof...(str) == 0)
+    if constexpr (sizeof...(str) == 0) {
         return value;
-    else
+    } else {
         return getFieldOrNil(value, str...);
+    }
 }
 
 template <class... Str>
 void setDeepField(sol::table& table, const sol::object& value, std::string_view first, const Str&... str) {
-    if constexpr (sizeof...(str) == 0)
+    if constexpr (sizeof...(str) == 0) {
         table[first] = value;
-    else {
-        if (table[first] == sol::nil)
+    } else {
+        if (table[first] == sol::nil) {
             table[first] = sol::table(table.lua_state(), sol::create);
+        }
         sol::table nextTable = table[first];
         setDeepField(nextTable, value, str...);
     }
@@ -319,15 +330,17 @@ std::string formatCastingError(const sol::object& obj, const std::type_info&);
 
 template <class T>
 decltype(auto) cast(const sol::object& obj) {
-    if (!obj.is<T>())
+    if (!obj.is<T>()) {
         throw std::runtime_error(Internal::formatCastingError(obj, typeid(T)));
+    }
     return obj.as<T>();
 }
 
 template <class T>
 T getValueOrDefault(const sol::object& obj, const T& defaultValue) {
-    if (obj == sol::nil)
+    if (obj == sol::nil) {
         return defaultValue;
+    }
     return cast<T>(obj);
 }
 
@@ -342,7 +355,8 @@ sol::table getMutableFromReadOnly(const sol::userdata&);
 
 template <class T>
 void copyVectorToTable(const std::vector<T>& v, sol::table& out) {
-    for (const T& t : v)
+    for (const T& t : v) {
         out.add(t);
+    }
 }
 } // namespace LuaUtil

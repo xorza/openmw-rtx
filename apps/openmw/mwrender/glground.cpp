@@ -35,8 +35,9 @@ osg::Vec2i cellOf(const MWWorld::ConstPtr& ptr) {
 // Upstream's, from RenderingManager::pagingEnableObject. The position and the cell are what
 // this paging finds a reference's chunk by, and no other renderer reads them.
 bool GlGround::enableReference(const std::int32_t type, const MWWorld::ConstPtr& ptr, const bool enabled) {
-    if (!mObjectPaging)
+    if (!mObjectPaging) {
         return false;
+    }
     if (mObjectPaging->enableObject(
             type, ptr.getCellRef().getRefNum(), ptr.getCellRef().getPosition().asVec3(), cellOf(ptr), enabled)) {
         mTerrain->rebuildViews();
@@ -47,11 +48,13 @@ bool GlGround::enableReference(const std::int32_t type, const MWWorld::ConstPtr&
 
 // Upstream's, from RenderingManager::pagingBlacklistObject.
 void GlGround::blacklistReference(const std::int32_t type, const MWWorld::ConstPtr& paged, const MWWorld::ConstPtr&) {
-    if (!mObjectPaging)
+    if (!mObjectPaging) {
         return;
+    }
     if (mObjectPaging->blacklistObject(
-            type, paged.getCellRef().getRefNum(), paged.getCellRef().getPosition().asVec3(), cellOf(paged)))
+            type, paged.getCellRef().getRefNum(), paged.getCellRef().getPosition().asVec3(), cellOf(paged))) {
         mTerrain->rebuildViews();
+    }
 }
 
 // Upstream's, from RenderingManager::pagingUnlockCache.
@@ -65,13 +68,15 @@ bool GlGround::unlockCache() {
 
 // Upstream's, from RenderingManager::getPagedRefnums.
 void GlGround::collectPagedRefnums(const osg::Vec4i& activeGrid, std::vector<ESM::RefNum>& out) {
-    if (mObjectPaging)
+    if (mObjectPaging) {
         mObjectPaging->getPagedRefnums(activeGrid, out);
+    }
 }
 
 // Upstream's, from RenderingManager::clear.
 void GlGround::clear() {
-    if (mObjectPaging)
+    if (mObjectPaging) {
         mObjectPaging->clear();
+    }
 }
 } // namespace MWRender

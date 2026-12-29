@@ -126,8 +126,9 @@ public:
 
     /// Typesets again where a page dropped a book since the last call.
     void refit() {
-        if (std::exchange(mDropped, false))
+        if (std::exchange(mDropped, false)) {
             mRetypeset();
+        }
     }
 
 private:

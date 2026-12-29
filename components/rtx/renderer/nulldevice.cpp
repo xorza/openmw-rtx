@@ -23,8 +23,9 @@ ArenaIndex NullDevice::arenaOf(const SlotKind kind) const {
 
 std::optional<ContentPrice> NullDevice::priceImage(const ImageShape& shape) const {
     if (shape.mFormat == TextureFormat::Unnamed || shape.mWidth > sSideMost || shape.mHeight > sSideMost
-        || shape.mLevels == 0)
+        || shape.mLevels == 0) {
         return std::nullopt;
+    }
     // The texels of every level, as a card charges them before its own granule.
     const std::uint64_t bytes = layoutOf(shape.mFormat).chainBytes(shape.mWidth, shape.mHeight, shape.mLevels);
     return ContentPrice{ .mBytes = alignUp(bytes, sAlignment), .mAlignment = sAlignment };
@@ -49,20 +50,24 @@ ContentBudget NullDevice::openFrame(DeviceEvents& events) {
     mHandedAtOpen = DeviceEpoch{ .mValue = mEpoch };
     events.mFinished = mFinished;
     for (BlockAsked& asked : mAsked) {
-        if (--asked.mOpeningsLeft > 0)
+        if (--asked.mOpeningsLeft > 0) {
             continue;
+        }
         (asked.mRefused ? events.mBlocksRefused : events.mBlocksArrived).push_back(asked.mBlock);
-        if (asked.mRefused)
+        if (asked.mRefused) {
             mBlocks.erase(asked.mBlock.at());
-        else
+        } else {
             mBlocks[asked.mBlock.at()].mArrived = true;
+        }
     }
     std::erase_if(mAsked, [](const BlockAsked& asked) { return asked.mOpeningsLeft == 0; });
     events.mTightSizes = std::move(mBuilt);
     mBuilt.clear();
-    for (auto& [key, record] : mSlots)
-        if (record.mUse == SlotUse::Retiring && record.mRetiredAt <= mFinished)
+    for (auto& [key, record] : mSlots) {
+        if (record.mUse == SlotUse::Retiring && record.mRetiredAt <= mFinished) {
             record.mUse = SlotUse::Free;
+        }
+    }
     return ContentBudget{ .mCapBytes = mCapBytes };
 }
 
@@ -84,11 +89,12 @@ void NullDevice::stand(const SlotPlace& place, const SceneSlot scene) {
 }
 
 void NullDevice::forgetScene(const SceneSlot scene) {
-    for (auto& [key, record] : mSlots)
+    for (auto& [key, record] : mSlots) {
         if (record.mUse == SlotUse::Live && record.mScene == scene) {
             record.mUse = SlotUse::Retiring;
             record.mRetiredAt = retireEpoch();
         }
+    }
 }
 
 void NullDevice::give(const Slot slot, const DeviceEpoch at) {
@@ -103,29 +109,32 @@ DeviceEpoch NullDevice::handOver(
     const SceneSlot slot, const SceneDesc& /*scene*/, const std::span<const ResidencyOp> ops) {
     const DeviceEpoch epoch{ .mValue = ++mEpoch };
     mLastOps.assign(ops.begin(), ops.end());
-    for (const ResidencyOp& op : ops)
+    for (const ResidencyOp& op : ops) {
         std::visit(
             [&]<class Op>(const Op& doing) {
                 if constexpr (std::is_same_v<Op, StandImage>) {
                     stand(doing.mTo, slot);
-                    if (doing.mFrom.has_value())
+                    if (doing.mFrom.has_value()) {
                         give(*doing.mFrom, epoch);
-                } else if constexpr (std::is_same_v<Op, DropImage> || std::is_same_v<Op, DropStructure>)
+                    }
+                } else if constexpr (std::is_same_v<Op, DropImage> || std::is_same_v<Op, DropStructure>) {
                     give(doing.mFrom, epoch);
-                else if constexpr (std::is_same_v<Op, BuildStructure>) {
+                } else if constexpr (std::is_same_v<Op, BuildStructure>) {
                     stand(doing.mLoose, slot);
                     // A refitted structure is never made tight, and answers nothing.
-                    if (doing.mBytes > 0)
+                    if (doing.mBytes > 0) {
                         mBuilt.push_back(TightSize{ .mScene = slot,
                             .mMesh = doing.mMesh,
                             .mGeneration = doing.mGeneration,
                             .mBytes = tightOf(doing.mBytes) });
+                    }
                 } else if constexpr (std::is_same_v<Op, CopyStructure>) {
                     stand(doing.mTo, slot);
                     give(doing.mFrom, epoch);
                 }
             },
             op);
+    }
     return epoch;
 }
 

@@ -16,12 +16,14 @@ namespace MWRender
 std::string describeStartFailure(const std::exception& failure, const std::filesystem::path& logFolder) {
     std::string said = "Ray tracing could not start: ";
     said += failure.what();
-    if (dynamic_cast<const Rtx::Unsupported*>(&failure) != nullptr)
+    if (dynamic_cast<const Rtx::Unsupported*>(&failure) != nullptr) {
         said += "\n\nThis build draws with hardware ray tracing alone. It needs an NVIDIA GeForce RTX 20 series "
                     "or later, or an AMD Radeon RX 6000 series (RDNA 2) or later, with a current graphics driver.";
-    if (dynamic_cast<const Rtx::UpscalerRefused*>(&failure) != nullptr)
+    }
+    if (dynamic_cast<const Rtx::UpscalerRefused*>(&failure) != nullptr) {
         said += "\n\nThe upscaler chosen in the launcher cannot run here. Choose FSR or Off there, or set "
                     "[RTX] upscaler to fsr in settings.cfg.";
+    }
     said += "\n\nThe log in ";
     said += Files::pathToUnicodeString(logFolder);
     said += " says each step of the start.";

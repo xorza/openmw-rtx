@@ -61,11 +61,14 @@ constexpr auto sDrawing = static_cast<std::uint32_t>(sStages.size() + 1 + sSingl
 /// Every module a kernel runs, each once: the stages' rows', and the others beside them.
 std::vector<std::string_view> everyModule() {
     std::vector<std::string_view> modules{ sScatterModule };
-    for (const SingleRow& row : sSingles)
+    for (const SingleRow& row : sSingles) {
         modules.push_back(row.mModule);
-    for (const StageRow& row : sStages)
-        if (std::ranges::find(modules, row.mModule) == modules.end())
+    }
+    for (const StageRow& row : sStages) {
+        if (std::ranges::find(modules, row.mModule) == modules.end()) {
             modules.push_back(row.mModule);
+        }
+    }
     return modules;
 }
 
@@ -140,8 +143,9 @@ TraceKernels::TraceKernels(const Device& device, const TraceLayouts& layouts, co
         }
         mDrawnPromise.set_value();
 
-        if (mOptions.mSpecialize)
+        if (mOptions.mSpecialize) {
             compileTuples(stop, job);
+        }
         mCode.reset();
     });
 }
@@ -150,11 +154,13 @@ void TraceKernels::compileDrawing(const std::stop_token& stop, Job& job) {
     const std::vector<std::string_view> modules = everyModule();
     mCode.emplace(mDevice, modules);
 
-    for (std::size_t stage = 0; stage < sStages.size(); ++stage)
-        for (std::uint32_t tuple = 0; tuple < TraceTuple::sCount; ++tuple)
+    for (std::size_t stage = 0; stage < sStages.size(); ++stage) {
+        for (std::uint32_t tuple = 0; tuple < TraceTuple::sCount; ++tuple) {
             mCanonical[stage][tuple] = static_cast<std::uint8_t>(canonicalOf(
                 mCode->specConstantsOf(sStages[stage].mModule), static_cast<Stage>(stage), TraceTuple::at(tuple))
                     .index());
+        }
+    }
     assert(!reads(mCode->specConstantsOf(sScatterModule), Shaders::SPEC_HAS_MAPS)
         && "the froxels' kernel reads the maps, and is made a sea alone");
     assert(!reads(mCode->specConstantsOf(sScatterModule), Shaders::SPEC_HAS_RELIEF)
@@ -163,16 +169,18 @@ void TraceKernels::compileDrawing(const std::stop_token& stop, Job& job) {
     const auto whole = static_cast<std::uint8_t>(TraceTuple{}.index());
     std::vector<Slot> slots;
     slots.reserve(sDrawing);
-    for (std::size_t stage = 0; stage < sStages.size(); ++stage)
+    for (std::size_t stage = 0; stage < sStages.size(); ++stage) {
         slots.push_back(Slot{ .mKind = KernelKind::Stage,
             .mStage = static_cast<std::uint8_t>(stage),
             .mTuple = mCanonical[stage][whole] });
+    }
     slots.push_back(Slot{ .mKind = KernelKind::Scatter, .mTuple = whole });
 
     // Queued after the stages, which take seconds a kernel where these take tens of milliseconds: a hand takes
     // up whatever is next.
-    for (const SingleRow& single : sSingles)
+    for (const SingleRow& single : sSingles) {
         slots.push_back(Slot{ .mKind = single.mKind, .mTuple = whole });
+    }
 
     // The layers report on the thread that made the call, and the log files by thread, so a hand's validation
     // error is filed under the thread that asked for these kernels: one left under a hand is one nobody
@@ -186,8 +194,9 @@ void TraceKernels::compileDrawing(const std::stop_token& stop, Job& job) {
         });
 
     // A table stopped half way is not one to answer a wait with.
-    if (stop.stop_requested())
+    if (stop.stop_requested()) {
         throw std::runtime_error("the kernel compile was stopped");
+    }
     mMade[whole].store(true, std::memory_order_release);
 }
 
@@ -215,30 +224,35 @@ void TraceKernels::compileTuples(const std::stop_token& stop, Job& job) {
 
     const std::uint32_t whole = TraceTuple{}.index();
     for (std::uint32_t at = 0; at < TraceTuple::sCount; ++at) {
-        if (at == whole)
+        if (at == whole) {
             continue;
+        }
 
         const TraceTuple tuple = TraceTuple::at(at);
         for (std::size_t stage = 0; stage < sStages.size(); ++stage) {
             const std::uint8_t canonical = mCanonical[stage][at];
-            if (madeFor(sStages[stage].mWhen, tuple) && mStages[stage][canonical] == nullptr)
+            if (madeFor(sStages[stage].mWhen, tuple) && mStages[stage][canonical] == nullptr) {
                 name(
                     Slot{ .mKind = KernelKind::Stage, .mStage = static_cast<std::uint8_t>(stage), .mTuple = canonical },
                     at);
+            }
         }
-        if (!tuple.mSea)
+        if (!tuple.mSea) {
             name(Slot{ .mKind = KernelKind::Scatter,
                      .mTuple = static_cast<std::uint8_t>(TraceTuple{ .mSea = false }.index()) },
                 at);
+        }
     }
 
     const auto land = [&](const std::uint32_t tuple) {
         mMade[tuple].store(true, std::memory_order_release);
         job.advance();
     };
-    for (std::uint32_t at = 0; at < TraceTuple::sCount; ++at)
-        if (at != whole && left[at].load(std::memory_order_relaxed) == 0)
+    for (std::uint32_t at = 0; at < TraceTuple::sCount; ++at) {
+        if (at != whole && left[at].load(std::memory_order_relaxed) == 0) {
             land(at);
+        }
+    }
 
     // **The tuple a frame waits on first**, asked at every turn, since the frame that wants one comes after
     // the turns began; every other kernel in the tuples' order. Each turn claims one kernel and every kernel is
@@ -249,13 +263,18 @@ void TraceKernels::compileTuples(const std::stop_token& stop, Job& job) {
     };
     const auto claim = [&]() -> std::size_t {
         const std::uint32_t wanted = mWanted.load(std::memory_order_relaxed);
-        if (wanted < TraceTuple::sCount)
-            for (std::size_t at = 0; at < slots.size(); ++at)
-                if ((waiting[at] & (1u << wanted)) != 0 && take(at))
+        if (wanted < TraceTuple::sCount) {
+            for (std::size_t at = 0; at < slots.size(); ++at) {
+                if ((waiting[at] & (1u << wanted)) != 0 && take(at)) {
                     return at;
-        for (std::size_t at = 0; at < slots.size(); ++at)
-            if (take(at))
+                }
+            }
+        }
+        for (std::size_t at = 0; at < slots.size(); ++at) {
+            if (take(at)) {
                 return at;
+            }
+        }
         Crash::fatal("a turn of the tuple compile found no kernel left to make");
     };
 
@@ -267,13 +286,16 @@ void TraceKernels::compileTuples(const std::stop_token& stop, Job& job) {
         [&](std::size_t) {
             const std::size_t at = claim();
             make(slots[at]);
-            for (std::uint32_t tuple = 0; tuple < TraceTuple::sCount; ++tuple)
-                if ((waiting[at] & (1u << tuple)) != 0 && left[tuple].fetch_sub(1, std::memory_order_acq_rel) == 1)
+            for (std::uint32_t tuple = 0; tuple < TraceTuple::sCount; ++tuple) {
+                if ((waiting[at] & (1u << tuple)) != 0 && left[tuple].fetch_sub(1, std::memory_order_acq_rel) == 1) {
                     land(tuple);
+                }
+            }
         });
 
-    if (stop.stop_requested())
+    if (stop.stop_requested()) {
         throw std::runtime_error("the tuple compile was stopped");
+    }
 }
 
 void TraceKernels::make(const Slot& slot) {
@@ -365,8 +387,9 @@ TraceTuple TraceKernels::tupleFor(const TraceSubject& subject) const {
     mDrawn.get();
 
     const TraceTuple wanted = TraceTuple::resolve(subject);
-    if (isMade(wanted))
+    if (isMade(wanted)) {
         return wanted;
+    }
 
     mWanted.store(wanted.index(), std::memory_order_relaxed);
     return TraceTuple{};
@@ -376,11 +399,13 @@ JobProgress TraceKernels::await(const KernelSet set, const std::chrono::millisec
     // **The drawing set's failure is every set's, from the moment it is known**: the job that threw it states
     // its own failure only once the throw has left it, and a bounded ask in between read a compile still running
     // and threw nothing.
-    if (mDrawn.wait_for(std::chrono::milliseconds::zero()) == std::future_status::ready)
+    if (mDrawn.wait_for(std::chrono::milliseconds::zero()) == std::future_status::ready) {
         mDrawn.get();
+    }
 
-    if (set == KernelSet::Every || !mOptions.mSpecialize)
+    if (set == KernelSet::Every || !mOptions.mSpecialize) {
         return mCompiling.waitFor(patience);
+    }
 
     if (mDrawn.wait_for(patience) == std::future_status::ready) {
         mDrawn.get();
@@ -443,13 +468,16 @@ void TraceKernels::list(std::vector<NamedKernel>& out) const {
         const bool each = tupled(mCanonical[stage]);
         for (std::uint32_t at = 0; at < TraceTuple::sCount; ++at) {
             const TraceTuple tuple = TraceTuple::at(at);
-            if (isMade(tuple) && madeFor(row.mWhen, tuple) && (each || at == whole))
+            if (isMade(tuple) && madeFor(row.mWhen, tuple) && (each || at == whole)) {
                 out.push_back(NamedKernel{ row.mName, mStages[stage][mCanonical[stage][at]].get(), at });
+            }
         }
     }
-    for (const bool sea : { false, true })
-        if (const StagePipeline& scatter = mScatter[sea ? 1 : 0]; scatter != nullptr)
+    for (const bool sea : { false, true }) {
+        if (const StagePipeline& scatter = mScatter[sea ? 1 : 0]; scatter != nullptr) {
             out.push_back(NamedKernel{ "fog scatter", scatter.get(), TraceTuple{ .mSea = sea }.index() });
+        }
+    }
     const auto singleOf = [&](const KernelKind kind) -> const Pipeline* {
         switch (kind) {
             case KernelKind::Depth:
@@ -469,7 +497,8 @@ void TraceKernels::list(std::vector<NamedKernel>& out) const {
         assert(false && "a single kernel's row that names a stage's kernel or the froxels'");
         return nullptr;
     };
-    for (const SingleRow& row : sSingles)
+    for (const SingleRow& row : sSingles) {
         out.push_back(NamedKernel{ row.mName, singleOf(row.mKind), whole });
+    }
 }
 } // namespace Rtx

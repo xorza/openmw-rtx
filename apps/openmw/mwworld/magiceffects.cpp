@@ -45,33 +45,37 @@ void convertMagicEffects(ESM::CreatureStats& creatureStats, ESM::InventoryState&
     // Convert corprus to format 10
     for (const auto& [id, oldStats] : creatureStats.mSpells.mCorprusSpells) {
         const ESM::Spell* spell = store.get<ESM::Spell>().search(id);
-        if (!spell)
+        if (!spell) {
             continue;
+        }
 
         ESM::CreatureStats::CorprusStats stats{};
         stats.mNextWorsening = oldStats.mNextWorsening;
         stats.mWorsenings.fill(0);
 
         for (auto& effect : spell->mEffects.mList) {
-            if (effect.mData.mEffectID == ESM::MagicEffect::DrainAttribute)
+            if (effect.mData.mEffectID == ESM::MagicEffect::DrainAttribute) {
                 stats.mWorsenings[static_cast<std::size_t>(ESM::Attribute::refIdToIndex(effect.mData.mAttribute))]
                     = oldStats.mWorsenings;
+            }
         }
         creatureStats.mCorprusSpells[id] = stats;
     }
     // Convert to format 17
     for (const auto& [id, oldParams] : creatureStats.mSpells.mSpellParams) {
         const ESM::Spell* spell = store.get<ESM::Spell>().search(id);
-        if (!spell || spell->mData.mType == ESM::Spell::ST_Spell || spell->mData.mType == ESM::Spell::ST_Power)
+        if (!spell || spell->mData.mType == ESM::Spell::ST_Spell || spell->mData.mType == ESM::Spell::ST_Power) {
             continue;
+        }
         ESM::ActiveSpells::ActiveSpellParams params;
         params.mSourceSpellId = id;
         params.mDisplayName = spell->mName;
         params.mCaster.mIndex = static_cast<std::uint32_t>(creatureStats.mActorId);
-        if (spell->mData.mType == ESM::Spell::ST_Ability)
+        if (spell->mData.mType == ESM::Spell::ST_Ability) {
             params.mFlags = ESM::Compatibility::ActiveSpells::Type_Ability_Flags;
-        else
+        } else {
             params.mFlags = ESM::Compatibility::ActiveSpells::Type_Permanent_Flags;
+        }
         params.mWorsenings = -1;
         params.mNextWorsening = ESM::TimeStamp();
         for (const auto& enam : spell->mEffects.mList) {
@@ -128,11 +132,13 @@ void convertMagicEffects(ESM::CreatureStats& creatureStats, ESM::InventoryState&
             default:
                 break;
         }
-        if (eId.empty())
+        if (eId.empty()) {
             continue;
+        }
         const ESM::Enchantment* enchantment = store.get<ESM::Enchantment>().search(eId);
-        if (!enchantment)
+        if (!enchantment) {
             continue;
+        }
         ESM::ActiveSpells::ActiveSpellParams params;
         params.mSourceSpellId = id;
         params.mDisplayName = std::move(name);
@@ -145,8 +151,9 @@ void convertMagicEffects(ESM::CreatureStats& creatureStats, ESM::InventoryState&
             float magnitude = static_cast<float>((enam.mData.mMagnMax - enam.mData.mMagnMin)) * random
                 + static_cast<float>(enam.mData.mMagnMin);
             magnitude *= multiplier;
-            if (magnitude <= 0)
+            if (magnitude <= 0) {
                 continue;
+            }
             ESM::ActiveEffect effect;
             effect.mEffectId = enam.mData.mEffectID;
             effect.mMagnitude = magnitude;
@@ -173,14 +180,16 @@ void convertMagicEffects(ESM::CreatureStats& creatureStats, ESM::InventoryState&
         if (it != creatureStats.mActiveSpells.mSpells.end()) {
             it->mNextWorsening = spell.second.mNextWorsening;
             std::int32_t worsenings = 0;
-            for (const auto& worsening : spell.second.mWorsenings)
+            for (const auto& worsening : spell.second.mWorsenings) {
                 worsenings = std::max(worsening, worsenings);
+            }
             it->mWorsenings = worsenings;
         }
     }
     for (const auto& [key, actorId] : creatureStats.mSummonedCreatureMap) {
-        if (actorId < 0)
+        if (actorId < 0) {
             continue;
+        }
         for (auto& params : creatureStats.mActiveSpells.mSpells) {
             if (params.mSourceSpellId == key.mSourceId) {
                 bool found = false;
@@ -192,40 +201,47 @@ void convertMagicEffects(ESM::CreatureStats& creatureStats, ESM::InventoryState&
                         break;
                     }
                 }
-                if (found)
+                if (found) {
                     break;
+                }
             }
         }
     }
     // Reset modifiers that were previously recalculated each frame
-    for (auto& [id, attribute] : creatureStats.mAttributes)
+    for (auto& [id, attribute] : creatureStats.mAttributes) {
         attribute.mMod = 0.f;
+    }
     for (auto& dynamic : creatureStats.mDynamic) {
         dynamic.mCurrent -= dynamic.mMod - dynamic.mBase;
         dynamic.mMod = 0.f;
     }
-    for (auto& setting : creatureStats.mAiSettings)
+    for (auto& setting : creatureStats.mAiSettings) {
         setting.mMod = 0;
+    }
     if (npcStats) {
-        for (auto& [id, skill] : npcStats->mSkills)
+        for (auto& [id, skill] : npcStats->mSkills) {
             skill.mMod = 0.f;
+        }
     }
 }
 
 // Versions 17-19 wrote different modifiers to the savegame depending on whether the save had upgraded from a pre-17
 // version or not
 void convertStats(ESM::CreatureStats& creatureStats) {
-    for (auto& dynamic : creatureStats.mDynamic)
+    for (auto& dynamic : creatureStats.mDynamic) {
         dynamic.mMod = 0.f;
-    for (auto& setting : creatureStats.mAiSettings)
+    }
+    for (auto& setting : creatureStats.mAiSettings) {
         setting.mMod = 0;
+    }
 }
 
 // Versions 17-27 wrote an equipment slot index to mItem
 void convertEnchantmentSlots(ESM::CreatureStats& creatureStats, ESM::InventoryState& inventory) {
     for (auto& activeSpell : creatureStats.mActiveSpells.mSpells) {
-        if (!activeSpell.mItem.isSet())
+        if (!activeSpell.mItem.isSet()) {
             continue;
+        }
         if (activeSpell.mFlags & ESM::ActiveSpells::Flag_Equipment) {
             std::int64_t slotIndex = activeSpell.mItem.mIndex;
             auto slot = std::find_if(inventory.mEquipmentSlots.begin(), inventory.mEquipmentSlots.end(),

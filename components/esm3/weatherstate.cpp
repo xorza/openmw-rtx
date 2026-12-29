@@ -91,8 +91,9 @@ void WeatherState::save(ESMWriter& esm) const {
         esm.writeHNCRefId(regionNameRecord, region);
         esm.writeHNCRefId(regionWeatherRecord, weather.mWeather);
         for (const auto& [id, chance] : weather.mChances) {
-            if (chance == 0)
+            if (chance == 0) {
                 continue;
+            }
             esm.startSubRecord(regionChanceRecord);
             esm.writeT(chance);
             esm.writeHRefId(id);

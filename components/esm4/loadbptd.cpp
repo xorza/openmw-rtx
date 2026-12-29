@@ -77,11 +77,13 @@ void ESM4::BodyPartData::load(ESM4::Reader& reader) {
                 reader.getZString(bodyPart.mIKStartNode);
                 break;
             case ESM::fourCC("BPND"):
-                if (subHdr.dataSize == sizeof(bodyPart.mData))
+                if (subHdr.dataSize == sizeof(bodyPart.mData)) {
                     reader.get(bodyPart.mData);
+                }
                 // FIXME: FO4
-                else
+                else {
                     reader.skipSubRecordData();
+                }
                 break;
             case ESM::fourCC("NAM1"):
                 reader.getZString(bodyPart.mLimbReplacementModel);

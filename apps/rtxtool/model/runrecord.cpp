@@ -67,10 +67,11 @@ const BenchPlace* peakOf(const std::vector<BenchPlace>& places, Key key) {
 std::string describePeaks(const std::vector<BenchPlace>& places) {
     std::string out;
     if (const BenchPlace* const peak
-        = peakOf(places, [](const BenchPlace& place) { return heldByUse(place.mHeld.mDevice.mUses); }))
+        = peakOf(places, [](const BenchPlace& place) { return heldByUse(place.mHeld.mDevice.mUses); })) {
         out += std::format("the device held at most {:.1f} MiB by use, at {}: {}\n",
             Rtx::mebibytes(heldByUse(peak->mHeld.mDevice.mUses)), peak->mView,
             Rtx::describeUses(peak->mHeld.mDevice.mUses));
+    }
 
     if (const BenchPlace* const peak = peakOf(places, [](const BenchPlace& place) {
             return place.mHeld.mContent.mGeometryBytes + place.mHeld.mScene.mGeometryBytes;
@@ -102,17 +103,19 @@ std::string describePeaks(const std::vector<BenchPlace>& places) {
     }
 
     if (const BenchPlace* const peak
-        = peakOf(places, [](const BenchPlace& place) { return place.mHeld.mGame.mLoadedCells; }))
+        = peakOf(places, [](const BenchPlace& place) { return place.mHeld.mGame.mLoadedCells; })) {
         out += std::format(
             "the game held at most {} cell stores loaded, at {}\n", peak->mHeld.mGame.mLoadedCells, peak->mView);
+    }
 
     return out.empty() ? out : "\n" + out;
 }
 
 void removeEarlier(const std::filesystem::path& earlier) {
     std::error_code ignored;
-    if (!earlier.empty())
+    if (!earlier.empty()) {
         std::filesystem::remove(earlier, ignored);
+    }
 }
 } // namespace
 
@@ -150,18 +153,23 @@ void RunRecord::expect(const std::span<const Stop> stops, const SessionRequest& 
     std::error_code ignored;
     for (const Stop& stop : stops) {
         const Actions& actions = stop.mActions;
-        for (const std::filesystem::path& file : { actions.mFrameTimes, actions.mMapTile })
+        for (const std::filesystem::path& file : { actions.mFrameTimes, actions.mMapTile }) {
             removeEarlier(file);
-        if (actions.mCapture.has_value())
+        }
+        if (actions.mCapture.has_value()) {
             removeEarlier(actions.mCapture->mFile);
-        if (actions.mMean.has_value())
+        }
+        if (actions.mMean.has_value()) {
             removeEarlier(actions.mMean->mFile);
-        if (actions.mDoll.has_value())
+        }
+        if (actions.mDoll.has_value()) {
             removeEarlier(actions.mDoll->mFile);
+        }
     }
 
-    if (request.mPictures.empty() || !std::filesystem::is_directory(request.mPictures, ignored))
+    if (request.mPictures.empty() || !std::filesystem::is_directory(request.mPictures, ignored)) {
         return;
+    }
     std::vector<std::filesystem::path> pictured;
     for (const std::filesystem::directory_entry& entry :
         Platform::listFolder(request.mPictures).value_or(std::vector<std::filesystem::directory_entry>())) {
@@ -170,16 +178,19 @@ void RunRecord::expect(const std::span<const Stop> stops, const SessionRequest& 
             constexpr std::string_view extension = ".png";
             const std::size_t from = stop.mPlace.mName.size() + 1;
             if (name.size() <= from + extension.size() || !name.starts_with(stop.mPlace.mName) || name[from - 1] != '-'
-                || !name.ends_with(extension))
+                || !name.ends_with(extension)) {
                 return false;
+            }
             const std::string_view frame = std::string_view(name).substr(from, name.size() - from - extension.size());
             return std::all_of(frame.begin(), frame.end(), [](char c) { return c >= '0' && c <= '9'; });
         });
-        if (entry.is_regular_file(ignored) && ofAStop)
+        if (entry.is_regular_file(ignored) && ofAStop) {
             pictured.push_back(entry.path());
+        }
     }
-    for (const std::filesystem::path& path : pictured)
+    for (const std::filesystem::path& path : pictured) {
         removeEarlier(path);
+    }
 }
 
 void RunRecord::add(BenchPlace place) {
@@ -205,20 +216,23 @@ Counters RunRecord::spentAt(const std::size_t place) const {
 
 void RunRecord::checked(const Check check, const bool held) {
     ++mChecked;
-    if (held)
+    if (held) {
         return;
+    }
     ++mFailed;
     mFailedChecks.push_back(check);
-    if (!mChecksAreFindings)
+    if (!mChecksAreFindings) {
         fail();
+    }
 }
 
 void RunRecord::skip(const Stop& stop, const std::string_view why) {
     mReport += std::format("\n{}: passed over, {}{}\n", stop.mPlace.mName.empty() ? "unnamed" : stop.mPlace.mName, why,
         stop.mWhenAbsent == WhenAbsent::Fails ? "" : ", which a run of every view does not fail on");
     mPassedOver.push_back(stop.mPlace.mName);
-    if (stop.mWhenAbsent == WhenAbsent::Fails)
+    if (stop.mWhenAbsent == WhenAbsent::Fails) {
         fail();
+    }
 }
 
 void RunRecord::fail(const Stop& stop, const std::string_view why) {
@@ -234,8 +248,9 @@ SessionResult RunRecord::conclude(const Place* const left) {
     result.mPlaces = mPlaces;
     result.mPassedOver = mPassedOver;
     result.mReport = mReport;
-    if (left != nullptr)
+    if (left != nullptr) {
         result.mLeft = *left;
+    }
 
     return result;
 }
@@ -248,25 +263,28 @@ void RunRecord::finish(const SessionRequest& request) {
     // whose placement steadies every other figure.
     const std::optional<std::uint64_t> stalls
         = mPlaces.empty() ? std::nullopt : mPlaces.back().mCounted.since(mStart).mCompactionStalls;
-    if (stalls.value_or(0) > 0)
+    if (stalls.value_or(0) > 0) {
         mReport += std::format(
             "\nthe kernel compacted memory {} times during the run, each a stalled allocation: "
             "a worst frame may be one\n",
             *stalls);
+    }
 
     // **What the process held of the system's memory at its peak**, resident and elsewhere together, the first
     // place that held as much.
     if (const BenchPlace* const peak = peakOf(mPlaces, [](const BenchPlace& place) {
             return place.mHeld.mHost.has_value() ? place.mHeld.mHost->mMemory.anonymousBytes() : 0;
-        }))
+        })) {
         mReport += std::format("\nthe process's anonymous memory at its most, at {}:\n{}", peak->mView,
             describeHostMemory(*peak->mHeld.mHost));
+    }
 
     // **What the whole run spent**, the program's start with it: a run of one place has said it.
-    if (mPlaces.size() > 1)
+    if (mPlaces.size() > 1) {
         mReport += '\n'
             + describeCounted("over the run, from the program's start", mPlaces.back().mCounted.since(mStart),
                 mPlaces.back().mHeld.mCaches);
+    }
 
     // **Each figure a stop's end measured, at the run's peak**, with the stop that found it: the device by use,
     // the geometry, the ring, the prepared images, the reader and the game.
@@ -274,20 +292,23 @@ void RunRecord::finish(const SessionRequest& request) {
 
     // **What a `check` run came to, in one line.** A suite asks every check at each of several
     // places, so the verdict is otherwise something a reader counts by hand.
-    if (mChecked > 0)
+    if (mChecked > 0) {
         mReport += std::format("\n{} checks asked, {} failed\n", mChecked, mFailed);
+    }
 
     const RecordFiles* const files = filesOf(request.mPurpose);
-    if (files != nullptr && !files->mHashes.empty() && wrote(mHashes.write(files->mHashes)))
+    if (files != nullptr && !files->mHashes.empty() && wrote(mHashes.write(files->mHashes))) {
         mReport += std::format(
             "\nwrote {} frame hashes to {}\n", mHashes.frameCount(), Files::pathToUnicodeString(files->mHashes));
+    }
 
     if (!request.mAgainst.empty()) {
         mReport += std::format("\nagainst {}\n", Files::pathToUnicodeString(request.mAgainst));
         for (const FrameHashes::ViewDifference& difference : mHashes.against(mReference)) {
             mReport += std::format("  {:<28} {}\n", difference.mView, describeDifference(difference));
-            if (!difference.same())
+            if (!difference.same()) {
                 differ();
+            }
         }
     }
 
@@ -295,29 +316,34 @@ void RunRecord::finish(const SessionRequest& request) {
     // at its path, to be compared as this one's.
     saveOwed(request);
     bool written = true;
-    for (const std::string& failure : mFiles.finish())
+    for (const std::string& failure : mFiles.finish()) {
         written = wrote(Result<void, std::string>(Err{ failure })) && written;
-    if (written && files != nullptr && !files->mJson.empty())
+    }
+    if (written && files != nullptr && !files->mJson.empty()) {
         mReport += "wrote " + Files::pathToUnicodeString(files->mJson) + '\n';
+    }
 }
 
 void RunRecord::save(const SessionRequest& request) {
-    if (!mPlaces.empty())
+    if (!mPlaces.empty()) {
         saveOwed(request);
+    }
 }
 
 void RunRecord::saveOwed(const SessionRequest& request) {
     const RecordFiles* const files = filesOf(request.mPurpose);
-    if (files == nullptr || files->mJson.empty())
+    if (files == nullptr || files->mJson.empty()) {
         return;
+    }
 
     const std::filesystem::path& json = files->mJson;
     if (!mHeaderSaved) {
         mFiles.write(json, recordHeaderLine(mHeader), FileWriter::As::Whole);
         mHeaderSaved = true;
     }
-    for (; mPlacesSaved < mPlaces.size(); ++mPlacesSaved)
+    for (; mPlacesSaved < mPlaces.size(); ++mPlacesSaved) {
         mFiles.write(json, recordPlaceLine(mPlaces[mPlacesSaved], spentAt(mPlacesSaved)), FileWriter::As::Appended);
+    }
     if (mFindingCounts.has_value() && mFindingCounts != mCountsSaved) {
         mFiles.write(json, recordFindingsLine(*mFindingCounts), FileWriter::As::Appended);
         mCountsSaved = mFindingCounts;
@@ -335,8 +361,9 @@ void RunRecord::abandon(const SessionRequest& request) {
 }
 
 bool RunRecord::wrote(const Result<void, std::string>& written) {
-    if (written.isOk())
+    if (written.isOk()) {
         return true;
+    }
 
     mReport += std::format("\n{}\n", written.error());
     fail();

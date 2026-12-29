@@ -17,9 +17,11 @@ void SpellList::save(ESMWriter& esm) const {
 }
 
 bool SpellList::exists(const ESM::RefId& spell) const {
-    for (auto entry : mList)
-        if (entry == spell)
+    for (auto entry : mList) {
+        if (entry == spell) {
             return true;
+        }
+    }
     return false;
 }
 

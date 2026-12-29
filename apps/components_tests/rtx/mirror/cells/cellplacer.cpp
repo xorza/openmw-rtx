@@ -169,8 +169,9 @@ TEST(RtxCellPlacerTest, aHeldCellsLampsStandByTheReachTheGridAndTheGamesWord) {
     placer.moveReference(sLantern, swung, ReferenceStands::InItsCell);
     EXPECT_EQ(lit(), 2u);
     bool found = false;
-    for (const Light& light : scene.lights())
+    for (const Light& light : scene.lights()) {
         found = found || light.mPosition == osg::Vec3f(3.5f * sCellSize, 64.0f, 300.0f);
+    }
     EXPECT_TRUE(found) << "the lantern lit where the content placed it";
     placer.moveReference(sLantern, swung, ReferenceStands::Away);
     EXPECT_EQ(lit(), 1u);
@@ -236,10 +237,12 @@ TEST(RtxCellPlacerTest, aCellSaysBetweenWhichTwoRadiiItsSizeRulesAnswerStands) {
     HeldCell cell;
     constexpr std::array<float, 3> sRadii{ 5.0f, 4.0f, 3.0f };
     constexpr std::array<std::uint32_t, 4> sReferences{ 0, 0, 1, 2 };
-    for (const float radius : sRadii)
+    for (const float radius : sRadii) {
         cell.mReferences.emplace_back().mRadius = radius;
-    for (const std::uint32_t reference : sReferences)
+    }
+    for (const std::uint32_t reference : sReferences) {
         cell.mPlacements.emplace_back().mReference = reference;
+    }
     EXPECT_EQ(cell.mShownAt, sInfinity) << "a cell that holds nothing searches for nothing";
     EXPECT_EQ(cell.mHiddenAt, -sInfinity);
 

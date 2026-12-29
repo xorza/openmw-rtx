@@ -50,8 +50,9 @@ auto aDriverWhoseListGrows(std::int32_t length, std::int32_t growths) {
         }
 
         const std::int32_t written = std::min(offered, length);
-        for (std::int32_t at = 0; at < written; ++at)
+        for (std::int32_t at = 0; at < written; ++at) {
             into[at] = at;
+        }
         *count = static_cast<std::uint32_t>(written);
 
         return written < length ? VK_INCOMPLETE : VK_SUCCESS;

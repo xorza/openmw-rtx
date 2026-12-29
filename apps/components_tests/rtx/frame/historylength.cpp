@@ -24,8 +24,9 @@ TEST(RtxHistoryLengthTest, aHistoryIsASpanOfTimeOverASmoothedFrameTime) {
     length.advance(0.0f);
     EXPECT_EQ(length.framesIn(0.25f), 14.0f) << "a frame no clock measured moves nothing";
 
-    for (std::uint32_t frame = 0; frame < 200; ++frame)
+    for (std::uint32_t frame = 0; frame < 200; ++frame) {
         length.advance(1.0f / 30.0f);
+    }
     EXPECT_EQ(length.framesIn(0.25f), 8.0f) << "a quarter of a second at thirty frames";
 
     EXPECT_EQ(length.framesIn(0.001f), 1.0f) << "a span shorter than a frame keeps one";
@@ -39,8 +40,9 @@ TEST(RtxHistoryLengthTest, aHistoryIsASpanOfTimeOverASmoothedFrameTime) {
 TEST(RtxHistoryLengthTest, aLayersHistoryIsItsSpanAndThirtyTwoFramesAtTheMost) {
     const auto settledAt = [](const float rate) {
         HistoryLength length;
-        for (std::uint32_t frame = 0; frame < 400; ++frame)
+        for (std::uint32_t frame = 0; frame < 400; ++frame) {
             length.advance(1.0f / rate);
+        }
         return length;
     };
 

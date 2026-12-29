@@ -37,8 +37,9 @@ constexpr std::array sVerbs{
 
 std::int32_t usage(std::ostream& errors) {
     errors << "usage: openmw-rtx-build <verb> <arguments>, where <verb> is one of\n";
-    for (const Verb& verb : sVerbs)
+    for (const Verb& verb : sVerbs) {
         errors << "  " << verb.mName << ' ' << verb.mArguments << '\n';
+    }
     return 2;
 }
 } // namespace
@@ -46,8 +47,9 @@ std::int32_t usage(std::ostream& errors) {
 namespace RtxBuild
 {
 std::int32_t run(const std::span<char* const> line, std::ostream& errors) {
-    if (line.size() < 2)
+    if (line.size() < 2) {
         return usage(errors);
+    }
 
     const std::string_view name(line[1]);
     const auto found = std::ranges::find(sVerbs, name, &Verb::mName);

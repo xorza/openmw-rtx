@@ -62,15 +62,17 @@ public:
     }
     ScopedHandle& operator=(const ScopedHandle& other) = delete;
     ScopedHandle& operator=(ScopedHandle&& other) noexcept {
-        if (mHandle != Handle::Invalid)
+        if (mHandle != Handle::Invalid) {
             close(mHandle);
+        }
         mHandle = other.mHandle;
         other.mHandle = Handle::Invalid;
         return *this;
     }
     ~ScopedHandle() {
-        if (mHandle != Handle::Invalid)
+        if (mHandle != Handle::Invalid) {
             close(mHandle);
+        }
     }
 
     // A file is used as its handle.

@@ -62,8 +62,9 @@ public:
     template <class First>
     [[nodiscard]] bool present(const Image& frame, const ImageUse& frameAt, First&& first) {
         std::optional<Taken> taken = take();
-        if (!taken.has_value())
+        if (!taken.has_value()) {
             return false;
+        }
 
         first(taken->mRecording.get());
         hand(std::move(*taken), frame, frameAt);
@@ -88,8 +89,9 @@ public:
         readDisplay();
         const std::optional<HdrDisplay> wanted = hdr && offersHdr() ? mDisplay : std::nullopt;
         // A lost surface has its format chosen by the rebuild that makes it again, and is followed after it.
-        if (mFit == Fit::Lost || wanted == getHdr() || !mSwapchain.setHdr(wanted))
+        if (mFit == Fit::Lost || wanted == getHdr() || !mSwapchain.setHdr(wanted)) {
             return;
+        }
 
         beforeRebuild();
         remake(mAsked);
@@ -98,8 +100,9 @@ public:
     /// Holds the next frame's input to two presents behind the screen (`Swapchain::awaitLatency`),
     /// on a swapchain that stands.
     void awaitLatency() {
-        if (mFit != Fit::Lost)
+        if (mFit != Fit::Lost) {
             mSwapchain.awaitLatency();
+        }
     }
 
     /// Whether the swapchain has to be remade to show `extent`, or the surface with it where the
@@ -134,8 +137,9 @@ public:
     template <class BeforeRebuild>
     bool setVerticalSync(VerticalSync mode, BeforeRebuild&& beforeRebuild) {
         // A lost surface takes the setting with the rebuild that makes it again.
-        if (!mSwapchain.setVerticalSync(mode) || mFit == Fit::Lost)
+        if (!mSwapchain.setVerticalSync(mode) || mFit == Fit::Lost) {
             return false;
+        }
 
         beforeRebuild();
         remake(mAsked);

@@ -38,9 +38,10 @@ Timing leadingStretch(const FrameSpend& spend) {
 std::string describeStretches(const FrameSpend& spend) {
     const std::array<Timing, sTimingCount> stretches = rank(spend);
     std::string described;
-    for (std::size_t at = 0; at < sShown; ++at)
+    for (std::size_t at = 0; at < sShown; ++at) {
         described
             += std::format("{}{} {:.1f}", at == 0 ? "" : " ", sTimings.name(stretches[at]), spend.at(stretches[at]));
+    }
     return described;
 }
 } // namespace Rtx

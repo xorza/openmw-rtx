@@ -60,9 +60,11 @@ void RendererProbe::setTuplesMade(const bool made) {
     TraceKernels& kernels = mRenderer.mTracePasses.mKernels;
     assert(kernels.await(KernelSet::Every, std::chrono::milliseconds::zero()).isDone()
         && "a tuple said unmade while a hand may still say it made");
-    for (std::uint32_t at = 0; at < TraceTuple::sCount; ++at)
-        if (at != TraceTuple{}.index())
+    for (std::uint32_t at = 0; at < TraceTuple::sCount; ++at) {
+        if (at != TraceTuple{}.index()) {
             kernels.mMade[at].store(made, std::memory_order_release);
+        }
+    }
     kernels.mWanted.store(TraceTuple::sCount, std::memory_order_relaxed);
 }
 
@@ -99,8 +101,9 @@ bool RendererProbe::holdsScene(const SceneSlot slot) const {
 
 void RendererProbe::setSea(const SeaState& sea) {
     // A frame in flight does not feel another sea's amplitudes drawn: `WavePass::describe`.
-    if (sea == mRenderer.mMedia.mWaves.getSea())
+    if (sea == mRenderer.mMedia.mWaves.getSea()) {
         return;
+    }
 
     mRenderer.mMedia.mWaves.describe(sea);
 }
@@ -151,8 +154,9 @@ void RendererProbe::readShown(std::vector<std::uint8_t>& pixels) {
     assert(mRenderer.mTarget.isOpen());
 
     // An interface the present would have recorded, drawn now: what is shown is what is read.
-    if (mRenderer.mGui.isPrepared())
+    if (mRenderer.mGui.isPrepared()) {
         mRenderer.mGui.submit(mRenderer.mTarget.getPicture(), mRenderer.mTarget.getShown());
+    }
 
     readImage(mRenderer.mDevice.getPool(), mRenderer.mTarget.getShown(), VK_IMAGE_LAYOUT_GENERAL, pixels);
 }
@@ -165,8 +169,9 @@ void RendererProbe::takeValidationErrors(std::vector<std::string>& errors) {
     errors.clear();
 
     ValidationLog* log = mRenderer.mInstance.getValidationLog();
-    if (log == nullptr)
+    if (log == nullptr) {
         return;
+    }
 
     log->takeErrorsOnThisThread(errors);
 }
@@ -214,7 +219,7 @@ void RendererProbe::readFramed(const Image& image, const bool fielded, std::vect
     const std::size_t components = stored.size() / texels;
 
     values.resize(std::size_t{ width } * height * components);
-    for (std::uint32_t y = 0; y < height; ++y)
+    for (std::uint32_t y = 0; y < height; ++y) {
         for (std::uint32_t x = 0; x < width; ++x) {
             const Shaders::uvec2 at
                 = fielded ? Shaders::storedOf(Shaders::uvec2(x, y), swap, width) : Shaders::uvec2(x, y);
@@ -223,5 +228,6 @@ void RendererProbe::readFramed(const Image& image, const bool fielded, std::vect
             std::copy_n(stored.begin() + static_cast<std::ptrdiff_t>(from), components,
                 values.begin() + static_cast<std::ptrdiff_t>(to));
         }
+    }
 }
 } // namespace Rtx::Testing

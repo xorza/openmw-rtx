@@ -111,8 +111,9 @@ bool isPowerOfTwo(T x) {
 }
 
 inline std::int32_t nextPowerOfTwo(std::int32_t v) {
-    if (isPowerOfTwo(v))
+    if (isPowerOfTwo(v)) {
         return v;
+    }
     std::int32_t depth = 0;
     while (v) {
         v >>= 1;

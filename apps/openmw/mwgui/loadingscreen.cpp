@@ -68,8 +68,9 @@ LoadingScreen::LoadingScreen(Resource::ResourceSystem* resourceSystem, MWRender:
     findSplashScreens();
 
     findTextBoxParts(mMainWidget);
-    if (!mLoadingText->isUserString("LoadingParts"))
+    if (!mLoadingText->isUserString("LoadingParts")) {
         mTextBoxParts.push_back({ mLoadingText, { TextPart::Stage, TextPart::Label, TextPart::Item } });
+    }
 }
 
 LoadingScreen::~LoadingScreen() {}
@@ -84,11 +85,13 @@ void LoadingScreen::findSplashScreens() {
 
     constexpr VFS::Path::NormalizedView splash("splash/");
     for (const auto& name : mResourceSystem->getVFS()->getRecursiveDirectoryIterator(splash)) {
-        if (isSupportedExtension(Misc::getFileExtension(name)))
+        if (isSupportedExtension(Misc::getFileExtension(name))) {
             mSplashScreens.push_back(name);
+        }
     }
-    if (mSplashScreens.empty())
+    if (mSplashScreens.empty()) {
         Log(Debug::Warning) << "Warning: no splash screens found!";
+    }
 }
 
 void LoadingScreen::findTextBoxParts(MyGUI::Widget* widget) {
@@ -98,31 +101,37 @@ void LoadingScreen::findTextBoxParts(MyGUI::Widget* widget) {
         findTextBoxParts(current);
 
         auto* textBox = current->castType<MyGUI::TextBox>(false);
-        if (textBox == nullptr || !textBox->isUserString("LoadingParts"))
+        if (textBox == nullptr || !textBox->isUserString("LoadingParts")) {
             continue;
+        }
 
         std::vector<std::string_view> names;
         Misc::StringUtils::split(textBox->getUserString("LoadingParts"), names);
 
         TextBoxParts& textBoxParts = mTextBoxParts.emplace_back(TextBoxParts{ textBox, {} });
         for (std::string_view name : names) {
-            if (const std::optional<TextPart> part = parseTextPart(name))
+            if (const std::optional<TextPart> part = parseTextPart(name)) {
                 textBoxParts.mParts.push_back(*part);
-            else if (!name.empty())
+            } else if (!name.empty()) {
                 Log(Debug::Warning) << "Unknown part '" << name << "' of the loading text";
+            }
         }
     }
 }
 
 std::optional<LoadingScreen::TextPart> LoadingScreen::parseTextPart(std::string_view name) {
-    if (name == "Stage")
+    if (name == "Stage") {
         return TextPart::Stage;
-    if (name == "Label")
+    }
+    if (name == "Label") {
         return TextPart::Label;
-    if (name == "Counter")
+    }
+    if (name == "Counter") {
         return TextPart::Counter;
-    if (name == "Item")
+    }
+    if (name == "Item") {
         return TextPart::Item;
+    }
     return std::nullopt;
 }
 
@@ -137,25 +146,29 @@ void LoadingScreen::setLabel(std::string_view label, bool important) {
 std::string LoadingScreen::getText(const std::vector<TextPart>& parts) const {
     std::string text;
     const auto append = [&](std::string_view partText) {
-        if (partText.empty())
+        if (partText.empty()) {
             return;
-        if (!text.empty())
+        }
+        if (!text.empty()) {
             text += ' ';
+        }
         text += partText;
     };
 
     for (TextPart part : parts) {
         switch (part) {
             case TextPart::Stage:
-                if (mStartedStages > 0)
+                if (mStartedStages > 0) {
                     append(mStages[mStartedStages - 1].mLabel);
+                }
                 break;
             case TextPart::Label:
                 append(mLabel);
                 break;
             case TextPart::Counter:
-                if (mItemCount > 0)
+                if (mItemCount > 0) {
                     append(std::format("{}/{}", mStartedItems, mItemCount));
+                }
                 break;
             case TextPart::Item:
                 append(MyGUI::TextIterator::toTagsString(mItemName).asUTF8());
@@ -166,20 +179,22 @@ std::string LoadingScreen::getText(const std::vector<TextPart>& parts) const {
 }
 
 void LoadingScreen::updateText() {
-    for (const TextBoxParts& textBoxParts : mTextBoxParts)
+    for (const TextBoxParts& textBoxParts : mTextBoxParts) {
         textBoxParts.mTextBox->setCaptionWithReplacing(getText(textBoxParts.mParts));
+    }
 
     std::int32_t padding = mLoadingBox->getWidth() - mLoadingText->getWidth();
     MyGUI::IntSize size(mLoadingText->getTextSize().width + padding, mLoadingBox->getHeight());
     size.width = std::max(300, size.width);
     mLoadingBox->setSize(size);
 
-    if (MWBase::Environment::get().getWindowManager()->getMessagesCount() > 0)
+    if (MWBase::Environment::get().getWindowManager()->getMessagesCount() > 0) {
         mLoadingBox->setPosition(mMainWidget->getWidth() / 2 - mLoadingBox->getWidth() / 2,
             mMainWidget->getHeight() / 2 - mLoadingBox->getHeight() / 2);
-    else
+    } else {
         mLoadingBox->setPosition(mMainWidget->getWidth() / 2 - mLoadingBox->getWidth() / 2,
             mMainWidget->getHeight() - mLoadingBox->getHeight() - 8);
+    }
 
     placeNote();
 }
@@ -191,8 +206,9 @@ void LoadingScreen::setNote(std::string_view note) {
 
 void LoadingScreen::placeNote() {
     mNoteBox->setVisible(!mNote.empty());
-    if (mNote.empty())
+    if (mNote.empty()) {
         return;
+    }
 
     // The layout's own margins, read before the box is resized, which stretches the text with it.
     const MyGUI::IntSize padding = mNoteBox->getSize() - mNoteText->getSize();
@@ -221,16 +237,18 @@ void LoadingScreen::setVisible(bool visible) {
 
 double LoadingScreen::getTargetFrameRate() const {
     double frameRateLimit = mRenderer.getFrameRateLimit();
-    if (frameRateLimit > 0)
+    if (frameRateLimit > 0) {
         return std::min(frameRateLimit, mTargetFrameRate);
-    else
+    } else {
         return mTargetFrameRate;
+    }
 }
 
 void LoadingScreen::loadingOn() {
     // Early-out if already on
-    if (mNestedLoadingCount++ > 0 && mMainWidget->getVisible())
+    if (mNestedLoadingCount++ > 0 && mMainWidget->getVisible()) {
         return;
+    }
 
     mLoadingOnTime = mTimer.time_m();
 
@@ -248,8 +266,9 @@ void LoadingScreen::loadingOn() {
 }
 
 void LoadingScreen::loadingOff() {
-    if (--mNestedLoadingCount > 0)
+    if (--mNestedLoadingCount > 0) {
         return;
+    }
 
     if (mLastRenderTime < mLoadingOnTime) {
         // the loading was so fast that we didn't show loading screen at all
@@ -258,8 +277,9 @@ void LoadingScreen::loadingOff() {
             MWBase::Environment::get().getWindowManager()->messageBox(mLabel);
             mImportantLabel = false;
         }
-    } else
+    } else {
         mImportantLabel = false; // label was already shown on loading screen
+    }
 
     setVisible(false);
     setNote({});
@@ -295,8 +315,9 @@ void LoadingScreen::setProgressRange(std::size_t range) {
 void LoadingScreen::setProgress(std::size_t value) {
     // skip expensive update if there isn't enough visible progress
     if (mProgressBar->getWidth() <= 0
-        || value - mProgress < (mProgressRange + 1) / static_cast<std::size_t>(mProgressBar->getWidth()))
+        || value - mProgress < (mProgressRange + 1) / static_cast<std::size_t>(mProgressBar->getWidth())) {
         return;
+    }
     value = std::min(value, mProgressRange);
     mProgress = value;
     updateProgressBar();
@@ -319,15 +340,17 @@ float LoadingScreen::getBarFill() const {
         fill = (static_cast<float>(itemIndex) + fill) / static_cast<float>(mItemCount);
     }
 
-    if (mStartedStages == 0)
+    if (mStartedStages == 0) {
         return fill;
+    }
 
     const auto addWeight = [](float weight, const Loading::Stage& stage) { return weight + stage.mWeight; };
     const auto currentStage = mStages.begin() + static_cast<std::ptrdiff_t>(mStartedStages - 1);
     const float finishedWeight = std::accumulate(mStages.begin(), currentStage, 0.f, addWeight);
     const float totalWeight = std::accumulate(mStages.begin(), mStages.end(), 0.f, addWeight);
-    if (totalWeight <= 0.f)
+    if (totalWeight <= 0.f) {
         return fill;
+    }
 
     return (finishedWeight + currentStage->mWeight * fill) / totalWeight;
 }
@@ -341,8 +364,9 @@ void LoadingScreen::updateProgressBar() {
 }
 
 void LoadingScreen::setStages(const std::vector<Loading::Stage>& stages) {
-    if (mNestedLoadingCount > 1)
+    if (mNestedLoadingCount > 1) {
         return;
+    }
 
     mStages = stages;
     mStartedStages = 0;
@@ -350,8 +374,9 @@ void LoadingScreen::setStages(const std::vector<Loading::Stage>& stages) {
 }
 
 void LoadingScreen::startStage() {
-    if (mNestedLoadingCount > 1 || mStartedStages == mStages.size())
+    if (mNestedLoadingCount > 1 || mStartedStages == mStages.size()) {
         return;
+    }
 
     ++mStartedStages;
     setLabel({}, false);
@@ -374,8 +399,9 @@ void LoadingScreen::startItem(std::string_view name, std::size_t range) {
 }
 
 bool LoadingScreen::needToDrawLoadingScreen() {
-    if (mTimer.time_m() <= mLastRenderTime + (1.0 / getTargetFrameRate()) * 1000.0)
+    if (mTimer.time_m() <= mLastRenderTime + (1.0 / getTargetFrameRate()) * 1000.0) {
         return false;
+    }
 
     // the minimal delay before a loading screen shows
     constexpr float initialDelay = 0.05f;
@@ -389,8 +415,9 @@ bool LoadingScreen::needToDrawLoadingScreen() {
         diff -= static_cast<double>(getBarFill() * 100.f);
     }
 
-    if (!mShowWallpaper && diff < static_cast<double>(initialDelay * 1000))
+    if (!mShowWallpaper && diff < static_cast<double>(initialDelay * 1000)) {
         return false;
+    }
     return true;
 }
 
@@ -415,8 +442,9 @@ void LoadingScreen::copyNextFrame() {
 }
 
 void LoadingScreen::draw() {
-    if (!needToDrawLoadingScreen())
+    if (!needToDrawLoadingScreen()) {
         return;
+    }
 
     if (mShowWallpaper && mTimer.time_m() > mLastWallpaperChangeTime + 5000 * 1) {
         mLastWallpaperChangeTime = mTimer.time_m();

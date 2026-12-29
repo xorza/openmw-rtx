@@ -27,8 +27,9 @@ public:
 
     void emplace(float time, std::string&& textKey) {
         const auto separator = textKey.find(": ");
-        if (separator != std::string::npos)
+        if (separator != std::string::npos) {
             mGroups.emplace(textKey.substr(0, separator));
+        }
 
         mTextKeyByTime.emplace(time, std::move(textKey));
     }

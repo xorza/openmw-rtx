@@ -111,18 +111,21 @@ public:
 
                 // update last usage timestamp if item is being referenced externally
                 // or initialize if not set
-                if (useCount(item.mValue) > 1 || item.mLastUsage == 0)
+                if (useCount(item.mValue) > 1 || item.mLastUsage == 0) {
                     item.mLastUsage = referenceTime;
+                }
 
                 // skip items that have been accessed since expiryTime
-                if (item.mLastUsage > expiryTime)
+                if (item.mLastUsage > expiryTime) {
                     return false;
+                }
 
                 ++mExpired;
 
                 // just mark for removal here so objects can be removed in bulk outside the lock
-                if (item.mValue != nullptr)
+                if (item.mValue != nullptr) {
                     objectsToRemove.push_back(std::move(item.mValue));
+                }
 
                 return true;
             });
@@ -142,32 +145,36 @@ public:
     void addEntryToObjectCache(K&& key, ValueType object, double timestamp = 0.0) {
         const std::scoped_lock lock(mMutex);
         const auto it = mItems.find(key);
-        if (it == mItems.end())
+        if (it == mItems.end()) {
             mItems.emplace_hint(it, std::forward<K>(key), Item{ std::move(object), timestamp });
-        else
+        } else {
             it->second = Item{ std::move(object), timestamp };
+        }
     }
 
     /** Remove Object from cache.*/
     void removeFromObjectCache(const auto& key) {
         const std::scoped_lock lock(mMutex);
         const auto itr = mItems.find(key);
-        if (itr != mItems.end())
+        if (itr != mItems.end()) {
             mItems.erase(itr);
+        }
     }
 
     /** Get a value from the object cache; a default-constructed one if absent. */
     ValueType getRefFromObjectCache(const auto& key) {
         const std::scoped_lock lock(mMutex);
-        if (Item* const item = find(key))
+        if (Item* const item = find(key)) {
             return item->mValue;
+        }
         return ValueType();
     }
 
     std::optional<ValueType> getRefFromObjectCacheOrNone(const auto& key) {
         const std::scoped_lock lock(mMutex);
-        if (Item* const item = find(key))
+        if (Item* const item = find(key)) {
             return item->mValue;
+        }
         return std::nullopt;
     }
 
@@ -188,8 +195,9 @@ public:
         requires ReleasesGLObjects<ValueType>
     {
         const std::scoped_lock lock(mMutex);
-        for (const auto& [k, v] : mItems)
+        for (const auto& [k, v] : mItems) {
             v.mValue->releaseGLObjects(state);
+        }
     }
 
     /** call node->accept(nv); for all nodes in the objectCache. Constrained for
@@ -198,26 +206,31 @@ public:
         requires HoldsOsgObject<ValueType>
     {
         const std::scoped_lock lock(mMutex);
-        for (const auto& [k, v] : mItems)
-            if (osg::Object* const object = v.mValue.get())
-                if (auto* const node = dynamic_cast<osg::Node*>(object))
+        for (const auto& [k, v] : mItems) {
+            if (osg::Object* const object = v.mValue.get()) {
+                if (auto* const node = dynamic_cast<osg::Node*>(object)) {
                     node->accept(nv);
+                }
+            }
+        }
     }
 
     /** call operator()(KeyType, osg::Object*) for each object in the cache. */
     template <class Functor>
     void call(Functor&& f) {
         const std::scoped_lock lock(mMutex);
-        for (const auto& [k, v] : mItems)
+        for (const auto& [k, v] : mItems) {
             f(k, v.mValue.get());
+        }
     }
 
     template <class K>
     std::optional<std::pair<KeyType, ValueType>> lowerBound(K&& key) {
         const std::scoped_lock lock(mMutex);
         const auto it = mItems.lower_bound(std::forward<K>(key));
-        if (it == mItems.end())
+        if (it == mItems.end()) {
             return std::nullopt;
+        }
         return std::pair(it->first, it->second.mValue);
     }
 
@@ -243,8 +256,9 @@ protected:
     Item* find(const auto& key) {
         ++mGet;
         const auto it = mItems.find(key);
-        if (it == mItems.end())
+        if (it == mItems.end()) {
             return nullptr;
+        }
         ++mHit;
         return &it->second;
     }

@@ -40,8 +40,9 @@ MeshArrivals::Filling MeshArrivals::add(const MeshIndex mesh, const Lengths& len
         && "coordinates past the first set that are not whole sets of one a vertex");
 
     mRecordOf.growTo(mesh, sNoRecord);
-    if (mRecordOf[mesh] == sNoRecord)
+    if (mRecordOf[mesh] == sNoRecord) {
         mHolding.push_back(mesh);
+    }
     mRecordOf[mesh] = static_cast<std::uint32_t>(mRecords.size());
 
     mRecords.push_back(Record{
@@ -64,8 +65,9 @@ MeshArrivals::Filling MeshArrivals::add(const MeshIndex mesh, const Lengths& len
 
 void MeshArrivals::forget(const MeshIndex mesh) {
     // Left in the buffers until `clear`, which no reader reaches without its record.
-    if (holds(mesh))
+    if (holds(mesh)) {
         mRecordOf[mesh] = sNoRecord;
+    }
 }
 
 void MeshArrivals::addShared(const Run run, const std::span<const std::uint32_t> indices) {
@@ -100,8 +102,9 @@ MeshGeometry MeshArrivals::of(const MeshIndex mesh) const {
 }
 
 void MeshArrivals::clear() {
-    for (const MeshIndex mesh : mHolding)
+    for (const MeshIndex mesh : mHolding) {
         mRecordOf[mesh] = sNoRecord;
+    }
     mHolding.clear();
     mRecords.clear();
     mShared.clear();

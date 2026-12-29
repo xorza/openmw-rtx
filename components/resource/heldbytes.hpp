@@ -24,11 +24,13 @@ class SeenBlocks
 public:
     /// Whether `block` is one this count had not met, which it has from now on. Null is no block and never met.
     bool meets(const void* const block) {
-        if (block == nullptr)
+        if (block == nullptr) {
             return false;
+        }
         const auto at = std::ranges::lower_bound(mBlocks, block, std::less<>());
-        if (at != mBlocks.end() && *at == block)
+        if (at != mBlocks.end() && *at == block) {
             return false;
+        }
         mBlocks.insert(at, block);
         return true;
     }

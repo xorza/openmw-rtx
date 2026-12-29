@@ -88,8 +88,9 @@ TEST(ContentStoreLinuxTest, anEntryPastTheMostAPayloadHoldsIsRefusedOnTheRangedR
 /// refusal would delete for a play to compute again. The log says which file, as it does of one that would not
 /// read, and nothing of an entry that is not there.
 TEST(ContentStoreLinuxTest, anEntryTheSystemWillNotOpenIsAMissAndStays) {
-    if (geteuid() == 0)
+    if (geteuid() == 0) {
         GTEST_SKIP() << "the superuser opens a file of no permissions";
+    }
 
     const std::filesystem::path folder = TestingOpenMW::currentTestDirPath();
     const std::filesystem::path path = writeEntry(folder);
@@ -117,8 +118,9 @@ TEST(ContentStoreLinuxTest, anEntryTheSystemWillNotOpenIsAMissAndStays) {
 /// wrote it, so the next start of the same build, the kind's folder writable again, retires it, where a
 /// marker written at the first had it met.
 TEST(ContentStoreLinuxTest, aFolderThatWillNotBeRetiredIsLookedForAgainByTheNextStart) {
-    if (geteuid() == 0)
+    if (geteuid() == 0) {
         GTEST_SKIP() << "the superuser writes a folder of no permissions";
+    }
 
     const std::filesystem::path folder = TestingOpenMW::currentTestDirPath();
     const std::filesystem::path path = writeEntry(folder);

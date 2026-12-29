@@ -22,8 +22,9 @@ TEST(RtxLongestKeptTest, theLongestStandLongestFirst) {
     LongestKept<Timed, 3> kept;
     const auto names = [&] {
         std::string named;
-        for (const Timed& frame : kept.get())
+        for (const Timed& frame : kept.get()) {
             named += frame.mName;
+        }
         return named;
     };
     EXPECT_EQ(names(), "");

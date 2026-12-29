@@ -272,15 +272,18 @@ TEST_F(DetourNavigatorAsyncNavMeshUpdaterTest, job_of_a_locked_tile_should_run_w
 
     ScopedUpdateGuard guard = mRecastMeshManager.makeUpdateGuard();
     updater.post(mAgentBounds, navMeshCacheItem, mPlayerTile, mWorldspace, { { mPlayerTile, ChangeType::add } });
-    while (updater.getStats().mProcessing != 1)
+    while (updater.getStats().mProcessing != 1) {
         std::this_thread::yield();
+    }
     const auto otherMesh = std::make_shared<GuardedNavMeshCacheItem>(std::size_t{ 2 }, mSettings);
     updater.post(mAgentBounds, otherMesh, mPlayerTile, mWorldspace, { { mPlayerTile, ChangeType::add } });
-    while (updater.getStats().mProcessing != 2)
+    while (updater.getStats().mProcessing != 2) {
         std::this_thread::yield();
+    }
     updater.post(mAgentBounds, navMeshCacheItem, mPlayerTile, mWorldspace, { { mPlayerTile, ChangeType::update } });
-    while (updater.getStats().mWaiting.mUpdating != 0)
+    while (updater.getStats().mWaiting.mUpdating != 0) {
         std::this_thread::yield();
+    }
     {
         const AsyncNavMeshUpdaterStats stats = updater.getStats();
         ASSERT_EQ(stats.mWaiting.mDelayed, 0) << "put off by the update interval";
@@ -579,9 +582,11 @@ TEST_F(DetourNavigatorAsyncNavMeshUpdaterTest, repeated_tile_updates_should_be_d
 
     std::map<TilePosition, ChangeType> changedTiles;
 
-    for (std::int32_t x = -3; x <= 3; ++x)
-        for (std::int32_t y = -3; y <= 3; ++y)
+    for (std::int32_t x = -3; x <= 3; ++x) {
+        for (std::int32_t y = -3; y <= 3; ++y) {
             changedTiles.emplace(TilePosition{ x, y }, ChangeType::update);
+        }
+    }
 
     updater.post(mAgentBounds, navMeshCacheItem, mPlayerTile, mWorldspace, changedTiles);
 
@@ -1053,10 +1058,11 @@ TEST_F(DetourNavigatorJobQueueTest, pop_should_return_a_delayed_job_due_before_o
     std::list<Job> jobs;
     JobQueue queue;
     for (const auto& [tile, due] : { std::pair(TilePosition(1, 0), in(2)), std::pair(TilePosition(2, 0), in(1)),
-             std::pair(TilePosition(3, 0), in(3)) })
+             std::pair(TilePosition(3, 0), in(3)) }) {
         queue.push(
             jobs.emplace(jobs.end(), mAgentBounds, mNavMeshCacheItem, mWorldspace, tile, ChangeType::update, due),
             mNow);
+    }
     ASSERT_EQ(queue.getStats().mDelayed, 3);
 
     EXPECT_FALSE(queue.hasJob(mNow));

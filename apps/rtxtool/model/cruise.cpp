@@ -38,8 +38,9 @@ double coveredBetween(const double length, const double time, const double at, c
         / (time - from.mEase / 2.0 - to.mEase / 2.0);
     const double within = std::clamp(at, 0.0, time);
 
-    if (within < from.mEase)
+    if (within < from.mEase) {
         return from.mSpeed * within + (cruise - from.mSpeed) * from.mEase * eased(within / from.mEase);
+    }
     if (within > time - to.mEase) {
         const double left = time - within;
         return length - (to.mSpeed * left + (cruise - to.mSpeed) * to.mEase * eased(left / to.mEase));
@@ -65,9 +66,11 @@ double Cruise::speedFor(const std::span<const CruiseLeg> legs, const double time
 
     std::vector<double> fits;
     fits.reserve(legs.size());
-    for (const CruiseLeg& leg : legs)
-        if (leg.getRests() > 0 && mEase > 0.0)
+    for (const CruiseLeg& leg : legs) {
+        if (leg.getRests() > 0 && mEase > 0.0) {
             fits.push_back(easesFitUpTo(leg, mEase));
+        }
+    }
     std::sort(fits.begin(), fits.end());
 
     // From the fastest interval down, `above` being how many of the speeds lie under it.
@@ -78,23 +81,26 @@ double Cruise::speedFor(const std::span<const CruiseLeg> legs, const double time
         double perSpeed = 0.0;
         double fixed = 0.0;
         for (const CruiseLeg& leg : legs) {
-            if (leg.getRests() == 0 || mEase <= 0.0)
+            if (leg.getRests() == 0 || mEase <= 0.0) {
                 perSpeed += leg.mLength;
-            else if (easesFitUpTo(leg, mEase) >= high) {
+            } else if (easesFitUpTo(leg, mEase) >= high) {
                 perSpeed += leg.mLength;
                 fixed += static_cast<double>(leg.getRests()) * mEase / 2.0;
-            } else
+            } else {
                 perSpeed += 2.0 * leg.mLength;
+            }
         }
 
         if (time > fixed) {
             const double speed = perSpeed / (time - fixed);
-            if (speed > low && speed <= high)
+            if (speed > low && speed <= high) {
                 return speed;
+            }
         }
 
-        if (above == 0)
+        if (above == 0) {
             break;
+        }
     }
 
     Crash::fatal("no speed fills a flight's time, which a total falling from infinity to nought always has");

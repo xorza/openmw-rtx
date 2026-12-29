@@ -71,12 +71,14 @@ public:
         endRecord(name);
     }
     void writeHNOString(NAME name, std::string_view data) {
-        if (!data.empty())
+        if (!data.empty()) {
             writeHNString(name, data);
+        }
     }
     void writeHNOCString(NAME name, std::string_view data) {
-        if (!data.empty())
+        if (!data.empty()) {
             writeHNCString(name, data);
+        }
     }
 
     void writeHNRefId(NAME name, RefId value);
@@ -90,13 +92,15 @@ public:
     }
 
     void writeHNORefId(NAME name, RefId value) {
-        if (!value.empty())
+        if (!value.empty()) {
             writeHNRefId(name, value);
+        }
     }
 
     void writeHNOCRefId(NAME name, RefId value) {
-        if (!value.empty())
+        if (!value.empty()) {
             writeHNCRefId(name, value);
+        }
     }
 
     void writeCellId(const ESM::RefId& cellId);

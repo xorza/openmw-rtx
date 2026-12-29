@@ -148,8 +148,9 @@ void Wizard::MainWizard::setupLauncherSettings() {
 void Wizard::MainWizard::setupInstallations() {
     // Check if the paths actually contain a Morrowind installation
     for (const auto& path : mGameSettings.getDataDirs()) {
-        if (findFiles(QStringLiteral("Morrowind"), path.value))
+        if (findFiles(QStringLiteral("Morrowind"), path.value)) {
             addInstallation(path.value);
+        }
     }
 }
 
@@ -163,15 +164,17 @@ void Wizard::MainWizard::runSettingsImporter() {
     QStringList arguments;
 
     // Import plugin selection?
-    if (retailDisc || field(QStringLiteral("installation.import-addons")).toBool())
+    if (retailDisc || field(QStringLiteral("installation.import-addons")).toBool()) {
         arguments.append(QStringLiteral("--game-files"));
+    }
 
     arguments.append(QStringLiteral("--encoding"));
     arguments.append(Config::encodingOfLanguage(field(QStringLiteral("installation.language")).toString()));
 
     // Import fonts
-    if (field(QStringLiteral("installation.import-fonts")).toBool())
+    if (field(QStringLiteral("installation.import-fonts")).toBool()) {
         arguments.append(QStringLiteral("--fonts"));
+    }
 
     // Now the paths
     arguments.append(QStringLiteral("--ini"));
@@ -185,14 +188,16 @@ void Wizard::MainWizard::runSettingsImporter() {
     arguments.append(QStringLiteral("--cfg"));
     arguments.append(Files::getUserConfigPathQString(mCfgMgr));
 
-    if (!mImporterInvoker->startProcess(QStringLiteral("openmw-iniimporter"), arguments, false))
+    if (!mImporterInvoker->startProcess(QStringLiteral("openmw-iniimporter"), arguments, false)) {
         return qApp->quit();
+    }
 }
 
 void Wizard::MainWizard::addInstallation(const QString& path) {
     QDir dir(path);
-    if (!dir.exists())
+    if (!dir.exists()) {
         return;
+    }
 
     Installation install;
 
@@ -204,11 +209,13 @@ void Wizard::MainWizard::addInstallation(const QString& path) {
 
     // Try the parent directory
     // In normal Morrowind installations that's where Morrowind.ini is
-    if (!file.exists() && dir.cdUp())
+    if (!file.exists() && dir.cdUp()) {
         file.setFileName(dir.filePath(QStringLiteral("Morrowind.ini")));
+    }
 
-    if (file.exists())
+    if (file.exists()) {
         install.iniPath = file.fileName();
+    }
 
     mInstallations.insert(QDir::toNativeSeparators(path), install);
 }
@@ -220,16 +227,18 @@ void Wizard::MainWizard::setupPages() {
     setPage(Page_ExistingInstallation, new ExistingInstallationPage(this));
     setPage(Page_InstallationTarget, new InstallationTargetPage(this, mCfgMgr));
     setPage(Page_ComponentSelection, new ComponentSelectionPage(this));
-    if constexpr (sInstallsFromDisc)
+    if constexpr (sInstallsFromDisc) {
         setPage(Page_Installation, makeInstallationPage(this, mGameSettings));
+    }
     setPage(Page_Import, new ImportPage(this));
     setPage(Page_Conclusion, new ConclusionPage(this));
     setStartId(Page_Intro);
 }
 
 void Wizard::MainWizard::importerFinished(std::int32_t exitCode, QProcess::ExitStatus exitStatus) {
-    if (exitCode != 0 || exitStatus == QProcess::CrashExit)
+    if (exitCode != 0 || exitStatus == QProcess::CrashExit) {
         return;
+    }
 
     // Re-read the settings
     setupGameSettings();
@@ -243,8 +252,9 @@ void Wizard::MainWizard::accept() {
 void Wizard::MainWizard::reject() {
     const QString title = tr("Quit Wizard");
     const QString message = tr("Are you sure you want to exit the Wizard?");
-    if (QMessageBox::question(this, title, message) == QMessageBox::Yes)
+    if (QMessageBox::question(this, title, message) == QMessageBox::Yes) {
         QWizard::reject();
+    }
 }
 
 void Wizard::MainWizard::writeSettings() {
@@ -260,8 +270,10 @@ void Wizard::MainWizard::writeSettings() {
     const QString canonical = QDir(path).canonicalPath();
 
     // Don't write the path if it was already in the file
-    if (std::none_of(dirs.begin(), dirs.end(), [&](const Config::SettingValue& dir) { return dir.value == canonical; }))
+    if (std::none_of(
+            dirs.begin(), dirs.end(), [&](const Config::SettingValue& dir) { return dir.value == canonical; })) {
         mGameSettings.setMultiValue(QStringLiteral("data"), { path });
+    }
 
     // Game settings
     QFile file(Files::getUserConfigPathQString(mCfgMgr));
@@ -301,8 +313,9 @@ void Wizard::MainWizard::writeSettings() {
 bool Wizard::MainWizard::findFiles(const QString& name, const QString& path) {
     const QDir dir(path);
 
-    if (!dir.exists())
+    if (!dir.exists()) {
         return false;
+    }
 
     const QStringList entries = dir.entryList();
     // TODO: add MIME handling to make sure the files are real

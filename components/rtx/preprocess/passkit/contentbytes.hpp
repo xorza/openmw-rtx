@@ -34,8 +34,9 @@ void put(Misc::ByteBuffer& into, T value) {
 template <class T>
     requires std::is_arithmetic_v<T>
 bool take(std::span<const std::byte>& from, T& value) {
-    if (from.size() < sizeof(T))
+    if (from.size() < sizeof(T)) {
         return false;
+    }
     std::memcpy(&value, from.data(), sizeof(T));
     from = from.subspan(sizeof(T));
     return true;
@@ -57,8 +58,9 @@ template <class T>
     requires std::is_trivially_copyable_v<T>
 bool takeRun(std::span<const std::byte>& from, std::vector<T>& values) {
     std::uint32_t count = 0;
-    if (!take(from, count) || from.size() / sizeof(T) < count)
+    if (!take(from, count) || from.size() / sizeof(T) < count) {
         return false;
+    }
     // `std::copy` and not `memcpy`, which an empty run hands two null pointers.
     values.resize(count);
     const std::span<const std::byte> run = from.first(std::size_t{ count } * sizeof(T));

@@ -30,8 +30,9 @@ namespace
 {
 template <class T>
 void replaceHeld(osg::ref_ptr<const T>& held, const T* const now, Released& released) {
-    if (held.get() == now)
+    if (held.get() == now) {
         return;
+    }
     released.keep(held);
     held = now;
 }
@@ -76,8 +77,9 @@ void FrozenRoots::meet(Frozen& frozen, const std::uint32_t walk) {
 bool FrozenRoots::pass(
     const osg::Node& root, const Face& face, const std::uint32_t walk, const Holders holders, ExtractionStats& stats) {
     const auto known = mFrozen.find(&root);
-    if (known == mFrozen.end())
+    if (known == mFrozen.end()) {
         return false;
+    }
 
     // **What can move a frozen subtree from outside it**: the game placing the root elsewhere,
     // giving it a child or taking one, hanging a state set on it — an enchantment's glow is
@@ -85,15 +87,17 @@ bool FrozenRoots::pass(
     Frozen& frozen = known->second;
     meet(frozen, walk);
     if (!frozen.mFace.shows(face)) {
-        if (frozen.mHolding)
+        if (frozen.mHolding) {
             thaw(frozen, holders);
+        }
         frozen.mFace.become(face, holders.mReleased);
         frozen.mMoved = walk;
         return false;
     }
 
-    if (!frozen.mHolding)
+    if (!frozen.mHolding) {
         return false;
+    }
 
     stats.mInstances += frozen.mInstances;
     stats.mPassedFrozen += frozen.mKeys.mCount;
@@ -110,20 +114,23 @@ void FrozenRoots::record(const std::uint32_t instances) {
 void FrozenRoots::end(const osg::Node& root, const Face& face, const bool changeable, const std::uint32_t walk,
     const Holders holders, const std::uint32_t instances) {
     mRecording = false;
-    if (changeable || face.mUpdating > 0 || mRecorded.empty())
+    if (changeable || face.mUpdating > 0 || mRecorded.empty()) {
         return;
+    }
 
     // A root that moved on this walk is not frozen where it stands yet: the next walk that
     // finds its face where this one left it freezes it.
     const auto known = mFrozen.find(&root);
     assert((known == mFrozen.end() || !known->second.mHolding) && "a frozen root walked and not passed");
-    if (known != mFrozen.end() && known->second.mMoved == walk)
+    if (known != mFrozen.end() && known->second.mMoved == walk) {
         return;
+    }
 
     // Held from here on: the walk resolved every one of these this frame, and stamped it.
     for (const Key& key : mRecorded) {
-        if (key.mPlaced)
+        if (key.mPlaced) {
             holders.mPlacements.hold(holders.mPlacements.find(key.mPlacement));
+        }
         holders.mMeshes.hold(*key.mDrawable);
         holders.mMaterials.hold(key.mMaterial);
     }
@@ -139,15 +146,17 @@ void FrozenRoots::end(const osg::Node& root, const Face& face, const bool change
     held.mKeys = mKeys.allocate(std::span<const Key>(mRecorded));
     held.mInstances = instances - mRecordedFrom;
     held.mHolding = true;
-    if (known != mFrozen.end())
+    if (known != mFrozen.end()) {
         meet(held, walk);
+    }
 }
 
 void FrozenRoots::thaw(Frozen& frozen, const Holders holders) {
     frozen.mHolding = false;
     for (const Key& key : mKeys.in(frozen.mKeys)) {
-        if (key.mPlaced)
+        if (key.mPlaced) {
             holders.mPlacements.drop(holders.mPlacements.find(key.mPlacement));
+        }
         holders.mMeshes.release(*key.mDrawable);
         holders.mMaterials.release(key.mMaterial);
     }
@@ -163,14 +172,16 @@ void FrozenRoots::letGo(const osg::ref_ptr<const osg::Node>& root, Frozen& froze
 }
 
 void FrozenRoots::thawUnmet(const std::uint32_t walk, const Holders holders) {
-    if (mMetBy != walk || mMet != mFrozen.size())
+    if (mMetBy != walk || mMet != mFrozen.size()) {
         mFrozen.erase_if([&](auto& frozen) {
-            if (frozen.second.mMet == walk)
+            if (frozen.second.mMet == walk) {
                 return false;
+            }
 
             letGo(frozen.first, frozen.second, holders);
             return true;
         });
+    }
 
     // Now that what the walk left is gone, what it froze first. What a walk that threw left here files with
     // them, and the next walk thaws any of it that this one did not meet. `try_emplace` moves nothing where
@@ -191,10 +202,12 @@ void FrozenRoots::thawUnmet(const std::uint32_t walk, const Holders holders) {
 }
 
 void FrozenRoots::thawAll(const Holders holders) {
-    for (auto& [root, frozen] : mFrozen)
+    for (auto& [root, frozen] : mFrozen) {
         letGo(root, frozen, holders);
-    for (auto& [root, frozen] : mArrived)
+    }
+    for (auto& [root, frozen] : mArrived) {
         letGo(root, frozen, holders);
+    }
     mFrozen.clear();
     mArrived.clear();
     mMet = 0;

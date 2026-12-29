@@ -36,8 +36,9 @@ TEST(RtxRefusalsTest, eachDistinctRefusalIsCountedOnceByItsKind) {
     EXPECT_EQ(refusals.count(Refused::Lamp), 1u) << "an unnamed one repeats as a named one does";
 
     for (const Refused untouched :
-        { Refused::Texture, Refused::SkyLayer, Refused::Moon, Refused::Emitter, Refused::Sprites })
+        { Refused::Texture, Refused::SkyLayer, Refused::Moon, Refused::Emitter, Refused::Sprites }) {
         EXPECT_EQ(refusals.count(untouched), 0u) << static_cast<std::int32_t>(untouched);
+    }
 
     // What a reader thread held is reported as if it had been reported here.
     const std::vector<Refusal> held{
@@ -49,8 +50,9 @@ TEST(RtxRefusalsTest, eachDistinctRefusalIsCountedOnceByItsKind) {
 
     // **Each in the order it was met**, once, which is how a tour reads the new ones off the end.
     std::vector<std::string> met;
-    for (const Refusal& refusal : refusals.getMet())
+    for (const Refusal& refusal : refusals.getMet()) {
         met.push_back(refusal.mName + ": " + refusal.mWhy);
+    }
     EXPECT_EQ(met,
         (std::vector<std::string>{ "Tri Shape 0: its triangles name vertex 4 of 4",
             "Tri Shape 0: it has 3 normals for 4 vertices", "Tri Shape 1: its triangles name vertex 4 of 4",

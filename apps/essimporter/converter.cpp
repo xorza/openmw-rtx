@@ -22,22 +22,26 @@ void convertCellRef(const ESSImport::CellRef& cellref, ESM::ObjectState& objstat
     objstate.mEnabled = cellref.mEnabled;
     objstate.mPosition = cellref.mPos;
     objstate.mRef.mRefNum = cellref.mRefNum;
-    if (cellref.mDeleted)
+    if (cellref.mDeleted) {
         objstate.mRef.mCount = 0;
+    }
     convertSCRI(cellref.mActorData.mSCRI, objstate.mLocals);
     objstate.mHasLocals = !objstate.mLocals.mVariables.empty();
 
-    if (cellref.mActorData.mHasANIS)
+    if (cellref.mActorData.mHasANIS) {
         convertANIS(cellref.mActorData.mANIS, objstate.mAnimationState);
+    }
 }
 
 bool isIndexedRefId(const std::string& indexedRefId) {
-    if (indexedRefId.size() <= 8)
+    if (indexedRefId.size() <= 8) {
         return false;
+    }
 
-    if (indexedRefId.find_first_not_of("0123456789") == std::string::npos)
+    if (indexedRefId.find_first_not_of("0123456789") == std::string::npos) {
         return false; // entirely numeric refid, this is a reference to
                       // a dynamically created record e.g. player-enchanted weapon
+    }
 
     std::string index = indexedRefId.substr(indexedRefId.size() - 8);
     return index.find_first_not_of("0123456789ABCDEF") == std::string::npos;
@@ -58,8 +62,9 @@ ESM::RefNum convertActorId(const std::string& indexedRefId, ESSImport::Context& 
         splitIndexedRefId(indexedRefId, refIndex, refId);
 
         auto it = context.mActorIdMap.find(std::make_pair(refIndex, ESM::RefId::stringRefId(refId)));
-        if (it != context.mActorIdMap.end())
+        if (it != context.mActorIdMap.end()) {
             return it->second;
+        }
     } else if (indexedRefId == "PlayerSaveGame") {
         return context.mPlayer.mObject.mRef.mRefNum;
     }
@@ -138,13 +143,14 @@ void ConvertFMAP::write(ESM::ESMWriter& esm) const {
         std::int32_t imageTopDst = height / 2;
         imageLeftDst += exploredCell.first * cellSize;
         imageTopDst -= exploredCell.second * cellSize;
-        for (std::int32_t x = 0; x < cellSize; ++x)
+        for (std::int32_t x = 0; x < cellSize; ++x) {
             for (std::int32_t y = 0; y < cellSize; ++y) {
                 std::uint32_t col = *reinterpret_cast<std::uint32_t*>(mGlobalMapImage->data(
                     static_cast<std::uint32_t>(imageLeftSrc + x), static_cast<std::uint32_t>(imageTopSrc + y), 0));
                 *reinterpret_cast<std::uint32_t*>(image2->data(static_cast<std::uint32_t>(imageLeftDst + x),
                     static_cast<std::uint32_t>(imageTopDst + y), 0)) = col;
             }
+        }
     }
 
     std::stringstream ostream;
@@ -198,9 +204,10 @@ void ConvertCell::read(ESM::ESMReader& esm) {
     // exterior has 1 NAM8, interior can have multiple ones, and have an extra 4 byte flag at the start
     // (probably offset of that specific fog texture?)
     while (esm.isNextSub("NAM8")) {
-        if (cell.isExterior()) // TODO: NAM8 occasionally exists for cells that haven't been explored.
-                               // are there any flags marking explored cells?
+        if (cell.isExterior()) { // TODO: NAM8 occasionally exists for cells that haven't been explored.
+                                 // are there any flags marking explored cells?
             mContext->mExploredCells.insert(std::make_pair(cell.mData.mX, cell.mData.mY));
+        }
 
         esm.getSubHeader();
 
@@ -261,10 +268,11 @@ void ConvertCell::read(ESM::ESMReader& esm) {
 
     newcell.mRefs = std::move(cellrefs);
 
-    if (cell.isExterior())
+    if (cell.isExterior()) {
         mExtCells[std::make_pair(cell.mData.mX, cell.mData.mY)] = std::move(newcell);
-    else
+    } else {
         mIntCells[cell.mName] = std::move(newcell);
+    }
 }
 
 void ConvertCell::writeCell(const Cell& cell, ESM::ESMWriter& esm) const {
@@ -315,12 +323,14 @@ void ConvertCell::writeCell(const Cell& cell, ESM::ESMWriter& esm) const {
                 objstate.mRef.mRefID = out.mRefID;
                 // TODO: need more micromanagement here so we don't overwrite values
                 // from the ESM with default values
-                if (cellref.mActorData.mHasACDT)
+                if (cellref.mActorData.mHasACDT) {
                     convertACDT(cellref.mActorData.mACDT, objstate.mCreatureStats);
-                else
+                } else {
                     objstate.mCreatureStats.mMissingACDT = true;
-                if (cellref.mActorData.mHasACSC)
+                }
+                if (cellref.mActorData.mHasACSC) {
                     convertACSC(cellref.mActorData.mACSC, objstate.mCreatureStats);
+                }
                 convertNpcData(cellref.mActorData, objstate.mNpcStats);
                 convertNPCC(npccIt->second, objstate);
                 convertCellRef(cellref, objstate);
@@ -354,12 +364,14 @@ void ConvertCell::writeCell(const Cell& cell, ESM::ESMWriter& esm) const {
                 objstate.mRef.mRefID = out.mRefID;
                 // TODO: need more micromanagement here so we don't overwrite values
                 // from the ESM with default values
-                if (cellref.mActorData.mHasACDT)
+                if (cellref.mActorData.mHasACDT) {
                     convertACDT(cellref.mActorData.mACDT, objstate.mCreatureStats);
-                else
+                } else {
                     objstate.mCreatureStats.mMissingACDT = true;
-                if (cellref.mActorData.mHasACSC)
+                }
+                if (cellref.mActorData.mHasACSC) {
                     convertACSC(cellref.mActorData.mACSC, objstate.mCreatureStats);
+                }
                 convertCREC(crecIt->second, objstate);
                 convertCellRef(cellref, objstate);
 
@@ -381,11 +393,13 @@ void ConvertCell::writeCell(const Cell& cell, ESM::ESMWriter& esm) const {
 }
 
 void ConvertCell::write(ESM::ESMWriter& esm) const {
-    for (const auto& cell : mIntCells)
+    for (const auto& cell : mIntCells) {
         writeCell(cell.second, esm);
+    }
 
-    for (const auto& cell : mExtCells)
+    for (const auto& cell : mExtCells) {
         writeCell(cell.second, esm);
+    }
 
     for (const auto& marker : mMarkers) {
         esm.startRecord(ESM::REC_MARK);

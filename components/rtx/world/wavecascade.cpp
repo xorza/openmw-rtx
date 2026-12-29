@@ -88,8 +88,9 @@ osg::Vec2d quarterPhasor(std::size_t steps) {
     const auto angleOf
         = [](std::size_t of) { return 2.0 * std::numbers::pi * static_cast<double>(of) / Shaders::WAVE_GRID; };
 
-    if (steps <= eighth)
+    if (steps <= eighth) {
         return osg::Vec2d(std::cos(angleOf(steps)), std::sin(angleOf(steps)));
+    }
 
     const double rest = angleOf(2 * eighth - steps);
     return osg::Vec2d(std::sin(rest), std::cos(rest));
@@ -125,12 +126,14 @@ std::array<WaveCascade, Shaders::WAVE_CASCADES> makeWaveCascades(const SeaState&
             const osg::Vec2f wavevector(wavevectorAt(cascade, at));
 
             const float wavenumber = wavevector.length();
-            if (!(wavenumber > 0.0f))
+            if (!(wavenumber > 0.0f)) {
                 continue;
+            }
 
             const float wavelength = Shaders::TAU / wavenumber;
-            if (wavelength > longest || wavelength <= shortest)
+            if (wavelength > longest || wavelength <= shortest) {
                 continue;
+            }
 
             const float frequency = sea.getFrequency(wavenumber);
 
@@ -169,9 +172,11 @@ std::array<WaveCascade, Shaders::WAVE_CASCADES> makeWaveCascades(const SeaState&
     const float wanted = sea.mSignificantHeight / sSignificantOverRms;
     const float scale = variance > 0.0 ? static_cast<float>(double{ wanted } / std::sqrt(variance)) : 0.0f;
 
-    for (WaveCascade& cascade : cascades)
-        for (osg::Vec2f& amplitude : cascade.mAmplitudes)
+    for (WaveCascade& cascade : cascades) {
+        for (osg::Vec2f& amplitude : cascade.mAmplitudes) {
             amplitude *= scale;
+        }
+    }
 
     return cascades;
 }
@@ -231,9 +236,11 @@ WaveCurvature waveCurvature(const std::array<WaveCascade, Shaders::WAVE_CASCADES
 
     WaveCurvature carried;
     carried.mWhole = static_cast<float>(whole);
-    if (whole > 0.0)
-        for (std::size_t at = 0; at < resolved.size(); ++at)
+    if (whole > 0.0) {
+        for (std::size_t at = 0; at < resolved.size(); ++at) {
             carried.mResolved[at] = static_cast<float>(resolved[at] / whole);
+        }
+    }
 
     return carried;
 }
@@ -241,9 +248,11 @@ WaveCurvature waveCurvature(const std::array<WaveCascade, Shaders::WAVE_CASCADES
 float waveSlope(const std::array<WaveCascade, Shaders::WAVE_CASCADES>& cascades) {
     double squared = 0.0;
 
-    for (const WaveCascade& cascade : cascades)
-        for (std::size_t at = 0; at < cascade.mAmplitudes.size(); ++at)
+    for (const WaveCascade& cascade : cascades) {
+        for (std::size_t at = 0; at < cascade.mAmplitudes.size(); ++at) {
             squared += 2.0 * double{ cascade.mAmplitudes[at].length2() } * wavevectorAt(cascade, at).length2();
+        }
+    }
 
     return static_cast<float>(std::sqrt(squared));
 }

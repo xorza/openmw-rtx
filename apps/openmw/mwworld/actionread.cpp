@@ -17,8 +17,9 @@ ActionRead::ActionRead(const MWWorld::Ptr& object)
 
 void ActionRead::executeImp(const MWWorld::Ptr& actor) {
     const MWWorld::Ptr player = MWMechanics::getPlayer();
-    if (actor != player && getTarget().getContainerStore() != nullptr)
+    if (actor != player && getTarget().getContainerStore() != nullptr) {
         return;
+    }
 
     // Ensure we're not in combat
     if (MWMechanics::isPlayerInCombat()
@@ -31,10 +32,11 @@ void ActionRead::executeImp(const MWWorld::Ptr& actor) {
 
     LiveCellRef<ESM::Book>* ref = getTarget().get<ESM::Book>();
 
-    if (ref->mBase->mData.mIsScroll)
+    if (ref->mBase->mData.mIsScroll) {
         MWBase::Environment::get().getWindowManager()->pushGuiMode(MWGui::GM_Scroll, getTarget());
-    else
+    } else {
         MWBase::Environment::get().getWindowManager()->pushGuiMode(MWGui::GM_Book, getTarget());
+    }
 
     MWMechanics::NpcStats& npcStats = player.getClass().getNpcStats(player);
 

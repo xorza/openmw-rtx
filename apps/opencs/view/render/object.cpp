@@ -94,19 +94,22 @@ void CSVRender::Object::update() {
 
     if (recordType == CSMWorld::UniversalId::Type_Light) {
         light = &dynamic_cast<const CSMWorld::Record<ESM::Light>&>(referenceables.getRecord(index)).get();
-        if (model.empty())
+        if (model.empty()) {
             model = "marker_light.nif";
+        }
     }
 
     if (recordType == CSMWorld::UniversalId::Type_CreatureLevelledList) {
-        if (model.empty())
+        if (model.empty()) {
             model = "marker_creature.nif";
+        }
     }
 
     try {
         if (recordType == CSMWorld::UniversalId::Type_Npc || recordType == CSMWorld::UniversalId::Type_Creature) {
-            if (!mActor)
+            if (!mActor) {
                 mActor = std::make_unique<Actor>(mReferenceableId, mData);
+            }
             mActor->update();
             mBaseNode->addChild(mActor->getBaseNode());
         } else if (!model.empty()) {
@@ -129,8 +132,9 @@ void CSVRender::Object::update() {
 }
 
 void CSVRender::Object::adjustTransform() {
-    if (mReferenceId.empty())
+    if (mReferenceId.empty()) {
         return;
+    }
 
     ESM::Position position = getPosition();
 
@@ -150,8 +154,9 @@ void CSVRender::Object::adjustTransform() {
 }
 
 const CSMWorld::CellRef& CSVRender::Object::getReference() const {
-    if (mReferenceId.empty())
+    if (mReferenceId.empty()) {
         throw std::logic_error("object does not represent a reference");
+    }
 
     return mData.getReferences().getRecord(mReferenceId).get();
 }
@@ -215,8 +220,9 @@ void CSVRender::Object::setSelected(bool selected, const osg::Vec4f& color) {
 
     mOutline->setNodeMask(selected ? ~0u : 0);
 
-    if (selected)
+    if (selected) {
         mOutline->getStateSet()->getUniform("color")->set(color);
+    }
 }
 
 bool CSVRender::Object::getSelected() const {
@@ -232,8 +238,9 @@ void CSVRender::Object::setSnapTarget(bool isSnapTarget) {
 
     mOutline->setNodeMask(isSnapTarget ? ~0u : 0);
 
-    if (isSnapTarget)
+    if (isSnapTarget) {
         mOutline->getStateSet()->getUniform("color")->set(osg::Vec4f(1, 1, 0, 1));
+    }
 }
 
 bool CSVRender::Object::getSnapTarget() const {
@@ -280,8 +287,9 @@ bool CSVRender::Object::referenceableAboutToBeRemoved(const QModelIndex& parent,
 }
 
 bool CSVRender::Object::referenceDataChanged(const QModelIndex& topLeft, const QModelIndex& bottomRight) {
-    if (mReferenceId.empty())
+    if (mReferenceId.empty()) {
         return false;
+    }
 
     const CSMWorld::RefCollection& references = mData.getReferences();
 
@@ -330,31 +338,41 @@ void CSVRender::Object::setEdited(std::int32_t flags) {
 
     mOverrideFlags = flags;
 
-    if (added & Override_Position)
-        for (std::int32_t i = 0; i < 3; ++i)
+    if (added & Override_Position) {
+        for (std::int32_t i = 0; i < 3; ++i) {
             mPositionOverride.pos[i] = getReference().mPos.pos[i];
+        }
+    }
 
-    if (added & Override_Rotation)
-        for (std::int32_t i = 0; i < 3; ++i)
+    if (added & Override_Rotation) {
+        for (std::int32_t i = 0; i < 3; ++i) {
             mPositionOverride.rot[i] = getReference().mPos.rot[i];
+        }
+    }
 
-    if (added & Override_Scale)
+    if (added & Override_Scale) {
         mScaleOverride = getReference().mScale;
+    }
 
-    if (discard)
+    if (discard) {
         adjustTransform();
+    }
 }
 
 ESM::Position CSVRender::Object::getPosition() const {
     ESM::Position position = getReference().mPos;
 
-    if (mOverrideFlags & Override_Position)
-        for (std::int32_t i = 0; i < 3; ++i)
+    if (mOverrideFlags & Override_Position) {
+        for (std::int32_t i = 0; i < 3; ++i) {
             position.pos[i] = mPositionOverride.pos[i];
+        }
+    }
 
-    if (mOverrideFlags & Override_Rotation)
-        for (std::int32_t i = 0; i < 3; ++i)
+    if (mOverrideFlags & Override_Rotation) {
+        for (std::int32_t i = 0; i < 3; ++i) {
             position.rot[i] = mPositionOverride.rot[i];
+        }
+    }
 
     return position;
 }
@@ -366,8 +384,9 @@ float CSVRender::Object::getScale() const {
 void CSVRender::Object::setPosition(const float position[3]) {
     mOverrideFlags |= Override_Position;
 
-    for (std::int32_t i = 0; i < 3; ++i)
+    for (std::int32_t i = 0; i < 3; ++i) {
         mPositionOverride.pos[i] = position[i];
+    }
 
     adjustTransform();
 }
@@ -375,8 +394,9 @@ void CSVRender::Object::setPosition(const float position[3]) {
 void CSVRender::Object::setRotation(const float rotation[3]) {
     mOverrideFlags |= Override_Rotation;
 
-    for (std::int32_t i = 0; i < 3; ++i)
+    for (std::int32_t i = 0; i < 3; ++i) {
         mPositionOverride.rot[i] = rotation[i];
+    }
 
     adjustTransform();
 }

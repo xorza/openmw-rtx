@@ -78,10 +78,11 @@ public:
         std::vector<VisibilityNamed>& named = mWay.mNamed;
         const auto known
             = std::find_if(named.begin(), named.end(), [&](const VisibilityNamed& was) { return was.mName == name; });
-        if (known != named.end())
+        if (known != named.end()) {
             known->mState = state;
-        else
+        } else {
             named.push_back(VisibilityNamed{ .mName = name, .mState = state });
+        }
     }
 
     std::int32_t ask(Event event) {
@@ -171,24 +172,27 @@ private:
     /// as another script's variable is: the run's nought is not what the reference holds.
     void readLocal(char type, std::int32_t index) const {
         const VisibilityLocal local{ .mType = type, .mIndex = index };
-        if (std::find(mWrittenOutside.begin(), mWrittenOutside.end(), local) != mWrittenOutside.end())
+        if (std::find(mWrittenOutside.begin(), mWrittenOutside.end(), local) != mWrittenOutside.end()) {
             throw Undecided();
+        }
     }
 
     /// Keeps `read` among the inputs, once, though every way `VisibilityRun::run` tries reads
     /// it again.
     void note(const VisibilityInput& read) const {
         if (std::none_of(
-                mInputs.begin(), mInputs.end(), [&](const VisibilityInput& input) { return input.reads(read); }))
+                mInputs.begin(), mInputs.end(), [&](const VisibilityInput& input) { return input.reads(read); })) {
             mInputs.push_back(read);
+        }
     }
 
     double readGlobal(std::string_view name) const {
         const VisibilityInput global{ .mSource = VisibilitySource::Global, .mId = ESM::RefId::stringRefId(name) };
         const auto written = std::find_if(
             mWay.mWritten.begin(), mWay.mWritten.end(), [&](const VisibilityInput& was) { return was.reads(global); });
-        if (written != mWay.mWritten.end())
+        if (written != mWay.mWritten.end()) {
             return written->mValue;
+        }
 
         const double value = mReads.getGlobal(name);
         note(VisibilityInput{ .mSource = VisibilitySource::Global, .mId = global.mId, .mValue = value });
@@ -201,10 +205,11 @@ private:
         };
         const auto written = std::find_if(
             mWay.mWritten.begin(), mWay.mWritten.end(), [&](const VisibilityInput& was) { return was.reads(global); });
-        if (written != mWay.mWritten.end())
+        if (written != mWay.mWritten.end()) {
             written->mValue = value;
-        else
+        } else {
             mWay.mWritten.push_back(global);
+        }
     }
 
     std::uint32_t mEvents = 0;
@@ -287,8 +292,9 @@ class OpNothing final : public Interpreter::Opcode0
 {
 public:
     void execute(Interpreter::Runtime& runtime) override {
-        for (std::int32_t at = 0; at < Arguments; ++at)
+        for (std::int32_t at = 0; at < Arguments; ++at) {
             runtime.pop();
+        }
     }
 };
 
@@ -336,8 +342,9 @@ Terrain::GateState VisibilityRun::run(const VisibilityScript& script, const Visi
     for (std::uint32_t before = ~0u; before != asked;) {
         before = asked;
         for (std::uint32_t events = 0; events < ways; ++events) {
-            if ((events & ~asked) != 0 || (tried & (1u << events)) != 0)
+            if ((events & ~asked) != 0 || (tried & (1u << events)) != 0) {
                 continue;
+            }
             tried |= 1u << events;
 
             RunContext context(script, reads, inputs, mWay, events);
@@ -364,14 +371,16 @@ Terrain::GateState VisibilityRun::run(const VisibilityScript& script, const Visi
 
             asked |= context.getAsked();
             agree(named, answer.has_value());
-            if (answer.has_value() && *answer != context.isEnabled())
+            if (answer.has_value() && *answer != context.isEnabled()) {
                 own = Terrain::GateState::Undecided;
+            }
             answer = context.isEnabled();
         }
     }
 
-    if (own == Terrain::GateState::Undecided)
+    if (own == Terrain::GateState::Undecided) {
         return own;
+    }
     return *answer ? Terrain::GateState::Open : Terrain::GateState::Closed;
 }
 
@@ -387,13 +396,16 @@ void VisibilityRun::agree(std::vector<VisibilityNamed>& named, const bool before
     for (VisibilityNamed& was : named) {
         const auto now = std::find_if(
             left.begin(), left.end(), [&](const VisibilityNamed& way) { return way.mName == was.mName; });
-        if (now == left.end() || now->mState != was.mState)
+        if (now == left.end() || now->mState != was.mState) {
             was.mState = Terrain::GateState::Undecided;
+        }
     }
 
-    for (const VisibilityNamed& way : left)
+    for (const VisibilityNamed& way : left) {
         if (std::none_of(
-                named.begin(), named.end(), [&](const VisibilityNamed& was) { return was.mName == way.mName; }))
+                named.begin(), named.end(), [&](const VisibilityNamed& was) { return was.mName == way.mName; })) {
             named.push_back(VisibilityNamed{ .mName = way.mName, .mState = Terrain::GateState::Undecided });
+        }
+    }
 }
 } // namespace MWScript

@@ -44,9 +44,9 @@ struct Random
     osg::Vec3f vec3() { return { scalar(), scalar(), scalar() }; }
     osg::Vec3f unit3() {
         osg::Vec3f v;
-        do
+        do {
             v = vec3();
-        while (v.length2() < 1e-2f);
+        } while (v.length2() < 1e-2f);
         v.normalize();
         return v;
     }
@@ -64,8 +64,9 @@ void expectNear(const glm::vec3& actual, const osg::Vec3f& expected, float toler
 // Also passes when both sides are NaN: some osg operations give NaN for degenerate input, and the glm
 // replacement must not differ there either.
 void expectSame(float actual, double expected, float tolerance) {
-    if (std::isnan(actual) && std::isnan(expected))
+    if (std::isnan(actual) && std::isnan(expected)) {
         return;
+    }
     EXPECT_NEAR(actual, expected, tolerance);
 }
 
@@ -161,10 +162,12 @@ TEST(OsgGlmEquivalence, intVectorsCompareLexicographically) {
         glmOrder.emplace(toGlm(points[i]), static_cast<std::int32_t>(i));
     }
     std::vector<std::int32_t> osgSequence, glmSequence;
-    for (const auto& [key, value] : osgOrder)
+    for (const auto& [key, value] : osgOrder) {
         osgSequence.push_back(value);
-    for (const auto& [key, value] : glmOrder)
+    }
+    for (const auto& [key, value] : glmOrder) {
         glmSequence.push_back(value);
+    }
     EXPECT_EQ(glmSequence, osgSequence);
 }
 
@@ -172,10 +175,13 @@ TEST(OsgGlmEquivalence, floatVectorsHaveTheSameRelationalOperators) {
     // Few distinct values, so that components are often equal.
     const std::array<float, 3> values{ -1.5f, 0.f, 2.f };
     std::vector<osg::Vec3f> vectors;
-    for (float x : values)
-        for (float y : values)
-            for (float z : values)
+    for (float x : values) {
+        for (float y : values) {
+            for (float z : values) {
                 vectors.emplace_back(x, y, z);
+            }
+        }
+    }
     for (const osg::Vec3f& a : vectors) {
         for (const osg::Vec3f& b : vectors) {
             EXPECT_EQ(toGlm(a) < toGlm(b), a < b);
@@ -254,8 +260,9 @@ TEST(OsgGlmEquivalence, makeRotationMatchesOsgMakeRotate) {
         { { 0, 1, 0 }, { 0, 0, 5 } },
         { { 3, 4, 0 }, { -3, -4, 0 } },
     };
-    for (std::int32_t i = 0; i < iterations; ++i)
+    for (std::int32_t i = 0; i < iterations; ++i) {
         cases.emplace_back(random.vec3(), random.vec3());
+    }
     for (const auto& [from, to] : cases) {
         osg::Quat o;
         o.makeRotate(from, to);
@@ -298,9 +305,11 @@ TEST(OsgGlmEquivalence, matrixProductOrderIsReversed) {
         const osg::Matrixf b = osg::Matrixf::rotate(random.quat()) * osg::Matrixf::translate(random.vec3());
         const glm::mat4 expected = toGlm(a * b);
         const glm::mat4 actual = toGlm(b) * toGlm(a);
-        for (std::int32_t c = 0; c < 4; ++c)
-            for (std::int32_t r = 0; r < 4; ++r)
+        for (std::int32_t c = 0; c < 4; ++c) {
+            for (std::int32_t r = 0; r < 4; ++r) {
                 EXPECT_NEAR(actual[c][r], expected[c][r], 1e-3f);
+            }
+        }
     }
 }
 
@@ -309,9 +318,11 @@ TEST(OsgGlmEquivalence, matrixElementAccessKeepsIndices) {
     axis.normalize();
     const osg::Matrixf m = osg::Matrixf::rotate(osg::Quat(0.3, axis)) * osg::Matrixf::translate(4, 5, 6);
     const glm::mat4 g = toGlm(m);
-    for (std::int32_t i = 0; i < 4; ++i)
-        for (std::int32_t j = 0; j < 4; ++j)
+    for (std::int32_t i = 0; i < 4; ++i) {
+        for (std::int32_t j = 0; j < 4; ++j) {
             EXPECT_EQ(g[i][j], m(i, j));
+        }
+    }
 }
 
 TEST(OsgGlmEquivalence, matrixFactories) {
@@ -322,9 +333,11 @@ TEST(OsgGlmEquivalence, matrixFactories) {
         EXPECT_EQ(glm::translate(glm::mat4(1), toGlm(v)), toGlm(osg::Matrixf::translate(v)));
         const glm::mat4 rotation = glm::mat4_cast(toGlm(q));
         const glm::mat4 osgRotation = toGlm(osg::Matrixf::rotate(q));
-        for (std::int32_t c = 0; c < 4; ++c)
-            for (std::int32_t r = 0; r < 4; ++r)
+        for (std::int32_t c = 0; c < 4; ++c) {
+            for (std::int32_t r = 0; r < 4; ++r) {
                 EXPECT_NEAR(rotation[c][r], osgRotation[c][r], 1e-6f);
+            }
+        }
         EXPECT_EQ(glm::scale(glm::mat4(1), toGlm(v)), toGlm(osg::Matrixf::scale(v)));
     }
     EXPECT_EQ(glm::mat4(1), toGlm(osg::Matrixf::identity()));
@@ -349,9 +362,11 @@ TEST(OsgGlmEquivalence, matrixInverse) {
         const osg::Matrixf m = osg::Matrixf::rotate(random.quat()) * osg::Matrixf::translate(random.vec3());
         const glm::mat4 actual = glm::inverse(toGlm(m));
         const glm::mat4 expected = toGlm(osg::Matrixf::inverse(m));
-        for (std::int32_t c = 0; c < 4; ++c)
-            for (std::int32_t r = 0; r < 4; ++r)
+        for (std::int32_t c = 0; c < 4; ++c) {
+            for (std::int32_t r = 0; r < 4; ++r) {
                 EXPECT_NEAR(actual[c][r], expected[c][r], 1e-3f);
+            }
+        }
     }
 }
 

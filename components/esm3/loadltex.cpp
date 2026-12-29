@@ -36,10 +36,12 @@ void LandTexture::load(ESMReader& esm, bool& isDeleted) {
         }
     }
 
-    if (!hasName)
+    if (!hasName) {
         esm.fail("Missing NAME subrecord");
-    if (!hasIndex)
+    }
+    if (!hasIndex) {
         esm.fail("Missing INTV subrecord");
+    }
 }
 
 void LandTexture::save(ESMWriter& esm, bool isDeleted) const {

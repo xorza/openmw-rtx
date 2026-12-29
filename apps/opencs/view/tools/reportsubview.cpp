@@ -10,8 +10,9 @@ CSVTools::ReportSubView::ReportSubView(const CSMWorld::UniversalId& id, CSMDoc::
     : CSVDoc::SubView(id)
     , mDocument(document)
     , mRefreshState(0) {
-    if (id.getType() == CSMWorld::UniversalId::Type_VerificationResults)
+    if (id.getType() == CSMWorld::UniversalId::Type_VerificationResults) {
         mRefreshState = CSMDoc::State_Verifying;
+    }
 
     setWidget(mTable = new ReportTable(document, id, false, mRefreshState, this));
 

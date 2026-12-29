@@ -41,20 +41,25 @@ void addUserType(sol::state_view& lua, std::string_view name) {
 // Populates a misc struct from a Lua table.
 ESM::Miscellaneous tableToMisc(const sol::table& rec) {
     auto misc = Types::initFromTemplate<ESM::Miscellaneous>(rec);
-    if (rec["name"] != sol::nil)
+    if (rec["name"] != sol::nil) {
         misc.mName = rec["name"];
-    if (rec["model"] != sol::nil)
+    }
+    if (rec["model"] != sol::nil) {
         misc.mModel = Misc::ResourceHelpers::meshPathForESM3(rec["model"].get<std::string_view>());
-    if (rec["icon"] != sol::nil)
+    }
+    if (rec["icon"] != sol::nil) {
         misc.mIcon = rec["icon"].get<std::string_view>();
+    }
     if (rec["mwscript"] != sol::nil) {
         std::string_view scriptId = rec["mwscript"].get<std::string_view>();
         misc.mScript = ESM::RefId::deserializeText(scriptId);
     }
-    if (rec["weight"] != sol::nil)
+    if (rec["weight"] != sol::nil) {
         misc.mData.mWeight = rec["weight"].get<Misc::FiniteFloat>();
-    if (rec["value"] != sol::nil)
+    }
+    if (rec["value"] != sol::nil) {
         misc.mData.mValue = rec["value"];
+    }
     return misc;
 }
 

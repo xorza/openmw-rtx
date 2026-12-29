@@ -16,8 +16,9 @@ std::vector<SPTCompositeMapData::Quad> readQuads(SPTStream& stream) {
     std::vector<SPTCompositeMapData::Quad> quads;
     for (std::uint32_t i = 0; i < n; ++i) {
         SPTCompositeMapData::Quad quad;
-        for (auto& corner : quad.mCorners)
+        for (auto& corner : quad.mCorners) {
             stream.read(corner);
+        }
         quads.push_back(quad);
     }
     return quads;
@@ -27,8 +28,9 @@ std::vector<SPTCompositeMapData::Quad> readQuads(SPTStream& stream) {
 void SPTCompositeMapData::read(SPTStream& stream) {
     while (true) {
         std::int32_t section = stream.readSection();
-        if (section == 10001)
+        if (section == 10001) {
             return;
+        }
         switch (section) {
             case 10002:
                 mLeafQuads = readQuads(stream);
@@ -57,8 +59,9 @@ void SPTCompositeMapData::read(SPTStream& stream) {
 void SPTGlobalCompositeMapData::read(SPTStream& stream) {
     while (true) {
         std::int32_t section = stream.readSection();
-        if (section == 20001)
+        if (section == 20001) {
             return;
+        }
         switch (section) {
             case 20002:
                 mFilename = stream.readIntString();
@@ -70,8 +73,9 @@ void SPTGlobalCompositeMapData::read(SPTStream& stream) {
                 stream.read(mUnknown20004);
                 break;
             case 20005:
-                for (auto& tc : mTexCoords)
+                for (auto& tc : mTexCoords) {
                     stream.read(tc);
+                }
                 break;
             default:
                 throw std::runtime_error(std::format("Unknown section {} in global composite map block", section));

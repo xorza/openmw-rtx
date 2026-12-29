@@ -59,9 +59,11 @@ void expectNear(const glm::vec4& actual, const glm::vec4& expected) {
 }
 
 void expectNear(const glm::mat4& actual, const glm::mat4& expected) {
-    for (std::int32_t c = 0; c < 4; ++c)
-        for (std::int32_t r = 0; r < 4; ++r)
+    for (std::int32_t c = 0; c < 4; ++c) {
+        for (std::int32_t r = 0; r < 4; ++r) {
             EXPECT_NEAR(actual[c][r], expected[c][r], kEps) << "column " << c << " row " << r;
+        }
+    }
 }
 
 // q and -q describe the same rotation, so compare by what they do rather than component-wise.
@@ -141,7 +143,8 @@ TEST(LuaUtilBox, FromTransformRoundTrips) {
 
     const auto expected = box.vertices();
     const auto actual = fromTransform.vertices();
-    for (std::size_t i = 0; i < expected.size(); ++i)
+    for (std::size_t i = 0; i < expected.size(); ++i) {
         expectNear(actual[i], expected[i]);
+    }
 }
 } // namespace

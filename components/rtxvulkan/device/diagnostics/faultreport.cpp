@@ -62,25 +62,28 @@ std::string_view faultAddressTypeName(VkDeviceFaultAddressTypeEXT type) {
 
 FaultReport::FaultReport(const DeviceMakers makers)
     : mDevice(makers.getDevice()) {
-    if (mDevice.has(DeviceOption::FaultReport))
+    if (mDevice.has(DeviceOption::FaultReport)) {
         mEntries.mFaultInfo = mDevice.load<PFN_vkGetDeviceFaultInfoEXT>("vkGetDeviceFaultInfoEXT");
+    }
 
     if (mDevice.has(DeviceOption::Checkpoints)) {
         mEntries.mSetCheckpoint = mDevice.load<PFN_vkCmdSetCheckpointNV>("vkCmdSetCheckpointNV");
         mEntries.mCheckpointData = mDevice.load<PFN_vkGetQueueCheckpointDataNV>("vkGetQueueCheckpointDataNV");
     }
 
-    if (mDevice.has(DeviceOption::BufferMarkers))
+    if (mDevice.has(DeviceOption::BufferMarkers)) {
         mMarkers = std::make_unique<BufferMarkers>(makers,
             mDevice.load<PFN_vkCmdWriteBufferMarkerAMD>("vkCmdWriteBufferMarkerAMD"),
             mDevice.has(DeviceOption::UncachedMarkers));
+    }
 }
 
 FaultReport::~FaultReport() = default;
 
 void FaultReport::checkpoint(const VkCommandBuffer commands, const Checkpoint& checkpoint) {
-    if (mEntries.mSetCheckpoint == nullptr && mMarkers == nullptr)
+    if (mEntries.mSetCheckpoint == nullptr && mMarkers == nullptr) {
         return;
+    }
 
     const std::uint32_t marker = mRing.mark(checkpoint);
     if (mEntries.mSetCheckpoint != nullptr) {
@@ -88,13 +91,15 @@ void FaultReport::checkpoint(const VkCommandBuffer commands, const Checkpoint& c
         // NOLINTNEXTLINE(performance-no-int-to-ptr)
         mEntries.mSetCheckpoint(commands, reinterpret_cast<const void*>(std::uintptr_t{ marker }));
     }
-    if (mMarkers != nullptr)
+    if (mMarkers != nullptr) {
         mMarkers->mark(commands, marker);
+    }
 }
 
 std::string FaultReport::describeMarkers() const {
-    if (mMarkers == nullptr)
+    if (mMarkers == nullptr) {
         return {};
+    }
 
     const BufferMarkers::Passed passed = mMarkers->read();
     return describePassedStage(VK_PIPELINE_STAGE_TOP_OF_PIPE_BIT, mRing.find(passed.mTop))
@@ -102,11 +107,13 @@ std::string FaultReport::describeMarkers() const {
 }
 
 std::string FaultReport::describeCheckpoints() const {
-    if (mMarkers != nullptr)
+    if (mMarkers != nullptr) {
         return describeMarkers();
+    }
 
-    if (mEntries.mCheckpointData == nullptr)
+    if (mEntries.mCheckpointData == nullptr) {
         return {};
+    }
 
     const std::vector<VkCheckpointDataNV> passed = enumerateVk<VkCheckpointDataNV>(
         "vkGetQueueCheckpointDataNV",
@@ -118,15 +125,17 @@ std::string FaultReport::describeCheckpoints() const {
             .pNext = nullptr,
             .stage = VK_PIPELINE_STAGE_NONE,
             .pCheckpointMarker = nullptr });
-    if (passed.empty())
+    if (passed.empty()) {
         return "\nthe queue passed no checkpoint";
+    }
 
     std::string report;
     for (const auto& at : passed) {
         // The number `checkpoint` handed the driver as its marker, nought where the stage passed none.
         const auto marker = static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(at.pCheckpointMarker));
-        if (marker == 0)
+        if (marker == 0) {
             continue;
+        }
 
         report += describePassedStage(at.stage, mRing.find(marker));
     }
@@ -139,13 +148,15 @@ std::string describeDeviceFault(const std::string_view description,
     const std::span<const VkDeviceFaultVendorInfoEXT> vendor) {
     std::string report = "\ndevice fault: ";
     report += description.substr(0, description.find('\0'));
-    for (const VkDeviceFaultAddressInfoEXT& address : addresses)
+    for (const VkDeviceFaultAddressInfoEXT& address : addresses) {
         report += std::format("\n  {} at {:#x}, known to within {:#x}", faultAddressTypeName(address.addressType),
             address.reportedAddress, address.addressPrecision);
-    for (const VkDeviceFaultVendorInfoEXT& said : vendor)
+    }
+    for (const VkDeviceFaultVendorInfoEXT& said : vendor) {
         report += std::format("\n  {} (vendor code {:#x}, data {:#x})",
             std::string_view(said.description, std::char_traits<char>::length(said.description)), said.vendorFaultCode,
             said.vendorFaultData);
+    }
     return report;
 }
 
@@ -158,8 +169,9 @@ std::string describePassedStage(const VkPipelineStageFlagBits stage, const Check
 }
 
 std::string FaultReport::describeFault() const {
-    if (mEntries.mFaultInfo == nullptr)
+    if (mEntries.mFaultInfo == nullptr) {
         return describeCheckpoints();
+    }
 
     constexpr const char* sUnsaid = "\nthe driver would not say where the device faulted";
 
@@ -168,8 +180,9 @@ std::string FaultReport::describeFault() const {
         .addressInfoCount = 0,
         .vendorInfoCount = 0,
         .vendorBinarySize = 0 };
-    if (mEntries.mFaultInfo(mDevice.getHandle(), &counts, nullptr) != VK_SUCCESS)
+    if (mEntries.mFaultInfo(mDevice.getHandle(), &counts, nullptr) != VK_SUCCESS) {
         return sUnsaid + describeCheckpoints();
+    }
 
     std::vector<VkDeviceFaultAddressInfoEXT> addresses(counts.addressInfoCount);
     std::vector<VkDeviceFaultVendorInfoEXT> vendor(counts.vendorInfoCount);
@@ -189,8 +202,9 @@ std::string FaultReport::describeFault() const {
     // `VK_INCOMPLETE` is the driver having more to say than the counts it gave a moment ago
     // allowed for, and what it did say is still worth reading.
     const VkResult result = mEntries.mFaultInfo(mDevice.getHandle(), &counts, &info);
-    if (result != VK_SUCCESS && result != VK_INCOMPLETE)
+    if (result != VK_SUCCESS && result != VK_INCOMPLETE) {
         return sUnsaid + describeCheckpoints();
+    }
 
     return describeDeviceFault(info.description, std::span(addresses).first(counts.addressInfoCount),
                std::span(vendor).first(counts.vendorInfoCount))

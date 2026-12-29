@@ -114,8 +114,9 @@ void BSAFile::readHeader(std::istream& input) {
     // Total archive size
     const std::streamsize fsize = Files::getStreamSizeLeft(input);
 
-    if (fsize < 12)
+    if (fsize < 12) {
         fail("File too small to be a valid BSA archive");
+    }
 
     // Get essential header numbers
     std::streamsize dirsize = 0;
@@ -126,11 +127,13 @@ void BSAFile::readHeader(std::istream& input) {
 
         input.read(reinterpret_cast<char*>(head), 12);
 
-        if (input.fail())
+        if (input.fail()) {
             fail(std::format("Failed to read head: {}", std::generic_category().message(errno)));
+        }
 
-        if (head[0] != 0x100)
+        if (head[0] != 0x100) {
             fail("Unrecognized BSA header");
+        }
 
         // Total number of bytes used in size/offset-table + filename
         // sections.
@@ -143,22 +146,25 @@ void BSAFile::readHeader(std::istream& input) {
     // Each file must take up at least 21 bytes of data in the bsa. So
     // if files*21 overflows the file size then we are guaranteed that
     // the archive is corrupt.
-    if (filenum * 21 > fsize - 12 || dirsize + 8 * filenum > fsize - 12)
+    if (filenum * 21 > fsize - 12 || dirsize + 8 * filenum > fsize - 12) {
         fail("Directory information larger than entire archive");
+    }
 
     // Read the offset info into a temporary buffer
     std::vector<std::uint32_t> offsets(static_cast<std::size_t>(3 * filenum));
     input.read(reinterpret_cast<char*>(offsets.data()), 12 * filenum);
 
-    if (input.fail())
+    if (input.fail()) {
         fail(std::format("Failed to read offsets: {}", std::generic_category().message(errno)));
+    }
 
     // Read the string table
     mStringBuf.resize(static_cast<std::size_t>(dirsize - 12 * filenum));
     input.read(mStringBuf.data(), static_cast<std::streamsize>(mStringBuf.size()));
 
-    if (input.fail())
+    if (input.fail()) {
         fail(std::format("Failed to read string table: {}", std::generic_category().message(errno)));
+    }
 
     // Check our position
     assert(input.tellg() == std::streampos(12 + dirsize));
@@ -166,8 +172,9 @@ void BSAFile::readHeader(std::istream& input) {
     static_assert(sizeof(Hash) == 8);
     input.read(reinterpret_cast<char*>(hashes.data()), 8 * filenum);
 
-    if (input.fail())
+    if (input.fail()) {
         fail(std::format("Failed to read hashes: {}", std::generic_category().message(errno)));
+    }
 
     // Calculate the offset of the data buffer. All file offsets are
     // relative to this. 12 header bytes + directory + hash table
@@ -182,23 +189,27 @@ void BSAFile::readHeader(std::istream& input) {
         const std::streamsize offset
             = static_cast<std::streamsize>(offsets[static_cast<std::size_t>(i * 2 + 1)]) + fileDataOffset;
 
-        if (fileSize + offset > fsize)
+        if (fileSize + offset > fsize) {
             fail(std::format("Archive contains offsets outside itself: {} + {} > {}", fileSize, offset, fsize));
+        }
 
-        if (std::cmp_greater(offset, std::numeric_limits<std::uint32_t>::max()))
+        if (std::cmp_greater(offset, std::numeric_limits<std::uint32_t>::max())) {
             fail(std::format(
                 "Absolute file {} offset is too large: {} > {}", i, offset, std::numeric_limits<std::uint32_t>::max()));
+        }
 
         const std::uint32_t nameOffset = offsets[static_cast<std::size_t>(2 * filenum + i)];
 
-        if (nameOffset >= mStringBuf.size())
+        if (nameOffset >= mStringBuf.size()) {
             fail("Archive contains names offset outside itself");
+        }
 
         const char* const begin = mStringBuf.data() + nameOffset;
         const char* const end = reinterpret_cast<const char*>(std::memchr(begin, '\0', mStringBuf.size() - nameOffset));
 
-        if (end == nullptr)
+        if (end == nullptr) {
             fail("Archive contains non-zero terminated string");
+        }
 
         const auto nameSize = static_cast<std::size_t>(end - begin);
 
@@ -260,8 +271,9 @@ void Bsa::BSAFile::writeHeader() {
 
 /// Open an archive file.
 void BSAFile::open(const std::filesystem::path& file) {
-    if (mIsLoaded)
+    if (mIsLoaded) {
         close();
+    }
 
     mFilepath = file;
     if (std::filesystem::exists(file)) {
@@ -280,8 +292,9 @@ void BSAFile::open(const std::filesystem::path& file) {
 
 /// Close the archive, write the updated headers to the file
 void Bsa::BSAFile::close() {
-    if (mHasChanged)
+    if (mHasChanged) {
         writeHeader();
+    }
 
     mFiles.clear();
     mStringBuf.clear();
@@ -299,15 +312,18 @@ Files::IStreamPtr Bsa::BSAFile::openRange(std::uint64_t offset, std::size_t size
 }
 
 void Bsa::BSAFile::addFile(const std::string& filename, std::istream& file) {
-    if (!mIsLoaded)
+    if (!mIsLoaded) {
         fail("Unable to add file " + filename + " the archive is not opened");
+    }
 
     file.seekg(0, std::ios::end);
     const std::streamoff size = file.tellg();
-    if (size < 0)
+    if (size < 0) {
         fail("Unable to add file " + filename + ": it cannot be read");
-    if (std::cmp_greater(size, std::numeric_limits<std::uint32_t>::max()))
+    }
+    if (std::cmp_greater(size, std::numeric_limits<std::uint32_t>::max())) {
         fail("Unable to add file " + filename + ": it is longer than an entry can say");
+    }
     file.seekg(0, std::ios::beg);
 
     // Every entry's place is settled before a byte is written: the ones the longer header will cover move past the end,
@@ -318,19 +334,22 @@ void Bsa::BSAFile::addFile(const std::string& filename, std::istream& file) {
     std::uint64_t end = std::max(archiveSize, dataStart);
     std::ptrdiff_t moved = 0;
     for (FileStruct& entry : files) {
-        if (entry.mOffset >= dataStart)
+        if (entry.mOffset >= dataStart) {
             break;
+        }
         entry.mOffset = end;
         end += entry.mFileSize;
         ++moved;
     }
     // ensure sort order is preserved
     std::rotate(files.begin(), files.begin() + moved, files.end());
-    if (end > std::numeric_limits<std::uint32_t>::max())
+    if (end > std::numeric_limits<std::uint32_t>::max()) {
         fail("Unable to add file " + filename + ": the archive is too long for another");
+    }
 
-    if (archiveSize < dataStart)
+    if (archiveSize < dataStart) {
         std::filesystem::resize_file(mFilepath, dataStart);
+    }
 
     std::fstream stream(mFilepath, std::ios::binary | std::ios::in | std::ios::out);
     std::vector<char> buffer;
@@ -342,8 +361,9 @@ void Bsa::BSAFile::addFile(const std::string& filename, std::istream& file) {
         stream.write(buffer.data(), entry.mFileSize);
     }
     stream.seekp(0, std::ios::end);
-    if (size > 0)
+    if (size > 0) {
         stream << file.rdbuf();
+    }
     stream.close();
     // The size, as a copy between streams that ends early is no failure to either. All was written past the old end, so
     // the old length undoes it.
@@ -380,8 +400,9 @@ BsaVersion Bsa::BSAFile::detectVersion(const std::filesystem::path& filePath) {
 
     input.read(reinterpret_cast<char*>(head), sizeof(head));
 
-    if (input.gcount() != sizeof(head))
+    if (input.gcount() != sizeof(head)) {
         return BsaVersion::Unknown;
+    }
 
     if (head[0] == static_cast<std::uint32_t>(BsaVersion::Uncompressed)) {
         return BsaVersion::Uncompressed;
@@ -392,10 +413,12 @@ BsaVersion Bsa::BSAFile::detectVersion(const std::filesystem::path& filePath) {
     }
 
     if (head[0] == ESM::fourCC("BTDX")) {
-        if (head[2] == ESM::fourCC("GNRL"))
+        if (head[2] == ESM::fourCC("GNRL")) {
             return BsaVersion::BA2GNRL;
-        if (head[2] == ESM::fourCC("DX10"))
+        }
+        if (head[2] == ESM::fourCC("DX10")) {
             return BsaVersion::BA2DX10;
+        }
     }
 
     return BsaVersion::Unknown;

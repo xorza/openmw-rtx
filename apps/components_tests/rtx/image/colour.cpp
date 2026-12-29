@@ -73,15 +73,17 @@ TEST(RtxSrgbTest, aUnitIsTheByteLroundGives) {
         = [](float value) { return static_cast<std::byte>(std::clamp(std::lround(value * 255.0f), 0L, 255L)); };
     const auto most = std::bit_cast<std::uint32_t>(3.0f);
     std::uint32_t differ = 0;
-    for (std::uint32_t bits = 0; bits <= most; bits += 257)
+    for (std::uint32_t bits = 0; bits <= most; bits += 257) {
         for (const std::uint32_t sign : { 0u, 0x80000000u }) {
             const auto value = std::bit_cast<float>(bits | sign);
             differ += unitByte(value) != lrounded(value) ? 1 : 0;
         }
+    }
     EXPECT_EQ(differ, 0u);
 
-    for (std::uint32_t byte = 0; byte < 256; ++byte)
+    for (std::uint32_t byte = 0; byte < 256; ++byte) {
         EXPECT_EQ(unitByte(static_cast<float>(byte) / 255.0f), static_cast<std::byte>(byte));
+    }
 
     EXPECT_EQ(unitByte(0.5f), std::byte{ 128 });
     EXPECT_EQ(unitByte(0.0f), std::byte{ 0 });
@@ -101,10 +103,11 @@ TEST(RtxSrgbTest, anEncodedByteIsTheCurvesByte) {
         auto high = std::bit_cast<std::uint32_t>(1.0f);
         while (low < high) {
             const std::uint32_t middle = low + (high - low) / 2;
-            if (std::to_integer<std::uint32_t>(curve(std::bit_cast<float>(middle))) >= byte)
+            if (std::to_integer<std::uint32_t>(curve(std::bit_cast<float>(middle))) >= byte) {
                 high = middle;
-            else
+            } else {
                 low = middle + 1;
+            }
         }
         const auto first = std::bit_cast<float>(low);
         const auto before = std::bit_cast<float>(low - 1);
@@ -152,8 +155,9 @@ TEST(RtxDecodeColourTest, aColourIsRedFirstAndDecodedOutOfDisplaySpace) {
 /// record's bytes by 255 and stops, so what settles on a light, a fog or the sky is display-encoded as
 /// the record was. The game path decodes, and must land on the same value as a screenshot's.
 TEST(RtxDecodeColourTest, aColourTheGameHasAlreadyUnpackedDecodesToTheSameLight) {
-    for (const std::uint32_t packed : { 0x00000000u, 0x00808080u, 0x000080FFu, 0x00FFFFFFu })
+    for (const std::uint32_t packed : { 0x00000000u, 0x00808080u, 0x000080FFu, 0x00FFFFFFu }) {
         EXPECT_EQ(decodeColour(packed), decodeColour(SceneUtil::colourFromRGB(packed))) << "packed " << packed;
+    }
 
     // The alpha is dropped rather than carried: nothing downstream of a light has a use for
     // one, and a fog colour arrives with its own.
@@ -183,11 +187,12 @@ TEST(RtxSaturationTest, oneKeepsTheChannelNoughtIsTheLuminanceAndTheLuminanceHol
 
     // **Equal and not near**, for values that round: what the dial as shipped leaves of a
     // picture is every pixel as it was.
-    for (const float channel : { 0.0f, 0.1f, 0.3333333f, 1.0f / 3.0f, 7.77f, 1.0e-30f })
+    for (const float channel : { 0.0f, 0.1f, 0.3333333f, 1.0f / 3.0f, 7.77f, 1.0e-30f }) {
         for (const float weighed : { 0.0f, 0.2f, 0.6180339f, 12.5f }) {
             EXPECT_EQ(Shaders::saturatedChannel(channel, weighed, 1.0f), channel) << channel << " at " << weighed;
             EXPECT_EQ(Shaders::saturatedChannel(channel, weighed, 0.0f), weighed) << channel << " at " << weighed;
         }
+    }
 
     const osg::Vec3f half = graded(0.5f);
     EXPECT_NEAR(half.x(), 0.56017f, 1e-5f);
@@ -199,9 +204,10 @@ TEST(RtxSaturationTest, oneKeepsTheChannelNoughtIsTheLuminanceAndTheLuminanceHol
     EXPECT_NEAR(twice.y(), 0.07966f, 1e-5f);
     EXPECT_EQ(twice.z(), 0.0f) << "a channel carried below nothing is held at nought";
 
-    for (const float saturation : { 0.0f, 0.5f, 1.0f })
+    for (const float saturation : { 0.0f, 0.5f, 1.0f }) {
         EXPECT_NEAR(graded(saturation) * Shaders::LUMINANCE_WEIGHTS, luminance, 1e-6f)
             << "the grade moved the luminance at " << saturation;
+    }
 
     EXPECT_NE(half, graded(0.25f)) << "the saturation made no difference";
 }
@@ -215,11 +221,13 @@ TEST(RtxSaturationTest, oneKeepsTheChannelNoughtIsTheLuminanceAndTheLuminanceHol
 TEST(RtxContrastTest, aStopFromTheKeyBecomesContrastStopsAndTheKeyHolds) {
     const float key = Shaders::EXPOSURE_KEY;
 
-    for (const float luminance : { 1.0e-6f, 0.045f, 0.18f, 0.2391f, 0.72f, 55.5f })
+    for (const float luminance : { 1.0e-6f, 0.045f, 0.18f, 0.2391f, 0.72f, 55.5f }) {
         EXPECT_EQ(Shaders::contrastScale(luminance, 1.0f), 1.0f) << "at " << luminance;
+    }
 
-    for (const float contrast : { 0.5f, 0.9f, 1.5f })
+    for (const float contrast : { 0.5f, 0.9f, 1.5f }) {
         EXPECT_FLOAT_EQ(Shaders::contrastScale(key, contrast), 1.0f) << "the key moved at " << contrast;
+    }
 
     EXPECT_NEAR(Shaders::contrastScale(4.0f * key, 0.5f), 0.5f, 1e-6f);
     EXPECT_NEAR(Shaders::contrastScale(0.25f * key, 0.5f), 2.0f, 1e-5f);
@@ -303,8 +311,9 @@ TEST(RtxToneMapTest, aGreyLosesTheRampedOffsetAndIsBroughtUnderOnePastTheCompres
 /// 2 − 0.76 = 1.24, so a grey of 1.0, 0.96 lifted, comes to 2 − 1.24² / (0.96 + 1.24 − 0.76), where SDR
 /// brings it to 0.869. What stands under 0.76 is SDR's to the bit.
 TEST(RtxToneMapTest, aHeadroomMovesTheCurvesEndAlone) {
-    for (const float level : { 0.0f, 0.06f, 0.12f, 0.5f, 0.79f })
+    for (const float level : { 0.0f, 0.06f, 0.12f, 0.5f, 0.79f }) {
         EXPECT_EQ(Shaders::toneMapGrey(level, 2.0f), Shaders::toneMapGrey(level, 1.0f)) << level;
+    }
 
     EXPECT_FLOAT_EQ(Shaders::toneMapGrey(1.0f, 2.0f), static_cast<float>(2.0 - 1.24 * 1.24 / 1.44));
     EXPECT_GT(Shaders::toneMapGrey(4.0f, 4.0f), Shaders::toneMapGrey(4.0f, 2.0f));
@@ -315,13 +324,14 @@ TEST(RtxToneMapTest, aHeadroomMovesTheCurvesEndAlone) {
 /// **An HDR picture read back stands where SDR's curve puts it**: brought under the display's headroom and then
 /// under what is left of the way, a peak is where one curve to white brings it, at any headroom.
 TEST(RtxToneMapTest, theTwoCurvesOfAnHdrReadComposeToSdrs) {
-    for (const float headroom : { 1.1f, 2.0f, 4.9f, 50.0f })
+    for (const float headroom : { 1.1f, 2.0f, 4.9f, 50.0f }) {
         for (const float peak : { 0.77f, 1.0f, 2.5f, 40.0f }) {
             const float held = Shaders::toneBrought(peak, headroom);
             EXPECT_NEAR(
                 Shaders::toneBrought(held, Shaders::sdrHeadroomOf(headroom)), Shaders::toneBrought(peak, 1.0f), 2.0e-5f)
                 << peak << " at a headroom of " << headroom;
         }
+    }
 }
 
 /// **The PQ curve at the figures ITU-R BT.2408 and ST 2084 print**: 100 nits is 50.8% of the signal, 203 nits
@@ -347,9 +357,11 @@ TEST(RtxRec2020Test, theMatrixIsThePrimariesOwn) {
         };
         const double determinant = m[0][0] * minor(0, 0) + m[0][1] * minor(0, 1) + m[0][2] * minor(0, 2);
         Matrix out{};
-        for (std::size_t r = 0; r < 3; ++r)
-            for (std::size_t c = 0; c < 3; ++c)
+        for (std::size_t r = 0; r < 3; ++r) {
+            for (std::size_t c = 0; c < 3; ++c) {
                 out[r][c] = minor(c, r) / determinant;
+            }
+        }
         return out;
     };
     const auto toXyz = [&](const std::array<std::array<double, 2>, 3>& primaries) {
@@ -364,8 +376,9 @@ TEST(RtxRec2020Test, theMatrixIsThePrimariesOwn) {
         const Matrix back = inverse(columns);
         for (std::size_t c = 0; c < 3; ++c) {
             const double scale = back[c][0] * white[0] + back[c][1] * white[1] + back[c][2] * white[2];
-            for (Row& row : columns)
+            for (Row& row : columns) {
                 row[c] *= scale;
+            }
         }
         return columns;
     };

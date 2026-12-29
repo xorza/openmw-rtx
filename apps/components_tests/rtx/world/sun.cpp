@@ -90,8 +90,9 @@ TEST(RtxSunShareTest, thereIsNoSunAtNightAndItLandsOnTheHorizonAtEitherEnd) {
 
     // **And nothing anywhere in between them the other way round**, which is the half the
     // engine keeps elsewhere: its own curve returns one at every one of these hours.
-    for (const float hour : { 0.0f, 2.0f, 5.0f, 20.5f, 22.0f, 23.9f })
+    for (const float hour : { 0.0f, 2.0f, 5.0f, 20.5f, 22.0f, 23.9f }) {
         EXPECT_FLOAT_EQ(sunShareAt(hour, times), 0.0f) << "at hour " << hour;
+    }
 
     // Linear in over the first half of the sunrise window, and it is the hour past dawn
     // rather than a fraction of anything — which is why Morrowind's two-hour sunrise arrives
@@ -152,8 +153,9 @@ TEST(RtxSunAloftTest, aLayerOverTheGroundKeepsTheSunAfterItHasLostIt) {
 
     // Nothing at all is different while the whole disc is up, which is every hour of the day
     // between the two ramps.
-    for (const float hour : { 9.0f, 12.0f, 17.9f })
+    for (const float hour : { 9.0f, 12.0f, 17.9f }) {
         EXPECT_EQ(sunShareAloft(hour, times), sunShareAt(hour, times)) << "at hour " << hour;
+    }
 
     // **And never less than the ground's**, at any hour of the clock — which is the whole
     // claim, and the one a sign error in the offset would break.

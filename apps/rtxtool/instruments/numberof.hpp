@@ -18,8 +18,9 @@ template <typename T>
 std::optional<T> numberOf(std::string_view text) {
     T result{};
     const auto [ptr, ec] = std::from_chars(text.data(), text.data() + text.size(), result);
-    if (ec != std::errc() || ptr != text.data() + text.size())
+    if (ec != std::errc() || ptr != text.data() + text.size()) {
         return std::nullopt;
+    }
 
     return Misc::StringUtils::toNumeric<T>(text);
 }
@@ -30,8 +31,9 @@ template <std::integral T>
 std::optional<T> numberOf(std::string_view text, std::int32_t base) {
     T result{};
     const auto [ptr, ec] = std::from_chars(text.data(), text.data() + text.size(), result, base);
-    if (ec != std::errc() || ptr != text.data() + text.size())
+    if (ec != std::errc() || ptr != text.data() + text.size()) {
         return std::nullopt;
+    }
     return result;
 }
 } // namespace RtxTool

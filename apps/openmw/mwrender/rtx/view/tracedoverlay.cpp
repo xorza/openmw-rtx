@@ -44,8 +44,9 @@ void TracedOverlay::finish() {
 }
 
 void TracedOverlay::composite(const SceneUtil::ImageRegion& destination, const osg::Image& tile) {
-    if (compositeTile(tile, *mLandAlpha, *mImage, destination, mCellScratch))
+    if (compositeTile(tile, *mLandAlpha, *mImage, destination, mCellScratch)) {
         mTexture->paint(destination);
+    }
 }
 
 void TracedOverlay::paintImage(

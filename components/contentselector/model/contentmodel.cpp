@@ -47,37 +47,42 @@ void ContentSelectorModel::ContentModel::setEncoding(const QString& encoding) {
 }
 
 std::int32_t ContentSelectorModel::ContentModel::columnCount(const QModelIndex& parent) const {
-    if (parent.isValid())
+    if (parent.isValid()) {
         return 0;
+    }
 
     return mColumnCount;
 }
 
 std::int32_t ContentSelectorModel::ContentModel::rowCount(const QModelIndex& parent) const {
-    if (parent.isValid())
+    if (parent.isValid()) {
         return 0;
+    }
 
     return static_cast<std::int32_t>(mFiles.size());
 }
 
 const ContentSelectorModel::EsmFile* ContentSelectorModel::ContentModel::item(std::int32_t row) const {
-    if (row >= 0 && row < mFiles.size())
+    if (row >= 0 && row < mFiles.size()) {
         return mFiles.at(row);
+    }
 
     return nullptr;
 }
 
 ContentSelectorModel::EsmFile* ContentSelectorModel::ContentModel::item(std::int32_t row) {
-    if (row >= 0 && row < mFiles.count())
+    if (row >= 0 && row < mFiles.count()) {
         return mFiles.at(row);
+    }
 
     return nullptr;
 }
 const ContentSelectorModel::EsmFile* ContentSelectorModel::ContentModel::item(const QString& name) const {
     bool path = name.contains('/');
     for (const EsmFile* file : mFiles) {
-        if (name.compare(path ? file->filePath() : file->fileName(), Qt::CaseInsensitive) == 0)
+        if (name.compare(path ? file->filePath() : file->fileName(), Qt::CaseInsensitive) == 0) {
             return file;
+        }
     }
     return nullptr;
 }
@@ -86,31 +91,37 @@ QModelIndex ContentSelectorModel::ContentModel::indexFromItem(const EsmFile* ite
     // workaround: non-const pointer cast for calls from outside contentmodel/contentselector
     auto* const nonConstFilePtr = const_cast<EsmFile*>(item);
 
-    if (item)
+    if (item) {
         return index(static_cast<std::int32_t>(mFiles.indexOf(nonConstFilePtr)), 0);
+    }
 
     return QModelIndex();
 }
 
 Qt::ItemFlags ContentSelectorModel::ContentModel::flags(const QModelIndex& index) const {
-    if (!index.isValid())
+    if (!index.isValid()) {
         return Qt::ItemIsDropEnabled;
+    }
 
     const EsmFile* file = item(index.row());
 
-    if (!file)
+    if (!file) {
         return Qt::NoItemFlags;
+    }
 
-    if (file->builtIn() || file->fromAnotherConfigFile())
+    if (file->builtIn() || file->fromAnotherConfigFile()) {
         return Qt::ItemIsEnabled;
+    }
 
     // game files can always be checked
-    if (file == mGameFile)
+    if (file == mGameFile) {
         return Qt::ItemIsEnabled | Qt::ItemIsSelectable | Qt::ItemIsUserCheckable;
+    }
 
     // files with no dependencies can always be checked
-    if (file->gameFiles().empty())
+    if (file->gameFiles().empty()) {
         return Qt::ItemIsEnabled | Qt::ItemIsSelectable | Qt::ItemIsUserCheckable | Qt::ItemIsDragEnabled;
+    }
 
     // Show the file if the game it is for is enabled.
     // NB: The file may theoretically depend on multiple games.
@@ -118,8 +129,9 @@ Qt::ItemFlags ContentSelectorModel::ContentModel::flags(const QModelIndex& index
     // This can be counterintuitive, but it is okay for non-bizarre content setups. And also faster.
     for (const EsmFile* depFile : mFiles) {
         if (depFile->isGameFile() && file->gameFiles().contains(depFile->fileName(), Qt::CaseInsensitive)) {
-            if (!isChecked(depFile))
+            if (!isChecked(depFile)) {
                 break;
+            }
 
             return Qt::ItemIsEnabled | Qt::ItemIsSelectable | Qt::ItemIsUserCheckable | Qt::ItemIsDragEnabled;
         }
@@ -129,27 +141,31 @@ Qt::ItemFlags ContentSelectorModel::ContentModel::flags(const QModelIndex& index
 }
 
 QVariant ContentSelectorModel::ContentModel::data(const QModelIndex& index, std::int32_t role) const {
-    if (!index.isValid())
+    if (!index.isValid()) {
         return QVariant();
+    }
 
-    if (index.row() >= mFiles.size())
+    if (index.row() >= mFiles.size()) {
         return QVariant();
+    }
 
     const EsmFile* file = item(index.row());
 
-    if (!file)
+    if (!file) {
         return QVariant();
+    }
 
     const std::int32_t column = index.column();
 
     switch (role) {
         case Qt::DecorationRole: {
-            if (file->isMissing())
+            if (file->isMissing()) {
                 return mErrorIcon;
-            else if (isLoadOrderError(file))
+            } else if (isLoadOrderError(file)) {
                 return mWarningIcon;
-            else
+            } else {
                 return QVariant();
+            }
         }
 
         case Qt::FontRole: {
@@ -164,8 +180,9 @@ QVariant ContentSelectorModel::ContentModel::data(const QModelIndex& index, std:
 
         case Qt::EditRole:
         case Qt::DisplayRole: {
-            if (column >= 0 && column <= EsmFile::FileProperty_GameFile)
+            if (column >= 0 && column <= EsmFile::FileProperty_GameFile) {
                 return file->fileProperty(static_cast<EsmFile::FileProperty>(column));
+            }
 
             return QVariant();
         }
@@ -184,24 +201,27 @@ QVariant ContentSelectorModel::ContentModel::data(const QModelIndex& index, std:
         }
 
         case Qt::ToolTipRole: {
-            if (column != 0)
+            if (column != 0) {
                 return QVariant();
+            }
 
             return toolTip(file);
         }
 
         case Qt::CheckStateRole: {
-            if (file == mGameFile)
+            if (file == mGameFile) {
                 return QVariant();
+            }
 
             return isChecked(file) ? Qt::Checked : Qt::Unchecked;
         }
 
         case Qt::UserRole: {
-            if (file == mGameFile)
+            if (file == mGameFile) {
                 return ContentType_GameFile;
-            else if (flags(index))
+            } else if (flags(index)) {
                 return ContentType_Addon;
+            }
 
             break;
         }
@@ -215,19 +235,22 @@ QVariant ContentSelectorModel::ContentModel::data(const QModelIndex& index, std:
 }
 
 bool ContentSelectorModel::ContentModel::setData(const QModelIndex& index, const QVariant& value, std::int32_t role) {
-    if (!index.isValid())
+    if (!index.isValid()) {
         return false;
+    }
 
     EsmFile* file = item(index.row());
     switch (role) {
         case Qt::EditRole: {
             QStringList list = value.toStringList();
 
-            for (std::int32_t i = 0; i < EsmFile::FileProperty_GameFile; i++)
+            for (std::int32_t i = 0; i < EsmFile::FileProperty_GameFile; i++) {
                 file->setFileProperty(static_cast<EsmFile::FileProperty>(i), list.at(i));
+            }
 
-            for (std::int32_t i = EsmFile::FileProperty_GameFile; i < list.size(); i++)
+            for (std::int32_t i = EsmFile::FileProperty_GameFile; i < list.size(); i++) {
                 file->setFileProperty(EsmFile::FileProperty_GameFile, list.at(i));
+            }
 
             emit dataChanged(index, index);
             return true;
@@ -237,10 +260,12 @@ bool ContentSelectorModel::ContentModel::setData(const QModelIndex& index, const
         }
         case Qt::CheckStateRole: {
             std::int32_t checkValue = value.toInt();
-            if (checkValue == Qt::Checked)
+            if (checkValue == Qt::Checked) {
                 return isChecked(file) || setCheckState(file, true);
-            if (checkValue == Qt::Unchecked)
+            }
+            if (checkValue == Qt::Unchecked) {
                 return !isChecked(file) || setCheckState(file, false);
+            }
             break;
         }
         default:
@@ -273,8 +298,9 @@ QMimeData* ContentSelectorModel::ContentModel::mimeData(const QModelIndexList& i
     QDataStream stream(&encodedData, QIODevice::WriteOnly);
 
     for (const QModelIndex& index : indexes) {
-        if (!index.isValid())
+        if (!index.isValid()) {
             continue;
+        }
 
         stream << index.row();
     }
@@ -287,29 +313,36 @@ QMimeData* ContentSelectorModel::ContentModel::mimeData(const QModelIndexList& i
 
 bool ContentSelectorModel::ContentModel::dropMimeData(
     const QMimeData* data, Qt::DropAction action, std::int32_t row, std::int32_t column, const QModelIndex& parent) {
-    if (action == Qt::IgnoreAction)
+    if (action == Qt::IgnoreAction) {
         return true;
+    }
 
-    if (column > 0)
+    if (column > 0) {
         return false;
+    }
 
-    if (!data->hasFormat(mMimeType))
+    if (!data->hasFormat(mMimeType)) {
         return false;
+    }
 
     std::int32_t beginRow = rowCount();
 
-    if (row != -1)
+    if (row != -1) {
         beginRow = row;
+    }
 
-    else if (parent.isValid())
+    else if (parent.isValid()) {
         beginRow = parent.row();
+    }
 
     std::int32_t firstModifiable = 0;
-    while (item(firstModifiable)->builtIn() || item(firstModifiable)->fromAnotherConfigFile())
+    while (item(firstModifiable)->builtIn() || item(firstModifiable)->fromAnotherConfigFile()) {
         ++firstModifiable;
+    }
 
-    if (beginRow < firstModifiable)
+    if (beginRow < firstModifiable) {
         return false;
+    }
 
     QByteArray encodedData = data->data(mMimeType);
     QDataStream stream(&encodedData, QIODevice::ReadOnly);
@@ -325,10 +358,11 @@ bool ContentSelectorModel::ContentModel::dropMimeData(
     for (EsmFile* file : toMove) {
         auto from = static_cast<std::int32_t>(mFiles.indexOf(file));
         std::int32_t to = beginRow;
-        if (from < beginRow)
+        if (from < beginRow) {
             to--;
-        else if (from > beginRow)
+        } else if (from > beginRow) {
             beginRow++;
+        }
         minRow = std::min(minRow, std::min(to, from));
         maxRow = std::max(maxRow, std::max(to, from));
         mFiles.move(from, to);
@@ -358,8 +392,9 @@ void ContentSelectorModel::ContentModel::addFiles(const QString& path, bool newf
             << "*.esm"
             << "*.omwgame"
             << "*.omwaddon";
-    if (mShowOMWScripts)
+    if (mShowOMWScripts) {
         filters << "*.omwscripts";
+    }
     dir.setNameFilters(filters);
     dir.setSorting(QDir::Name);
 
@@ -378,16 +413,18 @@ void ContentSelectorModel::ContentModel::addFiles(const QString& path, bool newf
             file->setGameFiles({});
         }
 
-        if (info.fileName().compare("builtin.omwscripts", Qt::CaseInsensitive) == 0)
+        if (info.fileName().compare("builtin.omwscripts", Qt::CaseInsensitive) == 0) {
             file->setBuiltIn(true);
+        }
 
         file->setFromAnotherConfigFile(mNonUserContent.contains(info.fileName().toLower()));
 
         if (info.fileName().endsWith(".omwscripts", Qt::CaseInsensitive)) {
             file->setDate(info.lastModified());
             file->setFilePath(info.absoluteFilePath());
-            if (add)
+            if (add) {
                 addFile(newFile.release());
+            }
             setNew(file, newfiles);
             continue;
         }
@@ -414,8 +451,9 @@ void ContentSelectorModel::ContentModel::addFiles(const QString& path, bool newf
                     file->setAuthor(QString::fromUtf8(fileReader.getAuthor().c_str()));
                     file->setFormat(QString::number(fileReader.esmVersionF()));
                     file->setDescription(QString::fromUtf8(fileReader.getDesc().c_str()));
-                    for (const auto& master : fileReader.getGameFiles())
+                    for (const auto& master : fileReader.getGameFiles()) {
                         file->addGameFile(QString::fromUtf8(master.name.c_str()));
+                    }
                     break;
                 }
                 case ESM::Format::Tes4: {
@@ -424,8 +462,9 @@ void ContentSelectorModel::ContentModel::addFiles(const QString& path, bool newf
                     file->setAuthor(QString::fromUtf8(fileReader.getAuthor().c_str()));
                     file->setFormat(QString::number(fileReader.esmVersionF()));
                     file->setDescription(QString::fromUtf8(fileReader.getDesc().c_str()));
-                    for (const auto& master : fileReader.getGameFiles())
+                    for (const auto& master : fileReader.getGameFiles()) {
                         file->addGameFile(QString::fromUtf8(master.name.c_str()));
+                    }
                     break;
                 }
                 default: {
@@ -436,8 +475,9 @@ void ContentSelectorModel::ContentModel::addFiles(const QString& path, bool newf
             }
 
             // Put the file in the table
-            if (add)
+            if (add) {
                 addFile(newFile.release());
+            }
             setNew(file, newfiles);
         } catch (std::runtime_error& e) {
             // An error occurred while reading the .esp
@@ -494,17 +534,18 @@ void ContentSelectorModel::ContentModel::sortFiles() {
     // ensure built-in are first
     index_t firstModifiable = 0;
     for (index_t i = 0; i < mFiles.length(); ++i) {
-        if (mFiles.at(i)->builtIn())
+        if (mFiles.at(i)->builtIn()) {
             mFiles.move(i, firstModifiable++);
+        }
     }
 
     // then non-user content
     for (const auto& filename : mNonUserContent) {
         const EsmFile* file = item(filename);
         std::int32_t filePosition = indexFromItem(file).row();
-        if (filePosition >= 0)
+        if (filePosition >= 0) {
             mFiles.move(filePosition, firstModifiable++);
-        else {
+        } else {
             // the file is not in the VFS, and will be displayed with an error
             auto missingFile = std::make_unique<EsmFile>(filename);
             missingFile->setFromAnotherConfigFile(true);
@@ -547,8 +588,9 @@ void ContentSelectorModel::ContentModel::sortFiles() {
 }
 
 bool ContentSelectorModel::ContentModel::isChecked(const EsmFile* file) const {
-    if (file == nullptr)
+    if (file == nullptr) {
         return false;
+    }
 
     return file->builtIn() || file->fromAnotherConfigFile() || mCheckedFiles.contains(file);
 }
@@ -559,24 +601,28 @@ bool ContentSelectorModel::ContentModel::isEnabled(const QModelIndex& index) con
 
 bool ContentSelectorModel::ContentModel::isNew(const QString& filepath) const {
     const auto it = mNewFiles.find(filepath);
-    if (it == mNewFiles.end())
+    if (it == mNewFiles.end()) {
         return false;
+    }
     return it.value();
 }
 
 void ContentSelectorModel::ContentModel::setNew(const EsmFile* file, bool isNew) {
-    if (!file)
+    if (!file) {
         return;
+    }
 
     mNewFiles[file->fileName()] = isNew;
 }
 
 void ContentSelectorModel::ContentModel::setNonUserContent(const QStringList& fileList) {
     mNonUserContent.clear();
-    for (const auto& file : fileList)
+    for (const auto& file : fileList) {
         mNonUserContent.append(file.toLower());
-    for (auto* file : mFiles)
+    }
+    for (auto* file : mFiles) {
         file->setFromAnotherConfigFile(mNonUserContent.contains(file->fileName().toLower()));
+    }
 
     sortFiles();
 }
@@ -591,8 +637,9 @@ QStringList ContentSelectorModel::ContentModel::userFilesInOrder() const {
     QStringList result;
     result.reserve(mFiles.size());
     for (const EsmFile* file : mFiles) {
-        if (file->builtIn() || file->fromAnotherConfigFile())
+        if (file->builtIn() || file->fromAnotherConfigFile()) {
             continue;
+        }
         result.append(file->fileName());
     }
     return result;
@@ -606,8 +653,9 @@ void ContentSelectorModel::ContentModel::setContentList(const QStringList& fileL
     std::int32_t previousPosition = -1;
     for (qsizetype i = 0, n = fileList.size(); i < n; ++i) {
         const EsmFile* file = item(fileList[i]);
-        if (!file && orderOnly)
+        if (!file && orderOnly) {
             continue;
+        }
         if (!file) {
             // **A file no data folder holds stays in the list, shown as missing**, until a folder that holds it is
             // read: dropped here, the next save wrote the load order without it, and a data folder off its drive wrote
@@ -656,8 +704,9 @@ QList<ContentSelectorModel::LoadOrderError> ContentSelectorModel::ContentModel::
     if (file->fileName().compare("Bloodmoon.esm", Qt::CaseInsensitive) == 0) {
         // Warn the user if Bloodmoon is loaded before Tribunal (Tribunal is not a hard dependency)
         const EsmFile* tribunalFile = item("Tribunal.esm");
-        if (isChecked(tribunalFile) && row < indexFromItem(tribunalFile).row())
+        if (isChecked(tribunalFile) && row < indexFromItem(tribunalFile).row()) {
             errors.append(LoadOrderError(LoadOrderError::ErrorCode_LoadOrder, "Tribunal.esm"));
+        }
     }
 
     return errors;
@@ -688,21 +737,24 @@ void ContentSelectorModel::ContentModel::refreshModel(std::initializer_list<std:
 }
 
 bool ContentSelectorModel::ContentModel::setCheckState(const EsmFile* file, bool checkState) {
-    if (!file || file->builtIn() || file->fromAnotherConfigFile())
+    if (!file || file->builtIn() || file->fromAnotherConfigFile()) {
         return false;
+    }
 
-    if (checkState)
+    if (checkState) {
         mCheckedFiles.insert(file);
-    else
+    } else {
         mCheckedFiles.erase(file);
+    }
 
     QModelIndex fileIndex = indexFromItem(file);
     emit dataChanged(fileIndex, fileIndex);
 
     // FIXME: this should not happen per-file.
     // Consider not hiding files if their game is disabled so that this is completely unnecessary.
-    if (file->isGameFile())
+    if (file->isGameFile()) {
         refreshModel();
+    }
 
     // Check "upstream" files (dependencies) if the file is checked,
     // uncheck downstream files if the file is unchecked.
@@ -711,18 +763,21 @@ bool ContentSelectorModel::ContentModel::setCheckState(const EsmFile* file, bool
     if (checkState) {
         for (const QString& upstreamName : file->gameFiles()) {
             const EsmFile* upstreamFile = item(upstreamName);
-            if (upstreamFile == nullptr || isChecked(upstreamFile))
+            if (upstreamFile == nullptr || isChecked(upstreamFile)) {
                 continue;
+            }
             mCheckedFiles.insert(upstreamFile);
             QModelIndex upstreamIndex = indexFromItem(upstreamFile);
             emit dataChanged(upstreamIndex, upstreamIndex);
         }
     }
     for (const EsmFile* otherFile : mFiles) {
-        if (!otherFile->gameFiles().contains(file->fileName(), Qt::CaseInsensitive))
+        if (!otherFile->gameFiles().contains(file->fileName(), Qt::CaseInsensitive)) {
             continue;
-        if (!checkState)
+        }
+        if (!checkState) {
             mCheckedFiles.erase(otherFile);
+        }
         QModelIndex otherIndex = indexFromItem(otherFile);
         emit dataChanged(otherIndex, otherIndex);
     }
@@ -745,9 +800,11 @@ ContentSelectorModel::ContentFileList ContentSelectorModel::ContentModel::checke
     // TODO:
     // First search for game files and next addons,
     // so we get more or less correct game files vs addons order.
-    for (EsmFile* file : mFiles)
-        if (mCheckedFiles.contains(file))
+    for (EsmFile* file : mFiles) {
+        if (mCheckedFiles.contains(file)) {
             list << file;
+        }
+    }
 
     return list;
 }

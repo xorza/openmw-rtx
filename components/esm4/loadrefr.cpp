@@ -117,8 +117,9 @@ void ESM4::Reference::load(ESM4::Reader& reader) {
                         mDoor.flags = 0;
                         if (subHdr.dataSize >= 32) {
                             reader.get(mDoor.flags);
-                            if (subHdr.dataSize == 36)
+                            if (subHdr.dataSize == 36) {
                                 reader.getFormId(mDoor.transitionInterior);
+                            }
                         }
                         break;
                     }
@@ -192,11 +193,12 @@ void ESM4::Reference::load(ESM4::Reader& reader) {
             }
             case ESM::fourCC("TNAM"): // reader.get(mMapMarker); break;
             {
-                if (subHdr.dataSize != sizeof(mMapMarker))
+                if (subHdr.dataSize != sizeof(mMapMarker)) {
                     // reader.skipSubRecordData(); // FIXME: FO3
                     reader.getFormId(mid);
-                else
+                } else {
                     reader.get(mMapMarker); // TES4
+                }
 
                 break;
             }
@@ -247,20 +249,23 @@ void ESM4::Reference::load(ESM4::Reader& reader) {
 
                 std::uint8_t flags = 0;
                 if (mGameFormat == ESM::GameFormat::TES4) {
-                    if (subHdr.dataSize >= 16)
+                    if (subHdr.dataSize >= 16) {
                         reader.skipSubRecordData(4);
+                    }
                     reader.get(flags);
                     reader.skipSubRecordData(3); // unused
                 } else {
                     reader.get(flags);
                     reader.skipSubRecordData(3); // unused
-                    if (subHdr.dataSize >= 16)
+                    if (subHdr.dataSize >= 16) {
                         reader.skipSubRecordData(4);
+                    }
                 }
                 mIsLeveledLock = (flags & 0x04) != 0; // other values unknown
 
-                if (subHdr.dataSize > 16)
+                if (subHdr.dataSize > 16) {
                     reader.skipSubRecordData(subHdr.dataSize - 16u); // unknown
+                }
                 break;
             }
             case ESM::fourCC("XCNT"): {

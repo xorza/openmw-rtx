@@ -14,40 +14,46 @@ CSMTools::ReportModel::ReportModel(bool fieldColumn, bool severityColumn)
     , mColumnSeverity(-1) {
     std::int32_t index = 3;
 
-    if (severityColumn)
+    if (severityColumn) {
         mColumnSeverity = index++;
+    }
 
-    if (fieldColumn)
+    if (fieldColumn) {
         mColumnField = index++;
+    }
 
     mColumnDescription = index;
 }
 
 std::int32_t CSMTools::ReportModel::rowCount(const QModelIndex& parent) const {
-    if (parent.isValid())
+    if (parent.isValid()) {
         return 0;
+    }
 
     return static_cast<std::int32_t>(mRows.size());
 }
 
 std::int32_t CSMTools::ReportModel::columnCount(const QModelIndex& parent) const {
-    if (parent.isValid())
+    if (parent.isValid()) {
         return 0;
+    }
 
     return mColumnDescription + 1;
 }
 
 QVariant CSMTools::ReportModel::data(const QModelIndex& index, std::int32_t role) const {
-    if (role != Qt::DisplayRole && role != Qt::UserRole)
+    if (role != Qt::DisplayRole && role != Qt::UserRole) {
         return QVariant();
+    }
 
     switch (index.column()) {
         case Column_Type:
 
-            if (role == Qt::UserRole)
+            if (role == Qt::UserRole) {
                 return QString::fromUtf8(mRows.at(static_cast<std::size_t>(index.row())).mId.getTypeName().c_str());
-            else
+            } else {
                 return static_cast<std::int32_t>(mRows.at(static_cast<std::size_t>(index.row())).mId.getType());
+            }
 
         case Column_Id: {
             CSMWorld::UniversalId id = mRows.at(static_cast<std::size_t>(index.row())).mId;
@@ -73,8 +79,9 @@ QVariant CSMTools::ReportModel::data(const QModelIndex& index, std::int32_t role
             break;
     }
 
-    if (index.column() == mColumnDescription)
+    if (index.column() == mColumnDescription) {
         return QString::fromUtf8(mRows.at(static_cast<std::size_t>(index.row())).mMessage.c_str());
+    }
 
     if (index.column() == mColumnField) {
         std::string field;
@@ -100,11 +107,13 @@ QVariant CSMTools::ReportModel::data(const QModelIndex& index, std::int32_t role
 }
 
 QVariant CSMTools::ReportModel::headerData(std::int32_t section, Qt::Orientation orientation, std::int32_t role) const {
-    if (role != Qt::DisplayRole)
+    if (role != Qt::DisplayRole) {
         return QVariant();
+    }
 
-    if (orientation == Qt::Vertical)
+    if (orientation == Qt::Vertical) {
         return QVariant();
+    }
 
     switch (section) {
         case Column_Type:
@@ -115,21 +124,25 @@ QVariant CSMTools::ReportModel::headerData(std::int32_t section, Qt::Orientation
             break;
     }
 
-    if (section == mColumnDescription)
+    if (section == mColumnDescription) {
         return "Description";
+    }
 
-    if (section == mColumnField)
+    if (section == mColumnField) {
         return "Field";
+    }
 
-    if (section == mColumnSeverity)
+    if (section == mColumnSeverity) {
         return "Severity";
+    }
 
     return "-";
 }
 
 bool CSMTools::ReportModel::removeRows(std::int32_t row, std::int32_t count, const QModelIndex& parent) {
-    if (parent.isValid())
+    if (parent.isValid()) {
         return false;
+    }
 
     if (count > 0) {
         beginRemoveRows(parent, row, row + count - 1);
@@ -154,8 +167,9 @@ void CSMTools::ReportModel::flagAsReplaced(std::int32_t index) {
     CSMDoc::Message& line = mRows.at(static_cast<std::size_t>(index));
     std::string hint = line.mHint;
 
-    if (hint.empty() || hint[0] != 'R')
+    if (hint.empty() || hint[0] != 'R') {
         throw std::logic_error("trying to flag message as replaced that is not replaceable");
+    }
 
     hint[0] = 'r';
 
@@ -183,10 +197,12 @@ void CSMTools::ReportModel::clear() {
 std::int32_t CSMTools::ReportModel::countErrors() const {
     std::int32_t count = 0;
 
-    for (const auto& message : mRows)
+    for (const auto& message : mRows) {
         if (message.mSeverity == CSMDoc::Message::Severity_Error
-            || message.mSeverity == CSMDoc::Message::Severity_SeriousError)
+            || message.mSeverity == CSMDoc::Message::Severity_SeriousError) {
             ++count;
+        }
+    }
 
     return count;
 }

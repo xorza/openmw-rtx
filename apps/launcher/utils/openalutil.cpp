@@ -39,8 +39,9 @@ std::vector<std::string> Launcher::enumerateOpenALDevicesHrtf() {
             ret.reserve(static_cast<std::size_t>(numHrtf));
             for (ALCint i = 0; i < numHrtf; ++i) {
                 const ALCchar* entry = alcGetStringiSOFT(device, ALC_HRTF_SPECIFIER_SOFT, i);
-                if (strcmp(entry, "") == 0)
+                if (strcmp(entry, "") == 0) {
                     break;
+                }
                 ret.emplace_back(entry);
             }
         }

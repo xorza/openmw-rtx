@@ -72,10 +72,11 @@ struct Types::RecordType<MutableLevelItem>
 namespace
 {
 ESM::LevelledListBase::LevelItem tableToLevelItem(const sol::object& value) {
-    if (value.is<MutableLevelItem>())
+    if (value.is<MutableLevelItem>()) {
         return value.as<MutableLevelItem>().find();
-    else if (value.is<ESM::LevelledListBase::LevelItem>())
+    } else if (value.is<ESM::LevelledListBase::LevelItem>()) {
         return value.as<ESM::LevelledListBase::LevelItem>();
+    }
     sol::lua_table table = value.as<sol::lua_table>();
     ESM::LevelledListBase::LevelItem out;
     out.mLevel = table.get_or("level", std::uint16_t{});
@@ -124,20 +125,22 @@ void addLevListProps(sol::state_view& lua, sol::usertype<T>& record, std::string
         record[items] = sol::property([](const T& rec) { return MutableLevelItemList{ rec }; },
             [](T& rec, const sol::object& value) {
                 auto& list = rec.find();
-                if (value == sol::nil)
+                if (value == sol::nil) {
                     list.mList.clear();
-                else if (value.is<MutableLevelItemList>())
+                } else if (value.is<MutableLevelItemList>()) {
                     list.mList = value.as<MutableLevelItemList>().find();
-                else
+                } else {
                     list.mList = tableToLevelItemList(value);
+                }
             });
     } else {
         record["chanceNone"] = sol::readonly_property(std::move(getChanceNone));
 
         record[items] = sol::readonly_property([lua = lua.lua_state()](const List& rec) -> sol::table {
             sol::table res(lua, sol::create);
-            for (std::size_t i = 0; i < rec.mList.size(); ++i)
+            for (std::size_t i = 0; i < rec.mList.size(); ++i) {
                 res[LuaUtil::toLuaIndex(static_cast<std::int64_t>(i))] = rec.mList[i];
+            }
             return res;
         });
 
@@ -166,10 +169,11 @@ void addCreatureUserType(sol::state_view& lua, std::string_view name) {
 
 void setFlagProperty(const sol::table& rec, std::string_view key, std::int32_t& flags, std::int32_t flag) {
     if (rec[key] != sol::nil) {
-        if (rec[key])
+        if (rec[key]) {
             flags |= flag;
-        else
+        } else {
             flags &= ~flag;
+        }
     }
 }
 
@@ -179,24 +183,28 @@ void addLevelItemListBindings(sol::state_view& lua) {
     listType[sol::meta_function::index]
         = [](const MutableLevelItemList& list, std::uint32_t index) -> std::optional<MutableLevelItem> {
         const auto& entries = list.find();
-        if (index == 0 || index > entries.size())
+        if (index == 0 || index > entries.size()) {
             return {};
+        }
         return MutableLevelItem{ list, index - 1 };
     };
     listType[sol::meta_function::new_index]
         = [](MutableLevelItemList& list, std::uint32_t i, const sol::object& value) {
               auto& entries = list.find();
-              if (i == 0 || i > entries.size() + 1)
+              if (i == 0 || i > entries.size() + 1) {
                   throw std::runtime_error("index out of range");
+              }
               --i;
               if (value == sol::nil) {
-                  if (i >= entries.size())
+                  if (i >= entries.size()) {
                       return;
+                  }
                   entries.erase(entries.begin() + i);
-              } else if (i == entries.size())
+              } else if (i == entries.size()) {
                   entries.emplace_back(tableToLevelItem(value));
-              else
+              } else {
                   entries[i] = tableToLevelItem(value);
+              }
           };
     listType[sol::meta_function::ipairs] = lua["ipairsForArray"].template get<sol::function>();
     listType[sol::meta_function::pairs] = lua["ipairsForArray"].template get<sol::function>();
@@ -225,8 +233,9 @@ ESM::CreatureLevList tableToCreatureLevList(const sol::table& rec) {
         float chance = rec["chanceNone"];
         list.mChanceNone = static_cast<std::uint8_t>(std::clamp(chance, 0.f, 1.f) * 100.f);
     }
-    if (rec["creatures"] != sol::nil)
+    if (rec["creatures"] != sol::nil) {
         list.mList = tableToLevelItemList(rec["creatures"]);
+    }
     setFlagProperty(rec, "calculateFromAllLevels", list.mFlags, ESM::CreatureLevList::AllLevels);
     return list;
 }
@@ -250,8 +259,9 @@ ESM::ItemLevList tableToItemLevList(const sol::table& rec) {
         float chance = rec["chanceNone"];
         list.mChanceNone = static_cast<std::uint8_t>(std::clamp(chance, 0.f, 1.f) * 100.f);
     }
-    if (rec["items"] != sol::nil)
+    if (rec["items"] != sol::nil) {
         list.mList = tableToLevelItemList(rec["items"]);
+    }
     setFlagProperty(rec, "calculateFromAllLevels", list.mFlags, ESM::ItemLevList::AllLevels);
     setFlagProperty(rec, "calculateForEach", list.mFlags, ESM::ItemLevList::Each);
     return list;

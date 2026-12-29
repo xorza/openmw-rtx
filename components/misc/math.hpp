@@ -13,13 +13,14 @@ namespace Misc
 /// Squared length, the glm counterpart of osg's length2(). glm's own lives in the experimental gtx/norm.
 template <glm::length_t L, typename T, glm::qualifier Q>
 T length2(const glm::vec<L, T, Q>& value) {
-    if constexpr (std::is_floating_point_v<T>)
+    if constexpr (std::is_floating_point_v<T>) {
         return glm::dot(value, value);
-    else {
+    } else {
         // glm::dot rejects integer vectors.
         T result = 0;
-        for (glm::length_t i = 0; i < L; ++i)
+        for (glm::length_t i = 0; i < L; ++i) {
             result += value[i] * value[i];
+        }
         return result;
     }
 }
@@ -35,8 +36,9 @@ T distance2(const glm::vec<L, T, Q>& a, const glm::vec<L, T, Q>& b) {
 template <glm::length_t L, typename T, glm::qualifier Q>
 T normalizeInPlace(glm::vec<L, T, Q>& value) {
     const T norm = glm::length(value);
-    if (norm > T(0))
+    if (norm > T(0)) {
         value *= T(1) / norm;
+    }
     return norm;
 }
 
@@ -61,8 +63,9 @@ inline glm::quat makeRotation(const glm::vec3& from, const glm::vec3& to) {
 
     const double fromLength2 = length2(source);
     const double toLength2 = length2(target);
-    if (fromLength2 == 0.0 || toLength2 == 0.0)
+    if (fromLength2 == 0.0 || toLength2 == 0.0) {
         return glm::identity<glm::quat>();
+    }
 
     double fromLength = 1.0;
     if (fromLength2 < 1.0 - 1e-7 || fromLength2 > 1.0 + 1e-7) {

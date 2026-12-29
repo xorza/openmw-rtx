@@ -125,8 +125,9 @@ Launcher::SettingsPage::SettingsPage(
         auto* action = new QAction(tr("Open %1").arg(fileType.name), configsList);
         connect(action, &QAction::triggered, [this, role = fileType.itemDataRole]() {
             QVariant fileUrl = configsList->currentItem()->data(0, role);
-            if (fileUrl.isValid())
+            if (fileUrl.isValid()) {
                 QDesktopServices::openUrl(fileUrl.toUrl());
+            }
         });
         openFileActions.push_back(action);
     }
@@ -173,13 +174,15 @@ void Launcher::SettingsPage::on_runScriptAfterStartupBrowseButton_clicked() {
     QString scriptFile = QFileDialog::getOpenFileName(
         this, QObject::tr("Select script file"), QDir::currentPath(), QString(tr("Text file (*.txt)")));
 
-    if (scriptFile.isEmpty())
+    if (scriptFile.isEmpty()) {
         return;
+    }
 
     QFileInfo info(scriptFile);
 
-    if (!info.exists() || !info.isReadable())
+    if (!info.exists() || !info.isReadable()) {
         return;
+    }
 
     const QString path(QDir::toNativeSeparators(info.absoluteFilePath()));
     runScriptAfterStartupField->setText(path);
@@ -292,8 +295,9 @@ bool Launcher::SettingsPage::loadSettings() {
 
         // Other Settings
         QString screenshotFormatString = QString::fromStdString(Settings::general().mScreenshotFormat).toUpper();
-        if (screenshotFormatComboBox->findText(screenshotFormatString) == -1)
+        if (screenshotFormatComboBox->findText(screenshotFormatString) == -1) {
             screenshotFormatComboBox->addItem(screenshotFormatString);
+        }
         screenshotFormatComboBox->setCurrentIndex(screenshotFormatComboBox->findText(screenshotFormatString));
 
         loadSettingBool(Settings::general().mNotifyOnSavedScreenshot, *notifyOnSavedScreenshotCheckBox);
@@ -328,20 +332,22 @@ void Launcher::SettingsPage::populateLoadedConfigs() {
         bool isMainUserConfig = path == mCfgMgr.getUserConfigPath();
 
         if (path == mCfgMgr.getLocalPath()) {
-            if (isMainUserConfig)
+            if (isMainUserConfig) {
                 toolTipText = tr(
                     "Local config directory used because it contains an openmw.cfg.\n"
                     "Logs and settings changed through the launcher and in-game will be saved here.");
-            else
+            } else {
                 toolTipText = tr("Local config directory used because it contains an openmw.cfg.");
+            }
         } else if (path == mCfgMgr.getGlobalPath()) {
-            if (isMainUserConfig)
+            if (isMainUserConfig) {
                 toolTipText = tr(
                     "Global config directory used because local directory did not contain an openmw.cfg.\n"
                     "Logs and settings changed through the launcher and in-game will be saved here.\n"
                     "This is typically a symptom of a broken OpenMW installation or bad package.");
-            else
+            } else {
                 toolTipText = tr("Global config directory used because local directory did not contain an openmw.cfg.");
+            }
         } else {
             Config::SettingValue configSetting;
             for (const auto& v : mGameSettings.values(QString("config"))) {
@@ -353,16 +359,18 @@ void Launcher::SettingsPage::populateLoadedConfigs() {
 
             if (!configSetting.value.isEmpty()) {
                 const QFileInfo configPathInfo = QFileInfo(configSetting.context + "/openmw.cfg");
-                if (isMainUserConfig)
+                if (isMainUserConfig) {
                     toolTipText = tr(
                         "User config directory used because %1 contains the line config=%2.\n"
                         "Logs and settings changed through the launcher and in-game will be saved here.")
                                       .arg(configPathInfo.absoluteFilePath(), configSetting.originalRepresentation);
-                else
+                } else {
                     toolTipText = tr("User config directory used because %1 contains the line config=%2.")
                                       .arg(configPathInfo.absoluteFilePath(), configSetting.originalRepresentation);
-            } else if (isMainUserConfig)
+                }
+            } else if (isMainUserConfig) {
                 toolTipText = tr("Logs and settings changed through the launcher and in-game will be saved here.");
+            }
         }
 
         auto* configItem = new QTreeWidgetItem(configsList);
@@ -442,10 +450,11 @@ void Launcher::SettingsPage::saveSettings() {
 
     // Audio
     {
-        if (audioDeviceSelectorComboBox->currentIndex() != 0)
+        if (audioDeviceSelectorComboBox->currentIndex() != 0) {
             Settings::sound().mDevice.set(audioDeviceSelectorComboBox->currentText().toStdString());
-        else
+        } else {
             Settings::sound().mDevice.set({});
+        }
 
         static constexpr std::array<Settings::HrtfMode, 3> hrtfModes{
             Settings::HrtfMode::Auto,
@@ -454,10 +463,11 @@ void Launcher::SettingsPage::saveSettings() {
         };
         Settings::sound().mHrtfEnable.set(hrtfModes[static_cast<std::size_t>(enableHRTFComboBox->currentIndex())]);
 
-        if (hrtfProfileSelectorComboBox->currentIndex() != 0)
+        if (hrtfProfileSelectorComboBox->currentIndex() != 0) {
             Settings::sound().mHrtf.set(hrtfProfileSelectorComboBox->currentText().toStdString());
-        else
+        } else {
             Settings::sound().mHrtf.set({});
+        }
 
         const bool cCameraListener = cameraListenerCheckBox->checkState() != Qt::Unchecked;
         Settings::sound().mCameraListener.set(cCameraListener);
@@ -504,16 +514,18 @@ void Launcher::SettingsPage::saveSettings() {
         saveSettingBool(*grabCursorCheckBox, Settings::input().mGrabCursor);
 
         std::int32_t skipMenu = skipMenuCheckBox->checkState() == Qt::Checked;
-        if (skipMenu != mGameSettings.value("skip-menu").value.toInt())
+        if (skipMenu != mGameSettings.value("skip-menu").value.toInt()) {
             mGameSettings.setValue("skip-menu", { QString::number(skipMenu) });
+        }
 
         QString startCell = startDefaultCharacterAtField->text();
         if (startCell != mGameSettings.value("start").value) {
             mGameSettings.setValue("start", { startCell });
         }
         QString scriptRun = runScriptAfterStartupField->text();
-        if (scriptRun != mGameSettings.value("script-run").value)
+        if (scriptRun != mGameSettings.value("script-run").value) {
             mGameSettings.setValue("script-run", { scriptRun });
+        }
     }
 }
 

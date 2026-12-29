@@ -34,15 +34,17 @@ void ItemView::initialiseOverride() {
     Base::initialiseOverride();
 
     assignWidget(mScrollView, "ScrollView");
-    if (mScrollView == nullptr)
+    if (mScrollView == nullptr) {
         throw std::runtime_error("Item view needs a scroll view");
+    }
 
     mScrollView->setCanvasAlign(MyGUI::Align::Left | MyGUI::Align::Top);
 }
 
 void ItemView::layoutWidgets() {
-    if (!mScrollView->getChildCount())
+    if (!mScrollView->getChildCount()) {
         return;
+    }
 
     std::int32_t x = 0;
     std::int32_t y = 0;
@@ -76,10 +78,11 @@ void ItemView::layoutWidgets() {
     MyGUI::IntSize size = MyGUI::IntSize(std::max(mScrollView->getSize().width, x), mScrollView->getSize().height);
 
     if (Settings::gui().mControllerMenus) {
-        if (mItemCount > 0)
+        if (mItemCount > 0) {
             mControllerFocus = std::clamp(mControllerFocus, 0, mItemCount - 1);
-        else
+        } else {
             mControllerFocus = -1;
+        }
         updateControllerFocus(-1, mControllerFocus);
     }
 
@@ -94,11 +97,13 @@ void ItemView::layoutWidgets() {
 }
 
 void ItemView::update() {
-    while (mScrollView->getChildCount())
+    while (mScrollView->getChildCount()) {
         MyGUI::Gui::getInstance().destroyWidget(mScrollView->getChildAt(0));
+    }
 
-    if (!mModel)
+    if (!mModel) {
         return;
+    }
 
     mModel->update();
 
@@ -116,10 +121,12 @@ void ItemView::update() {
         itemWidget->setUserString("ToolTipType", "ItemModelIndex");
         itemWidget->setUserData(std::make_pair(i, mModel.get()));
         ItemWidget::ItemState state = ItemWidget::None;
-        if (item.mType == ItemStack::Type_Barter)
+        if (item.mType == ItemStack::Type_Barter) {
             state = ItemWidget::Barter;
-        if (item.mType == ItemStack::Type_Equipped)
+        }
+        if (item.mType == ItemStack::Type_Equipped) {
             state = ItemWidget::Equip;
+        }
         itemWidget->setItem(item.mBase, state);
         itemWidget->setCount(static_cast<std::int32_t>(item.mCount));
 
@@ -148,27 +155,30 @@ void ItemView::onSelectedBackground(MyGUI::Widget* /*sender*/) {
 }
 
 void ItemView::onMouseWheelMoved(MyGUI::Widget* /*sender*/, std::int32_t rel) {
-    if (static_cast<float>(mScrollView->getViewOffset().left) + static_cast<float>(rel) * 0.3f > 0)
+    if (static_cast<float>(mScrollView->getViewOffset().left) + static_cast<float>(rel) * 0.3f > 0) {
         mScrollView->setViewOffset(MyGUI::IntPoint(0, 0));
-    else
+    } else {
         mScrollView->setViewOffset(
             MyGUI::IntPoint(static_cast<std::int32_t>(
                                 static_cast<float>(mScrollView->getViewOffset().left) + static_cast<float>(rel) * 0.3f),
                 0));
+    }
 }
 
 void ItemView::setSize(const MyGUI::IntSize& value) {
     bool changed = (value.width != getWidth() || value.height != getHeight());
     Base::setSize(value);
-    if (changed)
+    if (changed) {
         layoutWidgets();
+    }
 }
 
 void ItemView::setCoord(const MyGUI::IntCoord& value) {
     bool changed = (value.width != getWidth() || value.height != getHeight());
     Base::setCoord(value);
-    if (changed)
+    if (changed) {
         layoutWidgets();
+    }
 }
 
 void ItemView::registerComponents() {
@@ -181,15 +191,17 @@ void ItemView::setActiveControllerWindow(bool active) {
     MWBase::Environment::get().getWindowManager()->setControllerTooltipVisible(
         active && Settings::gui().mControllerTooltips);
 
-    if (active)
+    if (active) {
         updateControllerFocus(-1, mControllerFocus);
-    else
+    } else {
         updateControllerFocus(mControllerFocus, -1);
+    }
 }
 
 void ItemView::onControllerButton(const std::uint8_t button) {
-    if (!mItemCount)
+    if (!mItemCount) {
         return;
+    }
 
     std::int32_t prevFocus = mControllerFocus;
     MWBase::WindowManager* winMgr = MWBase::Environment::get().getWindowManager();
@@ -209,50 +221,57 @@ void ItemView::onControllerButton(const std::uint8_t button) {
             break;
         case SDL_GAMEPAD_BUTTON_DPAD_UP:
             winMgr->restoreControllerTooltips();
-            if (mControllerFocus % mRows == 0)
+            if (mControllerFocus % mRows == 0) {
                 mControllerFocus = std::min(mControllerFocus + mRows - 1, mItemCount - 1);
-            else
+            } else {
                 mControllerFocus--;
+            }
             break;
         case SDL_GAMEPAD_BUTTON_DPAD_DOWN:
             winMgr->restoreControllerTooltips();
-            if (mControllerFocus % mRows == mRows - 1 || mControllerFocus == mItemCount - 1)
+            if (mControllerFocus % mRows == mRows - 1 || mControllerFocus == mItemCount - 1) {
                 mControllerFocus -= mControllerFocus % mRows;
-            else
+            } else {
                 mControllerFocus++;
+            }
             break;
         case SDL_GAMEPAD_BUTTON_DPAD_LEFT:
             winMgr->restoreControllerTooltips();
-            if (mControllerFocus >= mRows)
+            if (mControllerFocus >= mRows) {
                 mControllerFocus -= mRows;
+            }
             break;
         case SDL_GAMEPAD_BUTTON_DPAD_RIGHT:
             winMgr->restoreControllerTooltips();
-            if (mControllerFocus + mRows < mItemCount)
+            if (mControllerFocus + mRows < mItemCount) {
                 mControllerFocus += mRows;
-            else if (mControllerFocus / mRows != (mItemCount - 1) / mRows)
+            } else if (mControllerFocus / mRows != (mItemCount - 1) / mRows) {
                 mControllerFocus = mItemCount - 1;
+            }
             break;
         default:
             return;
     }
 
-    if (prevFocus != mControllerFocus)
+    if (prevFocus != mControllerFocus) {
         updateControllerFocus(prevFocus, mControllerFocus);
-    else
+    } else {
         updateControllerFocus(-1, mControllerFocus);
+    }
 }
 
 void ItemView::updateControllerFocus(std::int32_t prevFocus, std::int32_t newFocus) {
-    if (!mItemCount)
+    if (!mItemCount) {
         return;
+    }
 
     MyGUI::Widget* dragArea = mScrollView->getChildAt(0);
 
     if (prevFocus >= 0 && prevFocus < mItemCount) {
         auto* prev = static_cast<ItemWidget*>(dragArea->getChildAt(static_cast<std::size_t>(prevFocus)));
-        if (prev)
+        if (prev) {
             prev->setControllerFocus(false);
+        }
     }
 
     if (mControllerActiveWindow && newFocus >= 0 && newFocus < mItemCount) {
@@ -262,16 +281,18 @@ void ItemView::updateControllerFocus(std::int32_t prevFocus, std::int32_t newFoc
 
             // Scroll the list to keep the active item in view
             std::int32_t column = newFocus / mRows;
-            if (column <= 3)
+            if (column <= 3) {
                 mScrollView->setViewOffset(MyGUI::IntPoint(0, 0));
-            else
+            } else {
                 mScrollView->setViewOffset(MyGUI::IntPoint(-42 * (column - 3), 0));
+            }
 
             MWBase::WindowManager* winMgr = MWBase::Environment::get().getWindowManager();
             winMgr->restoreControllerTooltips();
 
-            if (winMgr->getControllerTooltipVisible())
+            if (winMgr->getControllerTooltipVisible()) {
                 MWBase::Environment::get().getInputManager()->warpMouseToWidget(focused);
+            }
         }
     }
 }

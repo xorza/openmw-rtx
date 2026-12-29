@@ -127,11 +127,13 @@ bool SkinPass::record(VkCommandBuffer commands, const Skinning& what, Uploads& u
     std::vector<MeshIndex>& posing = what.mTables.getPosing();
     posing.clear();
     what.mPoses.sync(what.mSlot, [&](const MeshIndex index, BlockedBuffer&) {
-        if (posable(what.mScene.meshes().getRows()[index]))
+        if (posable(what.mScene.meshes().getRows()[index])) {
             posing.push_back(index);
+        }
     });
-    if (posing.empty())
+    if (posing.empty()) {
         return false;
+    }
 
     what.mTables.writePoses(what.mScene, what.mSlot, posing, uploads);
     uploads.order();
@@ -142,8 +144,9 @@ bool SkinPass::record(VkCommandBuffer commands, const Skinning& what, Uploads& u
     // kind for most of its length.
     const Pipeline* bound = nullptr;
     const BlockRun& into = what.mPoses.at(what.mSlot).getRun();
-    for (const MeshIndex index : posing)
+    for (const MeshIndex index : posing) {
         pose(commands, what, index, into, what.mNormals, what.mTangents, bound);
+    }
 
     posed(commands);
     return true;
@@ -157,21 +160,24 @@ bool SkinPass::recordArrived(
     for (std::uint32_t copy = 0; copy < what.mPoses.count(); ++copy) {
         // Every copy's dispatch writes the one copy of the normals and tangents, the same values
         // each time: a write after a write, which the copy before is ordered ahead of.
-        if (recorded)
+        if (recorded) {
             handOver(commands, Use::sBufferComputeWrite, Use::sBufferComputeWrite);
+        }
 
         const BlockRun& into = what.mPoses.at(FrameSlot{ copy }).getRun();
         for (const MeshIndex index : arrived) {
-            if (!posable(what.mScene.meshes().getRows()[index]))
+            if (!posable(what.mScene.meshes().getRows()[index])) {
                 continue;
+            }
 
             pose(commands, what, index, into, what.mNormals, what.mTangents, bound);
             recorded = true;
         }
     }
 
-    if (!recorded)
+    if (!recorded) {
         return false;
+    }
 
     posed(commands);
     return true;

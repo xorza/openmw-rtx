@@ -51,8 +51,9 @@ TEST(RtxScratchTest, aBufferKeepsItsRoomUpToTwiceWhatItHoldsAndShrinksToItPastTh
         std::vector<std::int32_t> buffer;
         buffer.reserve(8);
         EXPECT_EQ(buffer.capacity(), 8u);
-        for (std::size_t at = 0; at < held; ++at)
+        for (std::size_t at = 0; at < held; ++at) {
             buffer.push_back(static_cast<std::int32_t>(10 * at));
+        }
         trimSlack(buffer);
         return buffer;
     };
@@ -148,15 +149,17 @@ TEST(RtxSparesTest, aThousandObjectsGrowTheListsByDoublingAndGoBackFree) {
     std::vector<Reading*> taken;
     taken.reserve(1000);
     EXPECT_LT(Testing::allocationsIn([&] {
-        for (std::int32_t at = 0; at < 1000; ++at)
+        for (std::int32_t at = 0; at < 1000; ++at) {
             taken.push_back(&spares.take(valued(at)));
+        }
     }),
         1000u + 40u)
         << "a room made for every object made";
 
     EXPECT_EQ(Testing::allocationsIn([&] {
-        for (Reading* reading : taken)
+        for (Reading* reading : taken) {
             spares.give(*reading);
+        }
     }),
         0u)
         << "a give-back reached the heap";
@@ -164,11 +167,13 @@ TEST(RtxSparesTest, aThousandObjectsGrowTheListsByDoublingAndGoBackFree) {
     Recycled<std::vector<std::int32_t>> recycled;
     std::vector<std::vector<std::int32_t>> out;
     out.reserve(100);
-    for (std::int32_t at = 0; at < 100; ++at)
+    for (std::int32_t at = 0; at < 100; ++at) {
         out.push_back(recycled.take());
+    }
     EXPECT_EQ(Testing::allocationsIn([&] {
-        for (std::vector<std::int32_t>& value : out)
+        for (std::vector<std::int32_t>& value : out) {
             recycled.give(std::move(value));
+        }
     }),
         0u)
         << "a recycled value's give-back reached the heap";

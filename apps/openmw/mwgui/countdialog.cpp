@@ -91,18 +91,19 @@ void CountDialog::onSliderMoved(MyGUI::ScrollBar* sender, std::size_t position) 
 }
 
 bool CountDialog::onControllerButtonEvent(const SDL_GamepadButtonEvent& arg) {
-    if (arg.button == SDL_GAMEPAD_BUTTON_SOUTH)
+    if (arg.button == SDL_GAMEPAD_BUTTON_SOUTH) {
         onOkButtonClicked(mOkButton);
-    else if (arg.button == SDL_GAMEPAD_BUTTON_EAST)
+    } else if (arg.button == SDL_GAMEPAD_BUTTON_EAST) {
         onCancelButtonClicked(mCancelButton);
-    else if (arg.button == SDL_GAMEPAD_BUTTON_LEFT_SHOULDER)
+    } else if (arg.button == SDL_GAMEPAD_BUTTON_LEFT_SHOULDER) {
         setCount(1);
-    else if (arg.button == SDL_GAMEPAD_BUTTON_RIGHT_SHOULDER)
+    } else if (arg.button == SDL_GAMEPAD_BUTTON_RIGHT_SHOULDER) {
         setCount(static_cast<std::int32_t>(mSlider->getScrollRange()));
-    else if (arg.button == SDL_GAMEPAD_BUTTON_DPAD_LEFT)
+    } else if (arg.button == SDL_GAMEPAD_BUTTON_DPAD_LEFT) {
         MWBase::Environment::get().getWindowManager()->injectKeyPress(MyGUI::KeyCode::ArrowDown, 0, false);
-    else if (arg.button == SDL_GAMEPAD_BUTTON_DPAD_RIGHT)
+    } else if (arg.button == SDL_GAMEPAD_BUTTON_DPAD_RIGHT) {
         MWBase::Environment::get().getWindowManager()->injectKeyPress(MyGUI::KeyCode::ArrowUp, 0, false);
+    }
 
     return true;
 }

@@ -167,8 +167,9 @@ TEST(RtxPremisesTest, theRecordHoldsEveryPremiseAndNamesTheRunsOwn) {
 
     // **Each once**, or a reader of the JSON takes the last of two.
     std::set<std::string_view> keys;
-    for (const Premise& premise : premisesOf(BenchHeader{}))
+    for (const Premise& premise : premisesOf(BenchHeader{})) {
         EXPECT_TRUE(keys.insert(premise.mKey).second) << premise.mKey;
+    }
 }
 
 /// **The report says the same premises in the same order**, on lines broken at a comma and no longer than a
@@ -184,8 +185,9 @@ TEST(RtxPremisesTest, theReportSaysThePremisesInTheRecordsOrder) {
         EXPECT_LE(line.size(), 111u) << line;
         EXPECT_EQ(line.ends_with(','), end + 1 < report.size()) << line;
         unwrapped += line;
-        if (line.ends_with(','))
+        if (line.ends_with(',')) {
             unwrapped += ' ';
+        }
         at = end + 1 + 5;
     }
     EXPECT_EQ(unwrapped,
@@ -205,10 +207,12 @@ TEST(RtxPremisesTest, theReportSaysThePremisesInTheRecordsOrder) {
     // What nobody asked for is said as none, and what a run never had is not said.
     const std::string plain = describeHeader(BenchHeader{});
     for (const std::string_view said : { "grass off", "hold none", "exposure adapted", "walks as the step says",
-             "memory budget none", "content store off", "step the wall", "maps shipped", "host pages not said" })
+             "memory budget none", "content store off", "step the wall", "maps shipped", "host pages not said" }) {
         EXPECT_NE(plain.find(said), std::string::npos) << said << " in " << plain;
-    for (const std::string_view unsaid : { "suite", "content file", "shaders", ", ," })
+    }
+    for (const std::string_view unsaid : { "suite", "content file", "shaders", ", ," }) {
         EXPECT_EQ(plain.find(unsaid), std::string::npos) << unsaid << " in " << plain;
+    }
 }
 } // namespace
 } // namespace RtxTool

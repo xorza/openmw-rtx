@@ -30,8 +30,9 @@ std::optional<std::filesystem::path> driverStore() {
         // `RRF_RT_REG_SZ` alone: it also takes a `REG_EXPAND_SZ` and expands it, where naming
         // `RRF_RT_REG_EXPAND_SZ` without `RRF_NOEXPAND` fails every read as an invalid parameter.
         if (RegGetValueW(HKEY_LOCAL_MACHINE, key.mKey, key.mValue, RRF_RT_REG_SZ, nullptr, path.data(), &size)
-            == ERROR_SUCCESS)
+            == ERROR_SUCCESS) {
             return std::filesystem::path(path.data());
+        }
     }
 
     return std::nullopt;
@@ -43,8 +44,9 @@ Platform::Library::ScopedHandle openCore() {
         constexpr std::array<const wchar_t*, 2> sNames{ L"_nvngx.dll", L"nvngx.dll" };
         for (const wchar_t* name : sNames) {
             Platform::Library::ScopedHandle core(Platform::Library::open(*store / std::filesystem::path(name)));
-            if (core.isOpen())
+            if (core.isOpen()) {
                 return core;
+            }
         }
     }
 
@@ -53,8 +55,9 @@ Platform::Library::ScopedHandle openCore() {
     constexpr std::array<const char*, 2> sBareNames{ "_nvngx.dll", "nvngx.dll" };
     for (const char* name : sBareNames) {
         Platform::Library::ScopedHandle core(Platform::Library::open(name));
-        if (core.isOpen())
+        if (core.isOpen()) {
             return core;
+        }
     }
 
     return {};

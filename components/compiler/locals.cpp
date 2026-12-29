@@ -30,8 +30,9 @@ std::int32_t Locals::searchIndex(char type, std::string_view name) const {
 
     auto iter = std::find(collection.begin(), collection.end(), name);
 
-    if (iter == collection.end())
+    if (iter == collection.end()) {
         return -1;
+    }
 
     return static_cast<std::int32_t>(iter - collection.begin());
 }
@@ -56,14 +57,17 @@ std::vector<std::string>& Locals::get(char type) {
 }
 
 char Locals::getType(std::string_view name) const {
-    if (search('s', name))
+    if (search('s', name)) {
         return 's';
+    }
 
-    if (search('l', name))
+    if (search('l', name)) {
         return 'l';
+    }
 
-    if (search('f', name))
+    if (search('f', name)) {
         return 'f';
+    }
 
     return ' ';
 }
@@ -71,13 +75,15 @@ char Locals::getType(std::string_view name) const {
 std::int32_t Locals::getIndex(std::string_view name) const {
     std::int32_t index = searchIndex('s', name);
 
-    if (index != -1)
+    if (index != -1) {
         return index;
+    }
 
     index = searchIndex('l', name);
 
-    if (index != -1)
+    if (index != -1) {
         return index;
+    }
 
     return searchIndex('f', name);
 }

@@ -27,8 +27,9 @@ public:
     /// Says a submit signalling `value` names the resource. `value` is `Timeline::getNext`
     /// at every caller, so values never fall.
     void nameFor(const std::uint64_t value) const {
-        if (value == mNewest)
+        if (value == mNewest) {
             return;
+        }
 
         mPrevious = mNewest;
         mNewest = value;

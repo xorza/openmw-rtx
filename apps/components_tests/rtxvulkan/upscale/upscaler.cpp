@@ -23,8 +23,9 @@ TEST(RtxUpscalerTest, aMenuOffersDlssWhereEveryFactForItHolds) {
         Row{ DlssAvailability::Present, true },
         Row{ DlssAvailability::Ready, true },
     };
-    for (const Row& row : rows)
+    for (const Row& row : rows) {
         EXPECT_EQ(offersDlss(row.mAvailability), row.mOffered) << static_cast<std::int32_t>(row.mAvailability);
+    }
 }
 } // namespace
 } // namespace Rtx

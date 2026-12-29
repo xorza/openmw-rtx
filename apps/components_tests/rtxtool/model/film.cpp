@@ -199,10 +199,12 @@ TEST(RtxFilmTest, aFlightTakesItsLengthAndASegmentThatGoesNowhereTheLongestOfIts
         keyAt("given", "0,0", Misc::WorldPosition(5000, 0, 0), up),
     };
     keys[3].mPlace.mSky.mHour = 12.0f;
-    for (std::size_t at = 4; at < keys.size(); ++at)
+    for (std::size_t at = 4; at < keys.size(); ++at) {
         keys[at].mPlace.mSky.mHour = 15.0f;
-    for (std::size_t at = 5; at < keys.size(); ++at)
+    }
+    for (std::size_t at = 5; at < keys.size(); ++at) {
         keys[at].mPlace.mSky.mWeather = Rtx::Weather::Rain;
+    }
     keys[7].mSeconds = 2.5f;
 
     const FilmPlan plan = planFilm(keys, pacingForTests());
@@ -609,8 +611,9 @@ TEST(RtxFilmTest, aFilmUnderItsOwnSkyFliesAtTheCamerasPace) {
     EXPECT_EQ(flown.mPace, FilmPace::Distance);
 
     const SkyRun& second = plan.mTakes[1].mSky;
-    for (const KeyTiming& key : plan.mTakes[0].mTimings)
+    for (const KeyTiming& key : plan.mTakes[0].mTimings) {
         EXPECT_EQ(key.mHour, plan.mTakes[0].mTimings.front().mHour) << "no key's hour pulls the world's clock";
+    }
     EXPECT_EQ(second.mHoldFrames, 10u);
     EXPECT_EQ(second.mCrossingFrames, 80u);
     EXPECT_EQ(second.mFirstFrame, plan.mTakes[1].mFirstFrame);
@@ -652,8 +655,9 @@ TEST(RtxFilmTest, aFilmUnderItsOwnSkyFliesAtTheCamerasPace) {
 TEST(RtxFilmTest, clearingTheFramesLeavesEverythingElse) {
     const std::filesystem::path frames = TestingOpenMW::currentTestDirPath() / "film-frames";
     std::filesystem::create_directories(frames);
-    for (const char* name : { "000000.png", "000001.png", "notes.txt", "12345.png", "0000001.png", "00000a.png" })
+    for (const char* name : { "000000.png", "000001.png", "notes.txt", "12345.png", "0000001.png", "00000a.png" }) {
         std::ofstream(frames / name) << "x";
+    }
 
     EXPECT_EQ(clearFrames(frames), 2u);
     EXPECT_FALSE(std::filesystem::exists(frames / "000000.png"));

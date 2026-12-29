@@ -110,10 +110,11 @@ public:
             // It is worth it to use a dummy 1x1 black texture sampler instead of either adding a conditional or
             // relinking shaders.
             osg::Texture2D* texture = batch.mTexture;
-            if (texture)
+            if (texture) {
                 state->applyTextureAttribute(0, texture);
-            else
+            } else {
                 state->applyTextureAttribute(0, mDummyTexture);
+            }
 
             osg::GLBufferObject* bufferobject = state->isVertexBufferObjectSupported()
                 ? vbo->getOrCreateGLBufferObject(state->getContextID())
@@ -269,8 +270,9 @@ void OSGVertexBuffer::markUsed() {
 }
 
 void OSGVertexBuffer::setVertexCount(std::size_t count) {
-    if (count == mNeedVertexCount)
+    if (count == mNeedVertexCount) {
         return;
+    }
 
     mNeedVertexCount = count;
 }
@@ -336,8 +338,9 @@ RenderManager::~RenderManager() {
     // Joined and not formatted, which a destructor may not throw from.
     logPlatform(MyGUI::LogLevel::Info, std::string("* Shutdown: ").append(getClassTypeName()));
 
-    if (mGuiRoot.valid())
+    if (mGuiRoot.valid()) {
         mSceneRoot->removeChild(mGuiRoot.get());
+    }
     mGuiRoot = nullptr;
     mSceneRoot = nullptr;
     mViewer = nullptr;
@@ -347,8 +350,9 @@ RenderManager::~RenderManager() {
 }
 
 void RenderManager::initialise() {
-    if (mIsInitialise)
+    if (mIsInitialise) {
         failPlatform(std::format("{} initialised twice", getClassTypeName()));
+    }
     logPlatform(MyGUI::LogLevel::Info, std::format("* Initialise: {}", getClassTypeName()));
 
     mVertexFormat = MyGUI::VertexColourType::ColourABGR;
@@ -412,13 +416,16 @@ void RenderManager::doRender(MyGUI::IVertexBuffer* buffer, MyGUI::ITexture* text
 
     if (auto* osgtexture = static_cast<OSGTexture*>(texture)) {
         batch.mTexture = osgtexture->getTexture();
-        if (batch.mTexture->getDataVariance() == osg::Object::DYNAMIC)
+        if (batch.mTexture->getDataVariance() == osg::Object::DYNAMIC) {
             mDrawable->setDataVariance(osg::Object::DYNAMIC); // only for this frame, reset in begin()
-        if (!mInjectState && osgtexture->getInjectState())
+        }
+        if (!mInjectState && osgtexture->getInjectState()) {
             batch.mStateSet = osgtexture->getInjectState();
+        }
     }
-    if (mInjectState)
+    if (mInjectState) {
         batch.mStateSet = mInjectState;
+    }
 
     mDrawable->addBatch(batch);
 }
@@ -494,19 +501,22 @@ MyGUI::ITexture* RenderManager::createTexture(const std::string& name) {
 }
 
 void RenderManager::destroyTexture(MyGUI::ITexture* texture) {
-    if (texture == nullptr)
+    if (texture == nullptr) {
         return;
+    }
 
     const auto item = mTextures.find(texture->getName());
-    if (item == mTextures.end())
+    if (item == mTextures.end()) {
         failPlatform(std::format("Texture '{}' not found", texture->getName()));
+    }
 
     mTextures.erase(item);
 }
 
 MyGUI::ITexture* RenderManager::getTexture(const std::string& name) {
-    if (name.empty())
+    if (name.empty()) {
         return nullptr;
+    }
 
     const auto item = mTextures.find(name);
     if (item == mTextures.end()) {

@@ -62,9 +62,11 @@ struct World
 };
 
 const Finding* find(const FindingTable& table, const FindingKind kind, const std::string_view detail) {
-    for (const Finding& finding : table.getFindings())
-        if (finding.mKind == kind && finding.mDetail == detail)
+    for (const Finding& finding : table.getFindings()) {
+        if (finding.mKind == kind && finding.mDetail == detail) {
             return &finding;
+        }
+    }
     return nullptr;
 }
 

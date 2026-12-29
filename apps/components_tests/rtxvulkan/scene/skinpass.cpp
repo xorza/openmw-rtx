@@ -92,8 +92,9 @@ TEST_F(RtxSkinPassTest, theKernelsPoseEachMeshIntoItsOwnRunAndLeaveTheRestAlone)
 
     // Two targets over the quad: the base's zeroes and a unit lift.
     std::array<osg::Vec3f, 8> offsets{};
-    for (std::size_t at = 4; at < 8; ++at)
+    for (std::size_t at = 4; at < 8; ++at) {
         offsets[at] = osg::Vec3f(0.0f, 0.0f, 1.0f);
+    }
     const MorphSpec lift{ .mOffsets = offsets, .mTargets = 2 };
 
     const std::array sideways{
@@ -190,8 +191,9 @@ TEST_F(RtxSkinPassTest, theKernelsPoseEachMeshIntoItsOwnRunAndLeaveTheRestAlone)
         tangents.reserve(setup, posedVertices);
         setup.flush();
     }
-    for (std::uint32_t slot = 0; slot < 2; ++slot)
+    for (std::uint32_t slot = 0; slot < 2; ++slot) {
         poses.settle(FrameSlot{ slot });
+    }
 
     Batch tableSetup(pool);
     std::vector<MeshIndex> everyMesh;
@@ -286,15 +288,17 @@ TEST_F(RtxSkinPassTest, theKernelsPoseEachMeshIntoItsOwnRunAndLeaveTheRestAlone)
 
     // The morph: half of a unit lift on every corner, and a normal a morph never touches
     // still holding whatever the block held — nothing, because the pass wrote no normal.
-    for (std::uint32_t vertex = 0; vertex < 4; ++vertex)
+    for (std::uint32_t vertex = 0; vertex < 4; ++vertex) {
         EXPECT_EQ(positionOf(lifted, vertex), Testing::sUnitQuad[vertex] + osg::Vec3f(0.0f, 0.0f, 0.5f)) << vertex;
+    }
     EXPECT_EQ(normalOf(lifted, 0), osg::Vec3f()) << "a morph moved a normal";
     EXPECT_EQ(tangentOf(lifted, 0), 0u) << "a morph moved a tangent";
 
     // **And the quad between them has no run here at all**, which the bind count above says,
     // so a kernel that wrote past its mesh lands in a neighbour's, each asserted exactly.
-    for (std::uint32_t vertex = 0; vertex < 4; ++vertex)
+    for (std::uint32_t vertex = 0; vertex < 4; ++vertex) {
         EXPECT_EQ(tangentOf(raised, vertex), 0u) << "a mesh with no tangents was posed some at " << vertex;
+    }
 
     // **The account: what one copy was paid the other still owes.** A frame that poses
     // nothing new still has to bring the second copy level, and a copy that is level
@@ -323,8 +327,9 @@ TEST_F(RtxSkinPassTest, theKernelsPoseEachMeshIntoItsOwnRunAndLeaveTheRestAlone)
         Shaders::GpuInfluence{ .mBone = 1, .mWeight = 0.5f },
     };
     std::array<osg::Vec3f, 4> shifted = Testing::sUnitQuad;
-    for (osg::Vec3f& corner : shifted)
+    for (osg::Vec3f& corner : shifted) {
         corner += osg::Vec3f(1.0f, 0.0f, 0.0f);
+    }
     const DeformedMesh moreArrived = Testing::addMesh(scene,
         MeshArrays{ .mPositions = shifted, .mNormals = upward, .mIndices = Testing::sQuadIndices }, {},
         RigSpec{ .mRuns = twoRuns, .mInfluences = halfAndHalf, .mBones = 2 });
@@ -513,8 +518,9 @@ TEST_F(RtxSkinPassTest, aPlacementWaitsForTheArrivalThatPosedTheFirstCopy) {
     std::vector<MeshIndex> everyMesh;
     SkinTables tables(device, load, scene, everyRowInto(scene.meshes().getRows().size(), everyMesh), 2, SceneRoom{});
     load.flush();
-    for (std::uint32_t slot = 0; slot < 2; ++slot)
+    for (std::uint32_t slot = 0; slot < 2; ++slot) {
         poses.settle(FrameSlot{ slot });
+    }
 
     // The arrival: a second quad on the same rig, its rows staged into the first copy and
     // posed there, in a batch deferred to the next submit — which is held. The tables were

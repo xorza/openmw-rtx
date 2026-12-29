@@ -15,10 +15,11 @@ namespace SceneUtil
 void StateSetUpdater::operator()(osg::Node* node, osg::NodeVisitor* nv) {
     bool isCullVisitor = nv->getVisitorType() == osg::NodeVisitor::CULL_VISITOR;
 
-    if (isCullVisitor)
+    if (isCullVisitor) {
         return applyCull(node, static_cast<osgUtil::CullVisitor*>(nv));
-    else
+    } else {
         return applyUpdate(node, nv);
+    }
 }
 
 void StateSetUpdater::applyUpdate(osg::Node* node, osg::NodeVisitor* nv) {
@@ -43,10 +44,12 @@ void StateSetUpdater::applyCull(osg::Node* node, osgUtil::CullVisitor* cv) {
 
     if (Stereo::getStereo()) {
         auto& sm = Stereo::Manager::instance();
-        if (sm.getEye(cv) == Stereo::Eye::Left)
+        if (sm.getEye(cv) == Stereo::Eye::Left) {
             applyLeft(stateset, cv);
-        if (sm.getEye(cv) == Stereo::Eye::Right)
+        }
+        if (sm.getEye(cv) == Stereo::Eye::Right) {
             applyRight(stateset, cv);
+        }
     }
 
     cv->pushStateSet(stateset);
@@ -80,21 +83,24 @@ StateSetUpdater::StateSetUpdater(const StateSetUpdater& copy, const osg::CopyOp&
 // ----------------------------------------------------------------------------------
 
 void CompositeStateSetUpdater::apply(osg::StateSet* stateset, osg::NodeVisitor* nv) {
-    for (const auto& ctrl : mCtrls)
+    for (const auto& ctrl : mCtrls) {
         ctrl->apply(stateset, nv);
+    }
 }
 
 void CompositeStateSetUpdater::setDefaults(osg::StateSet* stateset) {
-    for (const auto& ctrl : mCtrls)
+    for (const auto& ctrl : mCtrls) {
         ctrl->setDefaults(stateset);
+    }
 }
 
 CompositeStateSetUpdater::CompositeStateSetUpdater() {}
 
 CompositeStateSetUpdater::CompositeStateSetUpdater(const CompositeStateSetUpdater& copy, const osg::CopyOp& copyop)
     : StateSetUpdater(copy, copyop) {
-    for (const auto& ctrl : copy.mCtrls)
+    for (const auto& ctrl : copy.mCtrls) {
         mCtrls.emplace_back(osg::clone(ctrl.get(), copyop));
+    }
 }
 
 std::size_t CompositeStateSetUpdater::getNumControllers() {

@@ -53,11 +53,13 @@ std::uint32_t worstChannel(const PngImage& one, const PngImage& other, const std
 
 /// How a difference reads on one line.
 std::string describe(const FrameDifference& difference) {
-    if (difference.mMismatched)
+    if (difference.mMismatched) {
         return "of another size than its reference";
+    }
 
-    if (difference.same())
+    if (difference.same()) {
         return "same";
+    }
 
     return std::format("differs: worst {} of 255 on {:.2f}% of the pixels", difference.mWorst, difference.getPercent());
 }
@@ -68,8 +70,9 @@ double FrameDifference::getPercent() const {
 }
 
 FrameDifference compareFrames(const PngImage& before, const PngImage& after) {
-    if (!comparable(before, after))
+    if (!comparable(before, after)) {
         return FrameDifference{ .mMismatched = true };
+    }
 
     FrameDifference difference;
     difference.mTotal = std::uint64_t{ before.getWidth() } * before.getHeight();
@@ -86,24 +89,29 @@ FrameDifference compareFrames(const PngImage& before, const PngImage& after) {
 }
 
 PictureVerdict judgePicture(const FrameDifference& difference, const PictureRule rule) {
-    if (rule == PictureRule::Hashed)
+    if (rule == PictureRule::Hashed) {
         return PictureVerdict::Measured;
+    }
 
-    if (difference.mMismatched)
+    if (difference.mMismatched) {
         return PictureVerdict::NoReference;
+    }
 
-    if (difference.same())
+    if (difference.same()) {
         return PictureVerdict::Same;
+    }
 
-    if (difference.mWorst <= sDenoiserNoiseLevels)
+    if (difference.mWorst <= sDenoiserNoiseLevels) {
         return PictureVerdict::WithinDenoiserNoise;
+    }
 
     return PictureVerdict::Moved;
 }
 
 PictureError measureError(const PngImage& picture, const PngImage& reference) {
-    if (!comparable(picture, reference))
+    if (!comparable(picture, reference)) {
         return PictureError{ .mMismatched = true };
+    }
 
     // On the sixteen-bit scale, so a mean's fraction of a level is counted and not rounded away.
     std::vector<std::uint64_t> counts(65536);
@@ -120,8 +128,9 @@ PictureError measureError(const PngImage& picture, const PngImage& reference) {
     const std::uint64_t needed = (pixels * 99 + 99) / 100;
     std::uint64_t within = 0;
     std::uint32_t sample = 0;
-    while ((within += counts[sample]) < needed)
+    while ((within += counts[sample]) < needed) {
         ++sample;
+    }
 
     constexpr auto perLevel = static_cast<double>(sSamplesPerLevel);
     return PictureError{
@@ -132,8 +141,9 @@ PictureError measureError(const PngImage& picture, const PngImage& reference) {
 
 std::optional<TileNoise> worstTile(
     const PngImage& frame, const PngImage& frameMean, const PngImage& bar, const PngImage& barLimit) {
-    if (!comparable(frame, frameMean) || !comparable(frame, bar) || !comparable(frame, barLimit))
+    if (!comparable(frame, frameMean) || !comparable(frame, bar) || !comparable(frame, barLimit)) {
         return std::nullopt;
+    }
 
     const std::uint32_t side = (frame.getHeight() + sNoiseTileRows - 1) / sNoiseTileRows;
     const std::uint32_t columns = (frame.getWidth() + side - 1) / side;
@@ -147,7 +157,7 @@ std::optional<TileNoise> worstTile(
         std::uint64_t mPixels = 0;
     };
     std::vector<Sums> tiles(std::size_t{ columns } * rows);
-    for (std::uint32_t y = 0; y < frame.getHeight(); ++y)
+    for (std::uint32_t y = 0; y < frame.getHeight(); ++y) {
         for (std::uint32_t x = 0; x < frame.getWidth(); ++x) {
             const std::size_t at = (std::size_t{ y } * frame.getWidth() + x) * 4;
             Sums& tile = tiles[std::size_t{ y / side } * columns + x / side];
@@ -155,10 +165,11 @@ std::optional<TileNoise> worstTile(
             tile.mBar += worstChannel(bar, barLimit, at);
             ++tile.mPixels;
         }
+    }
 
     constexpr auto perLevel = static_cast<double>(sSamplesPerLevel);
     std::optional<TileNoise> worst;
-    for (std::uint32_t row = 0; row < rows; ++row)
+    for (std::uint32_t row = 0; row < rows; ++row) {
         for (std::uint32_t column = 0; column < columns; ++column) {
             const Sums& tile = tiles[std::size_t{ row } * columns + column];
             const double pixels = static_cast<double>(tile.mPixels) * perLevel;
@@ -167,16 +178,19 @@ std::optional<TileNoise> worstTile(
                 .mSide = side,
                 .mNoise = static_cast<double>(tile.mNoise) / pixels,
                 .mBarNoise = static_cast<double>(tile.mBar) / pixels };
-            if (!worst.has_value() || here.mNoise > worst->mNoise)
+            if (!worst.has_value() || here.mNoise > worst->mNoise) {
                 worst = here;
+            }
         }
+    }
 
     return worst;
 }
 
 std::optional<double> fireflyShare(const PngImage& picture, const PngImage& reference) {
-    if (!comparable(picture, reference))
+    if (!comparable(picture, reference)) {
         return std::nullopt;
+    }
 
     const auto floor = static_cast<double>(Rtx::toLinear(sNoiseFireflyFloor));
     const std::size_t pixels = std::size_t{ picture.getWidth() } * picture.getHeight();
@@ -191,8 +205,9 @@ std::optional<double> fireflyShare(const PngImage& picture, const PngImage& refe
 }
 
 std::optional<double> blurredDifference(const PngImage& picture, const PngImage& reference, const float sigma) {
-    if (!comparable(picture, reference))
+    if (!comparable(picture, reference)) {
         return std::nullopt;
+    }
 
     const auto radius = static_cast<std::int32_t>(std::ceil(3.0f * sigma));
     std::vector<float> kernel(static_cast<std::size_t>(2 * radius + 1));
@@ -204,8 +219,9 @@ std::optional<double> blurredDifference(const PngImage& picture, const PngImage&
         kernel[static_cast<std::size_t>(at + radius)] = weight;
         total += weight;
     }
-    for (float& weight : kernel)
+    for (float& weight : kernel) {
         weight /= total;
+    }
 
     const auto width = static_cast<std::int32_t>(picture.getWidth());
     const auto height = static_cast<std::int32_t>(picture.getHeight());
@@ -216,45 +232,53 @@ std::optional<double> blurredDifference(const PngImage& picture, const PngImage&
     };
 
     std::vector<float> difference(std::size_t{ picture.getWidth() } * picture.getHeight() * 3);
-    for (std::size_t pixel = 0; pixel < std::size_t{ picture.getWidth() } * picture.getHeight(); ++pixel)
-        for (std::size_t channel = 0; channel < 3; ++channel)
+    for (std::size_t pixel = 0; pixel < std::size_t{ picture.getWidth() } * picture.getHeight(); ++pixel) {
+        for (std::size_t channel = 0; channel < 3; ++channel) {
             difference[pixel * 3 + channel] = (static_cast<float>(picture.getSamples()[pixel * 4 + channel])
                                                   - static_cast<float>(reference.getSamples()[pixel * 4 + channel]))
                 / static_cast<float>(sSamplesPerLevel);
+        }
+    }
 
     std::vector<float> across(difference.size());
-    for (std::int32_t y = 0; y < height; ++y)
-        for (std::int32_t x = 0; x < width; ++x)
+    for (std::int32_t y = 0; y < height; ++y) {
+        for (std::int32_t x = 0; x < width; ++x) {
             for (std::size_t channel = 0; channel < 3; ++channel) {
                 float sum = 0.0f;
-                for (std::int32_t at = -radius; at <= radius; ++at)
+                for (std::int32_t at = -radius; at <= radius; ++at) {
                     // An index from signed steps, whole and in range before it is widened.
                     // NOLINTNEXTLINE(bugprone-misplaced-widening-cast)
                     sum += kernel[static_cast<std::size_t>(at + radius)] * difference[index(x + at, y) + channel];
+                }
                 across[index(x, y) + channel] = sum;
             }
+        }
+    }
 
     double worst = 0.0;
-    for (std::int32_t y = 0; y < height; ++y)
+    for (std::int32_t y = 0; y < height; ++y) {
         for (std::int32_t x = 0; x < width; ++x) {
             float pixelWorst = 0.0f;
             for (std::size_t channel = 0; channel < 3; ++channel) {
                 float sum = 0.0f;
-                for (std::int32_t at = -radius; at <= radius; ++at)
+                for (std::int32_t at = -radius; at <= radius; ++at) {
                     // An index from signed steps, whole and in range before it is widened.
                     // NOLINTNEXTLINE(bugprone-misplaced-widening-cast)
                     sum += kernel[static_cast<std::size_t>(at + radius)] * across[index(x, y + at) + channel];
+                }
                 pixelWorst = std::max(pixelWorst, std::abs(sum));
             }
             worst += static_cast<double>(pixelWorst);
         }
+    }
 
     return worst / static_cast<double>(std::size_t{ picture.getWidth() } * picture.getHeight());
 }
 
 Result<void, std::string> checkAgainst(const std::filesystem::path& out, const std::filesystem::path& against) {
-    if (against.empty())
+    if (against.empty()) {
         return {};
+    }
 
     // **By what stands there where both do, and by the path each comes to otherwise**: the folder a run writes
     // into is made where the run is hosted, after this is asked, and one not made yet is still where it writes.
@@ -263,8 +287,9 @@ Result<void, std::string> checkAgainst(const std::filesystem::path& out, const s
     const bool same = both
         ? std::filesystem::equivalent(out, against, ignored)
         : std::filesystem::weakly_canonical(out, ignored) == std::filesystem::weakly_canonical(against, ignored);
-    if (!same)
+    if (!same) {
         return {};
+    }
 
     return Err{ std::format(
         "--against={} is where this run writes; name another --out", Files::pathToUnicodeString(against)) };
@@ -272,8 +297,9 @@ Result<void, std::string> checkAgainst(const std::filesystem::path& out, const s
 
 ExitStatus compareRuns(const PictureShelf& drawn, const std::filesystem::path& wrote,
     const std::filesystem::path& against, const std::span<const WrittenPicture> pictures) {
-    if (against.empty())
+    if (against.empty()) {
         return ExitStatus::Passed;
+    }
 
     Debug::getRawStdout() << std::format("{} {} against {}\n", pictures.size(),
         pictures.size() == 1 ? "picture" : "pictures", Files::pathToUnicodeString(against));
@@ -297,10 +323,11 @@ ExitStatus compareRuns(const PictureShelf& drawn, const std::filesystem::path& w
         const PictureVerdict verdict = judgePicture(difference, picture.mRule);
 
         std::string_view note;
-        if (verdict == PictureVerdict::WithinDenoiserNoise)
+        if (verdict == PictureVerdict::WithinDenoiserNoise) {
             note = ", within the denoiser's noise on this card";
-        else if (verdict == PictureVerdict::Measured && !difference.same())
+        } else if (verdict == PictureVerdict::Measured && !difference.same()) {
             note = ", which the hashes judge";
+        }
 
         const std::string said = !reference.isOk() ? "no reference: " + reference.error()
             : kept == nullptr                      ? std::string("not written")

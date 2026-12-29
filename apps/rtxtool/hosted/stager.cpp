@@ -73,18 +73,23 @@ struct PauseReason
 /// Nothing made, as the measurer asks on every frame of a wait.
 template <class Visit>
 void visitPauseReasons(Visit visit) {
-    for (const std::string& tag : MWBase::Environment::get().getWorld()->getTimeManager()->getPausedTags())
-        if (tag != sHold && !visit(PauseReason{ .mKind = PauseReason::Kind::Tag, .mName = tag }))
+    for (const std::string& tag : MWBase::Environment::get().getWorld()->getTimeManager()->getPausedTags()) {
+        if (tag != sHold && !visit(PauseReason{ .mKind = PauseReason::Kind::Tag, .mName = tag })) {
             return;
+        }
+    }
 
     const MWBase::WindowManager& windows = *MWBase::Environment::get().getWindowManager();
-    if (windows.isConsoleMode() && !visit(PauseReason{ .mKind = PauseReason::Kind::Game, .mName = "the console" }))
+    if (windows.isConsoleMode() && !visit(PauseReason{ .mKind = PauseReason::Kind::Game, .mName = "the console" })) {
         return;
+    }
     if (windows.isInteractiveMessageBoxActive()
-        && !visit(PauseReason{ .mKind = PauseReason::Kind::Game, .mName = "a message box waiting for an answer" }))
+        && !visit(PauseReason{ .mKind = PauseReason::Kind::Game, .mName = "a message box waiting for an answer" })) {
         return;
-    if (windows.isPostProcessorHudVisible())
+    }
+    if (windows.isPostProcessorHudVisible()) {
         visit(PauseReason{ .mKind = PauseReason::Kind::Game, .mName = "the post-processing window" });
+    }
 }
 
 /// What every attribute and skill of a flown body is set to. Past the hundred the game
@@ -123,8 +128,9 @@ void boostPlayer() {
         creature.setAttribute(attribute.mId, value);
     }
 
-    for (const ESM::Skill& skill : store.get<ESM::Skill>())
+    for (const ESM::Skill& skill : store.get<ESM::Skill>()) {
         npc.getSkill(skill.mId).setBase(sBoostedStat, true);
+    }
 
     creature.setLevel(sBoostedLevel);
 
@@ -136,8 +142,9 @@ void boostPlayer() {
 /// and says so where the content holds none of that id.
 Result<void, std::string> arm(MWBase::World& world, const std::string& weapon) {
     const ESM::RefId id = ESM::RefId::stringRefId(weapon);
-    if (MWBase::Environment::get().getESMStore()->get<ESM::Weapon>().search(id) == nullptr)
+    if (MWBase::Environment::get().getESMStore()->get<ESM::Weapon>().search(id) == nullptr) {
         return Err{ "no weapon is called \"" + weapon + '"' };
+    }
 
     const MWWorld::Ptr player = world.getPlayerPtr();
     const MWWorld::ContainerStoreIterator given = player.getClass().getContainerStore(player).add(id, 1);
@@ -156,8 +163,9 @@ Result<void, std::string> arm(MWBase::World& world, const std::string& weapon) {
 void setHands(MWBase::World& world, const MWMechanics::DrawState state) {
     const MWWorld::Ptr player = world.getPlayerPtr();
     MWMechanics::CreatureStats& stats = player.getClass().getCreatureStats(player);
-    if (stats.getDrawState() == state)
+    if (stats.getDrawState() == state) {
         return;
+    }
 
     // Built again for the reason `arm` is, so the stop opens on a body at rest and not partway
     // through putting its weapon away.
@@ -169,15 +177,17 @@ void setHands(MWBase::World& world, const MWMechanics::DrawState state) {
 void turnCollisionOff(MWBase::World& world) {
     // **Toggled until it is off, because the call reports rather than sets.** `tcl` is the same
     // call, and a session that had already used it would otherwise turn collision back on.
-    if (world.toggleCollisionMode())
+    if (world.toggleCollisionMode()) {
         world.toggleCollisionMode();
+    }
 }
 
 /// Turns it on again, which drops the player onto the ground under them
 /// (`World::adjustPosition`).
 void turnCollisionOn(MWBase::World& world) {
-    if (!world.toggleCollisionMode())
+    if (!world.toggleCollisionMode()) {
         world.toggleCollisionMode();
+    }
 }
 } // namespace
 
@@ -190,9 +200,10 @@ Result<Staging::Hold, std::string> Staging::stage(const Stop& stop, const Sessio
         ESM::Position where{};
         const ESM::RefId found = cell.isExterior() ? world.findExteriorPosition(cell.getSpelling(), where)
                                                    : world.findInteriorPosition(cell.getSpelling(), where);
-        if (found.empty())
+        if (found.empty()) {
             return Err{ std::format(
                 "no {} is called \"{}\"", cell.isExterior() ? "exterior" : "interior", cell.getSpelling()) };
+        }
 
         // Where the eye goes and not where the cell centres, where the stop says: the ring is the same either
         // way, and the body faces the look because a window is the player's own camera and that camera faces
@@ -221,24 +232,28 @@ Result<Staging::Hold, std::string> Staging::stage(const Stop& stop, const Sessio
     // Through the globals the console writes and not the clock's own setters, which are `MWWorld::World`'s
     // alone: `set gamehour to` and `set dayspassed to` are the same two calls, so a stop stands at an hour and
     // a day a player could have typed.
-    if (stop.mPlace.mSky.mHour.has_value())
+    if (stop.mPlace.mSky.mHour.has_value()) {
         world.setGlobalFloat(MWWorld::Globals::sGameHour, *stop.mPlace.mSky.mHour);
+    }
 
     // **The days passed and not the calendar's day of the month**, because the moons, the
     // window's note and the film's clock all read the days passed (`TimeStamp`), and `day` is the
     // date the calendar shows, clamped to at least one. The calendar is left as it stands.
-    if (stop.mPlace.mSky.mDay.has_value())
+    if (stop.mPlace.mSky.mDay.has_value()) {
         world.setGlobalInt(MWWorld::Globals::sDaysPassed, newGameDaysPassed() + *stop.mPlace.mSky.mDay);
+    }
 
-    if (stop.mPlace.mSky.mWeather.has_value())
+    if (stop.mPlace.mSky.mWeather.has_value()) {
         setWeather(world, *stop.mPlace.mSky.mWeather);
+    }
 
     // **Settled rather than crossed into**, which is what the game does when a player sleeps:
     // a stop asked to stand under a sky stands under it from its first frame rather than four
     // seconds later. A run that turns its sky crosses from there (`CameraDriver::beginSky`).
     if (stop.mPlace.mSky.mHour.has_value() || stop.mPlace.mSky.mDay.has_value()
-        || stop.mPlace.mSky.mWeather.has_value())
+        || stop.mPlace.mSky.mWeather.has_value()) {
         world.advanceTime(0.0, false);
+    }
 
     // Seeded again here, where the stop's frames begin (`SessionRequest::mRandomSeed` says why the engine's
     // start seed is not enough). All four generators: the process's, the world's own (`AiWander`, `Combat`,
@@ -257,8 +272,9 @@ Result<Staging::Hold, std::string> Staging::stage(const Stop& stop, const Sessio
     // speed its view names and leaves it wherever the line ends, and a dead player ends the game
     // (`State_Ended` on the frame the route arrived, on `island-crossing`), which strands every stop after this
     // one. `tgm` is the same call, so a run stands where a player who typed it would.
-    if (!world.getGodModeState())
+    if (!world.getGodModeState()) {
         world.toggleGodMode();
+    }
 
     // **The effect's base, as `ModNightEye` sets it**, which no spell's expiry takes away:
     // `Player::update` turns the magnitude into the renderer's factor on every frame.
@@ -274,10 +290,12 @@ Result<Staging::Hold, std::string> Staging::stage(const Stop& stop, const Sessio
     MWBase::Environment::get().getInputManager()->toggleControlSwitch("vanitymode", request.mVanity);
 
     if (!stop.mPlace.mStand.mArms.empty()) {
-        if (const Result<void, std::string> armed = arm(world, stop.mPlace.mStand.mArms); !armed.isOk())
+        if (const Result<void, std::string> armed = arm(world, stop.mPlace.mStand.mArms); !armed.isOk()) {
             return Err{ armed.error() };
-    } else
+        }
+    } else {
         setHands(world, request.mSpellHands ? MWMechanics::DrawState::Spell : MWMechanics::DrawState::Nothing);
+    }
 
     if (stop.mSchedule.mFreeCamera) {
         // The walls come off, because a view file names where a camera stands: half of them are inside a rock
@@ -320,8 +338,9 @@ Result<Staging::Hold, std::string> Staging::stage(const Stop& stop, const Sessio
     world.getTimeManager()->setSimulationTimeScale(0.0f);
     world.getTimeManager()->pause(sHold);
     const Hold hold{ .mScripts = world.getScriptsEnabled() };
-    if (hold.mScripts)
+    if (hold.mScripts) {
         world.toggleScripts();
+    }
     return hold;
 }
 
@@ -342,15 +361,17 @@ void Staging::closeMenus() {
     // box, which no pop closes. Only as many pops as there were menus, because a script told of a close may
     // open another, which the next frame closes: what stays is a pause the measurer reports.
     MWBase::WindowManager& windows = *MWBase::Environment::get().getWindowManager();
-    for (std::size_t open = windows.getGuiModeStack().size(); open > 0 && !windows.getGuiModeStack().empty(); --open)
+    for (std::size_t open = windows.getGuiModeStack().size(); open > 0 && !windows.getGuiModeStack().empty(); --open) {
         windows.popGuiMode(true);
+    }
 }
 
 void Staging::releaseHold(const Hold& hold) {
     MWBase::World& world = *MWBase::Environment::get().getWorld();
     world.getTimeManager()->unpause(sHold);
-    if (hold.mScripts && !world.getScriptsEnabled())
+    if (hold.mScripts && !world.getScriptsEnabled()) {
         world.toggleScripts();
+    }
 }
 
 bool Staging::pausedBeyondHold() {
@@ -365,8 +386,9 @@ bool Staging::pausedBeyondHold() {
 std::string Staging::describePause() {
     std::string why;
     visitPauseReasons([&](const PauseReason& reason) {
-        if (!why.empty())
+        if (!why.empty()) {
             why += ", ";
+        }
         why += reason.mKind == PauseReason::Kind::Tag ? std::format("the pause tag \"{}\"", reason.mName)
                                                       : std::string(reason.mName);
         return true;

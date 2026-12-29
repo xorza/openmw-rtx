@@ -45,8 +45,9 @@ struct DispatchNode
         , mRootStateSet(other.mRootStateSet) {
         mPasses.reserve(other.mPasses.size());
 
-        for (const auto& subpass : other.mPasses)
+        for (const auto& subpass : other.mPasses) {
             mPasses.emplace_back(subpass, copyOp);
+        }
     }
 
     ~DispatchNode() = default;
@@ -69,10 +70,12 @@ struct DispatchNode
             , mResolve(other.mResolve)
             , mSize(other.mSize)
             , mMipMap(other.mMipMap) {
-            if (other.mRenderTarget)
+            if (other.mRenderTarget) {
                 mRenderTarget = new osg::FrameBufferObject(*other.mRenderTarget, copyOp);
-            if (other.mRenderTexture)
+            }
+            if (other.mRenderTexture) {
                 mRenderTexture = new osg::Texture2D(*other.mRenderTexture, copyOp);
+            }
         }
 
         ~SubPass() = default;

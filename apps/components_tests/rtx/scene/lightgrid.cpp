@@ -49,8 +49,9 @@ std::vector<std::uint32_t> lampsIn(const LightGrid& grid, std::uint32_t x, std::
 /// How many lamps the runs hold between them, both keys.
 std::size_t entriesIn(const LightGrid& grid) {
     std::size_t entries = 0;
-    for (const Shaders::GpuLightCell& held : grid.getCells())
+    for (const Shaders::GpuLightCell& held : grid.getCells()) {
         entries += held.mCount[0] + held.mCount[1];
+    }
     return entries;
 }
 
@@ -171,8 +172,9 @@ TEST(RtxLightGridTest, theCellDoublesUntilBothBudgetsFitOrTheLampsReachOneCell) 
     // 262,144, so it doubles once more, to 19 cells an axis and 21 with the spare ones: 20^3
     // cells a lamp, 40,000 entries.
     std::array<Light, 5> greedy{};
-    for (Light& light : greedy)
+    for (Light& light : greedy) {
         light.mReach = 19456.0f;
+    }
 
     const LightGrid crowded = gridOf(greedy);
     EXPECT_FLOAT_EQ(crowded.getInverseCell(), 1.0f / 2048.0f) << "the entry count, at a legal cell count";
@@ -449,18 +451,22 @@ TEST(RtxLightGridTest, aListWithNoRoomLeftMakesTheGridAgain) {
         grid.rebuild(lights);
         return !grid.wasMadeAgain();
     };
-    for (std::uint32_t z = 0; z < 3; ++z)
-        for (std::uint32_t y = 0; y < 3; ++y)
-            for (std::uint32_t x = 0; x < 19; ++x)
+    for (std::uint32_t z = 0; z < 3; ++z) {
+        for (std::uint32_t y = 0; y < 3; ++y) {
+            for (std::uint32_t x = 0; x < 19; ++x) {
                 ASSERT_TRUE(carry(x, y, z)) << "lit, into cell (" << x << ", " << y << ", " << z << ")";
+            }
+        }
+    }
 
     lights[2].mIntensity = osg::Vec3f(-1.0f, -1.0f, -1.0f);
     grid.rebuild(lights);
     ASSERT_FALSE(grid.wasMadeAgain()) << "turned in the last cell";
     EXPECT_EQ(runIn(grid, cellAt(grid, 18, 2, 2), 1), std::vector<std::uint32_t>{ 2u });
 
-    for (std::uint32_t x = 17; x >= 13; --x)
+    for (std::uint32_t x = 17; x >= 13; --x) {
         ASSERT_TRUE(carry(x, 2, 2)) << "taking light, into cell " << x;
+    }
     EXPECT_FALSE(carry(12, 2, 2)) << "cell 12 found room in a list that has none";
 
     EXPECT_EQ(grid.getSize(), osg::Vec3ui(19u, 4u, 4u));
@@ -487,15 +493,18 @@ TEST(RtxLightGridTest, aRebuildMakesTheRunsABuildFromNothingWould) {
         light.mPosition = osg::Vec3f(next(500.0f, 3596.0f), next(500.0f, 3596.0f), next(400.0f, 624.0f));
         light.mReach = next(50.0f, 400.0f);
     };
-    for (std::int32_t lamp = 0; lamp < 30; ++lamp)
+    for (std::int32_t lamp = 0; lamp < 30; ++lamp) {
         place(lights.emplace_back());
+    }
 
     const auto runsOf = [](const LightGrid& grid) {
         std::vector<std::vector<std::uint32_t>> runs;
         const std::uint32_t cells = grid.getSize().x() * grid.getSize().y() * grid.getSize().z();
-        for (std::uint32_t cell = 0; cell < cells; ++cell)
-            for (std::uint32_t key = 0; key < 2; ++key)
+        for (std::uint32_t cell = 0; cell < cells; ++cell) {
+            for (std::uint32_t key = 0; key < 2; ++key) {
                 runs.push_back(runIn(grid, cell, key));
+            }
+        }
         return runs;
     };
 
@@ -509,13 +518,14 @@ TEST(RtxLightGridTest, aRebuildMakesTheRunsABuildFromNothingWould) {
         for (std::int32_t moves = 0; moves < 4; ++moves) {
             Light& light = lights[2 + static_cast<std::size_t>(next(0.0f, 30.0f))];
             const float roll = next(0.0f, 1.0f);
-            if (roll < 0.1f)
+            if (roll < 0.1f) {
                 light.mIntensity = -light.mIntensity - osg::Vec3f(0.0f, 0.0f, 1.0f);
-            else if (roll < 0.2f) {
+            } else if (roll < 0.2f) {
                 std::swap(light, lights[2 + static_cast<std::size_t>(next(0.0f, 30.0f))]);
                 ++traded;
-            } else
+            } else {
                 place(light);
+            }
         }
 
         grid.rebuild(lights);
@@ -526,9 +536,9 @@ TEST(RtxLightGridTest, aRebuildMakesTheRunsABuildFromNothingWould) {
         const std::vector<std::vector<std::uint32_t>> runs = runsOf(grid);
         ASSERT_EQ(runs, runsOf(fresh)) << "at step " << step;
 
-        if (grid.wasMadeAgain())
+        if (grid.wasMadeAgain()) {
             ++madeAgain;
-        else {
+        } else {
             for (std::size_t at = 0; at < runs.size(); ++at) {
                 if (runs[at] != had[at]) {
                     EXPECT_NE(

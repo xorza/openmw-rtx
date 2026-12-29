@@ -43,8 +43,9 @@ struct CellRef
 ESM::RecNameInts getType(const EsmLoader::EsmData& esmData, const ESM::RefId& refId) {
     const auto it
         = std::lower_bound(esmData.mRefIdTypes.begin(), esmData.mRefIdTypes.end(), refId, EsmLoader::LessById{});
-    if (it == esmData.mRefIdTypes.end() || it->mId != refId)
+    if (it == esmData.mRefIdTypes.end() || it->mId != refId) {
         return {};
+    }
     return it->mType;
 }
 
@@ -59,8 +60,9 @@ std::vector<CellRef> loadCellRefs(
         bool deleted = false;
         while (ESM::Cell::getNextRef(*reader, cellRef, deleted)) {
             const ESM::RecNameInts type = getType(esmData, cellRef.mRefID);
-            if (type == ESM::RecNameInts{})
+            if (type == ESM::RecNameInts{}) {
                 continue;
+            }
             cellRefs.emplace_back(deleted, type, cellRef.mRefNum, cellRef.mRefID, cellRef.mScale, cellRef.mPos);
         }
     }
@@ -84,11 +86,13 @@ void forEachObject(const ESM::Cell& cell, const EsmLoader::EsmData& esmData, con
 
     for (CellRef& cellRef : cellRefs) {
         VFS::Path::Normalized model(getModel(esmData, cellRef.mRefId, cellRef.mType));
-        if (model.empty())
+        if (model.empty()) {
             continue;
+        }
 
-        if (cellRef.mType != ESM::REC_STAT)
+        if (cellRef.mType != ESM::REC_STAT) {
             model = Misc::ResourceHelpers::correctActorModelPath(model, &vfs);
+        }
 
         std::shared_ptr<const Resource::BulletShape> shape = [&] {
             try {
@@ -101,8 +105,9 @@ void forEachObject(const ESM::Cell& cell, const EsmLoader::EsmData& esmData, con
             }
         }();
 
-        if (shape == nullptr)
+        if (shape == nullptr) {
             continue;
+        }
 
         switch (cellRef.mType) {
             case ESM::REC_ACTI:

@@ -99,10 +99,11 @@ public:
 
                         std::int32_t lutIndex = 0;
                         // Converting [-128; 127] WNAM range to [0; 255] index
-                        if (land != nullptr && (land->mDataTypes & ESM::Land::DATA_WNAM))
+                        if (land != nullptr && (land->mDataTypes & ESM::Land::DATA_WNAM)) {
                             lutIndex = static_cast<std::int32_t>(land->mWnam[static_cast<std::size_t>(vertexY) * 9
                                            + static_cast<std::size_t>(vertexX)])
                                 + 128;
+                        }
 
                         // Use getColor to handle all pixel format conversions automatically
                         osg::Vec4 color = mColorLut->getColor(static_cast<std::uint32_t>(lutIndex), 0);
@@ -162,8 +163,9 @@ GlobalMap::GlobalMap(Renderer& renderer, const std::shared_ptr<SceneUtil::WorkQu
     , mMaxY(0) {}
 
 GlobalMap::~GlobalMap() {
-    if (mWorkItem)
+    if (mWorkItem) {
         mWorkItem->waitTillDone();
+    }
 }
 
 void GlobalMap::render() {
@@ -214,15 +216,17 @@ void GlobalMap::exploreCell(std::int32_t cellX, std::int32_t cellY, LocalMap& lo
     ensureLoaded();
 
     std::shared_ptr<OffscreenView> tile = localMap.getMapView(cellX, cellY);
-    if (!tile)
+    if (!tile) {
         return;
+    }
 
     const std::int32_t cellSize = Settings::map().mGlobalMapCellSize;
     const std::int32_t originX = (cellX - mMinX) * cellSize;
     const std::int32_t originY = (cellY - mMinY) * cellSize;
 
-    if (cellX > mMaxX || cellX < mMinX || cellY > mMaxY || cellY < mMinY)
+    if (cellX > mMaxX || cellX < mMinX || cellY > mMaxY || cellY < mMinY) {
         return;
+    }
 
     mOverlay->paintTile(SceneUtil::ImageRegion{ originX, originY, cellSize, cellSize }, std::move(tile));
 }
@@ -273,16 +277,20 @@ void GlobalMap::read(ESM::GlobalMap& map) {
 
     const ESM::GlobalMap::Bounds& bounds = map.mBounds;
 
-    if (bounds.mMaxX - bounds.mMinX < 0)
+    if (bounds.mMaxX - bounds.mMinX < 0) {
         return;
-    if (bounds.mMaxY - bounds.mMinY < 0)
+    }
+    if (bounds.mMaxY - bounds.mMinY < 0) {
         return;
+    }
 
-    if (bounds.mMinX > bounds.mMaxX || bounds.mMinY > bounds.mMaxY)
+    if (bounds.mMinX > bounds.mMaxX || bounds.mMinY > bounds.mMaxY) {
         throw std::runtime_error("invalid map bounds");
+    }
 
-    if (map.mImageData.empty())
+    if (map.mImageData.empty()) {
         return;
+    }
 
     Files::IMemStream istream(map.mImageData.data(), map.mImageData.size());
 
@@ -307,8 +315,9 @@ void GlobalMap::read(ESM::GlobalMap& map) {
 
     // Size of one cell in image space
     std::int32_t cellImageSizeSrc = imageWidth / xLength;
-    if ((imageHeight / yLength) != cellImageSizeSrc)
+    if ((imageHeight / yLength) != cellImageSizeSrc) {
         throw std::runtime_error("cell size must be quadratic");
+    }
 
     // If cell bounds of the currently loaded content and the loaded savegame do not match,
     // we need to resize source/dest boxes to accommodate
@@ -316,8 +325,9 @@ void GlobalMap::read(ESM::GlobalMap& map) {
     const std::int32_t cellImageSizeDst = Settings::map().mGlobalMapCellSize;
 
     // Completely off-screen? -> no need to blit anything
-    if (bounds.mMaxX < mMinX || bounds.mMaxY < mMinY || bounds.mMinX > mMaxX || bounds.mMinY > mMaxY)
+    if (bounds.mMaxX < mMinX || bounds.mMaxY < mMinY || bounds.mMinX > mMaxX || bounds.mMinY > mMaxY) {
         return;
+    }
 
     std::int32_t leftDiff = (mMinX - bounds.mMinX);
     std::int32_t topDiff = (bounds.mMaxY - mMaxY);
@@ -371,8 +381,9 @@ void GlobalMap::ensureLoaded() {
 }
 
 void GlobalMap::asyncWritePng() {
-    if (mOverlay == nullptr)
+    if (mOverlay == nullptr) {
         return;
+    }
     // Use deep copy to avoid any sychronization
     mWritePng = std::make_shared<WritePng>(new osg::Image(mOverlay->getImage(), osg::CopyOp::DEEP_COPY_ALL));
     mWorkQueue->addWorkItem(mWritePng, /*front=*/true);

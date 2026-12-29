@@ -9,16 +9,18 @@ namespace MWWorld
 SafePtr::SafePtr(const Ptr& ptr)
     : mId(ptr.getCellRef().getRefNum())
     , mLastUpdate(MWBase::Environment::get().getWorldModel()->getPtrRegistryRevision()) {
-    if (mId.isSet())
+    if (mId.isSet()) {
         mPtr = ptr;
+    }
 }
 
 std::string SafePtr::toString() const {
     update();
-    if (mPtr.isEmpty())
+    if (mPtr.isEmpty()) {
         return "object" + mId.toString() + " (not found)";
-    else
+    } else {
         return mPtr.toString();
+    }
 }
 
 void SafePtr::update() const {

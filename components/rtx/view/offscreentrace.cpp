@@ -40,8 +40,9 @@ OffscreenTrace::OffscreenTrace(const PictureHost& host, const ViewRequest& reque
     , mExtentHeight(request.mHeight) {
     host.mRenderer.reservePicture(request.mWidth, request.mHeight);
 
-    if (request.mSubject == nullptr)
+    if (request.mSubject == nullptr) {
         return;
+    }
 
     mSubject = std::make_unique<Subject>();
 
@@ -85,12 +86,14 @@ std::optional<Viewpoint> OffscreenTrace::describeCamera() const {
         : makeOrthographicCameraFromView(mView, std::get<SceneUtil::Orthographic>(framing.mProjection).mWidth,
               std::get<SceneUtil::Orthographic>(framing.mProjection).mHeight, mExtentWidth, mExtentHeight,
               framing.mNear, framing.mFar);
-    if (!camera.has_value())
+    if (!camera.has_value()) {
         return std::nullopt;
+    }
 
     // `ViewRequest::mRowOrder` says why the GUI's copy comes out the other way up.
-    if (mRequest.mRowOrder == RowOrder::BottomFirst)
+    if (mRequest.mRowOrder == RowOrder::BottomFirst) {
         camera->mEyes.mWorld.mBasis.mUp = -camera->mEyes.mWorld.mBasis.mUp;
+    }
 
     return camera;
 }
@@ -102,14 +105,16 @@ bool OffscreenTrace::holdsRoom() const {
 bool OffscreenTrace::awaitsImages() const {
     // What residency still owes the picture's scene, a texture still arriving, which a redraw stands once it has;
     // and for a picture of the world, what the world's shown content still waits on.
-    if (mSubject == nullptr)
+    if (mSubject == nullptr) {
         return !mHost.mResidency.isSettled(SceneSlot::world(), HoldTier::Shown);
+    }
     return mHost.mResidency.owes(mSubject->mSlot.get());
 }
 
 bool OffscreenTrace::rebuildSubject(const osg::FrameStamp& posing, Released& releasing) {
-    if (mSubject == nullptr)
+    if (mSubject == nullptr) {
         return true;
+    }
 
     // Posed here, because a subtree in no graph is reached by no traversal but this one: the camera
     // callback the game hangs on a doll's subtree, which finds the head to look at, runs in an update.
@@ -176,14 +181,16 @@ bool OffscreenTrace::rebuildSubject(const osg::FrameStamp& posing, Released& rel
 
 bool OffscreenTrace::traceInto(const GuiSlot texture, const Copy copy) {
     const std::optional<Viewpoint> camera = describeCamera();
-    if (!camera.has_value())
+    if (!camera.has_value()) {
         return false;
+    }
 
     // Where the light stands, unit, in the sense `ViewRequest::mLight` states it and the
     // trace takes it.
     osg::Vec3f sun = mRequest.mLight.mDirection;
-    if (sun.length2() > 0.f)
+    if (sun.length2() > 0.f) {
         sun.normalize();
+    }
 
     const osg::Vec4f& clear = mRequest.mClear;
     return mHost.mRenderer.traceGuiTexture(texture, mSubject != nullptr ? mSubject->mSlot.get() : SceneSlot::world(),
@@ -204,17 +211,20 @@ bool OffscreenTrace::takeCopy(const GuiSlot texture, const std::span<std::uint8_
 }
 
 bool OffscreenTrace::pick(float x, float y, osg::NodePath& hit) {
-    if (mSubject == nullptr)
+    if (mSubject == nullptr) {
         return false;
+    }
 
     // Nothing is picked off a picture not yet taken.
     Subject& subject = *mSubject;
-    if (!subject.mPosedAt.has_value())
+    if (!subject.mPosedAt.has_value()) {
         return false;
+    }
 
     const std::optional<Viewpoint> camera = describeCamera();
-    if (!camera.has_value())
+    if (!camera.has_value()) {
         return false;
+    }
 
     // The trace's own rule, so a picture framed orthographically is picked along its parallel rays and
     // not fanned out from its eye: near plane to far, which a ray reaches at the distance its slant
@@ -257,8 +267,9 @@ bool OffscreenTrace::pick(float x, float y, osg::NodePath& hit) {
 
     subject.mNode->accept(visitor);
 
-    if (!intersector->containsIntersections())
+    if (!intersector->containsIntersections()) {
         return false;
+    }
 
     hit = intersector->getFirstIntersection().nodePath;
     return true;

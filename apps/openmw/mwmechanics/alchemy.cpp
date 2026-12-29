@@ -28,18 +28,21 @@ namespace
 constexpr std::size_t sNumEffects = 4;
 
 std::optional<MWMechanics::EffectKey> toKey(const ESM::Ingredient& ingredient, std::size_t i) {
-    if (ingredient.mData.mEffectID[i].empty())
+    if (ingredient.mData.mEffectID[i].empty()) {
         return {};
+    }
     ESM::RefId arg = ingredient.mData.mSkills[i];
-    if (arg.empty())
+    if (arg.empty()) {
         arg = ingredient.mData.mAttributes[i];
+    }
     return MWMechanics::EffectKey(ingredient.mData.mEffectID[i], arg);
 }
 
 bool containsEffect(const ESM::Ingredient& ingredient, const MWMechanics::EffectKey& effect) {
     for (std::size_t j = 0; j < sNumEffects; ++j) {
-        if (toKey(ingredient, j) == effect)
+        if (toKey(ingredient, j) == effect) {
             return true;
+        }
     }
     return false;
 }
@@ -53,19 +56,23 @@ std::vector<MWMechanics::EffectKey> MWMechanics::Alchemy::listEffects() const {
     // The player can affect effect order by placing ingredients into different slots
     std::vector<EffectKey> effects;
     for (std::size_t slotI = 0; slotI < mIngredients.size() - 1; ++slotI) {
-        if (mIngredients[slotI].isEmpty())
+        if (mIngredients[slotI].isEmpty()) {
             continue;
+        }
         const ESM::Ingredient* ingredient = mIngredients[slotI].get<ESM::Ingredient>()->mBase;
         for (std::size_t slotJ = slotI + 1; slotJ < mIngredients.size(); ++slotJ) {
-            if (mIngredients[slotJ].isEmpty())
+            if (mIngredients[slotJ].isEmpty()) {
                 continue;
+            }
             const ESM::Ingredient* ingredient2 = mIngredients[slotJ].get<ESM::Ingredient>()->mBase;
             for (std::size_t i = 0; i < sNumEffects; ++i) {
                 if (const auto key = toKey(*ingredient, i)) {
-                    if (std::find(effects.begin(), effects.end(), *key) != effects.end())
+                    if (std::find(effects.begin(), effects.end(), *key) != effects.end()) {
                         continue;
-                    if (containsEffect(*ingredient2, *key))
+                    }
+                    if (containsEffect(*ingredient2, *key)) {
                         effects.push_back(*key);
+                    }
                 }
             }
         }
@@ -82,14 +89,15 @@ void MWMechanics::Alchemy::applyTools(std::int32_t flags, float& value) const {
 
     std::int32_t setup = 0;
 
-    if (!mTools[static_cast<std::size_t>(tool)].isEmpty() && !mTools[ESM::Apparatus::Calcinator].isEmpty())
+    if (!mTools[static_cast<std::size_t>(tool)].isEmpty() && !mTools[ESM::Apparatus::Calcinator].isEmpty()) {
         setup = 1;
-    else if (!mTools[static_cast<std::size_t>(tool)].isEmpty())
+    } else if (!mTools[static_cast<std::size_t>(tool)].isEmpty()) {
         setup = 2;
-    else if (!mTools[ESM::Apparatus::Calcinator].isEmpty())
+    } else if (!mTools[ESM::Apparatus::Calcinator].isEmpty()) {
         setup = 3;
-    else
+    } else {
         return;
+    }
 
     float toolQuality = setup == 1 || setup == 2
         ? mTools[static_cast<std::size_t>(tool)].get<ESM::Apparatus>()->mBase->mData.mQuality
@@ -124,8 +132,9 @@ void MWMechanics::Alchemy::applyTools(std::int32_t flags, float& value) const {
     if (setup == 3 || !negative) {
         value += quality;
     } else {
-        if (quality == 0)
+        if (quality == 0) {
             throw std::runtime_error("invalid derived alchemy apparatus quality");
+        }
 
         value /= quality;
     }
@@ -135,8 +144,9 @@ void MWMechanics::Alchemy::updateEffects() {
     mEffects.clear();
     mValue = 0;
 
-    if (countIngredients() < 2 || mAlchemist.isEmpty() || mTools[ESM::Apparatus::MortarPestle].isEmpty())
+    if (countIngredients() < 2 || mAlchemist.isEmpty() || mTools[ESM::Apparatus::MortarPestle].isEmpty()) {
         return;
+    }
 
     // find effects
     std::vector<EffectKey> effects = listEffects();
@@ -171,8 +181,9 @@ void MWMechanics::Alchemy::updateEffects() {
                                     .find("fPotionT1MagMult")
                                     ->mValue.getFloat();
 
-        if (fPotionT1MagMul <= 0)
+        if (fPotionT1MagMul <= 0) {
             throw std::runtime_error("invalid gmst: fPotionT1MagMul");
+        }
 
         float fPotionT1DurMult = MWBase::Environment::get()
                                      .getESMStore()
@@ -180,8 +191,9 @@ void MWMechanics::Alchemy::updateEffects() {
                                      .find("fPotionT1DurMult")
                                      ->mValue.getFloat();
 
-        if (fPotionT1DurMult <= 0)
+        if (fPotionT1DurMult <= 0) {
             throw std::runtime_error("invalid gmst: fPotionT1DurMult");
+        }
 
         float magnitude = (magicEffect->mData.mFlags & ESM::MagicEffect::NoMagnitude)
             ? 1.0f
@@ -190,11 +202,13 @@ void MWMechanics::Alchemy::updateEffects() {
             ? 1.0f
             : (x / fPotionT1DurMult) / magicEffect->mData.mBaseCost;
 
-        if (!(magicEffect->mData.mFlags & ESM::MagicEffect::NoMagnitude))
+        if (!(magicEffect->mData.mFlags & ESM::MagicEffect::NoMagnitude)) {
             applyTools(magicEffect->mData.mFlags, magnitude);
+        }
 
-        if (!(magicEffect->mData.mFlags & ESM::MagicEffect::NoDuration))
+        if (!(magicEffect->mData.mFlags & ESM::MagicEffect::NoDuration)) {
             applyTools(magicEffect->mData.mFlags, duration);
+        }
 
         duration = roundf(duration);
         magnitude = roundf(magnitude);
@@ -203,10 +217,11 @@ void MWMechanics::Alchemy::updateEffects() {
             ESM::ENAMstruct effect;
             effect.mEffectID = effectKey.mId;
 
-            if (magicEffect->mData.mFlags & ESM::MagicEffect::TargetSkill)
+            if (magicEffect->mData.mFlags & ESM::MagicEffect::TargetSkill) {
                 effect.mSkill = effectKey.mArg;
-            else if (magicEffect->mData.mFlags & ESM::MagicEffect::TargetAttribute)
+            } else if (magicEffect->mData.mFlags & ESM::MagicEffect::TargetAttribute) {
                 effect.mAttribute = effectKey.mArg;
+            }
 
             effect.mRange = 0;
             effect.mArea = 0;
@@ -224,18 +239,21 @@ const ESM::Potion* MWMechanics::Alchemy::getRecord(const ESM::Potion& toFind) co
 
     MWWorld::Store<ESM::Potion>::iterator iter = potions.begin();
     for (; iter != potions.end(); ++iter) {
-        if (iter->mEffects.mList.size() != mEffects.size())
+        if (iter->mEffects.mList.size() != mEffects.size()) {
             continue;
+        }
 
         if (iter->mName != toFind.mName || iter->mScript != toFind.mScript
             || iter->mData.mWeight != toFind.mData.mWeight || iter->mData.mValue != toFind.mData.mValue
-            || iter->mData.mFlags != toFind.mData.mFlags)
+            || iter->mData.mFlags != toFind.mData.mFlags) {
             continue;
+        }
 
         // Don't choose an ID that came from the content files, would have unintended side effects
         // where alchemy can be used to produce quest-relevant items
-        if (!potions.isDynamic(iter->mId))
+        if (!potions.isDynamic(iter->mId)) {
             continue;
+        }
 
         bool mismatch = false;
 
@@ -252,21 +270,24 @@ const ESM::Potion* MWMechanics::Alchemy::getRecord(const ESM::Potion& toFind) co
             }
         }
 
-        if (!mismatch)
+        if (!mismatch) {
             return &(*iter);
+        }
     }
 
     return nullptr;
 }
 
 void MWMechanics::Alchemy::removeIngredients() {
-    for (auto& ingredient : mIngredients)
+    for (auto& ingredient : mIngredients) {
         if (!ingredient.isEmpty()) {
             ingredient.getContainerStore()->remove(ingredient, 1);
 
-            if (ingredient.getCellRef().getCount() < 1)
+            if (ingredient.getCellRef().getCount() < 1) {
                 ingredient = MWWorld::Ptr();
+            }
         }
+    }
 
     updateEffects();
 }
@@ -276,12 +297,15 @@ void MWMechanics::Alchemy::addPotion(const std::string& name) {
 
     newRecord.mData.mWeight = 0;
 
-    for (auto iter(beginIngredients()); iter != endIngredients(); ++iter)
-        if (!iter->isEmpty())
+    for (auto iter(beginIngredients()); iter != endIngredients(); ++iter) {
+        if (!iter->isEmpty()) {
             newRecord.mData.mWeight += iter->get<ESM::Ingredient>()->mBase->mData.mWeight;
+        }
+    }
 
-    if (countIngredients() > 0)
+    if (countIngredients() > 0) {
         newRecord.mData.mWeight /= static_cast<float>(countIngredients());
+    }
 
     newRecord.mData.mValue = mValue;
     newRecord.mData.mFlags = 0;
@@ -303,8 +327,9 @@ void MWMechanics::Alchemy::addPotion(const std::string& name) {
     newRecord.mEffects.populate(mEffects);
 
     const ESM::Potion* record = getRecord(newRecord);
-    if (!record)
+    if (!record) {
         record = MWBase::Environment::get().getESMStore()->insert(newRecord);
+    }
 
     mAlchemist.getClass().getContainerStore(mAlchemist).add(record->mId, 1);
 }
@@ -324,26 +349,31 @@ float MWMechanics::Alchemy::getAlchemyFactor() const {
 std::int32_t MWMechanics::Alchemy::countIngredients() const {
     std::int32_t ingredients = 0;
 
-    for (auto iter(beginIngredients()); iter != endIngredients(); ++iter)
-        if (!iter->isEmpty())
+    for (auto iter(beginIngredients()); iter != endIngredients(); ++iter) {
+        if (!iter->isEmpty()) {
             ++ingredients;
+        }
+    }
 
     return ingredients;
 }
 
 std::int32_t MWMechanics::Alchemy::countPotionsToBrew() const {
     Result readyStatus = getReadyStatus();
-    if (readyStatus != Result_Success)
+    if (readyStatus != Result_Success) {
         return 0;
+    }
 
     std::int32_t toBrew = -1;
 
-    for (auto iter(beginIngredients()); iter != endIngredients(); ++iter)
+    for (auto iter(beginIngredients()); iter != endIngredients(); ++iter) {
         if (!iter->isEmpty()) {
             std::int32_t count = iter->getCellRef().getCount();
-            if ((count > 0 && count < toBrew) || toBrew < 0)
+            if ((count > 0 && count < toBrew) || toBrew < 0) {
                 toBrew = count;
+            }
         }
+    }
 
     return toBrew;
 }
@@ -370,20 +400,25 @@ void MWMechanics::Alchemy::setAlchemist(const MWWorld::Ptr& npc) {
 
         std::int32_t type = ref->mBase->mData.mType;
 
-        if (type < 0 || std::cmp_greater_equal(type, mTools.size()))
+        if (type < 0 || std::cmp_greater_equal(type, mTools.size())) {
             throw std::runtime_error("invalid apparatus type");
+        }
 
-        if (prevTools[static_cast<std::size_t>(type)] == *iter)
+        if (prevTools[static_cast<std::size_t>(type)] == *iter) {
             mTools[static_cast<std::size_t>(type)] = *iter; // prefer the previous tool if still in the container
+        }
 
         if (!mTools[static_cast<std::size_t>(type)].isEmpty() && !prevTools[static_cast<std::size_t>(type)].isEmpty()
-            && mTools[static_cast<std::size_t>(type)] == prevTools[static_cast<std::size_t>(type)])
+            && mTools[static_cast<std::size_t>(type)] == prevTools[static_cast<std::size_t>(type)]) {
             continue;
+        }
 
-        if (!mTools[static_cast<std::size_t>(type)].isEmpty())
+        if (!mTools[static_cast<std::size_t>(type)].isEmpty()) {
             if (ref->mBase->mData.mQuality
-                <= mTools[static_cast<std::size_t>(type)].get<ESM::Apparatus>()->mBase->mData.mQuality)
+                <= mTools[static_cast<std::size_t>(type)].get<ESM::Apparatus>()->mBase->mData.mQuality) {
                 continue;
+            }
+        }
 
         mTools[static_cast<std::size_t>(type)] = *iter;
     }
@@ -420,18 +455,22 @@ std::int32_t MWMechanics::Alchemy::addIngredient(const MWWorld::Ptr& ingredient)
     // find a free slot
     std::int32_t slot = -1;
 
-    for (std::int32_t i = 0; std::cmp_less(i, mIngredients.size()); ++i)
+    for (std::int32_t i = 0; std::cmp_less(i, mIngredients.size()); ++i) {
         if (mIngredients[static_cast<std::size_t>(i)].isEmpty()) {
             slot = i;
             break;
         }
+    }
 
-    if (slot == -1)
+    if (slot == -1) {
         return -1;
+    }
 
-    for (const auto& eachIngredient : mIngredients)
-        if (!eachIngredient.isEmpty() && ingredient.getCellRef().getRefId() == eachIngredient.getCellRef().getRefId())
+    for (const auto& eachIngredient : mIngredients) {
+        if (!eachIngredient.isEmpty() && ingredient.getCellRef().getRefId() == eachIngredient.getCellRef().getRefId()) {
             return -1;
+        }
+    }
 
     mIngredients[static_cast<std::size_t>(slot)] = ingredient;
 
@@ -481,17 +520,21 @@ bool MWMechanics::Alchemy::knownEffect(std::size_t potionEffectIndex, const MWWo
 }
 
 MWMechanics::Alchemy::Result MWMechanics::Alchemy::getReadyStatus() const {
-    if (mTools[ESM::Apparatus::MortarPestle].isEmpty())
+    if (mTools[ESM::Apparatus::MortarPestle].isEmpty()) {
         return Result_NoMortarAndPestle;
+    }
 
-    if (countIngredients() < 2)
+    if (countIngredients() < 2) {
         return Result_LessThanTwoIngredients;
+    }
 
-    if (mPotionName.empty())
+    if (mPotionName.empty()) {
         return Result_NoName;
+    }
 
-    if (listEffects().empty())
+    if (listEffects().empty()) {
         return Result_NoEffects;
+    }
 
     return Result_Success;
 }
@@ -500,11 +543,13 @@ MWMechanics::Alchemy::Result MWMechanics::Alchemy::create(const std::string& nam
     setPotionName(name);
     Result readyStatus = getReadyStatus();
 
-    if (readyStatus == Result_NoEffects)
+    if (readyStatus == Result_NoEffects) {
         removeIngredients();
+    }
 
-    if (readyStatus != Result_Success)
+    if (readyStatus != Result_Success) {
         return readyStatus;
+    }
 
     MWBase::Environment::get().getWorld()->breakInvisibility(mAlchemist);
 
@@ -544,8 +589,9 @@ MWMechanics::Alchemy::Result MWMechanics::Alchemy::createSingle() {
 
 std::string MWMechanics::Alchemy::suggestPotionName() {
     std::vector<MWMechanics::EffectKey> effects = listEffects();
-    if (effects.empty())
+    if (effects.empty()) {
         return {};
+    }
 
     return effects.begin()->toString();
 }
@@ -563,8 +609,9 @@ std::vector<std::string> MWMechanics::Alchemy::effectsDescription(
     for (std::size_t i = 0; i < sNumEffects; ++i) {
         const auto effectID = data.mEffectID[i];
 
-        if (alchemySkill < fWortChanceValue * static_cast<float>(static_cast<std::int32_t>(i + 1)))
+        if (alchemySkill < fWortChanceValue * static_cast<float>(static_cast<std::int32_t>(i + 1))) {
             break;
+        }
 
         if (!effectID.empty()) {
             const ESM::Attribute* attribute = store->get<ESM::Attribute>().search(data.mAttributes[i]);

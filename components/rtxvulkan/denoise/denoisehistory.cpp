@@ -174,25 +174,31 @@ constexpr std::array<Declared, sDenoiseImages> sDeclared{ {
 /// Whether every image the digest takes is named by one row and no more.
 constexpr bool everyDigestedIsNamedOnce() {
     std::array<std::uint32_t, sDenoiserImageCount> named{};
-    for (const Declared& row : sDeclared)
-        if (row.mDigested.has_value())
+    for (const Declared& row : sDeclared) {
+        if (row.mDigested.has_value()) {
             ++named[static_cast<std::size_t>(*row.mDigested)];
+        }
+    }
     return std::ranges::all_of(named, [](const std::uint32_t count) { return count == 1; });
 }
 static_assert(everyDigestedIsNamedOnce(), "a denoiser image the digest takes that no row, or two, name");
 
 constexpr bool inOrder() {
-    for (std::size_t at = 0; at < sDeclared.size(); ++at)
-        if (static_cast<std::size_t>(sDeclared[at].mImage) != at)
+    for (std::size_t at = 0; at < sDeclared.size(); ++at) {
+        if (static_cast<std::size_t>(sDeclared[at].mImage) != at) {
             return false;
+        }
+    }
     return true;
 }
 
 constexpr bool loopsKeepTheirPrecision() {
-    for (const Declared& declared : sDeclared)
+    for (const Declared& declared : sDeclared) {
         if ((declared.mRole == Role::FedBack || declared.mRole == Role::InLoop)
-            && Shaders::mayRoundTowardNought(declared.mFormat) && declared.mStore != Store::RoundedAtRandom)
+            && Shaders::mayRoundTowardNought(declared.mFormat) && declared.mStore != Store::RoundedAtRandom) {
             return false;
+        }
+    }
     return true;
 }
 
@@ -226,11 +232,14 @@ constexpr const Declared& declaredOf(const DenoiseImage image) {
 }
 
 constexpr bool shadowRowsAreTheirFields() {
-    for (const ShadowRows& rows : sShadowRows)
-        for (const DenoiseImage image :
-            { rows.mMoments, rows.mHistory, rows.mScratch, rows.mVisibility, rows.mTiles, rows.mPenumbra, rows.mMask })
-            if (declaredOf(image).mFilter != rows.mFilter)
+    for (const ShadowRows& rows : sShadowRows) {
+        for (const DenoiseImage image : { rows.mMoments, rows.mHistory, rows.mScratch, rows.mVisibility, rows.mTiles,
+                 rows.mPenumbra, rows.mMask }) {
+            if (declaredOf(image).mFilter != rows.mFilter) {
                 return false;
+            }
+        }
+    }
     return true;
 }
 
@@ -246,9 +255,11 @@ constexpr bool isScratch(const Declared& declared) {
 constexpr std::array<std::optional<std::size_t>, sDenoiseImages> sScratchAt = [] {
     std::array<std::optional<std::size_t>, sDenoiseImages> at{};
     std::size_t next = 0;
-    for (const Declared& declared : sDeclared)
-        if (isScratch(declared))
+    for (const Declared& declared : sDeclared) {
+        if (isScratch(declared)) {
             at[static_cast<std::size_t>(declared.mImage)] = next++;
+        }
+    }
     return at;
 }();
 
@@ -281,20 +292,24 @@ DenoiseHistory::DenoiseHistory(const Device& device, const TracePast past)
 VkDeviceSize DenoiseHistory::bytesAt(
     const Device& device, const std::uint32_t width, const std::uint32_t height, const TracePast past) {
     VkDeviceSize bytes = 0;
-    for (const Declared& declared : sDeclared)
-        if (!isScratch(declared))
+    for (const Declared& declared : sDeclared) {
+        if (!isScratch(declared)) {
             bytes += Image::bytesFor(device.getLogical(), descriptionOf(declared, width, height))
                 * (declared.mPair && past == TracePast::Kept ? 2 : 1);
+        }
+    }
     return bytes;
 }
 
 void DenoiseHistory::declareScratch(
     const std::uint32_t width, const std::uint32_t height, std::vector<ArenaImage>& into) {
-    for (const Declared& declared : sDeclared)
-        if (isScratch(declared))
+    for (const Declared& declared : sDeclared) {
+        if (isScratch(declared)) {
             into.push_back(ArenaImage{ .mDescription = descriptionOf(declared, width, height),
                 .mSpan = spanOf(FrameStep::Denoise, FrameStep::Digest),
                 .mName = declared.mName });
+        }
+    }
 }
 
 std::size_t DenoiseHistory::getScratchCount() {
@@ -313,8 +328,9 @@ const ImageUse& DenoiseHistory::firstUseOf(const DenoiseImage image) const {
 
 void DenoiseHistory::resize(const std::uint32_t width, const std::uint32_t height) {
     for (const Declared& declared : sDeclared) {
-        if (isScratch(declared))
+        if (isScratch(declared)) {
             continue;
+        }
 
         const ImageDescription description = descriptionOf(declared, width, height);
         std::array<Image, 2>& images = mImages[static_cast<std::size_t>(declared.mImage)];
@@ -323,9 +339,10 @@ void DenoiseHistory::resize(const std::uint32_t width, const std::uint32_t heigh
             continue;
         }
 
-        for (std::size_t half = 0; half < images.size(); ++half)
+        for (std::size_t half = 0; half < images.size(); ++half) {
             images[half] = Image(MemoryUse::Frame, mDevice.getMakers(), description,
                 std::string(declared.mName) + "-" + std::to_string(half));
+        }
     }
 
     mTurns = TemporalTurns{};
@@ -351,9 +368,10 @@ const Image& DenoiseHistory::only(const DenoiseImage image) const {
 TemporalTurns::Step DenoiseHistory::turn(const TemporalFlags& runs, const std::uint32_t frame) {
     assert(!mImages[static_cast<std::size_t>(DenoiseImage::Colour)][0].isEmpty() && "a turn before resize");
     const TemporalTurns::Step step = mTurns.next(runs, frame);
-    for (std::size_t at = 0; at < sTemporals; ++at)
+    for (std::size_t at = 0; at < sTemporals; ++at) {
         assert((mPast == TracePast::Kept || !step.mRuns.mFlags[at] || step.mFresh.mFlags[at])
             && "a history read where the past is dropped and a pair is one image");
+    }
     mLast = step;
     return step;
 }
@@ -362,8 +380,9 @@ void DenoiseHistory::written(std::array<const Image*, sDenoiserImageCount>& into
     // Each row says which of the digest's images it is, and the table holds every one named once
     // (`everyDigestedIsNamedOnce`): nothing where what writes the row's did not run.
     for (const Declared& row : sDeclared) {
-        if (!row.mDigested.has_value())
+        if (!row.mDigested.has_value()) {
             continue;
+        }
         const Image& written = row.mPair ? now(row.mImage, mLast) : only(row.mImage);
         const bool wrote = mLast.mRuns[row.mFilter] && mLast.mRuns[row.mWrittenWith];
         into[static_cast<std::size_t>(*row.mDigested)] = wrote ? &written : nullptr;
@@ -378,23 +397,26 @@ void DenoiseHistory::discard(const VkCommandBuffer commands, const TemporalTurns
     // of what the frame writes whole.
     Barriers barriers(commands);
     for (const Declared& declared : sDeclared) {
-        if (!step.mRuns[declared.mFilter])
+        if (!step.mRuns[declared.mFilter]) {
             continue;
+        }
 
         const bool fresh = step.mFresh[declared.mFilter];
         if (declared.mPair && mPast == TracePast::Kept) {
             now(declared.mImage, step).addTransition(barriers, Use::sUndefined, Use::sComputeWrite);
-            if (fresh)
+            if (fresh) {
                 before(declared.mImage, step).addTransition(barriers, Use::sUndefined, Use::sComputeRead);
+            }
         }
         // One image both halves name: the frame writes it whole, and a pass binds it as last
         // frame's too, which a fresh history never reads, but which a binding states.
-        else if (declared.mPair)
+        else if (declared.mPair) {
             now(declared.mImage, step).addTransition(barriers, Use::sUndefined, Use::sComputeReadWrite);
-        else if (declared.mRole == Role::Scratch || declared.mRole == Role::InLoop)
+        } else if (declared.mRole == Role::Scratch || declared.mRole == Role::InLoop) {
             only(declared.mImage).addTransition(barriers, firstUseOf(declared.mImage), Use::sComputeWrite);
-        else if (fresh)
+        } else if (fresh) {
             only(declared.mImage).addTransition(barriers, Use::sUndefined, Use::sComputeRead);
+        }
     }
 
     // **A shadow field that does not run beside one that does is bound all the same**: one module
@@ -403,10 +425,13 @@ void DenoiseHistory::discard(const VkCommandBuffer commands, const TemporalTurns
     // what they held is nothing the field reads again, since one that does not run is fresh the
     // next time it does.
     const bool shadowRuns = step.mRuns[Temporal::SkyShadow] || step.mRuns[Temporal::LampShadow];
-    for (const ShadowRows& rows : sShadowRows)
-        if (shadowRuns && !step.mRuns[rows.mFilter])
-            for (const DenoiseImage image : { rows.mHistory, rows.mScratch, rows.mVisibility, rows.mTiles })
+    for (const ShadowRows& rows : sShadowRows) {
+        if (shadowRuns && !step.mRuns[rows.mFilter]) {
+            for (const DenoiseImage image : { rows.mHistory, rows.mScratch, rows.mVisibility, rows.mTiles }) {
                 only(image).addTransition(barriers, firstUseOf(image), Use::sComputeRead);
+            }
+        }
+    }
 
     barriers.flush();
 }

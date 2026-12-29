@@ -277,8 +277,9 @@ struct Frame
     /// test hold a derived number to three decimals over a stochastic renderer.
     float mean(std::size_t channel = 0) const {
         float sum = 0.0f;
-        for (std::size_t value = channel; value < mRadiance.size(); value += 4)
+        for (std::size_t value = channel; value < mRadiance.size(); value += 4) {
             sum += mRadiance[value];
+        }
 
         // A whole-number division on purpose.
         // NOLINTNEXTLINE(bugprone-integer-division)
@@ -302,8 +303,9 @@ struct Frame
     /// The root mean square of one channel over the frame.
     float rootMeanSquare(std::size_t channel = 0) const {
         float squares = 0.0f;
-        for (std::size_t value = channel; value < mRadiance.size(); value += 4)
+        for (std::size_t value = channel; value < mRadiance.size(); value += 4) {
             squares += mRadiance[value] * mRadiance[value];
+        }
 
         // A whole-number division on purpose.
         // NOLINTNEXTLINE(bugprone-integer-division)
@@ -313,8 +315,9 @@ struct Frame
     /// The byte a test names for one value: the display curve over a colour, and coverage,
     /// which the curve does not touch, over the fourth.
     std::uint8_t byte(std::size_t value) const {
-        if (value % 4 == 3)
+        if (value % 4 == 3) {
             return static_cast<std::uint8_t>(std::lround(std::clamp(mRadiance[value], 0.0f, 1.0f) * 255.0f));
+        }
 
         return encodeSrgb(mRadiance[value]);
     }
@@ -322,8 +325,9 @@ struct Frame
     /// Every value as its byte.
     std::vector<std::uint8_t> bytes() const {
         std::vector<std::uint8_t> all(mRadiance.size());
-        for (std::size_t value = 0; value < all.size(); ++value)
+        for (std::size_t value = 0; value < all.size(); ++value) {
             all[value] = byte(value);
+        }
 
         return all;
     }
@@ -495,13 +499,15 @@ void addFourLamps(SceneDesc& scene, const Place& at, std::uint32_t which = sFour
         { osg::Vec2f(-100.0f, 100.0f), osg::Vec3f(0.0f, 0.0f, 4000.0f) },
         { osg::Vec2f(100.0f, 100.0f), osg::Vec3f(4000.0f, 4000.0f, 0.0f) },
     } };
-    for (std::size_t lamp = 0; lamp < lamps.size(); ++lamp)
-        if ((which & (1u << lamp)) != 0u)
+    for (std::size_t lamp = 0; lamp < lamps.size(); ++lamp) {
+        if ((which & (1u << lamp)) != 0u) {
             scene.addLight(Light{
                 .mPosition = at(lamps[lamp].first),
                 .mIntensity = lamps[lamp].second,
                 .mReach = 500.0f,
             });
+        }
+    }
 }
 
 /// Where `addFourLamps` stands its lamps over a floor at nought: sixty units up.
@@ -554,10 +560,11 @@ protected:
         mProbe.setSea(shot.mSea);
         mRenderer.setAnisotropy(shot.mAnisotropy);
         mRenderer.setGamma(shot.mGamma);
-        if (shot.mSetScene)
+        if (shot.mSetScene) {
             setWorld(scene, textures);
-        else
+        } else {
             Testing::standerOf(mRenderer).placeScene(mRenderer, Rtx::SceneSlot::world(), scene);
+        }
     }
 
     /// Draws `scene` at `size` square and returns the last frame of the shot.
@@ -577,8 +584,9 @@ protected:
         // sum to be divided back down.
         const auto collect = [&] {
             const std::optional<FrameResult> finished = mRenderer.finishFrame();
-            if (!finished.has_value())
+            if (!finished.has_value()) {
                 throw std::runtime_error("the renderer drew a frame and gave none back");
+            }
 
             frame.mHits = finished->mHits;
             frame.mNotFinite.add(finished->mNotFinite);
@@ -587,12 +595,14 @@ protected:
         for (std::uint32_t at = 0; at < drawn; ++at) {
             Shaders::VisibilityConstants sampled = camera;
             sampled.mNightEye = shot.mNightEye;
-            if (shot.mFrames > 0)
+            if (shot.mFrames > 0) {
                 sampled.mFrame = shot.mFirstFrame + at;
+            }
             const double waterSeconds
                 = static_cast<double>(shot.mFirstFrame + at) * static_cast<double>(shot.mWaterStep);
-            if (shot.mWaterStep > 0.0f)
+            if (shot.mWaterStep > 0.0f) {
                 sampled.mWaterTime = splitSeconds(waterSeconds);
+            }
             mProbe.traceFrame(sampled,
                 FrameOptions{ .mAccumulate = shot.mFrames > 0 && shot.mAverage ? at + 1 : 0,
                     .mWorldSinceLast = shot.mWorldSinceLast,
@@ -620,8 +630,9 @@ protected:
                 collect();
                 readFrame(size, frame);
                 shot.mEachFrame(frame);
-            } else if (at > 0)
+            } else if (at > 0) {
                 collect();
+            }
         }
 
         if (!shot.mEachFrame) {
@@ -646,8 +657,9 @@ protected:
         const Frame frame = shoot(makeWall(identities), {}, camera, size);
 
         std::vector<float> luminance(std::size_t{ size } * size);
-        for (std::size_t i = 0; i < luminance.size(); ++i)
+        for (std::size_t i = 0; i < luminance.size(); ++i) {
             luminance[i] = frame.at(i * 4);
+        }
         return luminance;
     }
 
@@ -700,8 +712,9 @@ protected:
         SceneIdentities identities;
 
         SceneDesc scene = makeWall(identities);
-        if (colour.has_value())
+        if (colour.has_value()) {
             addPane(scene, pane, *colour, fade);
+        }
 
         const Shaders::VisibilityConstants camera = wallCamera(size, irradiance);
 
@@ -741,8 +754,9 @@ protected:
             const float away = -60.0f + apart * static_cast<float>(at);
 
             std::array<osg::Vec3f, 4> pane = uprightQuadAt(10.0f, away);
-            for (osg::Vec3f& corner : pane)
+            for (osg::Vec3f& corner : pane) {
                 corner.x() -= away;
+            }
 
             addPane(
                 scene, pane, layers[at], 1.0f, false, at < onArms ? InstanceClass::FirstPerson : InstanceClass::Static);
@@ -797,9 +811,10 @@ protected:
     template <class T>
     static void requireFrame(const std::vector<T>& read, std::uint32_t size) {
         const std::size_t wanted = std::size_t{ size } * size * 4;
-        if (read.size() != wanted)
+        if (read.size() != wanted) {
             throw std::runtime_error("a probe read back " + std::to_string(read.size()) + " values where a "
                 + std::to_string(size) + " by " + std::to_string(size) + " frame is " + std::to_string(wanted));
+        }
     }
 
 private:
@@ -807,10 +822,11 @@ private:
     /// trace's own answer where something does, which a test of the upscaler holds the
     /// reconstruction to.
     void readFrame(std::uint32_t size, Frame& frame) {
-        if (upscales(mRenderer.getProfile().mUpscale))
+        if (upscales(mRenderer.getProfile().mUpscale)) {
             mProbe.readComposite(frame.mRadiance);
-        else
+        } else {
             mProbe.readShownRadiance(frame.mRadiance);
+        }
         requireFrame(frame.mRadiance, size);
     }
 
@@ -828,8 +844,9 @@ private:
         for (const TextureIndex slot : everyRow<TextureIndex>(mNumbered.size())) {
             TextureData& numbered = mNumbered[slot.at()];
             numbered.mSlot = slot;
-            if (rows.holds(slot) && scene.textures().isLive(slot))
+            if (rows.holds(slot) && scene.textures().isLive(slot)) {
                 numbered.mEncoding = rows[slot].mEncoding;
+            }
         }
 
         return mNumbered;

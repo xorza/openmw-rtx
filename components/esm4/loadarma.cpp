@@ -48,19 +48,21 @@ void ESM4::ArmorAddon::load(ESM4::Reader& reader) {
                 reader.getZString(mEditorId);
                 break;
             case ESM::fourCC("MOD2"):
-                if (mGameFormat == ESM::GameFormat::FO3 || mGameFormat == ESM::GameFormat::FNV)
+                if (mGameFormat == ESM::GameFormat::FO3 || mGameFormat == ESM::GameFormat::FNV) {
                     reader.getZString(mModelMaleWorld);
-                else
+                } else {
                     reader.getZString(mModelMale);
+                }
                 break;
             case ESM::fourCC("MOD3"):
                 reader.getZString(mModelFemale);
                 break;
             case ESM::fourCC("MOD4"):
-                if (mGameFormat == ESM::GameFormat::FO3 || mGameFormat == ESM::GameFormat::FNV)
+                if (mGameFormat == ESM::GameFormat::FO3 || mGameFormat == ESM::GameFormat::FNV) {
                     reader.getZString(mModelFemaleWorld);
-                else
+                } else {
                     reader.skipSubRecordData(); // TES5, FO4: male 1st-person model
+                }
                 break;
             case ESM::fourCC("MOD5"):
                 reader.skipSubRecordData(); // TES5, FO4: female 1st-person model
@@ -109,8 +111,9 @@ void ESM4::ArmorAddon::load(ESM4::Reader& reader) {
                 mBodyTemplate.unknown2 = 0; // probably padding
                 mBodyTemplate.unknown3 = 0; // probably padding
                 mBodyTemplate.type = 0;
-                if (subHdr.dataSize == 8)
+                if (subHdr.dataSize == 8) {
                     reader.get(mBodyTemplate.type);
+                }
 
                 break;
             case ESM::fourCC("DNAM"):
@@ -125,8 +128,9 @@ void ESM4::ArmorAddon::load(ESM4::Reader& reader) {
                     reader.get(mDetectionSoundValue);
                     reader.get(unknownInt8);
                     reader.get(mWeaponAdjust);
-                } else
+                } else {
                     reader.skipSubRecordData();
+                }
                 break;
             case ESM::fourCC("MO2T"): // FIXME: should group with MOD2
             case ESM::fourCC("MO2S"): // FIXME: should group with MOD2

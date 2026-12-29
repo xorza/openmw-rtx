@@ -76,23 +76,26 @@ void ESM4::Creature::load(ESM4::Reader& reader) {
                 reader.getFormId(mScriptId);
                 break;
             case ESM::fourCC("AIDT"):
-                if (subHdr.dataSize == 20) // FO3
+                if (subHdr.dataSize == 20) { // FO3
                     reader.skipSubRecordData();
-                else
+                } else {
                     reader.get(mAIData); // 12 bytes
+                }
                 break;
             case ESM::fourCC("ACBS"):
                 // if (format == ESM::GameFormat::FO3 || format == ESM::GameFormat::FNV)
-                if (subHdr.dataSize == 24)
+                if (subHdr.dataSize == 24) {
                     reader.get(mBaseConfig);
-                else
+                } else {
                     reader.get(&mBaseConfig, 16); // TES4
+                }
                 break;
             case ESM::fourCC("DATA"):
-                if (subHdr.dataSize == 17) // FO3
+                if (subHdr.dataSize == 17) { // FO3
                     reader.skipSubRecordData();
-                else
+                } else {
                     reader.get(mData);
+                }
                 break;
             case ESM::fourCC("ZNAM"):
                 reader.getFormId(mCombatStyle);
@@ -125,8 +128,9 @@ void ESM4::Creature::load(ESM4::Reader& reader) {
                 reader.getZString(mBloodDecal);
                 break;
             case ESM::fourCC("NIFZ"):
-                if (!reader.getZeroTerminatedStringArray(mNif))
+                if (!reader.getZeroTerminatedStringArray(mNif)) {
                     throw std::runtime_error("CREA NIFZ data read error");
+                }
                 break;
             case ESM::fourCC("NIFT"): {
                 if (subHdr.dataSize != 4) // FIXME: FO3
@@ -135,17 +139,20 @@ void ESM4::Creature::load(ESM4::Reader& reader) {
                     break;
                 }
 
-                if (subHdr.dataSize != 4)
+                if (subHdr.dataSize != 4) {
                     throw std::runtime_error("CREA NIFT datasize error");
+                }
                 std::uint32_t nift = 0;
                 reader.get(nift);
-                if (nift)
+                if (nift) {
                     Log(Debug::Verbose) << "CREA NIFT " << mId << ", non-zero " << nift;
+                }
                 break;
             }
             case ESM::fourCC("KFFZ"):
-                if (!reader.getZeroTerminatedStringArray(mKf))
+                if (!reader.getZeroTerminatedStringArray(mKf)) {
                     throw std::runtime_error("CREA KFFZ data read error");
+                }
                 break;
             case ESM::fourCC("TPLT"):
                 reader.getFormId(mBaseTemplate);

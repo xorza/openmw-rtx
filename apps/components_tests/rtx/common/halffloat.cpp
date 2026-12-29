@@ -16,8 +16,9 @@ TEST(RtxHalfFloatTest, everyHalfComesBackAsItself) {
     for (std::uint32_t bits = 0; bits <= 0xffffu; ++bits) {
         const auto half = static_cast<std::uint16_t>(bits);
         const bool nan = (half & 0x7c00u) == 0x7c00u && (half & 0x3ffu) != 0;
-        if (nan)
+        if (nan) {
             continue;
+        }
         ASSERT_EQ(toHalf(fromHalf(half)), half) << "half " << bits;
     }
 }

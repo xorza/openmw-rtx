@@ -40,8 +40,9 @@ struct Residents : ResidentRows<Resident, Row>
 std::vector<std::uint32_t> resting(Residents& rows) {
     rows.settleResting();
     std::vector<std::uint32_t> order;
-    for (Row row = rows.getResting().first(); row != sNoRow; row = rows.getRows()[row].mRest.mAfter)
+    for (Row row = rows.getResting().first(); row != sNoRow; row = rows.getRows()[row].mRest.mAfter) {
         order.push_back(row.at());
+    }
     return order;
 }
 

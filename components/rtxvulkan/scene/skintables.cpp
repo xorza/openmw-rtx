@@ -79,8 +79,9 @@ void SkinTables::grow(Batch& batch, const SceneRoom& reach) {
 
     // Every other pose of a copy reaches it in the placement that dispatches over it, so a pose
     // table is not kept across a growth.
-    for (GrowableBuffer& poses : mPoses.live())
+    for (GrowableBuffer& poses : mPoses.live()) {
         poses.ensure(VkDeviceSize{ reach.mPoseWords } * sizeof(PoseWord));
+    }
 }
 
 void SkinTables::write(Uploads& uploads, const SceneDesc& scene, const std::span<const MeshIndex> meshes,
@@ -88,8 +89,9 @@ void SkinTables::write(Uploads& uploads, const SceneDesc& scene, const std::span
     const auto ranges = scene.meshes().getRows();
     for (const MeshIndex index : meshes) {
         const MeshRange& mesh = ranges[index];
-        if (!mesh.mDeformed.has_value() || mesh.mVertices.mCount == 0)
+        if (!mesh.mDeformed.has_value() || mesh.mVertices.mCount == 0) {
             continue;
+        }
 
         const VkDeviceSize bind = mesh.mDeformed->mBindOffset;
         const MeshGeometry geometry = scene.meshes().getArrival(index);
@@ -100,7 +102,7 @@ void SkinTables::write(Uploads& uploads, const SceneDesc& scene, const std::span
 
     const DeformerTable& table = scene.deformers();
     const auto rows = table.getRows();
-    for (const DeformerIndex index : deformers)
+    for (const DeformerIndex index : deformers) {
         std::visit(
             [&]<class By>(const By& by) {
                 if constexpr (std::is_same_v<By, Rig>) {
@@ -109,18 +111,21 @@ void SkinTables::write(Uploads& uploads, const SceneDesc& scene, const std::span
                     uploads.write(mInfluences.get(),
                         VkDeviceSize{ by.mInfluences.mOffset } * sizeof(Shaders::GpuInfluence),
                         std::as_bytes(by.mInfluences.in(table.getInfluences())));
-                } else
+                } else {
                     uploads.write(mMorphOffsets.get(), VkDeviceSize{ by.mOffsets.mOffset } * sizeof(osg::Vec3f),
                         std::as_bytes(by.mOffsets.in(table.getMorphOffsets())));
+                }
             },
             rows[index].mBy);
+    }
 
     // The arrivals' poses into the first copy alone. Every other pose of a copy reaches it in the
     // placement that dispatches over it, and the other copies owe the arrivals theirs.
     for (const MeshIndex index : posed) {
         const MeshRange& mesh = ranges[index];
-        if (!mesh.mDeformed.has_value())
+        if (!mesh.mDeformed.has_value()) {
             continue;
+        }
 
         uploads.write(mPoses.at(FrameSlot{}).get(), VkDeviceSize{ mesh.mDeformed->mPoseOffset } * sizeof(PoseWord),
             std::as_bytes(scene.deformers().getMeshPose(*mesh.mDeformed)));
@@ -188,8 +193,9 @@ VkDeviceAddress SkinTables::getMorphOffsets(const Morph& morph) const {
 VkDeviceSize SkinTables::getBytes() const {
     VkDeviceSize total = mBindPositions.get().getSize() + mBindNormals.get().getSize() + mBindTangents.get().getSize()
         + mRuns.get().getSize() + mInfluences.get().getSize() + mMorphOffsets.get().getSize();
-    for (const GrowableBuffer& poses : mPoses.live())
+    for (const GrowableBuffer& poses : mPoses.live()) {
         total += poses.get().getSize();
+    }
 
     return total;
 }

@@ -29,12 +29,14 @@ public:
         , mCollisionFilterGroup(group) {}
 
     bool process(const btBroadphaseProxy* proxy) override {
-        if (mResult)
+        if (mResult) {
             return false;
+        }
         const auto collisionObject = static_cast<btCollisionObject*>(proxy->m_clientObject);
         if (mIgnore == collisionObject || !needsCollision(*proxy)
-            || !testAabbAgainstSphere(proxy->m_aabbMin, proxy->m_aabbMax, mPosition, mRadius))
+            || !testAabbAgainstSphere(proxy->m_aabbMin, proxy->m_aabbMax, mPosition, mRadius)) {
             return true;
+        }
         mResult = true;
         return !mResult;
     }

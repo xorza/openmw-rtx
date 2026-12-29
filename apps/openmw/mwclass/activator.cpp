@@ -94,8 +94,9 @@ MWGui::ToolTipInfo Activator::getToolTipInfo(const MWWorld::ConstPtr& ptr, std::
 
 std::unique_ptr<MWWorld::Action> Activator::activate(const MWWorld::Ptr& ptr, const MWWorld::Ptr& actor) const {
     std::unique_ptr<MWWorld::Action> werewolfAction = getWerewolfRefusalAction(actor);
-    if (werewolfAction)
+    if (werewolfAction) {
         return werewolfAction;
+    }
 
     return std::make_unique<MWWorld::NullAction>();
 }
@@ -126,46 +127,61 @@ ESM::RefId Activator::getSoundIdFromSndGen(const MWWorld::Ptr& ptr, std::string_
     if (!creatureId.empty()) {
         std::vector<const ESM::SoundGenerator*> sounds;
         for (const auto& sound : store.get<ESM::SoundGenerator>()) {
-            if (type == sound.mType && !sound.mCreature.empty() && creatureId == sound.mCreature)
+            if (type == sound.mType && !sound.mCreature.empty() && creatureId == sound.mCreature) {
                 sounds.push_back(&sound);
-            if (type == sound.mType && sound.mCreature.empty())
+            }
+            if (type == sound.mType && sound.mCreature.empty()) {
                 fallbacksounds.push_back(&sound);
+            }
         }
 
-        if (!sounds.empty())
+        if (!sounds.empty()) {
             return sounds[Misc::Rng::rollDice(sounds.size(), prng)]->mSound;
-        if (!fallbacksounds.empty())
+        }
+        if (!fallbacksounds.empty()) {
             return fallbacksounds[Misc::Rng::rollDice(fallbacksounds.size(), prng)]->mSound;
+        }
     } else {
         // The activator doesn't have a corresponding creature ID, but we can try to use the defaults
-        for (const auto& sound : store.get<ESM::SoundGenerator>())
-            if (type == sound.mType && sound.mCreature.empty())
+        for (const auto& sound : store.get<ESM::SoundGenerator>()) {
+            if (type == sound.mType && sound.mCreature.empty()) {
                 fallbacksounds.push_back(&sound);
+            }
+        }
 
-        if (!fallbacksounds.empty())
+        if (!fallbacksounds.empty()) {
             return fallbacksounds[Misc::Rng::rollDice(fallbacksounds.size(), prng)]->mSound;
+        }
     }
 
     return ESM::RefId();
 }
 
 std::int32_t Activator::getSndGenTypeFromName(std::string_view name) {
-    if (name == "left")
+    if (name == "left") {
         return ESM::SoundGenerator::LeftFoot;
-    if (name == "right")
+    }
+    if (name == "right") {
         return ESM::SoundGenerator::RightFoot;
-    if (name == "swimleft")
+    }
+    if (name == "swimleft") {
         return ESM::SoundGenerator::SwimLeft;
-    if (name == "swimright")
+    }
+    if (name == "swimright") {
         return ESM::SoundGenerator::SwimRight;
-    if (name == "moan")
+    }
+    if (name == "moan") {
         return ESM::SoundGenerator::Moan;
-    if (name == "roar")
+    }
+    if (name == "roar") {
         return ESM::SoundGenerator::Roar;
-    if (name == "scream")
+    }
+    if (name == "scream") {
         return ESM::SoundGenerator::Scream;
-    if (name == "land")
+    }
+    if (name == "land") {
         return ESM::SoundGenerator::Land;
+    }
 
     throw std::runtime_error("Unexpected soundgen type: " + std::string(name));
 }

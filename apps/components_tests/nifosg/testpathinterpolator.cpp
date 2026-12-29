@@ -33,9 +33,10 @@ struct NifOsgPathInterpolatorTest : testing::Test
 
     void setPath(const std::vector<osg::Vec3f>& points) {
         mPath.mKeyList->mKeys.clear();
-        for (std::size_t i = 0; i < points.size(); ++i)
+        for (std::size_t i = 0; i < points.size(); ++i) {
             mPath.mKeyList->mKeys.push_back(
                 { static_cast<float>(i) / static_cast<float>(points.size() - 1), { points[i], {}, {} } });
+        }
     }
 
     void setLeftHandCircle(float radius) {
@@ -81,8 +82,9 @@ TEST_F(NifOsgPathInterpolatorTest, shouldUseKeyTimeWithoutConstantVelocity) {
 TEST_F(NifOsgPathInterpolatorTest, shouldUsePartOfLengthWithConstantVelocity) {
     setPath({ { 0, 0, 0 }, { 10, 0, 0 }, { 100, 0, 0 } });
     const std::int32_t flags = Flags::Flag_OpenCurve | Flags::Flag_ConstVelocity;
-    for (float time : { 0.f, 0.05f, 0.25f, 0.5f, 1.f })
+    for (float time : { 0.f, 0.05f, 0.25f, 0.5f, 1.f }) {
         expectNear(getTranslation(flags, time), { 100 * time, 0, 0 }, 0.05f);
+    }
 }
 
 TEST_F(NifOsgPathInterpolatorTest, shouldStopAtEndsOfOpenCurve) {

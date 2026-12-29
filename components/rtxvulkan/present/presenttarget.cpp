@@ -47,16 +47,18 @@ bool PresentTarget::isAt(const VkExtent2D extent, const PictureRange range) cons
 }
 
 void PresentTarget::resize(const Device& device, const VkExtent2D extent, const PictureRange range) {
-    if (isAt(extent, range))
+    if (isAt(extent, range)) {
         return;
+    }
 
     mPicture = Image(MemoryUse::Frame, device.getMakers(), pictureDescription(extent, range), "picture");
     mShown = Image(MemoryUse::Frame, device.getMakers(), shownDescription(extent, range), "shown");
     mRange = range;
     // Any headroom the range holds: black, which both are cleared to, stands under every curve's start.
     mCurve = PictureCurve{ .mHeadroom = range == PictureRange::Hdr ? 2.0f : 1.0f, .mInverseGamma = 1.0f };
-    if (range == PictureRange::Hdr && !mSdrRead.has_value())
+    if (range == PictureRange::Hdr && !mSdrRead.has_value()) {
         mSdrRead.emplace(device);
+    }
 
     device.getPool().submitAndWait([&](VkCommandBuffer commands) {
         const VkClearColorValue black{ .float32 = { 0.0f, 0.0f, 0.0f, 1.0f } };
@@ -93,12 +95,14 @@ Image* PresentTarget::beginPicture(const Device& device, const bool deep, const 
     mCurve = curve;
     mShownCurrent = false;
     mDeepCurrent = deep;
-    if (!deep)
+    if (!deep) {
         return nullptr;
+    }
 
     // Left undefined: the curve writes it whole before anything reads it.
-    if (mDeep.isEmpty())
+    if (mDeep.isEmpty()) {
         mDeep = Image(MemoryUse::Frame, device.getMakers(), deepDescription(getExtent()), "deep picture");
+    }
 
     return &mDeep;
 }

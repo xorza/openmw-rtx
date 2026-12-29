@@ -78,8 +78,9 @@ TEST_F(RtxVisibilityTest, aRotatedInstanceRendersAsIfItsVerticesHadBeenMoved) {
     addQuad(placedByInstance, local, std::nullopt, transform);
 
     std::array<osg::Vec3f, 4> moved{};
-    for (std::size_t i = 0; i < local.size(); ++i)
+    for (std::size_t i = 0; i < local.size(); ++i) {
         moved[i] = local[i] * transform;
+    }
 
     SceneDesc placedByVertex(identities);
     addQuad(placedByVertex, moved);
@@ -166,8 +167,9 @@ TEST_F(RtxVisibilityTest, aFrameDrawnThroughTheWholeTupleIsTheFrameItsOwnTupleDr
         const SceneDesc scene = sea ? makeFlooded(identities, 4000.0f, 200.0f) : makeWall(identities);
         Shaders::VisibilityConstants camera
             = sea ? grazingTheWater(size) : wallCamera(size, osg::Vec3f(2.0f, 1.5f, 1.0f));
-        if (sea)
+        if (sea) {
             litThroughWater(camera);
+        }
 
         mProbe.setTuplesMade(true);
         const Frame own = shoot(scene, {}, camera, size);
@@ -235,8 +237,9 @@ TEST_F(RtxVisibilityTest, aWallLargerThanTheFrameIsHitByEveryRay) {
     SceneDesc bare(identities);
     addQuad(bare, sWallQuad, sNoRow);
     const Frame white = shoot(bare, {}, camera, size, Shot{ .mShow = SurfaceView::Albedo });
-    for (std::size_t channel = 0; channel < 3; ++channel)
+    for (std::size_t channel = 0; channel < 3; ++channel) {
         EXPECT_EQ(white.byte(centreValueOf(size) + channel), 255) << "channel " << channel;
+    }
 
     // The same frame, measured rather than held, with the arithmetic worked out by hand: a flat frame
     // is the one input whose exposure can be, and doing it goes through the binning, which a check
@@ -403,8 +406,9 @@ TEST_F(RtxVisibilityTest, theDitherKeepsAFlatGreysMeanInsideItsByte) {
         shoot(bare, {}, camera, size, Shot{ .mExposure = exposure, .mShow = SurfaceView::Albedo });
         mRenderer.readPixels(plain);
         ASSERT_EQ(plain.size(), std::size_t{ size } * size * 4);
-        for (std::size_t i = 0; i < plain.size(); ++i)
+        for (std::size_t i = 0; i < plain.size(); ++i) {
             ASSERT_EQ(plain[i], i % 4 == 3 ? 255 : byte) << "undithered value " << i << " at " << level;
+        }
 
         double sum = 0.0;
         std::array<std::size_t, 3> counts{};
@@ -664,8 +668,9 @@ TEST_F(RtxVisibilityTest, aMotionVectorSaysWhereItsSurfaceWasAndNotWhereTheWorld
     const auto motionFrom = [&](const osg::Vec3f& somewhere, float away, const osg::Vec3f& eye, const osg::Vec3f& at) {
         SceneDesc scene(identities);
         std::array<osg::Vec3f, 4> wall = wallAt(away);
-        for (osg::Vec3f& corner : wall)
+        for (osg::Vec3f& corner : wall) {
             corner += somewhere;
+        }
 
         addQuad(scene, wall);
 

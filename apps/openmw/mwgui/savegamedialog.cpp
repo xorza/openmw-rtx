@@ -72,8 +72,9 @@ void SaveGameDialog::onSlotActivated(MyGUI::ListBox* sender, std::size_t pos) {
 void SaveGameDialog::onSlotMouseClick(MyGUI::ListBox* sender, std::size_t pos) {
     onSlotSelected(sender, pos);
 
-    if (pos != MyGUI::ITEM_NONE && MyGUI::InputManager::getInstance().isShiftPressed())
+    if (pos != MyGUI::ITEM_NONE && MyGUI::InputManager::getInstance().isShiftPressed()) {
         confirmDeleteSave();
+    }
 }
 
 void SaveGameDialog::confirmDeleteSave() {
@@ -99,8 +100,9 @@ void SaveGameDialog::onDeleteSlotConfirmed() {
             std::size_t nextCharacter = std::min(previousIndex, mCharacterSelection->getItemCount() - 1);
             mCharacterSelection->setIndexSelected(nextCharacter);
             onCharacterSelected(mCharacterSelection, nextCharacter);
-        } else
+        } else {
             mCharacterSelection->setIndexSelected(MyGUI::ITEM_NONE);
+        }
     }
 }
 
@@ -144,10 +146,11 @@ void SaveGameDialog::onOpen() {
 
         mSaveNameEdit->setCaptionWithReplacing(autoFilename);
     }
-    if (mSaving)
+    if (mSaving) {
         MWBase::Environment::get().getWindowManager()->setKeyFocusWidget(mSaveNameEdit);
-    else
+    } else {
         MWBase::Environment::get().getWindowManager()->setKeyFocusWidget(mSaveList);
+    }
 
     center();
 
@@ -165,8 +168,9 @@ void SaveGameDialog::onOpen() {
     }
 
     MWBase::StateManager* mgr = MWBase::Environment::get().getStateManager();
-    if (mgr->characterBegin() == mgr->characterEnd())
+    if (mgr->characterBegin() == mgr->characterEnd()) {
         return;
+    }
 
     mCurrentCharacter = mgr->getCurrentCharacter();
 
@@ -184,16 +188,17 @@ void SaveGameDialog::onOpen() {
             // For a custom class, we will not find it in the store (unless we loaded the savegame first).
             // Fall back to name stored in savegame header in that case.
             std::string_view className;
-            if (signature.mPlayerClassId.empty())
+            if (signature.mPlayerClassId.empty()) {
                 className = signature.mPlayerClassName;
-            else {
+            } else {
                 // Find the localised name for this class from the store
                 const ESM::Class* playerClass
                     = MWBase::Environment::get().getESMStore()->get<ESM::Class>().search(signature.mPlayerClassId);
-                if (playerClass)
+                if (playerClass) {
                     className = playerClass->mName;
-                else
+                } else {
                     className = "?"; // From an older savegame format that did not support custom classes properly.
+                }
             }
 
             title << " (#{OMWEngine:Level} " << signature.mPlayerLevel << " "
@@ -216,8 +221,9 @@ void SaveGameDialog::onOpen() {
         mCurrentCharacter = *mCharacterSelection->getItemDataAt<const MWState::Character*>(0);
     }
     mCharacterSelection->setIndexSelected(selectedIndex);
-    if (selectedIndex == MyGUI::ITEM_NONE)
+    if (selectedIndex == MyGUI::ITEM_NONE) {
         mCharacterSelection->setCaptionWithReplacing("#{OMWEngine:SelectCharacter}");
+    }
 
     fillSaveList();
 }
@@ -243,8 +249,9 @@ void SaveGameDialog::onCancelButtonClicked(MyGUI::Widget* /*sender*/) {
 }
 
 void SaveGameDialog::onDeleteButtonClicked(MyGUI::Widget* /*sender*/) {
-    if (mCurrentSlot)
+    if (mCurrentSlot) {
         confirmDeleteSave();
+    }
 }
 
 void SaveGameDialog::onConfirmationGiven() {
@@ -298,8 +305,9 @@ void SaveGameDialog::accept(bool reallySure) {
 }
 
 void SaveGameDialog::onKeyButtonPressed(MyGUI::Widget* /*sender*/, MyGUI::KeyCode key, MyGUI::Char character) {
-    if (key == MyGUI::KeyCode::Delete && mCurrentSlot)
+    if (key == MyGUI::KeyCode::Delete && mCurrentSlot) {
         confirmDeleteSave();
+    }
 }
 
 void SaveGameDialog::onOkButtonClicked(MyGUI::Widget* /*sender*/) {
@@ -321,8 +329,9 @@ void SaveGameDialog::onCharacterAccept(MyGUI::ComboBox* sender, std::size_t pos)
 
 void SaveGameDialog::fillSaveList() {
     mSaveList->removeAllItems();
-    if (!mCurrentCharacter)
+    if (!mCurrentCharacter) {
         return;
+    }
     for (const auto& entry : *mCurrentCharacter) {
         mSaveList->addItem(entry.mProfile.mDescription);
     }
@@ -330,8 +339,9 @@ void SaveGameDialog::fillSaveList() {
     if (mSaveList->getItemCount() && !mSaving) {
         mSaveList->setIndexSelected(0);
         onSlotSelected(mSaveList, 0);
-    } else
+    } else {
         onSlotSelected(mSaveList, MyGUI::ITEM_NONE);
+    }
 }
 
 namespace
@@ -339,19 +349,23 @@ namespace
 std::string formatTimeplayed(const double timeInSeconds) {
     auto l10n = MWBase::Environment::get().getL10nManager()->getContext("Interface");
     auto duration = static_cast<std::int32_t>(timeInSeconds);
-    if (duration <= 0)
+    if (duration <= 0) {
         return l10n->formatMessage("DurationSecond", { "seconds" }, { 0 });
+    }
 
     std::string result;
     std::int32_t hours = duration / 3600;
     std::int32_t minutes = (duration / 60) % 60;
     std::int32_t seconds = duration % 60;
-    if (hours)
+    if (hours) {
         result += l10n->formatMessage("DurationHour", { "hours" }, { hours });
-    if (minutes)
+    }
+    if (minutes) {
         result += l10n->formatMessage("DurationMinute", { "minutes" }, { minutes });
-    if (seconds)
+    }
+    if (seconds) {
         result += l10n->formatMessage("DurationSecond", { "seconds" }, { seconds });
+    }
 
     return result;
 }
@@ -369,17 +383,20 @@ void SaveGameDialog::onSlotSelected(MyGUI::ListBox* sender, std::size_t pos) {
         return;
     }
 
-    if (mSaving)
+    if (mSaving) {
         mSaveNameEdit->setCaption(sender->getItemNameAt(pos));
+    }
 
     mCurrentSlot = nullptr;
     std::size_t i = 0;
     for (auto it = mCurrentCharacter->begin(); it != mCurrentCharacter->end(); ++it, ++i) {
-        if (i == pos)
+        if (i == pos) {
             mCurrentSlot = &*it;
+        }
     }
-    if (!mCurrentSlot)
+    if (!mCurrentSlot) {
         throw std::runtime_error("Can't find selected slot");
+    }
 
     std::stringstream text;
 
@@ -387,17 +404,20 @@ void SaveGameDialog::onSlotSelected(MyGUI::ListBox* sender, std::size_t pos) {
     const std::string& slotPlayerName = mCurrentSlot->mProfile.mPlayerName;
     const ESM::SavedGame& profileSavedGame
         = (*mCharacterSelection->getItemDataAt<const MWState::Character*>(profileIndex))->getSignature();
-    if (slotPlayerName != profileSavedGame.mPlayerName)
+    if (slotPlayerName != profileSavedGame.mPlayerName) {
         text << slotPlayerName << "\n";
+    }
 
     text << "#{OMWEngine:Level} " << mCurrentSlot->mProfile.mPlayerLevel << "\n";
 
-    if (mCurrentSlot->mProfile.mCurrentDay > 0)
+    if (mCurrentSlot->mProfile.mCurrentDay > 0) {
         text << "#{Calendar:day} " << mCurrentSlot->mProfile.mCurrentDay << "\n";
+    }
 
-    if (mCurrentSlot->mProfile.mMaximumHealth > 0)
+    if (mCurrentSlot->mProfile.mMaximumHealth > 0) {
         text << "#{OMWEngine:Health} " << static_cast<std::int32_t>(mCurrentSlot->mProfile.mCurrentHealth) << "/"
              << static_cast<std::int32_t>(mCurrentSlot->mProfile.mMaximumHealth) << "\n";
+    }
 
     const MWWorld::DateTimeManager& timeManager = *MWBase::Environment::get().getWorld()->getTimeManager();
     text << mCurrentSlot->mProfile.mInGameTime.mDay << " "
@@ -443,10 +463,11 @@ ControllerButtons* SaveGameDialog::getControllerButtons() {
 
 bool SaveGameDialog::onControllerButtonEvent(const SDL_GamepadButtonEvent& arg) {
     if (arg.button == SDL_GAMEPAD_BUTTON_SOUTH) {
-        if (mOkButtonFocus)
+        if (mOkButtonFocus) {
             onOkButtonClicked(mOkButton);
-        else
+        } else {
             onCancelButtonClicked(mCancelButton);
+        }
         MWBase::Environment::get().getWindowManager()->playSound(ESM::RefId::stringRefId("Menu Click"));
     } else if (arg.button == SDL_GAMEPAD_BUTTON_EAST) {
         onCancelButtonClicked(mCancelButton);

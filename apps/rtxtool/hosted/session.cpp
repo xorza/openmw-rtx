@@ -43,22 +43,26 @@ Session::Session(SessionRequest request)
     , mInstalled{ .mSetup = mRequest.rendererSetup(), .mRun = *this }
     , mHome(mRequest.mKeys, mRequest.mHomePictures)
     , mMeasurer(mRequest, mRecord) {
-    if (!mRequest.mAgainst.empty())
+    if (!mRequest.mAgainst.empty()) {
         mRecord.readReference(mRequest.mAgainst);
+    }
 
     mRecord.begin(
         mRequest, Counters::atStart(Platform::Process::machineStalls(), Platform::Process::compactionStalls()));
     // Where the stops are first known: here for a run that states them, so what an earlier run left at their
     // paths is gone before the engine starts, and where the world stands for a tour (`beginStop`).
-    if (!mRequest.mPlanWhereTheWorldStands)
+    if (!mRequest.mPlanWhereTheWorldStands) {
         mRecord.expect(mRequest.mStops, mRequest);
-    if (mRequest.mWatching.has_value())
+    }
+    if (mRequest.mWatching.has_value()) {
         mWatch.emplace(worldStep(mRequest.mStep), mRequest.mWatching->mPaced, mRequest.mWatching->mExpected);
+    }
 }
 
 Session::~Session() {
-    if (mListening)
+    if (mListening) {
         Debug::setLogListener({});
+    }
 }
 
 std::unique_ptr<MWRender::Renderer> Session::createRenderer(const MWRender::RendererSpec& spec) {
@@ -72,10 +76,12 @@ std::unique_ptr<MWRender::Renderer> Session::createRenderer(const MWRender::Rend
     // its world stands (`beginStop`), where a refusal would come a traced frame too late; then the stops a
     // run states.
     std::optional<std::string> refused = refusalOf(mRequest.mSetup.mRun.mProfile, mTraced->mInput);
-    if (!refused.has_value() && !mRequest.mPlanWhereTheWorldStands)
+    if (!refused.has_value() && !mRequest.mPlanWhereTheWorldStands) {
         refused = adoptStops(mRequest.mStops);
-    if (refused.has_value())
+    }
+    if (refused.has_value()) {
         throw std::runtime_error("the run cannot be traced: " + *refused);
+    }
     mMeasurer.watchCard(renderer->getCardAddress());
     return renderer;
 }
@@ -84,8 +90,9 @@ std::optional<std::string> Session::adoptStops(std::vector<Stop> stops) {
     assert(mTraced.has_value() && "a run's stops adopted before its renderer was made");
     Result<std::vector<Stop>, std::string> settled
         = settleStops(std::move(stops), mRequest.mSetup.mRun.mProfile, *mTraced);
-    if (!settled.isOk())
+    if (!settled.isOk()) {
         return settled.error();
+    }
 
     mStops = std::move(settled.value());
     // The renderer keeps room for the modes the stated stops name and no other (`rendererSetup`).
@@ -110,14 +117,16 @@ std::optional<float> Session::getFrameStep() const {
 }
 
 std::optional<std::filesystem::path> Session::getSavesFolder() const {
-    if (mRequest.mSaves.empty())
+    if (mRequest.mSaves.empty()) {
         return std::nullopt;
+    }
     return mRequest.mSaves;
 }
 
 void Session::endedEarly() {
-    if (mSequence.isDone() || !quitsAtEnd(mRequest.mPurpose))
+    if (mSequence.isDone() || !quitsAtEnd(mRequest.mPurpose)) {
         return;
+    }
 
     // The engine has stopped, so nothing is asked of it: the record is abandoned as far as the
     // run reached, which writes what was measured and fails the run.
@@ -139,8 +148,9 @@ bool Session::watchesWindow() const {
 std::string_view Session::describeTitle() {
     const std::string_view note = mNote.describeTitle(mUpscaler);
     const Stop* stop = standingStop();
-    if (!mWatch.has_value() || stop == nullptr)
+    if (!mWatch.has_value() || stop == nullptr) {
         return note;
+    }
 
     const auto [end, length] = std::format_to_n(mTitle.data(), static_cast<std::ptrdiff_t>(mTitle.size()),
         "{} - {} findings - {}", stop->mPlace.mName, mWatch->getTable().getFindings().size(), note);
@@ -158,14 +168,16 @@ void Session::writeSoFar(const Stop& stop) {
 }
 
 void Session::noteFindings() {
-    if (!mWatch.has_value())
+    if (!mWatch.has_value()) {
         return;
+    }
     mWatch->drainLog();
     const FindingTable& table = mWatch->getTable();
     mRecord.note(describeFindings(table));
     mRecord.count(countFindings(table));
-    if (table.statusUnder(mRequest.mWatching->mFailOn) != ExitStatus::Passed)
+    if (table.statusUnder(mRequest.mWatching->mFailOn) != ExitStatus::Passed) {
         mRecord.fail();
+    }
 }
 
 void Session::abandon(const std::string_view why) {
@@ -177,8 +189,9 @@ void Session::abandon(const std::string_view why) {
 }
 
 bool Session::isPlaying() const {
-    if (MWBase::Environment::get().getStateManager()->getState() != MWBase::StateManager::State_Running)
+    if (MWBase::Environment::get().getStateManager()->getState() != MWBase::StateManager::State_Running) {
         return false;
+    }
 
     MWBase::World* world = MWBase::Environment::get().getWorld();
     return world != nullptr && !world->getPlayerPtr().isEmpty();
@@ -259,15 +272,17 @@ void Session::beginStop() {
 
     // The world's own clock at the stop's pace, which the engine then advances a frame's step at a time, as a
     // player's game does under a script's `timescale`.
-    if (stop.mSchedule.mClockTimes.has_value())
+    if (stop.mSchedule.mClockTimes.has_value()) {
         MWBase::Environment::get().getWorld()->setGlobalFloat(
             MWWorld::Globals::sTimeScale, *mOwnTimeScale * *stop.mSchedule.mClockTimes);
+    }
 
     mCamera.begin(stop, *mOwnTimeScale);
     mNote.begin(stop.mPlace);
     mMeasurer.begin(stop, stands);
-    if (mWatch.has_value())
+    if (mWatch.has_value()) {
         mWatch->begin(stop, stands);
+    }
 
     mSequence.began();
 
@@ -283,11 +298,13 @@ void Session::beginStop() {
 
 std::optional<std::uint32_t> Session::getSampleFrame() const {
     const Stop* stop = standingStop();
-    if (stop == nullptr)
+    if (stop == nullptr) {
         return std::nullopt;
+    }
 
-    if (const std::optional<std::uint32_t> probe = mSequence.probeSample(); probe.has_value())
+    if (const std::optional<std::uint32_t> probe = mSequence.probeSample(); probe.has_value()) {
         return probe;
+    }
 
     // The wait draws the stop's first sample, which its histories keep nothing of (`beforeFrame`).
     return stop->mSchedule.mSampleOffset + mMeasurer.getSinceWhole().value_or(0);
@@ -295,12 +312,14 @@ std::optional<std::uint32_t> Session::getSampleFrame() const {
 
 std::uint32_t Session::getAccumulated() const {
     const Stop* stop = standingStop();
-    if (stop == nullptr)
+    if (stop == nullptr) {
         return 0;
+    }
 
     const std::optional<std::uint32_t> measured = mMeasurer.getMeasuredIndex();
-    if (stop->mSchedule.mAccumulate == 0 || !measured.has_value())
+    if (stop->mSchedule.mAccumulate == 0 || !measured.has_value()) {
         return 0;
+    }
 
     // **Counted from the first measured frame**, because the warm-up is the world arriving and
     // the card coming off its idle clock. Averaging those in would put a picture of a
@@ -330,8 +349,9 @@ bool Session::wantsSecondWalk() const {
 
 bool Session::wantsFrameCopy() const {
     const Stop* stop = standingStop();
-    if (stop == nullptr)
+    if (stop == nullptr) {
         return false;
+    }
 
     const Actions& actions = stop->mActions;
     return actions.mHash || actions.mFilm.has_value() || mHome.wantsPicture();
@@ -342,15 +362,17 @@ std::optional<Rtx::AirClock> Session::getHeldAir() const {
     // (`beforeFrame`): how many frames a stop opens with is how long the world took to load,
     // and an air that ran through them stood somewhere else in every run.
     const Stop* stop = standingStop();
-    if (stop == nullptr || mMeasurer.getSeen() != 0)
+    if (stop == nullptr || mMeasurer.getSeen() != 0) {
         return std::nullopt;
+    }
 
     return stop->mPlace.mSky.mAir;
 }
 
 void Session::beforeFrame() {
-    if (mSequence.isDone())
+    if (mSequence.isDone()) {
         return;
+    }
 
     // A game that has ended cannot be flown any further, and a session that waited for one would wait for ever:
     // every stop after this one is unreachable, so the run says so and stops. The player dying is what ends a
@@ -361,11 +383,13 @@ void Session::beforeFrame() {
         return;
     }
 
-    if (!isPlaying())
+    if (!isPlaying()) {
         return;
+    }
 
-    if (!mRequest.mPlayed)
+    if (!mRequest.mPlayed) {
         Staging::closeMenus();
+    }
 
     // A stop that throws as it begins is the run's failure, said once: `Engine::frame` catches what leaves here
     // and goes on, so the stop would begin again on every frame after (with `--perf-control` and nothing reading
@@ -394,8 +418,9 @@ void Session::beforeFrame() {
     // stager resets because a teleport is a discontinuity and its frames are drawn on a screen; this because the
     // wait's frames are not the stop's. A flight that goes on from the stop before keeps all three as they stand.
     const std::optional<std::uint32_t> sinceWhole = mMeasurer.getSinceWhole();
-    if (sinceWhole.value_or(0) == 0 && mMeasurer.getStands() == WorldStands::Awaited)
+    if (sinceWhole.value_or(0) == 0 && mMeasurer.getStands() == WorldStands::Awaited) {
         Staging::forgetHistory();
+    }
 
     // **The clock runs from there** (`Staging::stage` holds it from the move), and never where the stop is frozen:
     // a frozen stop is a reference, so a frame traced many times is the same frame and an accumulated picture
@@ -403,8 +428,9 @@ void Session::beforeFrame() {
     // frame's step: the engine has taken this one's.
     MWWorld::DateTimeManager& clock = *MWBase::Environment::get().getWorld()->getTimeManager();
     const bool runs = !stop.mSchedule.mFrozen && sinceWhole.has_value();
-    if ((clock.getSimulationTimeScale() > 0.0f) != runs)
+    if ((clock.getSimulationTimeScale() > 0.0f) != runs) {
         clock.setSimulationTimeScale(runs ? 1.0f : 0.0f);
+    }
     if (sinceWhole.has_value() && mHold.has_value()) {
         Staging::releaseHold(*mHold);
         mHold.reset();
@@ -417,14 +443,16 @@ void Session::beforeFrame() {
     if (watchesWindow()) {
         const bool asked = mHome.wantsPicture();
         mHome.listen();
-        if (!asked && mHome.wantsPicture())
+        if (!asked && mHome.wantsPicture()) {
             mWatch->mark(mWorldWatch);
+        }
     }
     if (mRequest.mPlayed && !MWBase::Environment::get().getWindowManager()->isGuiMode()) {
         mHome.listen();
         mMemoryKey.listen();
-        if (const SkyPress press = mSkyKeys.listen(); press.mSteps != 0)
+        if (const SkyPress press = mSkyKeys.listen(); press.mSteps != 0) {
             mCamera.turnSkyBy(stop, press.mSteps, press.mAtOnce);
+        }
     }
     mCamera.step(stop, mMeasurer.getMeasuredIndex(), worldStep(mRequest.mStep));
 
@@ -443,8 +471,9 @@ bool Session::holdsGameClock() const {
 void Session::frame(const MWRender::FrameContext& context, const MWRender::FrameReport& report) {
     mUpscaler = describeUpscaler(context.mBackend.getProfile());
     const Stop* standing = standingStop();
-    if (standing == nullptr)
+    if (standing == nullptr) {
         return;
+    }
     const Stop& stop = *standing;
 
     // The frame just drawn, which is the one on the screen: the camera the player turned during the frame's own
@@ -471,8 +500,9 @@ void Session::frame(const MWRender::FrameContext& context, const MWRender::Frame
 
     // The watch after the measurer, which closes the span the frame before worked in: a hitch is read there.
     const Measurer::Verdict verdict = mMeasurer.frame(stop, context, report, mCamera.hasArrived());
-    if (mWatch.has_value())
+    if (mWatch.has_value()) {
         mWatch->frame(mWorldWatch.frameOf(context, report, mMeasurer.getMeasuredSpan()), mWorldWatch);
+    }
 
     switch (verdict) {
         case Measurer::Verdict::Going:
@@ -491,8 +521,9 @@ void Session::frame(const MWRender::FrameContext& context, const MWRender::Frame
 void Session::endStop(const Stop& stop, const MWRender::FrameContext& context, const MWRender::FrameReport& report) {
     const Route* const route = stop.mSchedule.getRoute();
 
-    if (!mRequest.mPlayed)
+    if (!mRequest.mPlayed) {
         mNote.take(report.mAir);
+    }
 
     mRecord.add(
         mMeasurer.finish(stop, context, report, route != nullptr ? mCamera.getTravelled(*route) : 1.0f, mWriter));
@@ -543,8 +574,9 @@ void Session::failStop(const Stop& stop, const std::string_view why) {
 }
 
 void Session::finishIfDone() {
-    if (!mSequence.isDone())
+    if (!mSequence.isDone()) {
         return;
+    }
 
     // **What holds the private memory past the heap, once, at the session's end**, where the system walks it
     // (Windows): a driver's or a library's own allocations show as the other regions. Never at a stop's end: the
@@ -554,12 +586,13 @@ void Session::finishIfDone() {
     {
         const Crash::HangPause walking;
         if (const std::optional<Platform::Process::PrivateMemoryHeld> held = Platform::Process::privateMemoryHeld();
-            held.has_value())
+            held.has_value()) {
             Log(Debug::Info) << std::format(
                 "Host memory at the session's end: private memory {:.1f} MiB in the heaps' regions, {:.1f} MiB in "
                 "{} other regions, the largest {:.1f} MiB, {} of them that large",
                 Rtx::mebibytes(held->mHeaps), Rtx::mebibytes(held->mOther), held->mOtherRegions,
                 Rtx::mebibytes(held->mLargestOther), held->mLargestOtherRegions);
+        }
     }
     finish();
 }
@@ -570,7 +603,8 @@ void Session::finish() {
 
     // The way the quit key ends a session, and not `exit`: tearing the process down where it stood would leave
     // the save, the log and the device wherever they happened to be.
-    if (quitsAtEnd(mRequest.mPurpose))
+    if (quitsAtEnd(mRequest.mPurpose)) {
         MWBase::Environment::get().getStateManager()->requestQuit();
+    }
 }
 } // namespace RtxTool

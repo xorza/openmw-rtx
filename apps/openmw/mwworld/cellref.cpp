@@ -57,10 +57,11 @@ ESM::RefNum CellRef::getOrAssignRefNum(ESM::RefNum& lastAssignedRefNum) {
         lastAssignedRefNum.mIndex++;
         if (lastAssignedRefNum.mIndex == 0) // mIndex overflow, so mContentFile should be changed
         {
-            if (lastAssignedRefNum.mContentFile > std::numeric_limits<std::int32_t>::min())
+            if (lastAssignedRefNum.mContentFile > std::numeric_limits<std::int32_t>::min()) {
                 lastAssignedRefNum.mContentFile--;
-            else
+            } else {
                 Log(Debug::Error) << "RefNum counter overflow in CellRef::getOrAssignRefNum";
+            }
         }
         refNum = lastAssignedRefNum;
         mChanged = true;
@@ -98,12 +99,14 @@ ESM::RefId CellRef::getDestCell() const {
         }
     };
     auto esm4Visit = [&](const ESM4::Reference& ref) -> ESM::RefId {
-        if (ref.mDoor.destDoor.isZeroOrUnset())
+        if (ref.mDoor.destDoor.isZeroOrUnset()) {
             return ESM::RefId();
+        }
         const ESM4::Reference* refDest
             = MWBase::Environment::get().getESMStore()->get<ESM4::Reference>().searchStatic(ref.mDoor.destDoor);
-        if (refDest)
+        if (refDest) {
             return refDest->mParent;
+        }
         return ESM::RefId();
     };
     auto actorDestCell = [&](const ESM4::ActorCharacter&) -> ESM::RefId { throw std::logic_error("Not applicable"); };
@@ -352,8 +355,9 @@ void CellRef::setCount(std::int32_t value) {
                        [&](ESM::CellRef& ref) { ref.mCount = value; },
                    },
             mCellRef.mVariant);
-        if (value == 0)
+        if (value == 0) {
             MWBase::Environment::get().getWorld()->removeRefScript(this);
+        }
     }
 }
 

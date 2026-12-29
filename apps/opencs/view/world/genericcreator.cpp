@@ -56,8 +56,9 @@ std::string CSVWorld::GenericCreator::getClonedId() const {
 std::string CSVWorld::GenericCreator::getIdValidatorResult() const {
     std::string errors;
 
-    if (!mId->hasAcceptableInput())
+    if (!mId->hasAcceptableInput()) {
         errors = mValidator->getError();
+    }
 
     return errors;
 }
@@ -86,10 +87,11 @@ std::string CSVWorld::GenericCreator::getNamespace() const {
     if (mScope) {
         scope = static_cast<CSMWorld::Scope>(mScope->itemData(mScope->currentIndex()).toInt());
     } else {
-        if (mScopes & CSMWorld::Scope_Project)
+        if (mScopes & CSMWorld::Scope_Project) {
             scope = CSMWorld::Scope_Project;
-        else if (mScopes & CSMWorld::Scope_Session)
+        } else if (mScopes & CSMWorld::Scope_Session) {
             scope = CSMWorld::Scope_Session;
+        }
     }
 
     switch (scope) {
@@ -117,8 +119,9 @@ void CSVWorld::GenericCreator::updateNamespace() {
     } else {
         std::string oldNamespace = Misc::StringUtils::lowerCase(mId->text().left(index).toUtf8().constData());
 
-        if (oldNamespace == "project" || oldNamespace == "session")
+        if (oldNamespace == "project" || oldNamespace == "session") {
             mId->setText(QString::fromUtf8(namespaceName.c_str()) + mId->text().mid(index + 2));
+        }
     }
 }
 
@@ -189,10 +192,11 @@ void CSVWorld::GenericCreator::reset() {
 std::string CSVWorld::GenericCreator::getErrors() const {
     std::string errors;
 
-    if (!mId->hasAcceptableInput())
+    if (!mId->hasAcceptableInput()) {
         errors = mValidator->getError();
-    else if (mData.hasId(getId()))
+    } else if (mData.hasId(getId())) {
         errors = "ID is already in use";
+    }
 
     return errors;
 }
@@ -264,20 +268,23 @@ void CSVWorld::GenericCreator::setScope(std::uint32_t scope) {
         mScope = new QComboBox(this);
         insertAtBeginning(mScope, false);
 
-        if (mScopes & CSMWorld::Scope_Content)
+        if (mScopes & CSMWorld::Scope_Content) {
             addScope("Content", CSMWorld::Scope_Content, "Record will be stored in the currently edited content file.");
+        }
 
-        if (mScopes & CSMWorld::Scope_Project)
+        if (mScopes & CSMWorld::Scope_Project) {
             addScope("Project", CSMWorld::Scope_Project,
                 "Record will be stored in a local project file.<p>"
                 "Record will be created in the reserved namespace \"project\".<p>"
                 "Record is available when running OpenMW via OpenCS.");
+        }
 
-        if (mScopes & CSMWorld::Scope_Session)
+        if (mScopes & CSMWorld::Scope_Session) {
             addScope("Session", CSMWorld::Scope_Session,
                 "Record exists only for the duration of the current editing session.<p>"
                 "Record will be created in the reserved namespace \"session\".<p>"
                 "Record is not available when running OpenMW via OpenCS.");
+        }
 
         connect(mScope, qOverload<std::int32_t>(&QComboBox::currentIndexChanged), this, &GenericCreator::scopeChanged);
 

@@ -39,28 +39,31 @@ sol::optional<T> parseValue(const sol::object& table, std::string_view field, st
         error += '\"';
         throw std::logic_error(error);
     }
-    if (!opt.is<LuaT>())
+    if (!opt.is<LuaT>()) {
         return sol::nullopt;
+    }
 
     LuaT luaT = opt.as<LuaT>();
-    if constexpr (isMyGuiIntVector<T>())
+    if constexpr (isMyGuiIntVector<T>()) {
         return T(static_cast<std::int32_t>(luaT.x), static_cast<std::int32_t>(luaT.y));
-    else if constexpr (isMyGuiVector<T>())
+    } else if constexpr (isMyGuiVector<T>()) {
         return T(luaT.x, luaT.y);
-    else if constexpr (isMyGuiColor<T>())
+    } else if constexpr (isMyGuiColor<T>()) {
         return T(luaT.r(), luaT.g(), luaT.b(), luaT.a());
-    else
+    } else {
         return luaT;
+    }
 }
 
 template <typename T>
 sol::optional<T> parseValue(const sol::object& table, std::string_view field, std::string_view errorPrefix) {
-    if constexpr (isMyGuiVector<T>())
+    if constexpr (isMyGuiVector<T>()) {
         return parseValue<T, LuaUtil::Vec2>(table, field, errorPrefix);
-    else if constexpr (isMyGuiColor<T>())
+    } else if constexpr (isMyGuiColor<T>()) {
         return parseValue<T, Misc::Color>(table, field, errorPrefix);
-    else
+    } else {
         return parseValue<T, T>(table, field, errorPrefix);
+    }
 }
 
 template <typename T>
@@ -69,12 +72,13 @@ T parseProperty(
     auto propOptional = parseValue<T>(props, field, "Property");
     auto templateOptional = parseValue<T>(templateProps, field, "Template property");
 
-    if (propOptional.has_value())
+    if (propOptional.has_value()) {
         return propOptional.value();
-    else if (templateOptional.has_value())
+    } else if (templateOptional.has_value()) {
         return templateOptional.value();
-    else
+    } else {
         return defaultValue;
+    }
 }
 
 template <typename T>

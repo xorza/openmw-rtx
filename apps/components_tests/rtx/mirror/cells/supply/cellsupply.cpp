@@ -58,8 +58,9 @@ TEST(RtxCellSupplyTest, whatIsGivenBackIsHandedAtOnceIntoRoomTheReaderMade) {
             dropped);
     };
     const auto adopt = [&]() -> PreparedCell* {
-        if (!supply.awaitFiledFor(std::chrono::duration_cast<std::chrono::milliseconds>(Testing::sHandOverPatience)))
+        if (!supply.awaitFiledFor(std::chrono::duration_cast<std::chrono::milliseconds>(Testing::sHandOverPatience))) {
             return nullptr;
+        }
         read.clear();
         supply.collectFiled(read, grass);
         return supply.adoptCell();
@@ -104,8 +105,9 @@ TEST(RtxCellSupplyTest, whatIsGivenBackIsHandedAtOnceIntoRoomTheReaderMade) {
     EXPECT_EQ((std::set<PreparedCell*>{ fourth, fifth }), (std::set<PreparedCell*>{ first, second }))
         << "a cell given back was lost on its way";
 
-    for (PreparedCell* const lent : { third, fourth, fifth })
+    for (PreparedCell* const lent : { third, fourth, fifth }) {
         supply.giveBack().mCells.push_back(lent);
+    }
     supply.publish();
 }
 

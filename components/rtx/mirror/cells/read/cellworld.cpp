@@ -8,10 +8,12 @@ namespace Rtx
 std::string describeChange(const CellWorld& from, const CellWorld& to) {
     std::string moved;
     const auto add = [&](const bool changed, const std::string_view name) {
-        if (!changed)
+        if (!changed) {
             return;
-        if (!moved.empty())
+        }
+        if (!moved.empty()) {
             moved += ", ";
+        }
         moved += name;
     };
     add(from.mStorage != to.mStorage, "the object storage");

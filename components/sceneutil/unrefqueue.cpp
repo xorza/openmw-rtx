@@ -18,8 +18,9 @@ struct ClearVector final : SceneUtil::WorkItem
 } // namespace
 
 void UnrefQueue::flush(SceneUtil::WorkQueue& workQueue) {
-    if (mObjects.empty())
+    if (mObjects.empty()) {
         return;
+    }
 
     // Move only objects to keep allocated storage in mObjects
     workQueue.addWorkItem(std::make_shared<ClearVector>(

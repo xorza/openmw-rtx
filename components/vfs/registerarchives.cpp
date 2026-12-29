@@ -19,12 +19,14 @@ namespace
 void logInvalidIgnoredNames(const std::vector<std::string>& ignoredNames) {
     for (std::string_view name : ignoredNames) {
         std::string_view base = name;
-        if (base.ends_with('/'))
+        if (base.ends_with('/')) {
             base.remove_suffix(1);
+        }
 
-        if (base.empty() || base.find('/') != std::string_view::npos)
+        if (base.empty() || base.find('/') != std::string_view::npos) {
             Log(Debug::Warning) << "Ignored data name \"" << name
                                 << "\" can't match anything: a single file or directory name is expected";
+        }
     }
 }
 } // namespace
@@ -40,8 +42,9 @@ void registerArchives(VFS::Manager* vfs, const Files::Collections& collections,
             const auto archivePath = collections.getPath(archive);
             Log(Debug::Info) << "Adding BSA archive " << archivePath;
             vfs->addArchive(makeBsaArchive(archivePath, encoder));
-            if (listener != nullptr)
+            if (listener != nullptr) {
                 listener->increaseProgress();
+            }
         } else {
             throw std::runtime_error("Archive '" + archive + "' not found");
         }
@@ -56,8 +59,9 @@ void registerArchives(VFS::Manager* vfs, const Files::Collections& collections,
                 Log(Debug::Info) << "Adding data directory " << dataDir;
                 // Last data dir has the highest priority
                 vfs->addArchive(std::make_unique<FileSystemArchive>(dataDir, ignoredNames, listener));
-            } else
+            } else {
                 Log(Debug::Info) << "Ignoring duplicate data directory " << dataDir;
+            }
         }
     }
 

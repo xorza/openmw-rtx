@@ -34,8 +34,9 @@ std::filesystem::path Collections::getPath(std::string_view file) const {
             const auto& path = iter2.path();
             const auto str = Files::pathToUnicodeString(path.filename());
 
-            if (Misc::StringUtils::ciEqual(file, str))
+            if (Misc::StringUtils::ciEqual(file, str)) {
                 return path;
+            }
         }
     }
 
@@ -48,8 +49,9 @@ bool Collections::doesExist(std::string_view file) const {
             const auto& path = iter2.path();
             const auto str = Files::pathToUnicodeString(path.filename());
 
-            if (Misc::StringUtils::ciEqual(file, str))
+            if (Misc::StringUtils::ciEqual(file, str)) {
                 return true;
+            }
         }
     }
 

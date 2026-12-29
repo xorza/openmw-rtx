@@ -32,10 +32,11 @@ sol::table initCameraPackage(sol::state_view lua) {
     api["getMode"] = [camera]() -> std::int32_t { return static_cast<std::int32_t>(camera->getMode()); };
     api["getQueuedMode"] = [camera]() -> sol::optional<std::int32_t> {
         std::optional<CameraMode> mode = camera->getQueuedMode();
-        if (mode)
+        if (mode) {
             return static_cast<std::int32_t>(*mode);
-        else
+        } else {
             return sol::nullopt;
+        }
     };
     api["setMode"] = [camera](std::int32_t mode, sol::optional<bool> force) {
         camera->setMode(static_cast<CameraMode>(mode), force ? *force : false);
@@ -56,13 +57,15 @@ sol::table initCameraPackage(sol::state_view lua) {
     api["setStaticPosition"] = [camera](const glm::vec3& pos) { camera->setStaticPosition(Misc::Convert::toOsg(pos)); };
     api["setPitch"] = [camera](const FiniteFloat v) {
         camera->setPitch(-v, true);
-        if (camera->getMode() == CameraMode::ThirdPerson)
+        if (camera->getMode() == CameraMode::ThirdPerson) {
             camera->calculateDeferredRotation();
+        }
     };
     api["setYaw"] = [camera](const FiniteFloat v) {
         camera->setYaw(-v, true);
-        if (camera->getMode() == CameraMode::ThirdPerson)
+        if (camera->getMode() == CameraMode::ThirdPerson) {
             camera->calculateDeferredRotation();
+        }
     };
     api["setRoll"] = [camera](const FiniteFloat v) { camera->setRoll(-v); };
     api["setExtraPitch"] = [camera](const FiniteFloat v) { camera->setExtraPitch(-v); };

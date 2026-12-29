@@ -42,8 +42,9 @@ std::uint32_t NotFiniteCensus::kernelOf(const std::string_view module) const {
     const std::string_view name = withoutSpirv(module);
     const auto end = mNames.begin() + mNamed;
     const auto found = std::lower_bound(mNames.begin(), end, name);
-    if (found == end || *found != name)
+    if (found == end || *found != name) {
         throw InputError(std::format("no shader module {} in the device's shaders", module));
+    }
 
     return static_cast<std::uint32_t>(found - mNames.begin());
 }

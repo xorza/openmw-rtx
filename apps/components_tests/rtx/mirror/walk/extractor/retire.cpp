@@ -648,8 +648,9 @@ TEST_F(RtxSceneExtractorTest, whatStandsUnderANamedRootIsPlacedAsItsClass) {
     silent.extract(*root, osg::Matrixd::identity(), 0);
     Rtx::makeInstanceRecords(unnamed, records);
     ASSERT_EQ(records.size(), 5u);
-    for (const Rtx::InstanceRecord& record : records)
+    for (const Rtx::InstanceRecord& record : records) {
         EXPECT_EQ(record.mMask, Rtx::Shaders::MASK_STATIC);
+    }
 }
 
 /// A material and the texture behind it go when the last thing wearing them does.

@@ -21,8 +21,9 @@ namespace
 {
 
 bool sortSpells(const MWGui::Spell& left, const MWGui::Spell& right) {
-    if (left.mType != right.mType)
+    if (left.mType != right.mType) {
         return left.mType < right.mType;
+    }
     return Misc::StringUtils::ciLess(left.mName, right.mName);
 }
 
@@ -71,13 +72,15 @@ void SpellModel::update() {
     std::string filter = Utf8Stream::lowerCaseUtf8(mFilter);
 
     for (const ESM::Spell* spell : spells) {
-        if (spell->mData.mType != ESM::Spell::ST_Power && spell->mData.mType != ESM::Spell::ST_Spell)
+        if (spell->mData.mType != ESM::Spell::ST_Power && spell->mData.mType != ESM::Spell::ST_Spell) {
             continue;
+        }
 
         std::string name = Utf8Stream::lowerCaseUtf8(spell->mName);
 
-        if (name.find(filter) == std::string::npos && !matchingEffectExists(filter, spell->mEffects))
+        if (name.find(filter) == std::string::npos && !matchingEffectExists(filter, spell->mEffects)) {
             continue;
+        }
 
         Spell newSpell;
         newSpell.mName = spell->mName;
@@ -87,8 +90,9 @@ void SpellModel::update() {
             std::string chance
                 = std::to_string(static_cast<std::int32_t>(MWMechanics::getSpellSuccessChance(spell, mActor)));
             newSpell.mCostColumn = std::format("{}/{}", cost, chance);
-        } else
+        } else {
             newSpell.mType = Spell::Type_Power;
+        }
         newSpell.mId = spell->mId;
 
         newSpell.mSelected = (MWBase::Environment::get().getWindowManager()->getSelectedSpell() == spell->mId);
@@ -101,8 +105,9 @@ void SpellModel::update() {
     for (MWWorld::ContainerStoreIterator it = invStore.begin(); it != invStore.end(); ++it) {
         MWWorld::Ptr item = *it;
         const ESM::RefId& enchantId = item.getClass().getEnchantment(item);
-        if (enchantId.empty())
+        if (enchantId.empty()) {
             continue;
+        }
         const ESM::Enchantment* enchant = esmStore.get<ESM::Enchantment>().search(enchantId);
         if (!enchant) {
             Log(Debug::Warning) << "Warning: Can't find enchantment '" << enchantId << "' on item "
@@ -110,13 +115,15 @@ void SpellModel::update() {
             continue;
         }
 
-        if (enchant->mData.mType != ESM::Enchantment::WhenUsed && enchant->mData.mType != ESM::Enchantment::CastOnce)
+        if (enchant->mData.mType != ESM::Enchantment::WhenUsed && enchant->mData.mType != ESM::Enchantment::CastOnce) {
             continue;
+        }
 
         std::string name = Utf8Stream::lowerCaseUtf8(item.getClass().getName(item));
 
-        if (name.find(filter) == std::string::npos && !matchingEffectExists(filter, enchant->mEffects))
+        if (name.find(filter) == std::string::npos && !matchingEffectExists(filter, enchant->mEffects)) {
             continue;
+        }
 
         Spell newSpell;
         newSpell.mItem = item;
@@ -132,15 +139,17 @@ void SpellModel::update() {
             newSpell.mActive = false;
         } else {
             if (!item.getClass().getEquipmentSlots(item).first.empty()
-                && item.getClass().canBeEquipped(item, mActor).first == 0)
+                && item.getClass().canBeEquipped(item, mActor).first == 0) {
                 continue;
+            }
 
             std::int32_t castCost = MWMechanics::getEffectiveEnchantmentCastCost(*enchant, mActor);
 
             std::string cost = std::to_string(castCost);
             auto currentCharge = static_cast<std::int32_t>(item.getCellRef().getEnchantmentCharge());
-            if (currentCharge == -1)
+            if (currentCharge == -1) {
                 currentCharge = MWMechanics::getEnchantmentCharge(*enchant);
+            }
             std::string charge = std::to_string(currentCharge);
             newSpell.mCostColumn = std::format("{}/{}", cost, charge);
 
@@ -168,8 +177,9 @@ SpellModel::ModelIndex SpellModel::getSelectedIndex() const {
 }
 
 Spell SpellModel::getItem(ModelIndex index) const {
-    if (index < 0 || std::cmp_greater_equal(index, mSpells.size()))
+    if (index < 0 || std::cmp_greater_equal(index, mSpells.size())) {
         throw std::runtime_error("invalid spell index supplied");
+    }
     return mSpells[static_cast<std::size_t>(index)];
 }
 

@@ -36,8 +36,9 @@ void CellSupply::follow(const CellWorld& world) {
 
     mWorld = world;
 
-    if (!mWorld.isReadable())
+    if (!mWorld.isReadable()) {
         return;
+    }
 
     mReader = std::make_unique<CellReader>(mWorld);
     mWorker = Platform::startThread("cell reader", [this](const std::stop_token& stop) { work(stop); });
@@ -63,8 +64,9 @@ void CellSupply::awaitOwed(const ReadKind kind) {
 
     // The records stay where they stand through the wait: only the frame orders or erases them.
     const std::optional<std::size_t> owed = mMonitor.under([&] { return mTable.findOwed(kind); });
-    if (owed.has_value())
+    if (owed.has_value()) {
         mMonitor.await([&] { return mTable.isRead(*owed, kind); });
+    }
 }
 
 bool CellSupply::awaitFiledFor(const std::chrono::milliseconds patience) {
@@ -110,8 +112,9 @@ std::size_t CellSupply::countStood(const ReadKind kind) {
 void CellSupply::publish() {
     mOnFrame.check();
 
-    if (mReturning.empty())
+    if (mReturning.empty()) {
         return;
+    }
 
     // **Appended into room the reader made when it lent it** (`file`): a publish copies pointers and reaches the
     // heap for none, however many publishes the reader has yet to take.
@@ -129,14 +132,17 @@ ReaderMemory CellSupply::getReaderMemory() {
 }
 
 void CellSupply::recycle() {
-    for (PreparedCell* cell : mRecycling.mCells)
+    for (PreparedCell* cell : mRecycling.mCells) {
         mReader->giveBack(*cell);
+    }
 
-    for (PreparedGrass* grass : mRecycling.mGrass)
+    for (PreparedGrass* grass : mRecycling.mGrass) {
         mReader->giveBack(*grass);
+    }
 
-    for (PreparedModel* model : mRecycling.mModels)
+    for (PreparedModel* model : mRecycling.mModels) {
         mReader->giveBack(*model);
+    }
 
     mRecycling.clear();
 }
@@ -151,15 +157,17 @@ void CellSupply::work(const std::stop_token& stop) {
         },
         [&](const std::stop_token& turn) {
             recycle();
-            if (mPicked.has_value())
+            if (mPicked.has_value()) {
                 read(*mPicked, turn);
+            }
         });
 }
 
 template <class Prepared>
 void CellSupply::file(const CellPick& pick, Prepared& made, const std::stop_token& stop) {
-    if (stop.stop_requested())
+    if (stop.stop_requested()) {
         return;
+    }
     const ReaderMemory measured = mReader->measure();
 
     // **Room for everything lent to come back, made before the frame can see the read**: in the list the frame
@@ -173,8 +181,9 @@ void CellSupply::file(const CellPick& pick, Prepared& made, const std::stop_toke
         filed = mTable.file(pick, made);
         mMeasured = measured;
     });
-    if (filed)
+    if (filed) {
         return;
+    }
 
     // What a band let go of while it was in hand goes back as the frame's own returns do, every hold the reader
     // lent it with it, and is never handed.

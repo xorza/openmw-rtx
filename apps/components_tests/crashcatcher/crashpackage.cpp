@@ -44,8 +44,9 @@ protected:
     /// Every name in `mFolder` and the folders under it, sorted.
     std::vector<std::filesystem::path> contents() const {
         std::vector<std::filesystem::path> found;
-        for (const auto& entry : std::filesystem::recursive_directory_iterator(mFolder))
+        for (const auto& entry : std::filesystem::recursive_directory_iterator(mFolder)) {
             found.push_back(entry.path().lexically_relative(mFolder));
+        }
         std::sort(found.begin(), found.end());
         return found;
     }
@@ -212,10 +213,11 @@ std::optional<std::string> decoded(std::string_view value) {
             && std::isxdigit(static_cast<std::uint8_t>(value[i + 2]))) {
             text += static_cast<char>(std::stoi(std::string(value.substr(i + 1, 2)), nullptr, 16));
             i += 2;
-        } else if (std::isalnum(static_cast<std::uint8_t>(c)) || c == '-' || c == '.' || c == '_' || c == '~')
+        } else if (std::isalnum(static_cast<std::uint8_t>(c)) || c == '-' || c == '.' || c == '_' || c == '~') {
             text += c;
-        else
+        } else {
             return std::nullopt;
+        }
     }
     return text;
 }
@@ -230,12 +232,14 @@ struct Issue
 std::optional<Issue> issueOf(std::string_view url, std::string_view issues) {
     const std::string head = std::string(issues) + "/new?title=";
     const std::size_t body = url.find("&body=");
-    if (!url.starts_with(head) || body == std::string_view::npos)
+    if (!url.starts_with(head) || body == std::string_view::npos) {
         return std::nullopt;
+    }
     const std::optional<std::string> title = decoded(url.substr(head.size(), body - head.size()));
     const std::optional<std::string> text = decoded(url.substr(body + 6));
-    if (!title || !text)
+    if (!title || !text) {
         return std::nullopt;
+    }
     return Issue{ *title, *text };
 }
 
@@ -336,15 +340,17 @@ TEST_F(CrashPackageTest, aFolderKeepsTheNewestPackagesAndNothingElseGoes) {
 
     std::vector<std::filesystem::path> written;
     written.reserve(12);
-    for (std::int32_t minute = 0; minute < 12; ++minute)
+    for (std::int32_t minute = 0; minute < 12; ++minute) {
         written.push_back(
             Crash::writeSessionPackage(reports, "OpenMW", {}, dumps, localOf(2026, 9, 27, 14, minute, 0)).mZip);
+    }
     written.push_back(Crash::writeSessionPackage(reports, "OpenMW", {}, dumps, localOf(2026, 9, 27, 14, 11, 0)).mZip);
     ASSERT_EQ(written.back(), reports / "OpenMW-crash-2026-09-27-141100-2.zip");
     ASSERT_EQ(Crash::sKeptPackages, 10u);
 
-    for (std::size_t at = 0; at < written.size(); ++at)
+    for (std::size_t at = 0; at < written.size(); ++at) {
         EXPECT_EQ(std::filesystem::exists(written[at]), at >= 3) << written[at];
+    }
     EXPECT_TRUE(std::filesystem::exists(other)) << "another application's package went";
     EXPECT_TRUE(std::filesystem::exists(notes)) << "a file with no time in its name went";
 }

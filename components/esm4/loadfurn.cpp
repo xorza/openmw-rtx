@@ -50,8 +50,9 @@ void ESM4::Furniture::load(ESM4::Reader& reader) {
                 std::string name;
                 reader.getLocalizedString(name);
                 // FIXME: subsequent FULL subrecords name object combinations (FO4)
-                if (mFullName.empty())
+                if (mFullName.empty()) {
                     mFullName = std::move(name);
+                }
                 break;
             }
             case ESM::fourCC("MODL"):

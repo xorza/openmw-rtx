@@ -22,8 +22,9 @@ double opticalDepthForMean(const double mean) {
     while (true) {
         const double step = (1.0 - std::exp(-x) - mean * x) / (std::exp(-x) - mean);
         const double next = x - step;
-        if (!(next < x))
+        if (!(next < x)) {
             return x;
+        }
         x = next;
     }
 }
@@ -48,12 +49,14 @@ float deepestHalfPointDepth() {
         double high = 2.0;
         while (true) {
             const double middle = 0.5 * (low + high);
-            if (!(middle > low && middle < high))
+            if (!(middle > low && middle < high)) {
                 return static_cast<float>(low);
-            if (opticalDepthAtHalfPoint(middle) < opticalDepthForRampMean(middle))
+            }
+            if (opticalDepthAtHalfPoint(middle) < opticalDepthForRampMean(middle)) {
                 low = middle;
-            else
+            } else {
                 high = middle;
+            }
         }
     }();
     return deepest;
@@ -62,15 +65,17 @@ float deepestHalfPointDepth() {
 float fogExtinction(float depth, float over) {
     // The original engine reads a depth of zero as no fog at all rather than as a ramp starting
     // at the view distance, and so does this.
-    if (!(depth > 0.0f))
+    if (!(depth > 0.0f)) {
         return 0.0f;
+    }
 
     // **Only an infinite depth is the densest air**, a half-life of the shortest distance the
     // world measures: a cell's `AMBI` density reaches here unclamped, and the mean rule's
     // extinction grows without bound as the depth does.
     constexpr double densest = std::numbers::ln2;
-    if (std::isinf(depth))
+    if (std::isinf(depth)) {
         return static_cast<float>(densest);
+    }
 
     const double opticalDepth
         = depth <= deepestHalfPointDepth() ? opticalDepthAtHalfPoint(depth) : opticalDepthForRampMean(depth);
@@ -81,8 +86,9 @@ float fogLift(float depth, float wind) {
     // **The depth read by `fogExtinction`'s rule**, which takes nought, a negative or not a number for
     // no fog. Such a layer stands the clear one: the shaders divide by the lift, and nought over nought
     // is the air at the fog's base, the sea outdoors.
-    if (!(depth > 0.0f))
+    if (!(depth > 0.0f)) {
         return 1.0f;
+    }
 
     const float lifting = wind > 0.0f ? wind : 0.0f;
     return depth / sClearFogDepth * (1.0f + lifting * sFogWindLift);
@@ -94,8 +100,9 @@ osg::Vec3f fogColour(const osg::Vec3f& skyMean, const osg::Vec3f& hue) {
 }
 
 FogRamp distantFogRamp(const WeatherAir& air, float reach) {
-    if (!(air.mDepth > 0.0f) || !(reach > 0.0f))
+    if (!(air.mDepth > 0.0f) || !(reach > 0.0f)) {
         return FogRamp{ .mDepth = air.mDepth, .mOver = reach };
+    }
 
     const float factor = std::clamp(air.mDistantFactor, 0.001f, 2.0f);
     const float offset = std::clamp(air.mDistantOffset, 0.0f, 2.0f);

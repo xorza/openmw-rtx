@@ -41,10 +41,11 @@ public:
 
         const auto same = std::find_if(mPending.begin(), mPending.end(),
             [&](const Pending& pending) { return pending.mDestination == destination; });
-        if (same != mPending.end())
+        if (same != mPending.end()) {
             same->mTile = std::move(tile);
-        else
+        } else {
             mPending.push_back(Pending{ .mDestination = destination, .mTile = std::move(tile) });
+        }
     }
 
     /// Hands every paint whose picture has come back to `paint`, as its destination and the
@@ -53,12 +54,14 @@ public:
     template <class Paint>
     void finish(Paint&& paint) {
         std::erase_if(mPending, [&](Pending& pending) {
-            if (pending.mTile->isAbandoned())
+            if (pending.mTile->isAbandoned()) {
                 return true;
+            }
 
             const osg::Image* drawn = pending.mTile->getCopy();
-            if (drawn == nullptr)
+            if (drawn == nullptr) {
                 return false;
+            }
 
             paint(pending.mDestination, *drawn);
             return true;

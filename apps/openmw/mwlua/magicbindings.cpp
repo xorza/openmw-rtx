@@ -53,8 +53,9 @@ struct ActorStore
         : mActor(actor)
         , mIterator()
         , mIndex(0) {
-        if (!isActor())
+        if (!isActor()) {
             throw std::runtime_error("Actor expected");
+        }
         reset();
     }
 
@@ -65,14 +66,16 @@ struct ActorStore
     void reset() {
         mIndex = 0;
         auto* store = getStore();
-        if (store)
+        if (store) {
             mIterator = store->begin();
+        }
     }
 
     bool isEnd() const {
         auto* store = getStore();
-        if (store)
+        if (store) {
             return mIterator == store->end();
+        }
         return true;
     }
 
@@ -94,24 +97,27 @@ struct ActorStore
 
 template <>
 MWMechanics::Spells* ActorStore<MWMechanics::Spells>::getStore() const {
-    if (!isActor())
+    if (!isActor()) {
         return nullptr;
+    }
     const MWWorld::Ptr& ptr = mActor.ptr();
     return &ptr.getClass().getCreatureStats(ptr).getSpells();
 }
 
 template <>
 MWMechanics::MagicEffects* ActorStore<MWMechanics::MagicEffects>::getStore() const {
-    if (!isActor())
+    if (!isActor()) {
         return nullptr;
+    }
     const MWWorld::Ptr& ptr = mActor.ptr();
     return &ptr.getClass().getCreatureStats(ptr).getMagicEffects();
 }
 
 template <>
 MWMechanics::ActiveSpells* ActorStore<MWMechanics::ActiveSpells>::getStore() const {
-    if (!isActor())
+    if (!isActor()) {
         return nullptr;
+    }
     const MWWorld::Ptr& ptr = mActor.ptr();
     return &ptr.getClass().getCreatureStats(ptr).getActiveSpells();
 }
@@ -162,36 +168,38 @@ const ESM::RefId& idOf(const sol::object& object) {
 }
 
 ESM::RefId toSpellId(const sol::object& spellOrId) {
-    if (spellOrId.is<ESM::Spell>())
+    if (spellOrId.is<ESM::Spell>()) {
         return idOf<ESM::Spell>(spellOrId);
-    else
+    } else {
         return ESM::RefId::deserializeText(LuaUtil::cast<std::string_view>(spellOrId));
+    }
 }
 ESM::RefId toRecordId(const sol::object& recordOrId) {
-    if (recordOrId.is<ESM::Spell>())
+    if (recordOrId.is<ESM::Spell>()) {
         return idOf<ESM::Spell>(recordOrId);
-    else if (recordOrId.is<ESM::Potion>())
+    } else if (recordOrId.is<ESM::Potion>()) {
         return idOf<ESM::Potion>(recordOrId);
-    else if (recordOrId.is<ESM::Ingredient>())
+    } else if (recordOrId.is<ESM::Ingredient>()) {
         return idOf<ESM::Ingredient>(recordOrId);
-    else if (recordOrId.is<ESM::Enchantment>())
+    } else if (recordOrId.is<ESM::Enchantment>()) {
         return idOf<ESM::Enchantment>(recordOrId);
-    else if (recordOrId.is<ESM::Armor>())
+    } else if (recordOrId.is<ESM::Armor>()) {
         return idOf<ESM::Armor>(recordOrId);
-    else if (recordOrId.is<ESM::Book>())
+    } else if (recordOrId.is<ESM::Book>()) {
         return idOf<ESM::Book>(recordOrId);
-    else if (recordOrId.is<ESM::Clothing>())
+    } else if (recordOrId.is<ESM::Clothing>()) {
         return idOf<ESM::Clothing>(recordOrId);
-    else if (recordOrId.is<ESM::Weapon>())
+    } else if (recordOrId.is<ESM::Weapon>()) {
         return idOf<ESM::Weapon>(recordOrId);
-    else
+    } else {
         return ESM::RefId::deserializeText(LuaUtil::cast<std::string_view>(recordOrId));
+    }
 }
 
 const ESM::Spell* toSpell(const sol::object& spellOrId) {
-    if (spellOrId.is<ESM::Spell>())
+    if (spellOrId.is<ESM::Spell>()) {
         return spellOrId.as<const ESM::Spell*>();
-    else {
+    } else {
         auto& store = MWBase::Environment::get().getWorld()->getStore();
         auto refId = ESM::RefId::deserializeText(LuaUtil::cast<std::string_view>(spellOrId));
         return store.get<ESM::Spell>().find(refId);
@@ -280,58 +288,67 @@ sol::table initCoreMagicBindings(const Context& context) {
     activeSpellEffectT["affectedSkill"]
         = sol::readonly_property([magicEffectStore](const ESM::ActiveEffect& self) -> sol::optional<std::string> {
               auto* rec = magicEffectStore->find(self.mEffectId);
-              if (rec->mData.mFlags & ESM::MagicEffect::TargetSkill)
+              if (rec->mData.mFlags & ESM::MagicEffect::TargetSkill) {
                   return self.getSkillOrAttribute().serializeText();
-              else
+              } else {
                   return sol::nullopt;
+              }
           });
     activeSpellEffectT["affectedAttribute"]
         = sol::readonly_property([magicEffectStore](const ESM::ActiveEffect& self) -> sol::optional<std::string> {
               auto* rec = magicEffectStore->find(self.mEffectId);
-              if (rec->mData.mFlags & ESM::MagicEffect::TargetAttribute)
+              if (rec->mData.mFlags & ESM::MagicEffect::TargetAttribute) {
                   return self.getSkillOrAttribute().serializeText();
-              else
+              } else {
                   return sol::nullopt;
+              }
           });
     activeSpellEffectT["magnitudeThisFrame"]
         = sol::readonly_property([magicEffectStore](const ESM::ActiveEffect& self) -> sol::optional<float> {
               auto* rec = magicEffectStore->find(self.mEffectId);
-              if (rec->mData.mFlags & ESM::MagicEffect::Flags::NoMagnitude)
+              if (rec->mData.mFlags & ESM::MagicEffect::Flags::NoMagnitude) {
                   return sol::nullopt;
+              }
               return self.mMagnitude;
           });
     activeSpellEffectT["minMagnitude"]
         = sol::readonly_property([magicEffectStore](const ESM::ActiveEffect& self) -> sol::optional<float> {
               auto* rec = magicEffectStore->find(self.mEffectId);
-              if (rec->mData.mFlags & ESM::MagicEffect::Flags::NoMagnitude)
+              if (rec->mData.mFlags & ESM::MagicEffect::Flags::NoMagnitude) {
                   return sol::nullopt;
+              }
               return self.mMinMagnitude;
           });
     activeSpellEffectT["maxMagnitude"]
         = sol::readonly_property([magicEffectStore](const ESM::ActiveEffect& self) -> sol::optional<float> {
               auto* rec = magicEffectStore->find(self.mEffectId);
-              if (rec->mData.mFlags & ESM::MagicEffect::Flags::NoMagnitude)
+              if (rec->mData.mFlags & ESM::MagicEffect::Flags::NoMagnitude) {
                   return sol::nullopt;
+              }
               return self.mMaxMagnitude;
           });
     activeSpellEffectT["durationLeft"]
         = sol::readonly_property([magicEffectStore](const ESM::ActiveEffect& self) -> sol::optional<float> {
               // Permanent/constant effects, abilities, etc. will have a negative duration
-              if (self.mDuration < 0)
+              if (self.mDuration < 0) {
                   return sol::nullopt;
+              }
               auto* rec = magicEffectStore->find(self.mEffectId);
-              if (rec->mData.mFlags & ESM::MagicEffect::Flags::NoDuration)
+              if (rec->mData.mFlags & ESM::MagicEffect::Flags::NoDuration) {
                   return sol::nullopt;
+              }
               return self.mTimeLeft;
           });
     activeSpellEffectT["duration"]
         = sol::readonly_property([magicEffectStore](const ESM::ActiveEffect& self) -> sol::optional<float> {
               // Permanent/constant effects, abilities, etc. will have a negative duration
-              if (self.mDuration < 0)
+              if (self.mDuration < 0) {
                   return sol::nullopt;
+              }
               auto* rec = magicEffectStore->find(self.mEffectId);
-              if (rec->mData.mFlags & ESM::MagicEffect::Flags::NoDuration)
+              if (rec->mData.mFlags & ESM::MagicEffect::Flags::NoDuration) {
                   return sol::nullopt;
+              }
               return self.mDuration;
           });
 
@@ -347,26 +364,30 @@ sol::table initCoreMagicBindings(const Context& context) {
     activeSpellT["item"]
         = sol::readonly_property([lua = state.lua_state()](const ActiveSpell& activeSpell) -> sol::object {
               auto item = activeSpell.mParams.getItem();
-              if (!item.isSet())
+              if (!item.isSet()) {
                   return sol::nil;
+              }
               auto itemPtr = MWBase::Environment::get().getWorldModel()->getPtr(item);
-              if (itemPtr.isEmpty())
+              if (itemPtr.isEmpty()) {
                   return sol::nil;
-              if (activeSpell.mActor.isGObject())
+              }
+              if (activeSpell.mActor.isGObject()) {
                   return sol::make_object(lua, GObject(itemPtr));
-              else
+              } else {
                   return sol::make_object(lua, LObject(itemPtr));
+              }
           });
     activeSpellT["caster"]
         = sol::readonly_property([lua = state.lua_state()](const ActiveSpell& activeSpell) -> sol::object {
               auto caster = MWBase::Environment::get().getWorldModel()->getPtr(activeSpell.mParams.getCaster());
-              if (caster.isEmpty())
+              if (caster.isEmpty()) {
                   return sol::nil;
-              else {
-                  if (activeSpell.mActor.isGObject())
+              } else {
+                  if (activeSpell.mActor.isGObject()) {
                       return sol::make_object(lua, GObject(getId(caster)));
-                  else
+                  } else {
                       return sol::make_object(lua, LObject(getId(caster)));
+                  }
               }
           });
     activeSpellT["effects"]
@@ -374,8 +395,9 @@ sol::table initCoreMagicBindings(const Context& context) {
               sol::table res(lua, sol::create);
               std::size_t tableIndex = 0;
               for (const ESM::ActiveEffect& e : activeSpell.mParams.getEffects()) {
-                  if (!(e.mFlags & ESM::ActiveEffect::Flag_Applied))
+                  if (!(e.mFlags & ESM::ActiveEffect::Flag_Applied)) {
                       continue;
+                  }
                   res[++tableIndex] = e; // ESM::ActiveEffect (effect params)
               }
               return res;
@@ -407,15 +429,17 @@ sol::table initCoreMagicBindings(const Context& context) {
     activeEffectT["affectedSkill"]
         = sol::readonly_property([magicEffectStore](const ActiveEffect& self) -> sol::optional<std::string> {
               auto* rec = magicEffectStore->find(self.key.mId);
-              if (rec->mData.mFlags & ESM::MagicEffect::TargetSkill)
+              if (rec->mData.mFlags & ESM::MagicEffect::TargetSkill) {
                   return self.key.mArg.serializeText();
+              }
               return sol::nullopt;
           });
     activeEffectT["affectedAttribute"]
         = sol::readonly_property([magicEffectStore](const ActiveEffect& self) -> sol::optional<std::string> {
               auto* rec = magicEffectStore->find(self.key.mId);
-              if (rec->mData.mFlags & ESM::MagicEffect::TargetAttribute)
+              if (rec->mData.mFlags & ESM::MagicEffect::TargetAttribute) {
                   return self.key.mArg.serializeText();
+              }
               return sol::nullopt;
           });
 
@@ -474,13 +498,15 @@ std::pair<std::string_view, std::vector<ESM::IndexedENAMstruct>> getNameAndMagic
             const ESM::Ingredient* ingredient = esmStore.get<ESM::Ingredient>().find(id);
             std::vector<ESM::IndexedENAMstruct> enams;
             for (const auto& [_, entry] : effects) {
-                if (!entry.is<sol::table>())
+                if (!entry.is<sol::table>()) {
                     throw std::runtime_error("Ingredient effects must be specified as tables");
+                }
                 sol::table params = entry.as<sol::table>();
                 std::int32_t index = LuaUtil::cast<std::int32_t>(params["index"]);
                 auto effect = MWMechanics::getIngredientEffect(ingredient, static_cast<std::uint32_t>(index));
-                if (!effect)
+                if (!effect) {
                     throw std::runtime_error("Ingredient has no effect at index " + std::to_string(index));
+                }
                 applyEffectParams(effect->mData, params);
                 enams.push_back(*effect);
             }
@@ -527,29 +553,34 @@ void addActorMagicBindings(sol::table& actor, const Context& context) {
     actor["getSelectedSpell"] = [spellStore](const Object& o) -> sol::optional<const ESM::Spell*> {
         const MWWorld::Ptr& ptr = o.ptr();
         const MWWorld::Class& cls = ptr.getClass();
-        if (!cls.isActor())
+        if (!cls.isActor()) {
             throw std::runtime_error("Actor expected");
+        }
         ESM::RefId spellId;
-        if (ptr == MWBase::Environment::get().getWorld()->getPlayerPtr())
+        if (ptr == MWBase::Environment::get().getWorld()->getPlayerPtr()) {
             spellId = MWBase::Environment::get().getWindowManager()->getSelectedSpell();
-        else
+        } else {
             spellId = cls.getCreatureStats(ptr).getSpells().getSelectedSpell();
-        if (spellId.empty())
+        }
+        if (spellId.empty()) {
             return sol::nullopt;
-        else
+        } else {
             return spellStore->find(spellId);
+        }
     };
     actor["setSelectedSpell"] = [context, spellStore](const SelfObject& o, const sol::object& spellOrId) {
         const MWWorld::Ptr& ptr = o.ptr();
         const MWWorld::Class& cls = ptr.getClass();
-        if (!cls.isActor())
+        if (!cls.isActor()) {
             throw std::runtime_error("Actor expected");
+        }
         ESM::RefId spellId;
         if (spellOrId != sol::nil) {
             spellId = toSpellId(spellOrId);
             const ESM::Spell* spell = spellStore->find(spellId);
-            if (spell->mData.mType != ESM::Spell::ST_Spell && spell->mData.mType != ESM::Spell::ST_Power)
+            if (spell->mData.mType != ESM::Spell::ST_Spell && spell->mData.mType != ESM::Spell::ST_Power) {
                 throw std::runtime_error("Ability or disease can not be casted: " + spellId.toDebugString());
+            }
         }
         context.mLuaManager->addAction([obj = Object(ptr), spellId]() {
             const MWWorld::Ptr& objPtr = obj.ptr();
@@ -564,59 +595,68 @@ void addActorMagicBindings(sol::table& actor, const Context& context) {
 
             if (spellId.empty()) {
                 resetEnchantItem();
-                if (objPtr == MWBase::Environment::get().getWorld()->getPlayerPtr())
+                if (objPtr == MWBase::Environment::get().getWorld()->getPlayerPtr()) {
                     MWBase::Environment::get().getWindowManager()->unsetSelectedSpell();
-                else
+                } else {
                     stats.getSpells().setSelectedSpell(ESM::RefId());
+                }
                 return;
             }
-            if (!stats.getSpells().hasSpell(spellId))
+            if (!stats.getSpells().hasSpell(spellId)) {
                 throw std::runtime_error("Actor doesn't know spell " + spellId.toDebugString());
+            }
 
             resetEnchantItem();
             if (objPtr == MWBase::Environment::get().getWorld()->getPlayerPtr()) {
                 auto chance = static_cast<std::int32_t>(MWMechanics::getSpellSuccessChance(spellId, objPtr));
                 MWBase::Environment::get().getWindowManager()->setSelectedSpell(spellId, chance);
-            } else
+            } else {
                 stats.getSpells().setSelectedSpell(spellId);
+            }
         });
     };
 
     actor["clearSelectedCastable"] = [context](const SelfObject& o) {
-        if (!o.ptr().getClass().isActor())
+        if (!o.ptr().getClass().isActor()) {
             throw std::runtime_error("Actor expected");
+        }
         context.mLuaManager->addAction([obj = Object(o.ptr())]() {
             const MWWorld::Ptr& ptr = obj.ptr();
             auto& stats = ptr.getClass().getCreatureStats(ptr);
             MWWorld::ContainerStore& inventory = ptr.getClass().getContainerStore(ptr);
             inventory.setSelectedEnchantItem(inventory.end());
-            if (ptr == MWBase::Environment::get().getWorld()->getPlayerPtr())
+            if (ptr == MWBase::Environment::get().getWorld()->getPlayerPtr()) {
                 MWBase::Environment::get().getWindowManager()->unsetSelectedSpell();
-            else
+            } else {
                 stats.getSpells().setSelectedSpell(ESM::RefId());
+            }
         });
     };
 
     // #(types.Actor.spells(o))
     spellsT[sol::meta_function::length] = [](const ActorSpells& spells) -> std::size_t {
-        if (auto* store = spells.getStore())
+        if (auto* store = spells.getStore()) {
             return store->count();
+        }
         return 0;
     };
 
     // types.Actor.spells(o)[i]
     spellsT[sol::meta_function::index] = sol::overload(
         [](const ActorSpells& spells, std::size_t index) -> const ESM::Spell* {
-            if (auto* store = spells.getStore())
-                if (index <= store->count() && index > 0)
+            if (auto* store = spells.getStore()) {
+                if (index <= store->count() && index > 0) {
                     return store->at(static_cast<std::size_t>(LuaUtil::fromLuaIndex(static_cast<std::int64_t>(index))));
+                }
+            }
             return nullptr;
         },
         [spellStore](const ActorSpells& spells, std::string_view spellId) -> const ESM::Spell* {
             if (auto* store = spells.getStore()) {
                 const ESM::Spell* spell = spellStore->search(ESM::RefId::deserializeText(spellId));
-                if (spell && store->hasSpell(spell))
+                if (spell && store->hasSpell(spell)) {
                     return spell;
+                }
             }
             return nullptr;
         });
@@ -629,42 +669,49 @@ void addActorMagicBindings(sol::table& actor, const Context& context) {
 
     // types.Actor.spells(o):add(id)
     spellsT["add"] = [context](const ActorSpells& spells, const sol::object& spellOrId) {
-        if (spells.mActor.isLObject())
+        if (spells.mActor.isLObject()) {
             throw std::runtime_error("Local scripts can modify only spells of the actor they are attached to.");
+        }
         context.mLuaManager->addAction([obj = spells.mActor.object(), spell = toSpell(spellOrId)]() {
             const MWWorld::Ptr& ptr = obj.ptr();
-            if (ptr.getClass().isActor())
+            if (ptr.getClass().isActor()) {
                 ptr.getClass().getCreatureStats(ptr).getSpells().add(spell, false);
+            }
         });
     };
 
     // types.Actor.spells(o):remove(id)
     spellsT["remove"] = [context](const ActorSpells& spells, const sol::object& spellOrId) {
-        if (spells.mActor.isLObject())
+        if (spells.mActor.isLObject()) {
             throw std::runtime_error("Local scripts can modify only spells of the actor they are attached to.");
+        }
         context.mLuaManager->addAction([obj = spells.mActor.object(), spell = toSpell(spellOrId)]() {
             const MWWorld::Ptr& ptr = obj.ptr();
-            if (ptr.getClass().isActor())
+            if (ptr.getClass().isActor()) {
                 ptr.getClass().getCreatureStats(ptr).getSpells().remove(spell, false);
+            }
         });
     };
 
     // types.Actor.spells(o):clear()
     spellsT["clear"] = [context](const ActorSpells& spells) {
-        if (spells.mActor.isLObject())
+        if (spells.mActor.isLObject()) {
             throw std::runtime_error("Local scripts can modify only spells of the actor they are attached to.");
+        }
         context.mLuaManager->addAction([obj = spells.mActor.object()]() {
             const MWWorld::Ptr& ptr = obj.ptr();
-            if (ptr.getClass().isActor())
+            if (ptr.getClass().isActor()) {
                 ptr.getClass().getCreatureStats(ptr).getSpells().clear();
+            }
         });
     };
 
     // types.Actor.spells(o):canUsePower()
     spellsT["canUsePower"] = [](const ActorSpells& spells, const sol::object& spellOrId) -> bool {
         auto* spell = toSpell(spellOrId);
-        if (auto* store = spells.getStore())
+        if (auto* store = spells.getStore()) {
             return store->canUsePower(spell);
+        }
         return false;
     };
 
@@ -707,17 +754,19 @@ void addActorMagicBindings(sol::table& actor, const Context& context) {
 
     // types.Actor.activeSpells(o):remove(id)
     activeSpellsT["remove"] = [context](const ActorActiveSpells& spells, std::string_view idStr) {
-        if (spells.isLObject())
+        if (spells.isLObject()) {
             throw std::runtime_error("Local scripts can modify effect only on the actor they are attached to.");
+        }
 
         context.mLuaManager->addAction([spells = spells, id = ESM::RefId::deserializeText(idStr)]() {
             if (auto* store = spells.getStore()) {
                 auto it = store->getActiveSpellById(id);
                 if (it != store->end()) {
-                    if (it->hasFlag(ESM::ActiveSpells::Flag_Temporary))
+                    if (it->hasFlag(ESM::ActiveSpells::Flag_Temporary)) {
                         store->removeEffectsByActiveSpellId(spells.mActor.ptr(), id);
-                    else
+                    } else {
                         throw std::runtime_error("Can only remove temporary effects.");
+                    }
                 }
             }
         });
@@ -725,29 +774,33 @@ void addActorMagicBindings(sol::table& actor, const Context& context) {
 
     // types.Actor.activeSpells(o):add(options)
     activeSpellsT["add"] = [context](const ActorActiveSpells& spells, const sol::table& options) {
-        if (spells.isLObject())
+        if (spells.isLObject()) {
             throw std::runtime_error("Local scripts can modify effect only on the actor they are attached to.");
+        }
         if (auto* store = spells.getStore()) {
             ESM::RefId id = ESM::RefId::deserializeText(options.get<std::string_view>("id"));
             sol::optional<Object> item = options.get<sol::optional<Object>>("item");
             ESM::RefNum itemId;
-            if (item)
+            if (item) {
                 itemId = item->id();
+            }
             sol::optional<Object> caster = options.get<sol::optional<Object>>("caster");
             bool stackable = options.get_or("stackable", false);
             bool ignoreReflect = options.get_or("ignoreReflect", false);
             bool ignoreSpellAbsorption = options.get_or("ignoreSpellAbsorption", false);
             bool ignoreResistances = options.get_or("ignoreResistances", false);
             sol::table effects = options.get<sol::table>("effects");
-            if (effects.empty())
+            if (effects.empty()) {
                 throw std::runtime_error("Error:  Parameter 'effects': cannot be an empty list/table");
+            }
             const MWWorld::ESMStore& esmStore = *MWBase::Environment::get().getESMStore();
             auto [name, enams] = getNameAndMagicEffects(id, effects);
             name = options.get_or<std::string_view>("name", name);
 
             MWWorld::Ptr casterPtr;
-            if (caster)
+            if (caster) {
                 casterPtr = caster->ptrOrEmpty();
+            }
             bool casterIsPlayer = casterPtr == MWMechanics::getPlayer();
             bool targetIsPlayer = spells.mActor.ptr() == MWMechanics::getPlayer();
 
@@ -755,8 +808,9 @@ void addActorMagicBindings(sol::table& actor, const Context& context) {
             MWMechanics::ActiveSpells::ActiveSpellParams params(casterPtr, id, name, itemId);
             params.setFlag(ESM::ActiveSpells::Flag_Lua);
             params.setFlag(ESM::ActiveSpells::Flag_Temporary);
-            if (stackable)
+            if (stackable) {
                 params.setFlag(ESM::ActiveSpells::Flag_Stackable);
+            }
             params.setActiveSpellId(MWBase::Environment::get().getESMStore()->generateId());
 
             for (const ESM::IndexedENAMstruct& enam : enams) {
@@ -769,12 +823,15 @@ void addActorMagicBindings(sol::table& actor, const Context& context) {
                 effect.mMaxMagnitude = static_cast<float>(enam.mData.mMagnMax);
                 effect.mEffectIndex = static_cast<std::int32_t>(enam.mIndex);
                 effect.mFlags = ESM::ActiveEffect::Flag_None;
-                if (ignoreReflect)
+                if (ignoreReflect) {
                     effect.mFlags |= ESM::ActiveEffect::Flag_Ignore_Reflect;
-                if (ignoreSpellAbsorption)
+                }
+                if (ignoreSpellAbsorption) {
                     effect.mFlags |= ESM::ActiveEffect::Flag_Ignore_SpellAbsorption;
-                if (ignoreResistances)
+                }
+                if (ignoreResistances) {
                     effect.mFlags |= ESM::ActiveEffect::Flag_Ignore_Resistances;
+                }
 
                 bool hasDuration = !(mgef->mData.mFlags & ESM::MagicEffect::NoDuration);
                 effect.mDuration = hasDuration ? static_cast<float>(enam.mData.mDuration) : 1.f;
@@ -856,25 +913,30 @@ void addActorMagicBindings(sol::table& actor, const Context& context) {
     // types.Actor.activeEffects(o):getEffect(id, ?arg)
     activeEffectsT["getEffect"] = [getEffectKey](const ActorActiveEffects& effects, std::string_view idStr,
                                       sol::optional<std::string_view> argStr) -> sol::optional<ActiveEffect> {
-        if (!effects.isActor())
+        if (!effects.isActor()) {
             return sol::nullopt;
+        }
 
         MWMechanics::EffectKey key = getEffectKey(idStr, argStr);
 
-        if (auto* store = effects.getStore())
-            if (auto effect = store->get(key))
+        if (auto* store = effects.getStore()) {
+            if (auto effect = store->get(key)) {
                 return ActiveEffect{ key, effect.value() };
+            }
+        }
         return ActiveEffect{ key, MWMechanics::EffectParam() };
     };
 
     // types.Actor.activeEffects(o):removeEffect(id, ?arg)
     activeEffectsT["remove"] = [getEffectKey, context](const ActorActiveEffects& effects, std::string_view idStr,
                                    sol::optional<std::string_view> argStr) {
-        if (!effects.isActor())
+        if (!effects.isActor()) {
             return;
+        }
 
-        if (effects.isLObject())
+        if (effects.isLObject()) {
             throw std::runtime_error("Local scripts can modify effect only on the actor they are attached to.");
+        }
 
         MWMechanics::EffectKey key = getEffectKey(idStr, argStr);
 
@@ -891,11 +953,13 @@ void addActorMagicBindings(sol::table& actor, const Context& context) {
     // types.Actor.activeEffects(o):set(value, id, ?arg)
     activeEffectsT["set"] = [getEffectKey](const ActorActiveEffects& effects, std::int32_t value,
                                 std::string_view idStr, sol::optional<std::string_view> argStr) {
-        if (!effects.isActor())
+        if (!effects.isActor()) {
             return;
+        }
 
-        if (effects.isLObject())
+        if (effects.isLObject()) {
             throw std::runtime_error("Local scripts can modify effect only on the actor they are attached to.");
+        }
 
         MWMechanics::EffectKey key = getEffectKey(idStr, argStr);
         std::int32_t currentValue = static_cast<std::int32_t>(effects.getStore()->getOrDefault(key).getMagnitude());
@@ -905,11 +969,13 @@ void addActorMagicBindings(sol::table& actor, const Context& context) {
     // types.Actor.activeEffects(o):modify(value, id, ?arg)
     activeEffectsT["modify"] = [getEffectKey](const ActorActiveEffects& effects, std::int32_t value,
                                    std::string_view idStr, sol::optional<std::string_view> argStr) {
-        if (!effects.isActor())
+        if (!effects.isActor()) {
             return;
+        }
 
-        if (effects.isLObject())
+        if (effects.isLObject()) {
             throw std::runtime_error("Local scripts can modify effect only on the actor they are attached to.");
+        }
 
         MWMechanics::EffectKey key = getEffectKey(idStr, argStr);
         effects.getStore()->modifyBase(key, value);

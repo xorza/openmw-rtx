@@ -33,9 +33,11 @@ float wavelengthAt(const WaveCascade& cascade, std::size_t at) {
 /// double, over the stored amplitudes' own squares, as the height is asked of.
 double varianceOf(const std::array<WaveCascade, Shaders::WAVE_CASCADES>& cascades) {
     double total = 0.0;
-    for (const WaveCascade& cascade : cascades)
-        for (const osg::Vec2f& amplitude : cascade.mAmplitudes)
+    for (const WaveCascade& cascade : cascades) {
+        for (const osg::Vec2f& amplitude : cascade.mAmplitudes) {
             total += 2.0 * double{ amplitude.length2() };
+        }
+    }
 
     return total;
 }
@@ -82,8 +84,9 @@ TEST(RtxWaveCascadeTest, everyTileHoldsTheWholeSpectrumInTensOfThousandsOfCompon
 
         std::size_t carried = 0;
         for (std::size_t at = 0; at < cascade.mAmplitudes.size(); ++at) {
-            if (cascade.mAmplitudes[at] == osg::Vec2f())
+            if (cascade.mAmplitudes[at] == osg::Vec2f()) {
                 continue;
+            }
 
             const float wavelength = wavelengthAt(cascade, at);
             ASSERT_LE(wavelength, cascade.mTile.mExtent) << "tile " << index << " holds a wave it cannot fit";
@@ -161,15 +164,17 @@ TEST(RtxWaveCascadeTest, everyEntryTurnsAtItsOwnDispersionSpeed) {
     const SeaState sea;
     const auto cascades = makeWaveCascades(sea);
 
-    for (const WaveCascade& cascade : cascades)
+    for (const WaveCascade& cascade : cascades) {
         for (std::size_t at = 0; at < cascade.mAmplitudes.size(); ++at) {
-            if (cascade.mAmplitudes[at] == osg::Vec2f())
+            if (cascade.mAmplitudes[at] == osg::Vec2f()) {
                 continue;
+            }
 
             const float wavenumber = Shaders::TAU / wavelengthAt(cascade, at);
             ASSERT_NEAR(cascade.mTurnRates[at], sea.getFrequency(wavenumber) / Shaders::TAU, 1e-5f)
                 << "at " << at << " of a tile " << cascade.mTile.mExtent << " across";
         }
+    }
 }
 
 /// A shallower shelf takes the energy out of the swell and gives it to the chop.
@@ -184,14 +189,16 @@ TEST(RtxWaveCascadeTest, aShallowerShelfMovesTheEnergyOutOfTheSwell) {
         float total = 0.0f;
         float swell = 0.0f;
 
-        for (const WaveCascade& cascade : makeWaveCascades(sea))
+        for (const WaveCascade& cascade : makeWaveCascades(sea)) {
             for (std::size_t at = 0; at < cascade.mAmplitudes.size(); ++at) {
                 const float energy = 2.0f * cascade.mAmplitudes[at].length2();
                 total += energy;
 
-                if (wavelengthAt(cascade, at) > sea.mPeakWavelength)
+                if (wavelengthAt(cascade, at) > sea.mPeakWavelength) {
                     swell += energy;
+                }
             }
+        }
 
         return swell / total;
     };
@@ -215,10 +222,12 @@ TEST(RtxWaveCascadeTest, theSameSeaStateIsTheSameSeaTwice) {
     const auto first = makeWaveCascades(sea);
     const auto second = makeWaveCascades(sea);
 
-    for (std::size_t index = 0; index < Shaders::WAVE_CASCADES; ++index)
-        for (std::size_t at = 0; at < first[index].mAmplitudes.size(); ++at)
+    for (std::size_t index = 0; index < Shaders::WAVE_CASCADES; ++index) {
+        for (std::size_t at = 0; at < first[index].mAmplitudes.size(); ++at) {
             ASSERT_EQ(first[index].mAmplitudes[at], second[index].mAmplitudes[at])
                 << "tile " << index << ", entry " << at;
+        }
+    }
 
     // And another sea is another sea: a heavier one differs everywhere it has energy. The
     // wind's *heading* is not a state of the sea at all — the tiles are spread about their
@@ -229,8 +238,9 @@ TEST(RtxWaveCascadeTest, theSameSeaStateIsTheSameSeaTwice) {
     const auto third = makeWaveCascades(heavier);
 
     std::size_t moved = 0;
-    for (std::size_t at = 0; at < first[0].mAmplitudes.size(); ++at)
+    for (std::size_t at = 0; at < first[0].mAmplitudes.size(); ++at) {
         moved += third[0].mAmplitudes[at] != first[0].mAmplitudes[at] ? 1 : 0;
+    }
 
     EXPECT_GT(moved, first[0].mAmplitudes.size() / 20) << "a different sea state is a different sea";
 }

@@ -36,8 +36,9 @@ TEST(CrashMonitorArgumentsTest, whatTheGameWritesIsWhatTheMonitorReads) {
 
     // The name is Crashpad's annotation, which it hands its handler and the monitor reads.
     std::vector<std::string> line{ "openmw", "--database=/home/x/crashes", "--annotation=product=crash-tests" };
-    for (const std::string& argument : written.write())
+    for (const std::string& argument : written.write()) {
         line.push_back(argument);
+    }
     line.push_back("--initial-client-fd=3");
 
     std::vector<std::string> handler;
@@ -236,8 +237,9 @@ TEST(CrashMonitorLogTest, aGameThatNeverNamedItsLogLeavesTheLinesInTheMonitorsOw
 
     std::ifstream file(fallback);
     std::vector<std::string> said;
-    for (std::string line; std::getline(file, line);)
+    for (std::string line; std::getline(file, line);) {
         said.push_back(line.size() > 17 ? line.substr(17) : line);
+    }
     EXPECT_EQ(said, std::vector<std::string>{ "Crash: before any log" });
 }
 
@@ -271,15 +273,17 @@ TEST(CrashMonitorLogTest, finishingSaysHowManyEntriesWereNotWritten) {
         const Crash::SharedPage game = Crash::SharedPage::create(id + 2);
         ASSERT_NE(game.get(), nullptr);
         Crash::MonitorLog monitor(game);
-        for (std::size_t entry = 0; entry <= Crash::MonitorLog::sMostWaiting; ++entry)
+        for (std::size_t entry = 0; entry <= Crash::MonitorLog::sMostWaiting; ++entry) {
             monitor.write(Debug::Error, { "Crash: entry " + std::to_string(entry) });
+        }
         const std::filesystem::path own = folder / "own.txt";
         EXPECT_EQ(monitor.finish(own), 1u) << "the one past the bound";
 
         std::ifstream file(own);
         std::size_t lines = 0;
-        for (std::string line; std::getline(file, line);)
+        for (std::string line; std::getline(file, line);) {
             ++lines;
+        }
         EXPECT_EQ(lines, Crash::MonitorLog::sMostWaiting);
     }
 }

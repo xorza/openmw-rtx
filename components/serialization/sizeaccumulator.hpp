@@ -18,18 +18,20 @@ public:
 
     template <class Format, class T>
     void operator()(Format&& format, const T& value) {
-        if constexpr (std::is_arithmetic_v<T> || std::is_enum_v<T>)
+        if constexpr (std::is_arithmetic_v<T> || std::is_enum_v<T>) {
             mValue += sizeof(T);
-        else
+        } else {
             format(*this, value);
+        }
     }
 
     template <class Format, class T>
     auto operator()(Format&& format, const T* data, std::size_t count) {
-        if constexpr (std::is_arithmetic_v<T> || std::is_enum_v<T>)
+        if constexpr (std::is_arithmetic_v<T> || std::is_enum_v<T>) {
             mValue += count * sizeof(T);
-        else
+        } else {
             format(*this, data, count);
+        }
     }
 
 private:

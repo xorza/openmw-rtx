@@ -73,9 +73,10 @@ inline void expectDies(const std::function<void()>& statement, std::string_view 
 /// the test is marked skipped, so a build without asserts does not report the check as made.
 inline void expectAssertDies(const std::function<void()>& statement, std::string_view message,
     std::source_location where = std::source_location::current()) {
-    if constexpr (!Rtx::sAssertsOn)
+    if constexpr (!Rtx::sAssertsOn) {
         GTEST_SKIP() << "asserts are off, so " << message << " is not checked";
-    else
+    } else {
         expectDies(statement, message, where);
+    }
 }
 } // namespace Rtx::Testing

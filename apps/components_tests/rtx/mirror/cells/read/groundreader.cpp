@@ -35,8 +35,9 @@ namespace
 /// One triangle list against the other, index for index.
 void expectSameTriangles(const std::span<const std::uint32_t> read, const osg::DrawElements& built) {
     ASSERT_EQ(read.size(), built.getNumIndices());
-    for (std::size_t at = 0; at < read.size(); ++at)
+    for (std::size_t at = 0; at < read.size(); ++at) {
         ASSERT_EQ(read[at], built.index(static_cast<std::uint32_t>(at))) << "index " << at;
+    }
 }
 
 /// A cell with a land record is the storage's own grid, cut the way `Terrain::BufferCache`
@@ -82,8 +83,9 @@ TEST(RtxGroundReaderTest, aCellIsTheGamesOwnGridCutTheGamesOwnWay) {
 
     const osg::ref_ptr<osg::Vec2Array> corners = buffers.getUVBuffer(verts);
     ASSERT_EQ(corners->size(), ground.mTexCoords.size());
-    for (std::size_t at = 0; at < corners->size(); ++at)
+    for (std::size_t at = 0; at < corners->size(); ++at) {
         ASSERT_EQ((*corners)[at], ground.mTexCoords[at]) << "corner " << at;
+    }
 
     // Two layers, each tiling sixteen times across the cell, each with the western or the
     // eastern half of a 34 × 34 mask.
@@ -249,11 +251,13 @@ TEST(RtxGroundReaderTest, aBlendMapReadsTheSameOnTheRowPathAndTheFallback) {
         ASSERT_EQ(layer.mWeights.mCount, 256u);
 
         const std::span<const float> weights = layer.mWeights.in(std::span<const float>(ground.mWeights));
-        for (std::int32_t row = 0; row < 16; ++row)
-            for (std::int32_t column = 0; column < 16; ++column)
+        for (std::int32_t row = 0; row < 16; ++row) {
+            for (std::int32_t column = 0; column < 16; ++column) {
                 ASSERT_EQ(weights[static_cast<std::size_t>(row * 16 + column)],
                     image.getColor(static_cast<std::uint32_t>(column), static_cast<std::uint32_t>(row)).a())
                     << "texel " << column << ", " << row << " of " << image.getPixelFormat();
+            }
+        }
     };
 
     readsAs(ground.mLayers[0], *land.mAlpha);

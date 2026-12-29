@@ -12,8 +12,9 @@ inline float fromHalf(std::uint16_t bits) {
     const std::uint32_t exponent = (bits >> 10) & 0x1fu;
     const std::uint32_t mantissa = bits & 0x3ffu;
 
-    if (exponent == 31)
+    if (exponent == 31) {
         return std::bit_cast<float>(sign | 0x7f800000u | (mantissa << 13));
+    }
 
     // A subnormal half is its mantissa times 2^-24, and the float it widens to is normal —
     // so the shuffle below cannot make it and a multiply is what does.
@@ -35,18 +36,21 @@ inline std::uint16_t toHalf(float value) {
     const auto sign = static_cast<std::uint16_t>((bits >> 16) & 0x8000u);
     const std::uint32_t magnitude = bits & 0x7fffffffu;
 
-    if (magnitude > 0x7f800000u)
+    if (magnitude > 0x7f800000u) {
         return static_cast<std::uint16_t>(sign | 0x7e00u);
+    }
 
     // 65520 is half way between the largest half, 65504, and the next step past it, so it and
     // everything above round to the infinity.
-    if (magnitude >= 0x477ff000u)
+    if (magnitude >= 0x477ff000u) {
         return static_cast<std::uint16_t>(sign | 0x7c00u);
+    }
 
     // Under half the smallest subnormal, 2^-25, is nought; half of it exactly is a tie, which
     // the even neighbour, nought, takes.
-    if (magnitude <= 0x33000000u)
+    if (magnitude <= 0x33000000u) {
         return sign;
+    }
 
     const std::uint32_t exponent = magnitude >> 23;
     const std::uint32_t mantissa = (magnitude & 0x7fffffu) | 0x800000u;

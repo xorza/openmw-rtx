@@ -50,8 +50,9 @@ TEST_F(RtxMemoryPricingTest, theDevicePricesEveryFormatSideAndMeshSize) {
         EXPECT_EQ(prices.mStructures[at].mTriangles, sPricedTriangles[at]);
         EXPECT_GT(prices.mStructures[at].mBytes, 0u);
         EXPECT_GT(prices.mStructures[at].mScratchBytes, 0u);
-        if (at > 0)
+        if (at > 0) {
             EXPECT_GE(prices.mStructures[at].mBytes, prices.mStructures[at - 1].mBytes);
+        }
     }
     EXPECT_NE(prices.mStructureKinds & every, 0u);
     EXPECT_GT(prices.mAllocationsMost, 0u);

@@ -30,8 +30,9 @@ void addCacheStatsAttibutes(std::string_view prefix, std::vector<std::string>& o
         "Bytes",
     };
 
-    for (std::string_view suffix : suffixes)
+    for (std::string_view suffix : suffixes) {
         out.push_back(makeAttribute(prefix, suffix));
+    }
 }
 
 void reportStats(std::string_view prefix, std::uint32_t frameNumber, const CacheStats& src, osg::Stats& dst) {

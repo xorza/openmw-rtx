@@ -27,21 +27,24 @@ constexpr std::array<std::string_view, 3> sToldMarkers{ "[NGXSecureLoadFeature:"
 /// loaded, what the driver lacks.
 void logNgx(const char* message, Ngx::LoggingLevel, Ngx::Feature) {
     std::string_view text(message);
-    while (text.ends_with('\n'))
+    while (text.ends_with('\n')) {
         text.remove_suffix(1);
+    }
     Log(ngxLevelOf(text)) << "NGX: " << text;
 }
 
 /// The names of the extensions NGX listed, or none where it failed or listed none.
 std::vector<std::string> namesOf(
     const Ngx::Result result, const std::uint32_t count, const VkExtensionProperties* properties) {
-    if (Ngx::failed(result) || properties == nullptr)
+    if (Ngx::failed(result) || properties == nullptr) {
         return {};
+    }
 
     std::vector<std::string> names;
     names.reserve(count);
-    for (const VkExtensionProperties& extension : std::span(properties, count))
+    for (const VkExtensionProperties& extension : std::span(properties, count)) {
         names.emplace_back(extension.extensionName);
+    }
     return names;
 }
 
@@ -58,14 +61,17 @@ CoreExtensions coreExtensions(const Ngx::Api& ngx) {
     const char** instance = nullptr;
     std::uint32_t deviceCount = 0;
     const char** device = nullptr;
-    if (Ngx::failed(ngx.RequiredExtensions(&instanceCount, &instance, &deviceCount, &device)))
+    if (Ngx::failed(ngx.RequiredExtensions(&instanceCount, &instance, &deviceCount, &device))) {
         return {};
+    }
 
     CoreExtensions extensions;
-    if (instance != nullptr)
+    if (instance != nullptr) {
         extensions.mInstance.assign(instance, instance + instanceCount);
-    if (device != nullptr)
+    }
+    if (device != nullptr) {
         extensions.mDevice.assign(device, device + deviceCount);
+    }
     return extensions;
 }
 } // namespace
@@ -94,11 +100,13 @@ Application::Application(const DlssLibrary::Folders& folders) {
         mCommon.PathList.Length = 1;
 
         std::filesystem::create_directories(folders.mRuntime, error);
-        if (!error)
+        if (!error) {
             mDataPath = mSearchPath;
+        }
     }
-    if (mDataPath.empty())
+    if (mDataPath.empty()) {
         mDataPath = std::filesystem::temp_directory_path(error).wstring();
+    }
 }
 
 Ngx::FeatureDiscoveryInfo Application::discovery() const {
@@ -121,30 +129,35 @@ Ngx::FeatureDiscoveryInfo Application::discovery() const {
 // device it was not asked for then lacks `VK_NVX_binary_import`, which feature creation needs.
 
 std::vector<std::string> Application::requiredInstanceExtensions() const {
-    if (!Platform::Gpu::has(Platform::Gpu::Vendor::Nvidia))
+    if (!Platform::Gpu::has(Platform::Gpu::Vendor::Nvidia)) {
         return {};
+    }
 
     const Ngx::Api* ngx = Ngx::api();
-    if (ngx == nullptr)
+    if (ngx == nullptr) {
         return {};
+    }
 
     const Ngx::FeatureDiscoveryInfo info = discovery();
     std::uint32_t count = 0;
     VkExtensionProperties* properties = nullptr;
     const Ngx::Result result = ngx->GetFeatureInstanceExtensionRequirements(&info, &count, &properties);
-    if (result == Ngx::Result::NotImplemented)
+    if (result == Ngx::Result::NotImplemented) {
         return coreExtensions(*ngx).mInstance;
+    }
     return namesOf(result, count, properties);
 }
 
 std::vector<std::string> Application::requiredDeviceExtensions(
     const VkInstance instance, const VkPhysicalDevice physicalDevice, const DriverProfile& driver) const {
-    if (!driver.mNgx)
+    if (!driver.mNgx) {
         return {};
+    }
 
     const Ngx::Api* ngx = Ngx::api();
-    if (ngx == nullptr)
+    if (ngx == nullptr) {
         return {};
+    }
 
     const Ngx::FeatureDiscoveryInfo info = discovery();
     std::uint32_t count = 0;
@@ -155,8 +168,9 @@ std::vector<std::string> Application::requiredDeviceExtensions(
         = result == Ngx::Result::NotImplemented ? coreExtensions(*ngx).mDevice : namesOf(result, count, properties);
 
     std::string named;
-    for (const std::string& extension : names)
+    for (const std::string& extension : names) {
         named += (named.empty() ? "" : ", ") + extension;
+    }
     Log(Debug::Info) << "NVIDIA DLSS: trying" << (named.empty() ? "" : ", NGX asks for " + named);
     return names;
 }

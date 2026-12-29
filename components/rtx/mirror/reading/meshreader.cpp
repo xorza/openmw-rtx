@@ -50,8 +50,9 @@ bool drawsLines(const osg::Geometry& geometry) {
 /// What a drawable with no triangle reads as: nothing to place, or, where it draws lines or
 /// points, a refusal saying so (`sNoWidth`).
 Result<MeshRead, std::string> noTriangle(const osg::Geometry& geometry) {
-    if (drawsLines(geometry))
+    if (drawsLines(geometry)) {
         return Err{ std::string(sNoWidth) };
+    }
     return MeshRead::Empty;
 }
 
@@ -60,12 +61,14 @@ Result<MeshRead, std::string> noTriangle(const osg::Geometry& geometry) {
 template <class T>
 std::span<const T> withCopies(
     std::span<const T> values, std::span<const std::uint32_t> sources, std::vector<T>& scratch) {
-    if (sources.empty() || values.empty())
+    if (sources.empty() || values.empty()) {
         return values;
+    }
 
     scratch.assign(values.begin(), values.end());
-    for (const std::uint32_t source : sources)
+    for (const std::uint32_t source : sources) {
         scratch.push_back(values[source]);
+    }
 
     return scratch;
 }
@@ -79,13 +82,15 @@ std::span<const T> withCopies(
 template <class T>
 std::span<const T> finiteOrNone(const std::vector<T>& given, std::vector<T>& scratch) {
     const auto finite = [](const T& value) { return isFinite(value); };
-    if (std::ranges::all_of(given, finite))
+    if (std::ranges::all_of(given, finite)) {
         return given;
+    }
 
     scratch.clear();
     scratch.reserve(given.size());
-    for (const T& value : given)
+    for (const T& value : given) {
         scratch.push_back(finite(value) ? value : T());
+    }
     return scratch;
 }
 
@@ -95,8 +100,9 @@ std::span<const T> finiteOrNone(const std::vector<T>& given, std::vector<T>& scr
 std::span<const osg::Vec2f> laidSetAfterSet(std::span<const osg::Vec2Array* const> sets,
     std::span<const std::uint32_t> sources, std::vector<osg::Vec2f>& scratch) {
     scratch.clear();
-    if (sets.empty())
+    if (sets.empty()) {
         return {};
+    }
 
     const std::size_t vertices = sets.front()->size();
     scratch.reserve((vertices + sources.size()) * sets.size());
@@ -105,10 +111,12 @@ std::span<const osg::Vec2f> laidSetAfterSet(std::span<const osg::Vec2Array* cons
             const osg::Vec2f coord = (*set)[vertex];
             scratch.push_back(isFinite(coord) ? coord : osg::Vec2f());
         };
-        for (std::size_t vertex = 0; vertex < vertices; ++vertex)
+        for (std::size_t vertex = 0; vertex < vertices; ++vertex) {
             take(vertex);
-        for (const std::uint32_t source : sources)
+        }
+        for (const std::uint32_t source : sources) {
             take(source);
+        }
     }
     return scratch;
 }
@@ -122,8 +130,9 @@ struct TriangleCollector
     std::uint32_t mLargest = 0;
 
     void operator()(std::uint32_t a, std::uint32_t b, std::uint32_t c) {
-        if (a == b || b == c || a == c)
+        if (a == b || b == c || a == c) {
             return;
+        }
 
         mLargest = std::max({ mLargest, a, b, c });
         mIndices->push_back(a);
@@ -146,8 +155,9 @@ struct VertexArrays
 /// The array as a `Vec3Array`, or null where it is anything else. `osg::Array` states its
 /// own type in a byte, which is what a `dynamic_cast` walks the class hierarchy to work out.
 const osg::Vec3Array* asVec3Array(const osg::Array* array) {
-    if (array == nullptr || array->getType() != osg::Array::Vec3ArrayType)
+    if (array == nullptr || array->getType() != osg::Array::Vec3ArrayType) {
         return nullptr;
+    }
 
     return static_cast<const osg::Vec3Array*>(array);
 }
@@ -156,9 +166,10 @@ const osg::Vec3Array* asVec3Array(const osg::Array* array) {
 /// length is one this cannot match to the vertices, and a guess at which belongs to which
 /// is a wrong picture rather than a missing one.
 Result<void, std::string> checkLength(std::string_view what, std::size_t named, std::size_t vertices) {
-    if (named != vertices)
+    if (named != vertices) {
         return Err{ "it has " + std::to_string(named) + ' ' + std::string(what) + " for " + std::to_string(vertices)
             + " vertices" };
+    }
 
     return {};
 }
@@ -172,22 +183,26 @@ Result<VertexArrays, std::string> readVertices(const osg::Geometry& geometry, st
     // No array is no geometry, which the game draws nothing for either; an array of a type
     // this does not read is one it does.
     const osg::Array* vertices = geometry.getVertexArray();
-    if (vertices == nullptr || vertices->getNumElements() == 0)
+    if (vertices == nullptr || vertices->getNumElements() == 0) {
         return arrays;
+    }
 
     const osg::Vec3Array* positions = asVec3Array(vertices);
-    if (positions == nullptr)
+    if (positions == nullptr) {
         return Err{ "its vertices are not three floats each" };
+    }
 
     arrays.mPositions = std::span(positions->asVector());
 
     const osg::Array* named = geometry.getNormalArray();
-    if (named == nullptr || named->getNumElements() == 0)
+    if (named == nullptr || named->getNumElements() == 0) {
         return arrays;
+    }
 
     const osg::Vec3Array* normals = asVec3Array(named);
-    if (normals == nullptr)
+    if (normals == nullptr) {
         return Err{ "its normals are not three floats each" };
+    }
 
     // One normal for the whole drawable is a normal: `SceneUtil::createWaterGeometry` binds
     // exactly this, and dropping it made the sea flat black and took the exposure with it.
@@ -201,8 +216,9 @@ Result<VertexArrays, std::string> readVertices(const osg::Geometry& geometry, st
     }
 
     if (const Result<void, std::string> matched = checkLength("normals", normals->size(), positions->size());
-        !matched.isOk())
+        !matched.isOk()) {
         return Err{ matched.error() };
+    }
 
     arrays.mNormals = finiteOrNone(normals->asVector(), scratch);
     return arrays;
@@ -211,8 +227,9 @@ Result<VertexArrays, std::string> readVertices(const osg::Geometry& geometry, st
 /// The array as a `Vec2Array`, or null where it is anything else. `asVec3Array` says why
 /// the type byte and not a `dynamic_cast`.
 const osg::Vec2Array* asVec2Array(const osg::Array* array) {
-    if (array == nullptr || array->getType() != osg::Array::Vec2ArrayType)
+    if (array == nullptr || array->getType() != osg::Array::Vec2ArrayType) {
         return nullptr;
+    }
 
     return static_cast<const osg::Vec2Array*>(array);
 }
@@ -222,16 +239,19 @@ const osg::Vec2Array* asVec2Array(const osg::Array* array) {
 Result<const osg::Vec2Array*, std::string> readTexCoords(
     const osg::Geometry& geometry, std::uint32_t unit, std::size_t vertices) {
     const osg::Array* named = geometry.getTexCoordArray(unit);
-    if (named == nullptr || named->getNumElements() == 0)
+    if (named == nullptr || named->getNumElements() == 0) {
         return nullptr;
+    }
 
     const osg::Vec2Array* coords = asVec2Array(named);
-    if (coords == nullptr)
+    if (coords == nullptr) {
         return Err{ "its texture coordinates are not two floats each" };
+    }
 
     if (const Result<void, std::string> matched = checkLength("texture coordinates", coords->size(), vertices);
-        !matched.isOk())
+        !matched.isOk()) {
         return Err{ matched.error() };
+    }
 
     return coords;
 }
@@ -245,15 +265,19 @@ Result<const osg::Vec2Array*, std::string> readTexCoords(
 Result<std::span<const osg::Vec4f>, std::string> readTangents(
     const osg::Geometry& geometry, std::size_t vertices, std::vector<osg::Vec4f>& scratch) {
     const osg::Array* named = geometry.getTexCoordArray(Shader::sTangentUnit);
-    if (named == nullptr || named->getNumElements() == 0)
+    if (named == nullptr || named->getNumElements() == 0) {
         return std::span<const osg::Vec4f>();
+    }
 
-    if (named->getType() != osg::Array::Vec4ArrayType)
+    if (named->getType() != osg::Array::Vec4ArrayType) {
         return Err{ "its tangents are not four floats each" };
+    }
 
     const auto* tangents = static_cast<const osg::Vec4Array*>(named);
-    if (const Result<void, std::string> matched = checkLength("tangents", tangents->size(), vertices); !matched.isOk())
+    if (const Result<void, std::string> matched = checkLength("tangents", tangents->size(), vertices);
+        !matched.isOk()) {
         return Err{ matched.error() };
+    }
 
     return finiteOrNone(tangents->asVector(), scratch);
 }
@@ -270,14 +294,16 @@ Result<std::span<const osg::Vec4f>, std::string> readTangents(
 Result<std::span<const osg::Vec3f>, std::string> readColours(
     const osg::Geometry& geometry, const std::size_t vertices, std::vector<osg::Vec3f>& scratch) {
     const osg::Array* colours = geometry.getColorArray();
-    if (colours == nullptr || colours->getNumElements() == 0)
+    if (colours == nullptr || colours->getNumElements() == 0) {
         return std::span<const osg::Vec3f>();
+    }
 
     const bool overall = colours->getBinding() == osg::Array::BIND_OVERALL;
     if (!overall) {
         const Result<void, std::string> matched = checkLength("colours", colours->getNumElements(), vertices);
-        if (!matched.isOk())
+        if (!matched.isOk()) {
             return Err{ matched.error() };
+        }
     }
 
     const auto decoded = [](const auto& encoded) {
@@ -292,8 +318,9 @@ Result<std::span<const osg::Vec3f>, std::string> readColours(
 
         scratch.clear();
         scratch.reserve(vertices);
-        for (std::size_t at = 0; at < vertices; ++at)
+        for (std::size_t at = 0; at < vertices; ++at) {
             scratch.push_back(decoded(array[at]));
+        }
     };
 
     switch (colours->getType()) {
@@ -313,8 +340,9 @@ Result<std::span<const osg::Vec3f>, std::string> readColours(
 
 DrawableRead readDrawable(const osg::Drawable& drawable, const NodeKind kind, const std::span<const Shading> shading) {
     const bool lines = linesThrough(shading);
-    if (const osg::Geometry* geometry = drawable.asGeometry())
+    if (const osg::Geometry* geometry = drawable.asGeometry()) {
         return DrawableRead{ .mGeometry = geometry, .mLines = lines };
+    }
 
     if (const auto* rig = as<const SceneUtil::RigGeometry>(kind, NodeKind::RigGeometry, drawable)) {
         // **Skinned by its content, not by whether an update found its skeleton yet**, so a template,
@@ -381,9 +409,10 @@ public:
     }
 
     void apply(osg::Drawable& drawable) override {
-        if (const osg::Geometry* geometry = drawable.asGeometry())
+        if (const osg::Geometry* geometry = drawable.asGeometry()) {
             mInto->push_back(ModelShape{
                 .mGeometry = geometry, .mPlace = mHere, .mMoved = mMoved || drawable.getUpdateCallback() != nullptr });
+        }
     }
 
 private:
@@ -400,8 +429,9 @@ MeshReader::~MeshReader() = default;
 const osg::Node* modelOf(const std::span<osg::Node* const> path) {
     for (auto at : std::views::reverse(path)) {
         const osg::UserDataContainer* data = at->getUserDataContainer();
-        if (data != nullptr && data->getUserObject(Misc::OsgUserValues::sFilePath) != nullptr)
+        if (data != nullptr && data->getUserObject(Misc::OsgUserValues::sFilePath) != nullptr) {
             return at;
+        }
     }
 
     return nullptr;
@@ -417,24 +447,28 @@ std::string_view modelNameOf(const osg::Node& model) {
 
 const MeshReader::ShapeFaces& MeshReader::facesOf(const osg::Geometry& geometry) {
     const auto [known, fresh] = mFaceIndex.try_emplace(&geometry, mFaces.size());
-    if (!fresh)
+    if (!fresh) {
         return mFaces[known->second];
+    }
 
     ShapeFaces& faces = mFaces.emplace_back();
     faces.mGeometry = &geometry;
 
     const Result<VertexArrays, std::string> vertices = readVertices(geometry, mBesideReadScratch);
-    if (!vertices.isOk() || vertices.value().mNormals.empty())
+    if (!vertices.isOk() || vertices.value().mNormals.empty()) {
         return faces;
+    }
 
     const VertexArrays& arrays = vertices.value();
-    if (!std::ranges::all_of(arrays.mPositions, [](const osg::Vec3f& position) { return isFinite(position); }))
+    if (!std::ranges::all_of(arrays.mPositions, [](const osg::Vec3f& position) { return isFinite(position); })) {
         return faces;
+    }
 
     const Result<MeshRead, std::string> collected
         = collectTriangles(geometry, arrays.mPositions.size(), mBesideCollectScratch);
-    if (!collected.isOk() || collected.value() == MeshRead::Empty)
+    if (!collected.isOk() || collected.value() == MeshRead::Empty) {
         return faces;
+    }
 
     faces.mVertices = Run{ .mOffset = static_cast<std::uint32_t>(mFacePositions.size()),
         .mCount = static_cast<std::uint32_t>(arrays.mPositions.size()) };
@@ -443,8 +477,9 @@ const MeshReader::ShapeFaces& MeshReader::facesOf(const osg::Geometry& geometry)
     faces.mTriangles = Run{ .mOffset = static_cast<std::uint32_t>(mFaceTriangles.size()),
         .mCount = static_cast<std::uint32_t>(mBesideCollectScratch.size()) };
     mFaceTriangles.insert(mFaceTriangles.end(), mBesideCollectScratch.begin(), mBesideCollectScratch.end());
-    for (const osg::Vec3f& position : arrays.mPositions)
+    for (const osg::Vec3f& position : arrays.mPositions) {
         faces.mBox.expandBy(position);
+    }
     faces.mUsable = true;
 
     return faces;
@@ -461,8 +496,9 @@ void MeshReader::forgetFaces() {
 
 void MeshReader::letGoOfModel(Released& released) {
     released.keep(mFacesOf);
-    for (const ShapeFaces& faces : mFaces)
+    for (const ShapeFaces& faces : mFaces) {
         released.keep(faces.mGeometry);
+    }
     forgetFaces();
 }
 
@@ -481,22 +517,26 @@ void MeshReader::gatherBeside(const osg::Node& model, const osg::Geometry& self,
     // One set of normals for two places in the model is a split that is right for one of them.
     const auto standing = std::ranges::find(mModelShapes, &self, &ModelShape::mGeometry);
     if (standing == mModelShapes.end() || standing->mMoved
-        || std::ranges::count(mModelShapes, &self, &ModelShape::mGeometry) != 1)
+        || std::ranges::count(mModelShapes, &self, &ModelShape::mGeometry) != 1) {
         return;
+    }
 
     for (const ModelShape& shape : mModelShapes) {
-        if (shape.mGeometry == &self || shape.mMoved || shape.mPlace != standing->mPlace)
+        if (shape.mGeometry == &self || shape.mMoved || shape.mPlace != standing->mPlace) {
             continue;
+        }
 
         // The box first, which a shape across the model from this one fails at once.
         const ShapeFaces& faces = facesOf(*shape.mGeometry);
-        if (!faces.mUsable || !faces.mBox.intersects(reach))
+        if (!faces.mUsable || !faces.mBox.intersects(reach)) {
             continue;
+        }
 
         const std::span<const osg::Vec3f> positions
             = std::span(mFacePositions).subspan(faces.mVertices.mOffset, faces.mVertices.mCount);
-        if (!std::ranges::any_of(positions, [&](const osg::Vec3f& position) { return reach.contains(position); }))
+        if (!std::ranges::any_of(positions, [&](const osg::Vec3f& position) { return reach.contains(position); })) {
             continue;
+        }
 
         const std::span<const osg::Vec3f> normals
             = std::span(mFaceNormals).subspan(faces.mVertices.mOffset, faces.mVertices.mCount);
@@ -505,8 +545,9 @@ void MeshReader::gatherBeside(const osg::Node& model, const osg::Geometry& self,
         const auto offset = static_cast<std::uint32_t>(mBesidePositions.size());
         mBesidePositions.insert(mBesidePositions.end(), positions.begin(), positions.end());
         mBesideNormals.insert(mBesideNormals.end(), normals.begin(), normals.end());
-        for (const std::uint32_t vertex : triangles)
+        for (const std::uint32_t vertex : triangles) {
             mBesideTriangles.push_back(offset + vertex);
+        }
     }
 }
 
@@ -518,26 +559,30 @@ Result<MeshRead, std::string> MeshReader::collectTriangles(
     collector.mIndices = &into;
     geometry.accept(collector);
 
-    if (into.empty())
+    if (into.empty()) {
         return MeshRead::Empty;
+    }
 
-    if (collector.mLargest >= vertices)
+    if (collector.mLargest >= vertices) {
         return Err{ "its triangles name vertex " + std::to_string(collector.mLargest) + " of "
             + std::to_string(vertices) };
+    }
 
     return MeshRead::Triangles;
 }
 
 Result<MeshRead, std::string> MeshReader::read(
     ContentPreprocessor& content, const DrawableRead& read, const osg::Node* const model, MeshReading& into) {
-    if (read.mLines)
+    if (read.mLines) {
         return Err{ std::string(sNoWidth) };
+    }
 
     const osg::Geometry& geometry = *read.mGeometry;
 
     const Result<VertexArrays, std::string> vertices = readVertices(geometry, mReadNormalScratch);
-    if (!vertices.isOk())
+    if (!vertices.isOk()) {
         return Err{ vertices.error() };
+    }
 
     VertexArrays arrays = vertices.value();
 
@@ -545,28 +590,32 @@ Result<MeshRead, std::string> MeshReader::read(
     // what `MorphGeometry::cull` starts from. The normals and everything else are the source's.
     if (read.mDeform == Deform::Morph) {
         const std::span<const osg::Vec3f> base = morphBase(*read.mMorph);
-        if (base.size() != arrays.mPositions.size())
+        if (base.size() != arrays.mPositions.size()) {
             return Err{ "its base target has " + std::to_string(base.size()) + " vertices for "
                 + std::to_string(arrays.mPositions.size()) };
+        }
 
         arrays.mPositions = base;
     }
 
-    if (arrays.mPositions.empty())
+    if (arrays.mPositions.empty()) {
         return noTriangle(geometry);
+    }
 
     // **A vertex that is not a finite number refuses the face.** On the device a NaN in a vertex's first component
     // makes its triangle inactive, in any other component it is undefined, and a skin or a morph would pose it into
     // a store that is not finite and a refit that changes what is active.
-    if (!std::ranges::all_of(arrays.mPositions, [](const osg::Vec3f& position) { return isFinite(position); }))
+    if (!std::ranges::all_of(arrays.mPositions, [](const osg::Vec3f& position) { return isFinite(position); })) {
         return Err{ std::string("its vertices are not finite numbers") };
+    }
 
     const std::size_t count = arrays.mPositions.size();
 
     // Every array asked before the fold, so a face this refuses costs no fold.
     const Result<const osg::Vec2Array*, std::string> texCoords = readTexCoords(geometry, 0, count);
-    if (!texCoords.isOk())
+    if (!texCoords.isOk()) {
         return Err{ texCoords.error() };
+    }
 
     // **A set past the first is coordinates bound at a unit that are not unit nought's**, each distinct array once,
     // and which set each unit reads is noted for the material to look its maps' coordinates up by. Told apart by
@@ -585,22 +634,27 @@ Result<MeshRead, std::string> MeshReader::read(
     std::uint32_t extraCount = 0;
     std::uint32_t unitSets = 0;
     for (std::uint32_t unit = 1; unit < geometry.getNumTexCoordArrays() && unit < 32 / Shaders::UNIT_SET_BITS; ++unit) {
-        if (unit == Shader::sTangentUnit)
+        if (unit == Shader::sTangentUnit) {
             continue;
+        }
 
         const Result<const osg::Vec2Array*, std::string> bound = readTexCoords(geometry, unit, count);
-        if (!bound.isOk())
+        if (!bound.isOk()) {
             return Err{ bound.error() };
-        if (bound.value() == nullptr || holdsSame(bound.value(), texCoords.value()))
+        }
+        if (bound.value() == nullptr || holdsSame(bound.value(), texCoords.value())) {
             continue;
+        }
 
         std::uint32_t set = 0;
-        while (set < extraCount && !holdsSame(bound.value(), extras[set]))
+        while (set < extraCount && !holdsSame(bound.value(), extras[set])) {
             ++set;
+        }
         if (set == extraCount) {
-            if (extraCount == Shaders::TEXCOORD_EXTRA_SETS_MOST)
+            if (extraCount == Shaders::TEXCOORD_EXTRA_SETS_MOST) {
                 return Err{ "it binds more than " + std::to_string(Shaders::TEXCOORD_EXTRA_SETS_MOST + 1)
                     + " sets of texture coordinates" };
+            }
             extras[extraCount++] = bound.value();
         }
         unitSets |= (set + 1) << (unit * Shaders::UNIT_SET_BITS);
@@ -609,29 +663,34 @@ Result<MeshRead, std::string> MeshReader::read(
     // The source geometry's colours even for a morph, whose positions came from its base
     // target: a morph moves vertices and does not repaint them.
     const Result<std::span<const osg::Vec3f>, std::string> colours = readColours(geometry, count, mColourScratch);
-    if (!colours.isOk())
+    if (!colours.isOk()) {
         return Err{ colours.error() };
+    }
 
     const Result<std::span<const osg::Vec4f>, std::string> tangents
         = readTangents(geometry, count, mReadTangentScratch);
-    if (!tangents.isOk())
+    if (!tangents.isOk()) {
         return Err{ tangents.error() };
+    }
 
     // Shaped before the mesh is written, so the copy the content drew for a card's back never
     // reaches a structure. Once per drawable and never for a pose: a rig moves the two copies
     // together, so the pairs found in the bind pose are the pairs.
     const Result<MeshRead, std::string> collected = collectTriangles(geometry, count, mTriangleScratch);
-    if (!collected.isOk())
+    if (!collected.isOk()) {
         return Err{ collected.error() };
-    if (collected.value() == MeshRead::Empty)
+    }
+    if (collected.value() == MeshRead::Empty) {
         return noTriangle(geometry);
+    }
 
     const bool splits = read.mDeform == Deform::None;
     CreaseSplit::Beside beside;
     if (model != nullptr && splits && !arrays.mNormals.empty()) {
         osg::BoundingBoxf reach;
-        for (const osg::Vec3f& position : arrays.mPositions)
+        for (const osg::Vec3f& position : arrays.mPositions) {
             reach.expandBy(position);
+        }
 
         gatherBeside(*model, geometry, reach);
         beside = CreaseSplit::Beside{

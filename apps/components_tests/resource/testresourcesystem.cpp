@@ -80,10 +80,12 @@ TEST(ResourceResourceSystem, scenemanager_getinstance_should_be_thread_safe) {
         = new SceneUtil::LightManager(SceneUtil::LightSettings{}, &resourceSystem);
     auto lightDefines = lightManager->getLightDefines();
 
-    for (const auto& define : shadowDefines)
+    for (const auto& define : shadowDefines) {
         defines[define.first] = define.second;
-    for (const auto& define : lightDefines)
+    }
+    for (const auto& define : lightDefines) {
         defines[define.first] = define.second;
+    }
 
     sceneManager->getShaderManager().setGlobalDefines(defines);
 
@@ -94,8 +96,9 @@ TEST(ResourceResourceSystem, scenemanager_getinstance_should_be_thread_safe) {
     for (std::int32_t i = 0; i < 50; ++i) {
         threads.emplace_back([=]() { sceneManager->getInstance(noSuchPath); });
     }
-    for (std::thread& thread : threads)
+    for (std::thread& thread : threads) {
         thread.join();
+    }
 }
 
 /// **A path let go of is loaded again**: a template asked twice is the one the cache kept, and asked
@@ -148,15 +151,17 @@ TEST(ResourceResourceSystem, a_template_loaders_ask_at_once_is_derived_once) {
     {
         std::vector<std::jthread> loaders;
         loaders.reserve(sLoaders);
-        for (std::size_t at = 0; at < sLoaders; ++at)
+        for (std::size_t at = 0; at < sLoaders; ++at) {
             loaders.emplace_back([&, at] {
                 start.arrive_and_wait();
                 templates[at] = scenes.getTemplate(path);
             });
+        }
     }
     EXPECT_EQ(deriver.mDerived.load(), 1u) << "a template derived by more than one loader";
-    for (const osg::ref_ptr<const osg::Node>& loaded : templates)
+    for (const osg::ref_ptr<const osg::Node>& loaded : templates) {
         EXPECT_EQ(loaded, templates[0]) << "two templates of one path";
+    }
     EXPECT_EQ(deriver.mLast.load(), templates[0].get()) << "another model derived than the one handed out";
     EXPECT_EQ(scenes.getTemplate(path), templates[0]);
     EXPECT_EQ(deriver.mDerived.load(), 1u) << "a kept template derived again";
@@ -334,15 +339,17 @@ TEST(ResourceResourceSystem, a_file_loaders_meet_at_once_is_derived_once) {
     {
         std::vector<std::jthread> loaders;
         loaders.reserve(sLoaders);
-        for (std::size_t at = 0; at < sLoaders; ++at)
+        for (std::size_t at = 0; at < sLoaders; ++at) {
             loaders.emplace_back([&, at] {
                 start.arrive_and_wait();
                 headers[at] = images.getModelImage(path);
             });
+        }
     }
     EXPECT_EQ(deriver.mDerived.load(), 1u) << "a file derived by more than one loader";
-    for (const osg::ref_ptr<osg::Image>& header : headers)
+    for (const osg::ref_ptr<osg::Image>& header : headers) {
         EXPECT_EQ(header, headers[0]) << "two headers of one file";
+    }
     ASSERT_NE(headers[0], nullptr);
     EXPECT_TRUE(Resource::isHeader(*headers[0]));
 }
@@ -352,8 +359,9 @@ TEST(ResourceResourceSystem, a_file_loaders_meet_at_once_is_derived_once) {
 std::string headerOnlySpeedTree() {
     std::string bytes;
     const auto append = [&bytes](std::uint32_t value) {
-        for (std::int32_t shift = 0; shift < 32; shift += 8)
+        for (std::int32_t shift = 0; shift < 32; shift += 8) {
             bytes.push_back(static_cast<char>((value >> shift) & 0xffu));
+        }
     };
     constexpr std::string_view version = "__IdvSpt_02_";
     append(1000);
@@ -406,11 +414,13 @@ public:
 
 private:
     void take(const osg::StateSet* stateSet) {
-        if (stateSet == nullptr)
+        if (stateSet == nullptr) {
             return;
+        }
         if (const auto* material
-            = dynamic_cast<const SceneUtil::Material*>(stateSet->getAttribute(osg::StateAttribute::MATERIAL)))
+            = dynamic_cast<const SceneUtil::Material*>(stateSet->getAttribute(osg::StateAttribute::MATERIAL))) {
             mFound[material->getName()] = material;
+        }
     }
 };
 

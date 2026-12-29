@@ -30,8 +30,9 @@ public:
     constexpr std::optional<std::uint64_t> takeAwaited() {
         const std::uint64_t awaited = mQueued[1];
         assert(awaited >= mAwaited && "the ids the queue took went backwards");
-        if (awaited == mAwaited)
+        if (awaited == mAwaited) {
             return std::nullopt;
+        }
         mAwaited = awaited;
         return awaited;
     }

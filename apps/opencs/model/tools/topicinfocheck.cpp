@@ -57,8 +57,9 @@ std::int32_t CSMTools::TopicInfoCheckStage::setup() {
     for (std::int32_t i = 0; i < mCells.getSize(); ++i) {
         const CSMWorld::Record<CSMWorld::Cell>& cellRecord = mCells.getRecord(i);
 
-        if (cellRecord.isDeleted())
+        if (cellRecord.isDeleted()) {
             continue;
+        }
 
         mCellNames.insert(cellRecord.get().mName);
     }
@@ -66,8 +67,9 @@ std::int32_t CSMTools::TopicInfoCheckStage::setup() {
     for (std::int32_t i = 0; i < mRegions.getSize(); ++i) {
         const CSMWorld::Record<ESM::Region>& regionRecord = mRegions.getRecord(i);
 
-        if (regionRecord.isDeleted())
+        if (regionRecord.isDeleted()) {
             continue;
+        }
 
         mCellNames.insert(regionRecord.get().mName);
     }
@@ -90,8 +92,9 @@ void CSMTools::TopicInfoCheckStage::perform(std::int32_t stage, CSMDoc::Messages
     const CSMWorld::Record<CSMWorld::Info>& infoRecord = mTopicInfos.getRecord(stage);
 
     // Skip "Base" records (setting!) and "Deleted" records
-    if ((mIgnoreBaseRecords && infoRecord.mState == CSMWorld::RecordBase::State_BaseOnly) || infoRecord.isDeleted())
+    if ((mIgnoreBaseRecords && infoRecord.mState == CSMWorld::RecordBase::State_BaseOnly) || infoRecord.isDeleted()) {
         return;
+    }
 
     const CSMWorld::Info& topicInfo = infoRecord.get();
 
@@ -100,8 +103,9 @@ void CSMTools::TopicInfoCheckStage::perform(std::int32_t stage, CSMDoc::Messages
 
     const CSMWorld::Record<ESM::Dialogue>& topicRecord = mTopics.getRecord(topicIndex);
 
-    if (topicRecord.isDeleted())
+    if (topicRecord.isDeleted()) {
         return;
+    }
 
     const ESM::Dialogue& topic = topicRecord.get();
 
@@ -208,8 +212,9 @@ bool CSMTools::TopicInfoCheckStage::verifyFactionRank(
 
     std::int32_t limit = 0;
     for (; limit < 10; ++limit) {
-        if (faction.mRanks[static_cast<std::size_t>(limit)].empty())
+        if (faction.mRanks[static_cast<std::size_t>(limit)].empty()) {
             break;
+        }
     }
 
     if (rank >= limit) {

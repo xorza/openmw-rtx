@@ -66,8 +66,9 @@ public:
 struct LoadingOff
 {
     void operator()(Listener* listener) const {
-        if (listener != nullptr)
+        if (listener != nullptr) {
             listener->loadingOff();
+        }
     }
 };
 
@@ -78,8 +79,9 @@ struct ScopedLoad
 
     explicit ScopedLoad(Listener* listener)
         : mListener(listener) {
-        if (mListener != nullptr)
+        if (mListener != nullptr) {
             mListener->loadingOn();
+        }
     }
 };
 } // namespace Loading

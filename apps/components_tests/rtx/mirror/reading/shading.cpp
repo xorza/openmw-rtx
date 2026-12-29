@@ -85,8 +85,9 @@ TEST(RtxShadingTest, aWireframeIsLinesDownTheChainAsOpenGLResolvesIt) {
     };
     const auto through = [](std::initializer_list<const osg::StateSet*> chain) {
         std::vector<Shading> links;
-        for (const osg::StateSet* state : chain)
+        for (const osg::StateSet* state : chain) {
             links.push_back(Shading::under(links, *state, {}, nullptr));
+        }
         return linesThrough(links);
     };
     const osg::ref_ptr<osg::StateSet> bare = new osg::StateSet;
@@ -131,8 +132,9 @@ TEST(RtxShadingTest, aChainIsKeyedByEveryLinkThatStatesAnything) {
     const auto keyOf = [&](std::initializer_list<const osg::StateSet*> links) {
         std::vector<Shading> chain;
         const osg::StateSet* key = nullptr;
-        for (const osg::StateSet* link : links)
+        for (const osg::StateSet* link : links) {
             key = chain.emplace_back(Shading::under(chain, *link, {}, &keys)).materialKey();
+        }
         return key;
     };
 

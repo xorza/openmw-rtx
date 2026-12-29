@@ -407,8 +407,9 @@ const float SURFACE_NO_NORMAL = -1.0f;
 /// A unit normal as the surface channel's code, or `SURFACE_NO_NORMAL` for nought — the sky's and
 /// a ray's that found nothing, which has no direction to fold.
 RTX_SHADER float packSurfaceNormal(vec3 normal) {
-    if (!octahedralDirected(normal))
+    if (!octahedralDirected(normal)) {
         return SURFACE_NO_NORMAL;
+    }
 
     const uvec2 code = octahedralCode(normal, SURFACE_NORMAL_STEPS);
     return float(code[0] | code[1] << SURFACE_NORMAL_AXIS_BITS);

@@ -47,11 +47,13 @@ public:
 
         // The value of the reset argument doesn't actually matter
         bool repeat = arg0;
-        for (std::uint32_t i = 0; i < arg0; ++i)
+        for (std::uint32_t i = 0; i < arg0; ++i) {
             runtime.pop();
+        }
 
-        if (!ptr.getClass().isActor() || ptr == MWMechanics::getPlayer())
+        if (!ptr.getClass().isActor() || ptr == MWMechanics::getPlayer()) {
             return;
+        }
 
         MWMechanics::AiActivate activatePackage(objectID, repeat);
         ptr.getClass().getCreatureStats(ptr).getAiSequence().stack(activatePackage, ptr);
@@ -77,11 +79,13 @@ public:
 
         // The value of the reset argument doesn't actually matter
         bool repeat = arg0;
-        for (std::uint32_t i = 0; i < arg0; ++i)
+        for (std::uint32_t i = 0; i < arg0; ++i) {
             runtime.pop();
+        }
 
-        if (!ptr.getClass().isActor() || ptr == MWMechanics::getPlayer())
+        if (!ptr.getClass().isActor() || ptr == MWMechanics::getPlayer()) {
             return;
+        }
 
         MWMechanics::AiTravel travelPackage(x, y, z, repeat);
         ptr.getClass().getCreatureStats(ptr).getAiSequence().stack(travelPackage, ptr);
@@ -114,11 +118,13 @@ public:
 
         // The value of the reset argument doesn't actually matter
         bool repeat = arg0;
-        for (std::uint32_t i = 0; i < arg0; ++i)
+        for (std::uint32_t i = 0; i < arg0; ++i) {
             runtime.pop();
+        }
 
-        if (!ptr.getClass().isActor() || ptr == MWMechanics::getPlayer())
+        if (!ptr.getClass().isActor() || ptr == MWMechanics::getPlayer()) {
             return;
+        }
 
         MWMechanics::AiEscort escortPackage(actorID, {}, static_cast<std::int32_t>(duration), x, y, z, repeat);
         ptr.getClass().getCreatureStats(ptr).getAiSequence().stack(escortPackage, ptr);
@@ -154,17 +160,21 @@ public:
 
         // The value of the reset argument doesn't actually matter
         bool repeat = arg0;
-        for (std::uint32_t i = 0; i < arg0; ++i)
+        for (std::uint32_t i = 0; i < arg0; ++i) {
             runtime.pop();
+        }
 
-        if (!ptr.getClass().isActor() || ptr == MWMechanics::getPlayer())
+        if (!ptr.getClass().isActor() || ptr == MWMechanics::getPlayer()) {
             return;
+        }
 
-        if (cellID.empty())
+        if (cellID.empty()) {
             return;
+        }
 
-        if (!MWBase::Environment::get().getESMStore()->get<ESM::Cell>().search(cellID))
+        if (!MWBase::Environment::get().getESMStore()->get<ESM::Cell>().search(cellID)) {
             return;
+        }
 
         MWMechanics::AiEscort escortPackage(actorID, cellID, static_cast<std::int32_t>(duration), x, y, z, repeat);
         ptr.getClass().getCreatureStats(ptr).getAiSequence().stack(escortPackage, ptr);
@@ -181,8 +191,9 @@ public:
         MWWorld::Ptr ptr = R()(runtime);
 
         bool done = false;
-        if (ptr.getClass().isActor())
+        if (ptr.getClass().isActor()) {
             done = ptr.getClass().getCreatureStats(ptr).getAiSequence().isPackageDone();
+        }
 
         runtime.push(done);
     }
@@ -215,8 +226,9 @@ public:
 
         // Chances for Idle2-Idle9
         for (std::int32_t i = 2; i <= 9 && arg0; ++i) {
-            if (!repeat)
+            if (!repeat) {
                 repeat = true;
+            }
             auto idleValue = static_cast<std::uint8_t>(std::clamp(runtime[0].mInteger, 0, 255));
             idleList.push_back(idleValue);
             runtime.pop();
@@ -230,11 +242,13 @@ public:
         }
 
         // discard additional arguments, because we have no idea what they mean.
-        for (std::uint32_t i = 0; i < arg0; ++i)
+        for (std::uint32_t i = 0; i < arg0; ++i) {
             runtime.pop();
+        }
 
-        if (!ptr.getClass().isActor() || ptr == MWMechanics::getPlayer())
+        if (!ptr.getClass().isActor() || ptr == MWMechanics::getPlayer()) {
             return;
+        }
 
         MWMechanics::AiWander wanderPackage(range, duration, time, idleList, repeat);
         ptr.getClass().getCreatureStats(ptr).getAiSequence().stack(wanderPackage, ptr);
@@ -254,8 +268,9 @@ public:
         MWWorld::Ptr ptr = R()(runtime);
 
         Interpreter::Type_Integer value = 0;
-        if (ptr.getClass().isActor())
+        if (ptr.getClass().isActor()) {
             value = ptr.getClass().getCreatureStats(ptr).getAiSetting(mIndex).getModified(false);
+        }
         runtime.push(value);
     }
 };
@@ -273,8 +288,9 @@ public:
         Interpreter::Type_Integer value = runtime[0].mInteger;
         runtime.pop();
 
-        if (!ptr.getClass().isActor())
+        if (!ptr.getClass().isActor()) {
             return;
+        }
 
         std::int32_t modified = ptr.getClass().getCreatureStats(ptr).getAiSetting(mIndex).getBase() + value;
 
@@ -326,11 +342,13 @@ public:
 
         // The value of the reset argument doesn't actually matter
         bool repeat = arg0;
-        for (std::uint32_t i = 0; i < arg0; ++i)
+        for (std::uint32_t i = 0; i < arg0; ++i) {
             runtime.pop();
+        }
 
-        if (!ptr.getClass().isActor() || ptr == MWMechanics::getPlayer())
+        if (!ptr.getClass().isActor() || ptr == MWMechanics::getPlayer()) {
             return;
+        }
 
         MWMechanics::AiFollow followPackage(actorID, {}, duration, x, y, z, repeat);
         ptr.getClass().getCreatureStats(ptr).getAiSequence().stack(followPackage, ptr);
@@ -366,11 +384,13 @@ public:
 
         // The value of the reset argument doesn't actually matter
         bool repeat = arg0;
-        for (std::uint32_t i = 0; i < arg0; ++i)
+        for (std::uint32_t i = 0; i < arg0; ++i) {
             runtime.pop();
+        }
 
-        if (!ptr.getClass().isActor() || ptr == MWMechanics::getPlayer())
+        if (!ptr.getClass().isActor() || ptr == MWMechanics::getPlayer()) {
             return;
+        }
 
         MWMechanics::AiFollow followPackage(actorID, cellID, duration, x, y, z, repeat);
         ptr.getClass().getCreatureStats(ptr).getAiSequence().stack(followPackage, ptr);
@@ -410,8 +430,9 @@ public:
         MWWorld::Ptr actor = MWBase::Environment::get().getWorld()->searchPtr(actorID, true, false);
 
         Interpreter::Type_Integer value = 0;
-        if (!actor.isEmpty())
+        if (!actor.isEmpty()) {
             value = MWBase::Environment::get().getMechanicsManager()->isActorDetected(actor, observer);
+        }
 
         runtime.push(value);
     }
@@ -451,13 +472,15 @@ public:
             const MWMechanics::CreatureStats& creatureStats = actor.getClass().getCreatureStats(actor);
             MWWorld::Ptr targetPtr;
             if (creatureStats.getAiSequence().getCombatTarget(targetPtr)) {
-                if (!targetPtr.isEmpty() && targetPtr.getCellRef().getRefId() == testedTargetId)
+                if (!targetPtr.isEmpty() && targetPtr.getCellRef().getRefId() == testedTargetId) {
                     targetsAreEqual = true;
+                }
             } else if (testedTargetId == "Player") // Currently the player ID is hardcoded
             {
                 MWBase::MechanicsManager* mechMgr = MWBase::Environment::get().getMechanicsManager();
-                if (mechMgr->getGreetingState(actor) == MWMechanics::GreetingState::InProgress)
+                if (mechMgr->getGreetingState(actor) == MWMechanics::GreetingState::InProgress) {
                     targetsAreEqual = true;
+                }
             }
         }
         runtime.push(targetsAreEqual);
@@ -474,8 +497,10 @@ public:
         runtime.pop();
 
         MWWorld::Ptr target = MWBase::Environment::get().getWorld()->searchPtr(targetID, true, false);
-        if (!target.isEmpty() && !target.getBase()->isDeleted() && !target.getClass().getCreatureStats(target).isDead())
+        if (!target.isEmpty() && !target.getBase()->isDeleted()
+            && !target.getClass().getCreatureStats(target).isDead()) {
             MWBase::Environment::get().getMechanicsManager()->startCombat(actor, target, nullptr);
+        }
     }
 };
 
@@ -485,8 +510,9 @@ class OpStopCombat : public Interpreter::Opcode0
 public:
     void execute(Interpreter::Runtime& runtime) override {
         MWWorld::Ptr actor = R()(runtime);
-        if (!actor.getClass().isActor())
+        if (!actor.getClass().isActor()) {
             return;
+        }
         MWBase::Environment::get().getMechanicsManager()->stopCombat(actor);
     }
 };
@@ -514,8 +540,9 @@ public:
         Interpreter::Type_Float y = runtime[0].mFloat;
         runtime.pop();
 
-        if (!actor.getClass().isActor() || actor == MWMechanics::getPlayer())
+        if (!actor.getClass().isActor() || actor == MWMechanics::getPlayer()) {
             return;
+        }
 
         MWMechanics::AiFace facePackage(x, y);
         actor.getClass().getCreatureStats(actor).getAiSequence().stack(facePackage, actor);

@@ -14,11 +14,13 @@ template <std::size_t N>
 std::string listed(const std::array<std::pair<bool, std::string_view>, N>& items) {
     std::string said;
     std::size_t left = 0;
-    for (const auto& [has, name] : items)
-        left += has ? 1 : 0;
     for (const auto& [has, name] : items) {
-        if (!has)
+        left += has ? 1 : 0;
+    }
+    for (const auto& [has, name] : items) {
+        if (!has) {
             continue;
+        }
         --left;
         said += name;
         said += left > 1 ? ", " : left == 1 ? " and " : "";
@@ -28,8 +30,9 @@ std::string listed(const std::array<std::pair<bool, std::string_view>, N>& items
 } // namespace
 
 std::string describe(const FramePast& past) {
-    if (!past.losesAny())
+    if (!past.losesAny()) {
         return {};
+    }
 
     const std::string causes = listed(std::array{
         std::pair{ past.mCauses.mCut, std::string_view("a cut") },

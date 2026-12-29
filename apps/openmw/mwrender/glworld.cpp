@@ -87,19 +87,23 @@ private:
 
 std::uint32_t getIndoorShadowCastingMask() {
     std::uint32_t mask = MWRender::Mask_Scene;
-    if (Settings::shadows().mActorShadows)
+    if (Settings::shadows().mActorShadows) {
         mask |= MWRender::Mask_Actor;
-    if (Settings::shadows().mPlayerShadows)
+    }
+    if (Settings::shadows().mPlayerShadows) {
         mask |= MWRender::Mask_Player;
+    }
     return mask;
 }
 
 std::uint32_t getOutdoorShadowCastingMask() {
     std::uint32_t mask = getIndoorShadowCastingMask();
-    if (Settings::shadows().mObjectShadows)
+    if (Settings::shadows().mObjectShadows) {
         mask |= (MWRender::Mask_Object | MWRender::Mask_Static);
-    if (Settings::shadows().mTerrainShadows)
+    }
+    if (Settings::shadows().mTerrainShadows) {
         mask |= MWRender::Mask_Terrain;
+    }
     return mask;
 }
 } // namespace
@@ -124,8 +128,9 @@ GlWorld::GlWorld(osgViewer::Viewer& viewer, RenderingManager& world, osg::Group&
     mAppliedShadowDefines = mShadowManager->getShadowDefines(Settings::shadows());
     Shader::ShaderManager::DefineMap lightDefines = sceneRoot.getLightDefines();
 
-    for (const auto& [key, value] : mAppliedShadowDefines)
+    for (const auto& [key, value] : mAppliedShadowDefines) {
         globalDefines[key] = value;
+    }
 
     globalDefines["forcePPL"] = Settings::shaders().mForcePerPixelLighting ? "1" : "0";
     globalDefines["clamp"] = Settings::shaders().mClampLighting ? "1" : "0";
@@ -137,8 +142,9 @@ GlWorld::GlWorld(osgViewer::Viewer& viewer, RenderingManager& world, osg::Group&
     globalDefines["skyBlending"] = skyBlending ? "1" : "0";
     globalDefines["particlePointLighting"] = Settings::shaders().mParticlePointLighting ? "1" : "0";
 
-    for (auto& lightDefine : lightDefines)
+    for (auto& lightDefine : lightDefines) {
         globalDefines[lightDefine.first] = lightDefine.second;
+    }
 
     // Refactor this at some point - most shaders don't care about these defines
     const float groundcoverDistance = Settings::groundcover().mRenderingDistance;
@@ -252,9 +258,9 @@ void GlWorld::applyRootState(osg::Group& worldRoot, SceneUtil::LightManager& sce
 
     osg::Camera::CullingMode cullingMode = osg::Camera::DEFAULT_CULLING | osg::Camera::FAR_PLANE_CULLING;
 
-    if (!Settings::camera().mSmallFeatureCulling)
+    if (!Settings::camera().mSmallFeatureCulling) {
         cullingMode &= ~(osg::CullStack::SMALL_FEATURE_CULLING);
-    else {
+    } else {
         camera.setSmallFeatureCullingPixelSize(Settings::camera().mSmallFeatureCullingPixelSize);
         cullingMode |= osg::CullStack::SMALL_FEATURE_CULLING;
     }
@@ -297,9 +303,10 @@ void GlWorld::describe(const SceneFrame& frame) {
 
     // The frame's rings, which the game decided (`WaterWakes`): each on the water's own plane, where the
     // simulation takes a strike.
-    for (const WaterRing& ring : frame.mRings)
+    for (const WaterRing& ring : frame.mRings) {
         mWater->emitRipple(
             osg::Vec3f(static_cast<float>(ring.mAt.x()), static_cast<float>(ring.mAt.y()), world.mWater.mHeight));
+    }
 
     Fx::StateUpdater& state = *mPostProcessor->getStateUpdater();
     state.setSunPos(disc, weathered && sky.mNight);
@@ -356,8 +363,9 @@ void GlWorld::describe(const SceneFrame& frame) {
     mSharedUniformStateUpdater->setScreenRes(
         static_cast<float>(mPostProcessor->renderWidth()), static_cast<float>(mPostProcessor->renderHeight()));
 
-    if (Stereo::getStereo())
+    if (Stereo::getStereo()) {
         Stereo::Manager::instance().setMasterProjectionMatrix(eye.mProjectionMatrix);
+    }
 
     mViewer.getCamera()->setClearColor(world.mUnderwater ? world.mWaterFog.mColour : world.mAir.mColour);
 
@@ -368,10 +376,11 @@ void GlWorld::describe(const SceneFrame& frame) {
     // answers it by setting two masks.
     mSky->setEnabled(world.mSkyShown);
     if (world.mSkyShown && weathered) {
-        if (sky.mSunUp)
+        if (sky.mSunUp) {
             mSky->sunEnable();
-        else
+        } else {
             mSky->sunDisable();
+        }
         mSky->setSunDirection(osg::Vec3f(disc.x(), disc.y(), disc.z()));
         mSky->setGlareTimeOfDayFade(sky.mGlareFade);
         mSky->setMasserState(sky.mMoons[0]);
@@ -385,14 +394,16 @@ void GlWorld::describe(const SceneFrame& frame) {
     // is disabled, which is what `Applied` starts at.
     const bool precipitating = precipitation.isOccluded();
     if (mApplied.mPrecipitating != precipitating) {
-        if (precipitating)
+        if (precipitating) {
             mPrecipitationOccluder->enable();
-        else
+        } else {
             mPrecipitationOccluder->disable();
+        }
         mApplied.mPrecipitating = precipitating;
     }
-    if (precipitating)
+    if (precipitating) {
         mPrecipitationOccluder->updateRange(precipitation.getOcclusionRange());
+    }
 
     // The dome's own clocks, stepped by the frame as upstream stepped them from
     // `RenderingManager::update`.
@@ -403,10 +414,11 @@ void GlWorld::describe(const SceneFrame& frame) {
 
     // The shadow technique's mode is a rebuild, so it follows the sky switch and not the frame
     if (!mApplied.mAny || mApplied.mSkyShown != world.mSkyShown) {
-        if (world.mSkyShown)
+        if (world.mSkyShown) {
             mShadowManager->enableOutdoorMode();
-        else
+        } else {
             mShadowManager->enableIndoorMode(Settings::shadows());
+        }
         mApplied.mSkyShown = world.mSkyShown;
     }
 
@@ -479,8 +491,9 @@ void GlWorld::processChangedSettings(const Settings::CategorySettingVector& chan
                 lightManagersUpdated = true;
 
                 auto defines = scene.getShaderManager().getGlobalDefines();
-                for (const auto& [name, key] : mSceneRoot->getLightDefines())
+                for (const auto& [name, key] : mSceneRoot->getLightDefines()) {
                     defines[name] = key;
+                }
                 defines["particlePointLighting"] = Settings::shaders().mParticlePointLighting ? "1" : "0";
                 scene.getShaderManager().setGlobalDefines(defines);
 
@@ -489,36 +502,41 @@ void GlWorld::processChangedSettings(const Settings::CategorySettingVector& chan
                 mViewer.startThreading();
             }
 
-            if (!lightManagersUpdated)
+            if (!lightManagersUpdated) {
                 mViewer.getSceneData()->accept(visitor);
+            }
         } else if (it->first == "Shadows") {
             mShadowManager->setupShadowSettings(Settings::shadows(), scene.getShaderManager());
             mShadowManager->setIndoorShadowCastingMask(getIndoorShadowCastingMask());
             mShadowManager->setOutdoorShadowCastingMask(getOutdoorShadowCastingMask());
-            if (mApplied.mSkyShown)
+            if (mApplied.mSkyShown) {
                 mShadowManager->enableOutdoorMode();
-            else
+            } else {
                 mShadowManager->enableIndoorMode(Settings::shadows());
+            }
 
             Shader::ShaderManager::DefineMap shadowDefines = mShadowManager->getShadowDefines(Settings::shadows());
             if (mAppliedShadowDefines != shadowDefines) {
                 auto defines = scene.getShaderManager().getGlobalDefines();
-                for (const auto& [key, value] : mAppliedShadowDefines)
+                for (const auto& [key, value] : mAppliedShadowDefines) {
                     defines.erase(key);
-                for (const auto& [key, value] : shadowDefines)
+                }
+                for (const auto& [key, value] : shadowDefines) {
                     defines[key] = value;
+                }
                 mViewer.stopThreading();
                 scene.getShaderManager().setGlobalDefines(defines);
                 mViewer.startThreading();
                 mAppliedShadowDefines = std::move(shadowDefines);
             }
         } else if (it->first == "Post Processing" && it->second == "enabled") {
-            if (Settings::postProcessing().mEnabled)
+            if (Settings::postProcessing().mEnabled) {
                 mPostProcessor->enable();
-            else {
+            } else {
                 mPostProcessor->disable();
-                if (auto* hud = MWBase::Environment::get().getWindowManager()->getPostProcessorHud())
+                if (auto* hud = MWBase::Environment::get().getWindowManager()->getPostProcessorHud()) {
                     hud->setVisible(false);
+                }
             }
         } else if (it->first == "Water") {
             mWater->processChangedSettings(changed);

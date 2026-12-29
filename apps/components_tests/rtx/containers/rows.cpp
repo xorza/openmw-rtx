@@ -73,13 +73,15 @@ TEST(RtxRowVectorTest, aVectorGrowsToTheRowItIsAskedForAndKeepsWhatItHeld) {
 /// the two are one.
 TEST(RtxRowRangeTest, theRowsBetweenTwoPositionsAreEachFromTheFirstUpToTheEnd) {
     std::vector<Row> between;
-    for (const Row row : rowsBetween<Row>(2, 5))
+    for (const Row row : rowsBetween<Row>(2, 5)) {
         between.push_back(row);
+    }
     EXPECT_EQ(between, (std::vector{ Row(2), Row(3), Row(4) }));
 
     std::vector<Row> every;
-    for (const Row row : everyRow<Row>(2))
+    for (const Row row : everyRow<Row>(2)) {
         every.push_back(row);
+    }
     EXPECT_EQ(every, (std::vector{ Row(0), Row(1) }));
 
     EXPECT_TRUE(rowsBetween<Row>(4, 4).empty());

@@ -44,18 +44,20 @@ void CSVWorld::TableBottomBox::updateStatus() {
 
         for (std::int32_t i = 0; i < 4; ++i) {
             if (mStatusCount[i] > 0) {
-                if (first)
+                if (first) {
                     first = false;
-                else
+                } else {
                     stream << ", ";
+                }
 
                 stream << mStatusCount[i] << ' ' << (mStatusCount[i] == 1 ? sLabels[i] : sLabelsPlural[i]);
             }
         }
 
         if (mHasPosition) {
-            if (!first)
+            if (!first) {
                 stream << " -- ";
+            }
 
             stream << "(" << mRow << ", " << mColumn << ")";
         }
@@ -63,8 +65,9 @@ void CSVWorld::TableBottomBox::updateStatus() {
         status = QString::fromUtf8(stream.str().c_str());
     }
 
-    if (mShowStatusBar)
+    if (mShowStatusBar) {
         mStatus->setText(status);
+    }
 
     emit statusChanged(status);
 }
@@ -86,8 +89,9 @@ CSVWorld::TableBottomBox::TableBottomBox(const CreatorFactoryBase& creatorFactor
     , mHasPosition(false)
     , mRow(0)
     , mColumn(0) {
-    for (std::int32_t& i : mStatusCount)
+    for (std::int32_t& i : mStatusCount) {
         i = 0;
+    }
 
     setVisible(false);
 
@@ -131,16 +135,18 @@ CSVWorld::TableBottomBox::TableBottomBox(const CreatorFactoryBase& creatorFactor
 bool CSVWorld::TableBottomBox::event(QEvent* event) {
     // Apply style sheet again if style was changed
     if (event->type() == QEvent::PaletteChange) {
-        if (mStatusBar != nullptr)
+        if (mStatusBar != nullptr) {
             mStatusBar->setStyleSheet(statusBarStyle);
+        }
     }
 
     return QWidget::event(event);
 }
 
 void CSVWorld::TableBottomBox::setEditLock(bool locked) {
-    if (mCreator)
+    if (mCreator) {
         mCreator->setEditLock(locked);
+    }
     mExtendedConfigurator->setEditLock(locked);
 }
 
@@ -165,8 +171,9 @@ void CSVWorld::TableBottomBox::setStatusBar(bool show) {
 
         mShowStatusBar = show;
 
-        if (show)
+        if (show) {
             updateStatus();
+        }
     }
 }
 
@@ -175,10 +182,11 @@ bool CSVWorld::TableBottomBox::canCreateAndDelete() const {
 }
 
 void CSVWorld::TableBottomBox::requestDone() {
-    if (!mShowStatusBar)
+    if (!mShowStatusBar) {
         setVisible(false);
-    else
+    } else {
         updateStatus();
+    }
 
     mLayout->setCurrentWidget(mStatusBar);
     mEditMode = EditMode_None;

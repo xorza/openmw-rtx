@@ -24,8 +24,9 @@ void installQtTranslations(QApplication& app, const QString& appName, const QStr
         if (QtBaseAppTranslator.load(QLocale::system(), "qtbase", "_", localPath)
             || QtBaseAppTranslator.load(QLocale::system(), "qt", "_", localPath)
             || QtBaseAppTranslator.load(QLocale::system(), "qtbase", "_", qtPath)
-            || QtBaseAppTranslator.load(QLocale::system(), "qt", "_", qtPath))
+            || QtBaseAppTranslator.load(QLocale::system(), "qt", "_", qtPath)) {
             app.installTranslator(&QtBaseAppTranslator);
+        }
     }
 }
 } // namespace L10n

@@ -43,9 +43,11 @@ namespace
 TEST(RtxExitStatusTest, twoPartsOfARunAnswerTheWorse) {
     constexpr std::array sBestFirst{ ExitStatus::Passed, ExitStatus::Differed, ExitStatus::Failed,
         ExitStatus::Refused };
-    for (std::size_t a = 0; a < sBestFirst.size(); ++a)
-        for (std::size_t b = 0; b < sBestFirst.size(); ++b)
+    for (std::size_t a = 0; a < sBestFirst.size(); ++a) {
+        for (std::size_t b = 0; b < sBestFirst.size(); ++b) {
             EXPECT_EQ(worseOf(sBestFirst[a], sBestFirst[b]), sBestFirst[std::max(a, b)]) << a << ' ' << b;
+        }
+    }
 
     // The codes a driver reads: 0 passed, 1 failed, 2 a usage error, 3 differed.
     EXPECT_EQ(codeOf(ExitStatus::Passed), 0);
@@ -462,8 +464,9 @@ TEST(RtxRunRecordTest, aSaveAddsWhatTheRecordGainedALineEach) {
     const auto linesOf = [](const std::filesystem::path& path) {
         std::vector<std::string> lines;
         std::ifstream file(path);
-        for (std::string line; std::getline(file, line);)
+        for (std::string line; std::getline(file, line);) {
             lines.push_back(line.substr(0, 18));
+        }
         return lines;
     };
     const auto placeAt = [](const std::string_view view) {
@@ -597,23 +600,28 @@ TEST(RtxRunRecordTest, aRunThatBeginsRemovesTheLastRunsOutputs) {
     const std::vector<std::string> earlier{ "hashes.csv", "begun.json", "pier.png", "pier.txt", "pier-map.png",
         "pier-doll.png", "mean.png", "pier-1.png", "pier-24.png" };
     const std::vector<std::string> kept{ "deck-1.png", "pier-notes.png", "pier-1.txt" };
-    for (const std::vector<std::string>* names : { &earlier, &kept })
-        for (const std::string& name : *names)
+    for (const std::vector<std::string>* names : { &earlier, &kept }) {
+        for (const std::string& name : *names) {
             std::ofstream(folder / name) << "the run before\n";
+        }
+    }
 
     // The record and the hashes go as the run begins, and each stop's files where the stops are known: a
     // tour's are not until its world stands.
     RunRecord record;
     record.begin(request, Counters{});
-    for (const std::string& name : { "hashes.csv", "begun.json" })
+    for (const std::string& name : { "hashes.csv", "begun.json" }) {
         EXPECT_FALSE(std::filesystem::exists(folder / name)) << "the last run's " << name << " stood";
+    }
     EXPECT_TRUE(std::filesystem::exists(folder / "pier.png")) << "no stop is known yet";
     record.expect(request.mStops, request);
 
-    for (const std::string& name : earlier)
+    for (const std::string& name : earlier) {
         EXPECT_FALSE(std::filesystem::exists(folder / name)) << "the last run's " << name << " stood";
-    for (const std::string& name : kept)
+    }
+    for (const std::string& name : kept) {
         EXPECT_TRUE(std::filesystem::exists(folder / name)) << name << " is no output of this run";
+    }
 
     // **A run that only plans removes nothing and writes nothing**: the record of the tour before it stands.
     // Written as bytes: a text stream writes the newline as two on Windows, and the size below is the bytes'.

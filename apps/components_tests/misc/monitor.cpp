@@ -127,14 +127,16 @@ TEST(MonitorTest, aStopLeavesQueuedWorkWhereItIs) {
     // Held until the stop is asked for, which is what puts the next two behind it.
     served.mTurn = [&](std::int32_t, const std::stop_token& stop) {
         running = true;
-        while (!stop.stop_requested())
+        while (!stop.stop_requested()) {
             std::this_thread::yield();
+        }
     };
     served.start();
 
     served.give(1);
-    while (!running)
+    while (!running) {
         std::this_thread::yield();
+    }
 
     served.give(2);
     served.give(3);
@@ -183,13 +185,15 @@ TEST(MonitorTest, aWaitOutlastsAWorkersTurn) {
     std::atomic<bool> release{ false };
     served.mTurn = [&](std::int32_t, const std::stop_token&) {
         turning = true;
-        while (!release)
+        while (!release) {
             std::this_thread::yield();
+        }
     };
     served.start();
     served.give(1);
-    while (!turning)
+    while (!turning) {
         std::this_thread::yield();
+    }
 
     std::atomic<bool> answered{ false };
     bool got = false;

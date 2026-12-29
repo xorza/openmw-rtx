@@ -193,13 +193,14 @@ void expectEveryReadingAgrees(const Device& device, const ComputePipeline<Shader
         "a pointer read out of a uniform block",
     };
 
-    for (std::uint32_t reading = 0; reading < Shaders::PROBE_READINGS; ++reading)
+    for (std::uint32_t reading = 0; reading < Shaders::PROBE_READINGS; ++reading) {
         for (std::uint32_t at = 0; at < sCount; ++at) {
             const osg::Vec3f& got = read.mValues[reading * sCount + at];
             EXPECT_EQ(got, pattern[at]) << sHow[reading] << " read element " << at << " of " << memory << " memory as "
                                         << got.x() << ", " << got.y() << ", " << got.z() << " rather than "
                                         << pattern[at].x() << ", " << pattern[at].y() << ", " << pattern[at].z();
         }
+    }
 
     for (std::uint32_t at = 0; at < sCount; ++at) {
         const Shaders::ProbeRow& got = read.mRows[at];

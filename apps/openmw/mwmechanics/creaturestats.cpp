@@ -112,9 +112,9 @@ void CreatureStats::setAttribute(ESM::RefId id, const AttributeValue& value) {
     if (value != currentValue) {
         mAttributes[id] = value;
 
-        if (id == ESM::Attribute::Intelligence)
+        if (id == ESM::Attribute::Intelligence) {
             recalculateMagicka();
-        else if (id == ESM::Attribute::Strength || id == ESM::Attribute::Willpower || id == ESM::Attribute::Agility
+        } else if (id == ESM::Attribute::Strength || id == ESM::Attribute::Willpower || id == ESM::Attribute::Agility
             || id == ESM::Attribute::Endurance) {
             float strength = getAttribute(ESM::Attribute::Strength).getModified();
             float willpower = getAttribute(ESM::Attribute::Willpower).getModified();
@@ -142,14 +142,16 @@ void CreatureStats::setFatigue(const DynamicStat<float>& value) {
 }
 
 void CreatureStats::setDynamic(std::int32_t index, const DynamicStat<float>& value) {
-    if (index < 0 || index > 2)
+    if (index < 0 || index > 2) {
         throw std::runtime_error("dynamic stat index is out of range");
+    }
 
     mDynamic[index] = value;
 
     if (index == 0 && mDynamic[index].getCurrent() < 1) {
-        if (!mDead)
+        if (!mDead) {
             mTimeOfDeath = MWBase::Environment::get().getWorld()->getTimeStamp();
+        }
 
         mDead = true;
 
@@ -174,8 +176,9 @@ void CreatureStats::setAiSetting(AiSetting index, std::int32_t base) {
 bool CreatureStats::isParalyzed() const {
     MWBase::World* world = MWBase::Environment::get().getWorld();
     const MWWorld::Ptr player = world->getPlayerPtr();
-    if (world->getGodModeState() && this == &player.getClass().getCreatureStats(player))
+    if (world->getGodModeState() && this == &player.getClass().getCreatureStats(player)) {
         return false;
+    }
 
     return mMagicEffects.getOrDefault(ESM::MagicEffect::Paralyze).getMagnitude() > 0;
 }
@@ -322,8 +325,9 @@ float CreatureStats::getFallHeight() const {
 }
 
 float CreatureStats::land(bool isPlayer) {
-    if (isPlayer)
+    if (isPlayer) {
         MWBase::Environment::get().getWorld()->getPlayer().setJumping(false);
+    }
 
     float height = mFallHeight;
     mFallHeight = 0;
@@ -336,10 +340,11 @@ void CreatureStats::recalculateMagicka() {
 
     float base = 1.f;
     const auto& player = world->getPlayerPtr();
-    if (this == &player.getClass().getCreatureStats(player))
+    if (this == &player.getClass().getCreatureStats(player)) {
         base = world->getStore().get<ESM::GameSetting>().find("fPCbaseMagickaMult")->mValue.getFloat();
-    else
+    } else {
         base = world->getStore().get<ESM::GameSetting>().find("fNPCbaseMagickaMult")->mValue.getFloat();
+    }
 
     float magickaFactor
         = base + mMagicEffects.getOrDefault(EffectKey(ESM::MagicEffect::FortifyMaximumMagicka)).getMagnitude() * 0.1f;
@@ -353,8 +358,9 @@ void CreatureStats::recalculateMagicka() {
 
 void CreatureStats::setKnockedDown(bool value) {
     mKnockdown = value;
-    if (!value) // Resets the "OverOneFrame" flag
+    if (!value) { // Resets the "OverOneFrame" flag
         setKnockedDownOverOneFrame(false);
+    }
 }
 
 bool CreatureStats::getKnockedDown() const {
@@ -397,10 +403,11 @@ bool CreatureStats::getMovementFlag(Flag flag) const {
 }
 
 void CreatureStats::setMovementFlag(Flag flag, bool state) {
-    if (state)
+    if (state) {
         mMovementFlags |= flag;
-    else
+    } else {
         mMovementFlags &= static_cast<std::uint32_t>(~flag);
+    }
 }
 
 bool CreatureStats::getStance(Stance flag) const {
@@ -423,11 +430,13 @@ void CreatureStats::setDrawState(DrawState state) {
 }
 
 void CreatureStats::writeState(ESM::CreatureStats& state) const {
-    for (const auto& [attribute, value] : mAttributes)
+    for (const auto& [attribute, value] : mAttributes) {
         value.writeState(state.mAttributes[attribute]);
+    }
 
-    for (std::size_t i = 0; i < state.mDynamic.size(); ++i)
+    for (std::size_t i = 0; i < state.mDynamic.size(); ++i) {
         mDynamic[i].writeState(state.mDynamic[i]);
+    }
 
     state.mTradeTime = mLastRestock.toEsm();
     state.mGoldPool = mGoldPool;
@@ -468,19 +477,22 @@ void CreatureStats::writeState(ESM::CreatureStats& state) const {
     state.mSummonedCreatures = mSummonedCreatures;
 
     state.mHasAiSettings = true;
-    for (std::size_t i = 0; i < state.mAiSettings.size(); ++i)
+    for (std::size_t i = 0; i < state.mAiSettings.size(); ++i) {
         mAiSettings[i].writeState(state.mAiSettings[i]);
+    }
 
     state.mMissingACDT = false;
 }
 
 void CreatureStats::readState(const ESM::CreatureStats& state) {
     if (!state.mMissingACDT) {
-        for (const auto& [attribute, value] : state.mAttributes)
+        for (const auto& [attribute, value] : state.mAttributes) {
             mAttributes[attribute].readState(value);
+        }
 
-        for (std::size_t i = 0; i < state.mDynamic.size(); ++i)
+        for (std::size_t i = 0; i < state.mDynamic.size(); ++i) {
             mDynamic[i].readState(state.mDynamic[i]);
+        }
 
         mGoldPool = state.mGoldPool;
         mTalkedTo = state.mTalkedTo;
@@ -517,14 +529,18 @@ void CreatureStats::readState(const ESM::CreatureStats& state) {
 
     mSummonedCreatures = state.mSummonedCreatures;
 
-    if (state.mHasAiSettings)
-        for (std::size_t i = 0; i < state.mAiSettings.size(); ++i)
+    if (state.mHasAiSettings) {
+        for (std::size_t i = 0; i < state.mAiSettings.size(); ++i) {
             mAiSettings[i].readState(state.mAiSettings[i]);
-    if (state.mRecalcDynamicStats)
+        }
+    }
+    if (state.mRecalcDynamicStats) {
         recalculateMagicka();
+    }
     if (state.mAiSequence.mActorIdConverter) {
-        for (auto& [_, refNum] : mSummonedCreatures)
+        for (auto& [_, refNum] : mSummonedCreatures) {
             state.mAiSequence.mActorIdConverter->convert(refNum, static_cast<std::int32_t>(refNum.mIndex));
+        }
         auto& graveyard = state.mAiSequence.mActorIdConverter->mGraveyard;
         graveyard.insert(graveyard.end(), state.mSummonGraveyard.begin(), state.mSummonGraveyard.end());
     }
@@ -571,8 +587,9 @@ void CreatureStats::updateAwareness(float duration) {
 }
 
 std::int32_t CreatureStats::getAwarenessRoll() {
-    if (mAwarenessRoll >= 0)
+    if (mAwarenessRoll >= 0) {
         return mAwarenessRoll;
+    }
     auto& prng = MWBase::Environment::get().getWorld()->getPrng();
     mAwarenessRoll = Misc::Rng::roll0to99(prng);
     return mAwarenessRoll;

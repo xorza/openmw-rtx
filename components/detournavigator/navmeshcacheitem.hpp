@@ -48,34 +48,38 @@ public:
         : mResult(value) {}
 
     UpdateNavMeshStatusBuilder removed(bool value) {
-        if (value)
+        if (value) {
             set(UpdateNavMeshStatus::removed);
-        else
+        } else {
             unset(UpdateNavMeshStatus::removed);
+        }
         return *this;
     }
 
     UpdateNavMeshStatusBuilder added(bool value) {
-        if (value)
+        if (value) {
             set(UpdateNavMeshStatus::added);
-        else
+        } else {
             unset(UpdateNavMeshStatus::added);
+        }
         return *this;
     }
 
     UpdateNavMeshStatusBuilder failed(bool value) {
-        if (value)
+        if (value) {
             set(UpdateNavMeshStatus::failed);
-        else
+        } else {
             unset(UpdateNavMeshStatus::failed);
+        }
         return *this;
     }
 
     UpdateNavMeshStatusBuilder cached(bool value) {
-        if (value)
+        if (value) {
             set(UpdateNavMeshStatus::cached);
-        else
+        } else {
             unset(UpdateNavMeshStatus::cached);
+        }
         return *this;
     }
 
@@ -119,17 +123,21 @@ public:
 
     template <class Function>
     void forEachUsedTile(Function&& function) const {
-        for (const auto& [position, tile] : mUsedTiles)
-            if (const dtMeshTile* meshTile = getTile(mImpl, position))
+        for (const auto& [position, tile] : mUsedTiles) {
+            if (const dtMeshTile* meshTile = getTile(mImpl, position)) {
                 function(position, tile.mVersion, *meshTile);
+            }
+        }
     }
 
     template <class Function>
     void forEachTilePosition(Function&& function) const {
-        for (const auto& [position, tile] : mUsedTiles)
+        for (const auto& [position, tile] : mUsedTiles) {
             function(position);
-        for (const TilePosition& position : mEmptyTiles)
+        }
+        for (const TilePosition& position : mEmptyTiles) {
             function(position);
+        }
     }
 
 private:

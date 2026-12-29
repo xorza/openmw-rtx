@@ -20,8 +20,9 @@ void ChainPass::describe(const Input& input) {
     mLevels.clear();
     mTexels.clear();
     mFile.reset();
-    if (mHeld == nullptr)
+    if (mHeld == nullptr) {
         return;
+    }
     const Result<TextureData, std::string> read = describeImage(*mHeld, input.mEncoding, mLevels, mTexels);
     mFile = read.isOk() ? std::optional(read.value()) : std::nullopt;
 }
@@ -87,21 +88,24 @@ void ChainPass::run(const Input& input, Output& output) {
 
         // A colour's own chain stands, and is encoded as it stands where it is loose; every other
         // chain is built.
-        if (built)
+        if (built) {
             mChain.build(file, plan.mLevels);
+        }
 
         const bool cut = built && mChain.holdsCut(file);
         output.mForm = formOf(file.mFormat, file.mEncoding, plan.mChainless, plan.isSmall(), cut);
         // **Room for one byte past the chain**, the form's, which its stored payload ends with
         // (`ContentCodec<MadeChain>`): a chain reserved exactly was reallocated and copied whole to append it.
-        if (const std::optional<MadeLayout> made = madeLayout(input, output.mForm))
+        if (const std::optional<MadeLayout> made = madeLayout(input, output.mForm)) {
             output.mBytes.reserve(made->offsetOf(made->mCount) + 1);
+        }
         switch (output.mForm) {
             case ChainForm::Bc7:
-                if (built)
+                if (built) {
                     mChain.encodeBc7(file.mEncoding, output.mBytes);
-                else
+                } else {
                     ChainBuild::encodeOwnBc7(file, output.mBytes);
+                }
                 break;
             case ChainForm::Own: {
                 // The file's finest as it holds it, which a build of it leaves as it stands, above the levels
@@ -117,24 +121,28 @@ void ChainPass::run(const Input& input, Output& output) {
         }
     }
 
-    if (input.mRead != nullptr)
+    if (input.mRead != nullptr) {
         *input.mRead = mHeld;
+    }
     release();
 }
 
 ChainForm ChainPass::formOf(const TextureFormat format, const TextureEncoding encoding, const bool chainless,
     const bool small, const bool cut) {
     const bool built = builds(encoding, chainless);
-    if (encoding == TextureEncoding::Normal || !layoutOf(format).isBlocked())
+    if (encoding == TextureEncoding::Normal || !layoutOf(format).isBlocked()) {
         return ChainForm::Bc7;
+    }
 
     // `docs/architecture.md`, "A BC7 file's chain keeps its finest as the file holds it". It holds no cut, BC1's
     // alone.
-    if (isBc7(format))
+    if (isBc7(format)) {
         return built ? ChainForm::Own : ChainForm::Stands;
+    }
 
-    if (chainless && (small || cut))
+    if (chainless && (small || cut)) {
         return ChainForm::Bc7;
+    }
     return built && !cut ? ChainForm::Own : ChainForm::Stands;
 }
 
@@ -144,15 +152,17 @@ ChainForm ChainPass::formOfHeader(const Input& input) {
 }
 
 bool fillsLayout(const std::optional<MadeLayout>& layout, const ChainForm form, const std::size_t bytes) {
-    if (!layout.has_value())
+    if (!layout.has_value()) {
         return form == ChainForm::Stands && bytes == 0;
+    }
     return bytes == layout->bytes();
 }
 
 std::optional<MadeLayout> ChainPass::madeLayout(const Input& input, const ChainForm form) {
     const osg::Image& image = input.mImage;
-    if (form == ChainForm::Stands || image.s() <= 0 || image.t() <= 0)
+    if (form == ChainForm::Stands || image.s() <= 0 || image.t() <= 0) {
         return std::nullopt;
+    }
 
     const ChainPlan plan = ChainPlan::of(image, input.mEncoding);
     const TextureFormat own = readFormat(image, input.mEncoding);
@@ -165,8 +175,9 @@ std::optional<MadeLayout> ChainPass::madeLayout(const Input& input, const ChainF
         }
         case ChainForm::Own: {
             // A loose file's chain is made in BC7 alone, and a widened one's is loose.
-            if (!layoutOf(own).isBlocked())
+            if (!layoutOf(own).isBlocked()) {
                 return std::nullopt;
+            }
             MadeLayout laid = whole;
             laid.mFormat = own;
             return laid;
@@ -179,10 +190,12 @@ std::optional<MadeLayout> ChainPass::madeLayout(const Input& input, const ChainF
 
 void segmentEndsOfLayout(
     const std::optional<MadeLayout>& layout, const MadeChain& chain, std::vector<std::uint64_t>& ends) {
-    if (!layout.has_value() || chain.mBytes.size() != layout->bytes())
+    if (!layout.has_value() || chain.mBytes.size() != layout->bytes()) {
         return;
-    for (std::uint32_t level = 1; level <= layout->mCount; ++level)
+    }
+    for (std::uint32_t level = 1; level <= layout->mCount; ++level) {
         ends.push_back(layout->offsetOf(level));
+    }
     ends.push_back(ends.back() + 1);
 }
 
@@ -201,14 +214,16 @@ ChainScratch ChainPass::scratchOf(const Input& input) {
     scratch[ChainBuffer::File] = laidBytes(image, format);
 
     // A file the description refuses builds and makes nothing (`checkUploadable`).
-    if (image.s() <= 0 || image.t() <= 0 || (!isUploadable(format) && !isWidened(format)))
+    if (image.s() <= 0 || image.t() <= 0 || (!isUploadable(format) && !isWidened(format))) {
         return scratch;
+    }
 
     const ChainPlan plan = ChainPlan::of(image, input.mEncoding);
     const std::uint32_t width = plan.mWidth;
     const std::uint32_t height = plan.mHeight;
-    if (plan.mBuilt)
+    if (plan.mBuilt) {
         scratch.setBuild(ChainBuild::scratchOf(width, height, input.mEncoding, plan.mLevels));
+    }
 
     // Whole in BC7, or whole in the file's own block format, the larger: a loose file is made in BC7
     // alone.

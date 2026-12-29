@@ -46,8 +46,9 @@ bool test(const MWWorld::Ptr& actor, const ESM::DialInfo& info, std::int32_t& co
 
         scanner.scan(parser);
 
-        if (!errorHandler.isGood())
+        if (!errorHandler.isGood()) {
             success = false;
+        }
 
         ++compiled;
     } catch (const Compiler::SourceException&) {
@@ -62,8 +63,9 @@ bool test(const MWWorld::Ptr& actor, const ESM::DialInfo& info, std::int32_t& co
 }
 
 bool superficiallyMatches(const MWWorld::Ptr& ptr, const ESM::DialInfo& info) {
-    if (ptr.isEmpty())
+    if (ptr.isEmpty()) {
         return false;
+    }
     MWDialogue::Filter filter(ptr, 0, false);
     return filter.couldPotentiallyMatch(info);
 }
@@ -89,8 +91,9 @@ std::pair<std::int32_t, std::int32_t> compileAll(const Compiler::Extensions* ext
     for (const ESM::Dialogue& topic : store.get<ESM::Dialogue>()) {
         MWWorld::Ptr ptr;
         for (const ESM::DialInfo& info : topic.mInfo) {
-            if (info.mResultScript.empty())
+            if (info.mResultScript.empty()) {
                 continue;
+            }
             if (!info.mActor.empty()) {
                 // We know it can only ever be this actor
                 try {
@@ -124,14 +127,15 @@ std::pair<std::int32_t, std::int32_t> compileAll(const Compiler::Extensions* ext
                     }
                 }
             }
-            if (ptr.isEmpty())
+            if (ptr.isEmpty()) {
                 Log(Debug::Error) << "Could not find an actor to test " << info.mId << " in " << topic.mId;
-            else {
+            } else {
                 errorHandler.reset();
                 errorHandler.setContext(info.mId.getRefIdString() + " in " + topic.mStringId);
-                if (!test(ptr, info, compiled, total, extensions, compilerContext, errorHandler))
+                if (!test(ptr, info, compiled, total, extensions, compilerContext, errorHandler)) {
                     Log(Debug::Error) << "Test failed for " << info.mId << " in " << topic.mId << '\n'
                                       << info.mResultScript;
+                }
             }
         }
     }

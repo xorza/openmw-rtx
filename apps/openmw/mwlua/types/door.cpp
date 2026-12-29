@@ -53,10 +53,12 @@ void addUserType(sol::state_view& lua, std::string_view name) {
 ESM::Door tableToDoor(const sol::table& rec) {
     auto door = Types::initFromTemplate<ESM::Door>(rec);
 
-    if (rec["name"] != sol::nil)
+    if (rec["name"] != sol::nil) {
         door.mName = rec["name"];
-    if (rec["model"] != sol::nil)
+    }
+    if (rec["model"] != sol::nil) {
         door.mModel = Misc::ResourceHelpers::meshPathForESM3(rec["model"].get<std::string_view>());
+    }
     addPropertyFromTable(rec, "mwscript", door.mScript);
     addPropertyFromTable(rec, "openSound", door.mOpenSound);
     addPropertyFromTable(rec, "closeSound", door.mCloseSound);
@@ -108,18 +110,20 @@ void addDoorBindings(sol::table door, const Context& context) {
     };
     door["activateDoor"] = [](const Object& o, sol::optional<bool> openState) {
         bool allowChanges = o.isGObject() || o.isSelfObject();
-        if (!allowChanges)
+        if (!allowChanges) {
             throw std::runtime_error("Can only be used in global scripts or in local scripts on self.");
+        }
 
         const MWWorld::Ptr& ptr = doorPtr(o);
         auto world = MWBase::Environment::get().getWorld();
 
-        if (!openState.has_value())
+        if (!openState.has_value()) {
             world->activateDoor(ptr);
-        else if (*openState)
+        } else if (*openState) {
             world->activateDoor(ptr, MWWorld::DoorState::Opening);
-        else
+        } else {
             world->activateDoor(ptr, MWWorld::DoorState::Closing);
+        }
     };
     door["isTeleport"] = [](const Object& o) { return doorPtr(o).getCellRef().getTeleport(); };
     door["destPosition"] = [](const Object& o) -> glm::vec3 {
@@ -130,15 +134,18 @@ void addDoorBindings(sol::table door, const Context& context) {
     };
     door["destCell"] = [](sol::this_state thisState, const Object& o) -> sol::object {
         const MWWorld::CellRef& cellRef = doorPtr(o).getCellRef();
-        if (!cellRef.getTeleport())
+        if (!cellRef.getTeleport()) {
             return sol::nil;
+        }
         MWWorld::CellStore* cell = MWBase::Environment::get().getWorldModel()->findCell(cellRef.getDestCell());
-        if (cell == nullptr)
+        if (cell == nullptr) {
             return sol::nil;
-        if (o.isGObject())
+        }
+        if (o.isGObject()) {
             return sol::make_object(thisState, GCell{ cell });
-        else
+        } else {
             return sol::make_object(thisState, LCell{ cell });
+        }
     };
 
     addRecordFunctionBinding<ESM::Door>(door, context);
@@ -156,15 +163,18 @@ void addESM4DoorBindings(sol::table door, const Context& context) {
     };
     door["destCell"] = [](sol::this_state lua, const Object& o) -> sol::object {
         const MWWorld::CellRef& cellRef = door4Ptr(o).getCellRef();
-        if (!cellRef.getTeleport())
+        if (!cellRef.getTeleport()) {
             return sol::nil;
+        }
         MWWorld::CellStore* cell = MWBase::Environment::get().getWorldModel()->findCell(cellRef.getDestCell());
-        if (cell == nullptr)
+        if (cell == nullptr) {
             return sol::nil;
-        if (o.isGObject())
+        }
+        if (o.isGObject()) {
             return sol::make_object(lua, GCell{ cell });
-        else
+        } else {
             return sol::make_object(lua, LCell{ cell });
+        }
     };
 
     addRecordFunctionBinding<ESM4::Door>(door, context, "ESM4Door");

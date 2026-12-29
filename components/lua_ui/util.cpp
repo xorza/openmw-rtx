@@ -45,47 +45,55 @@ const std::unordered_map<std::string, std::string>& widgetTypeToName() {
 }
 
 void clearGameInterface() {
-    while (!Element::sGameElements.empty())
+    while (!Element::sGameElements.empty()) {
         Element::erase(Element::sGameElements.begin()->second.get());
+    }
 }
 
 void clearMenuInterface() {
-    while (!Element::sMenuElements.empty())
+    while (!Element::sMenuElements.empty()) {
         Element::erase(Element::sMenuElements.begin()->second.get());
+    }
 }
 
 void updateAllElementCoords() {
     std::unordered_set<WidgetExtension*> roots;
     auto collectRoot = [&roots](Element* element) {
-        if (!element->mRoot)
+        if (!element->mRoot) {
             return;
+        }
         WidgetExtension* root = element->mRoot;
-        while (root->getParent())
+        while (root->getParent()) {
             root = root->getParent();
+        }
         roots.insert(root);
     };
     Element::forEach(false, collectRoot);
     Element::forEach(true, collectRoot);
     // Each root updates its own tree, in any order.
     // NOLINTNEXTLINE(bugprone-nondeterministic-pointer-iteration-order)
-    for (WidgetExtension* root : roots)
+    for (WidgetExtension* root : roots) {
         root->updateCoord();
+    }
 }
 
 bool warnUnused(std::vector<std::string>& warnings, const sol::object& object, const std::string& tableName,
     const std::vector<std::string_view>& usedKeys, bool generateWarningStrings) {
     auto beginningSize = warnings.size();
-    if (!object.is<sol::table>())
+    if (!object.is<sol::table>()) {
         return false;
+    }
     sol::table table = object.as<sol::table>();
     for (const auto& [key, value] : table) {
-        if (!key.is<std::string>())
+        if (!key.is<std::string>()) {
             continue;
+        }
         auto keyStr = key.as<std::string>();
 
         if (std::ranges::find(usedKeys, keyStr) == usedKeys.end()) {
-            if (!generateWarningStrings)
+            if (!generateWarningStrings) {
                 return true;
+            }
             warnings.push_back(std::format("unused key '{}' in {}", keyStr, tableName));
         }
     }

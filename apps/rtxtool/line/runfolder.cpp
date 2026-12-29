@@ -42,13 +42,15 @@ namespace
 /// name, by a process that is running.
 bool isLiveRun(const std::filesystem::directory_entry& entry) {
     std::error_code failed;
-    if (!entry.is_directory(failed))
+    if (!entry.is_directory(failed)) {
         return false;
+    }
 
     const std::string name = Files::pathToUnicodeString(entry.path().filename());
     const std::size_t dash = name.find('-');
-    if (dash == std::string::npos)
+    if (dash == std::string::npos) {
         return false;
+    }
 
     const std::string_view spelled = name;
     const std::optional<std::uint64_t> started = numberOf<std::uint64_t>(spelled.substr(0, dash));
@@ -63,16 +65,19 @@ void sweepAllButLiveRuns(const std::filesystem::path& runs) {
 
     // Listed whole before anything goes, as `DriverCache::sweep` says why.
     const std::optional<std::vector<std::filesystem::directory_entry>> listed = Platform::listFolder(runs);
-    if (!listed.has_value())
+    if (!listed.has_value()) {
         return;
+    }
 
     // **The folder is the tool's own, and everything in it but a live run is left over**: a name the sweep
     // passed over stayed for good, as the runs a build named in hex did, and the files of the layout before
     // runs had folders of their own.
     std::error_code failed;
-    for (const std::filesystem::directory_entry& entry : *listed)
-        if (!isLiveRun(entry))
+    for (const std::filesystem::directory_entry& entry : *listed) {
+        if (!isLiveRun(entry)) {
             std::filesystem::remove_all(entry.path(), failed);
+        }
+    }
 }
 
 void adoptConfigDirectory(bpo::variables_map& variables, const std::filesystem::path& directory) {

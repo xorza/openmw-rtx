@@ -23,8 +23,9 @@ MorphGeometry::MorphGeometry(const MorphGeometry& copy, const osg::CopyOp& copyo
 }
 
 void MorphGeometry::setSourceGeometry(const osg::ref_ptr<osg::Geometry>& sourceGeom) {
-    for (auto& entry : mGeometry)
+    for (auto& entry : mGeometry) {
         entry = nullptr;
+    }
 
     mSourceGeometry = sourceGeom;
 }
@@ -68,8 +69,9 @@ void MorphGeometry::addMorphTarget(osg::Vec3Array* offsets, float weight) {
 
 void MorphGeometry::dirty() {
     mDirty = true;
-    if (!mMorphedBoundingBox)
+    if (!mMorphedBoundingBox) {
         dirtyBound();
+    }
 }
 
 osg::ref_ptr<osg::Geometry> MorphGeometry::getSourceGeometry() const {
@@ -77,8 +79,9 @@ osg::ref_ptr<osg::Geometry> MorphGeometry::getSourceGeometry() const {
 }
 
 void MorphGeometry::accept(osg::NodeVisitor& nv) {
-    if (!nv.validNodeMask(*this))
+    if (!nv.validNodeMask(*this)) {
         return;
+    }
 
     nv.pushOntoNodePath(this);
 
@@ -87,14 +90,17 @@ void MorphGeometry::accept(osg::NodeVisitor& nv) {
         // but we want to use its state to render the child geometry.
         osg::StateSet* stateset = getStateSet();
         auto* cv = static_cast<osgUtil::CullVisitor*>(&nv);
-        if (stateset)
+        if (stateset) {
             cv->pushStateSet(stateset);
+        }
 
         cull(&nv);
-        if (stateset)
+        if (stateset) {
             cv->popStateSet();
-    } else
+        }
+    } else {
         nv.apply(*this);
+    }
 
     nv.popFromNodePath();
 }
@@ -107,11 +113,12 @@ void MorphGeometry::accept(osg::PrimitiveFunctor& func) const {
 
 osg::BoundingBox MorphGeometry::computeBoundingBox() const {
     bool anyMorphTarget = false;
-    for (std::uint32_t i = 1; i < mMorphTargets.size(); ++i)
+    for (std::uint32_t i = 1; i < mMorphTargets.size(); ++i) {
         if (mMorphTargets[i].getWeight() != 0) {
             anyMorphTarget = true;
             break;
         }
+    }
 
     // before the MorphGeometry has started animating, we will use a regular bounding box (this is required
     // for correct object placements, which uses the bounding box)
@@ -123,8 +130,9 @@ osg::BoundingBox MorphGeometry::computeBoundingBox() const {
         mMorphedBoundingBox = true;
 
         const auto* sourceVerts = static_cast<const osg::Vec3Array*>(mSourceGeometry->getVertexArray());
-        if (!mMorphTargets.empty())
+        if (!mMorphTargets.empty()) {
             sourceVerts = mMorphTargets[0].getOffsets();
+        }
         std::vector<osg::BoundingBox> vertBounds(sourceVerts->size());
 
         // Since we don't know what combinations of morphs are being applied we need to keep track of a bounding box
@@ -132,8 +140,9 @@ osg::BoundingBox MorphGeometry::computeBoundingBox() const {
         // its starting position.
 
         // Start with zero offsets which will happen when no morphs are applied.
-        for (auto& vertBound : vertBounds)
+        for (auto& vertBound : vertBounds) {
             vertBound.set(osg::Vec3f(0, 0, 0), osg::Vec3f(0, 0, 0));
+        }
 
         for (std::uint32_t i = 1; i < mMorphTargets.size(); ++i) {
             const osg::Vec3Array& offsets = *mMorphTargets[i].getOffsets();
@@ -155,8 +164,9 @@ osg::BoundingBox MorphGeometry::computeBoundingBox() const {
 }
 
 void MorphGeometry::cull(osg::NodeVisitor* nv) {
-    if (mGeometry[0] == nullptr)
+    if (mGeometry[0] == nullptr) {
         makePoseGeometries();
+    }
 
     if (mLastFrameNumber == nv->getTraversalNumber() || !mDirty || mMorphTargets.empty()) {
         osg::Geometry& geom = *getGeometry(mLastFrameNumber);
@@ -173,16 +183,19 @@ void MorphGeometry::cull(osg::NodeVisitor* nv) {
     const osg::Vec3Array* positionSrc = mMorphTargets[0].getOffsets();
     auto* positionDst = static_cast<osg::Vec3Array*>(geom.getVertexArray());
     assert(positionSrc->size() == positionDst->size());
-    for (std::uint32_t vertex = 0; vertex < positionSrc->size(); ++vertex)
+    for (std::uint32_t vertex = 0; vertex < positionSrc->size(); ++vertex) {
         (*positionDst)[vertex] = (*positionSrc)[vertex];
+    }
 
     for (std::uint32_t i = 1; i < mMorphTargets.size(); ++i) {
         float weight = mMorphTargets[i].getWeight();
-        if (weight == 0.f)
+        if (weight == 0.f) {
             continue;
+        }
         const osg::Vec3Array* offsets = mMorphTargets[i].getOffsets();
-        for (std::uint32_t vertex = 0; vertex < positionSrc->size(); ++vertex)
+        for (std::uint32_t vertex = 0; vertex < positionSrc->size(); ++vertex) {
             (*positionDst)[vertex] += (*offsets)[vertex] * weight;
+        }
     }
 
     positionDst->dirty();

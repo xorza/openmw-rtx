@@ -395,17 +395,21 @@ const ColumnDesc sNames[] = {
 } // namespace CSMWorld
 
 std::string CSMWorld::Columns::getName(ColumnId column) {
-    for (std::int32_t i = 0; sNames[i].mName; ++i)
-        if (column == sNames[i].mId)
+    for (std::int32_t i = 0; sNames[i].mName; ++i) {
+        if (column == sNames[i].mId) {
             return sNames[i].mName;
+        }
+    }
 
     return "";
 }
 
 std::int32_t CSMWorld::Columns::getId(const std::string& name) {
-    for (std::int32_t i = 0; sNames[i].mName; ++i)
-        if (Misc::StringUtils::ciEqual(std::string_view(sNames[i].mName), name))
+    for (std::int32_t i = 0; sNames[i].mName; ++i) {
+        if (Misc::StringUtils::ciEqual(std::string_view(sNames[i].mName), name)) {
             return sNames[i].mId;
+        }
+    }
 
     return -1;
 }
@@ -577,20 +581,23 @@ bool CSMWorld::Columns::hasEnums(ColumnId column) {
 std::vector<std::pair<std::int32_t, std::string>> CSMWorld::Columns::getEnums(ColumnId column) {
     std::vector<std::pair<std::int32_t, std::string>> enums;
 
-    if (const char** table = getEnumNames(column))
-        for (std::int32_t i = 0; table[i]; ++i)
+    if (const char** table = getEnumNames(column)) {
+        for (std::int32_t i = 0; table[i]; ++i) {
             enums.emplace_back(i, table[i]);
-    else if (column == ColumnId_BloodType) {
+        }
+    } else if (column == ColumnId_BloodType) {
         for (std::int32_t i = 0; i < 8; i++) {
             std::string_view bloodName = Fallback::Map::getString("Blood_Texture_Name_" + std::to_string(i));
-            if (!bloodName.empty())
+            if (!bloodName.empty()) {
                 enums.emplace_back(i, bloodName);
+            }
         }
     } else if (column == ColumnId_RecordType) {
         enums.emplace_back(UniversalId::Type_None, ""); // none
 
-        for (std::int32_t i = UniversalId::Type_None + 1; i < UniversalId::NumberOfTypes; ++i)
+        for (std::int32_t i = UniversalId::Type_None + 1; i < UniversalId::NumberOfTypes; ++i) {
             enums.emplace_back(i, UniversalId(static_cast<UniversalId::Type>(i)).getTypeName());
+        }
     }
 
     return enums;

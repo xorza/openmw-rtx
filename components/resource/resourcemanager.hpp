@@ -89,8 +89,9 @@ public:
 
     void releaseGLObjects(osg::State* state) override {
         // Only meaningful for caches whose values are GL-backed; see objectcache.hpp.
-        if constexpr (requires { mCache->releaseGLObjects(state); })
+        if constexpr (requires { mCache->releaseGLObjects(state); }) {
             mCache->releaseGLObjects(state);
+        }
     }
 
 protected:

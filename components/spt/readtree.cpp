@@ -18,36 +18,42 @@ Curve parseCurve(SPTStream& stream) {
     std::istringstream ss(raw);
     std::string magic;
     ss >> magic;
-    if (magic != "BezierSpline")
+    if (magic != "BezierSpline") {
         throw std::runtime_error(std::format("Invalid curve data: expected BezierSpline, got '{}'", magic));
+    }
 
     Curve curve;
     ss >> curve.mMin >> curve.mMax >> curve.mVariance;
-    if (!ss)
+    if (!ss) {
         throw std::runtime_error("Invalid curve data: truncated range");
+    }
 
     char openBrace{};
     ss >> openBrace;
-    if (openBrace != '{')
+    if (openBrace != '{') {
         throw std::runtime_error(std::format("Invalid curve data: expected '{{', got '{}'", openBrace));
+    }
 
     std::int32_t numPoints{};
     ss >> numPoints;
-    if (!ss)
+    if (!ss) {
         throw std::runtime_error("Invalid curve data: missing control point count");
+    }
     for (std::int32_t i = 0; i < numPoints; ++i) {
         ControlPoint cp;
         ss >> cp.mPosX >> cp.mPosY >> cp.mTanX >> cp.mTanY >> cp.mTanLen;
-        if (!ss)
+        if (!ss) {
             throw std::runtime_error(
                 std::format("Invalid curve data: truncated at control point {} of {}", i, numPoints));
+        }
         curve.mPoints.push_back(cp);
     }
 
     char closeBrace{};
     ss >> closeBrace;
-    if (closeBrace != '}')
+    if (closeBrace != '}') {
         throw std::runtime_error(std::format("Invalid curve data: expected '}}', got '{}'", closeBrace));
+    }
 
     return curve;
 }
@@ -62,20 +68,25 @@ float cubicBezier(float a, float b, float c, float d, float s) {
 // Control points are a piecewise 2D cubic Bezier (posX,posY + tangent dir*len).
 // Query is by X (progress): solve bezierX(s)=t, return bezierY(s).
 float Curve::evaluate(float t) const {
-    if (mPoints.empty())
+    if (mPoints.empty()) {
         return t * (mMax - mMin) + mMin;
+    }
 
     auto remap = [&](float y) { return mMin + std::clamp(y, 0.0f, 1.0f) * (mMax - mMin); };
 
-    if (t <= mPoints.front().mPosX)
+    if (t <= mPoints.front().mPosX) {
         return remap(mPoints.front().mPosY);
-    if (t >= mPoints.back().mPosX)
+    }
+    if (t >= mPoints.back().mPosX) {
         return remap(mPoints.back().mPosY);
+    }
 
     std::size_t i = 0;
-    for (; i + 1 < mPoints.size(); ++i)
-        if (t <= mPoints[i + 1].mPosX)
+    for (; i + 1 < mPoints.size(); ++i) {
+        if (t <= mPoints[i + 1].mPosX) {
             break;
+        }
+    }
 
     const auto& a = mPoints[i];
     const auto& b = mPoints[i + 1];
@@ -88,10 +99,11 @@ float Curve::evaluate(float t) const {
     float lo = 0.0f, hi = 1.0f, s = 0.5f;
     for (std::int32_t it = 0; it < 24; ++it) {
         s = 0.5f * (lo + hi);
-        if (cubicBezier(p0x, p1x, p2x, p3x, s) < t)
+        if (cubicBezier(p0x, p1x, p2x, p3x, s) < t) {
             lo = s;
-        else
+        } else {
             hi = s;
+        }
     }
     return remap(cubicBezier(p0y, p1y, p2y, p3y, s));
 }
@@ -163,8 +175,9 @@ void readBezierSection(SPTLevelData& level, SPTStream& stream, std::int32_t sect
 void SPTLevelData::read(SPTStream& stream) {
     while (true) {
         std::int32_t section = stream.readSection();
-        if (section == 1017)
+        if (section == 1017) {
             return;
+        }
         readBezierSection(*this, stream, section);
     }
 }
@@ -174,8 +187,9 @@ namespace
 void readLeafTextureMap(SPTLeafTextureMap& tex, SPTStream& stream) {
     while (true) {
         std::int32_t section = stream.readSection();
-        if (section == 1008)
+        if (section == 1008) {
             return;
+        }
         switch (section) {
             case 4000:
                 stream.read(tex.mMakeBlossom);
@@ -211,8 +225,9 @@ void readLeafTextureMap(SPTLeafTextureMap& tex, SPTStream& stream) {
 void SPTLeafData::read(SPTStream& stream) {
     while (true) {
         std::int32_t section = stream.readSection();
-        if (section == 1005)
+        if (section == 1005) {
             return;
+        }
         switch (section) {
             case 3000:
                 stream.read(mBlossomDistance);
@@ -250,8 +265,9 @@ void SPTLeafData::read(SPTStream& stream) {
             case 1009:
                 while (true) {
                     std::int32_t inner = stream.readSection();
-                    if (inner == 1010)
+                    if (inner == 1010) {
                         break;
+                    }
                     switch (inner) {
                         case 1006:
                             stream.read(mNumLeafTextures);
@@ -276,8 +292,9 @@ void SPTLeafData::read(SPTStream& stream) {
 void SPTFrondTextureMap::read(SPTStream& stream) {
     while (true) {
         std::int32_t section = stream.readSection();
-        if (section == 14001)
+        if (section == 14001) {
             return;
+        }
         switch (section) {
             case 14002:
                 mFilename = stream.readIntString();
@@ -303,8 +320,9 @@ void SPTFrondTextureMap::read(SPTStream& stream) {
 void SPTFrondData::read(SPTStream& stream) {
     while (true) {
         std::int32_t section = stream.readSection();
-        if (section == 13001)
+        if (section == 13001) {
             return;
+        }
         switch (section) {
             case 13002:
                 stream.read(mGenerationLevel);
@@ -430,14 +448,18 @@ bool SPTSupplementalBranchLevel::readField(SPTStream& stream, std::int32_t secti
 void SPTSupplementalBranchData::read(SPTStream& stream) {
     while (true) {
         std::int32_t section = stream.readSection();
-        if (section == 26001)
+        if (section == 26001) {
             return;
-        if (section != 26002)
+        }
+        if (section != 26002) {
             throw std::runtime_error(std::format("Expected section 26002, got {}", section));
+        }
         SPTSupplementalBranchLevel level;
-        while ((section = stream.readSection()) != 26003)
-            if (!level.readField(stream, section))
+        while ((section = stream.readSection()) != 26003) {
+            if (!level.readField(stream, section)) {
                 throw std::runtime_error(std::format("Unknown section {} in supplemental branch block", section));
+            }
+        }
         mLevels.push_back(std::move(level));
     }
 }
@@ -467,16 +489,17 @@ void SPTRootData::read(SPTStream& stream) {
             case 40007:
                 // The roots reuse the trunk tiling, flare, light seam and supplemental branch fields
                 while ((section = stream.readSection()) != 40008) {
-                    if (section == 15002)
+                    if (section == 15002) {
                         stream.read(mTrunkTiling.mRandomVOffset);
-                    else if (section == 15003)
+                    } else if (section == 15003) {
                         stream.read(mTrunkTiling.mTwist);
-                    else if (section == 23002)
+                    } else if (section == 23002) {
                         stream.read(mLightSeam.mUnknown23002);
-                    else if (section == 23003)
+                    } else if (section == 23003) {
                         stream.read(mLightSeam.mUnknown23003);
-                    else if (!mFlares.readField(stream, section) && !mSupplemental.readField(stream, section))
+                    } else if (!mFlares.readField(stream, section) && !mSupplemental.readField(stream, section)) {
                         throw std::runtime_error(std::format("Unknown section {} in root support block", section));
+                    }
                 }
                 break;
             default:

@@ -109,8 +109,9 @@ PrecipitationOccluder::PrecipitationOccluder(
 }
 
 void PrecipitationOccluder::update() {
-    if (!mRange.has_value())
+    if (!mRange.has_value()) {
         return;
+    }
 
     const osg::Vec3 pos = mSceneCamera->getInverseViewMatrix().getTrans();
 

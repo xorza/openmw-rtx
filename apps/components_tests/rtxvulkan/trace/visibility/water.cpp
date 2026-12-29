@@ -166,9 +166,10 @@ TEST_F(RtxVisibilityTest, waterTakesWhatBeerLambertSaysOverThePathTheLightTook) 
     //   0.5 * 2.0 / pi = 0.318310, times the two transmittances, times the 0.98 that is not
     //   the surface's own reflection.
     const std::array<std::int32_t, 3> overhead = look(sNearlyOverhead);
-    for (std::size_t channel = 0; channel < 3; ++channel)
+    for (std::size_t channel = 0; channel < 3; ++channel) {
         EXPECT_NEAR(overhead[channel], throughFlatWater(depth, sNearlyOverhead, channel), 1)
             << "channel " << channel << " under a sun all but overhead";
+    }
 
     // And the ordering that makes this water's colour. Red goes first — every water absorbs
     // it within a metre or two, which is the one thing about water's colour that is not a
@@ -186,9 +187,10 @@ TEST_F(RtxVisibilityTest, waterTakesWhatBeerLambertSaysOverThePathTheLightTook) 
     // this a measurement of the zenith rather than two unrelated numbers.
     const float slanted = osg::DegreesToRadians(45.0f);
     const std::array<std::int32_t, 3> across = look(slanted);
-    for (std::size_t channel = 0; channel < 3; ++channel)
+    for (std::size_t channel = 0; channel < 3; ++channel) {
         EXPECT_NEAR(across[channel], throughFlatWater(depth, slanted, channel), 1)
             << "channel " << channel << " under a slanted sun";
+    }
 
     // The parameter has to matter, and it does in the direction physics says: a slanted sun
     // both meets the bed at a cosine and crosses more water to get there, so less of it
@@ -239,8 +241,9 @@ TEST_F(RtxVisibilityTest, aFootfallBendsTheWaterWhereItWalkedAndNowhereElse) {
     // to nought, which presses nothing.
     const auto look = [&](const bool walk) {
         shoot(scene, {}, camera, size, stand);
-        if (walk && scene.ripples().empty())
+        if (walk && scene.ripples().empty()) {
             scene.addRipple(RippleImpulse{ .mAt = osg::Vec2d(), .mSize = 12.0f });
+        }
         return shoot(scene, {}, camera, size, run).bytes();
     };
 
@@ -251,14 +254,18 @@ TEST_F(RtxVisibilityTest, aFootfallBendsTheWaterWhereItWalkedAndNowhereElse) {
 
     // Within four pixels of the centre something moved; at the corner nothing did.
     bool movedNear = false;
-    for (std::size_t y = size / 2 - 4; y <= size / 2 + 4; ++y)
-        for (std::size_t x = size / 2 - 4; x <= size / 2 + 4; ++x)
-            for (std::size_t channel = 0; channel < 3; ++channel)
+    for (std::size_t y = size / 2 - 4; y <= size / 2 + 4; ++y) {
+        for (std::size_t x = size / 2 - 4; x <= size / 2 + 4; ++x) {
+            for (std::size_t channel = 0; channel < 3; ++channel) {
                 movedNear = movedNear || still[(y * size + x) * 4 + channel] != walked[(y * size + x) * 4 + channel];
+            }
+        }
+    }
     EXPECT_TRUE(movedNear) << "the ring is not where the footfall was";
 
-    for (std::size_t at = 0; at < 4 * 4; ++at)
+    for (std::size_t at = 0; at < 4 * 4; ++at) {
         EXPECT_EQ(still[at], walked[at]) << "the corner moved, at value " << at;
+    }
 
     EXPECT_EQ(still[centre * 4 + 3], walked[centre * 4 + 3]) << "coverage is not the surface's";
 
@@ -348,12 +355,13 @@ TEST_F(RtxVisibilityTest, deepWaterSettlesAtHalfWhatOneAttenuatedLegWouldGive) {
     // `WATER_SCATTER_SHIPPED * 0.5`, less Fresnel. Off the constants rather than written out, for
     // the reason the expectations above are.
     const std::array<std::int32_t, 3> bottomless = look(makeOpenWater(identities, 4000.0f));
-    for (std::size_t channel = 0; channel < 3; ++channel)
+    for (std::size_t channel = 0; channel < 3; ++channel) {
         EXPECT_NEAR(bottomless[channel],
             encodeSrgb(
                 Shaders::WATER_SCATTER_SHIPPED[static_cast<std::int32_t>(channel)] * 0.5f * (1.0f - Shaders::WATER_F0)),
             1)
             << "channel " << channel << " over water with no bottom";
+    }
 
     // And the bed at 2000 units still stops the column in the channel it is not deep for, 60
     // against 70, so this cannot pass by the two scenes rendering the same picture.
@@ -397,9 +405,10 @@ TEST_F(RtxVisibilityTest, aColumnOfWaterAgreesFromAboveAndFromBelow) {
     const std::array<std::int32_t, 3> below = look(-10.0f);
 
     EXPECT_GT(above[0], 0) << "the bed is visible from above";
-    for (std::size_t channel = 0; channel < 3; ++channel)
+    for (std::size_t channel = 0; channel < 3; ++channel) {
         EXPECT_NEAR(below[channel], above[channel], 2)
             << "channel " << channel << ": " << above[channel] << " from above, " << below[channel] << " from below";
+    }
 }
 
 /// **The water ends at its plane, whether or not a surface stands there.** An eye fifty units
@@ -478,8 +487,9 @@ TEST_F(RtxVisibilityTest, aSubmergedSurfacesSunShadowFollowsTheBentPath) {
     const auto around = [&](float x) {
         const auto column = static_cast<std::int32_t>(std::lround((x - middle) / across * size + 0.5f * (size - 1)));
         float sum = 0.0f;
-        for (std::int32_t at = column - 1; at <= column + 1; ++at)
+        for (std::int32_t at = column - 1; at <= column + 1; ++at) {
             sum += frame.at((std::size_t{ size / 2 } * size + static_cast<std::size_t>(at)) * 4 + 1);
+        }
         return sum;
     };
 
@@ -545,7 +555,7 @@ TEST_F(RtxVisibilityTest, aShadowUnderTheWaterIsDrawnAcrossTheWatersWiderCone) {
     const auto kept = [&](double x, double rise) {
         constexpr std::int32_t steps = 400;
         std::int32_t lit = 0;
-        for (std::int32_t a = 0; a < steps; ++a)
+        for (std::int32_t a = 0; a < steps; ++a) {
             for (std::int32_t b = 0; b < steps; ++b) {
                 const double cosine = 1.0 - (a + 0.5) / steps * (1.0 - std::cos(half));
                 const double sine = std::sqrt(1.0 - cosine * cosine);
@@ -553,6 +563,7 @@ TEST_F(RtxVisibilityTest, aShadowUnderTheWaterIsDrawnAcrossTheWatersWiderCone) {
                 const osg::Vec3d d = axis * cosine + first * (sine * std::cos(turn)) + second * (sine * std::sin(turn));
                 lit += x + rise * d.x() / d.z() >= 0.0 ? 1 : 0;
             }
+        }
         return static_cast<double>(lit) / static_cast<double>(steps * steps);
     };
 
@@ -587,8 +598,9 @@ TEST_F(RtxVisibilityTest, aShadowUnderTheWaterIsDrawnAcrossTheWatersWiderCone) {
     const double lean = half + std::asin(bentSine);
     std::size_t stopped = 0;
     for (std::size_t at = 0; at < widths.size(); ++at) {
-        if (Testing::shadowOpen(bits[at * 4 + 3]))
+        if (Testing::shadowOpen(bits[at * 4 + 3])) {
             continue;
+        }
         ++stopped;
         EXPECT_GE(widths[at], static_cast<float>(over * tangent * 0.999)) << "pixel " << at;
         EXPECT_LE(widths[at], static_cast<float>(over / std::cos(lean) * tangent * 1.001)) << "pixel " << at;
@@ -707,7 +719,7 @@ TEST_F(RtxVisibilityTest, aRayThatFindsNothingUnderTheSurfaceIsWaterRatherThanSk
     // plane at `tan 30°` of the frame's half width, so its downward share is
     // `1 / sqrt(1 + (x² + y²) tan² 30°)`.
     const float half = std::tan(osg::DegreesToRadians(30.0f));
-    for (std::uint32_t y = 0; y < size; ++y)
+    for (std::uint32_t y = 0; y < size; ++y) {
         for (std::uint32_t x = 0; x < size; ++x) {
             const float across = (2.0f * (static_cast<float>(x) + 0.5f) / size - 1.0f) * half;
             const float down = (2.0f * (static_cast<float>(y) + 0.5f) / size - 1.0f) * half;
@@ -720,13 +732,16 @@ TEST_F(RtxVisibilityTest, aRayThatFindsNothingUnderTheSurfaceIsWaterRatherThanSk
                     << "channel " << channel << " at " << x << ", " << y;
             }
         }
+    }
 
     // **What lights the water is its own**, `mWaterAmbient` and not the path's ambient.
     camera.mWaterAmbient = osg::Vec3f();
     const Frame unlit = shoot(makeOpenWater(identities, 4000.0f), {}, camera, size);
-    for (std::size_t at = 0; at < std::size_t{ size } * size * 4; at += 4)
-        for (std::size_t channel = 0; channel < 3; ++channel)
+    for (std::size_t at = 0; at < std::size_t{ size } * size * 4; at += 4) {
+        for (std::size_t channel = 0; channel < 3; ++channel) {
             ASSERT_EQ(std::int32_t{ unlit.byte(at + channel) }, 0) << "the water took the path's ambient";
+        }
+    }
 }
 
 /// A pixel of water with no water under it is the ground beside it, and how much water is
@@ -821,11 +836,12 @@ TEST_F(RtxVisibilityTest, theWaterlineIsAsDeepAsTheWaterOverItAndNotAsFarAsARayT
         // Deep water is the reference: fifty units and more of it, where the fade is one.
         double deep = 0.0;
         std::uint32_t deepRows = 0;
-        for (std::uint32_t row = 0; row < size; ++row)
+        for (std::uint32_t row = 0; row < size; ++row) {
             if (xAt(row) * slope >= 50.0f) {
                 deep += apart[row];
                 ++deepRows;
             }
+        }
         deep /= static_cast<double>(deepRows);
         EXPECT_GT(deep, 0.01) << which << ": deep water reflects a sky the black bed does not";
 
@@ -837,11 +853,12 @@ TEST_F(RtxVisibilityTest, theWaterlineIsAsDeepAsTheWaterOverItAndNotAsFarAsARayT
         }
 
         // From the waterline toward deep water, where the difference first reaches half.
-        for (std::uint32_t row = size; row-- > 0;)
+        for (std::uint32_t row = size; row-- > 0;) {
             if (xAt(row) > 0.0f && apart[row] >= 0.5 * deep) {
                 EXPECT_NEAR(xAt(row), 175.0f, 2.0f * rowUnits) << which;
                 return;
             }
+        }
 
         ADD_FAILURE() << which << ": the water never reached half of its depth";
     };
@@ -1015,7 +1032,7 @@ TEST_F(RtxVisibilityTest, aSplitPixelBlendsItsLightWholeWithItsLift) {
         ASSERT_EQ(at(apart, 8, 8), 0.0f) << "the water past the pane holds light of its own";
         EXPECT_GT(at(blended, 8, 8), 0.01f) << "the first column past the pane took nothing of the pane's";
 
-        for (std::uint32_t y = 0; y < size; ++y)
+        for (std::uint32_t y = 0; y < size; ++y) {
             for (std::uint32_t x = 0; x < size; ++x) {
                 SCOPED_TRACE("pixel " + std::to_string(x) + ", " + std::to_string(y));
                 if (x >= land) {
@@ -1045,6 +1062,7 @@ TEST_F(RtxVisibilityTest, aSplitPixelBlendsItsLightWholeWithItsLift) {
                 EXPECT_NEAR(at(blended, x, y), expected, expected * 0x1p-9f)
                     << "a split pixel is not half its neighbours across";
             }
+        }
     }
 
     SceneIdentities identities;
@@ -1289,8 +1307,9 @@ TEST_F(RtxSettlingTest, aShaftsShadowIsTheShareOfTheWatersConeAnEdgeHides) {
 
         std::vector<double> green;
         green.reserve(size);
-        for (std::uint32_t row = 0; row < size; ++row)
+        for (std::uint32_t row = 0; row < size; ++row) {
             green.push_back(double{ frame.at((std::size_t{ row } * size + column) * 4 + 1) });
+        }
         return green;
     };
 
@@ -1323,8 +1342,9 @@ TEST_F(RtxSettlingTest, aShaftsShadowIsTheShareOfTheWatersConeAnEdgeHides) {
     addQuad(sunken, under);
 
     const std::vector<double> sunk = shafts(sunken, 8);
-    for (std::uint32_t row = column + 1; row < size; ++row)
+    for (std::uint32_t row = column + 1; row < size; ++row) {
         EXPECT_LT(sunk[row] / open[row], 0.1) << "the water under a sunken strip lit by a full shaft, row " << row;
+    }
 }
 
 /// The sky loses the column of water over a bed just as the sun does.

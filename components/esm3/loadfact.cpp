@@ -42,21 +42,26 @@ void Faction::FADTstruct::load(ESMReader& esm) {
         esm.getT(attributes);
         mAttribute[0] = ESM::Attribute::indexToRefId(attributes[0]);
         mAttribute[1] = ESM::Attribute::indexToRefId(attributes[1]);
-        for (auto& rank : mRankData)
+        for (auto& rank : mRankData) {
             rank.load(esm);
+        }
         std::int32_t skills[7];
         esm.getT(skills);
-        for (std::size_t i = 0; i < std::size(skills); ++i)
+        for (std::size_t i = 0; i < std::size(skills); ++i) {
             mSkills[i] = ESM::Skill::indexToRefId(skills[i]);
+        }
         esm.getT(mFlags);
     } else {
-        for (auto& rank : mRankData)
+        for (auto& rank : mRankData) {
             rank.load(esm);
+        }
         esm.getT(mFlags);
-        for (std::size_t i = 0; i < mAttribute.size() && esm.isNextSub("ATTR"); ++i)
+        for (std::size_t i = 0; i < mAttribute.size() && esm.isNextSub("ATTR"); ++i) {
             mAttribute[i] = esm.getRefId();
-        for (std::size_t i = 0; i < mSkills.size() && esm.isNextSub("SKIL"); ++i)
+        }
+        for (std::size_t i = 0; i < mSkills.size() && esm.isNextSub("SKIL"); ++i) {
             mSkills[i] = esm.getRefId();
+        }
     }
 }
 
@@ -65,8 +70,9 @@ void Faction::FADTstruct::save(ESMWriter& esm) const {
         esm.startSubRecord("FADT");
         esm.writeT(ESM::Attribute::refIdToIndex(mAttribute[0]));
         esm.writeT(ESM::Attribute::refIdToIndex(mAttribute[1]));
-        for (const auto& rank : mRankData)
+        for (const auto& rank : mRankData) {
             rank.save(esm);
+        }
         for (const ESM::RefId& id : mSkills) {
             std::int32_t skill = ESM::Skill::refIdToIndex(id);
             esm.writeT(skill);
@@ -75,14 +81,17 @@ void Faction::FADTstruct::save(ESMWriter& esm) const {
         esm.endRecord("FADT");
     } else {
         esm.startSubRecord("FADT");
-        for (const auto& rank : mRankData)
+        for (const auto& rank : mRankData) {
             rank.save(esm);
+        }
         esm.writeT(mFlags);
         esm.endRecord("FADT");
-        for (const ESM::RefId& id : mAttribute)
+        for (const ESM::RefId& id : mAttribute) {
             esm.writeHNOCRefId("ATTR", id);
-        for (const ESM::RefId& id : mSkills)
+        }
+        for (const ESM::RefId& id : mSkills) {
             esm.writeHNOCRefId("SKIL", id);
+        }
     }
 }
 
@@ -91,8 +100,9 @@ void Faction::load(ESMReader& esm, bool& isDeleted) {
     mRecordFlags = esm.getRecordFlags();
 
     mReactions.clear();
-    for (auto& rank : mRanks)
+    for (auto& rank : mRanks) {
         rank.clear();
+    }
 
     std::size_t rankCounter = 0;
     bool hasName = false;
@@ -108,8 +118,9 @@ void Faction::load(ESMReader& esm, bool& isDeleted) {
                 mName = esm.getHString();
                 break;
             case fourCC("RNAM"):
-                if (rankCounter >= mRanks.size())
+                if (rankCounter >= mRanks.size()) {
                     esm.fail("Rank out of range");
+                }
                 mRanks[rankCounter++] = esm.getHString();
                 break;
             case fourCC("FADT"):
@@ -122,10 +133,11 @@ void Faction::load(ESMReader& esm, bool& isDeleted) {
                 esm.getHNT(reaction, "INTV");
                 // Prefer the lowest reaction in case a faction is listed multiple times
                 auto it = mReactions.find(faction);
-                if (it == mReactions.end())
+                if (it == mReactions.end()) {
                     mReactions.emplace(faction, reaction);
-                else if (it->second > reaction)
+                } else if (it->second > reaction) {
                     it->second = reaction;
+                }
                 break;
             }
             case SREC_DELE:
@@ -138,10 +150,12 @@ void Faction::load(ESMReader& esm, bool& isDeleted) {
         }
     }
 
-    if (!hasName)
+    if (!hasName) {
         esm.fail("Missing NAME subrecord");
-    if (!hasData && !isDeleted)
+    }
+    if (!hasData && !isDeleted) {
         esm.fail("Missing FADT subrecord");
+    }
 }
 
 void Faction::save(ESMWriter& esm, bool isDeleted) const {
@@ -155,8 +169,9 @@ void Faction::save(ESMWriter& esm, bool isDeleted) const {
     esm.writeHNOCString("FNAM", mName);
 
     for (const auto& rank : mRanks) {
-        if (rank.empty())
+        if (rank.empty()) {
             break;
+        }
 
         esm.writeHNString("RNAM", rank, 32);
     }

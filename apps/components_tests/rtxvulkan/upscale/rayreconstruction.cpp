@@ -71,11 +71,13 @@ RendererOptions withDlss(RendererOptions options, const Upscale mode) {
 /// Whether DLSS can run here, and if not why: the card is not NVIDIA's, or the library is not
 /// beside the test binary, the two facts DLSS needs before NGX is asked anything.
 std::optional<std::string> dlssMissing() {
-    if (!Platform::Gpu::has(Platform::Gpu::Vendor::Nvidia))
+    if (!Platform::Gpu::has(Platform::Gpu::Vendor::Nvidia)) {
         return "DLSS needs an NVIDIA card";
-    if (!DlssLibrary::installedIn(DlssLibrary::Folders{ .mRuntime = {}, .mGame = libraryFolders().mGame }))
+    }
+    if (!DlssLibrary::installedIn(DlssLibrary::Folders{ .mRuntime = {}, .mGame = libraryFolders().mGame })) {
         return "Ray Reconstruction's library is not beside the test binary: "
             + std::string(DlssLibrary::download().mFileName);
+    }
     return std::nullopt;
 }
 
@@ -89,15 +91,17 @@ class RtxDlssRendererTest : public Testing::RendererTest
 {
 public:
     static void SetUpTestSuite() {
-        if (const std::optional<std::string> missing = dlssMissing())
+        if (const std::optional<std::string> missing = dlssMissing()) {
             GTEST_SKIP() << *missing;
+        }
         sRenderer = std::make_unique<VulkanRenderer>(made());
         Testing::awaitKernels(*sRenderer);
     }
 
     static void TearDownTestSuite() {
-        if (sRenderer != nullptr)
+        if (sRenderer != nullptr) {
             Testing::releaseStanderOf(*sRenderer);
+        }
         sRenderer.reset();
     }
 
@@ -217,8 +221,9 @@ TEST_F(RtxDlssRendererTest, aFrameLeavesTheCompositeAsTheTraceHandedItThroughACu
 TEST_F(RtxRayReconstructionTest, theGuidesStandInTheArenaUnderTheTracesStageImages) {
     const Device& device = getDevice();
     for (const Upscale mode : sUpscaleMenu) {
-        if (!upscales(mode))
+        if (!upscales(mode)) {
             continue;
+        }
         const FrameExtents extents = extentsFor(1920, 1080, mode);
         const VkExtent2D render{ extents.mRenderWidth, extents.mRenderHeight };
         const VkExtent2D output{ 1920, 1080 };

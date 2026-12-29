@@ -22,8 +22,9 @@ using DetourNavigator::TilePosition;
 bool removeTile(dtNavMesh& navMesh, const TilePosition& position) {
     const std::int32_t layer = 0;
     const auto tileRef = navMesh.getTileRefAt(position.x(), position.y(), layer);
-    if (tileRef == 0)
+    if (tileRef == 0) {
         return false;
+    }
     std::uint8_t** const data = nullptr;
     std::int32_t* const dataSize = nullptr;
     return dtStatusSucceed(navMesh.removeTile(tileRef, data, dataSize));

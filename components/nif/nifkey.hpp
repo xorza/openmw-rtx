@@ -65,21 +65,24 @@ struct KeyMapT
         assert(nif);
 
         if (morph) {
-            if (nif->getVersion() >= NIFStream::generateVersion(10, 1, 0, 106))
+            if (nif->getVersion() >= NIFStream::generateVersion(10, 1, 0, 106)) {
                 nif->read(mFrameName);
+            }
 
             if (nif->getVersion() > NIFStream::generateVersion(10, 1, 0, 0)) {
                 if (nif->getVersion() >= NIFStream::generateVersion(10, 1, 0, 104)
-                    && nif->getVersion() <= NIFStream::generateVersion(20, 1, 0, 2) && nif->getBethVersion() < 10)
+                    && nif->getVersion() <= NIFStream::generateVersion(20, 1, 0, 2) && nif->getBethVersion() < 10) {
                     nif->read(mLegacyWeight);
+                }
                 return;
             }
         }
 
         const auto count = nif->get<std::uint32_t>();
 
-        if (count == 0 && !morph)
+        if (count == 0 && !morph) {
             return;
+        }
 
         nif->read(mInterpolationType);
 
@@ -93,9 +96,10 @@ struct KeyMapT
             std::vector<TCBKey<T>> tcbKeys;
             nif->readVectorOfRecords(count, readTCBKey, tcbKeys);
             generateTCBTangents(tcbKeys);
-            for (TCBKey<T>& tcbKey : tcbKeys)
+            for (TCBKey<T>& tcbKey : tcbKeys) {
                 mKeys.emplace_back(tcbKey.mTime,
                     KeyType{ std::move(tcbKey.mValue), std::move(tcbKey.mInTan), std::move(tcbKey.mOutTan) });
+            }
         } else if (mInterpolationType == InterpolationType_XYZ) {
             // XYZ keys aren't actually read here.
             // data.cpp sees that the last type read was InterpolationType_XYZ and:
@@ -153,8 +157,9 @@ private:
 
     template <typename U>
     static void generateTCBTangents(std::vector<TCBKey<U>>& keys) {
-        if (keys.size() <= 1)
+        if (keys.size() <= 1) {
             return;
+        }
 
         {
             TCBKey<U>& first = keys[0];
@@ -167,8 +172,9 @@ private:
             const TCBKey<U>& prev = keys[i - 1];
             const TCBKey<U>& next = keys[i + 1];
             const float timeSpan = next.mTime - prev.mTime;
-            if (timeSpan == 0.f)
+            if (timeSpan == 0.f) {
                 continue;
+            }
             TCBKey<U>& key = keys[i];
             const U prevDelta = key.mValue - prev.mValue;
             const U nextDelta = next.mValue - key.mValue;

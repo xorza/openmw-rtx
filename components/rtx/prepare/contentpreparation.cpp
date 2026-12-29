@@ -116,8 +116,9 @@ ChainNeed needOf(const osg::Image& image, const osg::Image* partner, const Textu
     std::uint64_t images = 0;
     std::uint64_t headers = 0;
     for (const osg::Image* const each : { &image, partner }) {
-        if (each == nullptr)
+        if (each == nullptr) {
             continue;
+        }
         const std::uint64_t bytes = each->getTotalSizeInBytesIncludingMipmaps();
         images += bytes;
         headers += each->data() == nullptr ? bytes : 0;
@@ -134,18 +135,21 @@ ChainNeed needOf(const osg::Image& image, const osg::Image* partner, const Textu
 std::vector<PreparationLayer> layersWith(
     std::vector<PreparationLayer> layers, const std::span<const std::string> textures) {
     layers.reserve(layers.size() + textures.size());
-    for (const std::string& texture : textures)
+    for (const std::string& texture : textures) {
         if (std::ranges::none_of(layers,
-                [&](const PreparationLayer& layer) { return layer.mDiffuse == texture && layer.mNormal.empty(); }))
+                [&](const PreparationLayer& layer) { return layer.mDiffuse == texture && layer.mNormal.empty(); })) {
             layers.push_back(PreparationLayer{ .mDiffuse = texture, .mNormal = {} });
+        }
+    }
     return layers;
 }
 
 std::vector<std::string> namesOf(const std::vector<PreparationLayer>& layers) {
     std::vector<std::string> names;
     names.reserve(layers.size());
-    for (const PreparationLayer& layer : layers)
+    for (const PreparationLayer& layer : layers) {
         names.push_back(layer.mDiffuse + '|' + layer.mNormal);
+    }
     return names;
 }
 } // namespace
@@ -183,8 +187,9 @@ ContentPreparation::~ContentPreparation() {
     // What a stopped run filed since its last write, and the jobs it found standing. Nothing is dropped for its
     // age: the jobs it never reached were not named today.
     nameStood();
-    if (mManifest.isChanged())
+    if (mManifest.isChanged()) {
         mManifestWrites.hand(mManifest.serialise(mSignature));
+    }
 }
 
 std::filesystem::path ContentPreparation::manifestOf(const ContentStore::Store& store) {
@@ -211,15 +216,17 @@ void ContentPreparation::use(const std::string& path) {
 void ContentPreparation::endUse(const std::string& path, std::vector<std::string>& letGo) {
     const auto found = mUses.find(path);
     if (found == mUses.end() || --found->second == 0) {
-        if (found != mUses.end())
+        if (found != mUses.end()) {
             mUses.erase(found);
+        }
         letGo.push_back(path);
     }
 }
 
 void ContentPreparation::letGoOf(std::vector<std::string>& paths) {
-    if (paths.empty())
+    if (paths.empty()) {
         return;
+    }
     mContent.letGo(paths);
     paths.clear();
 }
@@ -261,8 +268,9 @@ void ContentPreparation::serveJobs(Hand& hand, const std::stop_token& stop) {
     std::unique_lock lock(mMutex);
     while (!stop.stop_requested()) {
         const Dispatch dispatch = mDispatcher.next(hand.mIndex, secondsNow());
-        if (dispatch.mWakes)
+        if (dispatch.mWakes) {
             mToHands.notify_all();
+        }
 
         switch (dispatch.mKind) {
             case Dispatch::Kind::Wait:
@@ -292,21 +300,25 @@ void ContentPreparation::serveJobs(Hand& hand, const std::stop_token& stop) {
                 lock.lock();
                 // Filed once the last of its chains is made, and at once where it claimed none.
                 mChainsLeft[at] = static_cast<std::uint32_t>(hand.mQueued.size());
-                if (hand.mQueued.empty() && !mStood[at].has_value())
+                if (hand.mQueued.empty() && !mStood[at].has_value()) {
                     hand.mWalksEnded.push_back(at);
+                }
                 for (QueuedChain& queued : hand.mQueued) {
                     [[maybe_unused]] const std::size_t chain
                         = mDispatcher.queue(needOf(*queued.mImage, queued.mPartner.get(), queued.mEncoding));
                     assert(chain == mChains.size() && "a chain numbered apart from its queue");
                     use(std::string(SceneUtil::EmbeddedImage::nameOf(*queued.mImage)));
-                    if (queued.mPartner != nullptr)
+                    if (queued.mPartner != nullptr) {
                         use(std::string(SceneUtil::EmbeddedImage::nameOf(*queued.mPartner)));
+                    }
                     mChains.push_back(std::move(queued));
                 }
                 hand.mQueued.clear();
-                for (const std::string& file : hand.mFiles)
-                    if (!mUses.contains(file))
+                for (const std::string& file : hand.mFiles) {
+                    if (!mUses.contains(file)) {
                         hand.mLetGo.push_back(file);
+                    }
+                }
                 ++mMade;
                 break;
             }
@@ -318,10 +330,11 @@ void ContentPreparation::serveJobs(Hand& hand, const std::stop_token& stop) {
                 // hand's alone, and the other hands queue and take beside it.
                 const QueuedChain& queuedChain = mChains[dispatch.mJob];
                 lock.unlock();
-                if (dispatch.mAlone)
+                if (dispatch.mAlone) {
                     Log(Debug::Info) << "The content's preparation makes the chain of \""
                                      << SceneUtil::EmbeddedImage::nameOf(*queuedChain.mImage)
                                      << "\" alone: it needs more than the whole budget of memory";
+                }
                 makeChain(hand, queuedChain, dispatch.mAlone ? &mAdmission : nullptr);
                 lock.lock();
                 QueuedChain& made = mChains[dispatch.mJob];
@@ -329,11 +342,13 @@ void ContentPreparation::serveJobs(Hand& hand, const std::stop_token& stop) {
                 std::vector<StoredKey>& walkKeys = mWalked[made.mWalk]->mKeys;
                 walkKeys.insert(walkKeys.end(), hand.mKeys.begin(), hand.mKeys.end());
                 assert(mChainsLeft[made.mWalk] > 0 && "a chain made for a walk that waits on none");
-                if (--mChainsLeft[made.mWalk] == 0)
+                if (--mChainsLeft[made.mWalk] == 0) {
                     hand.mWalksEnded.push_back(made.mWalk);
+                }
                 endUse(std::string(SceneUtil::EmbeddedImage::nameOf(*made.mImage)), hand.mLetGo);
-                if (made.mPartner != nullptr)
+                if (made.mPartner != nullptr) {
                     endUse(std::string(SceneUtil::EmbeddedImage::nameOf(*made.mPartner)), hand.mLetGo);
+                }
                 made.mImage = nullptr;
                 made.mPartner = nullptr;
                 break;
@@ -354,8 +369,9 @@ void ContentPreparation::serveJobs(Hand& hand, const std::stop_token& stop) {
 }
 
 void ContentPreparation::fileWalks(Hand& hand) {
-    if (hand.mWalksEnded.empty())
+    if (hand.mWalksEnded.empty()) {
         return;
+    }
     std::optional<Misc::ByteBuffer> laid;
     {
         const std::unique_lock manifest(mManifestMutex);
@@ -369,18 +385,22 @@ void ContentPreparation::fileWalks(Hand& hand) {
             mWalked[at].reset();
             ++mWalkedCount;
         }
-        if (mManifestWrites.claim(std::chrono::steady_clock::now()))
+        if (mManifestWrites.claim(std::chrono::steady_clock::now())) {
             laid = mManifest.serialise(mSignature);
+        }
     }
     hand.mWalksEnded.clear();
-    if (laid.has_value())
+    if (laid.has_value()) {
         mManifestWrites.hand(std::move(*laid));
+    }
 }
 
 void ContentPreparation::nameStood() {
-    for (std::size_t at = 0; at < mStood.size(); ++at)
-        if (mStood[at].has_value())
+    for (std::size_t at = 0; at < mStood.size(); ++at) {
+        if (mStood[at].has_value()) {
             mManifest.name(nameOf(at), *mStood[at], mDay);
+        }
+    }
 }
 
 std::size_t ContentPreparation::jobOf(const std::size_t next) const {
@@ -390,14 +410,16 @@ std::size_t ContentPreparation::jobOf(const std::size_t next) const {
 }
 
 void ContentPreparation::meet(Hand& hand, const osg::Image& image) {
-    if (std::find(hand.mMet.begin(), hand.mMet.end(), &image) != hand.mMet.end())
+    if (std::find(hand.mMet.begin(), hand.mMet.end(), &image) != hand.mMet.end()) {
         return;
+    }
     hand.mMet.push_back(&image);
 
     // An image with no pixels weighs nothing, and is not asked: OSG answers nought for its type
     // of nought through `osg::notify`, whose one stream two preparation threads would write at once.
-    if (image.data() != nullptr)
+    if (image.data() != nullptr) {
         hand.mMetBytes += image.getTotalSizeInBytesIncludingMipmaps();
+    }
 }
 
 void ContentPreparation::walkJob(Hand& hand, const std::size_t at) {
@@ -416,14 +438,16 @@ void ContentPreparation::walkJob(Hand& hand, const std::size_t at) {
 
     hand.mKeys.clear();
     hand.mContent.mPreprocessor.collectKeys(&hand.mKeys);
-    if (at < mModels.size())
+    if (at < mModels.size()) {
         walk(hand, at);
-    else
+    } else {
         read(hand, mLayers[at - mModels.size()]);
+    }
     hand.mContent.mPreprocessor.collectKeys(nullptr);
 
-    for (QueuedChain& queued : hand.mQueued)
+    for (QueuedChain& queued : hand.mQueued) {
         queued.mWalk = at;
+    }
 
     // The job's own file first, as its walk filed it, and the files it named after it in their order.
     assert(!hand.mFiles.empty() && "a job walked that filed no file, its own first");
@@ -444,17 +468,18 @@ void ContentPreparation::makeChain(Hand& hand, const QueuedChain& queued, ChainA
     hand.mContent.mPreprocessor.collectKeys(&hand.mKeys);
     // The header a model holds, whose texels a run reads for the make alone: a chain the store holds reads none.
     // What the making came to is the key's to say: one not admitted or not made leaves a key the store lacks.
-    if (queued.mPartner != nullptr)
+    if (queued.mPartner != nullptr) {
         std::ignore = hand.mContent.mPreprocessor.prepareConversion(ConversionPass::Input{ .mImage = *queued.mImage,
                                                                         .mPartner = *queued.mPartner,
                                                                         .mEncoding = queued.mEncoding,
                                                                         .mWhy = TexelRead::Preparation,
                                                                         .mPartnerWhy = TexelRead::Preparation },
             alone);
-    else
+    } else {
         std::ignore = hand.mContent.mPreprocessor.prepareChain(
             ChainPass::Input{ .mImage = *queued.mImage, .mEncoding = queued.mEncoding, .mWhy = TexelRead::Preparation },
             alone);
+    }
     hand.mContent.mPreprocessor.collectKeys(nullptr);
 }
 
@@ -467,8 +492,9 @@ void ContentPreparation::walk(Hand& hand, const std::size_t at) {
         hand.mWalk.read(*node, mMask, hand.mModel, hand.mContent);
 
         for (const PreparedPart& part : hand.mModel.mParts) {
-            if (!part.mMaterial.mDescribed.has_value())
+            if (!part.mMaterial.mDescribed.has_value()) {
                 continue;
+            }
             const SurfaceDescription& described = *part.mMaterial.mDescribed;
 
             // What the `_spec` map means, measured on it and kept, as the material resolver asks.
@@ -481,36 +507,43 @@ void ContentPreparation::walk(Hand& hand, const std::size_t at) {
             // `partnerOf`): its file among the model's, and its chain claimed.
             const auto take = [&](const osg::Image& image, const SurfaceMap map) {
                 meet(hand, image);
-                if (standsInAFile(image))
+                if (standsInAFile(image)) {
                     hand.mFiles.push_back(VFS::Path::Normalized(image.getFileName()).value());
+                }
 
                 const TextureEncoding encoding = described.encodingOf(map, layout);
-                if (const osg::Image* const partner = described.partnerOf(map, layout))
+                if (const osg::Image* const partner = described.partnerOf(map, layout)) {
                     convert(
                         hand, ConversionPass::Input{ .mImage = image, .mPartner = *partner, .mEncoding = encoding });
-                else
+                } else {
                     chain(hand, ChainPass::Input{ .mImage = image, .mEncoding = encoding });
+                }
             };
 
             for (std::size_t which = 0; which < sSurfaceMapCount; ++which) {
                 const auto map = static_cast<SurfaceMap>(which);
                 const osg::Image* const image = described.getTexture(map);
-                if (image == nullptr)
+                if (image == nullptr) {
                     continue;
+                }
                 take(*image, map);
 
                 // Beside a diffuse, every companion the loader would look for.
-                if (map == SurfaceMap::Diffuse && standsInAFile(*image))
+                if (map == SurfaceMap::Diffuse && standsInAFile(*image)) {
                     Shader::appendCompanionPaths(mAutoMaps, image->getFileName(), hand.mFiles);
+                }
             }
 
             // **A flipbook's every frame, as the map it turns**: a material holds them all from its first frame
             // (`docs/architecture.md`, "A flipbook's every frame stands with its material"), and the template
             // states one texture at rest, which need be no frame.
-            for (const FlippedMap& flipped : hand.mModel.flippedOf(part))
-                for (const osg::ref_ptr<osg::Texture2D>& frame : flipped.mFlipbook.frames())
-                    if (frame != nullptr && frame->getImage(0) != nullptr)
+            for (const FlippedMap& flipped : hand.mModel.flippedOf(part)) {
+                for (const osg::ref_ptr<osg::Texture2D>& frame : flipped.mFlipbook.frames()) {
+                    if (frame != nullptr && frame->getImage(0) != nullptr) {
                         take(*frame->getImage(0), flipped.mMap);
+                    }
+                }
+            }
         }
 
         // The template and its images let go of, so the loader's cache may drop them: a queued chain
@@ -531,36 +564,41 @@ void ContentPreparation::read(Hand& hand, const PreparationLayer& layer) {
         chain(hand, ChainPass::Input{ .mImage = *diffuse.value(), .mEncoding = TextureEncoding::Colour });
     }
 
-    if (layer.mNormal.empty())
+    if (layer.mNormal.empty()) {
         return;
+    }
     hand.mFiles.push_back(layer.mNormal);
     const Result<osg::ref_ptr<const osg::Image>, std::string> normal
         = mContent.getImage(VFS::Path::NormalizedView(layer.mNormal.c_str()));
-    if (!normal.isOk() || normal.value() == nullptr)
+    if (!normal.isOk() || normal.value() == nullptr) {
         return;
+    }
     meet(hand, *normal.value());
     chain(hand, ChainPass::Input{ .mImage = *normal.value(), .mEncoding = TextureEncoding::Normal });
 }
 
 void ContentPreparation::chain(Hand& hand, const ChainPass::Input& input) {
-    if (!isChainMade(input.mImage, input.mEncoding))
+    if (!isChainMade(input.mImage, input.mEncoding)) {
         return;
+    }
 
     // Claimed by its name and its encoding: what the store keys it by.
     if (claim(ChainIdentity{ .mImage = std::string(SceneUtil::EmbeddedImage::nameOf(input.mImage)),
             .mPartner = {},
-            .mEncoding = input.mEncoding }))
+            .mEncoding = input.mEncoding })) {
         hand.mQueued.push_back(
             QueuedChain{ .mImage = &input.mImage, .mPartner = nullptr, .mEncoding = input.mEncoding, .mWalk = 0 });
+    }
 }
 
 void ContentPreparation::convert(Hand& hand, const ConversionPass::Input& input) {
     // Claimed by both names and the encoding: what the store keys it by.
     if (claim(ChainIdentity{ .mImage = std::string(SceneUtil::EmbeddedImage::nameOf(input.mImage)),
             .mPartner = std::string(SceneUtil::EmbeddedImage::nameOf(input.mPartner)),
-            .mEncoding = input.mEncoding }))
+            .mEncoding = input.mEncoding })) {
         hand.mQueued.push_back(QueuedChain{
             .mImage = &input.mImage, .mPartner = &input.mPartner, .mEncoding = input.mEncoding, .mWalk = 0 });
+    }
 }
 
 std::size_t ContentPreparation::ChainIdentityHash::operator()(const ChainIdentity& identity) const {
@@ -599,7 +637,8 @@ void ContentPreparation::finish() {
 
     // **Not written where nothing moved**: every model stood as it was, named today already, and
     // none was dropped, so the file on disk is the one this would write.
-    if (mManifest.isChanged())
+    if (mManifest.isChanged()) {
         mManifestWrites.hand(mManifest.serialise(mSignature));
+    }
 }
 } // namespace Rtx

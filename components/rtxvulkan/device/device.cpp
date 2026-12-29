@@ -40,13 +40,15 @@ Device::Device(const Instance& instance, PhysicalDevice&& physicalDevice, const 
     , mFaults(getMakers())
     , mContent(getMakers())
     , mReporting(mLogical, *this) {
-    if (mShaders.mCensus)
+    if (mShaders.mCensus) {
         mCensus.emplace(getMakers(), mShaders);
+    }
 
-    if (mLogical.has(DeviceOption::PerformanceQuery))
+    if (mLogical.has(DeviceOption::PerformanceQuery)) {
         mZoneCounters.emplace(mLogical);
-    else if (report.mCounters)
+    } else if (report.mCounters) {
         Log(Debug::Warning) << "zone counters: the driver offers no VK_KHR_performance_query";
+    }
 }
 
 Device::~Device() {

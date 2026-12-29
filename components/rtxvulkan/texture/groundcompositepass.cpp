@@ -50,8 +50,9 @@ void GroundCompositePass::record(const VkCommandBuffer commands, const VkDescrip
     std::array<const Image*, 2> written{};
     std::size_t count = 0;
     for (const Image* image : { albedo, gloss }) {
-        if (image == nullptr)
+        if (image == nullptr) {
             continue;
+        }
 
         assert(image->getWidth() == Shaders::GROUND_COMPOSITE_EXTENT
             && image->getHeight() == Shaders::GROUND_COMPOSITE_EXTENT && "a composite of another size");
@@ -62,8 +63,9 @@ void GroundCompositePass::record(const VkCommandBuffer commands, const VkDescrip
     // The stand-in is written by no bake, but a layer that reads the shader's bindings and not its
     // branches counts every bake that binds it as a write. Two in a row are then a hazard it
     // reports, so the pair is ordered: a barrier on one texel, on a placement's few bakes.
-    if (albedo == nullptr || gloss == nullptr)
+    if (albedo == nullptr || gloss == nullptr) {
         mNoTarget.transition(commands, Use::sComputeWrite, Use::sComputeWrite);
+    }
 
     DescriptorWrites writes(mPipeline);
     writes.image(Shaders::GROUND_COMPOSITE_BIND_ALBEDO, (albedo != nullptr ? *albedo : mNoTarget).describeStorage());

@@ -18,10 +18,11 @@ void AutoSizedWidget::notifySizeChange(MyGUI::Widget* w) {
 
         while (parent != nullptr) {
             Box* b = dynamic_cast<Box*>(parent);
-            if (b)
+            if (b) {
                 b->notifyChildrenSizeChanged();
-            else
+            } else {
                 break;
+            }
             parent = parent->getParent();
         }
     }
@@ -56,8 +57,9 @@ std::int32_t AutoSizedEditBox::getWidth() {
         if (mWasResized) {
             std::int32_t maxLineWidth = 0;
             const MyGUI::VectorLineInfo& lines = getSubWidgetText()->castType<MyGUI::EditText>()->getLineInfo();
-            for (const auto& line : lines)
+            for (const auto& line : lines) {
                 maxLineWidth = std::max(maxLineWidth, line.width);
+            }
 
             textWidth = std::min(maxLineWidth, textWidth);
         } else {
@@ -69,8 +71,9 @@ std::int32_t AutoSizedEditBox::getWidth() {
 }
 
 MyGUI::IntSize AutoSizedEditBox::getRequestedSize() {
-    if (getAlign().isHStretch())
+    if (getAlign().isHStretch()) {
         throw std::runtime_error("AutoSizedEditBox can't have HStretch align (" + getName() + ")");
+    }
     return MyGUI::IntSize(getWidth(), getTextSize().height);
 }
 
@@ -100,8 +103,9 @@ void AutoSizedEditBox::setPropertyOverride(std::string_view key, std::string_vie
 
 MyGUI::IntSize AutoSizedButton::getRequestedSize() {
     MyGUI::IntSize padding(24, 8);
-    if (isUserString("TextPadding"))
+    if (isUserString("TextPadding")) {
         padding = MyGUI::IntSize::parse(getUserString("TextPadding"));
+    }
 
     MyGUI::IntSize size = getTextSize() + MyGUI::IntSize(padding.width, padding.height);
     return size;
@@ -131,14 +135,15 @@ void Box::notifyChildrenSizeChanged() {
 }
 
 bool Box::_setPropertyImpl(std::string_view key, std::string_view value) {
-    if (key == "Spacing")
+    if (key == "Spacing") {
         mSpacing = MyGUI::utility::parseValue<std::int32_t>(value);
-    else if (key == "Padding")
+    } else if (key == "Padding") {
         mPadding = MyGUI::utility::parseValue<std::int32_t>(value);
-    else if (key == "AutoResize")
+    } else if (key == "AutoResize") {
         mAutoResize = MyGUI::utility::parseValue<bool>(value);
-    else
+    } else {
         return false;
+    }
 
     return true;
 }
@@ -155,8 +160,9 @@ void HBox::align() {
         MyGUI::Widget* w = getChildAt(i);
         bool hstretch = w->getUserString("HStretch") == "true";
         bool hidden = w->getUserString("Hidden") == "true";
-        if (hidden)
+        if (hidden) {
             continue;
+        }
         hStretchedCount += hstretch;
         auto* aw = dynamic_cast<AutoSizedWidget*>(w);
         if (aw) {
@@ -166,12 +172,14 @@ void HBox::align() {
         } else {
             sizes[i] = std::make_pair(w->getSize(), hstretch);
             totalWidth += w->getSize().width;
-            if (!(w->getUserString("VStretch") == "true"))
+            if (!(w->getUserString("VStretch") == "true")) {
                 totalHeight = std::max(totalHeight, w->getSize().height);
+            }
         }
 
-        if (i != count - 1)
+        if (i != count - 1) {
             totalWidth += mSpacing;
+        }
     }
 
     if (mAutoResize
@@ -185,14 +193,16 @@ void HBox::align() {
 
     std::int32_t curX = 0;
     for (std::size_t i = 0; i < count; ++i) {
-        if (i == 0)
+        if (i == 0) {
             curX += mPadding;
+        }
 
         MyGUI::Widget* w = getChildAt(i);
 
         bool hidden = w->getUserString("Hidden") == "true";
-        if (hidden)
+        if (hidden) {
             continue;
+        }
 
         bool vstretch = w->getUserString("VStretch") == "true";
         std::int32_t maxHeight = getClientCoord().height - mPadding * 2;
@@ -204,25 +214,29 @@ void HBox::align() {
 
         std::int32_t width = 0;
         if (sizes[i].second) {
-            if (hStretchedCount == 0)
+            if (hStretchedCount == 0) {
                 throw std::logic_error("unexpected");
+            }
             width = sizes[i].first.width + (getClientCoord().width - mPadding * 2 - totalWidth) / hStretchedCount;
-        } else
+        } else {
             width = sizes[i].first.width;
+        }
 
         widgetCoord.width = width;
         widgetCoord.height = height;
         w->setCoord(widgetCoord);
         curX += width;
 
-        if (i != count - 1)
+        if (i != count - 1) {
             curX += mSpacing;
+        }
     }
 }
 
 void HBox::setPropertyOverride(std::string_view key, std::string_view value) {
-    if (!Box::_setPropertyImpl(key, value))
+    if (!Box::_setPropertyImpl(key, value)) {
         MyGUI::Widget::setPropertyOverride(key, value);
+    }
 }
 
 void HBox::setSize(const MyGUI::IntSize& value) {
@@ -250,25 +264,29 @@ MyGUI::IntSize HBox::getRequestedSize() {
     MyGUI::IntSize size(0, 0);
     for (std::size_t i = 0; i < getChildCount(); ++i) {
         bool hidden = getChildAt(i)->getUserString("Hidden") == "true";
-        if (hidden)
+        if (hidden) {
             continue;
+        }
 
         auto* w = dynamic_cast<AutoSizedWidget*>(getChildAt(i));
         if (w) {
             MyGUI::IntSize requested = w->getRequestedSize();
             size.height = std::max(size.height, requested.height);
             size.width = size.width + requested.width;
-            if (i != getChildCount() - 1)
+            if (i != getChildCount() - 1) {
                 size.width += mSpacing;
+            }
         } else {
             MyGUI::IntSize requested = getChildAt(i)->getSize();
             size.height = std::max(size.height, requested.height);
 
-            if (getChildAt(i)->getUserString("HStretch") != "true")
+            if (getChildAt(i)->getUserString("HStretch") != "true") {
                 size.width = size.width + requested.width;
+            }
 
-            if (i != getChildCount() - 1)
+            if (i != getChildCount() - 1) {
                 size.width += mSpacing;
+            }
         }
         size.height += mPadding * 2;
         size.width += mPadding * 2;
@@ -287,8 +305,9 @@ void VBox::align() {
         MyGUI::Widget* w = getChildAt(i);
 
         bool hidden = w->getUserString("Hidden") == "true";
-        if (hidden)
+        if (hidden) {
             continue;
+        }
 
         bool vstretch = w->getUserString("VStretch") == "true";
         vStretchedCount += vstretch;
@@ -301,12 +320,14 @@ void VBox::align() {
             sizes[i] = std::make_pair(w->getSize(), vstretch);
             totalHeight += w->getSize().height;
 
-            if (!(w->getUserString("HStretch") == "true"))
+            if (!(w->getUserString("HStretch") == "true")) {
                 totalWidth = std::max(totalWidth, w->getSize().width);
+            }
         }
 
-        if (i != count - 1)
+        if (i != count - 1) {
             totalHeight += mSpacing;
+        }
     }
 
     if (mAutoResize
@@ -320,14 +341,16 @@ void VBox::align() {
 
     std::int32_t curY = 0;
     for (std::size_t i = 0; i < count; ++i) {
-        if (i == 0)
+        if (i == 0) {
             curY += mPadding;
+        }
 
         MyGUI::Widget* w = getChildAt(i);
 
         bool hidden = w->getUserString("Hidden") == "true";
-        if (hidden)
+        if (hidden) {
             continue;
+        }
 
         bool hstretch = w->getUserString("HStretch") == "true";
         std::int32_t maxWidth = getClientCoord().width - mPadding * 2;
@@ -339,25 +362,29 @@ void VBox::align() {
 
         std::int32_t height = 0;
         if (sizes[i].second) {
-            if (vStretchedCount == 0)
+            if (vStretchedCount == 0) {
                 throw std::logic_error("unexpected");
+            }
             height = sizes[i].first.height + (getClientCoord().height - mPadding * 2 - totalHeight) / vStretchedCount;
-        } else
+        } else {
             height = sizes[i].first.height;
+        }
 
         widgetCoord.height = height;
         widgetCoord.width = width;
         w->setCoord(widgetCoord);
         curY += height;
 
-        if (i != count - 1)
+        if (i != count - 1) {
             curY += mSpacing;
+        }
     }
 }
 
 void VBox::setPropertyOverride(std::string_view key, std::string_view value) {
-    if (!Box::_setPropertyImpl(key, value))
+    if (!Box::_setPropertyImpl(key, value)) {
         MyGUI::Widget::setPropertyOverride(key, value);
+    }
 }
 
 void VBox::setSize(const MyGUI::IntSize& value) {
@@ -381,25 +408,29 @@ MyGUI::IntSize VBox::getRequestedSize() {
     MyGUI::IntSize size(0, 0);
     for (std::size_t i = 0; i < getChildCount(); ++i) {
         bool hidden = getChildAt(i)->getUserString("Hidden") == "true";
-        if (hidden)
+        if (hidden) {
             continue;
+        }
 
         auto* w = dynamic_cast<AutoSizedWidget*>(getChildAt(i));
         if (w) {
             MyGUI::IntSize requested = w->getRequestedSize();
             size.width = std::max(size.width, requested.width);
             size.height = size.height + requested.height;
-            if (i != getChildCount() - 1)
+            if (i != getChildCount() - 1) {
                 size.height += mSpacing;
+            }
         } else {
             MyGUI::IntSize requested = getChildAt(i)->getSize();
             size.width = std::max(size.width, requested.width);
 
-            if (getChildAt(i)->getUserString("VStretch") != "true")
+            if (getChildAt(i)->getUserString("VStretch") != "true") {
                 size.height = size.height + requested.height;
+            }
 
-            if (i != getChildCount() - 1)
+            if (i != getChildCount() - 1) {
                 size.height += mSpacing;
+            }
         }
         size.height += mPadding * 2;
         size.width += mPadding * 2;

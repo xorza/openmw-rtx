@@ -16,8 +16,9 @@ Folders foldersIn(const std::filesystem::path& userLocalData, const std::filesys
 
 bool installedIn(const Folders& folders) {
     const auto holdsLibrary = [](const std::filesystem::path& directory) {
-        if (directory.empty())
+        if (directory.empty()) {
             return false;
+        }
 
         const std::optional<std::vector<std::filesystem::directory_entry>> entries = Platform::listFolder(directory);
         return entries.has_value() && std::ranges::any_of(*entries, [](const std::filesystem::directory_entry& entry) {

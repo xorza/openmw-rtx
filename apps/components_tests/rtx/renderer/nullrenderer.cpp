@@ -245,8 +245,9 @@ TEST(RtxNullRendererTest, aPicturesCopyStandsFromTheTraceThatLeftItUntilItsTextu
 
     EXPECT_TRUE(renderer.traceGuiTexture(texture, SceneSlot::world(), viewOf(4, 2), copied));
     ASSERT_TRUE(renderer.takeGuiCopy(texture, into));
-    for (std::size_t at = 0; at + 1 < into.size(); ++at)
+    for (std::size_t at = 0; at + 1 < into.size(); ++at) {
         EXPECT_EQ(into[at], 0u) << "byte " << at;
+    }
     EXPECT_EQ(into.back(), 0xFFu) << "a byte past the texture written";
     EXPECT_TRUE(renderer.traceGuiTexture(texture, SceneSlot::world(), viewOf(4, 2), GuiTraceOptions{}));
     EXPECT_TRUE(renderer.takeGuiCopy(texture, into)) << "a trace with no copy took the last one away";

@@ -29,24 +29,29 @@ void CSMTools::EnchantmentCheckStage::perform(std::int32_t stage, CSMDoc::Messag
     const CSMWorld::Record<ESM::Enchantment>& record = mEnchantments.getRecord(stage);
 
     // Skip "Base" records (setting!) and "Deleted" records
-    if ((mIgnoreBaseRecords && record.mState == CSMWorld::RecordBase::State_BaseOnly) || record.isDeleted())
+    if ((mIgnoreBaseRecords && record.mState == CSMWorld::RecordBase::State_BaseOnly) || record.isDeleted()) {
         return;
+    }
 
     const ESM::Enchantment& enchantment = record.get();
 
     CSMWorld::UniversalId id(CSMWorld::UniversalId::Type_Enchantment, enchantment.mId);
 
-    if (enchantment.mData.mType < 0 || enchantment.mData.mType > 3)
+    if (enchantment.mData.mType < 0 || enchantment.mData.mType > 3) {
         messages.add(id, "Invalid type", "", CSMDoc::Message::Severity_Error);
+    }
 
-    if (enchantment.mData.mCost < 0)
+    if (enchantment.mData.mCost < 0) {
         messages.add(id, "Cost is negative", "", CSMDoc::Message::Severity_Error);
+    }
 
-    if (enchantment.mData.mCharge < 0)
+    if (enchantment.mData.mCharge < 0) {
         messages.add(id, "Charge is negative", "", CSMDoc::Message::Severity_Error);
+    }
 
-    if (enchantment.mData.mCost > enchantment.mData.mCharge)
+    if (enchantment.mData.mCost > enchantment.mData.mCharge) {
         messages.add(id, "Cost is higher than charge", "", CSMDoc::Message::Severity_Error);
+    }
 
     effectListCheck(enchantment.mEffects.mList, messages, id);
 }

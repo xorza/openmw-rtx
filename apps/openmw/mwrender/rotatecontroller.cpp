@@ -49,8 +49,9 @@ void RotateController::operator()(osg::MatrixTransform* node, osg::NodeVisitor* 
     auto* b = dynamic_cast<osgAnimation::Bone*>(node);
     if (b) {
         osgAnimation::Bone* parent = b->getBoneParent();
-        if (parent)
+        if (parent) {
             matrix *= parent->getMatrixInSkeletonSpace();
+        }
 
         b->setMatrixInSkeletonSpace(matrix);
     }

@@ -146,17 +146,18 @@ void CSVWorld::SceneSubView::cellSelectionChanged(const CSMWorld::CellSelection&
     std::ostringstream stream;
     stream << "Scene: " << getUniversalId().getId();
 
-    if (size == 0)
+    if (size == 0) {
         stream << " (empty)";
-    else if (size == 1) {
+    } else if (size == 1) {
         stream << " (" << *selection.begin() << ")";
     } else {
         stream << " (" << selection.getCentre() << " and " << size - 1 << " more ";
 
-        if (size > 1)
+        if (size > 1) {
             stream << "cells around it)";
-        else
+        } else {
             stream << "cell around it)";
+        }
     }
 
     mTitle = stream.str();

@@ -95,7 +95,7 @@ TEST_F(RtxTracePipelineTest, aLaunchRunsOnceAtEveryIndex) {
     std::vector<Launched> read(sCount);
     std::memcpy(read.data(), written.map(), read.size() * sizeof(Launched));
 
-    for (std::uint32_t y = 0; y < sHeight; ++y)
+    for (std::uint32_t y = 0; y < sHeight; ++y) {
         for (std::uint32_t x = 0; x < sWidth; ++x) {
             const Launched& at = read[y * sWidth + x];
             if (at.mX == sUnwritten && at.mY == sUnwritten) {
@@ -106,6 +106,7 @@ TEST_F(RtxTracePipelineTest, aLaunchRunsOnceAtEveryIndex) {
             EXPECT_EQ(at.mX, x) << "the invocation at " << x << ", " << y << " reported column " << at.mX;
             EXPECT_EQ(at.mY, y) << "the invocation at " << x << ", " << y << " reported row " << at.mY;
         }
+    }
 }
 
 /// **A launch's code is asked of its text forms alone**, and a form its driver will not give whole ends no

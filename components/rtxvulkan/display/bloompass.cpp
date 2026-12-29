@@ -64,8 +64,9 @@ std::optional<ImageDescription> levelDescription(
     const std::uint32_t level, const std::uint32_t width, const std::uint32_t height) {
     const std::uint32_t columns = width >> (level + 1);
     const std::uint32_t rows = height >> (level + 1);
-    if (level >= Shaders::BLOOM_LEVELS || columns < Shaders::BLOOM_NARROWEST || rows < Shaders::BLOOM_NARROWEST)
+    if (level >= Shaders::BLOOM_LEVELS || columns < Shaders::BLOOM_NARROWEST || rows < Shaders::BLOOM_NARROWEST) {
         return std::nullopt;
+    }
 
     return ImageDescription{ .mWidth = columns,
         .mHeight = rows,
@@ -75,14 +76,16 @@ std::optional<ImageDescription> levelDescription(
 } // namespace
 
 void BloomPass::resize(std::uint32_t width, std::uint32_t height) {
-    if (!mLevels.empty() && mLevels.front().getWidth() == width / 2 && mLevels.front().getHeight() == height / 2)
+    if (!mLevels.empty() && mLevels.front().getWidth() == width / 2 && mLevels.front().getHeight() == height / 2) {
         return;
+    }
 
     mLevels.clear();
     for (std::uint32_t level = 0;; ++level) {
         const std::optional<ImageDescription> description = levelDescription(level, width, height);
-        if (!description.has_value())
+        if (!description.has_value()) {
             break;
+        }
         mLevels.emplace_back(MemoryUse::Frame, mDevice.getMakers(), *description, std::format("bloom level {}", level));
     }
 }
@@ -91,8 +94,9 @@ VkDeviceSize BloomPass::bytesAt(const Device& device, const std::uint32_t width,
     VkDeviceSize bytes = 0;
     for (std::uint32_t level = 0;; ++level) {
         const std::optional<ImageDescription> description = levelDescription(level, width, height);
-        if (!description.has_value())
+        if (!description.has_value()) {
             return bytes;
+        }
         bytes += Image::bytesFor(device.getLogical(), *description);
     }
 }
@@ -109,8 +113,9 @@ void BloomPass::run(VkCommandBuffer commands, const ComputePipeline<Shaders::Blo
     DescriptorWrites writes(pipeline);
     writes.image(Shaders::BLOOM_BIND_SOURCE, source.describeSampled(mSampler.get()));
     writes.image(Shaders::BLOOM_BIND_LEVEL, target.describeStorage());
-    if (exposure != nullptr)
+    if (exposure != nullptr) {
         writes.buffer(Shaders::BLOOM_BIND_EXPOSURE, exposure->describe());
+    }
 
     const Shaders::BloomConstants constants{
         .mWidth = target.getWidth(),
@@ -131,8 +136,9 @@ void BloomPass::record(VkCommandBuffer commands, const Image& frame, const Buffe
 
     // A frame too small for even one level has no pyramid, which `getPyramid` says and the
     // display pass reads as no lens at all. Every dispatch below would be over no pixels.
-    if (mLevels.empty())
+    if (mLevels.empty()) {
         return;
+    }
 
     assert(mLevels.front().getWidth() == frame.getWidth() / 2 && "record before resize");
 
@@ -140,8 +146,9 @@ void BloomPass::record(VkCommandBuffer commands, const Image& frame, const Buffe
     // last one left; the curve that sampled it is behind the head barrier `CommandPool::begin`
     // recorded.
     Barriers opened(commands);
-    for (const Image& level : mLevels)
+    for (const Image& level : mLevels) {
         level.addTransition(opened, Use::sUndefined, Use::sComputeWrite);
+    }
 
     opened.flush();
 
@@ -162,8 +169,9 @@ void BloomPass::record(VkCommandBuffer commands, const Image& frame, const Buffe
 
         Barriers between(commands);
         finer.addTransition(between, Use::sComputeWrite, Use::sComputeReadWrite);
-        if (written != nullptr)
+        if (written != nullptr) {
             written->addTransition(between, Use::sComputeWrite, Use::sComputeSample);
+        }
         between.flush();
 
         run(commands, mSpreadPipeline, mLevels[level], finer, nullptr, Shaders::BLOOM_SCATTER);
@@ -171,7 +179,8 @@ void BloomPass::record(VkCommandBuffer commands, const Image& frame, const Buffe
     }
 
     // What the curve samples: the finest level, which a pyramid of one level handed over above.
-    if (written != nullptr)
+    if (written != nullptr) {
         handOver(commands, *written);
+    }
 }
 } // namespace Rtx

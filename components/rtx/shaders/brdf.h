@@ -280,8 +280,9 @@ RTX_SHADER float ggxConeWidth(float alpha, float widest) {
     const float rootTwo = 1.41421356f;
     const float squared = alpha * alpha;
     const float left = 1.0f - rootTwo * squared;
-    if (!(left > 0.0f))
+    if (!(left > 0.0f)) {
         return widest;
+    }
 
     return min(4.0f * atan(alpha * sqrt((rootTwo - 1.0f) / left)), widest);
 }

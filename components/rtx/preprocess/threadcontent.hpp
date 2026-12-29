@@ -38,8 +38,9 @@ struct ThreadContent
     /// preprocessor the first time its file is asked and kept (`ImageFactCache`). The reference stands for the
     /// life of the header, or of this.
     const ImageFacts& factsOf(const osg::Image& image) {
-        if (const auto* const header = dynamic_cast<const Resource::ImageHeader*>(&image))
+        if (const auto* const header = dynamic_cast<const Resource::ImageHeader*>(&image)) {
             return header->derived<HeaderDerived>().getFacts().mFacts;
+        }
         return mFacts.of(image, [&] { return mPreprocessor.facts(image); });
     }
 

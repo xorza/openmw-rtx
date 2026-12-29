@@ -70,8 +70,9 @@ struct RtxPipelineCacheTest : Testing::DeviceTest
     /// not against whatever order the filesystem answered in.
     static std::vector<std::string> filesIn(const std::filesystem::path& directory) {
         std::vector<std::string> names;
-        for (const std::filesystem::directory_entry& entry : std::filesystem::directory_iterator(directory))
+        for (const std::filesystem::directory_entry& entry : std::filesystem::directory_iterator(directory)) {
             names.push_back(Files::pathToUnicodeString(entry.path().filename()));
+        }
 
         std::sort(names.begin(), names.end());
         return names;

@@ -64,8 +64,9 @@ void LevelledListBase::load(ESMReader& esm, NAME recName, bool& isDeleted) {
         }
     }
 
-    if (!hasName)
+    if (!hasName) {
         esm.fail("Missing NAME subrecord");
+    }
 }
 
 void LevelledListBase::save(ESMWriter& esm, NAME recName, bool isDeleted) const {

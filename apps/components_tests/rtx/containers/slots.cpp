@@ -21,8 +21,9 @@ using Row = RowIndex<struct TestRows>;
 /// `at` as rows, in order: what a list of slots is held against.
 std::vector<Row> rowsAt(std::initializer_list<std::uint32_t> at) {
     std::vector<Row> rows;
-    for (const std::uint32_t one : at)
+    for (const std::uint32_t one : at) {
         rows.emplace_back(one);
+    }
     return rows;
 }
 
@@ -124,13 +125,15 @@ struct KeyOfKeyed
 /// on both sides, a key on either, and a key against a key: the four shapes a set asks.
 TEST(RtxKeyedLessTest, rowsAreOrderedAndFoundByTheKeyInsideThem) {
     boost::container::flat_set<Keyed, KeyedLess<std::int32_t, KeyOfKeyed>, std::vector<Keyed>> rows;
-    for (const std::int32_t key : { 3, 1, 5, 4, 2 })
+    for (const std::int32_t key : { 3, 1, 5, 4, 2 }) {
         rows.insert(Keyed{ .mKey = key, .mValue = key * 10 });
+    }
 
     ASSERT_EQ(rows.size(), 5u);
     std::int32_t expected = 1;
-    for (const Keyed& row : rows)
+    for (const Keyed& row : rows) {
         EXPECT_EQ(row.mKey, expected++) << "the rows are not in the key's order";
+    }
 
     ASSERT_NE(rows.find(4), rows.end());
     EXPECT_EQ(rows.find(4)->mValue, 40);
@@ -188,8 +191,9 @@ TEST(RtxSlotPoolTest, aSlotFreedTwiceDies) {
 TEST(RtxSlotSetTest, aSlotNamedAgainBeforeTheCompactIsListedOnceWhereItStood) {
     SlotSet<Row> set;
     set.grow(10);
-    for (const Row slot : rowsAt({ 3, 7, 5, 9 }))
+    for (const Row slot : rowsAt({ 3, 7, 5, 9 })) {
         set.add(slot);
+    }
 
     set.remove(Row(3));
     set.remove(Row(7));

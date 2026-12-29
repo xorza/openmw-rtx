@@ -19,60 +19,71 @@ T floatCast(float value) {
     // equivalent to static_cast<T>(value) on x86 without invoking UB.
     constexpr auto min = static_cast<double>(std::numeric_limits<std::int32_t>::lowest());
     constexpr auto max = static_cast<double>(std::numeric_limits<std::int32_t>::max());
-    if (std::isnan(value) || value < min || value > max)
+    if (std::isnan(value) || value < min || value > max) {
         return static_cast<T>(std::numeric_limits<std::int32_t>::lowest());
+    }
     return static_cast<T>(static_cast<std::int32_t>(value));
 }
 } // namespace
 
 void readESMVariantValue(ESMReader& esm, Variant::Format format, VarType type, std::string& out) {
-    if (type != VT_String)
+    if (type != VT_String) {
         throw std::logic_error("not a string type");
+    }
 
-    if (format == Variant::Format_Global)
+    if (format == Variant::Format_Global) {
         esm.fail("global variables of type string not supported");
+    }
 
-    if (format == Variant::Format_Info)
+    if (format == Variant::Format_Info) {
         esm.fail("info variables of type string not supported");
+    }
 
-    if (format == Variant::Format_Local)
+    if (format == Variant::Format_Local) {
         esm.fail("local variables of type string not supported");
+    }
 
     // GMST
     out = esm.getHString();
 }
 
 void writeESMVariantValue(ESMWriter& esm, Variant::Format format, VarType type, const std::string& in) {
-    if (type != VT_String)
+    if (type != VT_String) {
         throw std::logic_error("not a string type");
+    }
 
-    if (format == Variant::Format_Global)
+    if (format == Variant::Format_Global) {
         throw std::runtime_error("global variables of type string not supported");
+    }
 
-    if (format == Variant::Format_Info)
+    if (format == Variant::Format_Info) {
         throw std::runtime_error("info variables of type string not supported");
+    }
 
-    if (format == Variant::Format_Local)
+    if (format == Variant::Format_Local) {
         throw std::runtime_error("local variables of type string not supported");
+    }
 
     // GMST
     esm.writeHNString("STRV", in);
 }
 
 void readESMVariantValue(ESMReader& esm, Variant::Format format, VarType type, std::int32_t& out) {
-    if (type != VT_Short && type != VT_Long && type != VT_Int)
+    if (type != VT_Short && type != VT_Long && type != VT_Int) {
         throw std::logic_error("not an integer type");
+    }
 
     if (format == Variant::Format_Global) {
         float value = NAN;
         esm.getHNT(value, "FLTV");
 
-        if (type == VT_Short)
+        if (type == VT_Short) {
             out = floatCast<std::int16_t>(value);
-        else if (type == VT_Long)
+        } else if (type == VT_Long) {
             out = floatCast<std::int32_t>(value);
-        else
+        } else {
             esm.fail("unsupported global variable integer type");
+        }
     } else if (format == Variant::Format_Gmst || format == Variant::Format_Info) {
         if (type != VT_Int) {
             std::ostringstream stream;
@@ -88,22 +99,25 @@ void readESMVariantValue(ESMReader& esm, Variant::Format format, VarType type, s
             out = value;
         } else if (type == VT_Int) {
             esm.getHT(out);
-        } else
+        } else {
             esm.fail("unsupported local variable integer type");
+        }
     }
 }
 
 void writeESMVariantValue(ESMWriter& esm, Variant::Format format, VarType type, std::int32_t in) {
-    if (type != VT_Short && type != VT_Long && type != VT_Int)
+    if (type != VT_Short && type != VT_Long && type != VT_Int) {
         throw std::logic_error("not an integer type");
+    }
 
     if (format == Variant::Format_Global) {
         if (type == VT_Short || type == VT_Long) {
             auto value = static_cast<float>(in);
             esm.writeHNString("FNAM", type == VT_Short ? "s" : "l");
             esm.writeHNT("FLTV", value);
-        } else
+        } else {
             throw std::runtime_error("unsupported global variable integer type");
+        }
     } else if (format == Variant::Format_Gmst || format == Variant::Format_Info) {
         if (type != VT_Int) {
             std::ostringstream stream;
@@ -113,18 +127,20 @@ void writeESMVariantValue(ESMWriter& esm, Variant::Format format, VarType type, 
 
         esm.writeHNT("INTV", in);
     } else if (format == Variant::Format_Local) {
-        if (type == VT_Short)
+        if (type == VT_Short) {
             esm.writeHNT("STTV", static_cast<std::int16_t>(in));
-        else if (type == VT_Int)
+        } else if (type == VT_Int) {
             esm.writeHNT("INTV", in);
-        else
+        } else {
             throw std::runtime_error("unsupported local variable integer type");
+        }
     }
 }
 
 void readESMVariantValue(ESMReader& esm, Variant::Format format, VarType type, float& out) {
-    if (type != VT_Float)
+    if (type != VT_Float) {
         throw std::logic_error("not a float type");
+    }
 
     if (format == Variant::Format_Global) {
         esm.getHNT(out, "FLTV");
@@ -134,8 +150,9 @@ void readESMVariantValue(ESMReader& esm, Variant::Format format, VarType type, f
 }
 
 void writeESMVariantValue(ESMWriter& esm, Variant::Format format, VarType type, float in) {
-    if (type != VT_Float)
+    if (type != VT_Float) {
         throw std::logic_error("not a float type");
+    }
 
     if (format == Variant::Format_Global) {
         esm.writeHNString("FNAM", "f");

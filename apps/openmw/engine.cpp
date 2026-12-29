@@ -171,12 +171,14 @@ bool OMW::Engine::frame(std::uint32_t frameNumber, float frametime) {
             if (!mWindowManager->isWindowVisible()) {
                 mSoundManager->pausePlayback();
                 return false;
-            } else
+            } else {
                 mSoundManager->resumePlayback();
+            }
 
             // sound
-            if (mUseSound)
+            if (mUseSound) {
                 mSoundManager->update(frametime);
+            }
         }
 
         {
@@ -238,8 +240,9 @@ bool OMW::Engine::frame(std::uint32_t frameNumber, float frametime) {
 
             if (mStateManager->getState() == MWBase::StateManager::State_Running) {
                 MWWorld::Ptr player = mWorld->getPlayerPtr();
-                if (!paused && player.getClass().getCreatureStats(player).isDead())
+                if (!paused && player.getClass().getCreatureStats(player).isDead()) {
                     mStateManager->endGame();
+                }
             }
         }
 
@@ -272,8 +275,9 @@ bool OMW::Engine::frame(std::uint32_t frameNumber, float frametime) {
 
     const bool reportResource = stats->collectStats("resource");
 
-    if (reportResource)
+    if (reportResource) {
         stats->setAttribute(frameNumber, "UnrefQueue", static_cast<double>(mUnrefQueue->getSize()));
+    }
 
     mUnrefQueue->flush(*mWorkQueue);
 
@@ -392,9 +396,10 @@ void OMW::Engine::addArchive(const std::string& archive) {
 // Set resource dir
 void OMW::Engine::setResourceDir(const std::filesystem::path& parResDir) {
     mResDir = parResDir;
-    if (!Version::checkResourcesVersion(mResDir))
+    if (!Version::checkResourcesVersion(mResDir)) {
         Log(Debug::Error) << "Resources dir " << mResDir
                           << " doesn't match OpenMW binary, the game may work incorrectly.";
+    }
 }
 
 // Set start cell name
@@ -419,18 +424,19 @@ void OMW::Engine::setWindowIcon() {
     std::ifstream windowIconStream;
     const auto windowIcon = mResDir / "openmw.png";
     windowIconStream.open(windowIcon, std::ios_base::in | std::ios_base::binary);
-    if (windowIconStream.fail())
+    if (windowIconStream.fail()) {
         Log(Debug::Error) << "Error: Failed to open " << windowIcon;
+    }
     osgDB::ReaderWriter* reader = osgDB::Registry::instance()->getReaderWriterForExtension("png");
     if (!reader) {
         Log(Debug::Error) << "Error: Failed to read window icon, no png readerwriter found";
         return;
     }
     osgDB::ReaderWriter::ReadResult result = reader->readImage(windowIconStream);
-    if (!result.success())
+    if (!result.success()) {
         Log(Debug::Error) << "Error: Failed to read " << windowIcon << ": " << result.message() << " code "
                           << result.status();
-    else {
+    } else {
         osg::ref_ptr<osg::Image> image = result.getImage();
         auto surface = SDLUtil::imageToSurface(image, true);
         SDL_SetWindowIcon(mRenderer->getWindow(), surface.get());
@@ -489,17 +495,20 @@ void OMW::Engine::prepareEngine() {
     mL10nManager->setGmstLoader([gmst, misses = std::set<std::string, Misc::StringUtils::CiComp>()](
                                     std::string_view gmstName) mutable -> const std::string* {
         const ESM::GameSetting* res = gmst->search(gmstName);
-        if (res && res->mValue.getType() == ESM::VT_String)
+        if (res && res->mValue.getType() == ESM::VT_String) {
             return &res->mValue.getString();
-        if (misses.emplace(gmstName).second)
+        }
+        if (misses.emplace(gmstName).second) {
             Log(Debug::Error) << "GMST " << gmstName << " not found";
+        }
         return nullptr;
     });
 
     // Load translation data
     mTranslationDataStorage.setEncoder(mEncoder.get());
-    for (auto& mContentFile : mContentFiles)
+    for (auto& mContentFile : mContentFiles) {
         mTranslationDataStorage.loadTranslationData(mFileCollections, mContentFile);
+    }
 
     Compiler::registerExtensions(mExtensions);
 
@@ -543,23 +552,26 @@ void OMW::Engine::prepareEngine() {
             keybinderUserExists = std::filesystem::copy_file(input2, keybinderUser);
             Log(Debug::Info) << "Loading keybindings file: " << keybinderUser;
         }
-    } else
+    } else {
         Log(Debug::Info) << "Loading keybindings file: " << keybinderUser;
+    }
 
     const auto userdefault = mCfgMgr.getUserConfigPath() / "gamecontrollerdb.txt";
     const auto localdefault = mCfgMgr.getLocalPath() / "gamecontrollerdb.txt";
 
     std::filesystem::path userGameControllerdb;
-    if (std::filesystem::exists(userdefault))
+    if (std::filesystem::exists(userdefault)) {
         userGameControllerdb = userdefault;
+    }
 
     std::filesystem::path gameControllerdb;
-    if (std::filesystem::exists(localdefault))
+    if (std::filesystem::exists(localdefault)) {
         gameControllerdb = localdefault;
-    else if (!mCfgMgr.getGlobalPath().empty()) {
+    } else if (!mCfgMgr.getGlobalPath().empty()) {
         const auto globaldefault = mCfgMgr.getGlobalPath() / "gamecontrollerdb.txt";
-        if (std::filesystem::exists(globaldefault))
+        if (std::filesystem::exists(globaldefault)) {
             gameControllerdb = globaldefault;
+        }
     }
     // else if it doesn't exist, pass in an empty path
 
@@ -587,8 +599,9 @@ void OMW::Engine::prepareEngine() {
 
     if (!mSkipMenu) {
         std::string_view logo = Fallback::Map::getString("Movies_Company_Logo");
-        if (!logo.empty())
+        if (!logo.empty()) {
             mWindowManager->playVideo(logo, true);
+        }
     }
 
     listener->loadingOn();
@@ -619,15 +632,17 @@ void OMW::Engine::prepareEngine() {
     // scripts
     if (mCompileAll) {
         std::pair<std::int32_t, std::int32_t> result = mScriptManager->compileAll();
-        if (result.first)
+        if (result.first) {
             Log(Debug::Info) << "compiled " << result.second << " of " << result.first << " scripts ("
                              << 100 * static_cast<double>(result.second) / result.first << "%)";
+        }
     }
     if (mCompileAllDialogue) {
         std::pair<std::int32_t, std::int32_t> result = MWDialogue::ScriptTest::compileAll(&mExtensions, mWarningsMode);
-        if (result.first)
+        if (result.first) {
             Log(Debug::Info) << "compiled " << result.second << " of " << result.first << " dialogue scripts ("
                              << 100 * static_cast<double>(result.second) / result.first << "%)";
+        }
     }
 
     // starts a separate lua thread if "lua num threads" > 0
@@ -680,14 +695,16 @@ void OMW::Engine::go() {
         // start in main menu
         mWindowManager->pushGuiMode(MWGui::GM_MainMenu);
 
-        if (mVFS->exists(MWSound::titleMusic))
+        if (mVFS->exists(MWSound::titleMusic)) {
             mSoundManager->streamMusic(MWSound::titleMusic, MWSound::MusicType::Normal);
-        else
+        } else {
             Log(Debug::Warning) << "Title music not found";
+        }
 
         std::string_view logo = Fallback::Map::getString("Movies_Morrowind_Logo");
-        if (!logo.empty())
+        if (!logo.empty()) {
             mWindowManager->playVideo(logo, /*allowSkipping*/ true, /*overrideSounds*/ false);
+        }
     } else {
         mStateManager->newGame(!mNewGame);
     }

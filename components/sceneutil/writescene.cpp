@@ -11,8 +11,9 @@ void SceneUtil::writeScene(osg::Node* node, const std::filesystem::path& filenam
     registerSerializers();
 
     osgDB::ReaderWriter* rw = osgDB::Registry::instance()->getReaderWriterForExtension("osgt");
-    if (!rw)
+    if (!rw) {
         throw std::runtime_error("can not find readerwriter for " + format);
+    }
 
     std::ofstream stream;
     stream.open(filename);

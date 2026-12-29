@@ -21,8 +21,9 @@ struct ActorOverlapTester : public btCollisionWorld::ContactResultCallback
     btScalar addSingleResult(btManifoldPoint& cp, const btCollisionObjectWrapper* /*colObj0Wrap*/,
         std::int32_t /*partId0*/, std::int32_t /*index0*/, const btCollisionObjectWrapper* /*colObj1Wrap*/,
         std::int32_t /*partId1*/, std::int32_t /*index1*/) override {
-        if (cp.getDistance() <= 0.0f)
+        if (cp.getDistance() <= 0.0f) {
             mOverlapping = true;
+        }
         return 1;
     }
 };
@@ -68,17 +69,19 @@ btScalar ActorConvexCallback::addSingleResult(
     }
     if (convexResult.m_hitCollisionObject->getBroadphaseHandle()->m_collisionFilterGroup == CollisionType_Projectile) {
         auto* projectileHolder = static_cast<Projectile*>(convexResult.m_hitCollisionObject->getUserPointer());
-        if (!projectileHolder->isActive())
+        if (!projectileHolder->isActive()) {
             return 1;
-        if (projectileHolder->isValidTarget(mMe))
+        }
+        if (projectileHolder->isValidTarget(mMe)) {
             projectileHolder->hit(mMe, convexResult.m_hitPointLocal, convexResult.m_hitNormalLocal);
+        }
         return 1;
     }
 
     btVector3 hitNormalWorld;
-    if (normalInWorldSpace)
+    if (normalInWorldSpace) {
         hitNormalWorld = convexResult.m_hitNormalLocal;
-    else {
+    } else {
         /// need to transform normal into worldspace
         hitNormalWorld
             = convexResult.m_hitCollisionObject->getWorldTransform().getBasis() * convexResult.m_hitNormalLocal;
@@ -86,8 +89,9 @@ btScalar ActorConvexCallback::addSingleResult(
 
     // dot product of the motion vector against the collision contact normal
     btScalar dotCollision = mMotion.dot(hitNormalWorld);
-    if (dotCollision <= mMinCollisionDot)
+    if (dotCollision <= mMinCollisionDot) {
         return 1;
+    }
 
     return ClosestConvexResultCallback::addSingleResult(convexResult, normalInWorldSpace);
 }

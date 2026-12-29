@@ -39,29 +39,33 @@ public:
     inline void setValue(const QString& key, const SettingValue& value) {
         remove(key);
         mSettings.insert(key, value);
-        if (isUserSetting(value))
+        if (isUserSetting(value)) {
             mUserSettings.insert(key, value);
+        }
     }
 
     inline void setMultiValue(const QString& key, const SettingValue& value) {
         QList<SettingValue> values = mSettings.values(key);
-        if (!values.contains(value))
+        if (!values.contains(value)) {
             mSettings.insert(key, value);
+        }
 
         if (isUserSetting(value)) {
             values = mUserSettings.values(key);
-            if (!values.contains(value))
+            if (!values.contains(value)) {
                 mUserSettings.insert(key, value);
+            }
         }
     }
 
     inline void remove(const QString& key) {
         // simplify to removeIf when Qt5 goes
         for (auto itr = mSettings.lowerBound(key); itr != mSettings.upperBound(key);) {
-            if (isUserSetting(*itr))
+            if (isUserSetting(*itr)) {
                 itr = mSettings.erase(itr);
-            else
+            } else {
                 ++itr;
+            }
         }
         mUserSettings.remove(key);
     }

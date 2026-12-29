@@ -86,8 +86,9 @@ osg::Vec3f predictHitPosition(
     constexpr float targetSpeedMultiplier = 1.25f;
 
     osg::Vec2f direction(target.mVelocity.x(), target.mVelocity.y());
-    if (projectileSpeed <= 0.f || direction.normalize() <= 1e-6f)
+    if (projectileSpeed <= 0.f || direction.normalize() <= 1e-6f) {
         return target.mPosition;
+    }
 
     const osg::Vec3f leadVelocity = osg::Vec3f(direction, 0.f) * target.mVelocity.length() * targetSpeedMultiplier;
 
@@ -130,27 +131,31 @@ ESM::EffectList getMagicBoltData(std::vector<ESM::RefId>& projectileIDs, std::se
         speed += magicEffect->mData.mSpeed;
         count++;
 
-        if (effect.mData.mRange != ESM::RT_Target)
+        if (effect.mData.mRange != ESM::RT_Target) {
             continue;
+        }
 
-        if (magicEffect->mBolt.empty())
+        if (magicEffect->mBolt.empty()) {
             projectileIDs.emplace_back(ESM::RefId::stringRefId("VFX_DefaultBolt"));
-        else
+        } else {
             projectileIDs.push_back(magicEffect->mBolt);
+        }
 
-        if (!magicEffect->mBoltSound.empty())
+        if (!magicEffect->mBoltSound.empty()) {
             sounds.emplace(magicEffect->mBoltSound);
-        else
+        } else {
             sounds.emplace(MWBase::Environment::get()
                     .getESMStore()
                     ->get<ESM::Skill>()
                     .find(magicEffect->mData.mSchool)
                     ->mSchool->mBoltSound);
+        }
         projectileEffects.mList.push_back(effect);
     }
 
-    if (count != 0)
+    if (count != 0) {
         speed /= static_cast<float>(count);
+    }
 
     // the particle texture is only used if there is only one projectile
     if (projectileEffects.mList.size() == 1) {
@@ -186,13 +191,15 @@ osg::Quat lookAt(const osg::Vec3f& pos) {
     // Rotate the forward vector towards the position (used for gravity-affected projectiles)
     // Can't use Quat::makeRotate as the shortest angle contains undesirable local roll
     const float dist = pos.length();
-    if (dist < 1e-4f)
+    if (dist < 1e-4f) {
         return {};
+    }
 
     const osg::Vec3f dir = pos / dist;
     osg::Vec3f right = dir ^ osg::Z_AXIS;
-    if (right.normalize() < 1e-4f)
+    if (right.normalize() < 1e-4f) {
         right = osg::X_AXIS;
+    }
 
     const osg::Vec3f up = right ^ dir;
 
@@ -270,9 +277,10 @@ void ProjectileManager::createModel(State& state, VFS::Path::NormalizedView mode
             std::string nameToFind = nodeName.str();
             SceneUtil::FindByNameVisitor findVisitor(nameToFind);
             attachTo->accept(findVisitor);
-            if (findVisitor.mFoundNode)
+            if (findVisitor.mFoundNode) {
                 mResourceSystem->getSceneManager()->getInstance(
                     Misc::ResourceHelpers::correctMeshPath(weapon->mModel.getNormalized()), findVisitor.mFoundNode);
+            }
         }
     }
 
@@ -321,15 +329,17 @@ void ProjectileManager::launchMagicBolt(const ESM::RefId& spellId, const Ptr& ca
     }
 
     // Actors can't cast target spells underwater
-    if (caster.getClass().isActor() && MWBase::Environment::get().getWorld()->isUnderwater(caster.getCell(), pos))
+    if (caster.getClass().isActor() && MWBase::Environment::get().getWorld()->isUnderwater(caster.getCell(), pos)) {
         return;
+    }
 
     osg::Quat orient;
-    if (caster.getClass().isActor())
+    if (caster.getClass().isActor()) {
         orient = osg::Quat(caster.getRefData().getPosition().rot[0], osg::Vec3f(-1, 0, 0))
             * osg::Quat(caster.getRefData().getPosition().rot[2], osg::Vec3f(0, 0, -1));
-    else
+    } else {
         orient.makeRotate(osg::Vec3f(0, 1, 0), osg::Vec3f(fallbackDirection));
+    }
 
     MagicBoltState state;
     state.mSpellId = spellId;
@@ -344,8 +354,9 @@ void ProjectileManager::launchMagicBolt(const ESM::RefId& spellId, const Ptr& ca
         = getMagicBoltData(state.mIdMagic, state.mSoundIds, state.mSpeed, texture, state.mSourceName, state.mSpellId);
 
     // Non-projectile should have been removed by getMagicBoltData
-    if (state.mEffects.mList.empty())
+    if (state.mEffects.mList.empty()) {
         return;
+    }
 
     if (!caster.getClass().isActor() && fallbackDirection.length2() <= 0) {
         Log(Debug::Warning) << "Unable to launch magic bolt (direction to target is empty)";
@@ -360,8 +371,9 @@ void ProjectileManager::launchMagicBolt(const ESM::RefId& spellId, const Ptr& ca
         }
 
         const osg::Vec3f direction = aimPosition - pos;
-        if (direction.length2() > 0)
+        if (direction.length2() > 0) {
             orient.makeRotate(osg::Vec3f(0, 1, 0), direction);
+        }
     }
 
     const MWWorld::ESMStore& esmStore = *MWBase::Environment::get().getESMStore();
@@ -377,8 +389,9 @@ void ProjectileManager::launchMagicBolt(const ESM::RefId& spellId, const Ptr& ca
     for (const auto& soundid : state.mSoundIds) {
         MWBase::Sound* sound = sndMgr->playSound3D(
             Misc::Convert::toGlm(pos), soundid, 1.0f, 1.0f, MWSound::Type::Sfx, MWSound::PlayMode::Loop);
-        if (sound)
+        if (sound) {
             state.mSounds.push_back(sound);
+        }
     }
 
     // in case there are multiple effects, the model is a dummy without geometry. Use the second effect for physics
@@ -408,8 +421,9 @@ void ProjectileManager::launchProjectile(const Ptr& actor, const ConstPtr& proje
 
     const VFS::Path::Normalized model = ptr.getClass().getCorrectedModel(ptr);
     createModel(state, model, pos, orient, false, false, osg::Vec4(0, 0, 0, 0));
-    if (!ptr.getClass().getEnchantment(ptr).empty())
+    if (!ptr.getClass().getEnchantment(ptr).empty()) {
         SceneUtil::addEnchantedGlow(state.mNode, mResourceSystem, ptr.getClass().getEnchantmentColor(ptr));
+    }
 
     state.mProjectileId = mPhysics->addProjectile(actor, pos, model, false);
     state.mToDelete = false;
@@ -423,8 +437,9 @@ void ProjectileManager::updateCasters() {
     }
 
     for (auto& state : mMagicBolts) {
-        if (!state.mCaster.isSet())
+        if (!state.mCaster.isSet()) {
             continue;
+        }
 
         state.mCasterHandle = state.getCaster();
         if (state.mCasterHandle.isEmpty()) {
@@ -454,13 +469,15 @@ void ProjectileManager::periodicCleanup(float dt) {
         };
 
         for (auto& projectileState : mProjectiles) {
-            if (isCleanable(projectileState))
+            if (isCleanable(projectileState)) {
                 cleanupProjectile(projectileState);
+            }
         }
 
         for (auto& magicBoltState : mMagicBolts) {
-            if (isCleanable(magicBoltState))
+            if (isCleanable(magicBoltState)) {
                 cleanupMagicBolt(magicBoltState);
+            }
         }
     }
 }
@@ -468,12 +485,14 @@ void ProjectileManager::periodicCleanup(float dt) {
 void ProjectileManager::moveMagicBolts(float duration) {
     const bool normaliseRaceSpeed = Settings::game().mNormaliseRaceSpeed;
     for (auto& magicBoltState : mMagicBolts) {
-        if (magicBoltState.mToDelete)
+        if (magicBoltState.mToDelete) {
             continue;
+        }
 
         auto* projectile = mPhysics->getProjectile(magicBoltState.mProjectileId);
-        if (!projectile->isActive())
+        if (!projectile->isActive()) {
             continue;
+        }
         // If the actor caster is gone, the magic bolt needs to be removed from the scene during the next frame.
         MWWorld::Ptr caster = magicBoltState.getCaster();
         if (!caster.isEmpty() && caster.getClass().isActor()) {
@@ -498,20 +517,23 @@ void ProjectileManager::moveMagicBolts(float duration) {
         // For AI actors, get combat targets to use in the ray cast. Only those targets will return a positive hit
         // result.
         std::vector<MWWorld::Ptr> targetActors;
-        if (!caster.isEmpty() && caster.getClass().isActor() && caster != MWMechanics::getPlayer())
+        if (!caster.isEmpty() && caster.getClass().isActor() && caster != MWMechanics::getPlayer()) {
             caster.getClass().getCreatureStats(caster).getAiSequence().getCombatTargets(targetActors);
+        }
         projectile->setValidTargets(targetActors);
     }
 }
 
 void ProjectileManager::moveProjectiles(float duration) {
     for (auto& projectileState : mProjectiles) {
-        if (projectileState.mToDelete)
+        if (projectileState.mToDelete) {
             continue;
+        }
 
         auto* projectile = mPhysics->getProjectile(projectileState.mProjectileId);
-        if (!projectile->isActive())
+        if (!projectile->isActive()) {
             continue;
+        }
         // gravity constant - must be way lower than the gravity affecting actors, since we're not
         // simulating aerodynamics at all
         projectileState.mVelocity -= osg::Vec3f(0, 0, Constants::GravityUnits * 0.1f) * duration;
@@ -527,31 +549,35 @@ void ProjectileManager::moveProjectiles(float duration) {
         // For AI actors, get combat targets to use in the ray cast. Only those targets will return a positive hit
         // result.
         std::vector<MWWorld::Ptr> targetActors;
-        if (!caster.isEmpty() && caster.getClass().isActor() && caster != MWMechanics::getPlayer())
+        if (!caster.isEmpty() && caster.getClass().isActor() && caster != MWMechanics::getPlayer()) {
             caster.getClass().getCreatureStats(caster).getAiSequence().getCombatTargets(targetActors);
+        }
         projectile->setValidTargets(targetActors);
     }
 }
 
 void ProjectileManager::processHits() {
     for (auto& projectileState : mProjectiles) {
-        if (projectileState.mToDelete)
+        if (projectileState.mToDelete) {
             continue;
+        }
 
         auto* projectile = mPhysics->getProjectile(projectileState.mProjectileId);
 
         const auto pos = projectile->getSimulationPosition();
         projectileState.mNode->setPosition(pos.fromOrigin());
 
-        if (projectile->isActive())
+        if (projectile->isActive()) {
             continue;
+        }
 
         const auto target = projectile->getTarget();
         auto caster = projectileState.getCaster();
         assert(target != caster);
 
-        if (caster.isEmpty())
+        if (caster.isEmpty()) {
             caster = target;
+        }
 
         // Try to get a Ptr to the bow that was used. It might no longer exist.
         MWWorld::ManualRef projectileRef(*MWBase::Environment::get().getESMStore(), projectileState.mIdArrow);
@@ -559,14 +585,16 @@ void ProjectileManager::processHits() {
         if (!caster.isEmpty() && projectileState.mIdArrow != projectileState.mBowId) {
             MWWorld::InventoryStore& inv = caster.getClass().getInventoryStore(caster);
             MWWorld::ContainerStoreIterator invIt = inv.getSlot(MWWorld::InventoryStore::Slot_CarriedRight);
-            if (invIt != inv.end() && invIt->getCellRef().getRefId() == projectileState.mBowId)
+            if (invIt != inv.end() && invIt->getCellRef().getRefId() == projectileState.mBowId) {
                 bow = *invIt;
+            }
         }
 
         const auto hitPosition = Misc::Convert::toOsg(projectile->getHitPosition());
 
-        if (projectile->getHitWater())
+        if (projectile->getHitWater()) {
             mRendering->emitWaterRipple(Misc::WorldPosition(hitPosition));
+        }
 
         MWMechanics::projectileHit(caster, target, bow, projectileRef.getPtr(), hitPosition,
             projectileState.mAttackStrength, projectileState.mAttackWindUp);
@@ -574,22 +602,25 @@ void ProjectileManager::processHits() {
     }
 
     for (auto& magicBoltState : mMagicBolts) {
-        if (magicBoltState.mToDelete)
+        if (magicBoltState.mToDelete) {
             continue;
+        }
 
         auto* projectile = mPhysics->getProjectile(magicBoltState.mProjectileId);
 
         const auto pos = projectile->getSimulationPosition();
         magicBoltState.mNode->setPosition(pos.fromOrigin());
-        for (const auto& sound : magicBoltState.mSounds)
+        for (const auto& sound : magicBoltState.mSounds) {
             sound->setPosition(Misc::Convert::toGlm(pos.narrowed()));
+        }
 
         const Ptr caster = magicBoltState.getCaster();
 
         const MWBase::World& world = *MWBase::Environment::get().getWorld();
         const bool active = projectile->isActive();
-        if (active && !world.isUnderwater(caster.getCell(), pos.narrowed()))
+        if (active && !world.isUnderwater(caster.getCell(), pos.narrowed())) {
             continue;
+        }
 
         const Ptr target = !active ? projectile->getTarget() : Ptr();
 
@@ -600,8 +631,9 @@ void ProjectileManager::processHits() {
         auto hitPos = hitAt.narrowed();
         auto hitNormal = Misc::Convert::makeOsgVec3f(projectile->getHitNormal());
 
-        if (projectile->getHitWater())
+        if (projectile->getHitWater()) {
             mRendering->emitWaterRipple(hitAt);
+        }
 
         if (active) {
             hitNormal = projectile->velocity();
@@ -614,13 +646,15 @@ void ProjectileManager::processHits() {
     }
 
     for (auto& projectileState : mProjectiles) {
-        if (projectileState.mToDelete)
+        if (projectileState.mToDelete) {
             cleanupProjectile(projectileState);
+        }
     }
 
     for (auto& magicBoltState : mMagicBolts) {
-        if (magicBoltState.mToDelete)
+        if (magicBoltState.mToDelete) {
             cleanupMagicBolt(magicBoltState);
+        }
     }
     mProjectiles.erase(
         std::remove_if(mProjectiles.begin(), mProjectiles.end(), [](const State& state) { return state.mToDelete; }),
@@ -646,12 +680,14 @@ void ProjectileManager::cleanupMagicBolt(ProjectileManager::MagicBoltState& stat
 }
 
 void ProjectileManager::clear() {
-    for (auto& mProjectile : mProjectiles)
+    for (auto& mProjectile : mProjectiles) {
         cleanupProjectile(mProjectile);
+    }
     mProjectiles.clear();
 
-    for (auto& mMagicBolt : mMagicBolts)
+    for (auto& mMagicBolt : mMagicBolts) {
         cleanupMagicBolt(mMagicBolt);
+    }
     mMagicBolts.clear();
 }
 
@@ -772,8 +808,9 @@ bool ProjectileManager::readRecord(ESM::ESMReader& reader, std::uint32_t type) {
         for (const auto& soundid : state.mSoundIds) {
             MWBase::Sound* sound = sndMgr->playSound3D(
                 glm::vec3(esm.mPosition), soundid, 1.0f, 1.0f, MWSound::Type::Sfx, MWSound::PlayMode::Loop);
-            if (sound)
+            if (sound) {
                 state.mSounds.push_back(sound);
+            }
         }
 
         mMagicBolts.push_back(std::move(state));
@@ -790,16 +827,19 @@ std::size_t ProjectileManager::countSavedGameRecords() const {
 void ProjectileManager::saveLoaded(const ESM::ESMReader& reader) {
     // Can't do this in readRecord because the vectors might get reallocated as they grow
     if (reader.mActorIdConverter) {
-        for (ProjectileState& projectile : mProjectiles)
+        for (ProjectileState& projectile : mProjectiles) {
             reader.mActorIdConverter->convert(projectile.mCaster, static_cast<std::int32_t>(projectile.mCaster.mIndex));
-        for (MagicBoltState& bolt : mMagicBolts)
+        }
+        for (MagicBoltState& bolt : mMagicBolts) {
             reader.mActorIdConverter->convert(bolt.mCaster, static_cast<std::int32_t>(bolt.mCaster.mIndex));
+        }
     }
 }
 
 MWWorld::Ptr ProjectileManager::State::getCaster() {
-    if (!mCasterHandle.isEmpty())
+    if (!mCasterHandle.isEmpty()) {
         return mCasterHandle;
+    }
 
     return MWBase::Environment::get().getWorldModel()->getPtr(mCaster);
 }

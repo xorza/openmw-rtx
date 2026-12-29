@@ -40,10 +40,12 @@ void clipHeight(const std::vector<osg::Vec3d>& polygon, double height, bool belo
         const osg::Vec3d& q = polygon[(i + 1) % polygon.size()];
         const double sp = below ? height - p.z() : p.z() - height;
         const double sq = below ? height - q.z() : q.z() - height;
-        if (sp >= 0.0)
+        if (sp >= 0.0) {
             into.push_back(p);
-        if ((sp > 0.0 && sq < 0.0) || (sp < 0.0 && sq > 0.0))
+        }
+        if ((sp > 0.0 && sq < 0.0) || (sp < 0.0 && sq > 0.0)) {
             into.push_back(p + (q - p) * (sp / (sp - sq)));
+        }
     }
 }
 
@@ -63,10 +65,12 @@ void splitByLine(const std::vector<osg::Vec2d>& polygon, const osg::Vec2d& from,
         const osg::Vec2d& q = polygon[(i + 1) % polygon.size()];
         const double sp = side(p);
         const double sq = side(q);
-        if (sp >= 0.0)
+        if (sp >= 0.0) {
             inside.push_back(p);
-        if (sp <= 0.0)
+        }
+        if (sp <= 0.0) {
             outside.push_back(p);
+        }
         if ((sp > 0.0 && sq < 0.0) || (sp < 0.0 && sq > 0.0)) {
             const osg::Vec2d cut = p + (q - p) * (sp / (sp - sq));
             inside.push_back(cut);
@@ -133,21 +137,26 @@ bool SlabCover::covers(std::span<const osg::Vec3f> positions, std::span<const st
         assert(cover != t && "a triangle is no cover of itself");
 
         mSlab.clear();
-        for (std::uint32_t which = 0; which < 3; ++which)
+        for (std::uint32_t which = 0; which < 3; ++which) {
             mSlab.push_back(inFrame(corner(cover, which)));
+        }
         clipHeight(mSlab, reach, true, mSlabNext);
         clipHeight(mSlabNext, -static_cast<double>(reach), false, mSlab);
-        if (mSlab.size() < 3)
+        if (mSlab.size() < 3) {
             continue;
+        }
 
         mCover.clear();
-        for (const osg::Vec3d& p : mSlab)
+        for (const osg::Vec3d& p : mSlab) {
             mCover.emplace_back(p.x(), p.y());
+        }
         const double coverArea = twiceSignedArea(mCover);
-        if (std::abs(coverArea) <= tolerance)
+        if (std::abs(coverArea) <= tolerance) {
             continue;
-        if (coverArea < 0.0)
+        }
+        if (coverArea < 0.0) {
             std::ranges::reverse(mCover);
+        }
         const Box2 coverBox = boxOf(mCover);
 
         mNextCorners.clear();
@@ -171,26 +180,30 @@ bool SlabCover::covers(std::span<const osg::Vec3f> positions, std::span<const st
                 splitByLine(mInside, mCover[edge], mCover[(edge + 1) % mCover.size()], mInsideNext, mOutside);
                 if (mOutside.size() >= 3) {
                     const double outside = twiceSignedArea(mOutside);
-                    if (outside > tolerance)
+                    if (outside > tolerance) {
                         keep(mOutside);
-                    else if (outside > 0.0)
+                    } else if (outside > 0.0) {
                         slivers += outside;
+                    }
                 }
                 std::swap(mInside, mInsideNext);
             }
         }
 
-        if (slivers > tolerance || mNextStarts.size() - 1 > sPieces)
+        if (slivers > tolerance || mNextStarts.size() - 1 > sPieces) {
             return false;
+        }
         std::swap(mCorners, mNextCorners);
         std::swap(mStarts, mNextStarts);
-        if (mStarts.size() == 1)
+        if (mStarts.size() == 1) {
             return true;
+        }
     }
 
     double uncovered = 0.0;
-    for (std::size_t piece = 0; piece + 1 < mStarts.size(); ++piece)
+    for (std::size_t piece = 0; piece + 1 < mStarts.size(); ++piece) {
         uncovered += twiceSignedArea(std::span(mCorners).subspan(mStarts[piece], mStarts[piece + 1] - mStarts[piece]));
+    }
     return uncovered + slivers <= tolerance;
 }
 } // namespace Rtx

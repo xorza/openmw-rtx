@@ -39,8 +39,9 @@ RTX_SHADER float saturatedChannel(float channel, float luminance, float saturati
 /// the power turns into a NaN.
 RTX_SHADER float contrastScale(float luminance, float contrast) {
     const float smallestNormal = 1.17549435e-38f;
-    if (contrast == 1.0f || !(luminance >= smallestNormal))
+    if (contrast == 1.0f || !(luminance >= smallestNormal)) {
         return 1.0f;
+    }
 
     return exp2((contrast - 1.0f) * log2(luminance / EXPOSURE_KEY));
 }
@@ -52,8 +53,9 @@ RTX_SHADER float contrastScale(float luminance, float contrast) {
 /// over a `bvec3`, which the host has no spelling for. A select with a boolean weight picks a
 /// side rather than blending toward one. The host's `Rtx::toEncoded` is this, clamped.
 RTX_SHADER float encodeSrgb(float linear) {
-    if (linear <= 0.0031308f)
+    if (linear <= 0.0031308f) {
         return linear * 12.92f;
+    }
 
     return 1.055f * pow(max(linear, 0.0f), 1.0f / 2.4f) - 0.055f;
 }
@@ -62,8 +64,9 @@ RTX_SHADER float encodeSrgb(float linear) {
 /// what a sampler does to a display-encoded texel and what a dispatch reading the bytes through
 /// a `UNORM` view has to do itself. The host's `Rtx::toLinear` is this, off a table for bytes.
 RTX_SHADER float decodeSrgb(float encoded) {
-    if (encoded <= 0.04045f)
+    if (encoded <= 0.04045f) {
         return encoded / 12.92f;
+    }
 
     return pow((encoded + 0.055f) / 1.055f, 2.4f);
 }
@@ -78,13 +81,15 @@ RTX_SHADER float decodeSrgb(float encoded) {
 /// Where `alpha glow` is nought, the share's limit: one where the glow is in the curve's straight foot,
 /// which nought is, and `encode(glow) / 12.92 glow` for a glow at no coverage.
 RTX_SHADER float displayBlendShare(float glow, float alpha) {
-    if (!(alpha < 1.0f))
+    if (!(alpha < 1.0f)) {
         return 1.0f;
+    }
 
     const float bounded = min(glow, 1.0f);
     const float linear = alpha * bounded;
-    if (linear > 0.0f)
+    if (linear > 0.0f) {
         return decodeSrgb(alpha * encodeSrgb(bounded)) / linear;
+    }
 
     return bounded > 0.0f ? encodeSrgb(bounded) / (12.92f * bounded) : 1.0f;
 }
@@ -99,8 +104,9 @@ RTX_SHADER float displayBlendShare(float glow, float alpha) {
 /// device evaluates the power to a bound and not exactly, and a byte on a rounding edge would
 /// move in a picture nobody asked to change.
 RTX_SHADER float displayGamma(float encoded, float inverseGamma) {
-    if (inverseGamma == 1.0f)
+    if (inverseGamma == 1.0f) {
         return encoded;
+    }
 
     return pow(min(encoded, 1.0f), inverseGamma) + max(encoded - 1.0f, 0.0f);
 }
@@ -221,8 +227,9 @@ RTX_SHADER vec3 graded(vec3 colour, float contrast, float saturation) {
 /// the colour carried toward white by how far that moved it.
 RTX_SHADER vec3 toneCompressed(vec3 colour, float headroom) {
     const float peak = max(colour.x, max(colour.y, colour.z));
-    if (peak < TONE_COMPRESSION_START)
+    if (peak < TONE_COMPRESSION_START) {
         return colour;
+    }
 
     const float brought = toneBrought(peak, headroom);
     colour *= brought / peak;

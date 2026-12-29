@@ -84,8 +84,9 @@ TEST(RtxImageFactCacheTest, everyFactOfAHeaderIsDerivedWhereItsFileIsFirstRead) 
         const ContentStats stats = thread.mPreprocessor.takeStats();
         EXPECT_EQ(stats.at(ContentPassId::FileFacts).mAsked, 0u);
         EXPECT_EQ(stats.mFileKeys.mAsked, 0u);
-        for (const std::uint32_t reads : stats.mTexelReads.mCounts)
+        for (const std::uint32_t reads : stats.mTexelReads.mCounts) {
             EXPECT_EQ(reads, 0u) << "a header's texels read for a fact";
+        }
         EXPECT_EQ(budget.getHeld(), 0u) << "the texels read again for a fact";
     }
 }

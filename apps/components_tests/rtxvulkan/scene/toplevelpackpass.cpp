@@ -72,8 +72,9 @@ TEST_F(RtxTopLevelPackPassTest, theRowsThatPlaceArePackedInSlotOrderAboutTheFram
         rows[slot].mInstance.mask = 0xFF;
         rows[slot].mTile = frame.getTile() + tilesOff(slot);
     }
-    for (const std::uint32_t slot : placed)
+    for (const std::uint32_t slot : placed) {
         rows[slot].mInstance.accelerationStructureReference = referenceOf(slot);
+    }
 
     constexpr VkBufferUsageFlags addressed = VK_BUFFER_USAGE_SHADER_DEVICE_ADDRESS_BIT;
     constexpr VkDeviceSize rowBytes = sizeof(VkAccelerationStructureInstanceKHR);
@@ -121,8 +122,9 @@ TEST_F(RtxTopLevelPackPassTest, theRowsThatPlaceArePackedInSlotOrderAboutTheFram
     packAbout(frame);
     expectPacked(0.0f, 0.0f, " about the frame's corner");
 
-    for (std::size_t byte = placed.size() * rowBytes; byte < count * rowBytes; ++byte)
+    for (std::size_t byte = placed.size() * rowBytes; byte < count * rowBytes; ++byte) {
         ASSERT_EQ(written[byte], std::byte{ 0xAB }) << "a row past the placed ones was written, at byte " << byte;
+    }
 
     // 118 tiles west is -966,656 units and 12 north 98,304, where a float steps by a sixteenth and by a
     // 128th and every sum above lands on a step but slot 255's, -954,368.00024 and so -954,368.

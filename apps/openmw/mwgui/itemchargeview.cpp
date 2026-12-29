@@ -36,8 +36,9 @@ void ItemChargeView::initialiseOverride() {
     Base::initialiseOverride();
 
     assignWidget(mScrollView, "ScrollView");
-    if (mScrollView == nullptr)
+    if (mScrollView == nullptr) {
         throw std::runtime_error("Item charge view needs a scroll view");
+    }
 
     mScrollView->setCanvasAlign(MyGUI::Align::Left | MyGUI::Align::Top);
 }
@@ -106,8 +107,9 @@ void ItemChargeView::update() {
     }
 
     for (auto iter = mLines.begin(); iter != mLines.end(); ++iter) {
-        if (visitedLines.contains(iter))
+        if (visitedLines.contains(iter)) {
             continue;
+        }
 
         // remove line widgets
         MyGUI::Gui::getInstance().destroyWidget(iter->mText);
@@ -143,8 +145,9 @@ void ItemChargeView::layoutWidgets() {
     mScrollView->setCanvasSize(MyGUI::IntSize(mScrollView->getWidth(), std::max(mScrollView->getHeight(), currentY)));
     mScrollView->setVisibleVScroll(true);
 
-    if (Settings::gui().mControllerMenus)
+    if (Settings::gui().mControllerMenus) {
         updateControllerFocus(mLines.size(), mControllerFocus);
+    }
 }
 
 void ItemChargeView::resetScrollbars() {
@@ -159,15 +162,17 @@ void ItemChargeView::resetScrollbars() {
 void ItemChargeView::setSize(const MyGUI::IntSize& value) {
     bool changed = (value.width != getWidth() || value.height != getHeight());
     Base::setSize(value);
-    if (changed)
+    if (changed) {
         layoutWidgets();
+    }
 }
 
 void ItemChargeView::setCoord(const MyGUI::IntCoord& value) {
     bool changed = (value.width != getWidth() || value.height != getHeight());
     Base::setCoord(value);
-    if (changed)
+    if (changed) {
         layoutWidgets();
+    }
 }
 
 void ItemChargeView::updateLine(const ItemChargeView::Line& line) {
@@ -177,8 +182,9 @@ void ItemChargeView::updateLine(const ItemChargeView::Line& line) {
     line.mCharge->setVisible(false);
     switch (mDisplayMode) {
         case DisplayMode_Health:
-            if (!line.mItemPtr.getClass().hasItemHealth(line.mItemPtr))
+            if (!line.mItemPtr.getClass().hasItemHealth(line.mItemPtr)) {
                 break;
+            }
 
             line.mCharge->setVisible(true);
             line.mCharge->setValue(line.mItemPtr.getClass().getItemHealth(line.mItemPtr),
@@ -186,12 +192,14 @@ void ItemChargeView::updateLine(const ItemChargeView::Line& line) {
             break;
         case DisplayMode_EnchantmentCharge:
             const ESM::RefId& enchId = line.mItemPtr.getClass().getEnchantment(line.mItemPtr);
-            if (enchId.empty())
+            if (enchId.empty()) {
                 break;
+            }
             const ESM::Enchantment* ench
                 = MWBase::Environment::get().getESMStore()->get<ESM::Enchantment>().search(enchId);
-            if (!ench)
+            if (!ench) {
                 break;
+            }
 
             line.mCharge->setVisible(true);
             line.mCharge->setValue(static_cast<std::int32_t>(line.mItemPtr.getCellRef().getEnchantmentCharge()),
@@ -205,36 +213,42 @@ void ItemChargeView::onIconClicked(MyGUI::Widget* sender) {
 }
 
 void ItemChargeView::onMouseWheelMoved(MyGUI::Widget* /*sender*/, std::int32_t rel) {
-    if (static_cast<float>(mScrollView->getViewOffset().top) + static_cast<float>(rel) * 0.3f > 0)
+    if (static_cast<float>(mScrollView->getViewOffset().top) + static_cast<float>(rel) * 0.3f > 0) {
         mScrollView->setViewOffset(MyGUI::IntPoint(0, 0));
-    else
+    } else {
         mScrollView->setViewOffset(MyGUI::IntPoint(0,
             static_cast<std::int32_t>(
                 static_cast<float>(mScrollView->getViewOffset().top) + static_cast<float>(rel) * 0.3f)));
+    }
 }
 
 void ItemChargeView::onControllerButton(const std::uint8_t button) {
-    if (mLines.empty())
+    if (mLines.empty()) {
         return;
+    }
 
     std::size_t prevFocus = mControllerFocus;
 
     if (button == SDL_GAMEPAD_BUTTON_SOUTH) {
         // Select the focused item, if any.
-        if (mControllerFocus < mLines.size())
+        if (mControllerFocus < mLines.size()) {
             onIconClicked(mLines[mControllerFocus].mIcon);
-    } else if (button == SDL_GAMEPAD_BUTTON_DPAD_UP)
+        }
+    } else if (button == SDL_GAMEPAD_BUTTON_DPAD_UP) {
         mControllerFocus = wrap(mControllerFocus, mLines.size(), -1);
-    else if (button == SDL_GAMEPAD_BUTTON_DPAD_DOWN)
+    } else if (button == SDL_GAMEPAD_BUTTON_DPAD_DOWN) {
         mControllerFocus = wrap(mControllerFocus, mLines.size(), 1);
+    }
 
-    if (prevFocus != mControllerFocus)
+    if (prevFocus != mControllerFocus) {
         updateControllerFocus(prevFocus, mControllerFocus);
+    }
 }
 
 void ItemChargeView::updateControllerFocus(std::size_t prevFocus, std::size_t newFocus) {
-    if (mLines.empty())
+    if (mLines.empty()) {
         return;
+    }
 
     const TextColours& textColours{ MWBase::Environment::get().getWindowManager()->getTextColours() };
 
@@ -248,10 +262,11 @@ void ItemChargeView::updateControllerFocus(std::size_t prevFocus, std::size_t ne
         mLines[newFocus].mIcon->setControllerFocus(true);
 
         // Scroll the list to keep the active item in view
-        if (newFocus <= 3)
+        if (newFocus <= 3) {
             mScrollView->setViewOffset(MyGUI::IntPoint(0, 0));
-        else
+        } else {
             mScrollView->setViewOffset(MyGUI::IntPoint(0, -55 * static_cast<std::int32_t>(newFocus - 3)));
+        }
     }
 }
 } // namespace MWGui

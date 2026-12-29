@@ -22,8 +22,9 @@ Graveyard::~Graveyard() {
 }
 
 void Graveyard::bury(const EndHandle end, const std::uint64_t handle) {
-    if (handle == 0)
+    if (handle == 0) {
         return;
+    }
 
     // The stamp is read under the lock, so the queue holds its burials in stamp order whatever
     // thread made them.

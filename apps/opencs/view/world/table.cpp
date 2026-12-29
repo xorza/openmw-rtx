@@ -74,28 +74,33 @@ void CSVWorld::Table::contextMenuEvent(QContextMenuEvent* event) {
         if (selectedRows.size() == 1) {
             menu.addAction(mEditAction);
 
-            if (mCreateAction)
+            if (mCreateAction) {
                 menu.addAction(mCloneAction);
+            }
         }
 
-        if (mTouchAction)
+        if (mTouchAction) {
             menu.addAction(mTouchAction);
+        }
 
-        if (mCreateAction)
+        if (mCreateAction) {
             menu.addAction(mCreateAction);
+        }
 
         if (mDispatcher->canRevert()) {
             menu.addAction(mRevertAction);
 
-            if (!extendedTypes.empty())
+            if (!extendedTypes.empty()) {
                 menu.addAction(mExtendedRevertAction);
+            }
         }
 
         if (mDispatcher->canDelete()) {
             menu.addAction(mDeleteAction);
 
-            if (!extendedTypes.empty())
+            if (!extendedTypes.empty()) {
                 menu.addAction(mExtendedDeleteAction);
+            }
         }
 
         if (mModel->getFeatures() & CSMWorld::IdTableBase::Feature_ReorderWithinTopic) {
@@ -103,8 +108,9 @@ void CSVWorld::Table::contextMenuEvent(QContextMenuEvent* event) {
             if (selectedRows.size() == 1) {
                 std::int32_t column = mModel->searchColumnIndex(CSMWorld::Columns::ColumnId_Topic);
 
-                if (column == -1)
+                if (column == -1) {
                     column = mModel->searchColumnIndex(CSMWorld::Columns::ColumnId_Journal);
+                }
 
                 if (column != -1) {
                     std::int32_t row
@@ -141,8 +147,9 @@ void CSVWorld::Table::contextMenuEvent(QContextMenuEvent* event) {
             // index==-1: the ID references a worldspace instead of a cell (ignore for now and go
             // ahead)
 
-            if (index == -1 || !mDocument.getData().getCells().getRecord(index).isDeleted())
+            if (index == -1 || !mDocument.getData().getCells().getRecord(index).isDeleted()) {
                 menu.addAction(mViewAction);
+            }
         }
 
         if (mModel->getFeatures() & CSMWorld::IdTableBase::Feature_Preview) {
@@ -153,13 +160,15 @@ void CSVWorld::Table::contextMenuEvent(QContextMenuEvent* event) {
 
             CSMWorld::RecordBase::State state = static_cast<CSMWorld::RecordBase::State>(mModel->data(index).toInt());
 
-            if (state != CSMWorld::RecordBase::State_Deleted && type != CSMWorld::UniversalId::Type_ItemLevelledList)
+            if (state != CSMWorld::RecordBase::State_Deleted && type != CSMWorld::UniversalId::Type_ItemLevelledList) {
                 menu.addAction(mPreviewAction);
+            }
         }
     }
 
-    if (mHelpAction)
+    if (mHelpAction) {
         menu.addAction(mHelpAction);
+    }
 
     menu.exec(event->globalPos());
 }
@@ -205,15 +214,17 @@ void CSVWorld::Table::mouseDoubleClickEvent(QMouseEvent* event) {
         case Action_Revert:
 
             event->accept();
-            if (mDispatcher->canRevert())
+            if (mDispatcher->canRevert()) {
                 mDispatcher->executeRevert();
+            }
             break;
 
         case Action_Delete:
 
             event->accept();
-            if (mDispatcher->canDelete())
+            if (mDispatcher->canDelete()) {
                 mDispatcher->executeDelete();
+            }
             break;
 
         case Action_EditRecordAndClose:
@@ -240,8 +251,9 @@ std::int32_t CSVWorld::Table::heightForWholeRows(std::int32_t availableHeight) c
 }
 
 void CSVWorld::Table::alignHorizontalScroll() {
-    if (horizontalScrollMode() != QAbstractItemView::ScrollPerItem)
+    if (horizontalScrollMode() != QAbstractItemView::ScrollPerItem) {
         return;
+    }
 
     const std::int32_t targetIndex = horizontalScrollBar()->value();
     std::int32_t visibleIndex = 0;
@@ -249,15 +261,17 @@ void CSVWorld::Table::alignHorizontalScroll() {
 
     for (std::int32_t visual = 0; visual < header->count(); ++visual) {
         const std::int32_t column = header->logicalIndex(visual);
-        if (isColumnHidden(column))
+        if (isColumnHidden(column)) {
             continue;
+        }
 
         if (visibleIndex == targetIndex) {
             // Keep the first column whole instead of aligning the last column to the right edge.
             const std::int32_t previousOffset = header->offset();
             header->setOffset(header->sectionPosition(column));
-            if (header->offset() != previousOffset)
+            if (header->offset() != previousOffset) {
                 viewport()->update();
+            }
 
             break;
         }
@@ -329,8 +343,9 @@ CSVWorld::Table::Table(const CSMWorld::UniversalId& id, bool createAndDelete, bo
 
             mDelegates.push_back(delegate);
             setItemDelegateForColumn(i, delegate);
-        } else
+        } else {
             hideColumn(i);
+        }
     }
 
     if (sorting) {
@@ -472,20 +487,25 @@ void CSVWorld::Table::updateActions(const QModelIndexList& rows) {
     const bool single = rows.size() == 1;
     mDispatcher->setSelection(getSelectedIds(rows));
 
-    if (mEditAction)
+    if (mEditAction) {
         mEditAction->setEnabled(writable && single);
+    }
 
-    if (mCreateAction)
+    if (mCreateAction) {
         mCreateAction->setEnabled(writable);
+    }
 
-    if (mCloneAction)
+    if (mCloneAction) {
         mCloneAction->setEnabled(writable && single);
+    }
 
-    if (mDeleteAction)
+    if (mDeleteAction) {
         mDeleteAction->setEnabled(writable && !rows.empty() && mDispatcher->canDelete());
+    }
 
-    if (mRevertAction)
+    if (mRevertAction) {
         mRevertAction->setEnabled(writable && !rows.empty() && mDispatcher->canRevert());
+    }
 
     bool canView = false;
     bool canPreview = false;
@@ -529,8 +549,9 @@ QAction* CSVWorld::Table::helpAction() const {
 }
 
 void CSVWorld::Table::setEditLock(bool locked) {
-    for (auto* delegate : mDelegates)
+    for (auto* delegate : mDelegates) {
         delegate->setEditLock(locked);
+    }
 
     DragRecordTable::setEditLock(locked);
     mDispatcher->setEditLock(locked);
@@ -563,8 +584,9 @@ void CSVWorld::Table::editRecord() {
     if (!mEditLock || (mModel->getFeatures() & CSMWorld::IdTableBase::Feature_Constant)) {
         QModelIndexList selectedRows = selectionModel()->selectedRows();
 
-        if (selectedRows.size() == 1)
+        if (selectedRows.size() == 1) {
             emit editRequest(getUniversalId(selectedRows.begin()->row()), "");
+        }
     }
 }
 
@@ -592,8 +614,9 @@ void CSVWorld::Table::touchRecord() {
 }
 
 void CSVWorld::Table::moveUpRecord() {
-    if (mEditLock || (mModel->getFeatures() & CSMWorld::IdTableBase::Feature_Constant))
+    if (mEditLock || (mModel->getFeatures() & CSMWorld::IdTableBase::Feature_Constant)) {
         return;
+    }
 
     QModelIndexList selectedRows = selectionModel()->selectedRows();
 
@@ -606,14 +629,16 @@ void CSVWorld::Table::moveUpRecord() {
             row = mProxyModel->mapToSource(mProxyModel->index(row, 0)).row();
             row2 = mProxyModel->mapToSource(mProxyModel->index(row2, 0)).row();
 
-            if (row2 <= row)
+            if (row2 <= row) {
                 throw std::runtime_error("Inconsistent row order");
+            }
 
             std::vector<std::int32_t> newOrder(static_cast<std::size_t>(row2 - row + 1));
             newOrder[0] = row2 - row;
             newOrder[static_cast<std::size_t>(row2 - row)] = 0;
-            for (std::int32_t i = 1; i < row2 - row; ++i)
+            for (std::int32_t i = 1; i < row2 - row; ++i) {
                 newOrder[static_cast<std::size_t>(i)] = i;
+            }
 
             mDocument.getUndoStack().push(
                 new CSMWorld::ReorderRowsCommand(dynamic_cast<CSMWorld::IdTable&>(*mModel), row, newOrder));
@@ -622,8 +647,9 @@ void CSVWorld::Table::moveUpRecord() {
 }
 
 void CSVWorld::Table::moveDownRecord() {
-    if (mEditLock || (mModel->getFeatures() & CSMWorld::IdTableBase::Feature_Constant))
+    if (mEditLock || (mModel->getFeatures() & CSMWorld::IdTableBase::Feature_Constant)) {
         return;
+    }
 
     QModelIndexList selectedRows = selectionModel()->selectedRows();
 
@@ -636,14 +662,16 @@ void CSVWorld::Table::moveDownRecord() {
             row = mProxyModel->mapToSource(mProxyModel->index(row, 0)).row();
             row2 = mProxyModel->mapToSource(mProxyModel->index(row2, 0)).row();
 
-            if (row2 <= row)
+            if (row2 <= row) {
                 throw std::runtime_error("Inconsistent row order");
+            }
 
             std::vector<std::int32_t> newOrder(static_cast<std::size_t>(row2 - row + 1));
             newOrder[0] = row2 - row;
             newOrder[static_cast<std::size_t>(row2 - row)] = 0;
-            for (std::int32_t i = 1; i < row2 - row; ++i)
+            for (std::int32_t i = 1; i < row2 - row; ++i) {
                 newOrder[static_cast<std::size_t>(i)] = i;
+            }
 
             mDocument.getUndoStack().push(
                 new CSMWorld::ReorderRowsCommand(dynamic_cast<CSMWorld::IdTable&>(*mModel), row, newOrder));
@@ -652,8 +680,9 @@ void CSVWorld::Table::moveDownRecord() {
 }
 
 void CSVWorld::Table::moveRecords(QDropEvent* event) {
-    if (mEditLock || (mModel->getFeatures() & CSMWorld::IdTableBase::Feature_Constant))
+    if (mEditLock || (mModel->getFeatures() & CSMWorld::IdTableBase::Feature_Constant)) {
         return;
+    }
 
     QModelIndex targedIndex = indexAt(event->position().toPoint());
 
@@ -720,8 +749,9 @@ void CSVWorld::Table::openHelp() {
 }
 
 void CSVWorld::Table::viewRecord() {
-    if (!(mModel->getFeatures() & CSMWorld::IdTableBase::Feature_View))
+    if (!(mModel->getFeatures() & CSMWorld::IdTableBase::Feature_View)) {
         return;
+    }
 
     QModelIndexList selectedRows = selectionModel()->selectedRows();
 
@@ -732,8 +762,9 @@ void CSVWorld::Table::viewRecord() {
 
         std::pair<CSMWorld::UniversalId, std::string> params = mModel->view(row);
 
-        if (params.first.getType() != CSMWorld::UniversalId::Type_None)
+        if (params.first.getType() != CSMWorld::UniversalId::Type_None) {
             emit editRequest(params.first, params.second);
+        }
     }
 }
 
@@ -746,8 +777,9 @@ void CSVWorld::Table::previewRecord() {
         QModelIndex index
             = mModel->getModelIndex(id.getId(), mModel->findColumnIndex(CSMWorld::Columns::ColumnId_Modification));
 
-        if (mModel->data(index) != CSMWorld::RecordBase::State_Deleted)
+        if (mModel->data(index) != CSMWorld::RecordBase::State_Deleted) {
             emit editRequest(CSMWorld::UniversalId(CSMWorld::UniversalId::Type_Preview, id), "");
+        }
     }
 }
 
@@ -783,41 +815,44 @@ void CSVWorld::Table::settingChanged(const CSMPrefs::Setting* setting) {
     } else if (*setting == "Records/type-format" || *setting == "Records/status-format") {
         std::int32_t columns = mModel->columnCount();
 
-        for (std::int32_t i = 0; i < columns; ++i)
+        for (std::int32_t i = 0; i < columns; ++i) {
             if (QAbstractItemDelegate* delegate = itemDelegateForColumn(i)) {
                 dynamic_cast<CommandDelegate&>(*delegate).settingChanged(setting);
                 emit dataChanged(mModel->index(0, i), mModel->index(mModel->rowCount() - 1, i));
             }
+        }
     } else if (setting->getParent()->getKey() == "ID Tables" && setting->getKey().starts_with("double")) {
         std::string modifierString = setting->getKey().substr(6);
 
         Qt::KeyboardModifiers modifiers;
 
-        if (modifierString == "-s")
+        if (modifierString == "-s") {
             modifiers = Qt::ShiftModifier;
-        else if (modifierString == "-c")
+        } else if (modifierString == "-c") {
             modifiers = Qt::ControlModifier;
-        else if (modifierString == "-sc")
+        } else if (modifierString == "-sc") {
             modifiers = Qt::ShiftModifier | Qt::ControlModifier;
+        }
 
         DoubleClickAction action = Action_None;
 
         std::string value = setting->toString();
 
-        if (value == "Edit in Place")
+        if (value == "Edit in Place") {
             action = Action_InPlaceEdit;
-        else if (value == "Edit Record")
+        } else if (value == "Edit Record") {
             action = Action_EditRecord;
-        else if (value == "View")
+        } else if (value == "View") {
             action = Action_View;
-        else if (value == "Revert")
+        } else if (value == "Revert") {
             action = Action_Revert;
-        else if (value == "Delete")
+        } else if (value == "Delete") {
             action = Action_Delete;
-        else if (value == "Edit Record and Close")
+        } else if (value == "Edit Record and Close") {
             action = Action_EditRecordAndClose;
-        else if (value == "View and Close")
+        } else if (value == "View and Close") {
             action = Action_ViewAndClose;
+        }
 
         mDoubleClickActions[modifiers] = action;
     }
@@ -856,8 +891,9 @@ void CSVWorld::Table::tableSizeUpdate() {
                         break;
                 }
             }
-        } else
+        } else {
             size = rows;
+        }
     }
 
     updateActions();
@@ -911,8 +947,9 @@ std::vector<CSMWorld::UniversalId> CSVWorld::Table::getDraggedRecords() const {
     QModelIndexList selectedRows = selectionModel()->selectedRows();
     std::vector<CSMWorld::UniversalId> idToDrag;
 
-    for (QModelIndex& it : selectedRows)
+    for (QModelIndex& it : selectedRows) {
         idToDrag.push_back(getUniversalId(it.row()));
+    }
 
     return idToDrag;
 }
@@ -931,8 +968,9 @@ void CSVWorld::Table::rowAdded(const std::string& id) {
         // without this delay the scroll works but goes to top for add/clone
         QMetaObject::invokeMethod(this, [this, end] { queuedScrollTo(end); }, Qt::QueuedConnection);
 
-        if (mUnselectAfterJump)
+        if (mUnselectAfterJump) {
             clearSelection();
+        }
     }
 }
 

@@ -143,8 +143,9 @@ void RefData::write(ESM::ObjectState& objectState, const ESM::RefId& scriptId) c
 }
 
 RefData& RefData::operator=(const RefData& refData) {
-    if (this == &refData)
+    if (this == &refData) {
         return *this;
+    }
 
     try {
         cleanup();
@@ -183,8 +184,9 @@ const SceneUtil::PositionAttitudeTransform* RefData::getBaseNode() const {
 }
 
 void RefData::setLocals(const ESM::Script& script) {
-    if (mLocals.configure(script) && !mLocals.isEmpty())
+    if (mLocals.configure(script) && !mLocals.isEmpty()) {
         mChanged = true;
+    }
 }
 
 void RefData::setDeletedByContentFile(bool deleted) {
@@ -204,13 +206,15 @@ bool RefData::isLocalScriptEnabled() const {
 }
 
 void RefData::setLocalScriptEnabled(bool enabled) {
-    if (enabled == isLocalScriptEnabled())
+    if (enabled == isLocalScriptEnabled()) {
         return;
+    }
     mChanged = true;
-    if (enabled)
+    if (enabled) {
         mFlags &= static_cast<std::uint32_t>(~Flag_LocalScriptDisabled);
-    else
+    } else {
         mFlags |= Flag_LocalScriptDisabled;
+    }
 }
 
 bool RefData::isEnabled() const {

@@ -70,9 +70,11 @@ TEST_F(RtxDenoiseHistoryTest, aFrameAnswersForTheImagesItsFiltersWrote) {
         history.written(written);
 
         std::vector<DenoiserImage> unwritten;
-        for (std::size_t at = 0; at < written.size(); ++at)
-            if (written[at] == nullptr)
+        for (std::size_t at = 0; at < written.size(); ++at) {
+            if (written[at] == nullptr) {
                 unwritten.push_back(static_cast<DenoiserImage>(at));
+            }
+        }
 
         EXPECT_EQ(unwritten, ran.mUnwritten) << ran.mName;
     }
@@ -80,8 +82,9 @@ TEST_F(RtxDenoiseHistoryTest, aFrameAnswersForTheImagesItsFiltersWrote) {
     history.turn(TemporalFlags{}, frame);
     std::array<const Image*, sDenoiserImageCount> written{};
     history.written(written);
-    for (const Image* image : written)
+    for (const Image* image : written) {
         EXPECT_EQ(image, nullptr) << "a frame nothing filtered";
+    }
 }
 } // namespace
 } // namespace Rtx

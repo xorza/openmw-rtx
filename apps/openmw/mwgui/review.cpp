@@ -201,8 +201,9 @@ void ReviewDialog::setFatigue(const MWMechanics::DynamicStat<float>& value) {
 
 void ReviewDialog::setAttribute(ESM::RefId attributeId, const MWMechanics::AttributeValue& value) {
     auto attr = mAttributeWidgets.find(attributeId);
-    if (attr == mAttributeWidgets.end())
+    if (attr == mAttributeWidgets.end()) {
         return;
+    }
 
     if (attr->second->getAttributeValue() != value) {
         attr->second->setAttributeValue(value);
@@ -218,10 +219,11 @@ void ReviewDialog::setSkillValue(ESM::RefId id, const MWMechanics::SkillValue& v
         float base = value.getBase();
         std::string text = MyGUI::utility::toString(std::floor(modified));
         std::string state = "normal";
-        if (modified > base)
+        if (modified > base) {
             state = "increased";
-        else if (modified < base)
+        } else if (modified < base) {
             state = "decreased";
+        }
 
         widget->setCaption(text);
         widget->_setWidgetState(state);
@@ -241,8 +243,9 @@ void ReviewDialog::configureSkills(const std::vector<ESM::RefId>& major, const s
     mMiscSkills.clear();
     const auto& store = MWBase::Environment::get().getWorld()->getStore().get<ESM::Skill>();
     for (const ESM::Skill& skill : store) {
-        if (!skillSet.contains(skill.mId))
+        if (!skillSet.contains(skill.mId)) {
             mMiscSkills.push_back(skill.mId);
+        }
     }
 
     mUpdateSkillArea = true;
@@ -337,8 +340,9 @@ void ReviewDialog::addSkills(const std::vector<ESM::RefId>& skills, const std::s
 
     for (const ESM::RefId& skillId : skills) {
         const ESM::Skill* skill = MWBase::Environment::get().getESMStore()->get<ESM::Skill>().search(skillId);
-        if (!skill) // Skip unknown skills
+        if (!skill) { // Skip unknown skills
             continue;
+        }
 
         auto skillValue = mSkillValues.find(skill->mId);
         if (skillValue == mSkillValues.end()) {
@@ -351,10 +355,11 @@ void ReviewDialog::addSkills(const std::vector<ESM::RefId>& skills, const std::s
         float modified = stat.getModified();
 
         std::string state = "normal";
-        if (modified > base)
+        if (modified > base) {
             state = "increased";
-        else if (modified < base)
+        } else if (modified < base) {
             state = "decreased";
+        }
         MyGUI::TextBox* widget = addValueItem(
             skill->mName, MyGUI::utility::toString(static_cast<std::int32_t>(modified)), state, coord1, coord2);
 
@@ -377,39 +382,46 @@ void ReviewDialog::updateSkillArea() {
     MyGUI::IntCoord coord1(10, 0, mSkillView->getWidth() - (10 + valueSize) - 24, 18);
     MyGUI::IntCoord coord2(coord1.left + coord1.width, coord1.top, valueSize, coord1.height);
 
-    if (!mMajorSkills.empty())
+    if (!mMajorSkills.empty()) {
         addSkills(mMajorSkills, "sSkillClassMajor", "Major Skills", coord1, coord2);
+    }
 
-    if (!mMinorSkills.empty())
+    if (!mMinorSkills.empty()) {
         addSkills(mMinorSkills, "sSkillClassMinor", "Minor Skills", coord1, coord2);
+    }
 
-    if (!mMiscSkills.empty())
+    if (!mMiscSkills.empty()) {
         addSkills(mMiscSkills, "sSkillClassMisc", "Misc Skills", coord1, coord2);
+    }
 
     // starting spells
     std::vector<const ESM::Spell*> spells;
 
     const ESM::Race* race = nullptr;
-    if (!mRaceId.empty())
+    if (!mRaceId.empty()) {
         race = MWBase::Environment::get().getESMStore()->get<ESM::Race>().find(mRaceId);
+    }
 
     std::map<ESM::RefId, MWMechanics::AttributeValue> attributes;
-    for (const auto& [key, value] : mAttributeWidgets)
+    for (const auto& [key, value] : mAttributeWidgets) {
         attributes[key] = value->getAttributeValue();
+    }
 
     const auto& spellStore = MWBase::Environment::get().getESMStore()->get<ESM::Spell>();
     std::vector<ESM::RefId> selectedSpells = MWMechanics::autoCalcPlayerSpells(mSkillValues, attributes, race);
     for (ESM::RefId& spellId : selectedSpells) {
         const ESM::Spell* spell = spellStore.search(spellId);
-        if (spell && std::find(spells.begin(), spells.end(), spell) == spells.end())
+        if (spell && std::find(spells.begin(), spells.end(), spell) == spells.end()) {
             spells.push_back(spell);
+        }
     }
 
     if (race) {
         for (const ESM::RefId& spellId : race->mPowers.mList) {
             const ESM::Spell* spell = spellStore.search(spellId);
-            if (spell && std::find(spells.begin(), spells.end(), spell) == spells.end())
+            if (spell && std::find(spells.begin(), spells.end(), spell) == spells.end()) {
                 spells.push_back(spell);
+            }
         }
     }
 
@@ -417,34 +429,39 @@ void ReviewDialog::updateSkillArea() {
         const ESM::BirthSign* sign = MWBase::Environment::get().getESMStore()->get<ESM::BirthSign>().find(mBirthSignId);
         for (const auto& spellId : sign->mPowers.mList) {
             const ESM::Spell* spell = spellStore.search(spellId);
-            if (spell && std::find(spells.begin(), spells.end(), spell) == spells.end())
+            if (spell && std::find(spells.begin(), spells.end(), spell) == spells.end()) {
                 spells.push_back(spell);
+            }
         }
     }
 
-    if (!mSkillWidgets.empty())
+    if (!mSkillWidgets.empty()) {
         addSeparator(coord1, coord2);
+    }
     addGroup(MWBase::Environment::get().getWindowManager()->getGameSettingString("sTypeAbility", "Abilities"), coord1,
         coord2);
     for (const ESM::Spell* spell : spells) {
-        if (spell->mData.mType == ESM::Spell::ST_Ability)
+        if (spell->mData.mType == ESM::Spell::ST_Ability) {
             addItem(spell, coord1, coord2);
+        }
     }
 
     addSeparator(coord1, coord2);
     addGroup(
         MWBase::Environment::get().getWindowManager()->getGameSettingString("sTypePower", "Powers"), coord1, coord2);
     for (const ESM::Spell* spell : spells) {
-        if (spell->mData.mType == ESM::Spell::ST_Power)
+        if (spell->mData.mType == ESM::Spell::ST_Power) {
             addItem(spell, coord1, coord2);
+        }
     }
 
     addSeparator(coord1, coord2);
     addGroup(
         MWBase::Environment::get().getWindowManager()->getGameSettingString("sTypeSpell", "Spells"), coord1, coord2);
     for (const ESM::Spell* spell : spells) {
-        if (spell->mData.mType == ESM::Spell::ST_Spell)
+        if (spell->mData.mType == ESM::Spell::ST_Spell) {
             addItem(spell, coord1, coord2);
+        }
     }
 
     // Canvas size must be expressed with VScroll disabled, otherwise MyGUI would expand the scroll area when the
@@ -481,11 +498,12 @@ void ReviewDialog::onBirthSignClicked(MyGUI::Widget* /*sender*/) {
 }
 
 void ReviewDialog::onMouseWheel(MyGUI::Widget* /*sender*/, std::int32_t rel) {
-    if (mSkillView->getViewOffset().top + rel * 0.3 > 0)
+    if (mSkillView->getViewOffset().top + rel * 0.3 > 0) {
         mSkillView->setViewOffset(MyGUI::IntPoint(0, 0));
-    else
+    } else {
         mSkillView->setViewOffset(
             MyGUI::IntPoint(0, static_cast<std::int32_t>(mSkillView->getViewOffset().top + rel * 0.3)));
+    }
 }
 
 bool ReviewDialog::onControllerButtonEvent(const SDL_GamepadButtonEvent& arg) {

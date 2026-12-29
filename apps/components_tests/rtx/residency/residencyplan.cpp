@@ -48,8 +48,9 @@ struct Rows
         LevelClasses classes;
         classes.fill(sNoRow);
         std::size_t at = 0;
-        for (const std::uint64_t each : bytes)
+        for (const std::uint64_t each : bytes) {
             classes[at++] = each == 0 ? ClassIndex(sNoRow) : mLedger.classOf(SlotKind::Image, each, 1);
+        }
         mClassAt.push_back(classes);
         TexturePlanRow row;
         row.mKind = PlanRowKind::Weighed;
@@ -116,8 +117,9 @@ TEST(RtxResidencyPlanTest, countsStandInSlabsPackedIntoChunksAndLargeBlocks) {
         PlanCounts counts(ledger.getLayout());
         EXPECT_EQ(counts.total(), 0u);
         const auto add = [&](const ClassIndex of, const std::uint32_t count) {
-            for (std::uint32_t at = 0; at < count; ++at)
+            for (std::uint32_t at = 0; at < count; ++at) {
                 counts.add(ledger, of);
+            }
         };
         add(quarter, 17);
         add(tiny, 1);
@@ -130,8 +132,9 @@ TEST(RtxResidencyPlanTest, countsStandInSlabsPackedIntoChunksAndLargeBlocks) {
         EXPECT_EQ(counts.totalIn(sImages), 160 * sMiB);
         EXPECT_EQ(counts.chunkBytesIn(sImages), 128 * sMiB);
         EXPECT_EQ(counts.total(), (apart ? 224 : 160) * sMiB);
-        if (apart)
+        if (apart) {
             EXPECT_EQ(counts.totalIn(sBuffers), 64 * sMiB);
+        }
         EXPECT_EQ(counts.countOf(buffer), 1000u);
         EXPECT_EQ(counts.countOf(ClassIndex(99)), 0u) << "a class the plan never held";
 
@@ -185,8 +188,9 @@ TEST(RtxResidencyPlanTest, aRaiseAndALoweringAreHeldApartByTwoWatermarks) {
     Rows rows;
     const std::initializer_list<std::uint64_t> blocks{ 32 * sMiB, 16 * sMiB, 256 * sKiB };
     rows.texture(HoldTier::Near, blocks, 2, level(1));
-    for (std::uint32_t at = 0; at < 8; ++at)
+    for (std::uint32_t at = 0; at < 8; ++at) {
         rows.texture(HoldTier::Hidden, blocks, 2, level(0));
+    }
     rows.texture(HoldTier::Hidden, blocks, 2);
 
     // The row of each case is the cap in mebibytes and the level each of the ten is given; what is given
@@ -312,8 +316,9 @@ TEST(RtxResidencyPlanTest, theCacheKeepsNineTenthsOfWhatTheDemandLeaves) {
     rows.mTextures[gone.at()].mKind = PlanRowKind::Empty;
 
     EXPECT_EQ(rows.run(5 * sChunk), (PlanResult{ .mPlannedBytes = sChunk + 14 * 16 * sMiB, .mDemandedBytes = sChunk }));
-    for (std::uint32_t at = 0; at < 30; ++at)
+    for (std::uint32_t at = 0; at < 30; ++at) {
         EXPECT_EQ(rows.plannedOf(kept[at]), level(at < 16 ? 1 : 0)) << at;
+    }
     EXPECT_EQ(rows.plannedOf(unstood), std::nullopt);
     EXPECT_EQ(rows.plannedOf(gone), std::nullopt);
 }

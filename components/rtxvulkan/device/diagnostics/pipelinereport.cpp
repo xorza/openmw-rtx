@@ -29,8 +29,9 @@ void logSummaryOf(const std::string_view what, const PipelineSummary& summary) {
     // (`docs/research/2026-10-21-amd-integrated-stage-times.md`). Past what the driver holds at no
     // cost (`StatisticNames::mScratchFreeBytes`), so a start that is as it was measured warns of
     // nothing. One line for them all, the worst first.
-    if (const std::string spills = describeSpills(summary); !spills.empty())
+    if (const std::string spills = describeSpills(summary); !spills.empty()) {
         Log(Debug::Warning) << what << ": " << spills;
+    }
 }
 
 void raise(std::optional<std::uint64_t>& most, const std::uint64_t value) {
@@ -54,12 +55,13 @@ void readUse(CompiledUse& use, const VkPipelineExecutableStatisticKHR& statistic
     const std::uint32_t lanes) {
     const std::string_view name = statistic.name;
     const std::uint64_t value = unsignedOf(statistic);
-    if (name == names.mScratch)
+    if (name == names.mScratch) {
         raise(use.mScratchBytes, names.laneScratchBytes(value, lanes));
-    else if (name == names.mRegisters)
+    } else if (name == names.mRegisters) {
         raise(use.mRegisters, value);
-    else if (name == names.mShared)
+    } else if (name == names.mShared) {
         raise(use.mSharedBytes, value);
+    }
 }
 } // namespace
 
@@ -69,8 +71,9 @@ std::string describeStatistics(
     // so a fixed set of fields would go empty on the next driver.
     std::string line;
     for (const VkPipelineExecutableStatisticKHR& statistic : statistics) {
-        if (!line.empty())
+        if (!line.empty()) {
             line += ", ";
+        }
         line += statistic.name;
         line += ' ';
         if (std::string_view(statistic.name) == names.mScratch) {
@@ -105,14 +108,16 @@ PipelineReport::PipelineReport(const LogicalDevice& device, const std::filesyste
           std::chrono::steady_clock::now(), device.getPhysicalDevice().getDriver().mStatistics.mScratchFreeBytes)) {}
 
 PipelineReport::~PipelineReport() {
-    if (const PipelineSummary rest = mTally->take(std::chrono::steady_clock::now()); rest.mMade > 0)
+    if (const PipelineSummary rest = mTally->take(std::chrono::steady_clock::now()); rest.mMade > 0) {
         logSummaryOf(mSummarised ? "Pipelines later in the session" : "Pipelines of the session", rest);
+    }
 }
 
 VkPipelineCreateFlags PipelineReport::getFlags() const {
     VkPipelineCreateFlags flags = VK_PIPELINE_CREATE_CAPTURE_STATISTICS_BIT_KHR;
-    if (mCode != nullptr)
+    if (mCode != nullptr) {
         flags |= VK_PIPELINE_CREATE_CAPTURE_INTERNAL_REPRESENTATIONS_BIT_KHR;
+    }
     return flags;
 }
 
@@ -159,9 +164,10 @@ std::vector<VkPipelineExecutableStatisticKHR> PipelineReport::statisticsOf(
 
 CompiledUse PipelineReport::compiledUseOf(const VkPipeline pipeline, const VkPipelineBindPoint point) const {
     CompiledUse use;
-    if (point == VK_PIPELINE_BIND_POINT_RAY_TRACING_KHR)
+    if (point == VK_PIPELINE_BIND_POINT_RAY_TRACING_KHR) {
         use.mStackBytes = vkGetRayTracingShaderGroupStackSizeKHR(
             mDevice.getHandle(), pipeline, 0, VK_SHADER_GROUP_SHADER_GENERAL_KHR);
+    }
 
     const std::vector<VkPipelineExecutablePropertiesKHR> executables = executablePropertiesOf(pipeline);
     const StatisticNames& names = mDevice.getPhysicalDevice().getDriver().mStatistics;
@@ -201,25 +207,30 @@ void PipelineReport::report(const VkPipeline pipeline, const std::string_view na
     // Said rather than left as a missing part of the line: NVIDIA's compiler reports no executable for a
     // ray tracing pipeline and no internal representation for any, so a reader could not otherwise tell it
     // from a call nobody made. Nsight Graphics is where that is read.
-    if (count == 0 && listed)
+    if (count == 0 && listed) {
         line += "; the driver reports no executable";
+    }
 
     const StatisticNames& names = mDevice.getPhysicalDevice().getDriver().mStatistics;
     CompiledUse use;
     for (std::uint32_t executable = 0; executable < count; ++executable) {
-        if (mCode != nullptr)
+        if (mCode != nullptr) {
             writeCode(pipeline, name, copy, executable, count);
+        }
 
         const std::vector<VkPipelineExecutableStatisticKHR> statistics = statisticsOf(pipeline, executable);
-        for (const VkPipelineExecutableStatisticKHR& statistic : statistics)
+        for (const VkPipelineExecutableStatisticKHR& statistic : statistics) {
             readUse(use, statistic, names, executables[executable].subgroupSize);
-        if (listed)
+        }
+        if (listed) {
             line += std::format("; {}{}{}", count > 1 ? executables[executable].name : "", count > 1 ? ": " : "",
                 describeStatistics(statistics, names));
+        }
     }
 
-    if (listed)
+    if (listed) {
         Log(Debug::Debug) << line;
+    }
 
     // **A launch's scratch is its stack and no spill** (`CompiledUse::mStackBytes`): RADV keeps a ray
     // generation group's stack in a lane's scratch, 320 bytes of every launch that traces, which a summary
@@ -267,8 +278,9 @@ void PipelineReport::writeCode(const VkPipeline pipeline, const std::string_view
                 .pData = nullptr });
     std::vector<std::string> bodies(forms.size());
     for (std::size_t form = 0; form < forms.size(); ++form) {
-        if (forms[form].isText == VK_FALSE)
+        if (forms[form].isText == VK_FALSE) {
             continue;
+        }
         bodies[form].resize(forms[form].dataSize);
         forms[form].pData = bodies[form].data();
     }
@@ -286,17 +298,20 @@ void PipelineReport::writeCode(const VkPipeline pipeline, const std::string_view
 
     std::vector<PipelineCodeForm> text;
     for (std::size_t form = 0; form < forms.size(); ++form) {
-        if (forms[form].isText == VK_FALSE)
+        if (forms[form].isText == VK_FALSE) {
             continue;
+        }
 
         // A text form's size counts its terminator.
         std::string_view body(bodies[form].data(), forms[form].dataSize);
-        while (!body.empty() && body.back() == '\0')
+        while (!body.empty() && body.back() == '\0') {
             body.remove_suffix(1);
+        }
         text.push_back(
             PipelineCodeForm{ .mName = forms[form].name, .mDescription = forms[form].description, .mText = body });
     }
-    if (!text.empty())
+    if (!text.empty()) {
         mCode->write(name, copy, executable, executables, text);
+    }
 }
 } // namespace Rtx

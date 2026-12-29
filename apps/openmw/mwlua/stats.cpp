@@ -47,8 +47,9 @@ sol::object getValue(const MWLua::Context& context, const ObjectVariant& obj, Se
     Index index, std::string_view prop, G getter) {
     if (obj.isSelfObject()) {
         SelfObject* self = obj.asSelfObject();
-        if (auto value = self->getCachedStat({ setter, index, prop }))
+        if (auto value = self->getCachedStat({ setter, index, prop })) {
             return *value;
+        }
     }
     return sol::make_object(context.mLua->unsafeState(), getter(obj.ptr()));
 }
@@ -87,19 +88,21 @@ namespace
 {
 void setCreatureValue(Index, std::string_view prop, const MWWorld::Ptr& ptr, const sol::object& value) {
     auto& stats = ptr.getClass().getCreatureStats(ptr);
-    if (prop == "current")
+    if (prop == "current") {
         stats.setLevel(LuaUtil::cast<std::int32_t>(value));
+    }
 }
 
 void setNpcValue(Index index, std::string_view prop, const MWWorld::Ptr& ptr, const sol::object& value) {
     auto& stats = ptr.getClass().getNpcStats(ptr);
-    if (prop == "progress")
+    if (prop == "progress") {
         stats.setLevelProgress(LuaUtil::cast<std::int32_t>(value));
-    else if (prop == "skillIncreasesForAttribute")
+    } else if (prop == "skillIncreasesForAttribute") {
         stats.setSkillIncreasesForAttribute(std::get<ESM::RefId>(index), LuaUtil::cast<std::int32_t>(value));
-    else if (prop == "skillIncreasesForSpecialization")
+    } else if (prop == "skillIncreasesForSpecialization") {
         stats.setSkillIncreasesForSpecialization(
             static_cast<ESM::Class::Specialization>(std::get<std::int32_t>(index)), LuaUtil::cast<std::int32_t>(value));
+    }
 }
 
 class SkillIncreasesForAttributeStats
@@ -111,8 +114,9 @@ public:
         : mObject(std::move(object)) {}
 
     sol::object get(const Context& context, ESM::RefId attributeId) const {
-        if (!mObject.ptr().getClass().isNpc())
+        if (!mObject.ptr().getClass().isNpc()) {
             return sol::nil;
+        }
 
         return getValue(context, mObject, &setNpcValue, attributeId, "skillIncreasesForAttribute",
             [attributeId](const MWWorld::Ptr& ptr) {
@@ -122,8 +126,9 @@ public:
 
     void set(const Context& context, ESM::RefId attributeId, const sol::object& value) const {
         const auto& ptr = mObject.ptr();
-        if (!ptr.getClass().isNpc())
+        if (!ptr.getClass().isNpc()) {
             return;
+        }
 
         SelfObject* obj = mObject.asSelfObject();
         obj->cacheStat(*context.mLuaManager,
@@ -140,8 +145,9 @@ public:
         : mObject(std::move(object)) {}
 
     sol::object get(const Context& context, std::int32_t specialization) const {
-        if (!mObject.ptr().getClass().isNpc())
+        if (!mObject.ptr().getClass().isNpc()) {
             return sol::nil;
+        }
 
         return getValue(context, mObject, &setNpcValue, specialization, "skillIncreasesForSpecialization",
             [specialization](const MWWorld::Ptr& ptr) {
@@ -152,8 +158,9 @@ public:
 
     void set(const Context& context, std::int32_t specialization, const sol::object& value) const {
         const auto& ptr = mObject.ptr();
-        if (!ptr.getClass().isNpc())
+        if (!ptr.getClass().isNpc()) {
             return;
+        }
 
         SelfObject* obj = mObject.asSelfObject();
         obj->cacheStat(*context.mLuaManager,
@@ -181,8 +188,9 @@ public:
     }
 
     sol::object getProgress(const Context& context) const {
-        if (!mObject.ptr().getClass().isNpc())
+        if (!mObject.ptr().getClass().isNpc()) {
             return sol::nil;
+        }
 
         return getValue(context, mObject, &setNpcValue, std::monostate{}, "progress",
             [](const MWWorld::Ptr& ptr) { return ptr.getClass().getNpcStats(ptr).getLevelProgress(); });
@@ -190,8 +198,9 @@ public:
 
     void setProgress(const Context& context, const sol::object& value) const {
         const auto& ptr = mObject.ptr();
-        if (!ptr.getClass().isNpc())
+        if (!ptr.getClass().isNpc()) {
             return;
+        }
 
         SelfObject* obj = mObject.asSelfObject();
         obj->cacheStat(
@@ -207,8 +216,9 @@ public:
     }
 
     static std::optional<LevelStat> create(ObjectVariant object, Index) {
-        if (!object.ptr().getClass().isActor())
+        if (!object.ptr().getClass().isActor()) {
             return {};
+        }
         return LevelStat{ std::move(object) };
     }
 };
@@ -232,8 +242,9 @@ public:
     }
 
     static std::optional<DynamicStat> create(ObjectVariant object, Index i) {
-        if (!object.ptr().getClass().isActor())
+        if (!object.ptr().getClass().isActor()) {
             return {};
+        }
         std::int32_t index = std::get<std::int32_t>(i);
         return DynamicStat{ std::move(object), index };
     }
@@ -248,12 +259,13 @@ public:
         auto& stats = ptr.getClass().getCreatureStats(ptr);
         auto stat = stats.getDynamic(index);
         float floatValue = LuaUtil::cast<float>(value);
-        if (prop == "base")
+        if (prop == "base") {
             stat.setBase(floatValue);
-        else if (prop == "current")
+        } else if (prop == "current") {
             stat.setCurrent(floatValue, true, true);
-        else if (prop == "modifier")
+        } else if (prop == "modifier") {
             stat.setModifier(floatValue);
+        }
         stats.setDynamic(index, stat);
     }
 };
@@ -283,8 +295,9 @@ public:
     }
 
     static std::optional<AttributeStat> create(ObjectVariant object, Index i) {
-        if (!object.ptr().getClass().isActor())
+        if (!object.ptr().getClass().isActor()) {
             return {};
+        }
         ESM::RefId id = std::get<ESM::RefId>(i);
         return AttributeStat{ std::move(object), id };
     }
@@ -299,13 +312,14 @@ public:
         auto& stats = ptr.getClass().getCreatureStats(ptr);
         auto stat = stats.getAttribute(id);
         float floatValue = LuaUtil::cast<float>(value);
-        if (prop == "base")
+        if (prop == "base") {
             stat.setBase(floatValue);
-        else if (prop == "damage") {
+        } else if (prop == "damage") {
             stat.restore(stat.getDamage());
             stat.damage(floatValue);
-        } else if (prop == "modifier")
+        } else if (prop == "modifier") {
             stat.setModifier(floatValue);
+        }
         stats.setAttribute(id, stat);
     }
 };
@@ -321,8 +335,9 @@ class SkillStat
 
     static float getProgress(const MWWorld::Ptr& ptr, ESM::RefId id, const MWMechanics::SkillValue& stat) {
         float progress = stat.getProgress();
-        if (progress != 0.f)
+        if (progress != 0.f) {
             progress /= getMaxProgress(ptr, id, stat);
+        }
         return progress;
     }
 
@@ -354,8 +369,9 @@ public:
     }
 
     static std::optional<SkillStat> create(ObjectVariant object, Index index) {
-        if (!object.ptr().getClass().isNpc())
+        if (!object.ptr().getClass().isNpc()) {
             return {};
+        }
         ESM::RefId id = std::get<ESM::RefId>(index);
         return SkillStat{ std::move(object), id };
     }
@@ -370,15 +386,16 @@ public:
         auto& stats = ptr.getClass().getNpcStats(ptr);
         auto stat = stats.getSkill(id);
         float floatValue = LuaUtil::cast<float>(value);
-        if (prop == "base")
+        if (prop == "base") {
             stat.setBase(floatValue);
-        else if (prop == "damage") {
+        } else if (prop == "damage") {
             stat.restore(stat.getDamage());
             stat.damage(floatValue);
-        } else if (prop == "modifier")
+        } else if (prop == "modifier") {
             stat.setModifier(floatValue);
-        else if (prop == "progress")
+        } else if (prop == "progress") {
             stat.setProgress(floatValue * getMaxProgress(ptr, id, stat));
+        }
         stats.setSkill(id, stat);
     }
 };
@@ -409,8 +426,9 @@ public:
     }
 
     static std::optional<AIStat> create(ObjectVariant object, MWMechanics::AiSetting index) {
-        if (!object.ptr().getClass().isActor())
+        if (!object.ptr().getClass().isActor()) {
             return {};
+        }
         return AIStat{ std::move(object), index };
     }
 
@@ -425,10 +443,11 @@ public:
         auto& stats = ptr.getClass().getCreatureStats(ptr);
         auto stat = stats.getAiSetting(index);
         std::int32_t intValue = LuaUtil::cast<std::int32_t>(value);
-        if (prop == "base")
+        if (prop == "base") {
             stat.setBase(intValue);
-        else if (prop == "modifier")
+        } else if (prop == "modifier") {
             stat.setModifier(intValue);
+        }
         stats.setAiSetting(index, stat);
     }
 };
@@ -447,8 +466,9 @@ public:
     }
 
     static std::optional<ReputationStat> create(ObjectVariant object) {
-        if (!object.ptr().getClass().isNpc())
+        if (!object.ptr().getClass().isNpc()) {
             return {};
+        }
 
         return ReputationStat{ std::move(object) };
     }
@@ -498,8 +518,9 @@ void addSchoolType(sol::state_view& lua, std::string_view name) {
 
 std::int32_t getSpecialization(std::string_view id) {
     for (std::int32_t i = ESM::Class::Combat; i <= ESM::Class::Stealth; ++i) {
-        if (ESM::Class::specializationIndexToLuaId[static_cast<std::size_t>(i)] == id)
+        if (ESM::Class::specializationIndexToLuaId[static_cast<std::size_t>(i)] == id) {
             return i;
+        }
     }
     throw std::runtime_error("invalid specialization");
 }
@@ -528,14 +549,16 @@ void setSkillGainFromTable(ESM::Skill& skill, const sol::object& value) {
         skill.mData.mUseValue.fill(0.f);
     } else if (value.is<MutableSkillGain>()) {
         const auto& other = value.as<MutableSkillGain>().find();
-        for (std::size_t i = 0; i < skill.mData.mUseValue.size(); ++i)
+        for (std::size_t i = 0; i < skill.mData.mUseValue.size(); ++i) {
             skill.mData.mUseValue[i] = other[i];
+        }
     } else {
         auto table = value.as<sol::lua_table>();
         const std::size_t length = table.size();
         skill.mData.mUseValue.fill(0.f);
-        for (std::size_t i = 0; i < skill.mData.mUseValue.size() && i < length; ++i)
+        for (std::size_t i = 0; i < skill.mData.mUseValue.size() && i < length; ++i) {
             skill.mData.mUseValue[i] = table.get<Misc::FiniteFloat>(LuaUtil::toLuaIndex(static_cast<std::int64_t>(i)));
+        }
     }
 }
 
@@ -566,8 +589,9 @@ void addSkillType(sol::state_view& lua, std::string_view name) {
         record["school"] = sol::property(
             [](const MutableRecord<ESM::Skill>& rec) -> std::optional<MutableMagicSchool> {
                 const ESM::Skill& skill = rec.find();
-                if (skill.mSchool)
+                if (skill.mSchool) {
                     return MutableMagicSchool{ rec };
+                }
                 return {};
             },
             [](MutableRecord<ESM::Skill>& rec, const sol::object& value) { setSchoolFromTable(rec.find(), value); });
@@ -581,15 +605,17 @@ void addSkillType(sol::state_view& lua, std::string_view name) {
         gainT[sol::meta_function::index]
             = [](const MutableSkillGain& array, std::uint32_t index) -> std::optional<float> {
             const auto& values = array.find();
-            if (index == 0 || index > values.size())
+            if (index == 0 || index > values.size()) {
                 return {};
+            }
             return values[index - 1];
         };
         gainT[sol::meta_function::new_index]
             = [](MutableSkillGain& array, std::uint32_t index, Misc::FiniteFloat value) {
                   auto& values = array.find();
-                  if (index == 0 || index > values.size())
+                  if (index == 0 || index > values.size()) {
                       throw std::runtime_error("index out of range");
+                  }
                   values[index - 1] = value;
               };
         gainT[sol::meta_function::ipairs] = lua["ipairsForArray"].template get<sol::function>();
@@ -599,15 +625,17 @@ void addSkillType(sol::state_view& lua, std::string_view name) {
             return ESM::Class::specializationIndexToLuaId.at(static_cast<std::size_t>(rec.mData.mSpecialization));
         });
         record["school"] = sol::readonly_property([](const ESM::Skill& rec) -> const ESM::MagicSchool* {
-            if (!rec.mSchool)
+            if (!rec.mSchool) {
                 return nullptr;
+            }
             return &*rec.mSchool;
         });
         record["skillGain"] = sol::readonly_property([lua](const ESM::Skill& rec) -> sol::table {
             sol::table res(lua, sol::create);
             std::int32_t index = 1;
-            for (float skillGain : rec.mData.mUseValue)
+            for (float skillGain : rec.mData.mUseValue) {
                 res[index++] = skillGain;
+            }
             return res;
         });
         addSchoolType<ESM::MagicSchool>(lua, "MagicSchool");
@@ -722,8 +750,9 @@ void addActorStatsBindings(sol::table& actor, const Context& context) {
     addProp(context, attributeStatT, "modifier", &MWMechanics::AttributeValue::getModifier);
     sol::table attributes(lua, sol::create);
     stats["attributes"] = LuaUtil::makeReadOnly(attributes);
-    for (const ESM::Attribute& attribute : MWBase::Environment::get().getESMStore()->get<ESM::Attribute>())
+    for (const ESM::Attribute& attribute : MWBase::Environment::get().getESMStore()->get<ESM::Attribute>()) {
         attributes[ESM::RefId(attribute.mId).serializeText()] = addIndexedAccessor<AttributeStat>(attribute.mId);
+    }
 
     auto aiStatT = lua.new_usertype<AIStat>("AIStat");
     addProp(context, aiStatT, "base", &MWMechanics::Stat<std::int32_t>::getBase);
@@ -754,8 +783,9 @@ void addNpcStatsBindings(sol::table& npc, const Context& context) {
         [context](const SkillStat& stat, const sol::object& value) { stat.cache(context, "progress", value); });
     sol::table skills(lua, sol::create);
     npcStats["skills"] = LuaUtil::makeReadOnly(skills);
-    for (const ESM::Skill& skill : MWBase::Environment::get().getESMStore()->get<ESM::Skill>())
+    for (const ESM::Skill& skill : MWBase::Environment::get().getESMStore()->get<ESM::Skill>()) {
         skills[ESM::RefId(skill.mId).serializeText()] = addIndexedAccessor<SkillStat>(skill.mId);
+    }
 
     auto reputationStatT = lua.new_usertype<ReputationStat>("ReputationStat");
     reputationStatT["current"] = sol::property([=](const ReputationStat& stat) { return stat.get(context, "current"); },
@@ -787,14 +817,18 @@ sol::table initCoreStatsBindings(const Context& context) {
 
 ESM::Attribute tableToAttribute(const sol::table& rec) {
     auto attribute = Types::initFromTemplate<ESM::Attribute>(rec);
-    if (rec["description"] != sol::nil)
+    if (rec["description"] != sol::nil) {
         attribute.mDescription = rec["description"];
-    if (rec["icon"] != sol::nil)
+    }
+    if (rec["icon"] != sol::nil) {
         attribute.mIcon = rec["icon"].get<std::string_view>();
-    if (rec["name"] != sol::nil)
+    }
+    if (rec["name"] != sol::nil) {
         attribute.mName = rec["name"];
-    if (rec["werewolfValue"] != sol::nil)
+    }
+    if (rec["werewolfValue"] != sol::nil) {
         attribute.mWerewolfValue = rec["werewolfValue"].get<Misc::FiniteFloat>();
+    }
     return attribute;
 }
 
@@ -804,22 +838,30 @@ void addMutableAttributeType(sol::state_view& lua) {
 
 ESM::Skill tableToSkill(const sol::table& rec) {
     auto skill = Types::initFromTemplate<ESM::Skill>(rec);
-    if (rec["description"] != sol::nil)
+    if (rec["description"] != sol::nil) {
         skill.mDescription = rec["description"];
-    if (rec["name"] != sol::nil)
+    }
+    if (rec["name"] != sol::nil) {
         skill.mName = rec["name"];
-    if (rec["icon"] != sol::nil)
+    }
+    if (rec["icon"] != sol::nil) {
         skill.mIcon = rec["icon"].get<std::string_view>();
-    if (rec["werewolfValue"] != sol::nil)
+    }
+    if (rec["werewolfValue"] != sol::nil) {
         skill.mWerewolfValue = rec["werewolfValue"].get<Misc::FiniteFloat>();
-    if (rec["attribute"] != sol::nil)
+    }
+    if (rec["attribute"] != sol::nil) {
         skill.mData.mAttribute = ESM::RefId::deserializeText(rec["attribute"].get<std::string_view>());
-    if (rec["specialization"] != sol::nil)
+    }
+    if (rec["specialization"] != sol::nil) {
         skill.mData.mSpecialization = getSpecialization(rec["specialization"].get<std::string_view>());
-    if (rec["school"] != sol::nil)
+    }
+    if (rec["school"] != sol::nil) {
         setSchoolFromTable(skill, rec["school"]);
-    if (rec["skillGain"] != sol::nil)
+    }
+    if (rec["skillGain"] != sol::nil) {
         setSkillGainFromTable(skill, rec["skillGain"]);
+    }
     return skill;
 }
 

@@ -15,10 +15,11 @@ void Transport::add(ESMReader& esm) {
         mList.push_back(std::move(dodt));
     } else if (esm.retSubName().toInt() == fourCC("DNAM")) {
         std::string name = esm.getHString();
-        if (mList.empty())
+        if (mList.empty()) {
             Log(Debug::Warning) << "Encountered DNAM record without DODT record, skipped.";
-        else
+        } else {
             mList.back().mCellName = std::move(name);
+        }
     }
 }
 

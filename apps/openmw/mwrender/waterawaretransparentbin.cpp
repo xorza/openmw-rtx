@@ -23,8 +23,9 @@ osg::BoundingBox worldBound(const osgUtil::RenderLeaf* leaf, const osg::Matrixd&
     const osg::BoundingBox& localBound = leaf->_drawable->getBoundingBox();
 
     osg::BoundingBox bound;
-    for (std::uint32_t i = 0; i < 8; ++i)
+    for (std::uint32_t i = 0; i < 8; ++i) {
         bound.expandBy(localBound.corner(i) * localToWorld);
+    }
 
     return bound;
 }
@@ -53,8 +54,9 @@ bool WaterAwareTransparentBin::isSceneCamera() const {
 void WaterAwareTransparentBin::sortImplementation() {
     osgUtil::RenderBin::sortBackToFront();
 
-    if (!isSceneCamera())
+    if (!isSceneCamera()) {
         return;
+    }
 
     mUnderwaterLeaves.clear();
     mWaterLeaves.clear();
@@ -68,20 +70,22 @@ void WaterAwareTransparentBin::sortImplementation() {
     mCameraUnderwater = cameraPosition.z() < mWaterHeight;
 
     for (osgUtil::RenderLeaf* leaf : _renderLeafList) {
-        if (!leaf || !leaf->_drawable || !leaf->_modelview)
+        if (!leaf || !leaf->_drawable || !leaf->_modelview) {
             continue;
+        }
 
-        if (leaf->_drawable == mWater->getDrawable())
+        if (leaf->_drawable == mWater->getDrawable()) {
             mWaterLeaves.push_back(leaf);
-        else {
+        } else {
             const osg::BoundingBox bound = worldBound(leaf, inverseView);
 
-            if (bound.zMax() < mWaterHeight)
+            if (bound.zMax() < mWaterHeight) {
                 mUnderwaterLeaves.push_back(leaf);
-            else if (bound.zMin() > mWaterHeight)
+            } else if (bound.zMin() > mWaterHeight) {
                 mAboveWaterLeaves.push_back(leaf);
-            else
+            } else {
                 mStraddlingLeaves.push_back(leaf);
+            }
         }
     }
 
@@ -117,8 +121,9 @@ void WaterAwareTransparentBin::drawImplementation(osg::RenderInfo& renderInfo, o
     drawLeavesWithClippedStraddlers(
         farSideLeaves, mStraddlingLeaves, renderInfo, previous, farSidePlane, inverseView, false);
 
-    if (!farSideLeaves.empty() || !mStraddlingLeaves.empty())
+    if (!farSideLeaves.empty() || !mStraddlingLeaves.empty()) {
         mOpaqueColorResolve->resolve(this, renderInfo);
+    }
 
     for (osgUtil::RenderLeaf* leaf : mWaterLeaves) {
         leaf->render(renderInfo, previous);
@@ -133,8 +138,9 @@ void WaterAwareTransparentBin::drawLeavesWithClippedStraddlers(const osgUtil::Re
     const osgUtil::RenderBin::RenderLeafList& straddlingLeaves, osg::RenderInfo& renderInfo,
     osgUtil::RenderLeaf*& previous, const osg::Plane& worldPlane, const osg::Matrixd& inverseView,
     bool decrementStraddlingDynamicObjects) {
-    if (leaves.empty() && straddlingLeaves.empty())
+    if (leaves.empty() && straddlingLeaves.empty()) {
         return;
+    }
 
     osg::State& state = *renderInfo.getState();
 
@@ -143,8 +149,9 @@ void WaterAwareTransparentBin::drawLeavesWithClippedStraddlers(const osgUtil::Re
     mClipStateSet->setAttributeAndModes(new osg::ClipPlane(1, viewPlane),
         osg::StateAttribute::ON | osg::StateAttribute::OVERRIDE | osg::StateAttribute::PROTECTED);
 
-    if (previous)
+    if (previous) {
         osgUtil::StateGraph::moveToRootStateGraph(state, previous->_parent->_parent);
+    }
 
     state.applyModelViewMatrix(osg::Matrixd::identity());
     state.pushStateSet(mClipStateSet);
@@ -160,14 +167,16 @@ void WaterAwareTransparentBin::drawLeavesWithClippedStraddlers(const osgUtil::Re
             && (leafIndex == leaves.size() || straddlingLeaves[straddlingIndex]->_depth >= leaves[leafIndex]->_depth);
 
         osgUtil::RenderLeaf* leaf = nullptr;
-        if (drawStraddling)
+        if (drawStraddling) {
             leaf = straddlingLeaves[straddlingIndex++];
-        else
+        } else {
             leaf = leaves[leafIndex++];
+        }
 
         const bool dynamic = leaf->_dynamic;
-        if (drawStraddling && !decrementStraddlingDynamicObjects)
+        if (drawStraddling && !decrementStraddlingDynamicObjects) {
             leaf->_dynamic = false;
+        }
 
         leaf->render(renderInfo, previous);
 

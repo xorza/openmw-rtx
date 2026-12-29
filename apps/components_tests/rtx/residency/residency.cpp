@@ -64,12 +64,15 @@ struct World
     }
 
     ~World() {
-        for (TextureHold& hold : mTextures)
+        for (TextureHold& hold : mTextures) {
             mScene.drop(std::move(hold));
-        for (TextureHold& hold : mExtra)
+        }
+        for (TextureHold& hold : mExtra) {
             mScene.drop(std::move(hold));
-        for (MeshHold& hold : mMeshes)
+        }
+        for (MeshHold& hold : mMeshes) {
             mScene.drop(std::move(hold));
+        }
     }
 
     World(const World&) = delete;
@@ -90,8 +93,9 @@ struct World
     }
 
     void frames(const std::uint32_t count, const Residency::Shares& shares = Residency::Shares{}) {
-        for (std::uint32_t at = 0; at < count; ++at)
+        for (std::uint32_t at = 0; at < count; ++at) {
             frame(shares);
+        }
     }
 
     TextureIndex texture(const std::string& name, const std::uint32_t side, const HoldTier tier) {
@@ -110,8 +114,9 @@ struct World
     }
 
     std::optional<std::uint8_t> standingOf(const TextureIndex texture) const {
-        if (const auto* stands = std::get_if<TextureStands>(&residentOf(texture).mStanding))
+        if (const auto* stands = std::get_if<TextureStands>(&residentOf(texture).mStanding)) {
             return stands->mLevel;
+        }
         return std::nullopt;
     }
 
@@ -230,8 +235,9 @@ TEST(RtxResidencyTest, aPlanThatFitsGivesEveryWant) {
         world.mResidency.getLedger().getStrideBytes(world.mResidency.getClasses(SceneSlot::world(), textures[0])[0]))
         << "the room its slot gives";
     EXPECT_FALSE(first.mFrom.has_value());
-    for (const TextureIndex texture : textures)
+    for (const TextureIndex texture : textures) {
         EXPECT_EQ(world.standingOf(texture), std::optional<std::uint8_t>(0));
+    }
     EXPECT_EQ(world.mResidency.getReport().mStarvedTextures, 0u);
     EXPECT_EQ(world.mResidency.getReport().mBelowWant, 0u);
     EXPECT_TRUE(world.mResidency.isSettled(SceneSlot::world(), HoldTier::Shown));
@@ -249,8 +255,9 @@ TEST(RtxResidencyTest, aHandOversDestinationsAreReservedUntilItReturned) {
     World world(1024 * sMiB);
     CountingDevice counting(world.mDevice);
     counting.mResidency = &world.mResidency;
-    for (const char* const name : { "textures/a.dds", "textures/b.dds", "textures/c.dds" })
+    for (const char* const name : { "textures/a.dds", "textures/b.dds", "textures/c.dds" }) {
         world.texture(name, 512, HoldTier::Shown);
+    }
     world.frame();
     world.mResidency.openFrame(counting, world.mFeed, world.mStep);
     std::ignore = world.mResidency.handOver(Residency::HandOver{
@@ -296,19 +303,23 @@ TEST(RtxResidencyTest, theCacheKeepsNineTenthsOfWhatTheDemandLeaves) {
     const TextureIndex shown = world.texture("textures/shown.dds", 512, HoldTier::Shown);
     std::vector<TextureIndex> kept;
     kept.reserve(30);
-    for (std::uint32_t at = 0; at < 30; ++at)
+    for (std::uint32_t at = 0; at < 30; ++at) {
         kept.push_back(world.texture("textures/kept" + std::to_string(at) + ".dds", 4096, HoldTier::Kept));
+    }
     // Shown first, so they stand: what nothing demands is kept only where it stands. Under a share that takes
     // them all in a frame.
-    for (const TextureIndex texture : kept)
+    for (const TextureIndex texture : kept) {
         world.mExtra.push_back(world.mScene.holdTexture(texture, HoldTier::Shown));
+    }
     const Residency::Shares wide{ .mUploadBytes = 4096 * sMiB };
     world.frames(4, wide);
-    for (const TextureIndex texture : kept)
+    for (const TextureIndex texture : kept) {
         ASSERT_EQ(world.standingOf(texture), std::optional<std::uint8_t>(0));
+    }
 
-    for (TextureHold& hold : world.mExtra)
+    for (TextureHold& hold : world.mExtra) {
         world.mScene.drop(std::move(hold));
+    }
     world.mExtra.clear();
     constexpr std::uint64_t sCap = 10 * sChunk;
     world.mDevice.setCap(sCap);
@@ -358,8 +369,9 @@ TEST(RtxResidencyTest, whatRestsIsKeptByTheFrameItWasLastHeldOnAcrossScenes) {
         world.mResidency.closeFrame(world.mDevice);
         world.mFeed.nextFrame();
     };
-    for (std::uint32_t at = 0; at < 3; ++at)
+    for (std::uint32_t at = 0; at < 3; ++at) {
         frame();
+    }
     ASSERT_TRUE(world.mResidency.standsFrom(viewSlot, pictures, 0));
     view.standTexture(pictures, true);
     view.drop(std::move(hold));
@@ -1068,13 +1080,15 @@ TEST(RtxResidencyTest, aStructureADrainMovesIsCopiedTightAHandOverLater) {
     const SlotLedger& ledger = world.mResidency.getLedger();
     std::vector<osg::Vec3f> positions(2002);
     std::vector<std::uint32_t> indices;
-    for (std::uint32_t at = 0; at < 2000; ++at)
+    for (std::uint32_t at = 0; at < 2000; ++at) {
         indices.insert(indices.end(), { at, at + 1, at + 2 });
+    }
     std::vector<MeshIndex> meshes;
     for (std::uint32_t mesh = 0; mesh < 9; ++mesh) {
         // One geometry is one mesh, so each stands at a height of its own.
-        for (std::size_t at = 0; at < positions.size(); ++at)
+        for (std::size_t at = 0; at < positions.size(); ++at) {
             positions[at] = osg::Vec3f(static_cast<float>(at), static_cast<float>(at % 2), static_cast<float>(mesh));
+        }
         meshes.push_back(Testing::addMesh(world.mScene, MeshArrays{ .mPositions = positions, .mIndices = indices }));
         world.mMeshes.push_back(world.mScene.holdMesh(meshes.back(), HoldTier::Near));
     }
@@ -1098,10 +1112,12 @@ TEST(RtxResidencyTest, aStructureADrainMovesIsCopiedTightAHandOverLater) {
     ASSERT_NE(looseOf(meshes[7])->mSlot.mSlab, looseOf(meshes[8])->mSlot.mSlab);
     ASSERT_EQ(ledger.count().mPiecesFree, 61u) << "the two loose slabs and the tight one";
 
-    for (std::uint32_t at = 0; at < 23; ++at)
+    for (std::uint32_t at = 0; at < 23; ++at) {
         world.texture("textures/large" + std::to_string(at) + ".dds", 1024, HoldTier::Shown);
-    for (std::uint32_t at = 0; at < 23; ++at)
+    }
+    for (std::uint32_t at = 0; at < 23; ++at) {
         world.texture("textures/middling" + std::to_string(at) + ".dds", 512, HoldTier::Shown);
+    }
     world.texture("textures/small.dds", 256, HoldTier::Shown);
     world.frames(12, withheld);
     ASSERT_EQ(ledger.count().mPiecesFree, 0u);
@@ -1119,9 +1135,11 @@ TEST(RtxResidencyTest, aStructureADrainMovesIsCopiedTightAHandOverLater) {
 
     const auto copied = [&] {
         std::vector<CopyStructure> copies;
-        for (const ResidencyOp& op : world.mDevice.getLastOps())
-            if (const auto* copy = std::get_if<CopyStructure>(&op))
+        for (const ResidencyOp& op : world.mDevice.getLastOps()) {
+            if (const auto* copy = std::get_if<CopyStructure>(&op)) {
                 copies.push_back(*copy);
+            }
+        }
         return copies;
     };
     world.frame();
@@ -1145,9 +1163,10 @@ TEST(RtxResidencyTest, aStructureADrainMovesIsCopiedTightAHandOverLater) {
     EXPECT_EQ(second[0].mMesh, moved);
     EXPECT_EQ(second[0].mKind, StructureCopy::Compact);
     EXPECT_EQ(second[0].mFrom, first[0].mTo.mSlot);
-    for (const MeshIndex mesh : { moved, stayed })
+    for (const MeshIndex mesh : { moved, stayed }) {
         EXPECT_TRUE(
             std::holds_alternative<StructureTight>(world.mResidency.getStructure(SceneSlot::world(), mesh).mStanding));
+    }
     EXPECT_TRUE(ledger.isConsistent());
 
     // The drained piece comes free at its collect, and what wanted it stands in it.
@@ -1163,8 +1182,9 @@ TEST(RtxResidencyTest, aStructureADrainMovesIsCopiedTightAHandOverLater) {
 /// moving its two in one hand-over into another's free slots, each slot once, and every 256² stands.
 TEST(RtxResidencyTest, aDrainMovesEachOfItsSlotsOnce) {
     World world(sChunk);
-    for (std::uint32_t at = 0; at < 176; ++at)
+    for (std::uint32_t at = 0; at < 176; ++at) {
         world.texture("textures/fill" + std::to_string(at) + ".dds", 512, HoldTier::Shown);
+    }
     world.frames(12);
     const SlotLedger& ledger = world.mResidency.getLedger();
 
@@ -1185,8 +1205,9 @@ TEST(RtxResidencyTest, aDrainMovesEachOfItsSlotsOnce) {
     ASSERT_EQ(world.mTextures.size(), 32u) << "two in each of the chunk's sixteen slabs";
     ASSERT_EQ(ledger.count().mPiecesFree, 0u);
 
-    for (std::uint32_t at = 0; at < 300; ++at)
+    for (std::uint32_t at = 0; at < 300; ++at) {
         world.texture("textures/small" + std::to_string(at) + ".dds", 256, HoldTier::Shown);
+    }
     std::uint32_t frames = 0;
     std::uint32_t moved = 0;
     std::uint32_t mostInOne = 0;
@@ -1194,10 +1215,12 @@ TEST(RtxResidencyTest, aDrainMovesEachOfItsSlotsOnce) {
         ASSERT_LT(++frames, 200u) << "what is planned never stood";
         world.frame();
         std::uint32_t moves = 0;
-        for (const ResidencyOp& op : world.mDevice.getLastOps())
+        for (const ResidencyOp& op : world.mDevice.getLastOps()) {
             if (const auto* stand = std::get_if<StandImage>(&op);
-                stand != nullptr && stand->mFrom.has_value() && stand->mTexels == nullptr)
+                stand != nullptr && stand->mFrom.has_value() && stand->mTexels == nullptr) {
                 ++moves;
+            }
+        }
         moved += moves;
         mostInOne = std::max(mostInOne, moves);
         ASSERT_TRUE(ledger.isConsistent()) << "frame " << frames;
@@ -1209,8 +1232,9 @@ TEST(RtxResidencyTest, aDrainMovesEachOfItsSlotsOnce) {
     EXPECT_EQ(moved, 14u);
     EXPECT_EQ(mostInOne, 2u);
     EXPECT_EQ(world.mResidency.getReport().mStarvedTextures, 0u);
-    for (std::size_t at = 32; at < world.mTextures.size(); ++at)
+    for (std::size_t at = 32; at < world.mTextures.size(); ++at) {
         EXPECT_EQ(world.standingOf(world.mTextures[at].get()), std::optional<std::uint8_t>(0));
+    }
 }
 
 /// **A drain takes a slab whoever owns its slots, and a scene is handed over while it holds room up**: a view's
@@ -1250,14 +1274,16 @@ TEST(RtxResidencyTest, aDrainTakesAnotherScenesSlabAndTheSceneIsHandedOverWhileI
             images.push_back(chainOf(name, 512));
             holds.push_back(view.takeTexture(HoldTier::Shown, VFS::Path::NormalizedView(name.c_str()), *images.back()));
         }
-        for (std::uint32_t frame = 0; frame < 16; ++frame)
+        for (std::uint32_t frame = 0; frame < 16; ++frame) {
             viewFrame();
+        }
         std::vector<std::uint32_t> keptIn;
         for (std::size_t at = holds.size(); at-- > 0;) {
             const auto* stands
                 = std::get_if<TextureStands>(&world.mResidency.getTexture(viewSlot, holds[at].get()).mStanding);
-            if (stands == nullptr)
+            if (stands == nullptr) {
                 continue;
+            }
             const auto slab = static_cast<std::size_t>(stands->mSlot.mSlab.at());
             keptIn.resize(std::max(keptIn.size(), slab + 1), 0);
             if (keptIn[slab] < 2) {
@@ -1267,15 +1293,17 @@ TEST(RtxResidencyTest, aDrainTakesAnotherScenesSlabAndTheSceneIsHandedOverWhileI
             view.drop(std::move(holds[at]));
             holds.erase(holds.begin() + static_cast<std::ptrdiff_t>(at));
         }
-        for (std::uint32_t frame = 0; frame < 4; ++frame)
+        for (std::uint32_t frame = 0; frame < 4; ++frame) {
             viewFrame();
+        }
         ASSERT_EQ(holds.size(), 32u);
         ASSERT_EQ(world.mDevice.getBlocksHeld(), 1u);
         ASSERT_FALSE(world.mResidency.holdsRoom(viewSlot));
         world.mDevice.setCap(sChunk + sChunk / 2);
 
-        for (std::uint32_t at = 0; at < 300; ++at)
+        for (std::uint32_t at = 0; at < 300; ++at) {
             world.texture("textures/small" + std::to_string(at) + ".dds", 256, HoldTier::Shown);
+        }
         std::uint32_t frames = 0;
         std::uint32_t waited = 0;
         std::uint32_t viewHanded = 0;
@@ -1292,8 +1320,9 @@ TEST(RtxResidencyTest, aDrainTakesAnotherScenesSlabAndTheSceneIsHandedOverWhileI
             world.mFeed.nextFrame();
         } while (!world.mResidency.isSettled(SceneSlot::world(), HoldTier::Shown));
 
-        for (const TextureHold& small : world.mTextures)
+        for (const TextureHold& small : world.mTextures) {
             EXPECT_TRUE(world.standingOf(small.get()).has_value());
+        }
         if (handed) {
             EXPECT_GT(viewHanded, 0u) << "no drain took a slab of the view's";
             EXPECT_EQ(waited, 0u) << "the world's hand-over met a slot the view had a frame to move";
@@ -1307,8 +1336,9 @@ TEST(RtxResidencyTest, aDrainTakesAnotherScenesSlabAndTheSceneIsHandedOverWhileI
         }
         EXPECT_TRUE(world.mResidency.getLedger().isConsistent());
 
-        for (TextureHold& hold : holds)
+        for (TextureHold& hold : holds) {
             view.drop(std::move(hold));
+        }
         world.mResidency.forgetScene(viewSlot, world.mFeed, world.mDevice);
     }
 }
@@ -1329,18 +1359,20 @@ TEST(RtxResidencyTest, aSceneHoldsRoomWhileItStandsWhatThePlanLowers) {
     const auto frame = [&](const bool handView) {
         world.mResidency.openFrame(world.mDevice, world.mFeed, world.mStep);
         std::ignore = world.mResidency.handOver(world.handing(Residency::Shares::whole()));
-        if (handView)
+        if (handView) {
             std::ignore = world.mResidency.handOver(Residency::HandOver{ .mDevice = world.mDevice,
                 .mSlot = viewSlot,
                 .mScene = view,
                 .mFeed = world.mFeed,
                 .mShares = Residency::Shares::whole() });
+        }
         world.mResidency.closeFrame(world.mDevice);
         world.mFeed.nextFrame();
     };
     world.texture("textures/world.dds", 1024, HoldTier::Shown);
-    for (std::uint32_t at = 0; at < 4; ++at)
+    for (std::uint32_t at = 0; at < 4; ++at) {
         frame(true);
+    }
     const auto standing = [&] { return world.mResidency.getTexturePlan(viewSlot, hold.get()).mStanding; };
     ASSERT_EQ(standing(), std::optional<std::uint8_t>(0));
     ASSERT_EQ(world.mDevice.getBlocksHeld(), 2u);
@@ -1352,8 +1384,9 @@ TEST(RtxResidencyTest, aSceneHoldsRoomWhileItStandsWhatThePlanLowers) {
         EXPECT_TRUE(world.mResidency.holdsRoom(viewSlot)) << "frame " << at;
         EXPECT_EQ(standing(), std::optional<std::uint8_t>(0)) << "lowered by a hand-over of another scene";
     }
-    for (std::uint32_t at = 0; at < 4; ++at)
+    for (std::uint32_t at = 0; at < 4; ++at) {
         frame(world.mResidency.holdsRoom(viewSlot));
+    }
     EXPECT_EQ(standing(), std::optional<std::uint8_t>(1));
     EXPECT_FALSE(world.mResidency.holdsRoom(viewSlot));
     EXPECT_EQ(world.mDevice.getBlocksHeld(), 1u);
@@ -1503,10 +1536,12 @@ TEST(RtxResidencyTest, aDeferralWaitsTwiceTheLastAtTheMostAndIsNotMissing) {
         ASSERT_LT(frame, 1000u);
         const std::size_t before = world.mFeed.getAsked().size();
         world.frame();
-        if (world.mFeed.getAsked().size() != before)
+        if (world.mFeed.getAsked().size() != before) {
             askedAt.push_back(frame);
-        if (world.standingOf(texture).has_value())
+        }
+        if (world.standingOf(texture).has_value()) {
             break;
+        }
         const bool deferred = world.residentOf(texture).mDeferred.has_value();
         EXPECT_EQ(world.mLack.mDeferredTextures, deferred ? 1u : 0u) << frame;
         EXPECT_EQ(world.mLack.mShown, deferred ? MissingResidents{} : MissingResidents{ .mAsked = 1 }) << frame;
@@ -1514,8 +1549,9 @@ TEST(RtxResidencyTest, aDeferralWaitsTwiceTheLastAtTheMostAndIsNotMissing) {
         EXPECT_FALSE(world.mResidency.isSettled(SceneSlot::world(), HoldTier::Shown)) << frame;
     }
     std::vector<std::uint32_t> apart;
-    for (std::size_t at = 1; at < askedAt.size(); ++at)
+    for (std::size_t at = 1; at < askedAt.size(); ++at) {
         apart.push_back(askedAt[at] - askedAt[at - 1]);
+    }
     EXPECT_EQ(apart, (std::vector<std::uint32_t>{ 2, 3, 5, 9, 17, 33, 65, 129, 257, 257 }));
     EXPECT_EQ(world.residentOf(texture).mDeferred, std::nullopt);
     EXPECT_EQ(world.mLack.mDeferredTextures, 0u);
@@ -1644,10 +1680,12 @@ TEST(RtxResidencyTest, aCapThatFallsOnAFullArenaLowersThroughAChunkInTransit) {
     wide.reserve(11);
     std::vector<TextureIndex> narrow;
     narrow.reserve(44);
-    for (std::uint32_t at = 0; at < 11; ++at)
+    for (std::uint32_t at = 0; at < 11; ++at) {
         wide.push_back(world.texture("textures/wide" + std::to_string(at) + ".dds", 2048, HoldTier::Shown));
-    for (std::uint32_t at = 0; at < 44; ++at)
+    }
+    for (std::uint32_t at = 0; at < 44; ++at) {
         narrow.push_back(world.texture("textures/narrow" + std::to_string(at) + ".dds", 1024, HoldTier::Shown));
+    }
     world.frames(8, Residency::Shares::whole());
     ASSERT_TRUE(world.mResidency.isSettled(SceneSlot::world(), HoldTier::Shown));
     ASSERT_EQ(world.mDevice.getBlocksHeld(), 2u);
@@ -1663,10 +1701,12 @@ TEST(RtxResidencyTest, aCapThatFallsOnAFullArenaLowersThroughAChunkInTransit) {
     } while (!world.mResidency.isSettled(SceneSlot::world(), HoldTier::Shown) || world.mDevice.getBlocksHeld() > 1);
 
     EXPECT_EQ(blocksMost, 3u) << "the two chunks and the one in transit";
-    for (const TextureIndex texture : wide)
+    for (const TextureIndex texture : wide) {
         EXPECT_EQ(world.standingOf(texture), std::optional<std::uint8_t>(2));
-    for (std::size_t at = 0; at < narrow.size(); ++at)
+    }
+    for (std::size_t at = 0; at < narrow.size(); ++at) {
         EXPECT_EQ(world.standingOf(narrow[at]), std::optional<std::uint8_t>(at < 11 ? 1 : 0)) << "1024² " << at;
+    }
     EXPECT_EQ(world.mResidency.getLedger().count().mSlotsLive, 55u);
     EXPECT_EQ(world.mResidency.getLedger().count().mPiecesFree, 8u);
     EXPECT_EQ(world.mResidency.getReport().mStarvedTextures, 0u);
@@ -1707,8 +1747,9 @@ TEST(RtxArenaBlocksTest, theTransitChunkIsHeldToTheCapForWhatTakesMemoryAlone) {
         ledger.commit(ledger.reserve(ledger.classOf(SlotKind::Image, sMiB, 1), SlotOwner{ 0 }));
         const PlanCounts counts(layout);
         ArenaBlocks blocks;
-        for (const Use use : cases[at].mWanted)
+        for (const Use use : cases[at].mWanted) {
             blocks.wantTransit(layout.placeOf(arena), use);
+        }
         blocks.close(ArenaBlocks::Closing{
             .mDevice = device, .mLedger = ledger, .mCounts = counts, .mCapBytes = cases[at].mCapBytes });
         EXPECT_EQ(device.getBlocksAsked(), cases[at].mAsked);
@@ -1745,9 +1786,10 @@ TEST(RtxResidencyTest, theContractHoldsOverRandomPlans) {
                 }
                 break;
             case 2:
-                if (!world.mTextures.empty())
+                if (!world.mTextures.empty()) {
                     extra.push_back(world.mScene.holdTexture(
                         world.mTextures[random() % world.mTextures.size()].get(), HoldTier::Shown));
+                }
                 break;
             case 3:
                 if (!extra.empty()) {
@@ -1769,17 +1811,21 @@ TEST(RtxResidencyTest, theContractHoldsOverRandomPlans) {
         ASSERT_LE(report.mTightCopies, shares.mTightCopies) << "frame " << frame;
         // An upload is issued while any of the share is left, so all but the frame's last stand under it.
         std::uint64_t lastUpload = 0;
-        for (const ResidencyOp& op : world.mDevice.getLastOps())
+        for (const ResidencyOp& op : world.mDevice.getLastOps()) {
             if (const auto* stand = std::get_if<StandImage>(&op);
-                stand != nullptr && stand->mTexels != nullptr && stand->mTexels->mSource == TextureSource::File)
+                stand != nullptr && stand->mTexels != nullptr && stand->mTexels->mSource == TextureSource::File) {
                 lastUpload = world.mResidency.getLedger().getStrideBytes(
                     world.mResidency.getLedger().getClassOf(stand->mTo.mSlot));
-        if (report.mBytesUploaded > 0)
+            }
+        }
+        if (report.mBytesUploaded > 0) {
             ASSERT_LT(report.mBytesUploaded - lastUpload, shares.mUploadBytes) << "frame " << frame;
+        }
     }
 
-    for (TextureHold& hold : extra)
+    for (TextureHold& hold : extra) {
         world.mScene.drop(std::move(hold));
+    }
     extra.clear();
     world.mDevice.setCap(64 * sChunk);
     std::uint32_t frames = 0;

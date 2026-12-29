@@ -15,25 +15,28 @@ void addLockableBindings(sol::table lockable) {
     lockable["isLocked"] = [](const Object& object) { return object.ptr().getCellRef().isLocked(); };
     lockable["getKeyRecord"] = [](const Object& object) -> sol::optional<const ESM::Miscellaneous*> {
         ESM::RefId key = object.ptr().getCellRef().getKey();
-        if (key.empty())
+        if (key.empty()) {
             return sol::nullopt;
+        }
         return MWBase::Environment::get().getESMStore()->get<ESM::Miscellaneous>().find(key);
     };
     lockable["lock"] = [](const GObject& object, sol::optional<std::int32_t> lockLevel) {
         std::int32_t level = 1;
 
-        if (lockLevel)
+        if (lockLevel) {
             level = lockLevel.value();
-        else if (object.ptr().getCellRef().getLockLevel() < 0)
+        } else if (object.ptr().getCellRef().getLockLevel() < 0) {
             level = -object.ptr().getCellRef().getLockLevel();
-        else if (object.ptr().getCellRef().getLockLevel() > 0)
+        } else if (object.ptr().getCellRef().getLockLevel() > 0) {
             level = object.ptr().getCellRef().getLockLevel();
+        }
 
         object.ptr().getCellRef().lock(level);
     };
     lockable["unlock"] = [](const GObject& object) {
-        if (!object.ptr().getCellRef().isLocked())
+        if (!object.ptr().getCellRef().isLocked()) {
             return;
+        }
         object.ptr().getCellRef().unlock();
     };
     lockable["setTrapSpell"] = [](const GObject& object, const sol::object& spellOrId) {
@@ -41,9 +44,9 @@ void addLockableBindings(sol::table lockable) {
             object.ptr().getCellRef().setTrap(ESM::RefId()); // remove the trap value
             return;
         }
-        if (spellOrId.is<ESM::Spell>())
+        if (spellOrId.is<ESM::Spell>()) {
             object.ptr().getCellRef().setTrap(spellOrId.as<const ESM::Spell*>()->mId);
-        else {
+        } else {
             ESM::RefId spellId = ESM::RefId::deserializeText(LuaUtil::cast<std::string_view>(spellOrId));
             const auto& spellStore = MWBase::Environment::get().getESMStore()->get<ESM::Spell>();
             const ESM::Spell* spell = spellStore.find(spellId);
@@ -55,9 +58,9 @@ void addLockableBindings(sol::table lockable) {
             object.ptr().getCellRef().setKey(ESM::RefId()); // remove the trap value
             return;
         }
-        if (itemOrRecordId.is<ESM::Miscellaneous>())
+        if (itemOrRecordId.is<ESM::Miscellaneous>()) {
             object.ptr().getCellRef().setKey(itemOrRecordId.as<const ESM::Miscellaneous*>()->mId);
-        else {
+        } else {
             ESM::RefId miscId = ESM::RefId::deserializeText(LuaUtil::cast<std::string_view>(itemOrRecordId));
             const auto& keyStore = MWBase::Environment::get().getESMStore()->get<ESM::Miscellaneous>();
             const ESM::Miscellaneous* key = keyStore.find(miscId);
@@ -66,8 +69,9 @@ void addLockableBindings(sol::table lockable) {
     };
     lockable["getTrapSpell"] = [](sol::this_state lua, const Object& o) -> sol::optional<const ESM::Spell*> {
         ESM::RefId trap = o.ptr().getCellRef().getTrap();
-        if (trap.empty())
+        if (trap.empty()) {
             return sol::nullopt;
+        }
         return MWBase::Environment::get().getESMStore()->get<ESM::Spell>().find(trap);
     };
 }

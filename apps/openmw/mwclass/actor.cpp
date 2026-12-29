@@ -22,8 +22,9 @@ void Actor::adjustPosition(const MWWorld::Ptr& ptr, bool force) const {
 void Actor::insertObject(const MWWorld::Ptr& ptr, const std::string& model, const osg::Quat& rotation,
     MWPhysics::PhysicsSystem& physics) const {
     physics.addActor(ptr, VFS::Path::toNormalized(model));
-    if (getCreatureStats(ptr).isDeadAndDeathAnimationFinished())
+    if (getCreatureStats(ptr).isDeadAndDeathAnimationFinished()) {
         MWBase::Environment::get().getWorld()->enableActorCollision(ptr, false);
+    }
 }
 
 bool Actor::useAnim() const {
@@ -43,8 +44,9 @@ float Actor::getEncumbrance(const MWWorld::Ptr& ptr) const {
     float weight = getContainerStore(ptr).getWeight();
     const MWMechanics::MagicEffects& effects = getCreatureStats(ptr).getMagicEffects();
     weight -= effects.getOrDefault(MWMechanics::EffectKey(ESM::MagicEffect::Feather)).getMagnitude();
-    if (ptr != MWMechanics::getPlayer() || !MWBase::Environment::get().getWorld()->getGodModeState())
+    if (ptr != MWMechanics::getPlayer() || !MWBase::Environment::get().getWorld()->getGodModeState()) {
         weight += effects.getOrDefault(MWMechanics::EffectKey(ESM::MagicEffect::Burden)).getMagnitude();
+    }
     return (weight < 0) ? 0.0f : weight;
 }
 
@@ -59,8 +61,9 @@ bool Actor::isActor() const {
 float Actor::getCurrentSpeed(const MWWorld::Ptr& ptr) const {
     const MWMechanics::Movement& movementSettings = ptr.getClass().getMovementSettings(ptr);
     float moveSpeed = this->getMaxSpeed(ptr) * movementSettings.mSpeedFactor;
-    if (movementSettings.mIsStrafing)
+    if (movementSettings.mIsStrafing) {
         moveSpeed *= 0.75f;
+    }
     return moveSpeed;
 }
 

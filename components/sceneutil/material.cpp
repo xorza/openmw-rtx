@@ -52,8 +52,9 @@ void Material::setStateSet(osg::StateSet* stateset, osg::StateAttribute::Overrid
 void Material::updateStateSet(osg::StateSet* stateset) const {
     auto replace = [&](const osg::ref_ptr<osg::Uniform>& uniform) {
         osg::StateAttribute::OverrideValue overrideValue = osg::StateAttribute::ON;
-        if (const osg::StateSet::RefUniformPair* replaced = stateset->getUniformPair(uniform->getName()))
+        if (const osg::StateSet::RefUniformPair* replaced = stateset->getUniformPair(uniform->getName())) {
             overrideValue = replaced->second;
+        }
         stateset->addUniform(uniform, overrideValue);
     };
 

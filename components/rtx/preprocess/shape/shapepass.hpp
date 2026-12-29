@@ -107,27 +107,32 @@ struct ContentCodec<ShapePass::Output>
                 return;
             }
             ContentBytes::put(into, static_cast<std::uint32_t>(indices.size()));
-            for (const std::uint32_t index : indices)
+            for (const std::uint32_t index : indices) {
                 ContentBytes::put(into, static_cast<std::uint16_t>(index));
+            }
         };
         putIndices(shape.mKept);
         ContentBytes::put(into, static_cast<std::uint32_t>(shape.mNormals.size()));
-        for (const osg::Vec3f& normal : shape.mNormals)
+        for (const osg::Vec3f& normal : shape.mNormals) {
             ContentBytes::put(into, Shaders::packNormal(normal));
+        }
         putIndices(shape.mSources);
     }
 
     static bool decode(std::span<const std::byte> from, ShapePass::Output& shape) {
         std::uint8_t findings = 0;
-        if (!ContentBytes::take(from, findings) || findings > 15u)
+        if (!ContentBytes::take(from, findings) || findings > 15u) {
             return false;
+        }
         const bool narrow = (findings & 8u) != 0;
         const auto takeIndices = [&](std::vector<std::uint32_t>& indices) {
-            if (!narrow)
+            if (!narrow) {
                 return ContentBytes::takeRun(from, indices);
+            }
             std::uint32_t count = 0;
-            if (!ContentBytes::take(from, count) || from.size() / sizeof(std::uint16_t) < count)
+            if (!ContentBytes::take(from, count) || from.size() / sizeof(std::uint16_t) < count) {
                 return false;
+            }
             indices.resize(count);
             for (std::uint32_t& index : indices) {
                 std::uint16_t narrowed = 0;
@@ -138,16 +143,18 @@ struct ContentCodec<ShapePass::Output>
         };
         std::uint32_t normals = 0;
         if (!takeIndices(shape.mKept) || !ContentBytes::take(from, normals)
-            || from.size() / sizeof(std::uint32_t) < normals)
+            || from.size() / sizeof(std::uint32_t) < normals) {
             return false;
+        }
         shape.mNormals.resize(normals);
         for (osg::Vec3f& normal : shape.mNormals) {
             std::uint32_t word = 0;
             ContentBytes::take(from, word);
             normal = Shaders::unpackNormal(word);
         }
-        if (!takeIndices(shape.mSources) || !from.empty())
+        if (!takeIndices(shape.mSources) || !from.empty()) {
             return false;
+        }
 
         shape.mShape = FoldedShape{
             .mSheet = (findings & 1u) != 0, .mFolded = (findings & 2u) != 0, .mPocketed = (findings & 4u) != 0

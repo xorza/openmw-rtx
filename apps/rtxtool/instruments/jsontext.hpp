@@ -24,11 +24,13 @@ std::string jsonSignificant(double value, std::int32_t digits);
 /// Null where there is no value, and a fraction through `jsonNumber` like every other.
 template <class T>
 std::string jsonOptional(const std::optional<T>& value) {
-    if (!value.has_value())
+    if (!value.has_value()) {
         return "null";
-    if constexpr (std::is_floating_point_v<T>)
+    }
+    if constexpr (std::is_floating_point_v<T>) {
         return jsonNumber(*value, 4);
-    else
+    } else {
         return std::format("{}", *value);
+    }
 }
 } // namespace RtxTool

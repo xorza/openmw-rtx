@@ -33,8 +33,9 @@ void Enchanting::setOldItem(const MWWorld::Ptr& oldItem) {
     mObjectType = 0;
     if (!itemEmpty()) {
         mObjectType = mOldItemPtr.getType();
-        if (mObjectType == ESM::Weapon::sRecordId)
+        if (mObjectType == ESM::Weapon::sRecordId) {
             mWeaponType = mOldItemPtr.get<ESM::Weapon>()->mBase->mData.mType;
+        }
     }
 }
 
@@ -67,13 +68,15 @@ bool Enchanting::create() {
 
     // Exception for Azura Star, new one will be added after enchanting
     auto azurasStarId = ESM::RefId::stringRefId("Misc_SoulGem_Azura");
-    if (mSoulGemPtr.get<ESM::Miscellaneous>()->mBase->mId == azurasStarId)
+    if (mSoulGemPtr.get<ESM::Miscellaneous>()->mBase->mId == azurasStarId) {
         store.add(azurasStarId, 1);
+    }
 
     if (mSelfEnchanting) {
         auto& prng = MWBase::Environment::get().getWorld()->getPrng();
-        if (getEnchantChance() <= (Misc::Rng::roll0to99(prng)))
+        if (getEnchantChance() <= (Misc::Rng::roll0to99(prng))) {
             return false;
+        }
 
         mEnchanter.getClass().skillUsageSucceeded(mEnchanter, ESM::Skill::Enchant, ESM::Skill::Enchant_CreateMagicItem);
     }
@@ -82,22 +85,25 @@ bool Enchanting::create() {
 
     std::int32_t count = getEnchantItemsCount();
 
-    if (mCastStyle == ESM::Enchantment::ConstantEffect)
+    if (mCastStyle == ESM::Enchantment::ConstantEffect) {
         enchantment.mData.mCharge = 0;
-    else
+    } else {
         enchantment.mData.mCharge = getGemCharge() / count;
+    }
 
     // Try to find a dynamic enchantment with the same stats, create a new one if not found.
     const ESM::Enchantment* enchantmentPtr = getRecord(enchantment);
-    if (enchantmentPtr == nullptr)
+    if (enchantmentPtr == nullptr) {
         enchantmentPtr = MWBase::Environment::get().getESMStore()->insert(enchantment);
+    }
 
     // Apply the enchantment
     const ESM::RefId& newItemId
         = mOldItemPtr.getClass().applyEnchantment(mOldItemPtr, enchantmentPtr->mId, getGemCharge(), mNewItemName);
 
-    if (!mSelfEnchanting)
+    if (!mSelfEnchanting) {
         payForEnchantment(count);
+    }
 
     // Add the new item to player inventory and remove the old one
     store.remove(mOldItemPtr, count);
@@ -107,8 +113,9 @@ bool Enchanting::create() {
 }
 
 void Enchanting::nextCastStyle() {
-    if (itemEmpty())
+    if (itemEmpty()) {
         return;
+    }
 
     const bool powerfulSoul = getGemCharge() >= MWBase::Environment::get()
                                                     .getESMStore()
@@ -118,8 +125,9 @@ void Enchanting::nextCastStyle() {
     if ((mObjectType == ESM::Armor::sRecordId) || (mObjectType == ESM::Clothing::sRecordId)) { // Armor or Clothing
         switch (mCastStyle) {
             case ESM::Enchantment::WhenUsed:
-                if (powerfulSoul)
+                if (powerfulSoul) {
                     mCastStyle = ESM::Enchantment::ConstantEffect;
+                }
                 return;
             default: // takes care of Constant effect too
                 mCastStyle = ESM::Enchantment::WhenUsed;
@@ -129,19 +137,22 @@ void Enchanting::nextCastStyle() {
         ESM::WeaponType::Class weapclass = MWMechanics::getWeaponType(mWeaponType)->mWeaponClass;
         switch (mCastStyle) {
             case ESM::Enchantment::WhenStrikes:
-                if (weapclass == ESM::WeaponType::Melee || weapclass == ESM::WeaponType::Ranged)
+                if (weapclass == ESM::WeaponType::Melee || weapclass == ESM::WeaponType::Ranged) {
                     mCastStyle = ESM::Enchantment::WhenUsed;
+                }
                 return;
             case ESM::Enchantment::WhenUsed:
-                if (powerfulSoul && weapclass != ESM::WeaponType::Ammo && weapclass != ESM::WeaponType::Thrown)
+                if (powerfulSoul && weapclass != ESM::WeaponType::Ammo && weapclass != ESM::WeaponType::Thrown) {
                     mCastStyle = ESM::Enchantment::ConstantEffect;
-                else if (weapclass != ESM::WeaponType::Ranged)
+                } else if (weapclass != ESM::WeaponType::Ranged) {
                     mCastStyle = ESM::Enchantment::WhenStrikes;
+                }
                 return;
             default: // takes care of Constant effect too
                 mCastStyle = ESM::Enchantment::WhenUsed;
-                if (weapclass != ESM::WeaponType::Ranged)
+                if (weapclass != ESM::WeaponType::Ranged) {
                     mCastStyle = ESM::Enchantment::WhenStrikes;
+                }
                 return;
         }
     } else if (mObjectType == ESM::Book::sRecordId) { // Scroll or Book
@@ -169,8 +180,9 @@ void Enchanting::nextCastStyle() {
  */
 std::vector<float> Enchanting::getEffectCosts() const {
     std::vector<float> costs;
-    if (mEffectList.mList.empty())
+    if (mEffectList.mList.empty()) {
         return costs;
+    }
 
     costs.reserve(mEffectList.mList.size());
     const MWWorld::ESMStore& store = *MWBase::Environment::get().getESMStore();
@@ -185,16 +197,18 @@ std::vector<float> Enchanting::getEffectCosts() const {
         std::int32_t magMax = std::max(1, effect.mData.mMagnMax);
         std::int32_t area = std::max(1, effect.mData.mArea);
         auto duration = static_cast<float>(effect.mData.mDuration);
-        if (mCastStyle == ESM::Enchantment::ConstantEffect)
+        if (mCastStyle == ESM::Enchantment::ConstantEffect) {
             duration = fEnchantmentConstantDurationMult;
+        }
 
         cost += (static_cast<float>((magMin + magMax)) * duration + static_cast<float>(area)) * baseCost
             * fEffectCostMult * 0.05f;
 
         cost = std::max(1.f, cost);
 
-        if (effect.mData.mRange == ESM::RT_Target)
+        if (effect.mData.mRange == ESM::RT_Target) {
             cost *= 1.5f;
+        }
 
         costs.push_back(cost);
     }
@@ -204,8 +218,9 @@ std::vector<float> Enchanting::getEffectCosts() const {
 
 float Enchanting::getEnchantPoints(bool precise) const {
     float enchantmentCost = 0.f;
-    for (float cost : getEffectCosts())
+    for (float cost : getEffectCosts()) {
         enchantmentCost += precise ? cost : std::floor(cost);
+    }
 
     return enchantmentCost;
 }
@@ -216,16 +231,19 @@ const ESM::Enchantment* Enchanting::getRecord(const ESM::Enchantment& toFind) co
     MWWorld::Store<ESM::Enchantment>::iterator iter(enchantments.begin());
     iter += static_cast<std::ptrdiff_t>((enchantments.getSize() - enchantments.getDynamicSize()));
     for (; iter != enchantments.end(); ++iter) {
-        if (iter->mEffects.mList.size() != toFind.mEffects.mList.size())
+        if (iter->mEffects.mList.size() != toFind.mEffects.mList.size()) {
             continue;
+        }
 
         if (iter->mData.mFlags != toFind.mData.mFlags || iter->mData.mType != toFind.mData.mType
-            || iter->mData.mCost != toFind.mData.mCost || iter->mData.mCharge != toFind.mData.mCharge)
+            || iter->mData.mCost != toFind.mData.mCost || iter->mData.mCharge != toFind.mData.mCharge) {
             continue;
+        }
 
         // Don't choose an ID that came from the content files, would have unintended side effects
-        if (!enchantments.isDynamic(iter->mId))
+        if (!enchantments.isDynamic(iter->mId)) {
             continue;
+        }
 
         bool mismatch = false;
 
@@ -237,16 +255,18 @@ const ESM::Enchantment* Enchanting::getRecord(const ESM::Enchantment& toFind) co
             }
         }
 
-        if (!mismatch)
+        if (!mismatch) {
             return &(*iter);
+        }
     }
 
     return nullptr;
 }
 
 std::int32_t Enchanting::getBaseCastCost() const {
-    if (mCastStyle == ESM::Enchantment::ConstantEffect)
+    if (mCastStyle == ESM::Enchantment::ConstantEffect) {
         return 0;
+    }
 
     return static_cast<std::int32_t>(getEnchantPoints(false));
 }
@@ -258,14 +278,16 @@ std::int32_t Enchanting::getEffectiveCastCost() const {
 }
 
 std::int32_t Enchanting::getEnchantPrice(std::int32_t count) const {
-    if (mEnchanter.isEmpty())
+    if (mEnchanter.isEmpty()) {
         return 0;
+    }
 
     // Use the final effect's accumulated cost
     float finalEffectCost = 0.f;
     std::vector<float> effectCosts = getEffectCosts();
-    if (!effectCosts.empty())
+    if (!effectCosts.empty()) {
         finalEffectCost = effectCosts.back();
+    }
 
     float priceMultipler = MWBase::Environment::get()
                                .getESMStore()
@@ -280,20 +302,24 @@ std::int32_t Enchanting::getEnchantPrice(std::int32_t count) const {
 
 std::int32_t Enchanting::getGemCharge() const {
     const MWWorld::ESMStore& store = *MWBase::Environment::get().getESMStore();
-    if (soulEmpty())
+    if (soulEmpty()) {
         return 0;
-    if (mSoulGemPtr.getCellRef().getSoul().empty())
+    }
+    if (mSoulGemPtr.getCellRef().getSoul().empty()) {
         return 0;
+    }
     const ESM::Creature* soul = store.get<ESM::Creature>().search(mSoulGemPtr.getCellRef().getSoul());
-    if (soul)
+    if (soul) {
         return soul->mData.mSoul;
-    else
+    } else {
         return 0;
+    }
 }
 
 std::int32_t Enchanting::getMaxEnchantValue() const {
-    if (itemEmpty())
+    if (itemEmpty()) {
         return 0;
+    }
 
     const MWWorld::ESMStore& store = *MWBase::Environment::get().getESMStore();
 
@@ -332,8 +358,9 @@ std::int32_t Enchanting::getEnchantChance() const {
                       * static_cast<float>(getEnchantItemsCount())
                   + 0.2f * b + 0.1f * c)
         * stats.getFatigueTerm();
-    if (mCastStyle == ESM::Enchantment::ConstantEffect)
+    if (mCastStyle == ESM::Enchantment::ConstantEffect) {
         x *= fEnchantmentConstantChanceMult;
+    }
 
     return static_cast<std::int32_t>(x);
 }
@@ -358,8 +385,9 @@ std::int32_t Enchanting::getEnchantItemsCount() const {
 float Enchanting::getTypeMultiplier() const {
     if (Settings::game().mProjectilesEnchantMultiplier > 0 && !mWeaponType.empty() && getEnchantPoints() > 0) {
         ESM::WeaponType::Class weapclass = MWMechanics::getWeaponType(mWeaponType)->mWeaponClass;
-        if (weapclass == ESM::WeaponType::Thrown || weapclass == ESM::WeaponType::Ammo)
+        if (weapclass == ESM::WeaponType::Thrown || weapclass == ESM::WeaponType::Ammo) {
             return 0.125f;
+        }
     }
 
     return 1.f;

@@ -32,10 +32,12 @@ std::filesystem::path expectationsFile(const std::string_view name) {
 HarnessShaders::HarnessShaders(const Verb verb, const bool source, const std::filesystem::path& named) {
     const bool census = policyOf(verb).mShaders == VerbShaders::Counting;
     if (!named.empty()) {
-        if (source)
+        if (source) {
             throw LineRefused("--shaders names a set, and --shader-source the build's own with its source");
-        if (census)
+        }
+        if (census) {
             throw LineRefused("--shaders names a set that counts nothing, and this verb reads the census's modules");
+        }
         mName = Files::pathToUnicodeString(named.filename());
         mFolder.emplace(named, false);
         return;
@@ -46,8 +48,9 @@ HarnessShaders::HarnessShaders(const Verb verb, const bool source, const std::fi
             : (source ? OPENMW_RTX_SPIRV_SOURCE_DIR : OPENMW_RTX_SPIRV_DIR));
     mName = Files::pathToUnicodeString(folder.filename());
     // The game's own where it is the game's set, so a measured run times the very modules it ships.
-    if (source || census)
+    if (source || census) {
         mFolder.emplace(folder, census);
+    }
 }
 
 const Rtx::ShaderSet& HarnessShaders::getSet() const {

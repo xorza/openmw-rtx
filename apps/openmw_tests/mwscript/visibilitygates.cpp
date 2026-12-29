@@ -94,10 +94,12 @@ class GlobalsContext final : public TestCompilerContext
 public:
     char getGlobalType(const std::string& name) const override {
         using Misc::StringUtils::ciEqual;
-        if (ciEqual(name, "gamehour"))
+        if (ciEqual(name, "gamehour")) {
             return 'f';
-        if (ciEqual(name, "tally"))
+        }
+        if (ciEqual(name, "tally")) {
             return 'l';
+        }
         return ciEqual(name, "stronghold") || ciEqual(name, "flag") ? 's' : ' ';
     }
 
@@ -110,16 +112,19 @@ class FakeReads final : public MWScript::VisibilityReads
 {
 public:
     char getGlobalType(std::string_view name) const override {
-        if (mFloats.contains(name))
+        if (mFloats.contains(name)) {
             return 'f';
-        if (mLongs.contains(name))
+        }
+        if (mLongs.contains(name)) {
             return 'l';
+        }
         return mGlobals.contains(name) ? 's' : ' ';
     }
 
     std::int32_t getGlobalInt(std::string_view name) const override {
-        if (const auto found = mLongs.find(name); found != mLongs.end())
+        if (const auto found = mLongs.find(name); found != mLongs.end()) {
             return found->second;
+        }
         const auto found = mGlobals.find(name);
         return found != mGlobals.end() ? found->second : 0;
     }
@@ -182,8 +187,9 @@ public:
 
     /// What the last `run` left the one name it toggled, or nothing where it named none.
     std::optional<GateState> plank() const {
-        if (mNamed.empty())
+        if (mNamed.empty()) {
             return std::nullopt;
+        }
         EXPECT_EQ(mNamed.size(), 1u);
         EXPECT_EQ(mNamed[0].mName, ESM::RefId::stringRefId("plank"));
         return mNamed[0].mState;
@@ -199,8 +205,9 @@ public:
 
         std::optional<MWScript::GateScript> compiled(const ESM::RefId& id) override {
             const ESM::Script* record = mStore.get<ESM::Script>().search(id);
-            if (record == nullptr)
+            if (record == nullptr) {
                 return std::nullopt;
+            }
             const Compiled& kept = mKept.emplace_back(mTest.compile(record->mScriptText));
             return MWScript::GateScript{ .mProgram = &kept.mProgram, .mLocals = &kept.mLocals };
         }
@@ -450,8 +457,9 @@ TEST_F(VisibilityGatesTest, aScriptGatesWhatItTogglesBesideItAndMovesWithItsInpu
 
         std::optional<MWScript::GateScript> compiled(const ESM::RefId& id) override {
             const ESM::Script* record = mStore.get<ESM::Script>().search(id);
-            if (record == nullptr)
+            if (record == nullptr) {
                 return std::nullopt;
+            }
             mKept.push_back(mTest.compile(record->mScriptText));
             ++mCompiled;
             return MWScript::GateScript{ .mProgram = &mKept.back().mProgram, .mLocals = &mKept.back().mLocals };
@@ -476,13 +484,15 @@ TEST_F(VisibilityGatesTest, aScriptGatesWhatItTogglesBesideItAndMovesWithItsInpu
     // The gates of one cell's references, in the order given.
     const auto cell = [&](std::initializer_list<std::string_view> records) {
         std::vector<Terrain::PagedCellRef> refs;
-        for (const std::string_view record : records)
+        for (const std::string_view record : records) {
             refs.push_back(Terrain::PagedCellRef{ .mRefId = ESM::RefId::stringRefId(record) });
+        }
         gates.mark(refs);
         std::vector<std::uint32_t> marked;
         marked.reserve(refs.size());
-        for (const Terrain::PagedCellRef& ref : refs)
+        for (const Terrain::PagedCellRef& ref : refs) {
             marked.push_back(ref.mGate);
+        }
         return marked;
     };
 
@@ -580,8 +590,9 @@ TEST_F(VisibilityGatesTest, aScriptThatReadsTheHourRunsAgainWhereItsAnswerCanCha
     for (const Row& row : { Row{ "begin evening\nif ( GameHour > 19.5 )\nenable\nelse\ndisable\nendif\nend evening\n",
                                 19.0f, GateState::Open },
              Row{ "begin evening\nif ( GameHour > ( 19 + 0.6 ) )\nenable\nelse\ndisable\nendif\nend evening\n", 19.1f,
-                 GateState::Closed } })
+                 GateState::Closed } }) {
         expectHourly(row.mText, row.mFrom, row.mAtNineteenSeven);
+    }
 }
 
 /// **A local something outside the script writes leaves its gate undecided.** A gate door
@@ -667,9 +678,9 @@ void VisibilityGatesTest::expectHourly(std::string_view text, float from, GateSt
     ASSERT_EQ(at(from).size(), 1u) << text;
     EXPECT_EQ(changes[0].mState, GateState::Closed);
     const std::vector<MWScript::GateChange> crossed = at(19.7f);
-    if (atNineteenSeven == GateState::Closed)
+    if (atNineteenSeven == GateState::Closed) {
         EXPECT_TRUE(crossed.empty()) << text;
-    else {
+    } else {
         ASSERT_EQ(crossed.size(), 1u) << text;
         EXPECT_EQ(crossed[0].mState, atNineteenSeven);
     }
@@ -677,8 +688,9 @@ void VisibilityGatesTest::expectHourly(std::string_view text, float from, GateSt
     if (atNineteenSeven == GateState::Closed) {
         ASSERT_EQ(at(20.1f).size(), 1u) << "the hour turned: " << text;
         EXPECT_EQ(changes[0].mState, GateState::Open);
-    } else
+    } else {
         EXPECT_TRUE(at(20.1f).empty()) << text;
+    }
     EXPECT_TRUE(at(20.6f).empty()) << text;
 }
 } // namespace

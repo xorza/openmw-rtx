@@ -10,10 +10,11 @@ MWWorld::Ptr MWScript::ExplicitRef::operator()(Interpreter::Runtime& runtime, bo
     ESM::RefId id = ESM::RefId::stringRefId(runtime.getStringLiteral(runtime[0].mInteger));
     runtime.pop();
 
-    if (required)
+    if (required) {
         return MWBase::Environment::get().getWorld()->getPtr(id, activeOnly);
-    else
+    } else {
         return MWBase::Environment::get().getWorld()->searchPtr(id, activeOnly);
+    }
 }
 
 MWWorld::Ptr MWScript::ImplicitRef::operator()(Interpreter::Runtime& runtime, bool required, bool activeOnly) const {

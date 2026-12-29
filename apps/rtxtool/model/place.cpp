@@ -16,13 +16,15 @@ namespace RtxTool
 CellAddress::CellAddress(const std::string_view spelling)
     : mSpelling(spelling) {
     const std::size_t comma = spelling.find(',');
-    if (comma == std::string_view::npos)
+    if (comma == std::string_view::npos) {
         return;
+    }
 
     const std::optional<std::int32_t> x = numberOf<std::int32_t>(trimmed(spelling.substr(0, comma)));
     const std::optional<std::int32_t> y = numberOf<std::int32_t>(trimmed(spelling.substr(comma + 1)));
-    if (x.has_value() && y.has_value())
+    if (x.has_value() && y.has_value()) {
         *this = exterior(*x, *y);
+    }
 }
 
 CellAddress CellAddress::exterior(const std::int32_t gridX, const std::int32_t gridY) {
@@ -41,15 +43,17 @@ CellAddress CellAddress::interior(const std::string_view name) {
 Misc::WorldPosition Stand::getLook() const {
     assert(mEye.has_value());
 
-    if (!mLook.has_value() || (*mLook - *mEye).length2() <= 0.0)
+    if (!mLook.has_value() || (*mLook - *mEye).length2() <= 0.0) {
         return *mEye + osg::Vec3d(0.0, 1.0, 0.0);
+    }
 
     return *mLook;
 }
 
 bool Stand::lookAt(const Misc::WorldPosition& look) {
-    if (!mEye.has_value())
+    if (!mEye.has_value()) {
         return false;
+    }
 
     mLook = look;
     return true;
@@ -98,26 +102,27 @@ Approach Stand::approachFrom(const float left, const float behind, const float s
 }
 
 bool readPlace(const BlockFile& file, const BlockField& field, Place& place) {
-    if (field.mName == "cell")
+    if (field.mName == "cell") {
         place.mStand.mCell = CellAddress(field.mValue);
-    else if (field.mName == "pos")
+    } else if (field.mName == "pos") {
         place.mStand.mEye = file.point(field);
-    else if (field.mName == "look")
+    } else if (field.mName == "look") {
         place.mStand.mLook = file.point(field);
-    else if (field.mName == "note")
+    } else if (field.mName == "note") {
         place.mNote = field.mValue;
-    else if (field.mName == "hour")
+    } else if (field.mName == "hour") {
         place.mSky.mHour = file.hour(field);
-    else if (field.mName == "weather")
+    } else if (field.mName == "weather") {
         place.mSky.mWeather = file.weather(field);
-    else if (field.mName == "air")
+    } else if (field.mName == "air") {
         place.mSky.mAir = file.air(field);
-    else if (field.mName == "lamps")
+    } else if (field.mName == "lamps") {
         place.mStand.mLamps = file.boolean(field);
-    else if (field.mName == "arms")
+    } else if (field.mName == "arms") {
         place.mStand.mArms = file.weaponId(field);
-    else
+    } else {
         return false;
+    }
 
     return true;
 }

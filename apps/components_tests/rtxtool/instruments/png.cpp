@@ -55,8 +55,9 @@ TEST(RtxPngTest, aDescriptionTravelsInsideThePictureAndLeavesItsPixelsAlone) {
     EXPECT_EQ(read.value().getHeight(), 1u);
     std::vector<std::uint16_t> widened;
     widened.reserve(pixels.size());
-    for (const std::uint8_t level : pixels)
+    for (const std::uint8_t level : pixels) {
         widened.push_back(static_cast<std::uint16_t>(level * sSamplesPerLevel));
+    }
     EXPECT_EQ(samplesOf(read.value()), widened);
 
     // **A picture kept as it was written is the picture read back**, so a verb judges the

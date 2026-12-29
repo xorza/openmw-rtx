@@ -150,10 +150,12 @@ Allowed options)");
         return false;
     }
 
-    if (variables.contains("type"))
+    if (variables.contains("type")) {
         info.types = variables["type"].as<std::vector<std::string>>();
-    if (variables.contains("name"))
+    }
+    if (variables.contains("name")) {
         info.name = variables["name"].as<std::string>();
+    }
 
     info.mode = variables["mode"].as<std::string>();
     if (!(info.mode == "dump" || info.mode == "clone" || info.mode == "comp")) {
@@ -178,12 +180,14 @@ Allowed options)");
     const auto& inputFiles = variables["input-file"].as<Files::MaybeQuotedPathContainer>();
     info.filename = inputFiles[0].u8string(); // This call to u8string is redundant, but required to build on
                                               // MSVC 14.26 due to implementation bugs.
-    if (inputFiles.size() > 1)
+    if (inputFiles.size() > 1) {
         info.outname = inputFiles[1].u8string(); // This call to u8string is redundant, but required to build on
                                                  // MSVC 14.26 due to implementation bugs.
+    }
 
-    if (const auto it = variables.find("raw"); it != variables.end())
+    if (const auto it = variables.find("raw"); it != variables.end()) {
         info.mRawFormat = ESM::parseFormat(it->second.as<std::string>());
+    }
 
     info.quiet_given = variables.contains("quiet");
     info.loadcells_given = variables.contains("loadcells");
@@ -211,16 +215,17 @@ std::int32_t comp(const Arguments& info);
 int main(std::int32_t argc, char** argv) {
     try {
         Arguments info;
-        if (!parseOptions(argc, argv, info))
+        if (!parseOptions(argc, argv, info)) {
             return 1;
+        }
 
-        if (info.mode == "dump")
+        if (info.mode == "dump") {
             return load(info, nullptr);
-        else if (info.mode == "clone")
+        } else if (info.mode == "clone") {
             return clone(info);
-        else if (info.mode == "comp")
+        } else if (info.mode == "comp") {
             return comp(info);
-        else {
+        } else {
             std::cout << "Invalid or no mode specified, dying horribly. Have a nice day." << std::endl;
             return 1;
         }
@@ -245,18 +250,21 @@ void loadCell(const Arguments& info, ESM::Cell& cell, ESM::ESMReader& esm, ESMDa
 
     // Loop through all the references
     ESM::CellRef ref;
-    if (!quiet)
+    if (!quiet) {
         std::cout << "  References:\n";
+    }
 
     bool deleted = false;
     ESM::MovedCellRef movedCellRef;
     bool moved = false;
     while (cell.getNextRef(esm, ref, deleted, movedCellRef, moved)) {
-        if (data != nullptr && save)
+        if (data != nullptr && save) {
             data->mCellRefs[&cell].push_back(std::make_pair(ref, deleted));
+        }
 
-        if (quiet)
+        if (quiet) {
             continue;
+        }
 
         std::cout << "  - Refnum: " << ref.mRefNum.mIndex << '\n';
         std::cout << "    ID: " << ref.mRefID << '\n';
@@ -264,36 +272,45 @@ void loadCell(const Arguments& info, ESM::Cell& cell, ESM::ESMReader& esm, ESMDa
                   << ")\n";
         std::cout << "    Rotation: (" << osg::RadiansToDegrees(ref.mPos.rot[0]) << ", "
                   << osg::RadiansToDegrees(ref.mPos.rot[1]) << ", " << osg::RadiansToDegrees(ref.mPos.rot[2]) << ")\n";
-        if (ref.mScale != 1.f)
+        if (ref.mScale != 1.f) {
             std::cout << "    Scale: " << ref.mScale << '\n';
-        if (!ref.mOwner.empty())
+        }
+        if (!ref.mOwner.empty()) {
             std::cout << "    Owner: " << ref.mOwner << '\n';
-        if (!ref.mGlobalVariable.empty())
+        }
+        if (!ref.mGlobalVariable.empty()) {
             std::cout << "    Global: " << ref.mGlobalVariable << '\n';
-        if (!ref.mFaction.empty())
+        }
+        if (!ref.mFaction.empty()) {
             std::cout << "    Faction: " << ref.mFaction << '\n';
-        if (!ref.mFaction.empty() || ref.mFactionRank != -2)
+        }
+        if (!ref.mFaction.empty() || ref.mFactionRank != -2) {
             std::cout << "    Faction rank: " << ref.mFactionRank << '\n';
+        }
         std::cout << "    Enchantment charge: " << ref.mEnchantmentCharge << '\n';
         std::cout << "    Uses/health: " << ref.mChargeInt << '\n';
         std::cout << "    Count: " << ref.mCount << '\n';
         std::cout << "    Blocked: " << static_cast<std::int32_t>(ref.mReferenceBlocked) << '\n';
         std::cout << "    Deleted: " << deleted << '\n';
-        if (!ref.mKey.empty())
+        if (!ref.mKey.empty()) {
             std::cout << "    Key: " << ref.mKey << '\n';
+        }
         std::cout << "    Lock level: " << ref.mLockLevel << '\n';
-        if (!ref.mTrap.empty())
+        if (!ref.mTrap.empty()) {
             std::cout << "    Trap: " << ref.mTrap << '\n';
-        if (!ref.mSoul.empty())
+        }
+        if (!ref.mSoul.empty()) {
             std::cout << "    Soul: " << ref.mSoul << '\n';
+        }
         if (ref.mTeleport) {
             std::cout << "    Destination position: (" << ref.mDoorDest.pos[0] << ", " << ref.mDoorDest.pos[1] << ", "
                       << ref.mDoorDest.pos[2] << ")\n";
             std::cout << "    Destination rotation: (" << osg::RadiansToDegrees(ref.mDoorDest.rot[0]) << ", "
                       << osg::RadiansToDegrees(ref.mDoorDest.rot[1]) << ", "
                       << osg::RadiansToDegrees(ref.mDoorDest.rot[2]) << ")\n";
-            if (!ref.mDestCell.empty())
+            if (!ref.mDestCell.empty()) {
                 std::cout << "    Destination cell: " << ref.mDestCell << '\n';
+            }
         }
         std::cout << "    Moved: " << std::boolalpha << moved << std::noboolalpha << '\n';
         if (moved) {
@@ -341,8 +358,9 @@ std::int32_t loadTes3(const Arguments& info, std::unique_ptr<std::ifstream>&& st
 
         esm.open(std::move(stream), info.filename);
 
-        if (data != nullptr)
+        if (data != nullptr) {
             data->mHeader = esm.getHeader();
+        }
 
         if (!quiet) {
             std::cout << "Author: " << esm.getAuthor() << '\n'
@@ -351,8 +369,9 @@ std::int32_t loadTes3(const Arguments& info, std::unique_ptr<std::ifstream>&& st
             std::vector<ESM::Header::MasterData> masterData = esm.getGameFiles();
             if (!masterData.empty()) {
                 std::cout << "Masters:" << '\n';
-                for (const auto& master : masterData)
+                for (const auto& master : masterData) {
                     std::cout << "  " << master.name << ", " << master.size << " bytes\n";
+                }
             }
         }
 
@@ -370,8 +389,9 @@ std::int32_t loadTes3(const Arguments& info, std::unique_ptr<std::ifstream>&& st
                 }
 
                 esm.skipRecord();
-                if (quiet)
+                if (quiet) {
                     break;
+                }
                 std::cout << "  Skipping\n";
 
                 continue;
@@ -384,11 +404,13 @@ std::int32_t loadTes3(const Arguments& info, std::unique_ptr<std::ifstream>&& st
             // Is the user interested in this record type?
             bool interested = true;
             if (!info.types.empty()
-                && std::find(info.types.begin(), info.types.end(), n.toStringView()) == info.types.end())
+                && std::find(info.types.begin(), info.types.end(), n.toStringView()) == info.types.end()) {
                 interested = false;
+            }
 
-            if (!info.name.empty() && !Misc::StringUtils::ciEqual(info.name, record->getId()))
+            if (!info.name.empty() && !Misc::StringUtils::ciEqual(info.name, record->getId())) {
                 interested = false;
+            }
 
             if (!quiet && interested) {
                 std::cout << "\nRecord: " << n.toStringView() << " " << record->getId() << "\n"
@@ -401,15 +423,17 @@ std::int32_t loadTes3(const Arguments& info, std::unique_ptr<std::ifstream>&& st
             }
 
             if (data != nullptr) {
-                if (save)
+                if (save) {
                     data->mRecords.push_back(std::move(record));
+                }
                 ++data->mRecordStats[static_cast<std::int32_t>(n.toInt())];
             }
         }
     } catch (const std::exception& e) {
         std::cout << "\nERROR:\n\n  " << e.what() << std::endl;
-        if (data != nullptr)
+        if (data != nullptr) {
             data->mRecords.clear();
+        }
         return 1;
     }
 
@@ -478,8 +502,9 @@ std::int32_t clone(const Arguments& info) {
     std::size_t recordCount = data.mRecords.size();
 
     std::int32_t digitCount = 1; // For a nicer output
-    if (recordCount > 0)
+    if (recordCount > 0) {
         digitCount = static_cast<std::int32_t>(std::log10(recordCount)) + 1;
+    }
 
     std::cout << "Loaded " << recordCount << " records:\n\n";
 
@@ -489,12 +514,14 @@ std::int32_t clone(const Arguments& info) {
         name = static_cast<std::uint32_t>(stat.first);
         std::int32_t amount = stat.second;
         std::cout << std::setw(digitCount) << amount << " " << name.toStringView() << "  ";
-        if (++i % 3 == 0)
+        if (++i % 3 == 0) {
             std::cout << '\n';
+        }
     }
 
-    if (i % 3 != 0)
+    if (i % 3 != 0) {
         std::cout << '\n';
+    }
 
     std::cout << "\nSaving records to: " << Files::pathToUnicodeString(info.outname) << "...\n";
 
@@ -510,8 +537,9 @@ std::int32_t clone(const Arguments& info) {
 
     std::int32_t saved = 0;
     for (auto& record : data.mRecords) {
-        if (i <= 0)
+        if (i <= 0) {
             break;
+        }
 
         const ESM::NAME typeName = record->getType();
 
@@ -521,8 +549,9 @@ std::int32_t clone(const Arguments& info) {
         if (typeName.toInt() == ESM::REC_CELL) {
             ESM::Cell* ptr = &record->cast<ESM::Cell>()->get();
             if (!data.mCellRefs[ptr].empty()) {
-                for (std::pair<ESM::CellRef, bool>& ref : data.mCellRefs[ptr])
+                for (std::pair<ESM::CellRef, bool>& ref : data.mCellRefs[ptr]) {
                     ref.first.save(esm, ref.second);
+                }
             }
         }
 

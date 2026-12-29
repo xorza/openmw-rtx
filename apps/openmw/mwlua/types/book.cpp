@@ -57,35 +57,44 @@ void addUserType(sol::state_view& lua, std::string_view name) {
 // Populates a book struct from a Lua table.
 ESM::Book tableToBook(const sol::table& rec) {
     auto book = Types::initFromTemplate<ESM::Book>(rec);
-    if (rec["name"] != sol::nil)
+    if (rec["name"] != sol::nil) {
         book.mName = rec["name"];
-    if (rec["model"] != sol::nil)
+    }
+    if (rec["model"] != sol::nil) {
         book.mModel = Misc::ResourceHelpers::meshPathForESM3(rec["model"].get<std::string_view>());
-    if (rec["icon"] != sol::nil)
+    }
+    if (rec["icon"] != sol::nil) {
         book.mIcon = rec["icon"].get<std::string_view>();
-    if (rec["text"] != sol::nil)
+    }
+    if (rec["text"] != sol::nil) {
         book.mText = rec["text"];
+    }
     if (rec["enchant"] != sol::nil) {
         std::string_view enchantId = rec["enchant"].get<std::string_view>();
         book.mEnchant = ESM::RefId::deserializeText(enchantId);
     }
 
-    if (rec["enchantCapacity"] != sol::nil)
+    if (rec["enchantCapacity"] != sol::nil) {
         book.mData.mEnchant
             = static_cast<std::int32_t>(std::round(rec["enchantCapacity"].get<Misc::FiniteFloat>() * 10));
+    }
     if (rec["mwscript"] != sol::nil) {
         std::string_view scriptId = rec["mwscript"].get<std::string_view>();
         book.mScript = ESM::RefId::deserializeText(scriptId);
     }
-    if (rec["weight"] != sol::nil)
+    if (rec["weight"] != sol::nil) {
         book.mData.mWeight = rec["weight"].get<Misc::FiniteFloat>();
-    if (rec["value"] != sol::nil)
+    }
+    if (rec["value"] != sol::nil) {
         book.mData.mValue = rec["value"];
-    if (rec["isScroll"] != sol::nil)
+    }
+    if (rec["isScroll"] != sol::nil) {
         book.mData.mIsScroll = rec["isScroll"] ? 1 : 0;
+    }
 
-    if (rec["skill"] != sol::nil)
+    if (rec["skill"] != sol::nil) {
         book.mData.mSkillId = ESM::RefId::deserializeText(rec["skill"].get<std::string_view>());
+    }
 
     return book;
 }

@@ -54,12 +54,14 @@ public:
     bool give(Write write) {
         const bool given = under([&] {
             const bool gave = write();
-            if (gave)
+            if (gave) {
                 mIdle = false;
+            }
             return gave;
         });
-        if (given)
+        if (given) {
             mToWorker.notify_one();
+        }
         return given;
     }
 
@@ -84,8 +86,9 @@ public:
     template <class Ready>
     Awaited awaitFor(const std::chrono::milliseconds patience, Ready ready) {
         std::unique_lock<std::mutex> lock(mMutex);
-        if (!mToFrame.wait_for(lock, patience, [&] { return ready() || (mIdle && mBusy == 0); }))
+        if (!mToFrame.wait_for(lock, patience, [&] { return ready() || (mIdle && mBusy == 0); })) {
             return Awaited::StillWaiting;
+        }
         return ready() ? Awaited::Ready : Awaited::Hopeless;
     }
 
@@ -125,13 +128,15 @@ public:
                         lock.lock();
                     }
                     busy = false;
-                    if (--mBusy == 0)
+                    if (--mBusy == 0) {
                         mToFrame.notify_all();
+                    }
                 }
 
                 mToWorker.wait(lock, [&] {
-                    if (stop.stop_requested() || ready())
+                    if (stop.stop_requested() || ready()) {
                         return true;
+                    }
 
                     // Idle is said under the lock it is read under, and once per wait.
                     if (!mIdle) {

@@ -50,8 +50,9 @@ TEST(FilesPathInsideTest, aNameThatLeadsOutOfTheFolderHasNoPlace) {
         SCOPED_TRACE(named.mName);
         const std::optional<std::filesystem::path> place = pathInside("out", named.mName);
         ASSERT_EQ(place.has_value(), named.mPlace.has_value());
-        if (place.has_value())
+        if (place.has_value()) {
             EXPECT_EQ(*place, pathFromUnicodeString(*named.mPlace));
+        }
     }
 }
 
@@ -60,8 +61,9 @@ TEST(FilesPathInsideTest, aDriveNeverTakesTheFoldersPlace) {
     for (const std::string_view name : { "C:/a.wav", "C:a.wav", "Data/C:\\a.wav" }) {
         const std::optional<std::filesystem::path> place = pathInside("out", name);
         EXPECT_EQ(place.has_value(), !std::filesystem::path("C:").has_root_name()) << name;
-        if (place.has_value())
+        if (place.has_value()) {
             EXPECT_EQ(*place->begin(), "out") << name;
+        }
     }
 }
 } // namespace

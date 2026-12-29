@@ -128,10 +128,12 @@ void setFromTable(std::int32_t& attribute1, std::int32_t& attribute2, const sol:
         const std::size_t length = attributeValues.size();
         attribute1 = 0;
         attribute2 = 0;
-        if (length > 0)
+        if (length > 0) {
             attribute1 = attributeValues[1];
-        if (length > 1)
+        }
+        if (length > 1) {
             attribute2 = attributeValues[2];
+        }
     }
 }
 
@@ -150,8 +152,9 @@ void setFromTable(
         if (i >= length) {
             ranks[i].clear();
             rankData[i].blank();
-        } else
+        } else {
             setFromTable(ranks[i], rankData[i], table[LuaUtil::toLuaIndex(static_cast<std::int64_t>(i))]);
+        }
     }
 }
 
@@ -159,8 +162,9 @@ void setFromTable(std::map<ESM::RefId, std::int32_t>& reactions, const sol::lua_
     reactions.clear();
     for (const auto& [key, reaction] : table) {
         const ESM::RefId id = ESM::RefId::deserializeText(key.as<std::string_view>());
-        if (!id.empty())
+        if (!id.empty()) {
             reactions[id] = reaction.as<std::int32_t>();
+        }
     }
 }
 
@@ -168,10 +172,11 @@ template <std::size_t N>
 void setFromTable(std::array<ESM::RefId, N>& ids, const sol::lua_table& table) {
     const std::size_t length = table.size();
     for (std::uint32_t i = 0; i < N; ++i) {
-        if (i >= length)
+        if (i >= length) {
             ids[i] = {};
-        else
+        } else {
             ids[i] = ESM::RefId::deserializeText(table.get<std::string_view>(LuaUtil::toLuaIndex(i)));
+        }
     }
 }
 
@@ -181,21 +186,23 @@ auto addMutableFactionRanksType(sol::state_view& lua) {
     attrT[sol::meta_function::index]
         = [](const MutableFactionRankAttributes& attributes, std::uint32_t index) -> std::optional<std::int32_t> {
         const ESM::RankData& data = attributes.find();
-        if (index == 1)
+        if (index == 1) {
             return data.mAttribute1;
-        else if (index == 2)
+        } else if (index == 2) {
             return data.mAttribute2;
+        }
         return {};
     };
     attrT[sol::meta_function::new_index]
         = [](MutableFactionRankAttributes& attributes, std::uint32_t index, std::int32_t value) {
               ESM::RankData& data = attributes.find();
-              if (index == 1)
+              if (index == 1) {
                   data.mAttribute1 = value;
-              else if (index == 2)
+              } else if (index == 2) {
                   data.mAttribute2 = value;
-              else
+              } else {
                   throw std::runtime_error("index out of range");
+              }
           };
     attrT[sol::meta_function::ipairs] = lua["ipairsForArray"].template get<sol::function>();
     attrT[sol::meta_function::pairs] = lua["ipairsForArray"].template get<sol::function>();
@@ -238,14 +245,16 @@ auto addMutableFactionRanksType(sol::state_view& lua) {
     ranksT[sol::meta_function::index]
         = [](const MutableFactionRanks& ranks, std::uint32_t index) -> std::optional<MutableFactionRank> {
         const ESM::Faction& faction = ranks.mFaction.find();
-        if (index == 0 || index > faction.mRanks.size())
+        if (index == 0 || index > faction.mRanks.size()) {
             return {};
+        }
         return MutableFactionRank{ ranks.mFaction, index - 1 };
     };
     ranksT[sol::meta_function::new_index] = [](MutableFactionRanks& ranks, std::uint32_t i, const sol::object& value) {
         ESM::Faction& faction = ranks.mFaction.find();
-        if (i == 0 || i > faction.mRanks.size())
+        if (i == 0 || i > faction.mRanks.size()) {
             throw std::runtime_error("index out of range");
+        }
         --i;
         if (value == sol::nil) {
             faction.mRanks[i].clear();
@@ -255,8 +264,9 @@ auto addMutableFactionRanksType(sol::state_view& lua) {
             const ESM::Faction& otherFaction = rank.mFaction.find();
             faction.mRanks[i] = otherFaction.mRanks[rank.mIndex];
             faction.mData.mRankData[i] = otherFaction.mData.mRankData[rank.mIndex];
-        } else
+        } else {
             setFromTable(faction.mRanks[i], faction.mData.mRankData[i], value.as<sol::lua_table>());
+        }
     };
     ranksT[sol::meta_function::ipairs] = lua["ipairsForArray"].template get<sol::function>();
     ranksT[sol::meta_function::pairs] = lua["ipairsForArray"].template get<sol::function>();
@@ -266,8 +276,9 @@ auto addMutableFactionRanksType(sol::state_view& lua) {
             ESM::Faction& faction = rec.find();
             if (value == sol::nil) {
                 faction.mRanks.fill({});
-                for (ESM::RankData& data : faction.mData.mRankData)
+                for (ESM::RankData& data : faction.mData.mRankData) {
                     data.blank();
+                }
             } else if (value.is<MutableFactionRanks>()) {
                 const ESM::Faction& other = value.as<MutableFactionRanks>().mFaction.find();
                 assert(other.mData.mRankData.size() == other.mRanks.size());
@@ -275,8 +286,9 @@ auto addMutableFactionRanksType(sol::state_view& lua) {
                     faction.mRanks[i] = other.mRanks[i];
                     faction.mData.mRankData[i] = other.mData.mRankData[i];
                 }
-            } else
+            } else {
                 setFromTable(faction.mRanks, faction.mData.mRankData, value.as<sol::lua_table>());
+            }
         });
 }
 
@@ -288,18 +300,20 @@ auto addMutableFactionReactionsType(sol::state_view& lua) {
         = [](const MutableFactionReactions& reactions, std::string_view id) -> std::optional<std::int32_t> {
         const auto& map = reactions.find();
         const auto it = map.find(ESM::RefId::deserializeText(id));
-        if (it != map.end())
+        if (it != map.end()) {
             return it->second;
+        }
         return {};
     };
     record[sol::meta_function::new_index]
         = [](MutableFactionReactions& reactions, std::string_view id, const sol::object& value) {
               auto& map = reactions.find();
               const ESM::RefId faction = ESM::RefId::deserializeText(id);
-              if (value == sol::nil)
+              if (value == sol::nil) {
                   map.erase(faction);
-              else
+              } else {
                   map[faction] = value.as<std::int32_t>();
+              }
           };
     record[sol::meta_function::pairs] = [](const MutableFactionReactions& obj) {
         return std::make_tuple(
@@ -310,11 +324,13 @@ auto addMutableFactionReactionsType(sol::state_view& lua) {
                     auto it = map.begin();
                     if (key != sol::nil) {
                         it = map.find(ESM::RefId::deserializeText(key.as<std::string_view>()));
-                        if (it != map.end())
+                        if (it != map.end()) {
                             ++it;
+                        }
                     }
-                    if (it == map.end())
+                    if (it == map.end()) {
                         return {};
+                    }
                     return std::make_tuple(it->first, it->second);
                 }),
             obj, sol::nil);
@@ -323,12 +339,13 @@ auto addMutableFactionReactionsType(sol::state_view& lua) {
     return sol::property([](const MutableRecord<ESM::Faction>& rec) { return MutableFactionReactions{ rec }; },
         [](MutableRecord<ESM::Faction>& rec, const sol::object& value) {
             auto& reactions = rec.find().mReactions;
-            if (value == sol::nil)
+            if (value == sol::nil) {
                 reactions.clear();
-            else if (value.is<MutableFactionReactions>())
+            } else if (value.is<MutableFactionReactions>()) {
                 reactions = value.as<MutableFactionReactions>().find();
-            else
+            } else {
                 setFromTable(reactions, value.as<sol::lua_table>());
+            }
         });
 }
 
@@ -339,19 +356,22 @@ auto addMutableRefIdArrayType(sol::state_view& lua, std::string_view name, RefId
     arrayT[sol::meta_function::length] = [](const Array& array) { return array.find().size(); };
     arrayT[sol::meta_function::index] = [](const Array& array, std::uint32_t index) -> std::optional<ESM::RefId> {
         const auto& ids = array.find();
-        if (index == 0 || index > ids.size())
+        if (index == 0 || index > ids.size()) {
             return {};
+        }
         return ids[index - 1];
     };
     arrayT[sol::meta_function::new_index] = [](Array& array, std::uint32_t i, const sol::object& value) {
         auto& ids = array.find();
-        if (i == 0 || i > ids.size())
+        if (i == 0 || i > ids.size()) {
             throw std::runtime_error("index out of range");
+        }
         --i;
-        if (value == sol::nil)
+        if (value == sol::nil) {
             ids[i] = {};
-        else
+        } else {
             ids[i] = ESM::RefId::deserializeText(value.as<std::string_view>());
+        }
     };
     arrayT[sol::meta_function::ipairs] = lua["ipairsForArray"].template get<sol::function>();
     arrayT[sol::meta_function::pairs] = lua["ipairsForArray"].template get<sol::function>();
@@ -359,14 +379,16 @@ auto addMutableRefIdArrayType(sol::state_view& lua, std::string_view name, RefId
     return sol::property([=](const MutableRecord<ESM::Faction>& rec) { return Array{ rec, accessor }; },
         [=](MutableRecord<ESM::Faction>& rec, const sol::object& value) {
             std::array<ESM::RefId, N>& ids = rec.find().mData.*accessor;
-            if (value == sol::nil)
+            if (value == sol::nil) {
                 ids.fill({});
-            else if (value.is<Array>()) {
+            } else if (value.is<Array>()) {
                 const auto& other = value.as<Array>().find();
-                for (std::size_t i = 0; i < N; ++i)
+                for (std::size_t i = 0; i < N; ++i) {
                     ids[i] = other[i];
-            } else
+                }
+            } else {
                 setFromTable(ids, value.as<sol::lua_table>());
+            }
         });
 }
 
@@ -391,8 +413,9 @@ void addUserType(sol::state_view& lua, std::string_view name) {
         record["ranks"] = sol::readonly_property([lua = lua.lua_state()](const ESM::Faction& rec) {
             sol::table res(lua, sol::create);
             for (std::size_t i = 0; i < rec.mRanks.size() && i < rec.mData.mRankData.size(); i++) {
-                if (rec.mRanks[i].empty())
+                if (rec.mRanks[i].empty()) {
                     break;
+                }
 
                 res.add(FactionRank(rec.mId, rec.mData.mRankData[i], rec.mRanks[i], i));
             }
@@ -401,15 +424,17 @@ void addUserType(sol::state_view& lua, std::string_view name) {
         });
         record["reactions"] = sol::readonly_property([lua = lua.lua_state()](const ESM::Faction& rec) {
             sol::table res(lua, sol::create);
-            for (const auto& [factionId, reaction] : rec.mReactions)
+            for (const auto& [factionId, reaction] : rec.mReactions) {
                 res[factionId] = reaction;
+            }
 
             const auto* overrides
                 = MWBase::Environment::get().getDialogueManager()->getFactionReactionOverrides(rec.mId);
 
             if (overrides != nullptr) {
-                for (const auto& [factionId, reaction] : *overrides)
+                for (const auto& [factionId, reaction] : *overrides) {
                     res[factionId] = reaction;
+                }
             }
 
             return res;
@@ -426,22 +451,28 @@ void addUserType(sol::state_view& lua, std::string_view name) {
 
 ESM::Faction tableToFaction(const sol::table& rec) {
     auto faction = Types::initFromTemplate<ESM::Faction>(rec);
-    if (rec["name"] != sol::nil)
+    if (rec["name"] != sol::nil) {
         faction.mName = rec["name"];
-    if (rec["hidden"] != sol::nil) {
-        if (rec["hidden"])
-            faction.mData.mFlags |= ESM::Faction::Hidden;
-        else
-            faction.mData.mFlags &= ~ESM::Faction::Hidden;
     }
-    if (rec["ranks"] != sol::nil)
+    if (rec["hidden"] != sol::nil) {
+        if (rec["hidden"]) {
+            faction.mData.mFlags |= ESM::Faction::Hidden;
+        } else {
+            faction.mData.mFlags &= ~ESM::Faction::Hidden;
+        }
+    }
+    if (rec["ranks"] != sol::nil) {
         setFromTable(faction.mRanks, faction.mData.mRankData, rec["ranks"]);
-    if (rec["reactions"] != sol::nil)
+    }
+    if (rec["reactions"] != sol::nil) {
         setFromTable(faction.mReactions, rec["reactions"]);
-    if (rec["attributes"] != sol::nil)
+    }
+    if (rec["attributes"] != sol::nil) {
         setFromTable(faction.mData.mAttribute, rec["attributes"]);
-    if (rec["skills"] != sol::nil)
+    }
+    if (rec["skills"] != sol::nil) {
         setFromTable(faction.mData.mSkills, rec["skills"]);
+    }
     return faction;
 }
 

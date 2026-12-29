@@ -22,8 +22,9 @@ const osg::StateSet* ChainKeys::under(const osg::StateSet& above, const osg::Sta
     const bool full = fillsRoom(mKeys);
     const auto [entry, fresh] = mKeys.try_emplace(Pair{ .mAbove = &above, .mOwn = &stateSet });
     mPastRoom += full && fresh ? 1u : 0u;
-    if (fresh)
+    if (fresh) {
         entry->second = Held{ .mAbove = &above, .mOwn = &stateSet, .mKey = new osg::StateSet };
+    }
     entry->second.mMet = mPass.mEpoch;
     return entry->second.mKey.get();
 }
@@ -34,17 +35,20 @@ const osg::StateSet* ChainKeys::join(
     // node and rewrites it in place, so its address is already the placement's, and a material
     // under it is read off the whole chain on every frame. Paired with the chain above it, a
     // node whose own state set a controller swaps would be a new material at every swap.
-    if (animated)
+    if (animated) {
         return &link;
-    if (!states)
+    }
+    if (!states) {
         return above;
+    }
     return above != nullptr ? under(*above, link) : &link;
 }
 
 const osg::StateSet* ChainKeys::keyOf(const std::span<const osg::StateSet* const> stating) {
     const osg::StateSet* key = nullptr;
-    for (const osg::StateSet* const link : stating)
+    for (const osg::StateSet* const link : stating) {
         key = join(key, *link, false, true);
+    }
     return key;
 }
 
@@ -61,15 +65,17 @@ void ChainKeys::retire(Released& released) {
     mReleasedRuns.clear();
     for (std::size_t gone = 1; gone != 0;) {
         const std::size_t sorted = mReleasedScratch.size();
-        for (const osg::ref_ptr<const osg::Referenced>& object : released.get().subspan(sorted))
+        for (const osg::ref_ptr<const osg::Referenced>& object : released.get().subspan(sorted)) {
             mReleasedScratch.push_back(object.get());
+        }
         std::sort(mReleasedScratch.begin() + static_cast<std::ptrdiff_t>(sorted), mReleasedScratch.end());
         mReleasedRuns.push_back(mReleasedScratch.size());
 
         gone = mKeys.erase_if([&](const auto& entry) {
             const Held& held = entry.second;
-            if (held.mMet == mPass.mEpoch)
+            if (held.mMet == mPass.mEpoch) {
                 return false;
+            }
             const auto* const key = static_cast<const osg::Referenced*>(held.mKey.get());
             std::size_t inSink = 0;
             std::size_t from = 0;
@@ -78,8 +84,9 @@ void ChainKeys::retire(Released& released) {
                 inSink += std::ranges::equal_range(run, key).size();
                 from = to;
             }
-            if (held.mKey->referenceCount() - static_cast<std::int32_t>(inSink) != 1)
+            if (held.mKey->referenceCount() - static_cast<std::int32_t>(inSink) != 1) {
                 return false;
+            }
 
             released.keep(held.mAbove);
             released.keep(held.mOwn);

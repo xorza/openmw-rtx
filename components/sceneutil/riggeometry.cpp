@@ -28,8 +28,9 @@ RigGeometry::RigGeometry(const RigGeometry& copy, const osg::CopyOp& copyop)
 }
 
 void RigGeometry::setSourceGeometry(const osg::ref_ptr<osg::Geometry>& sourceGeometry) {
-    for (auto& entry : mGeometry)
+    for (auto& entry : mGeometry) {
         entry = nullptr;
+    }
 
     mSourceGeometry = sourceGeometry;
     mSourceTangents = dynamic_cast<const osg::Vec4Array*>(sourceGeometry->getTexCoordArray(7));
@@ -97,8 +98,9 @@ bool RigGeometry::initFromParentSkeleton(osg::NodeVisitor* nv) {
     const osg::NodePath& path = nv->getNodePath();
     for (auto it = path.rbegin() + 1; it != path.rend(); ++it) {
         osg::Node* node = *it;
-        if (node->asTransform())
+        if (node->asTransform()) {
             continue;
+        }
         if (auto* skel = dynamic_cast<Skeleton*>(node)) {
             mSkeleton = skel;
             break;
@@ -118,8 +120,9 @@ bool RigGeometry::initFromParentSkeleton(osg::NodeVisitor* nv) {
     mNodes.clear();
     for (const BoneInfo& info : mData->mBones) {
         mNodes.push_back(mSkeleton->getBone(info.mName));
-        if (!mNodes.back())
+        if (!mNodes.back()) {
             Log(Debug::Error) << "Error: RigGeometry did not find bone " << info.mName;
+        }
     }
 
     return true;
@@ -130,12 +133,14 @@ void RigGeometry::cull(osg::NodeVisitor* nv) {
         Log(Debug::Error)
             << "Error: RigGeometry rendering with no skeleton, should have been initialized by UpdateVisitor";
         // try to recover anyway, though rendering is likely to be incorrect.
-        if (!initFromParentSkeleton(nv))
+        if (!initFromParentSkeleton(nv)) {
             return;
+        }
     }
 
-    if (mGeometry[0] == nullptr)
+    if (mGeometry[0] == nullptr) {
         makePoseGeometries();
+    }
 
     std::uint32_t traversalNumber = nv->getTraversalNumber();
     if (mLastFrameNumber == traversalNumber || (mLastFrameNumber != 0 && !mSkeleton->getActive())) {
@@ -163,37 +168,43 @@ void RigGeometry::cull(osg::NodeVisitor* nv) {
     auto bone = mNodes.begin();
     auto boneInfo = mData->mBones.begin();
     for (osg::Matrixf& boneMat : boneMatrices) {
-        if (*bone != nullptr)
+        if (*bone != nullptr) {
             boneMat = boneInfo->mInvBindMatrix * (*bone)->mMatrixInSkeletonSpace;
+        }
         ++bone;
         ++boneInfo;
     }
 
     osg::Matrixf transform;
-    if (mSkinToSkelMatrix)
+    if (mSkinToSkelMatrix) {
         transform = (*mSkinToSkelMatrix) * mData->mTransform;
-    else
+    } else {
         transform = mData->mTransform;
+    }
 
     for (const auto& [influences, vertices] : mData->mInfluences) {
         osg::Matrixf resultMat(0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1);
 
         for (const auto& [index, weight] : influences) {
-            if (mNodes[index] == nullptr)
+            if (mNodes[index] == nullptr) {
                 continue;
+            }
             const float* boneMatPtr = boneMatrices[index].ptr();
             float* resultMatPtr = resultMat.ptr();
-            for (std::int32_t i = 0; i < 16; ++i, ++resultMatPtr, ++boneMatPtr)
-                if (i % 4 != 3)
+            for (std::int32_t i = 0; i < 16; ++i, ++resultMatPtr, ++boneMatPtr) {
+                if (i % 4 != 3) {
                     *resultMatPtr += *boneMatPtr * weight;
+                }
+            }
         }
 
         resultMat *= transform;
 
         for (std::uint16_t vertex : vertices) {
             (*positionDst)[vertex] = resultMat.preMult((*positionSrc)[vertex]);
-            if (normalDst)
+            if (normalDst) {
                 (*normalDst)[vertex] = osg::Matrixf::transform3x3((*normalSrc)[vertex], resultMat);
+            }
 
             if (tangentDst) {
                 const osg::Vec4f& srcTangent = (*tangentSrc)[vertex];
@@ -205,10 +216,12 @@ void RigGeometry::cull(osg::NodeVisitor* nv) {
     }
 
     positionDst->dirty();
-    if (normalDst)
+    if (normalDst) {
         normalDst->dirty();
-    if (tangentDst)
+    }
+    if (tangentDst) {
         tangentDst->dirty();
+    }
 
     geom.osg::Drawable::dirtyGLObjects();
 
@@ -219,12 +232,14 @@ void RigGeometry::cull(osg::NodeVisitor* nv) {
 
 void RigGeometry::updateBounds(osg::NodeVisitor* nv) {
     if (!mSkeleton) {
-        if (!initFromParentSkeleton(nv))
+        if (!initFromParentSkeleton(nv)) {
             return;
+        }
     }
 
-    if (!mSkeleton->getActive() && !mBoundsFirstFrame)
+    if (!mSkeleton->getActive() && !mBoundsFirstFrame) {
         return;
+    }
     mBoundsFirstFrame = false;
 
     mSkeleton->updateBoneMatrices(nv->getTraversalNumber());
@@ -233,16 +248,18 @@ void RigGeometry::updateBounds(osg::NodeVisitor* nv) {
 
     osg::BoundingBox box;
     osg::Matrixf transform;
-    if (mSkinToSkelMatrix)
+    if (mSkinToSkelMatrix) {
         transform = (*mSkinToSkelMatrix) * mData->mTransform;
-    else
+    } else {
         transform = mData->mTransform;
+    }
 
     std::size_t index = 0;
     for (const BoneInfo& info : mData->mBones) {
         const Bone* bone = mNodes[index++];
-        if (bone == nullptr)
+        if (bone == nullptr) {
             continue;
+        }
 
         osg::BoundingSpheref bs = info.mBoundSphere;
         transformBoundingSphere(bone->mMatrixInSkeletonSpace * transform, bs);
@@ -253,12 +270,14 @@ void RigGeometry::updateBounds(osg::NodeVisitor* nv) {
         _boundingBox = box;
         _boundingSphere = osg::BoundingSphere(_boundingBox);
         _boundingSphereComputed = true;
-        for (std::uint32_t i = 0; i < getNumParents(); ++i)
+        for (std::uint32_t i = 0; i < getNumParents(); ++i) {
             getParent(i)->dirtyBound();
+        }
 
         for (const auto& entry : mGeometry) {
-            if (entry == nullptr)
+            if (entry == nullptr) {
                 continue;
+            }
             osg::Geometry& geom = *entry;
             static_cast<CopyBoundingBoxCallback*>(geom.getComputeBoundingBoxCallback())->boundingBox = _boundingBox;
             static_cast<CopyBoundingSphereCallback*>(geom.getComputeBoundingSphereCallback())->boundingSphere
@@ -269,51 +288,61 @@ void RigGeometry::updateBounds(osg::NodeVisitor* nv) {
 }
 
 void RigGeometry::updateSkinToSkelMatrix(const osg::NodePath& nodePath) {
-    if (mSkinToSkelMatrix)
+    if (mSkinToSkelMatrix) {
         mSkinToSkelMatrix->makeIdentity();
+    }
     auto skeletonRoot = std::find(nodePath.begin(), nodePath.end(), mSkeleton);
-    if (skeletonRoot == nodePath.end())
+    if (skeletonRoot == nodePath.end()) {
         return;
+    }
     skeletonRoot++;
     auto skinRoot = nodePath.end();
-    if (!mData->mRootBone.empty())
+    if (!mData->mRootBone.empty()) {
         skinRoot = std::find_if(skeletonRoot, nodePath.end(),
             [&](const osg::Node* node) { return Misc::StringUtils::ciEqual(node->getName(), mData->mRootBone); });
+    }
     if (skinRoot == nodePath.end()) {
         // Failed to find skin root, cancel out everything up till the trishape.
         // Our parent node is the trishape's transform
         skinRoot = nodePath.end() - 2;
-        if ((*skinRoot)->getName() != getName()) // but maybe it can get optimized out
+        if ((*skinRoot)->getName() != getName()) { // but maybe it can get optimized out
             skinRoot++;
-    } else
+        }
+    } else {
         skinRoot++;
+    }
     for (auto it = skeletonRoot; it != skinRoot; ++it) {
         const osg::Node* node = *it;
         if (const osg::Transform* trans = node->asTransform()) {
             const osg::MatrixTransform* matrixTrans = trans->asMatrixTransform();
-            if (matrixTrans && matrixTrans->getMatrix().isIdentity())
+            if (matrixTrans && matrixTrans->getMatrix().isIdentity()) {
                 continue;
-            if (!mSkinToSkelMatrix)
+            }
+            if (!mSkinToSkelMatrix) {
                 mSkinToSkelMatrix = new osg::RefMatrix;
+            }
             trans->computeWorldToLocalMatrix(*mSkinToSkelMatrix, nullptr);
         }
     }
 }
 
 void RigGeometry::setBoneInfo(std::vector<BoneInfo>&& bones) {
-    if (!mData)
+    if (!mData) {
         mData = std::make_shared<InfluenceData>();
+    }
 
     mData->mBones = std::move(bones);
 }
 
 void RigGeometry::setInfluences(const std::vector<BoneWeights>& influences) {
-    if (!mData)
+    if (!mData) {
         mData = std::make_shared<InfluenceData>();
+    }
 
     std::map<BoneWeights, VertexList> influencesToVertices;
-    for (std::size_t i = 0; i < influences.size(); i++)
+    for (std::size_t i = 0; i < influences.size(); i++) {
         influencesToVertices[influences[i]].emplace_back(static_cast<VertexList::value_type>(i));
+    }
     influencesToVertices.erase(BoneWeights());
 
     mData->mInfluences.reserve(influencesToVertices.size());
@@ -321,20 +350,23 @@ void RigGeometry::setInfluences(const std::vector<BoneWeights>& influences) {
 }
 
 void RigGeometry::setTransform(osg::Matrixf&& transform) {
-    if (!mData)
+    if (!mData) {
         mData = std::make_shared<InfluenceData>();
+    }
     mData->mTransform = transform;
 }
 
 void RigGeometry::setRootBone(std::string_view name) {
-    if (!mData)
+    if (!mData) {
         mData = std::make_shared<InfluenceData>();
+    }
     mData->mRootBone = name;
 }
 
 void RigGeometry::accept(osg::NodeVisitor& nv) {
-    if (!nv.validNodeMask(*this))
+    if (!nv.validNodeMask(*this)) {
         return;
+    }
 
     nv.pushOntoNodePath(this);
 
@@ -343,16 +375,19 @@ void RigGeometry::accept(osg::NodeVisitor& nv) {
         // but we want to use its state to render the child geometry.
         osg::StateSet* stateset = getStateSet();
         auto* cv = static_cast<osgUtil::CullVisitor*>(&nv);
-        if (stateset)
+        if (stateset) {
             cv->pushStateSet(stateset);
+        }
 
         cull(&nv);
-        if (stateset)
+        if (stateset) {
             cv->popStateSet();
-    } else if (nv.getVisitorType() == osg::NodeVisitor::UPDATE_VISITOR)
+        }
+    } else if (nv.getVisitorType() == osg::NodeVisitor::UPDATE_VISITOR) {
         updateBounds(&nv);
-    else
+    } else {
         nv.apply(*this);
+    }
 
     nv.popFromNodePath();
 }

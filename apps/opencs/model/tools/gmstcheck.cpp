@@ -29,16 +29,18 @@ void CSMTools::GmstCheckStage::perform(std::int32_t stage, CSMDoc::Messages& mes
     const CSMWorld::Record<ESM::GameSetting>& record = mGameSettings.getRecord(stage);
 
     // Skip "Base" records (setting!) and "Deleted" records
-    if ((mIgnoreBaseRecords && record.mState == CSMWorld::RecordBase::State_BaseOnly) || record.isDeleted())
+    if ((mIgnoreBaseRecords && record.mState == CSMWorld::RecordBase::State_BaseOnly) || record.isDeleted()) {
         return;
+    }
 
     const ESM::GameSetting& gmst = record.get();
 
     CSMWorld::UniversalId id(CSMWorld::UniversalId::Type_Gmst, gmst.mId);
     const std::string& gmstIdString = gmst.mId.getRefIdString();
     // Test for empty string
-    if (gmst.mValue.getType() == ESM::VT_String && gmst.mValue.getString().empty())
+    if (gmst.mValue.getType() == ESM::VT_String && gmst.mValue.getString().empty()) {
         messages.add(id, gmstIdString + " is an empty string", "", CSMDoc::Message::Severity_Warning);
+    }
 
     // Checking type and limits
     // optimization - compare it to lists based on naming convention (f-float,i-int,s-string)
@@ -53,13 +55,15 @@ void CSMTools::GmstCheckStage::perform(std::int32_t stage, CSMDoc::Messages& mes
                     messages.add(id, stream.str(), "", CSMDoc::Message::Severity_Error);
                 }
 
-                if (gmst.mValue.getFloat() < CSMWorld::DefaultGmsts::FloatLimits[i * 2])
+                if (gmst.mValue.getFloat() < CSMWorld::DefaultGmsts::FloatLimits[i * 2]) {
                     messages.add(
                         id, gmstIdString + " is less than the suggested range", "", CSMDoc::Message::Severity_Warning);
+                }
 
-                if (gmst.mValue.getFloat() > CSMWorld::DefaultGmsts::FloatLimits[i * 2 + 1])
+                if (gmst.mValue.getFloat() > CSMWorld::DefaultGmsts::FloatLimits[i * 2 + 1]) {
                     messages.add(
                         id, gmstIdString + " is more than the suggested range", "", CSMDoc::Message::Severity_Warning);
+                }
 
                 break; // for loop
             }
@@ -75,13 +79,15 @@ void CSMTools::GmstCheckStage::perform(std::int32_t stage, CSMDoc::Messages& mes
                     messages.add(id, stream.str(), "", CSMDoc::Message::Severity_Error);
                 }
 
-                if (gmst.mValue.getInteger() < CSMWorld::DefaultGmsts::IntLimits[i * 2])
+                if (gmst.mValue.getInteger() < CSMWorld::DefaultGmsts::IntLimits[i * 2]) {
                     messages.add(
                         id, gmstIdString + " is less than the suggested range", "", CSMDoc::Message::Severity_Warning);
+                }
 
-                if (gmst.mValue.getInteger() > CSMWorld::DefaultGmsts::IntLimits[i * 2 + 1])
+                if (gmst.mValue.getInteger() > CSMWorld::DefaultGmsts::IntLimits[i * 2 + 1]) {
                     messages.add(
                         id, gmstIdString + " is more than the suggested range", "", CSMDoc::Message::Severity_Warning);
+                }
 
                 break; // for loop
             }

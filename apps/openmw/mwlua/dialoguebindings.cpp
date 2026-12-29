@@ -18,9 +18,11 @@ namespace
 {
 std::vector<const ESM::Dialogue*> makeIndex(const MWWorld::Store<ESM::Dialogue>& store, ESM::Dialogue::Type type) {
     std::vector<const ESM::Dialogue*> result;
-    for (const ESM::Dialogue& v : store)
-        if (v.mType == type)
+    for (const ESM::Dialogue& v : store) {
+        if (v.mType == type) {
             result.push_back(&v);
+        }
+    }
     return result;
 }
 
@@ -37,14 +39,16 @@ public:
 
     const ESM::Dialogue* search(const ESM::RefId& id) const {
         const ESM::Dialogue* dialogue = mDialogueStore.search(id);
-        if (dialogue != nullptr && dialogue->mType == type)
+        if (dialogue != nullptr && dialogue->mType == type) {
             return dialogue;
+        }
         return nullptr;
     }
 
     const ESM::Dialogue* at(std::size_t index) const {
-        if (index >= mIndex.size())
+        if (index >= mIndex.size()) {
             return nullptr;
+        }
         return mIndex[index];
     }
 
@@ -256,11 +260,13 @@ void prepareBindingsForDialogueRecordInfoListElement(sol::state_view& lua) {
           });
     recordInfoBindingsClass["conditions"]
         = sol::readonly_property([lua = lua.lua_state()](const ESM::DialInfo& rec) -> sol::object {
-              if (rec.mData.mType == ESM::Dialogue::Type::Journal)
+              if (rec.mData.mType == ESM::Dialogue::Type::Journal) {
                   return sol::nil;
+              }
               sol::table res(lua, sol::create);
-              for (const ESM::DialogueCondition& condition : rec.mSelects)
+              for (const ESM::DialogueCondition& condition : rec.mSelects) {
                   res.add(&condition);
+              }
               return res;
           });
 }
@@ -302,8 +308,9 @@ void prepareBindingsForDialogueConditions(sol::state_view& lua) {
           });
     conditionBindingsClass["cellName"]
         = sol::readonly_property([](const ESM::DialogueCondition& condition) -> std::optional<std::string_view> {
-              if (condition.mFunction == ESM::DialogueCondition::Function::Function_NotCell)
+              if (condition.mFunction == ESM::DialogueCondition::Function::Function_NotCell) {
                   return condition.mVariable;
+              }
               return {};
           });
 }

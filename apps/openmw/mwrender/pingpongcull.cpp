@@ -56,8 +56,9 @@ void PingPongCull::operator()(osg::Node* node, osgUtil::CullVisitor* cv) {
 
         // The MultiView patch has a bug where it does not update resolve layers if the resolve framebuffer is
         // changed. So we do blit manually in this case
-        if (Stereo::getMultiview() && !renderStage->getDrawCallback())
+        if (Stereo::getMultiview() && !renderStage->getDrawCallback()) {
             Stereo::setMultiviewMSAAResolveCallback(renderStage);
+        }
     }
 
     if (mViewportStateset) {
@@ -66,7 +67,8 @@ void PingPongCull::operator()(osg::Node* node, osgUtil::CullVisitor* cv) {
         cv->pushStateSet(mViewportStateset.get());
         traverse(node, cv);
         cv->popStateSet();
-    } else
+    } else {
         traverse(node, cv);
+    }
 }
 } // namespace MWRender

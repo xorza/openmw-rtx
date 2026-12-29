@@ -51,8 +51,9 @@ bool CSVWorld::ScriptEdit::event(QEvent* event) {
     if (event->type() == QEvent::ShortcutOverride) {
         auto* keyEvent = static_cast<QKeyEvent*>(event);
 
-        if (keyEvent->matches(QKeySequence::Undo) || keyEvent->matches(QKeySequence::Redo))
+        if (keyEvent->matches(QKeySequence::Undo) || keyEvent->matches(QKeySequence::Redo)) {
             return true;
+        }
     }
 
     return QPlainTextEdit::event(event);
@@ -71,15 +72,17 @@ void CSVWorld::ScriptEdit::keyPressEvent(QKeyEvent* event) {
             cursor.select(QTextCursor::LineUnderCursor);
             QString line = cursor.selectedText();
 
-            if (line.isEmpty())
+            if (line.isEmpty()) {
                 continue;
+            }
             qsizetype index = 0;
-            if (line[0] == '\t')
+            if (line[0] == '\t') {
                 index = 1;
-            else {
+            } else {
                 // Remove up to a tab worth of spaces instead
-                while (line[index].isSpace() && index < mTabCharCount && line[index] != '\t')
+                while (line[index].isSpace() && index < mTabCharCount && line[index] != '\t') {
                     index++;
+                }
             }
 
             if (index != 0) {
@@ -180,9 +183,9 @@ bool CSVWorld::ScriptEdit::isChangeLocked() const {
 
 void CSVWorld::ScriptEdit::dragEnterEvent(QDragEnterEvent* event) {
     const auto* mime = dynamic_cast<const CSMWorld::TableMimeData*>(event->mimeData());
-    if (!mime)
+    if (!mime) {
         QPlainTextEdit::dragEnterEvent(event);
-    else {
+    } else {
         setTextCursor(cursorForPosition(event->position().toPoint()));
         event->acceptProposedAction();
     }
@@ -190,9 +193,9 @@ void CSVWorld::ScriptEdit::dragEnterEvent(QDragEnterEvent* event) {
 
 void CSVWorld::ScriptEdit::dragMoveEvent(QDragMoveEvent* event) {
     const auto* mime = dynamic_cast<const CSMWorld::TableMimeData*>(event->mimeData());
-    if (!mime)
+    if (!mime) {
         QPlainTextEdit::dragMoveEvent(event);
-    else {
+    } else {
         setTextCursor(cursorForPosition(event->position().toPoint()));
         event->accept();
     }
@@ -267,13 +270,15 @@ void CSVWorld::ScriptEdit::settingChanged(const CSMPrefs::Setting* setting) {
 void CSVWorld::ScriptEdit::idListChanged() {
     mHighlighter->invalidateIds();
 
-    if (!mUpdateTimer.isActive())
+    if (!mUpdateTimer.isActive()) {
         mUpdateTimer.start(0);
+    }
 }
 
 void CSVWorld::ScriptEdit::updateHighlighting() {
-    if (isChangeLocked())
+    if (isChangeLocked()) {
         return;
+    }
 
     ChangeLock lock(*this);
 
@@ -281,8 +286,9 @@ void CSVWorld::ScriptEdit::updateHighlighting() {
 }
 
 std::int32_t CSVWorld::ScriptEdit::lineNumberAreaWidth() {
-    if (!mShowLineNum)
+    if (!mShowLineNum) {
         return 0;
+    }
 
     std::int32_t digits = 1;
     std::int32_t max = qMax(1, blockCount());
@@ -300,13 +306,15 @@ void CSVWorld::ScriptEdit::updateLineNumberAreaWidth(std::int32_t /* newBlockCou
 }
 
 void CSVWorld::ScriptEdit::updateLineNumberArea(const QRect& rect, std::int32_t dy) {
-    if (dy)
+    if (dy) {
         mLineNumberArea->scroll(0, dy);
-    else
+    } else {
         mLineNumberArea->update(0, rect.y(), mLineNumberArea->width(), rect.height());
+    }
 
-    if (rect.contains(viewport()->rect()))
+    if (rect.contains(viewport()->rect())) {
         updateLineNumberAreaWidth(0);
+    }
 }
 
 void CSVWorld::ScriptEdit::markOccurrences() {
@@ -344,14 +352,16 @@ void CSVWorld::ScriptEdit::uncommentSelection() {
         begin.select(QTextCursor::LineUnderCursor);
         QString line = begin.selectedText();
 
-        if (line.isEmpty())
+        if (line.isEmpty()) {
             continue;
+        }
 
         // get first nonspace character in line
         qsizetype index = 0;
         for (index = 0; index != line.size(); ++index) {
-            if (!line[index].isSpace())
+            if (!line[index].isSpace()) {
                 break;
+            }
         }
 
         if (index != line.size() && line[index] == ';') {
@@ -402,10 +412,11 @@ void CSVWorld::ScriptEdit::lineNumberAreaPaintEvent(QPaintEvent* event) {
     if (textCursor().hasSelection()) {
         QString str = textCursor().selection().toPlainText();
         std::int32_t offset = static_cast<std::int32_t>(str.count("\n"));
-        if (textCursor().position() < textCursor().anchor())
+        if (textCursor().position() < textCursor().anchor()) {
             endBlock += offset;
-        else
+        } else {
             startBlock -= offset;
+        }
     }
     painter.setBackgroundMode(Qt::OpaqueMode);
     QFont font = painter.font();

@@ -28,10 +28,12 @@ void centerWindow(SDL_Window* window) {
     std::int32_t y = rect.y;
 
     // Center dimensions that do not fill the screen
-    if (w < rect.w)
+    if (w < rect.w) {
         x = rect.x + rect.w / 2 - w / 2;
-    if (h < rect.h)
+    }
+    if (h < rect.h) {
         y = rect.y + rect.h / 2 - h / 2;
+    }
 
     SDL_SetWindowPosition(window, x, y);
 }
@@ -69,8 +71,9 @@ void setVideoMode(
     // The flags and the display are read below, and window systems leave fullscreen asynchronously.
     SDL_SyncWindow(window);
 
-    if (SDL_GetWindowFlags(window) & SDL_WINDOW_MAXIMIZED)
+    if (SDL_GetWindowFlags(window) & SDL_WINDOW_MAXIMIZED) {
         SDL_RestoreWindow(window);
+    }
 
     if (windowMode == Settings::WindowMode::Fullscreen) {
         // The listed mode nearest the desktop's, which is the desktop's own where the list has it:
@@ -94,8 +97,9 @@ void setVideoMode(
         SDL_SetWindowBordered(window, windowBorder);
         // The window manager can make the window fullscreen by itself, which must not switch the display mode.
         // If leaving fullscreen timed out above, a new mode would enter it again on X11.
-        if ((SDL_GetWindowFlags(window) & SDL_WINDOW_FULLSCREEN) == 0)
+        if ((SDL_GetWindowFlags(window) & SDL_WINDOW_FULLSCREEN) == 0) {
             SDL_SetWindowFullscreenMode(window, nullptr);
+        }
 
         centerWindow(window);
     }

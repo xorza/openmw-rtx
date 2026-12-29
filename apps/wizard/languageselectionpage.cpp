@@ -31,8 +31,9 @@ std::int32_t Wizard::LanguageSelectionPage::nextId() const {
         const QString path(field(QStringLiteral("installation.path")).toString());
         if (!path.isEmpty()) {
             const MainWizard::Installation& installation = mWizard->mInstallations[path];
-            if (installation.hasMorrowind && installation.hasTribunal && installation.hasBloodmoon)
+            if (installation.hasMorrowind && installation.hasTribunal && installation.hasBloodmoon) {
                 return MainWizard::Page_Import;
+            }
         }
     }
 

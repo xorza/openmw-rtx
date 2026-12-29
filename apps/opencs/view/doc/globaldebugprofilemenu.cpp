@@ -74,8 +74,9 @@ CSVDoc::GlobalDebugProfileMenu::GlobalDebugProfileMenu(CSMWorld::IdTable* debugP
 
 void CSVDoc::GlobalDebugProfileMenu::updateActions(bool running) {
     mRunning = running;
-    if (mActions)
+    if (mActions) {
         mActions->setEnabled(!running);
+    }
 }
 
 void CSVDoc::GlobalDebugProfileMenu::profileRemoved(const QModelIndex& parent, std::int32_t start, std::int32_t end) {

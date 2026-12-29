@@ -81,8 +81,9 @@ void LandCreator::reset() {
 }
 
 std::string LandCreator::getErrors() const {
-    if (getData().getLand().searchId(ESM::RefId::stringRefId(getId())) >= 0)
+    if (getData().getLand().searchId(ESM::RefId::stringRefId(getId())) >= 0) {
         return "A land with that name already exists.";
+    }
 
     return "";
 }
@@ -103,8 +104,9 @@ void LandCreator::pushCommand(std::unique_ptr<CSMWorld::CreateCommand> command, 
         getUndoStack().push(ltexCopy);
 
         getUndoStack().endMacro();
-    } else
+    } else {
         getUndoStack().push(command.release());
+    }
 }
 
 void LandCreator::coordChanged(std::int32_t value) {

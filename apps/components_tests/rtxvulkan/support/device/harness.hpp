@@ -49,8 +49,9 @@ struct Once
 
     template <class Build>
     T& get(Build&& build) {
-        if (mValue == nullptr)
+        if (mValue == nullptr) {
             mValue = build();
+        }
 
         return *mValue;
     }

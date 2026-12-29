@@ -58,17 +58,20 @@ void ESM4::Dialogue::load(ESM4::Reader& reader) {
                 {
                     std::uint8_t dummy = 0;
                     reader.get(dummy);
-                    if (dummy != 0)
+                    if (dummy != 0) {
                         mDoAllBeforeRepeat = true;
+                    }
                 }
 
                 reader.get(mDialType); // TES4/FO3/FNV/TES5
 
-                if (subHdr.dataSize >= 2) // FO3/FNV/TES5
+                if (subHdr.dataSize >= 2) { // FO3/FNV/TES5
                     reader.get(mDialFlags);
+                }
 
-                if (subHdr.dataSize >= 3) // TES5
+                if (subHdr.dataSize >= 3) { // TES5
                     reader.skipSubRecordData(1); // unknown
+                }
 
                 break;
             }

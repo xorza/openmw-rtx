@@ -29,27 +29,30 @@ void CSMTools::FactionCheckStage::perform(std::int32_t stage, CSMDoc::Messages& 
     const CSMWorld::Record<ESM::Faction>& record = mFactions.getRecord(stage);
 
     // Skip "Base" records (setting!) and "Deleted" records
-    if ((mIgnoreBaseRecords && record.mState == CSMWorld::RecordBase::State_BaseOnly) || record.isDeleted())
+    if ((mIgnoreBaseRecords && record.mState == CSMWorld::RecordBase::State_BaseOnly) || record.isDeleted()) {
         return;
+    }
 
     const ESM::Faction& faction = record.get();
 
     CSMWorld::UniversalId id(CSMWorld::UniversalId::Type_Faction, faction.mId);
 
     // test for empty name
-    if (faction.mName.empty())
+    if (faction.mName.empty()) {
         messages.add(id, "Name is missing", "", CSMDoc::Message::Severity_Error);
+    }
 
     // test for invalid attributes
     std::map<ESM::RefId, std::int32_t> attributeCount;
     for (const ESM::RefId& attribute : faction.mData.mAttribute) {
         if (!attribute.empty()) {
             auto it = attributeCount.find(attribute);
-            if (it == attributeCount.end())
+            if (it == attributeCount.end()) {
                 attributeCount.emplace(attribute, 1);
-            else {
-                if (it->second == 1)
+            } else {
+                if (it->second == 1) {
                     messages.add(id, "Same attribute is listed twice", {}, CSMDoc::Message::Severity_Error);
+                }
                 ++it->second;
             }
         }
@@ -58,15 +61,18 @@ void CSMTools::FactionCheckStage::perform(std::int32_t stage, CSMDoc::Messages& 
     // test for non-unique skill
     std::map<ESM::RefId, std::int32_t> skills; // ID, number of occurrences
 
-    for (const ESM::RefId& skill : faction.mData.mSkills)
-        if (!skill.empty())
+    for (const ESM::RefId& skill : faction.mData.mSkills) {
+        if (!skill.empty()) {
             ++skills[skill];
+        }
+    }
 
-    for (auto& skill : skills)
+    for (auto& skill : skills) {
         if (skill.second > 1) {
             messages.add(id, "Skill " + skill.first.toString() + " is listed more than once", "",
                 CSMDoc::Message::Severity_Error);
         }
+    }
 
     /// \todo check data members that can't be edited in the table view
 }

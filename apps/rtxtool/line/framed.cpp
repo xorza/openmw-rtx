@@ -33,8 +33,9 @@ ShippedDefaults::ShippedDefaults(const std::filesystem::path& file) {
 
 const std::string& ShippedDefaults::getText(const Settings::BaseSettingValue& setting) const {
     const auto found = mShipped.find(Settings::CategorySetting(setting.mCategory, setting.mName));
-    if (found == mShipped.end())
+    if (found == mShipped.end()) {
         throw std::runtime_error(std::format("defaults.bin names no [{}] {}", setting.mCategory, setting.mName));
+    }
     return found->second;
 }
 
@@ -43,13 +44,14 @@ T ShippedDefaults::get(const Settings::SettingValue<T>& setting) const {
     const std::string_view category = setting.mCategory;
     const std::string_view name = setting.mName;
     const std::string& text = getText(setting);
-    if constexpr (std::is_same_v<T, std::string>)
+    if constexpr (std::is_same_v<T, std::string>) {
         return text;
-    else if constexpr (std::is_same_v<T, bool>)
+    } else if constexpr (std::is_same_v<T, bool>) {
         return Misc::StringUtils::ciEqual(text, "true");
-    else {
-        if (const std::optional<T> number = Misc::StringUtils::toNumeric<T>(text))
+    } else {
+        if (const std::optional<T> number = Misc::StringUtils::toNumeric<T>(text)) {
             return *number;
+        }
 
         throw std::runtime_error(
             std::format("defaults.bin's [{}] {} is not a finite number: \"{}\"", category, name, text));
@@ -127,20 +129,24 @@ CellPreload preloadFlownAt(const ShippedDefaults& shipped, const float speed) {
 
 MWRender::RtxSettingValues overLine(const ToolLine::Frame& line, MWRender::RtxSettingValues source) {
     const auto take = [](auto& into, const auto& named) {
-        if (named.has_value())
+        if (named.has_value()) {
             into = *named;
+        }
     };
     const auto takeNamed = [](auto& into, const auto& named) {
-        if (named.mNamed)
+        if (named.mNamed) {
             into = named.mValue;
+        }
     };
     takeNamed(source.mUpscale, line.mUpscale);
     takeNamed(source.mUpscaler, line.mUpscaler);
     const Rtx::SamplingSwitches& sampling = line.mReconstruction.mSampling;
-    if (line.mBouncesNamed.mIndirect)
+    if (line.mBouncesNamed.mIndirect) {
         source.mIndirectLighting = sampling.mIndirect;
-    if (line.mBouncesNamed.mBounceRays)
+    }
+    if (line.mBouncesNamed.mBounceRays) {
         source.mBounceRays = static_cast<std::int32_t>(sampling.mBounceRays);
+    }
     take(source.mGroundcover, line.mGrass);
     take(source.mDistantLandCells, line.mDistantCells);
     take(source.mObjectPaging, line.mDistantStatics);

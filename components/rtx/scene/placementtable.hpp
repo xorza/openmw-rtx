@@ -104,11 +104,13 @@ public:
     /// every row was a cache miss a row, on every placement that compacted anything.
     template <class Visit>
     void forEachPlacing(const MeshIndex mesh, Visit&& visit) const {
-        if (!mFirstPlacing.holds(mesh))
+        if (!mFirstPlacing.holds(mesh)) {
             return;
+        }
 
-        for (PlacementIndex slot = mFirstPlacing[mesh]; slot != sNoRow; slot = mRows.at(slot).mPlacing.mNext)
+        for (PlacementIndex slot = mFirstPlacing[mesh]; slot != sNoRow; slot = mRows.at(slot).mPlacing.mNext) {
             visit(slot);
+        }
     }
 
     /// Ends a placement a backend took: what moved becomes where things were. Costs what moved
@@ -129,9 +131,11 @@ public:
     template <class Visit>
     void forEachPlaced(Visit&& visit) const {
         const RowSpan<const PlacementRow, PlacementIndex> rows = mRows.getRows();
-        for (const PlacementIndex slot : everyRow<PlacementIndex>(rows.size()))
-            if (mRows.isLive(slot))
+        for (const PlacementIndex slot : everyRow<PlacementIndex>(rows.size())) {
+            if (mRows.isLive(slot)) {
                 visit(slot, rows[slot]);
+            }
+        }
     }
 
     /// How many slots hold a placement and how many of those each kind of traversal has to

@@ -30,8 +30,9 @@ TEST(RtxInstanceTest, objectNamesDoNotNeedTheValidationLayers) {
     // Its own instance rather than the harness's, because what is being asserted is what an
     // unvalidated one carries — and the harness's comes with a device this does not need.
     const Result<std::unique_ptr<Instance>, std::string> made = Testing::makeInstance(ValidationOptions{});
-    if (!made.isOk())
+    if (!made.isOk()) {
         GTEST_SKIP() << made.error();
+    }
     const Instance& instance = *made.value();
 
     EXPECT_EQ(instance.getValidationLog(), nullptr);
@@ -152,8 +153,9 @@ TEST(RtxInstanceTest, theLayersSummaryFitsAnAnnotation) {
     }
 
     std::string expected = names[0];
-    for (std::size_t index = 1; index < 7; ++index)
+    for (std::size_t index = 1; index < 7; ++index) {
         expected += ", " + names[index];
+    }
     expected += " and 3 more";
     EXPECT_EQ(expected.size(), 233);
     EXPECT_EQ(layers.summarize(), expected);

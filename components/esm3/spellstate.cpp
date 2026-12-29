@@ -35,12 +35,14 @@ void SpellState::load(ESMReader& esm) {
             mSpells.emplace_back(id);
         }
     } else {
-        while (esm.isNextSub("SPEL"))
+        while (esm.isNextSub("SPEL")) {
             mSpells.emplace_back(esm.getRefId());
+        }
     }
 
-    while (esm.isNextSub("NOSP"))
+    while (esm.isNextSub("NOSP")) {
         mRemovedBaseSpells.emplace_back(esm.getRefId());
+    }
 
     // Obsolete
     while (esm.isNextSub("PERM")) {
@@ -50,16 +52,18 @@ void SpellState::load(ESMReader& esm) {
         while (true) {
             ESM_Context restorePoint = esm.getContext();
 
-            if (!esm.isNextSub("EFID"))
+            if (!esm.isNextSub("EFID")) {
                 break;
+            }
 
             PermanentSpellEffectInfo info{};
             esm.getHT(info.mId);
             if (esm.isNextSub("BASE")) {
                 esm.restoreContext(restorePoint);
                 return;
-            } else
+            } else {
                 esm.getHNT(info.mArg, "ARG_");
+            }
 
             esm.getHNT(info.mMagnitude, "MAGN");
             permEffectList.push_back(info);
@@ -87,19 +91,22 @@ void SpellState::load(ESMReader& esm) {
 }
 
 void SpellState::save(ESMWriter& esm) const {
-    for (const ESM::RefId& spell : mSpells)
+    for (const ESM::RefId& spell : mSpells) {
         esm.writeHNRefId("SPEL", spell);
+    }
 
-    for (const ESM::RefId& spell : mRemovedBaseSpells)
+    for (const ESM::RefId& spell : mRemovedBaseSpells) {
         esm.writeHNRefId("NOSP", spell);
+    }
 
     for (const auto& usedPower : mUsedPowers) {
         esm.writeHNRefId("USED", usedPower.first);
         esm.writeHNT("TIME", usedPower.second);
     }
 
-    if (!mSelectedSpell.empty())
+    if (!mSelectedSpell.empty()) {
         esm.writeHNRefId("SLCT", mSelectedSpell);
+    }
 }
 
 } // namespace ESM

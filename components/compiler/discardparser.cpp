@@ -12,8 +12,9 @@ DiscardParser::DiscardParser(ErrorHandler& errorHandler, const Context& context)
 
 bool DiscardParser::parseInt(std::int32_t value, const TokenLoc& loc, Scanner& scanner) {
     if (mState == StartState || mState == MinusState) {
-        if (isEmpty())
+        if (isEmpty()) {
             mTokenLoc = loc;
+        }
 
         start();
         return false;
@@ -24,8 +25,9 @@ bool DiscardParser::parseInt(std::int32_t value, const TokenLoc& loc, Scanner& s
 
 bool DiscardParser::parseFloat(float value, const TokenLoc& loc, Scanner& scanner) {
     if (mState == StartState || mState == MinusState) {
-        if (isEmpty())
+        if (isEmpty()) {
             mTokenLoc = loc;
+        }
 
         start();
         return false;
@@ -36,8 +38,9 @@ bool DiscardParser::parseFloat(float value, const TokenLoc& loc, Scanner& scanne
 
 bool DiscardParser::parseName(const std::string& name, const TokenLoc& loc, Scanner& scanner) {
     if (mState == StartState) {
-        if (isEmpty())
+        if (isEmpty()) {
             mTokenLoc = loc;
+        }
 
         start();
         return false;
@@ -48,8 +51,9 @@ bool DiscardParser::parseName(const std::string& name, const TokenLoc& loc, Scan
 
 bool DiscardParser::parseSpecial(std::int32_t code, const TokenLoc& loc, Scanner& scanner) {
     if (code == Scanner::S_minus && mState == StartState) {
-        if (isEmpty())
+        if (isEmpty()) {
             mTokenLoc = loc;
+        }
 
         start();
 

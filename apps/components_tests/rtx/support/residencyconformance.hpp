@@ -45,8 +45,9 @@ protected:
         for (std::uint32_t frame = 0; frame < framesMost; ++frame) {
             mDevice->awaitBlocks();
             std::ignore = mDevice->openFrame(mEvents);
-            if (answered(mEvents))
+            if (answered(mEvents)) {
                 return true;
+            }
         }
         return false;
     }
@@ -116,21 +117,24 @@ TYPED_TEST_P(ResidencyDeviceConformance, aBlockAskedIsAnsweredOnce) {
     std::uint32_t answers = 0;
     bool arrived = false;
     EXPECT_TRUE(this->openUntil(TypeParam::sBlockFramesMost, [&](const DeviceEvents& events) {
-        for (const BlockIndex each : events.mBlocksArrived)
+        for (const BlockIndex each : events.mBlocksArrived) {
             if (each == block) {
                 ++answers;
                 arrived = true;
             }
-        for (const BlockIndex each : events.mBlocksRefused)
+        }
+        for (const BlockIndex each : events.mBlocksRefused) {
             answers += each == block ? 1 : 0;
+        }
         return answers > 0;
     }));
     std::ignore = this->mDevice->openFrame(this->mEvents);
     EXPECT_TRUE(this->mEvents.mBlocksArrived.empty());
     EXPECT_TRUE(this->mEvents.mBlocksRefused.empty());
     EXPECT_EQ(answers, 1u);
-    if (arrived)
+    if (arrived) {
         this->mDevice->releaseBlock(block);
+    }
 }
 
 REGISTER_TYPED_TEST_SUITE_P(ResidencyDeviceConformance, pricesAnImageAtLeastItsTexelsAndNothingItCannotTake,

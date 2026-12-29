@@ -43,12 +43,15 @@ inline void readBufferOfType(Files::IStreamPtr& pIStream, T* dest) {
         std::is_arithmetic_v<T> || std::is_same_v<T, Misc::float16_t>, "Buffer element type is not arithmetic");
     static_assert(!std::is_same_v<T, bool>, "Buffer element type is boolean");
     pIStream->read(reinterpret_cast<char*>(dest), static_cast<std::streamsize>(numInstances * sizeof(T)));
-    if (pIStream->fail())
+    if (pIStream->fail()) {
         throw std::runtime_error(std::format("Failed to read typed ({}) dynamic buffer of {} instances: {}",
             typeid(T).name(), numInstances, std::generic_category().message(errno)));
-    if constexpr (Misc::IS_BIG_ENDIAN)
-        for (std::size_t i = 0; i < numInstances; i++)
+    }
+    if constexpr (Misc::IS_BIG_ENDIAN) {
+        for (std::size_t i = 0; i < numInstances; i++) {
             Misc::swapEndiannessInplace(dest[i]);
+        }
+    }
 }
 
 template <std::size_t numInstances, typename T>
@@ -62,12 +65,15 @@ inline void readDynamicBufferOfType(Files::IStreamPtr& pIStream, T* dest, std::s
         std::is_arithmetic_v<T> || std::is_same_v<T, Misc::float16_t>, "Buffer element type is not arithmetic");
     static_assert(!std::is_same_v<T, bool>, "Buffer element type is boolean");
     pIStream->read(reinterpret_cast<char*>(dest), static_cast<std::streamsize>(numInstances * sizeof(T)));
-    if (pIStream->fail())
+    if (pIStream->fail()) {
         throw std::runtime_error(std::format("Failed to read typed ({}) dynamic buffer of {} instances: {}",
             typeid(T).name(), numInstances, std::generic_category().message(errno)));
-    if constexpr (Misc::IS_BIG_ENDIAN)
-        for (std::size_t i = 0; i < numInstances; i++)
+    }
+    if constexpr (Misc::IS_BIG_ENDIAN) {
+        for (std::size_t i = 0; i < numInstances; i++) {
             Misc::swapEndiannessInplace(dest[i]);
+        }
+    }
 }
 
 class NIFStream;
@@ -125,8 +131,9 @@ public:
     /// Read multiple instances of type into a vector
     template <class T>
     void readVector(std::vector<T>& vec, std::size_t size) {
-        if (size == 0)
+        if (size == 0) {
             return;
+        }
 
         checkStreamSize(size * sizeof(T));
 

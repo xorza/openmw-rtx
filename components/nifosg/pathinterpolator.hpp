@@ -28,8 +28,9 @@ public:
     /// The heap its key lists and travelled lengths take, each where `seen` meets it for the first time.
     std::uint64_t getKeyBytes(Resource::SeenBlocks& seen) const {
         std::uint64_t bytes = mPath.getKeyBytes(seen) + mPercent.getKeyBytes(seen);
-        if (seen.meets(mTravelledLengths.get()))
+        if (seen.meets(mTravelledLengths.get())) {
             bytes += sizeof(std::vector<float>) + std::uint64_t{ mTravelledLengths->capacity() } * sizeof(float);
+        }
         return bytes;
     }
 

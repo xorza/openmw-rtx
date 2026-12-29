@@ -141,9 +141,10 @@ std::string refusalOf(const Ngx::Parameter& capabilities) {
 
     std::int32_t started = 0;
     if (Ngx::succeeded(capabilities.Get(Ngx::sRayReconstructionFeatureInitResult, &started)) && started != 0
-        && Ngx::failed(static_cast<Ngx::Result>(static_cast<std::uint32_t>(started))))
+        && Ngx::failed(static_cast<Ngx::Result>(static_cast<std::uint32_t>(started)))) {
         return "NVIDIA DLSS could not start on this card: "
             + resultText(static_cast<Ngx::Result>(static_cast<std::uint32_t>(started))) + "; " + installHint();
+    }
 
     return "NVIDIA DLSS is not available on this card or driver; " + installHint();
 }
@@ -194,8 +195,9 @@ public:
             Version::getVersion().data(), application.getDataPath(), device.getLogical().getInstanceHandle(),
             device.getLogical().getPhysicalDevice().getHandle(), mDevice, vkGetInstanceProcAddr, vkGetDeviceProcAddr,
             Ngx::sApiVersion, application.getCommonInfo());
-        if (Ngx::failed(init))
+        if (Ngx::failed(init)) {
             throw UpscalerRefused("NVIDIA DLSS could not initialize NGX: " + resultText(init) + "; " + installHint());
+        }
     }
 
     ~Session() {
@@ -219,8 +221,9 @@ public:
     ParameterMap(const Ngx::Api& api, Ngx::Result (*make)(Ngx::Parameter**), std::string_view what)
         : mApi(api) {
         const Ngx::Result made = make(&mMap);
-        if (Ngx::failed(made) || mMap == nullptr)
+        if (Ngx::failed(made) || mMap == nullptr) {
             throw UpscalerRefused(std::format("NVIDIA DLSS could not make NGX's {}: {}", what, resultText(made)));
+        }
     }
 
     ~ParameterMap() { mApi.DestroyParameters(mMap); }
@@ -250,11 +253,13 @@ public:
         device.getPool().submitAndWait([&](const VkCommandBuffer commands) {
             result = Ngx::createRayReconstruction(api, commands, parameters, create, &mHandle);
         });
-        if (Ngx::succeeded(result) && mHandle != nullptr)
+        if (Ngx::succeeded(result) && mHandle != nullptr) {
             return;
+        }
 
-        if (mHandle != nullptr)
+        if (mHandle != nullptr) {
             api.ReleaseFeature(mHandle);
+        }
         throw UpscalerRefused(
             std::format("NVIDIA DLSS could not create its feature at {}x{} to {}x{}: {}; {}", create.mRender.width,
                 create.mRender.height, create.mOutput.width, create.mOutput.height, resultText(result), installHint()));
@@ -303,16 +308,18 @@ struct DlssUpscaler::Context
         // since the optimal settings' and the stats' callbacks are published on it alone.
         std::int32_t available = 0;
         if (const Ngx::Result queried = mCapabilities.get().Get(Ngx::sRayReconstructionAvailable, &available);
-            Ngx::failed(queried) || available == 0)
+            Ngx::failed(queried) || available == 0) {
             throw UpscalerRefused(refusalOf(mCapabilities.get()));
+        }
 
         // **A library that cannot say what its features hold is refused here**, as the renderer starts,
         // and not at the first resize, whose reserve counts what they hold.
         // NOLINTNEXTLINE(google-runtime-int): NGX's type
         unsigned long long held = 0;
-        if (const Ngx::Result stated = Ngx::statsBytes(mCapabilities.get(), held); Ngx::failed(stated))
+        if (const Ngx::Result stated = Ngx::statsBytes(mCapabilities.get(), held); Ngx::failed(stated)) {
             throw UpscalerRefused("NVIDIA DLSS's library does not state what its features hold: " + resultText(stated)
                 + "; " + installHint());
+        }
 
         // The memory a released feature holds is cached by default for the next creation. A
         // resize is frequent enough that the cache is not worth the memory a card's whole frame
@@ -367,21 +374,25 @@ std::unique_ptr<DlssUpscaler::Context> DlssUpscaler::makeContext(
     // its card was taken out loads on any machine, and another vendor's device is not one to
     // hand it. Both asked before the context's pipeline and buffers are made, so a machine that
     // refuses pays for neither.
-    if (!device.getLogical().getPhysicalDevice().getDriver().mNgx)
+    if (!device.getLogical().getPhysicalDevice().getDriver().mNgx) {
         throw UpscalerRefused(std::format("NVIDIA DLSS needs an NVIDIA card, and the renderer runs on {}",
             device.getLogical().getPhysicalDevice().getProperties().mProperties2.properties.deviceName));
+    }
 
     const Ngx::Api* const api = Ngx::api();
-    if (api == nullptr)
+    if (api == nullptr) {
         throw UpscalerRefused("NVIDIA DLSS needs the driver's NGX core, which this machine does not have");
+    }
     return std::make_unique<Context>(*api, device, application);
 }
 
 DlssAvailability DlssUpscaler::availabilityOn(const DriverProfile& driver, const DlssLibrary::Folders& folders) {
-    if (!driver.mNgx)
+    if (!driver.mNgx) {
         return DlssAvailability::NotNvidia;
-    if (!DlssLibrary::installedIn(folders))
+    }
+    if (!DlssLibrary::installedIn(folders)) {
         return DlssAvailability::NotInstalled;
+    }
     return DlssAvailability::Present;
 }
 
@@ -419,17 +430,19 @@ std::size_t DlssUpscaler::getSharedCount() {
 }
 
 FrameExtents DlssUpscaler::extentsFor(const std::uint32_t width, const std::uint32_t height, const Upscale mode) const {
-    if (!upscales(mode))
+    if (!upscales(mode)) {
         return Rtx::extentsFor(width, height, mode);
+    }
 
     const VkExtent2D output{ width, height };
     // NGX rounds its own ratios (balanced at 1920 by 1080 is 1114 by 626, where 1.7 truncates to
     // 1129 by 635), which only it knows: the extent is asked, never worked out.
     Ngx::OptimalSettings settings;
     const Ngx::Result asked = Ngx::optimalSettings(mContext->mCapabilities.get(), output, qualityOf(mode), settings);
-    if (Ngx::failed(asked) || settings.mOptimal.width == 0 || settings.mOptimal.height == 0)
+    if (Ngx::failed(asked) || settings.mOptimal.width == 0 || settings.mOptimal.height == 0) {
         throw DeviceError(std::format("NVIDIA DLSS gave no extent to trace {} at for {}x{}: {}",
             sUpscaleNames.name(mode), output.width, output.height, resultText(asked)));
+    }
     return FrameExtents{ .mRenderWidth = settings.mOptimal.width,
         .mRenderHeight = settings.mOptimal.height,
         .mOutputWidth = width,
@@ -465,8 +478,9 @@ VkDeviceSize DlssUpscaler::makeAndMeasure(
     }
 
     const Ngx::Result now = Ngx::statsBytes(capabilities, after);
-    if (Ngx::failed(was) || Ngx::failed(now))
+    if (Ngx::failed(was) || Ngx::failed(now)) {
         throw DeviceError("NVIDIA DLSS could not say what its feature holds: " + resultText(now));
+    }
     // At Info, once a mode's feature is made: a player's log then says what the card held for it.
     Log(Debug::Info) << std::format(
         "NVIDIA DLSS Ray Reconstruction's feature, {} at {}x{} to {}x{}: NGX holds {} bytes, {} before it",
@@ -476,8 +490,9 @@ VkDeviceSize DlssUpscaler::makeAndMeasure(
 
 void DlssUpscaler::prepare(const Upscale mode, const VkExtent2D render, const VkExtent2D output) {
     assert(render.width > 0 && render.height > 0 && output.width >= render.width && output.height >= render.height);
-    if (isAt(render, output))
+    if (isAt(render, output)) {
         return;
+    }
 
     mTargets.reset();
     const VkDeviceSize bytes = makeAndMeasure(mode, render, output, mTargets);
@@ -487,8 +502,9 @@ void DlssUpscaler::prepare(const Upscale mode, const VkExtent2D render, const Vk
 }
 
 void DlssUpscaler::measure(const Upscale mode, const VkExtent2D render, const VkExtent2D output) {
-    if (mMeasured.holds(render, output))
+    if (mMeasured.holds(render, output)) {
         return;
+    }
 
     std::unique_ptr<Targets> probe;
     mMeasured.remember(render, output, makeAndMeasure(mode, render, output, probe));
@@ -533,8 +549,9 @@ HandedImage DlssUpscaler::record(const VkCommandBuffer commands, const UpscaleIn
     {
         Barriers barriers(commands);
         targets.mShared[sOutput].addTransition(barriers, targets.mShared.firstUseOf(sOutput), sDlssWrite);
-        for (const std::size_t guide : sGuides)
+        for (const std::size_t guide : sGuides) {
             targets.mShared[guide].addTransition(barriers, targets.mShared.firstUseOf(guide), sInputWrite);
+        }
         barriers.flush();
     }
 
@@ -559,8 +576,9 @@ HandedImage DlssUpscaler::record(const VkCommandBuffer commands, const UpscaleIn
     {
         Barriers barriers(commands);
         inputs.mColour.mImage.addTransition(barriers, inputs.mColour.mLeftAs, sDlssRead);
-        for (const std::size_t guide : sGuides)
+        for (const std::size_t guide : sGuides) {
             targets.mShared[guide].addTransition(barriers, sInputWrite, sDlssRead);
+        }
         barriers.flush();
     }
 
@@ -590,9 +608,10 @@ HandedImage DlssUpscaler::record(const VkCommandBuffer commands, const UpscaleIn
     const Crash::NoteScope noted("evaluating NVIDIA DLSS at {}x{}", frame.mRender.width, frame.mRender.height);
     const Ngx::Result result = Ngx::evaluateRayReconstruction(
         mContext->mApi, commands, targets.mFeature.get(), mContext->mParameters.get(), frame);
-    if (Ngx::failed(result))
+    if (Ngx::failed(result)) {
         throw DeviceError(std::format("NVIDIA DLSS failed to evaluate a frame traced at {}x{}{}: {}",
             frame.mRender.width, frame.mRender.height, reset ? ", its history reset" : "", resultText(result)));
+    }
 
     // **The colour back where the trace handed it**, which is where a reader of the composite
     // after the frame meets it (`UpscaleInputs::mColour`): one barrier, against a second

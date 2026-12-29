@@ -40,8 +40,9 @@ ScalableIcon::~ScalableIcon() {
 }
 
 QIcon Misc::ScalableIcon::load(const QString& fileName) {
-    if (fileName.isEmpty())
+    if (fileName.isEmpty()) {
         return QIcon();
+    }
 
     QFile iconFile(fileName);
     if (!iconFile.open(QIODevice::ReadOnly)) {
@@ -50,8 +51,9 @@ QIcon Misc::ScalableIcon::load(const QString& fileName) {
     }
 
     auto content = iconFile.readAll();
-    if (!content.startsWith("<?xml"))
+    if (!content.startsWith("<?xml")) {
         return QIcon(fileName);
+    }
 
     return QIcon(new ScalableIcon(content));
 }
@@ -101,8 +103,9 @@ QPixmap ScalableIcon::pixmap(const QSize& size, QIcon::Mode mode, QIcon::State s
     QRect r(QPoint(0.0, 0.0), size);
     this->paint(&painter, r, mode, state);
 
-    if (mode != QIcon::Disabled)
+    if (mode != QIcon::Disabled) {
         return pix;
+    }
 
     // For disabled icons use grayscale icons with 50% transparency
     QImage img = pix.toImage();

@@ -28,8 +28,9 @@ PoseCull::PoseCull() {
 
 void PoseCull::apply(osg::Node& node) {
     const NodeKind kind = mKinds.of(node);
-    if (kind == NodeKind::ParticleProcessor || kind == NodeKind::ParticleUpdater)
+    if (kind == NodeKind::ParticleProcessor || kind == NodeKind::ParticleUpdater) {
         return;
+    }
 
     osgUtil::CullVisitor::apply(node);
 }

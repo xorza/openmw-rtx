@@ -333,16 +333,18 @@ TEST(RtxToolOptionsTest, checkDrawsItsOwnFrameWhereTheLineNamesNone) {
 
     EXPECT_EQ(size({}, Verb::Check), std::pair(957u, 539u));
     EXPECT_EQ(size({ "--size=1920x1080" }, Verb::Check), std::pair(1920u, 1080u));
-    for (const Verb other : { Verb::Scene, Verb::Shot, Verb::View, Verb::Bench, Verb::Film, Verb::Noise })
+    for (const Verb other : { Verb::Scene, Verb::Shot, Verb::View, Verb::Bench, Verb::Film, Verb::Noise }) {
         EXPECT_EQ(size({}, other), std::pair(1920u, 1080u)) << verbName(other);
+    }
     EXPECT_EQ(size({ "--size=957x539" }, Verb::Bench), std::pair(957u, 539u));
 
     const Rtx::FrameExtents traced = Rtx::extentsFor(sCheckFrame.mWidth, sCheckFrame.mHeight, sUpscaleByDefault);
     EXPECT_EQ(std::pair(traced.mOutputWidth, traced.mOutputHeight), std::pair(957u, 539u));
     EXPECT_EQ(std::pair(traced.mRenderWidth, traced.mRenderHeight), std::pair(638u, 359u));
     for (const std::uint32_t extent :
-        { traced.mOutputWidth, traced.mOutputHeight, traced.mRenderWidth, traced.mRenderHeight })
+        { traced.mOutputWidth, traced.mOutputHeight, traced.mRenderWidth, traced.mRenderHeight }) {
         EXPECT_NE(extent % 8u, 0u) << extent;
+    }
 }
 
 /// **`check` is the run that holds every kernel against its shaders**, which the GPU tests lean on since they
@@ -420,8 +422,9 @@ TEST(RtxToolOptionsTest, everyOptionSaysWhichCommandsReadIt) {
     Files::ConfigurationManager::addCommonOptions(upstream);
 
     std::set<std::string> owned;
-    for (const OptionOwner& owner : options.mOwners)
+    for (const OptionOwner& owner : options.mOwners) {
         owned.insert(std::string(owner.mName));
+    }
 
     for (const auto& declared : options.mDescription.options()) {
         const std::string& name = declared->long_name();
@@ -447,8 +450,9 @@ TEST(RtxToolOptionsTest, everyOptionSaysWhichCommandsReadIt) {
     EXPECT_EQ(options.complainAbout(parse(options, { "--size=8x8" }), Verb::Check), "")
         << "`check` frames a camera through the same request every other command does";
 
-    for (const std::string_view name : { "info", "scene", "shot", "view", "bench", "check", "film" })
+    for (const std::string_view name : { "info", "scene", "shot", "view", "bench", "check", "film" }) {
         EXPECT_EQ(options.complainAbout(parse(options, { "--validation=off" }), verbNamed(name).value()), "") << name;
+    }
 }
 
 /// The help line and the check are one statement, so a reader is told what the tool
@@ -549,8 +553,9 @@ TEST(RtxVerbsTest, everyCommandHasOneRowOfPolicy) {
         << "the game's frames as a player sees them, without the layers, under the census";
 
     // **Only a bench and a tour time their frames**: a film's are read back and written.
-    for (const Verb verb : { Verb::Bench, Verb::Tour })
+    for (const Verb verb : { Verb::Bench, Verb::Tour }) {
         EXPECT_EQ(policyOf(verb).mUse, FrameUse::Timed) << verbName(verb);
+    }
     EXPECT_EQ(policyOf(Verb::Film).mUse, FrameUse::Filmed);
 
     // Traced at the game's width where a player sees the frames — a window, a bench, a film —
@@ -624,8 +629,9 @@ TEST(RtxOwnConfigTest, everythingButALiveRunsDirectoryIsSwept) {
     const std::filesystem::path runs = TestingOpenMW::currentTestDirPath();
     const std::string running = std::format("6-{}", Platform::Process::currentId());
     for (const std::string& name :
-        std::vector<std::string>{ "5-0", running, "18e6dd74d457d5e1-1e241e", "7-12x", "-3", "8-", "crashes" })
+        std::vector<std::string>{ "5-0", running, "18e6dd74d457d5e1-1e241e", "7-12x", "-3", "8-", "crashes" }) {
         std::filesystem::create_directories(runs / name / "settings");
+    }
     std::ofstream(runs / "settings.cfg") << "a file";
     std::ofstream(runs / std::format("9-{}", Platform::Process::currentId())) << "a file named as a live run";
 
@@ -633,8 +639,9 @@ TEST(RtxOwnConfigTest, everythingButALiveRunsDirectoryIsSwept) {
 
     EXPECT_TRUE(std::filesystem::exists(runs / running / "settings")) << "the live run was swept";
     std::size_t left = 0;
-    for ([[maybe_unused]] const std::filesystem::directory_entry& entry : std::filesystem::directory_iterator(runs))
+    for ([[maybe_unused]] const std::filesystem::directory_entry& entry : std::filesystem::directory_iterator(runs)) {
         ++left;
+    }
     EXPECT_EQ(left, 1u) << "only the live run stays";
 
     // A relative folder is the working directory's, which is no folder of runs.

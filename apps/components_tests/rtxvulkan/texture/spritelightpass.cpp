@@ -54,8 +54,9 @@ struct RtxSpriteLightPassTest : Testing::DeviceTest
         upload.flush();
 
         std::vector<std::vector<std::uint8_t>> read(levels);
-        for (std::uint32_t level = 0; level < levels; ++level)
+        for (std::uint32_t level = 0; level < levels; ++level) {
             readImage(getDevice().getPool(), bake, VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL, read[level], level);
+        }
         return read;
     }
 };
@@ -80,13 +81,15 @@ TEST_F(RtxSpriteLightPassTest, theDeviceBakeIsTheHostsToAByte) {
             const MipLevel& shape = sprite.mLevels[level];
             ASSERT_EQ(device[level].size(), std::size_t{ shape.mWidth } * shape.mHeight * 4) << "level " << level;
 
-            for (std::uint32_t y = 0; y < shape.mHeight; ++y)
-                for (std::uint32_t x = 0; x < shape.mWidth; ++x)
+            for (std::uint32_t y = 0; y < shape.mHeight; ++y) {
+                for (std::uint32_t x = 0; x < shape.mWidth; ++x) {
                     for (std::uint32_t channel = 0; channel < 4; ++channel) {
                         const std::size_t at = (std::size_t{ y } * shape.mWidth + x) * 4 + channel;
                         EXPECT_NEAR(std::int32_t{ device[level][at] }, std::int32_t{ host.at(level, x, y, channel) }, 1)
                             << "level " << level << " at " << x << ", " << y << " channel " << channel;
                     }
+                }
+            }
         }
     };
 

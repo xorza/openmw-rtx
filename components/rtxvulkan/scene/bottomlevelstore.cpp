@@ -79,11 +79,13 @@ MeshIndex BottomLevelStore::pickRebuild(const std::span<const MeshIndex> posed, 
         assert(isUpdatable(mesh) && "a mesh posed that was not built to be refitted");
 
         const std::uint64_t builtAt = mRows[mesh].mRebuiltAt;
-        if (builtAt < placement && (picked == sNoRow || builtAt < mRows[picked].mRebuiltAt))
+        if (builtAt < placement && (picked == sNoRow || builtAt < mRows[picked].mRebuiltAt)) {
             picked = mesh;
+        }
     }
-    if (picked != sNoRow)
+    if (picked != sNoRow) {
         mRows[picked].mRebuiltAt = placement;
+    }
     return picked;
 }
 
@@ -101,8 +103,9 @@ void BottomLevelStore::grow(const std::size_t meshes) {
 
 void BottomLevelStore::retire(const MeshIndex slot) {
     Row& row = mRows[slot];
-    if (row.mStructure.isEmpty())
+    if (row.mStructure.isEmpty()) {
         return;
+    }
 
     if (row.mCompaction == Compaction::Answered && shrinks(row)) {
         mCompactableNow -= row.mSize;
@@ -116,8 +119,9 @@ void BottomLevelStore::retire(const MeshIndex slot) {
     const std::uint64_t rebuiltAt = row.mRebuiltAt;
     row = Row{};
     row.mRebuiltAt = rebuiltAt;
-    if (mRefittable.has(slot))
+    if (mRefittable.has(slot)) {
         mRefittable.remove(slot);
+    }
     mChanged.addMakingRoom(slot);
 }
 
@@ -133,25 +137,29 @@ void BottomLevelStore::execute(
     // another's, and a build lands in a slot no copy reads.
     mBuilds.clear();
     for (const ResidencyOp& op : ops) {
-        if (const auto* dropped = std::get_if<DropStructure>(&op))
+        if (const auto* dropped = std::get_if<DropStructure>(&op)) {
             drop(*dropped);
-        else if (const auto* built = std::get_if<BuildStructure>(&op))
+        } else if (const auto* built = std::get_if<BuildStructure>(&op)) {
             mBuilds.push_back(*built);
+        }
     }
     if (std::ranges::any_of(ops, [](const ResidencyOp& op) { return std::holds_alternative<CopyStructure>(op); })) {
         const VkCommandBuffer commands = executing.mBatch.getCommands();
         {
             const GpuZone timed(executing.mTimer, commands, FrameZone::Compact);
-            for (const ResidencyOp& op : ops)
-                if (const auto* copying = std::get_if<CopyStructure>(&op))
+            for (const ResidencyOp& op : ops) {
+                if (const auto* copying = std::get_if<CopyStructure>(&op)) {
                     copy(commands, executing.mArena, *copying);
+                }
+            }
         }
         barrierAfterRun(commands);
     }
     mRefittable.compact();
 
-    if (!mBuilds.empty())
+    if (!mBuilds.empty()) {
         build(executing, scene);
+    }
     askWhatCompactionWouldSave(executing.mBatch.getCommands());
 }
 
@@ -192,14 +200,16 @@ void BottomLevelStore::copy(const VkCommandBuffer commands, const ContentArena& 
         mCompactableNow -= row.mSize;
         mCompactableTight -= row.mTightSize;
     }
-    if (!compact)
+    if (!compact) {
         mMovedOut += size;
+    }
     mLiveBytes = mLiveBytes - row.mSize + size;
     row.mStructure = std::move(made);
     row.mSlot = op.mTo.mSlot;
     row.mSize = size;
-    if (compact)
+    if (compact) {
         row.mCompaction = Compaction::Tight;
+    }
     mChanged.addMakingRoom(op.mMesh);
 }
 
@@ -292,8 +302,9 @@ void BottomLevelStore::build(const Executing& executing, const SceneDesc& scene)
 }
 
 void BottomLevelStore::askWhatCompactionWouldSave(const VkCommandBuffer commands) {
-    if (mLoose.empty())
+    if (mLoose.empty()) {
         return;
+    }
 
     const auto held = static_cast<std::uint32_t>(mRows.size());
     if (held > mCompactablePool) {
@@ -315,12 +326,13 @@ void BottomLevelStore::askWhatCompactionWouldSave(const VkCommandBuffer commands
         mCompactable = QueryPool::make(mDevice.getGraveyard(), vkCreateQueryPool, create, "vkCreateQueryPool");
         mCompactablePool = wanted;
 
-        for (std::size_t at = 0; at < mAsked.size(); ++at)
+        for (std::size_t at = 0; at < mAsked.size(); ++at) {
             if (isOutstanding(mAsked.at(at))) {
                 const MeshIndex slot = mAsked.at(at).mSlot;
                 mRows[slot].mCompaction = Compaction::Loose;
                 mLoose.push_back(slot);
             }
+        }
     }
 
     // One reset and one write per run of consecutive slots, which is what a cell's arrivals are (the scene hands
@@ -334,13 +346,16 @@ void BottomLevelStore::askWhatCompactionWouldSave(const VkCommandBuffer commands
     for (const MeshIndex slot : mLoose) {
         // A slot named twice is asked once: the first naming leaves it asked.
         Row& row = mRows[slot];
-        if (row.mCompaction != Compaction::Loose)
+        if (row.mCompaction != Compaction::Loose) {
             continue;
+        }
 
-        if (!mAskScratch.empty() && slot.at() != first + mAskScratch.size())
+        if (!mAskScratch.empty() && slot.at() != first + mAskScratch.size()) {
             askRun(commands, first);
-        if (mAskScratch.empty())
+        }
+        if (mAskScratch.empty()) {
             first = slot.at();
+        }
         mAskScratch.push_back(row.mStructure.getHandle());
 
         row.mCompaction = Compaction::Asked;
@@ -352,8 +367,9 @@ void BottomLevelStore::askWhatCompactionWouldSave(const VkCommandBuffer commands
 }
 
 void BottomLevelStore::askRun(const VkCommandBuffer commands, const std::uint32_t first) {
-    if (mAskScratch.empty())
+    if (mAskScratch.empty()) {
         return;
+    }
 
     const auto count = static_cast<std::uint32_t>(mAskScratch.size());
     vkCmdResetQueryPool(commands, mCompactable.get(), first, count);
@@ -367,8 +383,9 @@ void BottomLevelStore::readAnswers(const SceneSlot scene, std::vector<TightSize>
         const Ask& oldest = mAsked.at(0);
 
         // The questions are in the order they were asked, so what is ready is a prefix.
-        if (!mDevice.getTimeline().hasFinished(oldest.mAt))
+        if (!mDevice.getTimeline().hasFinished(oldest.mAt)) {
             break;
+        }
 
         if (!isOutstanding(oldest)) {
             mAsked.pop(1);
@@ -379,8 +396,9 @@ void BottomLevelStore::readAnswers(const SceneSlot scene, std::vector<TightSize>
         // asked again since, whose query a later batch may still be writing.
         std::size_t count = 1;
         while (count < mAsked.size() && mAsked.at(count).mAt == oldest.mAt
-            && mAsked.at(count).mSlot.at() == mAsked.at(count - 1).mSlot.at() + 1 && isOutstanding(mAsked.at(count)))
+            && mAsked.at(count).mSlot.at() == mAsked.at(count - 1).mSlot.at() + 1 && isOutstanding(mAsked.at(count))) {
             ++count;
+        }
 
         mReadScratch.resize(count);
         const VkResult read = vkGetQueryPoolResults(mDevice.getLogical().getHandle(), mCompactable.get(),
@@ -389,8 +407,9 @@ void BottomLevelStore::readAnswers(const SceneSlot scene, std::vector<TightSize>
 
         // Asked again next frame where the answers are simply not there yet. Anything else is a fault, and a
         // lost device shows up here first.
-        if (read == VK_NOT_READY)
+        if (read == VK_NOT_READY) {
             break;
+        }
         checkVk(mDevice.getLogical(), read, "vkGetQueryPoolResults");
 
         for (std::size_t at = 0; at < count; ++at) {

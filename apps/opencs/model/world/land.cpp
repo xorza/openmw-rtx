@@ -27,8 +27,9 @@ std::string Land::createUniqueRecordId(std::int32_t x, std::int32_t y) {
 void Land::parseUniqueRecordId(const std::string& id, std::int32_t& x, std::int32_t& y) {
     std::size_t mid = id.find(' ');
 
-    if (mid == std::string::npos || id[0] != '#')
+    if (mid == std::string::npos || id[0] != '#') {
         throw std::runtime_error("Invalid Land ID");
+    }
 
     x = Misc::StringUtils::toNumeric<std::int32_t>(id.substr(1, mid - 1), 0);
     y = Misc::StringUtils::toNumeric<std::int32_t>(id.substr(mid + 1), 0);

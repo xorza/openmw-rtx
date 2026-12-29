@@ -9,15 +9,17 @@ namespace Rtx
 {
 void Barriers::add(const VkImageMemoryBarrier2& barrier) {
     assert(!mImages.empty() && "image barriers into no room");
-    if (mImageCount == mImages.size())
+    if (mImageCount == mImages.size()) {
         flush();
+    }
 
     mImages[mImageCount++] = barrier;
 }
 
 void Barriers::add(const VkBufferMemoryBarrier2& barrier) {
-    if (mBufferCount == mBuffers.size())
+    if (mBufferCount == mBuffers.size()) {
         flush();
+    }
 
     mBuffers[mBufferCount++] = barrier;
 }
@@ -36,8 +38,9 @@ void Barriers::add(const VkMemoryBarrier2& barrier) {
 }
 
 void Barriers::flush() {
-    if (mImageCount == 0 && mBufferCount == 0 && !mHasMemory)
+    if (mImageCount == 0 && mBufferCount == 0 && !mHasMemory) {
         return;
+    }
 
     const VkDependencyInfo dependency{
         .sType = VK_STRUCTURE_TYPE_DEPENDENCY_INFO,

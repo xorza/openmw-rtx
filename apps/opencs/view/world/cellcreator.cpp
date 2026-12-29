@@ -18,8 +18,9 @@
 class QUndoStack;
 
 std::string CSVWorld::CellCreator::getId() const {
-    if (mType->currentIndex() == 0)
+    if (mType->currentIndex() == 0) {
         return GenericCreator::getId();
+    }
 
     std::ostringstream stream;
 
@@ -87,10 +88,11 @@ void CSVWorld::CellCreator::setType(std::int32_t index) {
 
     // The cell name is limited to 64 characters. (ESM::Header::GMDT::mCurrentCell)
     std::string text = mType->currentText().toStdString();
-    if (text == "Interior Cell")
+    if (text == "Interior Cell") {
         GenericCreator::setEditorMaxLength(64);
-    else
+    } else {
         GenericCreator::setEditorMaxLength(32767);
+    }
 
     update();
 }

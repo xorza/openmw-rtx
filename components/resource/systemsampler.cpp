@@ -11,10 +11,11 @@ SystemSampler::SystemSampler(Sources sources)
 SystemReading SystemSampler::sample(const std::chrono::steady_clock::time_point now, const CacheFlows& flows) {
     const Result<std::uint64_t, Platform::MemoryUnread> read = mSources.mAvailable();
     std::optional<std::uint64_t> available = mAvailable;
-    if (read.isOk())
+    if (read.isOk()) {
         available = read.value();
-    else if (read.error() == Platform::MemoryUnread::Unstated)
+    } else if (read.error() == Platform::MemoryUnread::Unstated) {
         available = std::nullopt;
+    }
 
     if (!mHeapRead.has_value() || now - *mHeapRead >= sHeapPeriod) {
         const std::optional<Platform::HeapHeld> heap = mSources.mHeap();

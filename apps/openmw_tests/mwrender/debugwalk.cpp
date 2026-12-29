@@ -116,8 +116,9 @@ TEST(RtxDebugWalkTest, theWalkReadsDebugGeometryByItsTransformAndNothingElse) {
     EXPECT_EQ(lines.mTriangles[0].mPosition, osg::Vec3f(0.0f, 0.0f, 0.0f));
     EXPECT_EQ(lines.mTriangles[2].mPosition, osg::Vec3f(1.0f, 1.0f, 0.0f));
     EXPECT_EQ(lines.mTriangles[5].mPosition, osg::Vec3f(0.0f, 1.0f, 0.0f));
-    for (const Rtx::DebugVertex& vertex : lines.mTriangles)
+    for (const Rtx::DebugVertex& vertex : lines.mTriangles) {
         EXPECT_EQ(vertex.mColour, osg::Vec4f(0.5f, 0.5f, 0.5f, 0.25f));
+    }
 
     // And the next walk starts over rather than adding to the last.
     const Rtx::DebugLines again = walk.walk(*root, sView, Rtx::SceneOrigin());

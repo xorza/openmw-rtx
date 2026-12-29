@@ -69,8 +69,9 @@ QModelIndex CSMWorld::NestedTableProxyModel::index(
     std::int32_t numRows = rowCount(parent);
     std::int32_t numColumns = columnCount(parent);
 
-    if (row < 0 || row >= numRows || column < 0 || column >= numColumns)
+    if (row < 0 || row >= numRows || column < 0 || column >= numColumns) {
         return QModelIndex();
+    }
 
     return createIndex(row, column);
 }
@@ -145,13 +146,15 @@ void CSMWorld::NestedTableProxyModel::forwardRowsRemoved(
 }
 
 void CSMWorld::NestedTableProxyModel::forwardResetStart(const QString& id) {
-    if (id.toUtf8() == mId.c_str())
+    if (id.toUtf8() == mId.c_str()) {
         beginResetModel();
+    }
 }
 
 void CSMWorld::NestedTableProxyModel::forwardResetEnd(const QString& id) {
-    if (id.toUtf8() == mId.c_str())
+    if (id.toUtf8() == mId.c_str()) {
         endResetModel();
+    }
 }
 
 void CSMWorld::NestedTableProxyModel::forwardDataChanged(const QModelIndex& topLeft, const QModelIndex& bottomRight) {

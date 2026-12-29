@@ -68,24 +68,30 @@ Toggled toggledBy(const Interpreter::Program& program) {
     Toggled toggled;
     const std::vector<Interpreter::Type_Code>& code = program.mInstructions;
     for (std::size_t at = 0; at < code.size(); ++at) {
-        if (code[at] == enable || code[at] == disable)
+        if (code[at] == enable || code[at] == disable) {
             toggled.mItself = true;
-        if ((code[at] != enableNamed && code[at] != disableNamed) || at < 2 || code[at - 1] != fetchInteger)
+        }
+        if ((code[at] != enableNamed && code[at] != disableNamed) || at < 2 || code[at - 1] != fetchInteger) {
             continue;
+        }
 
         // Segment 0, opcode 0: push the integer literal whose index is the low 24 bits.
-        if ((code[at - 2] >> 24) != 0)
+        if ((code[at - 2] >> 24) != 0) {
             continue;
+        }
         const std::size_t integer = code[at - 2] & 0xffffff;
-        if (integer >= program.mIntegers.size())
+        if (integer >= program.mIntegers.size()) {
             continue;
+        }
         const auto string = static_cast<std::size_t>(program.mIntegers[integer]);
-        if (string >= program.mStrings.size())
+        if (string >= program.mStrings.size()) {
             continue;
+        }
 
         const ESM::RefId name = ESM::RefId::stringRefId(program.mStrings[string]);
-        if (std::find(toggled.mNames.begin(), toggled.mNames.end(), name) == toggled.mNames.end())
+        if (std::find(toggled.mNames.begin(), toggled.mNames.end(), name) == toggled.mNames.end()) {
             toggled.mNames.push_back(name);
+        }
     }
 
     return toggled;
@@ -128,16 +134,18 @@ public:
             mFound.push_back(
                 MemberWrite{ .mId = ESM::RefId::stringRefId(mId), .mLocal = Misc::StringUtils::lowerCase(name) });
             mState = State::Line;
-        } else
+        } else {
             mState = State::Line;
+        }
         return true;
     }
 
     bool parseSpecial(std::int32_t code, const Compiler::TokenLoc&, Compiler::Scanner&) override {
-        if (code == Compiler::Scanner::S_newline)
+        if (code == Compiler::Scanner::S_newline) {
             mState = State::Line;
-        else
+        } else {
             mState = code == Compiler::Scanner::S_member && mState == State::Id ? State::Member : State::Line;
+        }
         return true;
     }
 
@@ -182,8 +190,9 @@ class Unheard final : public Compiler::ErrorHandler
 /// Appends the member writes of `text` to `found`. A text with no `.` holds none, and is not
 /// scanned: most dialogue results set nothing of anyone's.
 void findMemberWrites(std::string_view text, std::vector<MemberWrite>& found) {
-    if (text.find('.') == std::string_view::npos)
+    if (text.find('.') == std::string_view::npos) {
         return;
+    }
 
     Unheard errors;
     const NoContext context;
@@ -201,12 +210,16 @@ void findMemberWrites(std::string_view text, std::vector<MemberWrite>& found) {
 /// Every number in `program` that an hour can be: `Script::mHourLimits`.
 std::vector<double> hourLimitsOf(const Interpreter::Program& program) {
     std::vector<double> limits;
-    for (const Interpreter::Type_Integer value : program.mIntegers)
-        if (value >= 0 && value <= 24)
+    for (const Interpreter::Type_Integer value : program.mIntegers) {
+        if (value >= 0 && value <= 24) {
             limits.push_back(static_cast<double>(value));
-    for (const Interpreter::Type_Float value : program.mFloats)
-        if (value >= 0.0f && value <= 24.0f)
+        }
+    }
+    for (const Interpreter::Type_Float value : program.mFloats) {
+        if (value >= 0.0f && value <= 24.0f) {
             limits.push_back(static_cast<double>(value));
+        }
+    }
     std::sort(limits.begin(), limits.end());
     limits.erase(std::unique(limits.begin(), limits.end()), limits.end());
     return limits;
@@ -231,8 +244,9 @@ void VisibilityGates::build(const MWWorld::ESMStore& store, GateScripts& scripts
 
     std::unordered_map<ESM::RefId, std::uint32_t> known;
     const auto wear = [&](const ESM::RefId& record, const ESM::RefId& scriptId) {
-        if (scriptId.empty())
+        if (scriptId.empty()) {
             return;
+        }
 
         auto found = known.find(scriptId);
         if (found == known.end()) {
@@ -271,20 +285,25 @@ void VisibilityGates::build(const MWWorld::ESMStore& store, GateScripts& scripts
             found = known.emplace(scriptId, index).first;
         }
 
-        if (found->second != Terrain::sNoGate)
+        if (found->second != Terrain::sNoGate) {
             mWornBy.emplace(record, Worn{ .mScript = found->second, .mOwnGate = mScripts[found->second].mOwnGate });
+        }
     };
 
     // The record types `MWRender::ObjectStorage::handsOver` names that carry a script. A static
     // carries none.
-    for (const ESM::Activator& record : store.get<ESM::Activator>())
+    for (const ESM::Activator& record : store.get<ESM::Activator>()) {
         wear(record.mId, record.mScript);
-    for (const ESM::Door& record : store.get<ESM::Door>())
+    }
+    for (const ESM::Door& record : store.get<ESM::Door>()) {
         wear(record.mId, record.mScript);
-    for (const ESM::Container& record : store.get<ESM::Container>())
+    }
+    for (const ESM::Container& record : store.get<ESM::Container>()) {
         wear(record.mId, record.mScript);
-    for (const ESM::Light& record : store.get<ESM::Light>())
+    }
+    for (const ESM::Light& record : store.get<ESM::Light>()) {
         wear(record.mId, record.mScript);
+    }
 
     std::sort(mNamedBy.begin(), mNamedBy.end(),
         [](const NamedBy& left, const NamedBy& right) { return left.mName < right.mName; });
@@ -292,24 +311,30 @@ void VisibilityGates::build(const MWWorld::ESMStore& store, GateScripts& scripts
     // **What another script or a dialogue result writes of a gate script's locals.** Lua writes
     // them too (`getLocalScript(obj).variables`), which no text in the content files shows.
     std::vector<MemberWrite> writes;
-    for (const ESM::Script& script : store.get<ESM::Script>())
+    for (const ESM::Script& script : store.get<ESM::Script>()) {
         findMemberWrites(script.mScriptText, writes);
-    for (const ESM::Dialogue& dialogue : store.get<ESM::Dialogue>())
-        for (const ESM::DialInfo& info : dialogue.mInfo)
+    }
+    for (const ESM::Dialogue& dialogue : store.get<ESM::Dialogue>()) {
+        for (const ESM::DialInfo& info : dialogue.mInfo) {
             findMemberWrites(info.mResultScript, writes);
+        }
+    }
     for (const MemberWrite& write : writes) {
         const auto worn = mWornBy.find(write.mId);
-        if (worn == mWornBy.end())
+        if (worn == mWornBy.end()) {
             continue;
+        }
 
         Script& script = mScripts[worn->second.mScript];
         const char type = script.mLocals.getType(write.mLocal);
-        if (type == ' ')
+        if (type == ' ') {
             continue;
+        }
         const VisibilityLocal local{ .mType = type, .mIndex = script.mLocals.getIndex(write.mLocal) };
         if (std::find(script.mWrittenOutside.begin(), script.mWrittenOutside.end(), local)
-            == script.mWrittenOutside.end())
+            == script.mWrittenOutside.end()) {
             script.mWrittenOutside.push_back(local);
+        }
     }
 }
 
@@ -322,17 +347,20 @@ void VisibilityGates::mark(const std::span<Terrain::PagedCellRef> cell) const {
     for (Terrain::PagedCellRef& ref : cell) {
         // A reference its own script decides is decided: the two run on one frame, and its own
         // runs every frame after.
-        if (ref.mGate != Terrain::sNoGate)
+        if (ref.mGate != Terrain::sNoGate) {
             continue;
+        }
 
         const auto first = std::lower_bound(mNamedBy.begin(), mNamedBy.end(), ref.mRefId,
             [](const NamedBy& named, const ESM::RefId& name) { return named.mName < name; });
-        if (first == mNamedBy.end() || first->mName != ref.mRefId)
+        if (first == mNamedBy.end() || first->mName != ref.mRefId) {
             continue;
+        }
 
         const auto sameRecord = [&](const Terrain::PagedCellRef& other) { return other.mRefId == ref.mRefId; };
-        if (std::count_if(cell.begin(), cell.end(), sameRecord) != 1)
+        if (std::count_if(cell.begin(), cell.end(), sameRecord) != 1) {
             continue;
+        }
 
         std::uint32_t gate = Terrain::sNoGate;
         std::size_t namers = 0;
@@ -348,8 +376,9 @@ void VisibilityGates::mark(const std::span<Terrain::PagedCellRef> cell) const {
         }
 
         // Two scripts in the cell that name it take turns at it in an order the game keeps.
-        if (namers == 1)
+        if (namers == 1) {
             ref.mGate = gate;
+        }
     }
 }
 
@@ -358,8 +387,9 @@ std::string VisibilityGates::describe(const std::span<const std::uint32_t> gates
     for (std::size_t at = 0; at < gates.size(); ++at) {
         const std::uint32_t script = mGates[gates[at]].mScript;
         const auto sameScript = [&](const std::uint32_t gate) { return mGates[gate].mScript == script; };
-        if (std::any_of(gates.begin(), gates.begin() + static_cast<std::ptrdiff_t>(at), sameScript))
+        if (std::any_of(gates.begin(), gates.begin() + static_cast<std::ptrdiff_t>(at), sameScript)) {
             continue;
+        }
 
         out += std::format("{}{} (", out.empty() ? "" : "; ", mScripts[script].mId.toDebugString());
         bool first = true;
@@ -392,16 +422,19 @@ void VisibilityGates::reset() {
 
 bool VisibilityGates::moved(const Watched& watched, const VisibilityReads& reads) {
     const VisibilityInput& input = watched.mInput;
-    if (input.mSource == VisibilitySource::Journal)
+    if (input.mSource == VisibilitySource::Journal) {
         return reads.getJournalIndex(input.mId) != input.mValue;
+    }
     return reads.getGlobal(input.mId.getRefIdString()) != input.mValue;
 }
 
 bool VisibilityGates::hourMoved(const Script& script, const double read, const double now) {
-    if (read == now)
+    if (read == now) {
         return false;
-    if (std::floor(read) != std::floor(now))
+    }
+    if (std::floor(read) != std::floor(now)) {
         return true;
+    }
 
     // Both ends closed: a test `>` changes past a limit the last run stood on, and `>=` on the
     // frame the hour reaches it.
@@ -413,8 +446,9 @@ bool VisibilityGates::hourMoved(const Script& script, const double read, const d
 void VisibilityGates::settle(
     const std::uint32_t gate, const Terrain::GateState state, std::vector<GateChange>& changes) {
     Gate& settled = mGates[gate];
-    if (settled.mTold && settled.mState == state)
+    if (settled.mTold && settled.mState == state) {
         return;
+    }
 
     settled.mState = state;
     settled.mTold = true;
@@ -434,13 +468,15 @@ void VisibilityGates::update(const VisibilityReads& reads, std::vector<GateChang
     const auto hourDue = [&](const Script& script) {
         return script.mHourRead.has_value() && hourMoved(script, *script.mHourRead, hour);
     };
-    if (!anyMoved)
+    if (!anyMoved) {
         anyMoved = std::any_of(
             mHourReaders.begin(), mHourReaders.end(), [&](std::uint32_t reader) { return hourDue(mScripts[reader]); });
+    }
 
     // What nearly every frame is: nothing read moved, and every script has run.
-    if (!anyMoved && !mUnrun)
+    if (!anyMoved && !mUnrun) {
         return;
+    }
     mUnrun = false;
 
     bool ran = false;
@@ -449,8 +485,9 @@ void VisibilityGates::update(const VisibilityReads& reads, std::vector<GateChang
             || std::any_of(script.mWatches.begin(), script.mWatches.end(),
                 [&](std::uint32_t watch) { return mWatched[watch].mMoved; })
             || hourDue(script);
-        if (!due)
+        if (!due) {
             continue;
+        }
 
         ran = true;
         script.mRun = true;
@@ -459,8 +496,9 @@ void VisibilityGates::update(const VisibilityReads& reads, std::vector<GateChang
             VisibilityScript{
                 .mProgram = &script.mProgram, .mLocals = &script.mLocals, .mWrittenOutside = script.mWrittenOutside },
             reads, script.mInputs, mRunNamed);
-        if (script.mOwnGate != Terrain::sNoGate)
+        if (script.mOwnGate != Terrain::sNoGate) {
             settle(script.mOwnGate, own, changes);
+        }
 
         // A name the run did not leave the same on every path, or a run that could not finish,
         // is the game's to answer.
@@ -472,8 +510,9 @@ void VisibilityGates::update(const VisibilityReads& reads, std::vector<GateChang
         }
     }
 
-    if (ran)
+    if (ran) {
         rewatch();
+    }
 }
 
 void VisibilityGates::rewatch() {
@@ -498,8 +537,9 @@ void VisibilityGates::rewatch() {
             if (same == mWatched.end()) {
                 script.mWatches.push_back(static_cast<std::uint32_t>(mWatched.size()));
                 mWatched.push_back(Watched{ .mInput = input, .mMoved = false });
-            } else
+            } else {
                 script.mWatches.push_back(static_cast<std::uint32_t>(same - mWatched.begin()));
+            }
         }
     }
 }

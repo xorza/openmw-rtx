@@ -23,8 +23,9 @@ PerViewUniformStateUpdater::PerViewUniformStateUpdater(
 
 void PerViewUniformStateUpdater::setDefaults(osg::StateSet* stateset) {
     stateset->addUniform(new osg::Uniform("projectionMatrix", osg::Matrixf{}));
-    if (mSkyRTT)
+    if (mSkyRTT) {
         stateset->addUniform(new osg::Uniform("sky", mSkyTextureUnit));
+    }
 }
 
 void PerViewUniformStateUpdater::apply(osg::StateSet* stateset, osg::NodeVisitor* nv) {
@@ -35,12 +36,14 @@ void PerViewUniformStateUpdater::apply(osg::StateSet* stateset, osg::NodeVisitor
             osg::StateAttribute::ON | osg::StateAttribute::OVERRIDE);
     }
 
-    if (mOpaqueTextureUnit > 0)
+    if (mOpaqueTextureUnit > 0) {
         stateset->setTextureAttribute(static_cast<std::uint32_t>(mOpaqueTextureUnit),
             mSceneManager->getOpaqueDepthTex(nv->getTraversalNumber()), osg::StateAttribute::ON);
-    if (mOpaqueColorTextureUnit > 0)
+    }
+    if (mOpaqueColorTextureUnit > 0) {
         stateset->setTextureAttribute(static_cast<std::uint32_t>(mOpaqueColorTextureUnit),
             mSceneManager->getOpaqueColorTex(nv->getTraversalNumber()), osg::StateAttribute::ON);
+    }
 }
 
 void PerViewUniformStateUpdater::applyLeft(osg::StateSet* stateset, osgUtil::CullVisitor* nv) {
@@ -116,8 +119,9 @@ void StateUpdater::setDefaults(osg::StateSet* stateset) {
         auto* polygonmode = new osg::PolygonMode;
         polygonmode->setMode(osg::PolygonMode::FRONT_AND_BACK, osg::PolygonMode::LINE);
         stateset->setAttributeAndModes(polygonmode, osg::StateAttribute::ON);
-    } else
+    } else {
         stateset->removeAttribute(osg::StateAttribute::POLYGONMODE);
+    }
 
     SceneUtil::setFogColor(*stateset, mFogColor);
     SceneUtil::setFogStart(*stateset, mFogStart);

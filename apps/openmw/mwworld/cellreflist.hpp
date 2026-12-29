@@ -41,10 +41,11 @@ struct CellRefList : public CellRefListBase
     /// Remove all references with the given refNum from this list.
     void remove(ESM::RefNum refNum) {
         for (auto it = mList.begin(); it != mList.end();) {
-            if (*it == refNum)
+            if (*it == refNum) {
                 mList.erase(it++);
-            else
+            } else {
                 ++it;
+            }
         }
     }
 };

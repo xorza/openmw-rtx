@@ -12,12 +12,15 @@ std::string notAvailable(std::string_view what, std::string_view declined) {
 const SettingSupport* RenderSupport::find(std::string_view category, std::string_view name) const {
     const SettingSupport* wholeCategory = nullptr;
     for (const SettingSupport& entry : mSettings) {
-        if (entry.mCategory != category)
+        if (entry.mCategory != category) {
             continue;
-        if (entry.mName == name)
+        }
+        if (entry.mName == name) {
             return &entry;
-        if (entry.mName.empty())
+        }
+        if (entry.mName.empty()) {
             wholeCategory = &entry;
+        }
     }
 
     return wholeCategory;
@@ -33,9 +36,11 @@ bool RenderSupport::namesSetting(std::string_view category, std::string_view nam
 }
 
 std::string_view RenderSupport::declinedMode(RenderMode mode) const {
-    for (const ModeSupport& entry : mModes)
-        if (entry.mMode == mode)
+    for (const ModeSupport& entry : mModes) {
+        if (entry.mMode == mode) {
             return entry.mDeclined;
+        }
+    }
 
     return {};
 }

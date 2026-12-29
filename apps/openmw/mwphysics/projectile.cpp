@@ -44,8 +44,9 @@ Projectile::Projectile(const MWWorld::Ptr& caster, const osg::Vec3f& position, f
 }
 
 Projectile::~Projectile() {
-    if (!mActive)
+    if (!mActive) {
         mPhysics->reportCollision(mHitPosition, mHitNormal);
+    }
     mTaskScheduler->removeCollisionObject(mCollisionObject.get());
 }
 
@@ -58,8 +59,9 @@ void Projectile::updateCollisionObjectPosition() {
 
 void Projectile::hit(const btCollisionObject* target, btVector3 pos, btVector3 normal) {
     bool active = true;
-    if (!mActive.compare_exchange_strong(active, false, std::memory_order_relaxed) || !active)
+    if (!mActive.compare_exchange_strong(active, false, std::memory_order_relaxed) || !active) {
         return;
+    }
     mHitTarget = target;
     mHitPosition = pos;
     mHitNormal = normal;
@@ -79,11 +81,13 @@ void Projectile::setCaster(const MWWorld::Ptr& caster) {
     mCaster = caster;
     mCasterColObj = [this, &caster]() -> const btCollisionObject* {
         const Actor* actor = mPhysics->getActor(caster);
-        if (actor)
+        if (actor) {
             return actor->getCollisionObject();
+        }
         const Object* object = mPhysics->getObject(caster);
-        if (object)
+        if (object) {
             return object->getCollisionObject();
+        }
         return nullptr;
     }();
 }
@@ -93,19 +97,22 @@ void Projectile::setValidTargets(const std::vector<MWWorld::Ptr>& targets) {
     mValidTargets.clear();
     for (const auto& ptr : targets) {
         const auto* physicActor = mPhysics->getActor(ptr);
-        if (physicActor)
+        if (physicActor) {
             mValidTargets.push_back(physicActor->getCollisionObject());
+        }
     }
 }
 
 bool Projectile::isValidTarget(const btCollisionObject* target) const {
     assert(target);
     std::scoped_lock lock(mMutex);
-    if (mCasterColObj == target)
+    if (mCasterColObj == target) {
         return false;
+    }
 
-    if (mValidTargets.empty())
+    if (mValidTargets.empty()) {
         return true;
+    }
 
     return std::any_of(mValidTargets.begin(), mValidTargets.end(),
         [target](const btCollisionObject* actor) { return target == actor; });

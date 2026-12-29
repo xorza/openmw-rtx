@@ -101,10 +101,11 @@ std::string sdlControllerAxisToString(std::int32_t axis) {
 
 MyGUI::MouseButton sdlMouseButtonToMyGui(Uint8 button) {
     // The right button is the second button, according to MyGUI
-    if (button == SDL_BUTTON_RIGHT)
+    if (button == SDL_BUTTON_RIGHT) {
         button = SDL_BUTTON_MIDDLE;
-    else if (button == SDL_BUTTON_MIDDLE)
+    } else if (button == SDL_BUTTON_MIDDLE) {
         button = SDL_BUTTON_RIGHT;
+    }
 
     // MyGUI's buttons are 0 indexed
     return MyGUI::MouseButton::Enum(button - 1);
@@ -112,10 +113,11 @@ MyGUI::MouseButton sdlMouseButtonToMyGui(Uint8 button) {
 
 Uint8 myGuiMouseButtonToSdl(MyGUI::MouseButton button) {
     auto value = static_cast<Uint8>(button.getValue() + 1);
-    if (value == SDL_BUTTON_RIGHT)
+    if (value == SDL_BUTTON_RIGHT) {
         value = SDL_BUTTON_MIDDLE;
-    else if (value == SDL_BUTTON_MIDDLE)
+    } else if (value == SDL_BUTTON_MIDDLE) {
         value = SDL_BUTTON_RIGHT;
+    }
     return value;
 }
 
@@ -235,8 +237,9 @@ std::map<SDL_Keycode, MyGUI::KeyCode> initKeyMap() {
 
 std::map<MyGUI::KeyCode, SDL_Keycode> reverseKeyMap(const std::map<SDL_Keycode, MyGUI::KeyCode>& map) {
     std::map<MyGUI::KeyCode, SDL_Keycode> result;
-    for (auto& [sdl, mygui] : map)
+    for (auto& [sdl, mygui] : map) {
         result[mygui] = sdl;
+    }
     return result;
 }
 } // namespace
@@ -246,8 +249,9 @@ MyGUI::KeyCode sdlKeyToMyGUI(SDL_Keycode code) {
 
     MyGUI::KeyCode kc = MyGUI::KeyCode::None;
     auto foundKey = keyMap.find(code);
-    if (foundKey != keyMap.end())
+    if (foundKey != keyMap.end()) {
         kc = foundKey->second;
+    }
 
     return kc;
 }
@@ -284,16 +288,18 @@ bool typesText(SDL_Keycode key, SDL_Keymod mod) {
         default:
             break;
     }
-    if (!isCodePoint(key))
+    if (!isCodePoint(key)) {
         return false;
+    }
 
     const bool isControlCharacter = key < 0x20 || (key >= 0x7f && key < 0xa0);
     return !isControlCharacter;
 }
 
 std::string keySymbol(SDL_Keycode key) {
-    if (key == SDLK_UNKNOWN || !isCodePoint(key))
+    if (key == SDLK_UNKNOWN || !isCodePoint(key)) {
         return {};
+    }
 
     // The most bytes a code point takes in UTF-8.
     std::array<char, 4> bytes{};
@@ -306,8 +312,9 @@ SDL_Keycode myGuiKeyToSdl(MyGUI::KeyCode button) {
 
     SDL_Keycode kc = 0;
     auto foundKey = keyMap.find(button);
-    if (foundKey != keyMap.end())
+    if (foundKey != keyMap.end()) {
         kc = foundKey->second;
+    }
 
     return kc;
 }

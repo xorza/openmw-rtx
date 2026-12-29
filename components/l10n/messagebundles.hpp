@@ -54,8 +54,9 @@ public:
     void load(std::istream& input, const icu::Locale& lang);
     bool isLoaded(const icu::Locale& loc) const {
         std::string_view localeName = loc.getName();
-        if (localeName == "gmst")
+        if (localeName == "gmst") {
             return mGmstsLoaded;
+        }
         return mBundles.contains(localeName);
     }
     const icu::Locale& getFallbackLocale() const { return mFallbackLocale; }

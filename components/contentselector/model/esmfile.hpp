@@ -60,8 +60,9 @@ public:
     const QStringList& gameFiles() const { return mGameFiles; }
     const QString& description() const { return mDescription; }
     QString toolTip() const {
-        if (isMissing())
+        if (isMissing()) {
             return tr("<b>This file is specified in a non-user config file, but does not exist in the VFS.</b>");
+        }
         QString tooltip = mTooltipTemlate.arg(mAuthor.toHtmlEscaped())
                               .arg(mVersion.toHtmlEscaped())
                               .arg(mModified.toString(Qt::ISODate))
@@ -69,12 +70,13 @@ public:
                               .arg(mDescription.toHtmlEscaped())
                               .arg(mGameFiles.join(", ").toHtmlEscaped());
 
-        if (mBuiltIn)
+        if (mBuiltIn) {
             tooltip += tr("<br/><b>This content file cannot be disabled because it is part of OpenMW.</b><br/>");
-        else if (mFromAnotherConfigFile)
+        } else if (mFromAnotherConfigFile) {
             tooltip += tr(
                 "<br/><b>This content file cannot be disabled because it is enabled in a config file other than "
                 "the user one.</b><br/>");
+        }
 
         return tooltip;
     }

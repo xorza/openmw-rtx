@@ -62,8 +62,9 @@ void readTreeProperties(SPTHeader& header, SPTStream& stream) {
 void discardSections(SPTStream& stream, std::int32_t endSection) {
     while (true) {
         std::int32_t section = stream.readSection();
-        if (section == endSection)
+        if (section == endSection) {
             return;
+        }
         switch (section) {
             case 5000:
             case 5001:
@@ -88,8 +89,9 @@ void discardSections(SPTStream& stream, std::int32_t endSection) {
 
 void SPTHeader::read(SPTStream& stream) {
     mVersionId = stream.readIntString();
-    if (mVersionId != "__IdvSpt_02_")
+    if (mVersionId != "__IdvSpt_02_") {
         throw std::runtime_error(std::format("Unsupported SPT version '{}'", mVersionId));
+    }
 
     while (true) {
         std::int32_t section = stream.readSection();
@@ -115,8 +117,9 @@ SPTFilePtr parse(Files::IStreamPtr&& inputStream, std::string_view name) {
     auto file = std::make_shared<SPTFile>();
     SPTStream stream(std::move(inputStream));
 
-    if (stream.eof())
+    if (stream.eof()) {
         throw std::runtime_error("Not an SPT file: empty");
+    }
     stream.expectSection(1000);
     file->mHeader.read(stream);
 
@@ -227,8 +230,9 @@ SPTFilePtr parse(Files::IStreamPtr&& inputStream, std::string_view name) {
                 file->mLodFade.read(stream);
                 break;
             default:
-                if (section < 22000)
+                if (section < 22000) {
                     throw std::runtime_error(std::format("Unknown top-level section {} in SPT file", section));
+                }
                 // Newer than anything 4.2 writes, and nothing we read can follow it
                 Log(Debug::Verbose) << "Ignoring SPT sections from " << section << " onwards in " << name;
                 return file;

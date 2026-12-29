@@ -17,22 +17,25 @@ WindowPinnableBase::WindowPinnableBase(const std::string& parLayout)
 
 void WindowPinnableBase::onPinButtonPressed(
     MyGUI::Widget* /*sender*/, std::int32_t left, std::int32_t top, MyGUI::MouseButton id) {
-    if (id != MyGUI::MouseButton::Left)
+    if (id != MyGUI::MouseButton::Left) {
         return;
+    }
 
     mPinned = !mPinned;
 
-    if (mPinned)
+    if (mPinned) {
         mPinButton->changeWidgetSkin("PinDown");
-    else
+    } else {
         mPinButton->changeWidgetSkin("PinUp");
+    }
 
     onPinToggled();
 }
 
 void WindowPinnableBase::setPinned(bool pinned) {
-    if (pinned != mPinned)
+    if (pinned != mPinned) {
         onPinButtonPressed(mPinButton, 0, 0, MyGUI::MouseButton::Left);
+    }
 }
 
 void WindowPinnableBase::setPinButtonVisible(bool visible) {

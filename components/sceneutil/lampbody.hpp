@@ -47,21 +47,24 @@ public:
         const osg::ref_ptr<LampBody> marker = new LampBody(light, glowRadiusOf(group, anchorUnder(group, light)));
         osg::UserDataContainer& held = *group.getOrCreateUserDataContainer();
         const std::uint32_t at = indexIn(held);
-        if (at < held.getNumUserObjects())
+        if (at < held.getNumUserObjects()) {
             held.setUserObject(at, marker);
-        else
+        } else {
             held.addUserObject(marker);
+        }
     }
 
     /// The marker `node` carries, or null where it carries none.
     static const LampBody* find(const osg::Node& node) {
         const osg::UserDataContainer* held = node.getUserDataContainer();
-        if (held == nullptr)
+        if (held == nullptr) {
             return nullptr;
+        }
 
         const std::uint32_t at = indexIn(*held);
-        if (at == held->getNumUserObjects())
+        if (at == held->getNumUserObjects()) {
             return nullptr;
+        }
         return static_cast<const LampBody*>(held->getUserObject(at));
     }
 
@@ -79,8 +82,9 @@ private:
         const std::uint32_t count = held.getNumUserObjects();
         for (std::uint32_t at = 0; at < count; ++at) {
             const osg::Object* object = held.getUserObject(at);
-            if (object != nullptr && typeid(*object) == typeid(LampBody))
+            if (object != nullptr && typeid(*object) == typeid(LampBody)) {
                 return at;
+            }
         }
         return count;
     }

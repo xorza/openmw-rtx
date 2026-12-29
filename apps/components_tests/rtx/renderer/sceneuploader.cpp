@@ -169,8 +169,9 @@ TEST(RtxHandSceneTest, theTextureArraysLimitIsReportedOnAHandOverThatOnlyPlaces)
     Rig rig;
 
     TextureTable& textures = scene.textures();
-    for (std::size_t filled = 0; textures.getLiveCount() < TextureTable::sCapacity; ++filled)
+    for (std::size_t filled = 0; textures.getLiveCount() < TextureTable::sCapacity; ++filled) {
         ASSERT_NE(textures.add(VFS::Path::Normalized("textures/fill" + std::to_string(filled) + ".dds")), sNoRow);
+    }
     Testing::addModel(scene, VFS::Path::NormalizedView("textures/fill0.dds"));
     EXPECT_EQ(rig.hand(scene).mKind, SceneUpload::Kind::Rebuilt);
     const std::uint32_t before = scene.refusals().count(Refused::Texture);

@@ -121,18 +121,21 @@ struct TriangleReadings
         take(b, c);
         take(c, a);
 
-        if (std::max({ a, b, c }) < mDirections->size())
+        if (std::max({ a, b, c }) < mDirections->size()) {
             mSolidAngle += solidAngle((*mDirections)[a], (*mDirections)[b], (*mDirections)[c]);
+        }
     }
 
     void take(std::uint32_t i, std::uint32_t j) {
-        if (i >= mBearings->size() || j >= mBearings->size())
+        if (i >= mBearings->size() || j >= mBearings->size()) {
             return;
+        }
 
         const Bearing& from = (*mBearings)[i];
         const Bearing& to = (*mBearings)[j];
-        if (!from.mDefined || !to.mDefined)
+        if (!from.mDefined || !to.mDefined) {
             return;
+        }
 
         const float turned = shortWay(to.mAzimuth - from.mAzimuth);
 
@@ -140,8 +143,9 @@ struct TriangleReadings
         const float across = ((*mCoords)[i] - (*mCoords)[j]).length();
 
         // A degenerate edge says nothing about a rate and would divide by nearly nothing.
-        if (apart > 1.0e-3f && across > 1.0e-4f)
+        if (apart > 1.0e-3f && across > 1.0e-4f) {
             mRates.push_back(across / apart);
+        }
     }
 };
 
@@ -157,29 +161,34 @@ public:
         std::vector<osg::Vec3f>& directions = mDirections;
         directions.clear();
         if (coords == nullptr || !placedVertices(geometry, getNodePath(), directions)
-            || directions.size() != coords->size() || directions.empty())
+            || directions.size() != coords->size() || directions.empty()) {
             return;
+        }
 
         Layer layer;
         layer.mImage = sheetAlong(getNodePath());
-        if (layer.mImage == nullptr)
+        if (layer.mImage == nullptr) {
             return;
+        }
 
         for (osg::Vec3f& towards : directions) {
-            if (towards.length2() <= 0.0f)
+            if (towards.length2() <= 0.0f) {
                 return;
+            }
 
             towards.normalize();
             layer.mDirection += towards;
         }
 
-        if (layer.mDirection.length2() <= 0.0f)
+        if (layer.mDirection.length2() <= 0.0f) {
             return;
+        }
 
         layer.mDirection.normalize();
-        for (const osg::Vec3f& towards : directions)
+        for (const osg::Vec3f& towards : directions) {
             layer.mAngularRadius
                 = std::max(layer.mAngularRadius, std::acos(std::clamp(towards * layer.mDirection, -1.0f, 1.0f)));
+        }
 
         // Seeded from the first coordinate rather than from nothing, and kept per axis: a
         // sheet whose coordinates all sit above one would otherwise measure its distance
@@ -202,10 +211,11 @@ public:
         // the mesh offers.
         std::vector<Bearing> bearings;
         bearings.reserve(directions.size());
-        for (const osg::Vec3f& towards : directions)
+        for (const osg::Vec3f& towards : directions) {
             bearings.push_back(Bearing{ .mAzimuth = std::atan2(towards.y(), towards.x()),
                 .mElevation = std::asin(std::clamp(towards.z(), -1.0f, 1.0f)),
                 .mDefined = std::abs(towards.z()) < sPoleCosine });
+        }
 
         osg::TriangleIndexFunctor<TriangleReadings> edges;
         edges.mDirections = &directions;
@@ -256,10 +266,12 @@ private:
         const std::optional<SheetFit> horizon = placed ? fitSheet(along, laid) : std::nullopt;
         const std::optional<SheetFit> zenith = fitSheet(about, laid);
 
-        if (zenith.has_value() && (!horizon.has_value() || zenith->mWorst < horizon->mWorst))
+        if (zenith.has_value() && (!horizon.has_value() || zenith->mWorst < horizon->mWorst)) {
             return Lay{ .mFit = *zenith, .mOverhead = true };
-        if (horizon.has_value())
+        }
+        if (horizon.has_value()) {
             return Lay{ .mFit = *horizon, .mOverhead = false };
+        }
         return std::nullopt;
     }
 
@@ -272,18 +284,21 @@ private:
         bool locked = false;
         for (const osg::Node* node : path) {
             const osg::StateSet* state = node->getStateSet();
-            if (state == nullptr)
+            if (state == nullptr) {
                 continue;
+            }
 
             const osg::StateSet::RefAttributePair* bound
                 = state->getTextureAttributePair(0, osg::StateAttribute::TEXTURE);
-            if (bound != nullptr && SurfaceLocks::takes(locked, bound->second))
+            if (bound != nullptr && SurfaceLocks::takes(locked, bound->second)) {
                 sheet = dynamic_cast<const osg::Texture2D*>(bound->first.get());
+            }
         }
 
         if (sheet == nullptr || sheet->getImage() == nullptr
-            || SceneUtil::EmbeddedImage::nameOf(*sheet->getImage()).empty())
+            || SceneUtil::EmbeddedImage::nameOf(*sheet->getImage()).empty()) {
             return nullptr;
+        }
         return sheet->getImage();
     }
 
@@ -292,13 +307,16 @@ private:
     /// horizon. Nothing authored means the whole of it is kept.
     static float keptFrom(const osg::Geometry& geometry, const std::vector<osg::Vec3f>& directions) {
         const auto* colours = dynamic_cast<const osg::Vec4Array*>(geometry.getColorArray());
-        if (colours == nullptr || colours->size() != directions.size())
+        if (colours == nullptr || colours->size() != directions.size()) {
             return 0.0f;
+        }
 
         float lowest = 0.5f * osg::PIf;
-        for (std::size_t i = 0; i < directions.size(); ++i)
-            if (Sky::starVertexShown((*colours)[i]))
+        for (std::size_t i = 0; i < directions.size(); ++i) {
+            if (Sky::starVertexShown((*colours)[i])) {
                 lowest = std::min(lowest, std::asin(std::clamp(directions[i].z(), -1.0f, 1.0f)));
+            }
+        }
 
         return std::max(lowest, 0.0f);
     }
@@ -337,8 +355,9 @@ NightSky readNightSky(SceneDesc& scene, const osg::Node& mesh, ThreadContent& th
         ReadingHold held = takeSkySheet(
             scene, VFS::Path::Normalized(SceneUtil::EmbeddedImage::nameOf(*layer.mImage)), *layer.mImage);
         const TextureIndex slot = held.get();
-        if (slot == sNoRow)
+        if (slot == sNoRow) {
             continue;
+        }
 
         const osg::Vec2f span = layer.mUvHigh - layer.mUvLow;
         if (std::min(span.x(), span.y()) > sTiledSpan) {
@@ -401,8 +420,9 @@ Result<NightSky, std::string> readNightSky(SceneDesc& scene, Resource::SceneMana
 
     // A gap in the content is refused rather than read as a night with no stars in it, which
     // reads as a renderer that forgot them. Before any hold, so a refusal leaves none behind.
-    if (!scenes.getVFS()->exists(chosen))
+    if (!scenes.getVFS()->exists(chosen)) {
         return Err{ "the archives hold neither it nor \"" + std::string(fallback.value()) + '"' };
+    }
 
     return readNightSky(scene, *scenes.getTemplate(chosen, false), thread, holds);
 }

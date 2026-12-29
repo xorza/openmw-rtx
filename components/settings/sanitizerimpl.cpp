@@ -119,8 +119,9 @@ struct EqualOrMax final : Sanitizer<T>
         , mMax(max) {}
 
     T apply(const T& value) const override {
-        if (value == mEqual)
+        if (value == mEqual) {
             return value;
+        }
         return std::max(value, mMax);
     }
 };

@@ -44,8 +44,9 @@ public:
     template <class Derived>
     void copy(DerivedClassStorage& destination) const {
         auto* result = dynamic_cast<Derived*>(mStorage.get());
-        if (result != nullptr)
+        if (result != nullptr) {
             destination.store<Derived>(*result);
+        }
     }
 
     template <class Derived>

@@ -61,8 +61,9 @@ AiEscort::AiEscort(const ESM::AiSequence::AiEscort* escort)
 namespace
 {
 bool isInEscortRange(const MWWorld::Ptr& follower, const MWWorld::Ptr& actor, float maxDist) {
-    if (follower.isEmpty())
+    if (follower.isEmpty()) {
         return false;
+    }
     const osg::Vec3f leaderPos = actor.getRefData().getPosition().asVec3();
     const osg::Vec3f followerPos = follower.getRefData().getPosition().asVec3();
     return (leaderPos - followerPos).length2() <= maxDist * maxDist;
@@ -82,8 +83,9 @@ bool AiEscort::execute(
         }
     }
 
-    if (!mCellId.empty() && !Misc::StringUtils::ciEqual(mCellId, actor.getCell()->getCell()->getNameId()))
+    if (!mCellId.empty() && !Misc::StringUtils::ciEqual(mCellId, actor.getCell()->getCell()->getNameId())) {
         return false; // Not in the correct cell, pause and rely on the player to go back through a teleport door
+    }
 
     actor.getClass().getCreatureStats(actor).setDrawState(DrawState::Nothing);
     actor.getClass().getCreatureStats(actor).setMovementFlag(CreatureStats::Flag_Run, false);
@@ -94,12 +96,15 @@ bool AiEscort::execute(
     if (isInEscortRange(getTarget(), actor, mMaxDist)) {
         // TESCS allows the creation of Escort packages without a specific destination
         constexpr float nowhere = std::numeric_limits<float>::max();
-        if (mX == nowhere || mY == nowhere)
+        if (mX == nowhere || mY == nowhere) {
             return true;
+        }
         if (mZ == nowhere) {
             if (mCellId.empty()
-                && ESM::positionToExteriorCellLocation(mX, mY) == actor.getCell()->getCell()->getExteriorCellLocation())
+                && ESM::positionToExteriorCellLocation(mX, mY)
+                    == actor.getCell()->getCell()->getExteriorCellLocation()) {
                 return false;
+            }
             return true;
         }
 
@@ -139,7 +144,8 @@ void AiEscort::writeState(ESM::AiSequence::AiSequence& sequence) const {
 
 void AiEscort::fastForward(const MWWorld::Ptr& actor, AiState& state) {
     // Update duration counter if this package has a duration
-    if (mDuration > 0)
+    if (mDuration > 0) {
         mRemainingDuration--;
+    }
 }
 } // namespace MWMechanics

@@ -46,11 +46,13 @@ ConfigurationManager::~ConfigurationManager() = default;
 namespace
 {
 bool hasReplaceConfig(const bpo::variables_map& variables) {
-    if (variables["replace"].empty())
+    if (variables["replace"].empty()) {
         return false;
+    }
     for (const std::string& var : variables["replace"].as<std::vector<std::string>>()) {
-        if (var == "config")
+        if (var == "config") {
             return true;
+        }
     }
     return false;
 }
@@ -65,23 +67,25 @@ void ConfigurationManager::readConfiguration(
     bpo::store(bpo::parsed_options(&description), variables);
 
     std::optional<bpo::variables_map> config = loadConfig(mFixedPath.getLocalPath(), description);
-    if (config)
+    if (config) {
         mActiveConfigPaths.push_back(mFixedPath.getLocalPath());
-    else if (!mFixedPath.getGlobalConfigPath().empty()) {
+    } else if (!mFixedPath.getGlobalConfigPath().empty()) {
         mActiveConfigPaths.push_back(mFixedPath.getGlobalConfigPath());
         config = loadConfig(mFixedPath.getGlobalConfigPath(), description);
     }
     if (!config) {
-        if (!quiet)
+        if (!quiet) {
             Log(Debug::Error) << "Neither local config nor global config are available.";
+        }
         mSilent = silent;
         return;
     }
 
     std::stack<std::filesystem::path> extraConfigDirs;
     addExtraConfigDirs(extraConfigDirs, variables);
-    if (!hasReplaceConfig(variables))
+    if (!hasReplaceConfig(variables)) {
         addExtraConfigDirs(extraConfigDirs, *config);
+    }
 
     std::vector<bpo::variables_map> parsedConfigs{ *std::move(config) };
     std::set<std::filesystem::path> alreadyParsedPaths; // needed to prevent infinite loop in case of a circular link
@@ -91,8 +95,9 @@ void ConfigurationManager::readConfiguration(
         auto path = extraConfigDirs.top();
         extraConfigDirs.pop();
         if (alreadyParsedPaths.contains(path)) {
-            if (!quiet)
+            if (!quiet) {
                 Log(Debug::Warning) << "Repeated config dir: " << path;
+            }
             continue;
         }
         alreadyParsedPaths.insert(path);
@@ -114,10 +119,11 @@ void ConfigurationManager::readConfiguration(
         auto composingVariables = separateComposingVariables(variables, description);
         for (auto& [k, v] : parsedConfig) {
             auto variable = variables.find(k);
-            if (variable == variables.end())
+            if (variable == variables.end()) {
                 variables.insert({ k, v });
-            else if (variable->second.defaulted())
+            } else if (variable->second.defaulted()) {
                 variable->second = v;
+            }
         }
         mergeComposingVariables(variables, composingVariables, description);
     }
@@ -127,8 +133,9 @@ void ConfigurationManager::readConfiguration(
                         .u8string(); // This call to u8string is redundant, but required to build on MSVC 14.26 due
                                      // to implementation bugs.
     if (mUserDataPath.empty()) {
-        if (!quiet)
+        if (!quiet) {
             Log(Debug::Warning) << "Error: `user-data` is not specified";
+        }
         mUserDataPath = mFixedPath.getUserDataPath();
     }
     mScreenshotPath = mUserDataPath / "screenshots";
@@ -138,8 +145,9 @@ void ConfigurationManager::readConfiguration(
 
     // probably not necessary but validate the creation of the screenshots directory and fallback to the original
     // behavior if it fails
-    if (!std::filesystem::is_directory(mScreenshotPath))
+    if (!std::filesystem::is_directory(mScreenshotPath)) {
         mScreenshotPath = mUserDataPath;
+    }
 
     if (!quiet) {
         Log(Debug::Info) << "Logs dir: " << getUserConfigPath();
@@ -153,11 +161,13 @@ void ConfigurationManager::readConfiguration(
 void ConfigurationManager::addExtraConfigDirs(
     std::stack<std::filesystem::path>& dirs, const bpo::variables_map& variables) const {
     auto configIt = variables.find("config");
-    if (configIt == variables.end())
+    if (configIt == variables.end()) {
         return;
+    }
     Files::PathContainer newDirs = asPathContainer(configIt->second.as<Files::MaybeQuotedPathContainer>());
-    for (auto& newDir : std::views::reverse(newDirs))
+    for (auto& newDir : std::views::reverse(newDirs)) {
         dirs.push(newDir);
+    }
 }
 
 void ConfigurationManager::addCommonOptions(bpo::options_description& description) {
@@ -189,8 +199,9 @@ bpo::variables_map separateComposingVariables(
         if (description.find(itr->first, false).semantic()->is_composing()) {
             composingVariables.emplace(*itr);
             itr = variables.erase(itr);
-        } else
+        } else {
             ++itr;
+        }
     }
     return composingVariables;
 }
@@ -223,8 +234,9 @@ void mergeComposingVariables(
                 continue;
             }
 
-            if (second[name].defaulted() || second[name].empty())
+            if (second[name].defaulted() || second[name].empty()) {
                 continue;
+            }
 
             boost::any& firstValue = firstPosition->second.value();
             const boost::any& secondValue = second[name].value();
@@ -246,9 +258,10 @@ void mergeComposingVariables(
                 std::map<std::string, std::string> tempMap(secondMap.mMap);
                 tempMap.merge(firstMap.mMap);
                 firstMap.mMap.swap(tempMap);
-            } else
+            } else {
                 Log(Debug::Error)
                     << "Unexpected composing variable type. Curse boost and their blasted arcane templates.";
+            }
         }
     }
 }
@@ -257,8 +270,9 @@ void ConfigurationManager::processPath(std::filesystem::path& path, const std::f
     const auto str = path.u8string();
 
     if (str.empty() || str[0] != u8'?') {
-        if (!path.is_absolute())
+        if (!path.is_absolute()) {
             path = basePath / path;
+        }
         return;
     }
 
@@ -278,27 +292,31 @@ void ConfigurationManager::processPath(std::filesystem::path& path, const std::f
 
             path = std::move(tempPath);
         } else {
-            if (!mSilent)
+            if (!mSilent) {
                 Log(Debug::Warning) << "Path starts with unknown token: " << path;
+            }
             path.clear();
         }
     }
 }
 
 void ConfigurationManager::processPaths(Files::PathContainer& dataDirs, const std::filesystem::path& basePath) const {
-    for (auto& path : dataDirs)
+    for (auto& path : dataDirs) {
         processPath(path, basePath);
+    }
 }
 
 void ConfigurationManager::processPaths(
     boost::program_options::variables_map& variables, const std::filesystem::path& basePath) const {
     for (auto& [name, var] : variables) {
-        if (var.defaulted())
+        if (var.defaulted()) {
             continue;
+        }
         if (var.value().type() == typeid(MaybeQuotedPathContainer)) {
             auto& pathContainer = boost::any_cast<MaybeQuotedPathContainer&>(var.value());
-            for (MaybeQuotedPath& path : pathContainer)
+            for (MaybeQuotedPath& path : pathContainer) {
                 processPath(path, basePath);
+            }
         } else if (var.value().type() == typeid(MaybeQuotedPath)) {
             std::filesystem::path& path = boost::any_cast<Files::MaybeQuotedPath&>(var.value());
             processPath(path, basePath);
@@ -310,8 +328,9 @@ void ConfigurationManager::filterOutNonExistingPaths(Files::PathContainer& dataD
     dataDirs.erase(std::remove_if(dataDirs.begin(), dataDirs.end(),
                        [this](const std::filesystem::path& p) {
                            bool exists = std::filesystem::is_directory(p);
-                           if (!exists && !mSilent)
+                           if (!exists && !mSilent) {
                                Log(Debug::Warning) << "No such dir: " << p;
+                           }
                            return !exists;
                        }),
         dataDirs.end());
@@ -322,8 +341,9 @@ std::optional<bpo::variables_map> ConfigurationManager::loadConfig(
     std::filesystem::path cfgFile(path);
     cfgFile /= openmwCfgFile;
     if (std::filesystem::is_regular_file(cfgFile)) {
-        if (!mSilent)
+        if (!mSilent) {
             Log(Debug::Info) << "Loading config file: " << cfgFile;
+        }
 
         std::ifstream configFileStream(cfgFile);
 
@@ -332,8 +352,9 @@ std::optional<bpo::variables_map> ConfigurationManager::loadConfig(
             bpo::store(Files::parse_config_file(configFileStream, description, true), variables);
             processPaths(variables, path);
             return variables;
-        } else if (!mSilent)
+        } else if (!mSilent) {
             Log(Debug::Error) << "Loading failed.";
+        }
     }
     return std::nullopt;
 }
@@ -343,10 +364,11 @@ const std::filesystem::path& ConfigurationManager::getGlobalPath() const {
 }
 
 const std::filesystem::path& ConfigurationManager::getUserConfigPath() const {
-    if (mActiveConfigPaths.empty())
+    if (mActiveConfigPaths.empty()) {
         return mFixedPath.getUserConfigPath();
-    else
+    } else {
         return mActiveConfigPaths.back();
+    }
 }
 
 const std::filesystem::path& ConfigurationManager::getUserDataPath() const {

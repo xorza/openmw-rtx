@@ -48,9 +48,10 @@ void close(Handle handle) {
 std::size_t size(Handle handle) {
     const auto nativeHandle = getNativeHandle(handle);
     LARGE_INTEGER li;
-    if (!GetFileSizeEx(nativeHandle, &li))
+    if (!GetFileSizeEx(nativeHandle, &li)) {
         throw std::system_error(
             static_cast<std::int32_t>(GetLastError()), std::system_category(), "Failed to get file size");
+    }
 
     return static_cast<std::size_t>(li.QuadPart);
 }
@@ -71,12 +72,14 @@ Result<std::size_t, std::error_code> readAt(
         DWORD bytesRead{};
         if (!ReadFile(nativeHandle, static_cast<char*>(data) + done, asked, &bytesRead, &at)) {
             const DWORD error = GetLastError();
-            if (error == ERROR_HANDLE_EOF)
+            if (error == ERROR_HANDLE_EOF) {
                 break;
+            }
             return Err{ std::error_code(static_cast<std::int32_t>(error), std::system_category()) };
         }
-        if (bytesRead == 0)
+        if (bytesRead == 0) {
             break;
+        }
         done += bytesRead;
     }
     return done;

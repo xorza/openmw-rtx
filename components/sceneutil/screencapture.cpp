@@ -34,8 +34,9 @@ public:
     }
 
     void doWork() override {
-        if (mAborted)
+        if (mAborted) {
             return;
+        }
 
         try {
             (*mImpl)(*mImage, mContextId);
@@ -109,9 +110,9 @@ void WriteScreenshotToFileOperation::operator()(const osg::Image& image, const s
         Log(Debug::Error) << "Failed to write screenshot to file with path=\"" << mScreenshotPath << "\", format=\""
                           << mScreenshotFormat << "\": " << e.what();
     }
-    if (fileName.empty())
+    if (fileName.empty()) {
         mCallback(std::string());
-    else {
+    } else {
         mCallback(Files::pathToUnicodeString(fileName));
         Log(Debug::Info) << mScreenshotPath / fileName << " has been saved";
     }
@@ -130,11 +131,13 @@ AsyncScreenCaptureOperation::~AsyncScreenCaptureOperation() {
 }
 
 void AsyncScreenCaptureOperation::stop() {
-    for (const std::shared_ptr<SceneUtil::WorkItem>& item : *mWorkItems.lockConst())
+    for (const std::shared_ptr<SceneUtil::WorkItem>& item : *mWorkItems.lockConst()) {
         item->abort();
+    }
 
-    for (const std::shared_ptr<SceneUtil::WorkItem>& item : *mWorkItems.lockConst())
+    for (const std::shared_ptr<SceneUtil::WorkItem>& item : *mWorkItems.lockConst()) {
         item->waitTillDone();
+    }
 }
 
 void AsyncScreenCaptureOperation::operator()(const osg::Image& image, const std::uint32_t contextId) {

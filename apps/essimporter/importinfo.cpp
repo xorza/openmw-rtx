@@ -14,8 +14,9 @@ void INFO::load(ESM::ESMReader& esm) {
         esm.getSubName();
         esm.skipHSub();
         mInfo = ESM::RefId();
-    } else
+    } else {
         mInfo = esm.getHNRefId("INAM");
+    }
 
     mActorRefId = esm.getHNString("ACDT");
 }

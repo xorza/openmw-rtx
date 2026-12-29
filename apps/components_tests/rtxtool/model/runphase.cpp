@@ -73,10 +73,12 @@ TEST(RtxRunSequenceTest, aRunEndsWithNoStopAfterItsLastOrAbandoned) {
 
     for (const std::uint32_t steps : { 0u, 1u, 2u }) {
         RunSequence abandoned;
-        if (steps >= 1)
+        if (steps >= 1) {
             abandoned.adopted(4);
-        if (steps >= 2)
+        }
+        if (steps >= 2) {
             abandoned.began();
+        }
         abandoned.abandoned();
         EXPECT_TRUE(abandoned.isDone()) << steps;
     }

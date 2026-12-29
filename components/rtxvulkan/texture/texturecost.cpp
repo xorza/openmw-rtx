@@ -18,8 +18,9 @@ namespace
 /// The texels of a chain from `width` by `height` to one texel.
 VkDeviceSize chainTexels(const std::uint32_t width, const std::uint32_t height) {
     VkDeviceSize texels = 0;
-    for (std::uint32_t level = 0; level < levelsTo1x1(width, height); ++level)
+    for (std::uint32_t level = 0; level < levelsTo1x1(width, height); ++level) {
         texels += VkDeviceSize{ std::max(width >> level, 1u) } * std::max(height >> level, 1u);
+    }
     return texels;
 }
 } // namespace

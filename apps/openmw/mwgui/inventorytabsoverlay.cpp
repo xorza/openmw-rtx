@@ -40,8 +40,9 @@ std::int32_t InventoryTabsOverlay::getHeight() {
 }
 
 void InventoryTabsOverlay::onTabClicked(MyGUI::Widget* sender) {
-    if (!MWBase::Environment::get().getWindowManager()->getJournalAllowed())
+    if (!MWBase::Environment::get().getWindowManager()->getJournalAllowed()) {
         return;
+    }
 
     for (std::size_t i = 0; i < mTabs.size(); ++i) {
         if (mTabs[i] == sender) {
@@ -53,7 +54,8 @@ void InventoryTabsOverlay::onTabClicked(MyGUI::Widget* sender) {
 }
 
 void InventoryTabsOverlay::setTab(std::size_t index) {
-    for (std::size_t i = 0; i < mTabs.size(); ++i)
+    for (std::size_t i = 0; i < mTabs.size(); ++i) {
         mTabs[i]->setStateSelected(i == index);
+    }
 }
 } // namespace MWGui

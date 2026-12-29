@@ -41,8 +41,9 @@ struct FakeView
     void draw(const std::int32_t& /*ground*/, std::vector<const FakeView*>& order) {
         ++mDrawn;
         order.push_back(this);
-        if (mForgets != nullptr)
+        if (mForgets != nullptr) {
             mSchedule->forget(*mForgets);
+        }
         if (mAgain > 0) {
             --mAgain;
             mSchedule->redraw(*this);
@@ -61,8 +62,9 @@ TEST(ViewScheduleTest, aFlushDrawsEverySubjectAndTheWorldUpToItsBudget) {
     FakeView second{ .mWorld = true };
     FakeView third{ .mWorld = true };
     FakeView doll;
-    for (FakeView* view : { &first, &second, &third, &doll, &first })
+    for (FakeView* view : { &first, &second, &third, &doll, &first }) {
         schedule.redraw(*view);
+    }
 
     std::vector<const FakeView*> order;
     schedule.draw(2, sGround, order);
@@ -103,8 +105,9 @@ TEST(ViewScheduleTest, aViewForgottenInsideAFlushIsNotDrawn) {
     FakeView gone;
     FakeView after;
     FakeView forgetting{ .mSchedule = &schedule, .mForgets = &gone };
-    for (FakeView* view : { &forgetting, &gone, &after })
+    for (FakeView* view : { &forgetting, &gone, &after }) {
         schedule.redraw(*view);
+    }
 
     std::vector<const FakeView*> order;
     schedule.draw(4, sGround, order);
@@ -120,8 +123,9 @@ TEST(ViewScheduleTest, aViewAskingAgainInsideItsDrawIsDrawnInTheNextFlush) {
     schedule.redraw(doll);
 
     std::vector<const FakeView*> order;
-    for (std::int32_t flush = 0; flush < 4; ++flush)
+    for (std::int32_t flush = 0; flush < 4; ++flush) {
         schedule.draw(4, sGround, order);
+    }
     EXPECT_EQ(doll.mDrawn, 3);
     EXPECT_FALSE(schedule.hasDeferred());
 }

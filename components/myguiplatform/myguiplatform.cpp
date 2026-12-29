@@ -13,8 +13,9 @@ Platform::Platform(std::unique_ptr<GuiRenderManager> renderManager, const VFS::M
     , mLogManager(std::make_unique<MyGUI::LogManager>())
     , mDataManager(std::make_unique<DataManager>(resourcePath, vfs))
     , mRenderManager(std::move(renderManager)) {
-    if (mLogFacility != nullptr)
+    if (mLogFacility != nullptr) {
         mLogManager->addLogSource(mLogFacility->getSource());
+    }
 
     mRenderManager->initialise();
 }

@@ -35,8 +35,9 @@ void CSVDoc::FileWidget::setType(bool addon) {
 QString CSVDoc::FileWidget::getName() const {
     QString text = mInput->text();
 
-    if (text.isEmpty())
+    if (text.isEmpty()) {
         return "";
+    }
 
     return text + getExtension();
 }

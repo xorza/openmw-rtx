@@ -96,8 +96,9 @@ bool InputManager::isGamepadGuiCursorEnabled() {
 }
 
 void InputManager::changeInputMode(bool guiMode) {
-    if (guiMode)
+    if (guiMode) {
         MWBase::Environment::get().getWindowManager()->showCrosshair(false);
+    }
 
     bool isCursorVisible
         = guiMode && (!mControllerManager->joystickLastUsed() || mControllerManager->gamepadGuiCursorEnabled());
@@ -105,16 +106,18 @@ void InputManager::changeInputMode(bool guiMode) {
 
     // What a stick did while a menu kept its events, once the menu is gone; nothing where the controller's input
     // is off, which the controls never heard.
-    if (!guiMode && Settings::input().mEnableController)
+    if (!guiMode && Settings::input().mEnableController) {
         mControllerManager->catchUpAxes();
+    }
 
-    if (!guiMode)
+    if (!guiMode) {
         setCursorMode(MWBase::CursorMode::Locked);
-    else if (MWBase::Environment::get().getWindowManager()->containsMode(MWGui::GM_MainMenu)
-        || MWBase::Environment::get().getWindowManager()->isConsoleMode())
+    } else if (MWBase::Environment::get().getWindowManager()->containsMode(MWGui::GM_MainMenu)
+        || MWBase::Environment::get().getWindowManager()->isConsoleMode()) {
         setCursorMode(MWBase::CursorMode::Free);
-    else
+    } else {
         setCursorMode(Settings::input().mGrabCursor ? MWBase::CursorMode::Confined : MWBase::CursorMode::Free);
+    }
     // if not in gui mode, the camera decides whether to show crosshair or not.
 }
 
@@ -203,17 +206,20 @@ void InputManager::warpMouseToWidget(MyGUI::Widget* widget) {
     // It's a bad idea to do this if the user triggered one with the actual mouse.
 
     // Don't warp if a gamepad wasn't in use when this was triggered.
-    if (!joystickLastUsed())
+    if (!joystickLastUsed()) {
         return;
+    }
 
     // Don't warp if the mouse button is actively being held.
     // TODO: this should be a method somewhere so that it can be reused in, e.g., Lua bindings
-    if (SDL_GetMouseState(nullptr, nullptr) & SDL_BUTTON_LMASK)
+    if (SDL_GetMouseState(nullptr, nullptr) & SDL_BUTTON_LMASK) {
         return;
+    }
 
     // Don't warp if an emulated mouse press is occurring.
-    if (isGamepadGuiCursorEnabled() && isControllerButtonPressed(SDL_GAMEPAD_BUTTON_SOUTH))
+    if (isGamepadGuiCursorEnabled() && isControllerButtonPressed(SDL_GAMEPAD_BUTTON_SOUTH)) {
         return;
+    }
 
     MWBase::Environment::get().getWindowManager()->setCursorVisible(false);
     mMouseManager->warpMouseToWidget(widget);

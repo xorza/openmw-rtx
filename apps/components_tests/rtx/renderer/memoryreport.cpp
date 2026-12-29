@@ -73,8 +73,9 @@ TEST(RtxMemoryReportTest, theUsesLineSaysWhatTheVideoHeapHoldsByUse) {
 TEST(RtxMemoryReportTest, everyHeapsColumnsReadDownThePage) {
     MemoryReport report;
     report.mHeapCount = 11;
-    for (std::uint32_t heap = 0; heap < report.mHeapCount; ++heap)
+    for (std::uint32_t heap = 0; heap < report.mHeapCount; ++heap) {
         report.mHeaps[heap] = HeapUse{ .mSize = 256ull << 20, .mDeviceLocal = heap % 2 == 0 };
+    }
 
     // "  heap " 7, the index 2, "  " 2, the kind 6, "  " 2, the size 8, " MiB" 4, "   " 3:
     // `reserved` at 34 on every line.

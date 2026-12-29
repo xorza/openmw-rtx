@@ -47,23 +47,27 @@ struct TextureFetchVisitor : osg::NodeVisitor
         : osg::NodeVisitor(mode) {}
 
     void apply(osg::Node& node) override {
-        if (mSkippedNodes.contains(&node))
+        if (mSkippedNodes.contains(&node)) {
             return;
+        }
 
         const osg::StateSet* stateset = node.getStateSet();
         if (stateset) {
             const osg::StateSet::TextureAttributeList& texAttributes = stateset->getTextureAttributeList();
             for (std::uint32_t i = 0; i < static_cast<std::uint32_t>(texAttributes.size()); i++) {
                 const osg::StateAttribute* attr = stateset->getTextureAttribute(i, osg::StateAttribute::TEXTURE);
-                if (!attr)
+                if (!attr) {
                     continue;
+                }
                 const osg::Texture* texture = attr->asTexture();
-                if (!texture)
+                if (!texture) {
                     continue;
+                }
                 const osg::Image* image = texture->getImage(0);
                 std::string fileName;
-                if (image)
+                if (image) {
                     fileName = image->getFileName();
+                }
                 mTextures.emplace_back(SceneUtil::getTextureType(*stateset, *texture, i), fileName);
             }
         }
@@ -76,13 +80,15 @@ void printTextures(std::ostream& msg, const TextureFetchVisitor& visitor, const 
     std::string lastTextureSrc;
     for (const auto& [textureName, fileName] : visitor.mTextures) {
         std::string textureSrc;
-        if (!fileName.empty())
+        if (!fileName.empty()) {
             textureSrc = vfs.getArchive(fileName);
+        }
 
         if (lastTextureSrc.empty() || textureSrc != lastTextureSrc) {
             lastTextureSrc = std::move(textureSrc);
-            if (lastTextureSrc.empty())
+            if (lastTextureSrc.empty()) {
                 lastTextureSrc = "[No Source]";
+            }
 
             msg << "  " << lastTextureSrc << std::endl;
         }
@@ -99,21 +105,25 @@ void reportTextures(std::ostream& msg, const MWWorld::Ptr& ptr, const VFS::Path:
     const auto* npcAnimation
         = dynamic_cast<const MWRender::NpcAnimation*>(MWBase::Environment::get().getWorld()->getAnimation(ptr));
     if (npcAnimation) {
-        for (std::int32_t type = 0; type < ESM::PRT_Count; ++type)
-            if (const auto* part = npcAnimation->getPart(static_cast<ESM::PartReferenceType>(type)))
+        for (std::int32_t type = 0; type < ESM::PRT_Count; ++type) {
+            if (const auto* part = npcAnimation->getPart(static_cast<ESM::PartReferenceType>(type))) {
                 visitor.mSkippedNodes.insert(part->getNode().get());
+            }
+        }
     }
     SceneUtil::PositionAttitudeTransform* baseNode = ptr.getRefData().getBaseNode();
-    if (baseNode)
+    if (baseNode) {
         baseNode->accept(visitor);
+    }
     // The instance might not have a physical model due to paging or scripting.
     // If this is the case, fall back to the template
     if (visitor.mTextures.empty() && !npcAnimation) {
         Resource::SceneManager* sceneManager = MWBase::Environment::get().getResourceSystem()->getSceneManager();
         const_cast<osg::Node*>(sceneManager->getTemplate(model).get())->accept(visitor);
         msg << "Bound textures: [None]" << std::endl;
-        if (!visitor.mTextures.empty())
+        if (!visitor.mTextures.empty()) {
             msg << "Model textures: ";
+        }
     } else {
         msg << "Bound textures: ";
     }
@@ -125,12 +135,14 @@ void reportTextures(std::ostream& msg, const MWWorld::Ptr& ptr, const VFS::Path:
     }
     for (std::int32_t type = 0; npcAnimation && type < ESM::PRT_Count; ++type) {
         const auto* part = npcAnimation->getPart(static_cast<ESM::PartReferenceType>(type));
-        if (!part)
+        if (!part) {
             continue;
+        }
         msg << sPartNames[static_cast<std::size_t>(type)] << " part: " << part->getModel().value() << std::endl;
         const std::string partArchive = vfs->getArchive(part->getModel());
-        if (!partArchive.empty())
+        if (!partArchive.empty()) {
             msg << "(" << partArchive << ")" << std::endl;
+        }
         TextureFetchVisitor partVisitor;
         part->getNode()->accept(partVisitor);
         printTextures(msg, partVisitor, *vfs);

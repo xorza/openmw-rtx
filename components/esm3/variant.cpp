@@ -24,10 +24,11 @@ struct GetValue
 
     template <typename V>
     constexpr T operator()(const V&) const {
-        if constexpr (orDefault)
+        if constexpr (orDefault) {
             return T{};
-        else
+        } else {
             throw std::runtime_error("cannot convert variant");
+        }
     }
 };
 
@@ -69,14 +70,15 @@ void Variant::read(ESMReader& esm, Format format) {
     if (format == Format_Global) {
         std::string typeId = esm.getHNString("FNAM");
 
-        if (typeId == "s")
+        if (typeId == "s") {
             type = VT_Short;
-        else if (typeId == "l")
+        } else if (typeId == "l") {
             type = VT_Long;
-        else if (typeId == "f")
+        } else if (typeId == "f") {
             type = VT_Float;
-        else
+        } else {
             esm.fail("illegal global variable type " + typeId);
+        }
     } else if (format == Format_Gmst) {
         if (!esm.hasMoreSubs()) {
             type = VT_None;
@@ -90,8 +92,9 @@ void Variant::read(ESMReader& esm, Format format) {
                 type = VT_Int;
             } else if (name == FLTV) {
                 type = VT_Float;
-            } else
+            } else {
                 esm.fail("invalid subrecord: " + name.toString());
+            }
         }
     } else if (format == Format_Info) {
         esm.getSubName();
@@ -101,8 +104,9 @@ void Variant::read(ESMReader& esm, Format format) {
             type = VT_Int;
         } else if (name == FLTV) {
             type = VT_Float;
-        } else
+        } else {
             esm.fail("invalid subrecord: " + name.toString());
+        }
     } else if (format == Format_Local) {
         esm.getSubName();
         NAME name = esm.retSubName();
@@ -113,8 +117,9 @@ void Variant::read(ESMReader& esm, Format format) {
             type = VT_Float;
         } else if (name == STTV) {
             type = VT_Short;
-        } else
+        } else {
             esm.fail("invalid subrecord: " + name.toString());
+        }
     }
 
     setType(type);
@@ -126,18 +131,22 @@ void Variant::write(ESMWriter& esm, Format format) const {
     if (mType == VT_Unknown) {
         throw std::runtime_error("can not serialise variant of unknown type");
     } else if (mType == VT_None) {
-        if (format == Format_Global)
+        if (format == Format_Global) {
             throw std::runtime_error("can not serialise variant of type none to global format");
+        }
 
-        if (format == Format_Info)
+        if (format == Format_Info) {
             throw std::runtime_error("can not serialise variant of type none to info format");
+        }
 
-        if (format == Format_Local)
+        if (format == Format_Local) {
             throw std::runtime_error("can not serialise variant of type none to local format");
+        }
 
         // nothing to do here for GMST format
-    } else
+    } else {
         std::visit(WriteESMVariantValue{ esm, format, mType }, mData);
+    }
 }
 
 void Variant::write(std::ostream& stream) const {

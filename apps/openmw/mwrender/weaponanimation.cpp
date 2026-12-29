@@ -20,12 +20,14 @@ namespace MWRender
 {
 
 float WeaponAnimationTime::getValue(osg::NodeVisitor*) {
-    if (mWeaponGroup.empty())
+    if (mWeaponGroup.empty()) {
         return 0;
+    }
 
     float current = mAnimation->getCurrentTime(mWeaponGroup);
-    if (current == -1)
+    if (current == -1) {
         return 0;
+    }
     return current - mStartTime;
 }
 
@@ -33,10 +35,11 @@ void WeaponAnimationTime::setGroup(const std::string& group, bool relativeTime) 
     mWeaponGroup = group;
     mRelativeTime = relativeTime;
 
-    if (mRelativeTime)
+    if (mRelativeTime) {
         mStartTime = mAnimation->getStartTime(mWeaponGroup);
-    else
+    } else {
         mStartTime = 0;
+    }
 }
 
 void WeaponAnimationTime::updateStartTime() {
@@ -51,10 +54,12 @@ WeaponAnimation::~WeaponAnimation() {}
 void WeaponAnimation::attachArrow(const MWWorld::Ptr& actor) {
     const MWWorld::InventoryStore& inv = actor.getClass().getInventoryStore(actor);
     MWWorld::ConstContainerStoreIterator weaponSlot = inv.getSlot(MWWorld::InventoryStore::Slot_CarriedRight);
-    if (weaponSlot == inv.end())
+    if (weaponSlot == inv.end()) {
         return;
-    if (weaponSlot->getType() != ESM::Weapon::sRecordId)
+    }
+    if (weaponSlot->getType() != ESM::Weapon::sRecordId) {
         return;
+    }
 
     const ESM::RefId type = weaponSlot->get<ESM::Weapon>()->mBase->mData.mType;
     ESM::WeaponType::Class weapclass = MWMechanics::getWeaponType(type)->mWeaponClass;
@@ -67,12 +72,14 @@ void WeaponAnimation::attachArrow(const MWWorld::Ptr& actor) {
         showWeapon(true);
     } else if (weapclass == ESM::WeaponType::Ranged) {
         osg::Group* parent = getArrowBone();
-        if (!parent)
+        if (!parent) {
             return;
+        }
 
         MWWorld::ConstContainerStoreIterator ammo = inv.getSlot(MWWorld::InventoryStore::Slot_Ammunition);
-        if (ammo == inv.end())
+        if (ammo == inv.end()) {
             return;
+        }
         VFS::Path::Normalized model(ammo->getClass().getCorrectedModel(*ammo));
 
         osg::ref_ptr<osg::Node> arrow = getResourceSystem()->getSceneManager()->getInstance(model, parent);
@@ -88,10 +95,12 @@ void WeaponAnimation::detachArrow(MWWorld::Ptr actor) {
 void WeaponAnimation::releaseArrow(MWWorld::Ptr actor, float attackStrength, float attackWindUp) {
     MWWorld::InventoryStore& inv = actor.getClass().getInventoryStore(actor);
     MWWorld::ContainerStoreIterator weapon = inv.getSlot(MWWorld::InventoryStore::Slot_CarriedRight);
-    if (weapon == inv.end())
+    if (weapon == inv.end()) {
         return;
-    if (weapon->getType() != ESM::Weapon::sRecordId)
+    }
+    if (weapon->getType() != ESM::Weapon::sRecordId) {
         return;
+    }
 
     // The orientation of the launched projectile. Always the same as the actor orientation, even if the ArrowBone's
     // orientation dictates otherwise.
@@ -106,11 +115,13 @@ void WeaponAnimation::releaseArrow(MWWorld::Ptr actor, float attackStrength, flo
         == ESM::WeaponType::Thrown) {
         // Thrown weapons get detached now
         osg::Node* weaponNode = getWeaponNode();
-        if (!weaponNode)
+        if (!weaponNode) {
             return;
+        }
         osg::NodePathList nodepaths = weaponNode->getParentalNodePaths();
-        if (nodepaths.empty())
+        if (nodepaths.empty()) {
             return;
+        }
         osg::Vec3f launchPos = osg::computeLocalToWorld(nodepaths[0]).getTrans();
 
         float fThrownWeaponMinSpeed = gmst.find("fThrownWeaponMinSpeed")->mValue.getFloat();
@@ -127,16 +138,19 @@ void WeaponAnimation::releaseArrow(MWWorld::Ptr actor, float attackStrength, flo
     } else {
         // With bows and crossbows only the used arrow/bolt gets detached
         MWWorld::ContainerStoreIterator ammo = inv.getSlot(MWWorld::InventoryStore::Slot_Ammunition);
-        if (ammo == inv.end())
+        if (ammo == inv.end()) {
             return;
+        }
 
-        if (!mAmmunition)
+        if (!mAmmunition) {
             return;
+        }
 
         osg::ref_ptr<osg::Node> ammoNode = mAmmunition->getNode();
         osg::NodePathList nodepaths = ammoNode->getParentalNodePaths();
-        if (nodepaths.empty())
+        if (nodepaths.empty()) {
             return;
+        }
         osg::Vec3f launchPos = osg::computeLocalToWorld(nodepaths[0]).getTrans();
 
         float fProjectileMinSpeed = gmst.find("fProjectileMinSpeed")->mValue.getFloat();
@@ -169,8 +183,9 @@ void WeaponAnimation::addControllers(const Animation::NodeMap& nodes,
 }
 
 void WeaponAnimation::deleteControllers() {
-    for (auto& spineController : mSpineControllers)
+    for (auto& spineController : mSpineControllers) {
         spineController = nullptr;
+    }
 }
 
 void WeaponAnimation::configureControllers(float characterPitchRadians) {
@@ -186,15 +201,19 @@ void WeaponAnimation::configureControllers(float characterPitchRadians) {
 }
 
 void WeaponAnimation::setControllerRotate(const osg::Quat& rotate) {
-    for (const auto& spineController : mSpineControllers)
-        if (spineController)
+    for (const auto& spineController : mSpineControllers) {
+        if (spineController) {
             spineController->setRotate(rotate);
+        }
+    }
 }
 
 void WeaponAnimation::setControllerEnabled(bool enabled) {
-    for (const auto& spineController : mSpineControllers)
-        if (spineController)
+    for (const auto& spineController : mSpineControllers) {
+        if (spineController) {
             spineController->setEnabled(enabled);
+        }
+    }
 }
 
 } // namespace MWRender

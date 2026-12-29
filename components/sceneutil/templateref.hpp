@@ -30,7 +30,8 @@ private:
 
 /// Pin @a tmpl's lifetime to @a derived's. Call after a shallow copy; a null template is ignored.
 inline void addTemplateRef(osg::Object& derived, const osg::Object* tmpl) {
-    if (tmpl != nullptr)
+    if (tmpl != nullptr) {
         derived.getOrCreateUserDataContainer()->addUserObject(new TemplateRef(tmpl));
+    }
 }
 } // namespace SceneUtil

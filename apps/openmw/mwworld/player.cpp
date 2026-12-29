@@ -61,10 +61,12 @@ Player::Player(const ESM::NPC* player)
 void Player::saveStats() {
     MWMechanics::NpcStats& stats = getPlayer().getClass().getNpcStats(getPlayer());
 
-    for (const auto& [skill, value] : stats.getSkills())
+    for (const auto& [skill, value] : stats.getSkills()) {
         mSaveSkills[skill] = value.getModified();
-    for (const auto& [attribute, value] : stats.getAttributes())
+    }
+    for (const auto& [attribute, value] : stats.getAttributes()) {
         mSaveAttributes[attribute] = value.getModified();
+    }
 }
 
 void Player::restoreStats() {
@@ -103,8 +105,9 @@ void Player::setWerewolfStats() {
 
     for (const auto& skill : store->get<ESM::Skill>()) {
         // Acrobatics is set separately for some reason.
-        if (skill.mId == ESM::Skill::Acrobatics)
+        if (skill.mId == ESM::Skill::Acrobatics) {
             continue;
+        }
 
         MWMechanics::SkillValue& value = npcStats.getSkill(skill.mId);
         value.setBase(value.getBase(), true);
@@ -162,21 +165,25 @@ MWMechanics::DrawState Player::getDrawState() {
 }
 
 void Player::activate() {
-    if (MWBase::Environment::get().getWindowManager()->isGuiMode())
+    if (MWBase::Environment::get().getWindowManager()->isGuiMode()) {
         return;
+    }
 
     MWWorld::Ptr player = getPlayer();
     const MWMechanics::NpcStats& playerStats = player.getClass().getNpcStats(player);
-    if (playerStats.isParalyzed() || playerStats.getKnockedDown() || playerStats.isDead())
+    if (playerStats.isParalyzed() || playerStats.getKnockedDown() || playerStats.isDead()) {
         return;
+    }
 
     MWWorld::Ptr toActivate = MWBase::Environment::get().getWorld()->getFocusObject();
 
-    if (toActivate.isEmpty())
+    if (toActivate.isEmpty()) {
         return;
+    }
 
-    if (!toActivate.getClass().hasToolTip(toActivate))
+    if (!toActivate.getClass().hasToolTip(toActivate)) {
         return;
+    }
 
     MWBase::Environment::get().getLuaManager()->objectActivated(toActivate, player);
 }
@@ -212,8 +219,9 @@ void Player::markPosition(CellStore* markedCell, const ESM::Position& markedPosi
 
 void Player::getMarkedPosition(CellStore*& markedCell, ESM::Position& markedPosition) const {
     markedCell = mMarkedCell;
-    if (mMarkedCell)
+    if (mMarkedCell) {
         markedPosition = mMarkedPosition;
+    }
 }
 
 void Player::clear() {
@@ -262,8 +270,9 @@ void Player::write(ESM::ESMWriter& writer, Loading::Listener& progress) const {
         player.mHasMark = true;
         player.mMarkedPosition = mMarkedPosition;
         player.mMarkedCell = mMarkedCell->getCell()->getId();
-    } else
+    } else {
         player.mHasMark = false;
+    }
 
     player.mSaveAttributes = mSaveAttributes;
     player.mSaveSkills = mSaveSkills;
@@ -284,13 +293,14 @@ bool Player::readRecord(ESM::ESMReader& reader, std::uint32_t type) {
             // this is the one object we can not silently drop.
             throw std::runtime_error("invalid player state record (object state)");
         }
-        if (reader.getFormatVersion() <= ESM::MaxClearModifiersFormatVersion)
+        if (reader.getFormatVersion() <= ESM::MaxClearModifiersFormatVersion) {
             convertMagicEffects(player.mObject.mCreatureStats, player.mObject.mInventory, &player.mObject.mNpcStats);
-        else if (reader.getFormatVersion() <= ESM::MaxOldCreatureStatsFormatVersion) {
+        } else if (reader.getFormatVersion() <= ESM::MaxOldCreatureStatsFormatVersion) {
             convertStats(player.mObject.mCreatureStats);
             convertEnchantmentSlots(player.mObject.mCreatureStats, player.mObject.mInventory);
-        } else if (reader.getFormatVersion() <= ESM::MaxActiveSpellSlotIndexFormatVersion)
+        } else if (reader.getFormatVersion() <= ESM::MaxActiveSpellSlotIndexFormatVersion) {
             convertEnchantmentSlots(player.mObject.mCreatureStats, player.mObject.mInventory);
+        }
 
         if (!player.mObject.mEnabled) {
             Log(Debug::Warning) << "Warning: Savegame attempted to disable the player.";
@@ -300,9 +310,10 @@ bool Player::readRecord(ESM::ESMReader& reader, std::uint32_t type) {
         MWBase::Environment::get().getWorldModel()->deregisterLiveCellRef(mPlayer);
         mPlayer.load(player.mObject);
         MWBase::Environment::get().getWorldModel()->registerPtr(getPlayer());
-        if (reader.mActorIdConverter)
+        if (reader.mActorIdConverter) {
             reader.mActorIdConverter->mMappings.emplace(
                 player.mObject.mCreatureStats.mActorId, mPlayer.mRef.getRefNum());
+        }
 
         mSaveAttributes = player.mSaveAttributes;
         mSaveSkills = player.mSaveSkills;
@@ -310,8 +321,9 @@ bool Player::readRecord(ESM::ESMReader& reader, std::uint32_t type) {
         if (player.mObject.mNpcStats.mIsWerewolf) {
             if (reader.getFormatVersion() <= ESM::MaxOldSkillsAndAttributesFormatVersion) {
                 setWerewolfStats();
-                if (player.mSetWerewolfAcrobatics)
+                if (player.mSetWerewolfAcrobatics) {
                     MWBase::Environment::get().getMechanicsManager()->applyWerewolfAcrobatics(getPlayer());
+                }
             }
         }
 
@@ -320,13 +332,15 @@ bool Player::readRecord(ESM::ESMReader& reader, std::uint32_t type) {
         MWBase::World& world = *MWBase::Environment::get().getWorld();
 
         mCellStore = MWBase::Environment::get().getWorldModel()->findCell(player.mCellId);
-        if (mCellStore == nullptr)
+        if (mCellStore == nullptr) {
             Log(Debug::Warning) << "Player cell " << player.mCellId << " no longer exists";
+        }
 
         if (!player.mBirthsign.empty()) {
             const ESM::BirthSign* sign = world.getStore().get<ESM::BirthSign>().search(player.mBirthsign);
-            if (!sign)
+            if (!sign) {
                 throw std::runtime_error("invalid player state record (birthsign does not exist)");
+            }
         }
 
         mCurrentCrimeId = player.mCurrentCrimeId;
@@ -339,8 +353,9 @@ bool Player::readRecord(ESM::ESMReader& reader, std::uint32_t type) {
         mLastKnownExteriorPosition.z() = player.mLastKnownExteriorPosition[2];
 
         if (player.mHasMark) {
-            if (!world.getStore().get<ESM::Cell>().search(player.mMarkedCell))
+            if (!world.getStore().get<ESM::Cell>().search(player.mMarkedCell)) {
                 player.mHasMark = false; // drop mark silently
+            }
         }
 
         if (player.mHasMark) {
@@ -410,8 +425,9 @@ void Player::update() {
     bool isFirstPerson = world->isFirstPerson();
     if (isWerewolf && isFirstPerson) {
         float werewolfFov = Fallback::Map::getFloat("General_Werewolf_FOV");
-        if (werewolfFov != 0)
+        if (werewolfFov != 0) {
             rendering->overrideFieldOfView(werewolfFov);
+        }
         windowMgr->setWerewolfOverlay(true);
     } else {
         rendering->resetFieldOfView();
@@ -425,15 +441,17 @@ void Player::update() {
 
     static const float i1stPersonSneakDelta
         = store.get<ESM::GameSetting>().find("i1stPersonSneakDelta")->mValue.getFloat();
-    if (sneaking && !swimming && !flying)
+    if (sneaking && !swimming && !flying) {
         rendering->getCamera()->setSneakOffset(i1stPersonSneakDelta);
-    else
+    } else {
         rendering->getCamera()->setSneakOffset(0.f);
+    }
 
     std::int32_t blind = 0;
     const auto& magicEffects = playerClass.getCreatureStats(player).getMagicEffects();
-    if (!world->getGodModeState())
+    if (!world->getGodModeState()) {
         blind = static_cast<std::int32_t>(magicEffects.getOrDefault(ESM::MagicEffect::Blind).getModifier());
+    }
     windowMgr->setBlindness(std::clamp(blind, 0, 100));
 
     std::int32_t nightEye

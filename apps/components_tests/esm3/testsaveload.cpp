@@ -105,8 +105,9 @@ std::vector<ESM::FormatVersion> getFormats() {
         MaxLimitedSizeStringsFormatVersion,
         MaxStringRefIdFormatVersion,
     });
-    for (ESM::FormatVersion v = result.back() + 1; v <= ESM::CurrentSaveGameFormatVersion; ++v)
+    for (ESM::FormatVersion v = result.back() + 1; v <= ESM::CurrentSaveGameFormatVersion; ++v) {
         result.push_back(v);
+    }
     return result;
 }
 
@@ -177,8 +178,9 @@ void load(ESMReader& reader, T& record) {
 void load(ESMReader& reader, Land& record) {
     bool deleted = false;
     record.load(reader, deleted);
-    if (deleted)
+    if (deleted) {
         return;
+    }
     record.mLandData = std::make_unique<LandRecordData>();
     reader.restoreContext(record.mContext);
     loadLandRecordData(record.mDataTypes, reader, *record.mLandData);
@@ -203,8 +205,9 @@ struct Esm3SaveLoadRecordTest : public TestWithParam<FormatVersion>
 
     std::string generateRandomString(std::size_t size) {
         std::string value;
-        while (value.size() < size)
+        while (value.size() < size) {
             value.push_back(static_cast<char>(mRefIdDistribution(mRandom)));
+        }
         return value;
     }
 
@@ -212,8 +215,9 @@ struct Esm3SaveLoadRecordTest : public TestWithParam<FormatVersion>
 
     template <class T, std::size_t n>
     void generateArray(T (&dst)[n]) {
-        for (auto& v : dst)
+        for (auto& v : dst) {
             v = std::uniform_real_distribution<float>{ -1.0f, 1.0f }(mRandom);
+        }
     }
 
     void generateBytes(auto iterator, std::size_t count) {
@@ -279,8 +283,9 @@ TEST_F(Esm3SaveLoadRecordTest, scriptSoundRefShouldSupportRefIdLongerThan32) {
 
 TEST_P(Esm3SaveLoadRecordTest, playerShouldNotChange) {
     // Player state is not saved to vanilla ESM format.
-    if (GetParam() == CurrentContentFormatVersion)
+    if (GetParam() == CurrentContentFormatVersion) {
         return;
+    }
     // The same sequence each run, on purpose.
     // NOLINTNEXTLINE(bugprone-random-generator-seed)
     std::minstd_rand random;
@@ -549,8 +554,9 @@ TEST_P(Esm3SaveLoadRecordTest, aiSequenceAiWanderShouldNotChange) {
 TEST_P(Esm3SaveLoadRecordTest, magicBoltStateShouldNotChange) {
     // Projectile states are only stored in savegames, and the caster is always written in the
     // format that replaced actor ids, so older versions can be read but not written.
-    if (GetParam() <= MaxActorIdSaveGameFormatVersion)
+    if (GetParam() <= MaxActorIdSaveGameFormatVersion) {
         return;
+    }
     MagicBoltState record;
     record.mId = generateRandomRefId();
     generateArray(record.mPosition.mValues);
@@ -568,8 +574,9 @@ TEST_P(Esm3SaveLoadRecordTest, magicBoltStateShouldNotChange) {
 }
 
 TEST_P(Esm3SaveLoadRecordTest, projectileStateShouldNotChange) {
-    if (GetParam() <= MaxActorIdSaveGameFormatVersion)
+    if (GetParam() <= MaxActorIdSaveGameFormatVersion) {
         return;
+    }
     ProjectileState record;
     record.mId = generateRandomRefId();
     generateArray(record.mPosition.mValues);
@@ -615,8 +622,9 @@ TEST(Esm3ProjectileStateTest, shouldStorePositionAndOrientationAsRawFloats) {
         std::string expected(name);
         const auto size = static_cast<std::uint32_t>(values.size() * sizeof(float));
         expected.append(reinterpret_cast<const char*>(&size), sizeof(size));
-        for (const float value : values)
+        for (const float value : values) {
             expected.append(reinterpret_cast<const char*>(&value), sizeof(value));
+        }
         return bytes.find(expected) != std::string::npos;
     };
     EXPECT_TRUE(findFloats("VEC3", { 1, 2, 3 }));
@@ -660,10 +668,11 @@ TEST_P(Esm3SaveLoadRecordTest, aiSequenceAiEscortShouldNotChange) {
     EXPECT_EQ(result.mData.mX, record.mData.mX);
     EXPECT_EQ(result.mData.mY, record.mData.mY);
     EXPECT_EQ(result.mData.mZ, record.mData.mZ);
-    if (GetParam() <= MaxOldAiPackageFormatVersion)
+    if (GetParam() <= MaxOldAiPackageFormatVersion) {
         EXPECT_EQ(result.mData.mDuration, record.mRemainingDuration);
-    else
+    } else {
         EXPECT_EQ(result.mData.mDuration, record.mData.mDuration);
+    }
     if (GetParam() > MaxActorIdSaveGameFormatVersion) {
         EXPECT_EQ(result.mTargetActor, record.mTargetActor);
     }
@@ -1004,8 +1013,9 @@ TEST_P(Esm3SaveLoadRecordTest, creatureShouldNotChange) {
     EXPECT_EQ(result.mData.mCombat, record.mData.mCombat);
     EXPECT_EQ(result.mData.mMagic, record.mData.mMagic);
     EXPECT_EQ(result.mData.mStealth, record.mData.mStealth);
-    for (std::size_t i = 0; i < std::size(result.mData.mAttack); ++i)
+    for (std::size_t i = 0; i < std::size(result.mData.mAttack); ++i) {
         EXPECT_EQ(result.mData.mAttack[i], record.mData.mAttack[i]);
+    }
     EXPECT_EQ(result.mData.mGold, record.mData.mGold);
     EXPECT_EQ(result.mBloodType, record.mBloodType);
     EXPECT_EQ(result.mFlags, record.mFlags);
@@ -1119,8 +1129,9 @@ TEST_P(Esm3SaveLoadRecordTest, npcShouldNotChange) {
     saveAndLoadRecord(record, GetParam(), result);
 
     EXPECT_EQ(result.mNpdt.mAttributes, record.mNpdt.mAttributes);
-    for (const auto& [skill, value] : record.mNpdt.mSkills)
+    for (const auto& [skill, value] : record.mNpdt.mSkills) {
         EXPECT_EQ(result.mNpdt.getSkill(skill), value);
+    }
     EXPECT_EQ(result.mNpdt.mLevel, record.mNpdt.mLevel);
     EXPECT_EQ(result.mNpdt.mHealth, record.mNpdt.mHealth);
     EXPECT_EQ(result.mNpdt.mMana, record.mNpdt.mMana);

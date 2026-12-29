@@ -487,8 +487,9 @@ TEST_F(RtxSceneExtractorTest, aSweepKeepsTheTextureAnEmitterIsStillDrawingWith) 
 TEST_F(RtxSceneExtractorTest, aRefusedSpriteDrawsOnceTheTableFreesASlot) {
     TextureTable& textures = mScene.textures();
     Testing::SceneHolds holds(mScene);
-    for (std::size_t at = 0; at < TextureTable::sCapacity; ++at)
+    for (std::size_t at = 0; at < TextureTable::sCapacity; ++at) {
         holds.texture(textures.add(VFS::Path::Normalized("textures/tx_" + std::to_string(at) + ".dds")));
+    }
 
     const Plume plume = makePlume(osg::Matrix::identity(), /*additive=*/true);
     emit(*plume.mParticles, osg::Vec3f(), 1.0f, osg::Vec4f(1.0f, 1.0f, 1.0f, 1.0f));
@@ -588,8 +589,9 @@ TEST_F(RtxSceneExtractorTest, anEmittersSpriteIsReadOnceUnlessItsChainAnimates) 
     // The old sheet and its bake went back with the first swap and the new pair took their
     // slots: nothing else named them, and the table is no longer than it was.
     EXPECT_EQ(mScene.textures().getRows().size(), 2u);
-    for (const TextureRow& row : mScene.textures().getRows())
+    for (const TextureRow& row : mScene.textures().getRows()) {
         EXPECT_NE(pathOf(row), "textures/tx_fire_00.dds") << "the sprite an emitter stopped wearing was kept";
+    }
 
     // **The same sheet under another wrap is another slot**: clamped by the controller where it repeated, it
     // is taken anew as a clamped reading, and the repeated one goes back.
@@ -610,8 +612,9 @@ TEST_F(RtxSceneExtractorTest, anEmittersSpriteIsReadOnceUnlessItsChainAnimates) 
     mScene.clearPlacement();
     walk(*plume.mRoot);
     EXPECT_TRUE(mScene.emitters().empty()) << "a system with no sprite drew";
-    for (const TextureIndex slot : everyRow<TextureIndex>(mScene.textures().getRows().size()))
+    for (const TextureIndex slot : everyRow<TextureIndex>(mScene.textures().getRows().size())) {
         EXPECT_FALSE(mScene.textures().isLive(slot)) << "slot " << slot.at() << " the emitter stopped wearing was kept";
+    }
 
     mScene.clearPlacement();
     walk(*plume.mRoot);
@@ -643,8 +646,9 @@ TEST_F(RtxSceneExtractorTest, aKeyTheWalkMeetsIsKeptWhenASweepTakesAMaterial) {
     root->addChild(painted);
 
     for (std::size_t frame = 1; frame <= 3; ++frame) {
-        if (frame == 2)
+        if (frame == 2) {
             root->removeChild(painted);
+        }
 
         mScene.clearPlacement();
         const std::size_t spent = Testing::allocationsIn([&] { walk(*root, 0, frame); });
@@ -771,17 +775,19 @@ void drive(Plume& plume, double perSecond, bool updaterAbove = true) {
     updater->addParticleSystem(plume.mParticles);
 
     plume.mRoot->insertChild(0, emitter);
-    if (updaterAbove)
+    if (updaterAbove) {
         plume.mRoot->insertChild(1, updater);
-    else
+    } else {
         plume.mRoot->addChild(updater);
+    }
 }
 
 /// Every sprite the scene holds, by height.
 std::vector<float> spriteHeights(const Rtx::SceneDesc& scene) {
     std::vector<float> heights;
-    for (const Rtx::Sprite& sprite : scene.sprites())
+    for (const Rtx::Sprite& sprite : scene.sprites()) {
         heights.push_back(sprite.mPosition.z());
+    }
 
     std::sort(heights.begin(), heights.end());
     return heights;
@@ -970,8 +976,9 @@ TEST_F(RtxSceneExtractorTest, anEmitterMetBeforeItsMapGrewPlacesItsOwnSprite) {
     EXPECT_EQ(stats.mSprites, count);
 
     ASSERT_EQ(mScene.sprites().size(), count);
-    for (std::size_t at = 0; at < count; ++at)
+    for (std::size_t at = 0; at < count; ++at) {
         EXPECT_EQ(mScene.sprites()[at].mPosition, osg::Vec3f(static_cast<float>(at), 0.0f, 0.0f)) << "plume " << at;
+    }
 }
 } // namespace
 } // namespace Rtx::Testing

@@ -20,14 +20,16 @@ ContentSelectorModel::ModelItem* ContentSelectorModel::ModelItem::parent() const
 }
 
 bool ContentSelectorModel::ModelItem::hasFormat(const QString& mimetype) const {
-    if (mimetype == "application/omwcontent")
+    if (mimetype == "application/omwcontent") {
         return true;
+    }
 
     return QMimeData::hasFormat(mimetype);
 }
 std::int32_t ContentSelectorModel::ModelItem::row() const {
-    if (mParentItem)
+    if (mParentItem) {
         return 1;
+    }
     // return mParentItem->childRow(const_cast<ModelItem*>(this));
     // return mParentItem->mChildItems.indexOf(const_cast<ModelItem*>(this));
 

@@ -47,23 +47,27 @@ public:
     /// What names `image` to whatever keys a texture by name: its file, or the stamp of an image
     /// that has none, or nothing.
     static std::string_view nameOf(const osg::Image& image) {
-        if (!image.getFileName().empty())
+        if (!image.getFileName().empty()) {
             return image.getFileName();
-        if (const EmbeddedImage* stamped = find(image))
+        }
+        if (const EmbeddedImage* stamped = find(image)) {
             return stamped->getKey();
+        }
         return {};
     }
 
     /// The stamp `image` carries, or null where it carries none.
     static const EmbeddedImage* find(const osg::Image& image) {
         const osg::UserDataContainer* held = image.getUserDataContainer();
-        if (held == nullptr)
+        if (held == nullptr) {
             return nullptr;
+        }
 
         // An exact type test, as `StableIdentity::find` makes for the reason it gives.
         const osg::Referenced* data = held->getUserData();
-        if (data == nullptr || typeid(*data) != typeid(EmbeddedImage))
+        if (data == nullptr || typeid(*data) != typeid(EmbeddedImage)) {
             return nullptr;
+        }
 
         return static_cast<const EmbeddedImage*>(data);
     }

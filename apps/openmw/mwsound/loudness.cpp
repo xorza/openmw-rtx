@@ -25,8 +25,9 @@ T readSample(const std::deque<char>& queue, std::size_t offset) {
 
 void Sound_Loudness::analyzeLoudness(const std::vector<char>& data) {
     mQueue.insert(mQueue.end(), data.begin(), data.end());
-    if (mQueue.empty())
+    if (mQueue.empty()) {
         return;
+    }
 
     auto samplesPerSegment = static_cast<std::int32_t>(static_cast<float>(mSampleRate) / mSamplesPerSec);
     std::size_t numSamples = bytesToFrames(mQueue.size(), mChannelConfig, mSampleType);
@@ -40,9 +41,9 @@ void Sound_Loudness::analyzeLoudness(const std::vector<char>& data) {
         while (sample < numSamples && sample < (segment + 1) * static_cast<std::size_t>(samplesPerSegment)) {
             // get sample on a scale from -1 to 1
             float value = 0;
-            if (mSampleType == SampleType_UInt8)
+            if (mSampleType == SampleType_UInt8) {
                 value = static_cast<float>(static_cast<std::uint8_t>(mQueue[sample * advance]) - 128) / 128.f;
-            else if (mSampleType == SampleType_Int16) {
+            } else if (mSampleType == SampleType_Int16) {
                 value = readSample<std::int16_t>(mQueue, sample * advance);
                 value /= static_cast<float>(std::numeric_limits<std::int16_t>::max());
             } else if (mSampleType == SampleType_Float32) {
@@ -56,8 +57,9 @@ void Sound_Loudness::analyzeLoudness(const std::vector<char>& data) {
         }
 
         float rms = 0; // root mean square
-        if (samplesAdded > 0)
+        if (samplesAdded > 0) {
             rms = std::sqrt(sum / static_cast<float>(samplesAdded));
+        }
         mSamples.push_back(rms);
         ++segment;
     }
@@ -66,8 +68,9 @@ void Sound_Loudness::analyzeLoudness(const std::vector<char>& data) {
 }
 
 float Sound_Loudness::getLoudnessAtTime(float sec) const {
-    if (mSamplesPerSec <= 0.0f || mSamples.empty() || sec < 0.0f)
+    if (mSamplesPerSec <= 0.0f || mSamples.empty() || sec < 0.0f) {
         return 0.0f;
+    }
 
     std::size_t index = std::min(static_cast<std::size_t>(sec * mSamplesPerSec), mSamples.size() - 1);
     return mSamples[index];

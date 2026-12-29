@@ -42,13 +42,14 @@ private:
     constexpr static std::string_view sObjListTypeName = "objlist";
     void appendObjectIdList(LuaUtil::BinaryData& out, const ObjectIdList& objList) const {
         static_assert(sizeof(ESM::RefNum) == 8);
-        if constexpr (Misc::IS_LITTLE_ENDIAN)
+        if constexpr (Misc::IS_LITTLE_ENDIAN) {
             append(out, sObjListTypeName, objList->data(), objList->size() * sizeof(ESM::RefNum));
-        else {
+        } else {
             std::vector<ESM::RefNum> buf;
             buf.reserve(objList->size());
-            for (ESM::RefNum v : *objList)
+            for (ESM::RefNum v : *objList) {
                 buf.push_back({ Misc::toLittleEndian(v.mIndex), Misc::toLittleEndian(v.mContentFile) });
+            }
             append(out, sObjListTypeName, buf.data(), buf.size() * sizeof(ESM::RefNum));
         }
     }
@@ -56,8 +57,9 @@ private:
     void adjustRefNum(ESM::RefNum& refNum) const {
         if (refNum.hasContentFile() && mContentFileMapping) {
             auto iter = mContentFileMapping->find(refNum.mContentFile);
-            if (iter != mContentFileMapping->end())
+            if (iter != mContentFileMapping->end()) {
                 refNum.mContentFile = iter->second;
+            }
         }
     }
 
@@ -67,15 +69,17 @@ private:
         if (typeName == sRefNumTypeName) {
             ObjectId id = loadRefNum(binaryData);
             adjustRefNum(id);
-            if (mLocalSerializer)
+            if (mLocalSerializer) {
                 sol::stack::push<LObject>(lua, LObject(id));
-            else
+            } else {
                 sol::stack::push<GObject>(lua, GObject(id));
+            }
             return true;
         }
         if (typeName == sObjListTypeName) {
-            if (binaryData.size() % sizeof(ESM::RefNum) != 0)
+            if (binaryData.size() % sizeof(ESM::RefNum) != 0) {
                 throw std::runtime_error("Invalid size of ObjectIdList in MWLua::Serializer");
+            }
             ObjectIdList objList = std::make_shared<std::vector<ESM::RefNum>>();
             objList->resize(binaryData.size() / sizeof(ESM::RefNum));
             std::memcpy(objList->data(), binaryData.data(), binaryData.size());
@@ -84,10 +88,11 @@ private:
                 id.mContentFile = Misc::fromLittleEndian(id.mContentFile);
                 adjustRefNum(id);
             }
-            if (mLocalSerializer)
+            if (mLocalSerializer) {
                 sol::stack::push<LObjectList>(lua, LObjectList{ std::move(objList) });
-            else
+            } else {
                 sol::stack::push<GObjectList>(lua, GObjectList{ std::move(objList) });
+            }
             return true;
         }
         return false;

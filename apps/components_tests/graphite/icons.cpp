@@ -36,8 +36,9 @@ QString contentOf(const std::filesystem::path& file) {
 std::vector<std::string> coloursOf(const QString& svg) {
     std::vector<std::string> colours;
     const QRegularExpression colour(QStringLiteral("#[0-9a-fA-F]{6}\\b"));
-    for (auto match = colour.globalMatch(svg); match.hasNext();)
+    for (auto match = colour.globalMatch(svg); match.hasNext();) {
         colours.push_back(match.next().captured().toLower().toStdString());
+    }
     return colours;
 }
 
@@ -48,10 +49,11 @@ std::string hexOf(QRgb colour) {
 /// **The fallback theme's glyphs are drawn in the palette's ink**, which `QIcon::fromTheme` draws
 /// as it is: a copy of `mText` the test holds to the table.
 TEST(GraphiteIconsTest, theFallbackGlyphsAreDrawnInThePalettesInk) {
-    for (const char* name : { "document-new", "edit-clear", "edit-copy", "edit-delete", "view-refresh" })
+    for (const char* name : { "document-new", "edit-clear", "edit-copy", "edit-delete", "view-refresh" }) {
         EXPECT_EQ(coloursOf(contentOf(sIcons / "fallback/16x16" / (std::string(name) + ".svg"))),
             std::vector<std::string>{ hexOf(sDark.mText) })
             << name;
+    }
 }
 
 /// **The toolbar's pages, the data mark and the wizard's icons are templates `Misc::ScalableIcon`
@@ -75,12 +77,14 @@ TEST(GraphiteIconsTest, theTemplateIconsAreOnesTheScalableIconRecolours) {
                                  .toImage()
                                  .convertToFormat(QImage::Format_ARGB32);
         std::int32_t solid = 0;
-        for (std::int32_t y = 0; y < drawn.height(); ++y)
-            for (std::int32_t x = 0; x < drawn.width(); ++x)
+        for (std::int32_t y = 0; y < drawn.height(); ++y) {
+            for (std::int32_t x = 0; x < drawn.width(); ++x) {
                 if (qAlpha(drawn.pixel(x, y)) == 255) {
                     ++solid;
                     EXPECT_EQ(drawn.pixel(x, y), sDark.mText) << name << " at " << x << ", " << y;
                 }
+            }
+        }
         EXPECT_GT(solid, 0) << name << ": nothing drawn";
     }
 }

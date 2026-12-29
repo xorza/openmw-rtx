@@ -70,8 +70,9 @@ ESM::LandData::LandData(const ESM4::Land& land, std::int32_t /*loadFlags*/)
 
     mHeights = mHeightsData;
 
-    for (std::int32_t i = 0; i < 4; ++i)
+    for (std::int32_t i = 0; i < 4; ++i) {
         mEsm4Textures[static_cast<std::size_t>(i)] = land.mTextures[i];
+    }
 }
 
 namespace ESM

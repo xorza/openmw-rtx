@@ -99,8 +99,9 @@ private:
 /// Every completion the hands have, in the order taken.
 std::vector<FeedArrival> takeAll(TextureHands& hands) {
     std::vector<FeedArrival> taken;
-    while (std::optional<FeedArrival> arrival = hands.take())
+    while (std::optional<FeedArrival> arrival = hands.take()) {
         taken.push_back(std::move(*arrival));
+    }
     return taken;
 }
 
@@ -189,12 +190,14 @@ TEST(RtxTextureHandsTest, aRequestIsAdmittedWithTheRoomItsTexelsTake) {
     std::vector<FeedTicket> taken;
     for (std::uint32_t frame = 0; frame < 8 && taken.size() < 4; ++frame) {
         hands.flush();
-        while (std::optional<FeedArrival> arrival = hands.take())
+        while (std::optional<FeedArrival> arrival = hands.take()) {
             taken.push_back(arrival->mRequest.mTicket);
+        }
         while (!asked.empty()
             && hands.ask(requestOf(asked.front().mFile, asked.front().mTicket, 0), FeedRoom::Open)
-                == FeedAdmission::Admitted)
+                == FeedAdmission::Admitted) {
             asked.erase(asked.begin());
+        }
     }
     EXPECT_EQ(taken, (std::vector<FeedTicket>{ FeedTicket{ 1 }, FeedTicket{ 3 }, FeedTicket{ 4 }, FeedTicket{ 5 } }));
     EXPECT_EQ(pool.getHeld().mCharged, 0u);
@@ -204,8 +207,9 @@ TEST(RtxTextureHandsTest, aRequestIsAdmittedWithTheRoomItsTexelsTake) {
 
     BufferPool wide(TextureHands::sInFlightMost * BufferPool::sClassLeast);
     TextureHands ring(nullptr, wide, 2, nullptr);
-    for (std::uint32_t at = 0; at < TextureHands::sInFlightMost; ++at)
+    for (std::uint32_t at = 0; at < TextureHands::sInFlightMost; ++at) {
         ASSERT_EQ(ring.ask(requestOf(odd, 10 + at, 0), FeedRoom::Open), FeedAdmission::Admitted);
+    }
     EXPECT_EQ(ring.ask(requestOf(odd, 100, 0), FeedRoom::Open), FeedAdmission::NoSlot);
     EXPECT_EQ(ring.ask(requestOf(small, 101, 0), FeedRoom::Closed), FeedAdmission::NoSlot)
         << "a full ring answers before the room";
@@ -293,9 +297,11 @@ TEST(RtxTextureHandsTest, aStoredChainIsReadByAHandAndAFailedWriteLosesNoChain) 
         std::vector<FeedArrival> taken = takeAll(hands);
         stats = hands.takeStats();
         std::vector<std::byte> bytes;
-        if (taken.size() == 1)
-            if (const auto* const made = std::get_if<FeedMade>(&taken[0].mOutcome))
+        if (taken.size() == 1) {
+            if (const auto* const made = std::get_if<FeedMade>(&taken[0].mOutcome)) {
                 bytes.assign(made->mTexels.mBytes.begin(), made->mTexels.mBytes.end());
+            }
+        }
         return bytes;
     };
 
@@ -363,8 +369,9 @@ TEST(RtxTextureHandsTest, aForgottenRequestNeverArrivesAndTheHandsGoWithRequests
     }
     {
         TextureHands going(nullptr, pool, 2, nullptr);
-        for (std::uint32_t at = 0; at < 12; ++at)
+        for (std::uint32_t at = 0; at < 12; ++at) {
             ASSERT_EQ(going.ask(requestOf(loose, 10 + at, 0), FeedRoom::Open), FeedAdmission::Admitted);
+        }
     }
     EXPECT_EQ(pool.getHeld().mCharged, 0u) << "a buffer or a credit a dropped request held";
 }
@@ -420,9 +427,10 @@ TEST(RtxTextureHandsTest, aChainNotAdmittedDefersWhatCannotStandAsItsFile) {
 
     std::vector<FeedArrival> starved = askAll(1);
     ASSERT_EQ(starved.size(), 4u);
-    for (std::size_t at = 0; at < 3; ++at)
+    for (std::size_t at = 0; at < 3; ++at) {
         EXPECT_TRUE(std::holds_alternative<FeedDeferred>(starved[at].mOutcome))
             << starved[at].mRequest.mFile->getFileName();
+    }
     const auto* const stands = std::get_if<FeedMade>(&starved[3].mOutcome);
     ASSERT_NE(stands, nullptr);
     EXPECT_EQ(stands->mTexels.mFormat, TextureFormat::Bc3Srgb);
@@ -436,8 +444,9 @@ TEST(RtxTextureHandsTest, aChainNotAdmittedDefersWhatCannotStandAsItsFile) {
     memory.take(Resource::SystemReading{ .mAvailable = 10 * gib, .mHeapFree = 0, .mAt = {} });
     const std::vector<FeedArrival> roomy = askAll(5);
     ASSERT_EQ(roomy.size(), 4u);
-    for (const FeedArrival& arrival : roomy)
+    for (const FeedArrival& arrival : roomy) {
         EXPECT_TRUE(std::holds_alternative<FeedMade>(arrival.mOutcome)) << arrival.mRequest.mFile->getFileName();
+    }
     EXPECT_EQ(std::get<FeedMade>(roomy[3].mOutcome).mTexels.mLevels.size(), 4u) << "its chain made";
 }
 

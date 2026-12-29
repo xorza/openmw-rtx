@@ -81,16 +81,19 @@ StereoFrustumManager::StereoFrustumManager(bool sharedShadowMaps, osg::Camera* c
 }
 
 StereoFrustumManager::~StereoFrustumManager() {
-    if (mShadowTechnique)
+    if (mShadowTechnique) {
         mShadowTechnique->setCustomFrustumCallback(nullptr);
+    }
 }
 
 void StereoFrustumManager::setShadowTechnique(SceneUtil::MWShadowTechnique* shadowTechnique) {
-    if (mShadowTechnique)
+    if (mShadowTechnique) {
         mShadowTechnique->setCustomFrustumCallback(nullptr);
+    }
     mShadowTechnique = shadowTechnique;
-    if (mShadowTechnique)
+    if (mShadowTechnique) {
         mShadowTechnique->setCustomFrustumCallback(mShadowFrustumCallback);
+    }
 }
 
 void StereoFrustumManager::customFrustumCallback(
@@ -105,7 +108,8 @@ void StereoFrustumManager::customFrustumCallback(
 
 void StereoFrustumManager::update(const std::array<osg::Matrix, 2>& projections) {
     mBoundingBox.init();
-    for (const auto& projection : projections)
+    for (const auto& projection : projections) {
         joinBoundingBoxes(mCamera->getProjectionMatrix(), projection, mBoundingBox);
+    }
 }
 } // namespace Stereo

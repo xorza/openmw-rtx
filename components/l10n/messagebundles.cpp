@@ -45,8 +45,9 @@ std::optional<icu::MessageFormat> parseMessageFormat(
     icu::ErrorCode status;
     UParseError parseError;
     icu::MessageFormat message(pattern, lang, parseError, status);
-    if (checkSuccess(status, parseError, "Failed to create message ", key, " for locale ", locale))
+    if (checkSuccess(status, parseError, "Failed to create message ", key, " for locale ", locale)) {
         return message;
+    }
     return {};
 }
 
@@ -59,8 +60,9 @@ void loadLocaleYaml(const YAML::Node& data, const icu::Locale& lang, StringMap<i
         const auto key = it.first.as<std::string>();
         const auto value = it.second.as<std::string>();
         std::optional<icu::MessageFormat> message = parseMessageFormat(lang, key, value, localeName);
-        if (message)
+        if (message) {
             bundle.emplace(key, *message);
+        }
     }
 }
 
@@ -72,8 +74,9 @@ void loadGmstYaml(const YAML::Node& data, StringMap<GmstMessageFormat>& gmsts) {
         GmstMessageFormat message;
         if (it.second.IsMap()) {
             message.mPattern = it.second["pattern"].as<std::string>();
-            if (YAML::Node variables = it.second["variables"])
+            if (YAML::Node variables = it.second["variables"]) {
                 message.mVariableNames = variables.as<std::vector<std::vector<std::string>>>();
+            }
             message.mReplaceFormat = true;
         } else {
             const auto value = it.second.as<std::string>();
@@ -102,20 +105,22 @@ public:
 protected:
     void visitedPlaceholder(Placeholder, std::int32_t, std::int32_t, std::int32_t, Notation) override {
         mOut += '{';
-        if (mVariableIndex < mVariableNames.size() && !mVariableNames[mVariableIndex].empty())
+        if (mVariableIndex < mVariableNames.size() && !mVariableNames[mVariableIndex].empty()) {
             mOut += mVariableNames[mVariableIndex];
-        else {
+        } else {
             const auto [ptr, ec] = std::to_chars(mBuffer.data(), mBuffer.data() + mBuffer.size(), mVariableIndex);
-            if (ec == std::errc())
+            if (ec == std::errc()) {
                 mOut += std::string_view(mBuffer.data(), ptr);
+            }
         }
         mOut += '}';
         mVariableIndex++;
     }
 
     void visitedCharacter(char c) override {
-        if (c == '\'' || c == '{' || c == '}')
+        if (c == '\'' || c == '{' || c == '}') {
             mOut += '\'';
+        }
         mOut += c;
     }
 };
@@ -147,8 +152,9 @@ std::optional<icu::MessageFormat> convertToMessageFormat(
         const std::string* value = gmstLoader(gmst);
         const auto appendEscaped = [&](std::string_view string) {
             for (char c : string) {
-                if (c == '\'' || c == '{' || c == '}')
+                if (c == '\'' || c == '{' || c == '}') {
                     formatString += '\'';
+                }
                 formatString += c;
             }
         };
@@ -158,12 +164,14 @@ std::optional<icu::MessageFormat> convertToMessageFormat(
             appendEscaped(gmst);
         } else if (gmstFormat.mReplaceFormat) {
             std::span<const std::string> variableNames;
-            if (tokenIndex < gmstFormat.mVariableNames.size())
+            if (tokenIndex < gmstFormat.mVariableNames.size()) {
                 variableNames = gmstFormat.mVariableNames[tokenIndex];
+            }
             GmstFormatParser parser(formatString, variableNames);
             parser.process(*value);
-        } else
+        } else {
             appendEscaped(*value);
+        }
         tokenIndex++;
     }
     const icu::Locale& english = icu::Locale::getEnglish();
@@ -175,10 +183,11 @@ std::string formatArgs(const icu::MessageFormat& message, std::string_view key,
     icu::UnicodeString result;
     std::string resultString;
     icu::ErrorCode success;
-    if (!args.empty() && !argNames.empty())
+    if (!args.empty() && !argNames.empty()) {
         message.format(argNames.data(), args.data(), static_cast<std::int32_t>(args.size()), result, success);
-    else
+    } else {
         message.format(nullptr, nullptr, static_cast<std::int32_t>(args.size()), result, success);
+    }
     checkSuccess(success, {}, "Failed to format message ", key);
     result.toUTF8String(resultString);
     return resultString;
@@ -189,8 +198,9 @@ const icu::MessageFormat* getMessage(
     auto iter = bundles.find(localeName);
     if (iter != bundles.end()) {
         auto message = iter->second.find(key);
-        if (message != iter->second.end())
+        if (message != iter->second.end()) {
             return &(message->second);
+        }
     }
     return nullptr;
 }
@@ -227,33 +237,38 @@ void MessageBundles::load(std::istream& input, const icu::Locale& lang) {
     if (localeName == "gmst") {
         loadGmstYaml(data, mGmsts);
         mGmstsLoaded = true;
-    } else
+    } else {
         loadLocaleYaml(data, lang, mBundles[localeName]);
+    }
 }
 
 const icu::MessageFormat* MessageBundles::findMessage(std::string_view key, std::string_view localeName) const {
     std::shared_lock sharedLock(mMutex);
     {
         auto message = getMessage(mBundles, key, localeName);
-        if (message != nullptr)
+        if (message != nullptr) {
             return message;
+        }
     }
     if (localeName == "gmst" && mGmstLoader) {
-        if (!mGmsts.contains(key))
+        if (!mGmsts.contains(key)) {
             return nullptr;
+        }
         sharedLock.unlock();
         std::unique_lock lock(mMutex);
         auto found = mGmsts.find(key);
         // Another thread deleted the key, retry mBundles
-        if (found == mGmsts.end())
+        if (found == mGmsts.end()) {
             return getMessage(mBundles, key, localeName);
+        }
         // We're the first thread to resolve this key
         auto message = convertToMessageFormat(key, found->second, mGmstLoader);
         mGmsts.erase(found);
         if (message) {
             auto iter = mBundles.find(localeName);
-            if (iter == mBundles.end())
+            if (iter == mBundles.end()) {
                 iter = mBundles.emplace(localeName, StringMap<icu::MessageFormat>()).first;
+            }
             return &iter->second.emplace(key, *message).first->second;
         }
     }
@@ -274,21 +289,24 @@ std::string MessageBundles::formatMessage(
 std::string MessageBundles::formatMessage(std::string_view key, const std::vector<icu::UnicodeString>& argNames,
     const std::vector<icu::Formattable>& args) const {
     for (auto& loc : mPreferredLocaleStrings) {
-        if (const icu::MessageFormat* message = findMessage(key, loc))
+        if (const icu::MessageFormat* message = findMessage(key, loc)) {
             return formatArgs(*message, key, argNames, args);
+        }
     }
     // If no requested locales included the message, try the fallback locale
-    if (const icu::MessageFormat* message = findMessage(key, mFallbackLocale.getName()))
+    if (const icu::MessageFormat* message = findMessage(key, mFallbackLocale.getName())) {
         return formatArgs(*message, key, argNames, args);
+    }
 
     icu::Locale defaultLocale(nullptr);
     if (!mPreferredLocales.empty()) {
         defaultLocale = mPreferredLocales[0];
     }
     std::optional<icu::MessageFormat> defaultMessage = parseMessageFormat(defaultLocale, key, key, "default");
-    if (!defaultMessage)
+    if (!defaultMessage) {
         // If we can't parse the key as a pattern, just return the key
         return std::string(key);
+    }
     return formatArgs(*defaultMessage, key, argNames, args);
 }
 

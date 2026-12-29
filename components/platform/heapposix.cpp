@@ -27,8 +27,9 @@ void trimHeap() {
 void tuneHeap() {
 #if defined(__GLIBC__)
     const char* const tunables = std::getenv("GLIBC_TUNABLES");
-    if (tunables != nullptr && GlibcText::namesTheHeapsSettings(tunables))
+    if (tunables != nullptr && GlibcText::namesTheHeapsSettings(tunables)) {
         return;
+    }
     // NOLINTNEXTLINE(concurrency-mt-unsafe): called once by `init`, before any thread is made.
     mallopt(M_ARENA_MAX, 4);
     // NOLINTNEXTLINE(concurrency-mt-unsafe): called once by `init`, before any thread is made.
@@ -58,8 +59,9 @@ std::optional<HeapHeld> heapHeld() {
     // A symbol `dlsym` hands back as data names a function here, as POSIX has it do.
     const auto mapped = reinterpret_cast<Figure>(dlsym(RTLD_DEFAULT, "__sanitizer_get_heap_size"));
     const auto allocated = reinterpret_cast<Figure>(dlsym(RTLD_DEFAULT, "__sanitizer_get_current_allocated_bytes"));
-    if (mapped != nullptr && allocated != nullptr)
+    if (mapped != nullptr && allocated != nullptr) {
         return HeapHeld{ .mTaken = std::uint64_t{ mapped() }, .mInUse = std::uint64_t{ allocated() }, .mArenas = {} };
+    }
 
 #if defined(__GLIBC__)
     // **Its report, every arena apart**, which every glibc since 2.10 writes: the release builds run on glibc 2.28,
@@ -67,8 +69,9 @@ std::optional<HeapHeld> heapHeld() {
     char* text = nullptr;
     std::size_t length = 0;
     FILE* const stream = open_memstream(&text, &length);
-    if (stream == nullptr)
+    if (stream == nullptr) {
         return std::nullopt;
+    }
     const bool written = malloc_info(0, stream) == 0;
     // Closed before the text is read, which writes it out and its length.
     const bool closed = std::fclose(stream) == 0;

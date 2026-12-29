@@ -63,8 +63,9 @@ void DialInfo::load(ESMReader& esm, bool& isDeleted) {
                 break;
             case fourCC("SCVR"): {
                 auto filter = DialogueCondition::load(esm, mId);
-                if (filter)
+                if (filter) {
                     mSelects.emplace_back(std::move(*filter));
+                }
                 break;
             }
             case fourCC("BNAM"):
@@ -113,8 +114,9 @@ void DialInfo::save(ESMWriter& esm, bool isDeleted) const {
     esm.writeHNOCString("SNAM", mSound);
     esm.writeHNOString("NAME", mResponse);
 
-    for (const auto& rule : mSelects)
+    for (const auto& rule : mSelects) {
         rule.save(esm);
+    }
 
     esm.writeHNOString("BNAM", mResultScript);
 

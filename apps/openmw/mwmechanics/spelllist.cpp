@@ -24,8 +24,9 @@ template <class T>
 bool withBaseRecord(ESM::RefId id, auto&& function) {
     T copy = *MWBase::Environment::get().getESMStore()->get<T>().find(id);
     bool changed = function(copy.mSpells.mList);
-    if (changed)
+    if (changed) {
         MWBase::Environment::get().getESMStore()->overrideRecord(copy);
+    }
     return changed;
 }
 
@@ -64,23 +65,26 @@ const std::vector<ESM::RefId>& SpellList::getSpells() const {
 
 void SpellList::setAutoCalc(const std::vector<const ESM::Spell*>& spells) {
     assert(mType == sAutoCalc);
-    for (const ESM::Spell* spell : spells)
+    for (const ESM::Spell* spell : spells) {
         mSpells.push_back(spell->mId);
+    }
 }
 
 void SpellList::add(const ESM::Spell* spell) {
     auto& id = spell->mId;
     bool changed = withBaseRecord(mId, mType, mSpells, [&](auto& spells) {
         for (const auto& it : spells) {
-            if (id == it)
+            if (id == it) {
                 return false;
+            }
         }
         spells.push_back(id);
         return true;
     });
     if (changed) {
-        for (auto listener : mListeners)
+        for (auto listener : mListeners) {
             listener->addSpell(spell);
+        }
     }
 }
 
@@ -96,8 +100,9 @@ void SpellList::remove(const ESM::Spell* spell) {
         return false;
     });
     if (changed) {
-        for (auto listener : mListeners)
+        for (auto listener : mListeners) {
             listener->removeSpell(spell);
+        }
     }
 }
 
@@ -107,8 +112,9 @@ void SpellList::removeAll(const std::vector<ESM::RefId>& ids) {
             const auto isSpell = [&](const auto& id) { return spell == id; };
             return ids.end() != std::find_if(ids.begin(), ids.end(), isSpell);
         });
-        if (it == spells.end())
+        if (it == spells.end()) {
             return false;
+        }
         spells.erase(it, spells.end());
         return true;
     });
@@ -125,33 +131,38 @@ void SpellList::removeAll(const std::vector<ESM::RefId>& ids) {
 
 void SpellList::clear() {
     bool changed = withBaseRecord(mId, mType, mSpells, [](auto& spells) {
-        if (spells.empty())
+        if (spells.empty()) {
             return false;
+        }
         spells.clear();
         return true;
     });
     if (changed) {
-        for (auto listener : mListeners)
+        for (auto listener : mListeners) {
             listener->removeAllSpells();
+        }
     }
 }
 
 void SpellList::addListener(Spells* spells) {
-    if (std::find(mListeners.begin(), mListeners.end(), spells) != mListeners.end())
+    if (std::find(mListeners.begin(), mListeners.end(), spells) != mListeners.end()) {
         return;
+    }
     mListeners.push_back(spells);
 }
 
 void SpellList::removeListener(Spells* spells) {
     const auto it = std::find(mListeners.begin(), mListeners.end(), spells);
-    if (it != mListeners.end())
+    if (it != mListeners.end()) {
         mListeners.erase(it);
+    }
 }
 
 void SpellList::updateListener(Spells* before, Spells* after) {
     const auto it = std::find(mListeners.begin(), mListeners.end(), before);
-    if (it == mListeners.end())
+    if (it == mListeners.end()) {
         return mListeners.push_back(after);
+    }
     *it = after;
 }
 } // namespace MWMechanics

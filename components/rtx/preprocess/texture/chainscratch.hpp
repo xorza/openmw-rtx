@@ -46,8 +46,9 @@ struct ChainScratch
 
     std::size_t total() const {
         std::size_t sum = 0;
-        for (const std::size_t bytes : mBytes)
+        for (const std::size_t bytes : mBytes) {
             sum += bytes;
+        }
         return sum;
     }
 
@@ -55,23 +56,27 @@ struct ChainScratch
     /// it holds.
     std::size_t growthTo(const ChainScratch& need) const {
         std::size_t growth = 0;
-        for (std::size_t at = 0; at < mBytes.size(); ++at)
+        for (std::size_t at = 0; at < mBytes.size(); ++at) {
             growth += need.mBytes[at] - std::min(need.mBytes[at], mBytes[at]);
+        }
         return growth;
     }
 
     /// Each buffer the larger of the two: what a thread keeps after a make of `other`.
     ChainScratch& keepLarger(const ChainScratch& other) {
-        for (std::size_t at = 0; at < mBytes.size(); ++at)
+        for (std::size_t at = 0; at < mBytes.size(); ++at) {
             mBytes[at] = std::max(mBytes[at], other.mBytes[at]);
+        }
         return *this;
     }
 
     /// Whether no buffer holds more than `bound`'s: a make whose scratch passed its prediction.
     bool within(const ChainScratch& bound) const {
-        for (std::size_t at = 0; at < mBytes.size(); ++at)
-            if (mBytes[at] > bound.mBytes[at])
+        for (std::size_t at = 0; at < mBytes.size(); ++at) {
+            if (mBytes[at] > bound.mBytes[at]) {
                 return false;
+            }
+        }
         return true;
     }
 

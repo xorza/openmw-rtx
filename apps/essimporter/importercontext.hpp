@@ -80,8 +80,9 @@ struct Context
     void generateRefNum(ESM::RefNum& refNum) {
         if (!refNum.isSet()) {
             mNextRefNum.mIndex++;
-            if (mNextRefNum.mIndex == 0)
+            if (mNextRefNum.mIndex == 0) {
                 mNextRefNum.mContentFile--;
+            }
             refNum = mNextRefNum;
         }
     }

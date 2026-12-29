@@ -18,12 +18,14 @@ namespace Rtx
 inline std::string withNote(std::string_view what) {
     std::string message(what);
     const std::string_view note = Crash::ownNote();
-    if (note.empty())
+    if (note.empty()) {
         return message;
+    }
 
     const std::string noted = ", while " + std::string(note);
-    if (!message.ends_with(noted))
+    if (!message.ends_with(noted)) {
         message += noted;
+    }
     return message;
 }
 

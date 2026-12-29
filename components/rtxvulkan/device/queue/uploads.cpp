@@ -13,8 +13,9 @@
 namespace Rtx
 {
 void appendRun(std::vector<CopyRun>& into, const CopyRun& run) {
-    if (run.mSize == 0)
+    if (run.mSize == 0) {
         return;
+    }
 
     if (!into.empty()) {
         CopyRun& last = into.back();
@@ -45,8 +46,9 @@ void Uploads::writeBytes(const Buffer& into, const VkDeviceSize offset, const st
     assert(into.getKind() != BufferKind::Staging && "a write staged into the staging it is staged through");
 
     // No bytes are no copy (`Batch::stageInto`), and nothing to order after it.
-    if (bytes.empty())
+    if (bytes.empty()) {
         return;
+    }
 
     mBatch.stageInto(into, offset, bytes);
     mUnordered = true;
@@ -58,8 +60,9 @@ void Uploads::writeRuns(
     assert(std::ranges::all_of(runs, [&](const CopyRun& run) { return run.mFrom + run.mSize <= source.size(); })
         && "a run past the end of what it is written from");
 
-    if (std::ranges::none_of(runs, [](const CopyRun& run) { return run.mSize > 0; }))
+    if (std::ranges::none_of(runs, [](const CopyRun& run) { return run.mSize > 0; })) {
         return;
+    }
 
     mBatch.stageRuns(into, source, runs);
     mUnordered = true;
@@ -68,8 +71,9 @@ void Uploads::writeRuns(
 std::span<std::byte> Uploads::lend(const Buffer& into, const VkDeviceSize offset, const VkDeviceSize size) {
     assert(into.getKind() != BufferKind::Staging && "a write staged into the staging it is staged through");
 
-    if (size == 0)
+    if (size == 0) {
         return {};
+    }
 
     const StagingLend lent = mBatch.reserve(size, StagedFor::Buffer);
     const VkBufferCopy region{ .srcOffset = lent.mRun.mOffset, .dstOffset = offset, .size = size };
@@ -80,8 +84,9 @@ std::span<std::byte> Uploads::lend(const Buffer& into, const VkDeviceSize offset
 }
 
 void Uploads::order() {
-    if (!mUnordered)
+    if (!mUnordered) {
         return;
+    }
 
     // One dependency for a run of writes that are read together, rather than one barrier a buffer. A write too:
     // the skin pass writes the posed normals over the bind normals staged into them.

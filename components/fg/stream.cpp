@@ -47,8 +47,9 @@ FileType Stream::readFileType() {
     const std::string_view typeStr(type.data(), type.size());
 
     for (const auto& [magic, fileType] : types) {
-        if (magic == typeStr)
+        if (magic == typeStr) {
             return fileType;
+        }
     }
     return FileType::Unknown;
 }
@@ -56,21 +57,25 @@ FileType Stream::readFileType() {
 std::string Stream::readString() {
     std::vector<char> chars;
     readArray(chars, read<std::uint32_t>());
-    if (chars.empty())
+    if (chars.empty()) {
         return {};
-    if (chars.back() != '\0')
+    }
+    if (chars.back() != '\0') {
         throw std::runtime_error("Fg::Stream: string is not null terminated");
+    }
     return std::string(chars.data(), chars.size() - 1);
 }
 
 void Stream::skipChecked(std::size_t length) {
     mStream->ignore(static_cast<std::streamsize>(length));
-    if (std::cmp_not_equal(mStream->gcount(), length))
+    if (std::cmp_not_equal(mStream->gcount(), length)) {
         throw std::runtime_error("Fg::Stream: unexpected end of file");
+    }
 }
 
 void Stream::checkRead(std::size_t length) {
-    if (Files::getStreamSizeLeft(*mStream) < static_cast<std::streamsize>(length))
+    if (Files::getStreamSizeLeft(*mStream) < static_cast<std::streamsize>(length)) {
         throw std::runtime_error("Fg::Stream: count exceeds remaining size");
+    }
 }
 } // namespace Fg

@@ -17,17 +17,21 @@ void LuaTileRect::_setAlign(const MyGUI::IntSize& /*oldSize*/) {
     mTileSize = mSetTileSize;
 
     // zero tilesize stands for not tiling
-    if (mTileSize.width == 0)
+    if (mTileSize.width == 0) {
         mTileSize.width = mCoord.width;
-    if (mTileSize.height == 0)
+    }
+    if (mTileSize.height == 0) {
         mTileSize.height = mCoord.height;
+    }
 
     // mCoord could be zero, prevent division by 0
     // use arbitrary large numbers to prevent performance issues
-    if (mTileSize.width <= 0)
+    if (mTileSize.width <= 0) {
         mTileSize.width = 10000000;
-    if (mTileSize.height <= 0)
+    }
+    if (mTileSize.height <= 0) {
         mTileSize.height = 10000000;
+    }
 
     MyGUI::TileRect::_updateView();
 }
@@ -54,13 +58,16 @@ void LuaImage::updateProperties() {
 
     MyGUI::ITexture* texture = MyGUI::RenderManager::getInstance().getTexture(_getTextureName());
     MyGUI::IntSize textureSize;
-    if (texture != nullptr)
+    if (texture != nullptr) {
         textureSize = MyGUI::IntSize(texture->getWidth(), texture->getHeight());
+    }
 
-    if (atlasCoord.width == 0)
+    if (atlasCoord.width == 0) {
         atlasCoord.width = textureSize.width;
-    if (atlasCoord.height == 0)
+    }
+    if (atlasCoord.height == 0) {
         atlasCoord.height = textureSize.height;
+    }
 
     mTileRect->updateSize(MyGUI::IntSize(tileH ? atlasCoord.width : 0, tileV ? atlasCoord.height : 0));
     setImageTile(atlasCoord.size());

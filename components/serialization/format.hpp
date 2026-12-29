@@ -42,10 +42,11 @@ struct Format
 {
     template <class Visitor, class T>
     void operator()(Visitor&& visitor, T* data, std::size_t size) const {
-        if constexpr (std::is_arithmetic_v<T> || std::is_enum_v<T>)
+        if constexpr (std::is_arithmetic_v<T> || std::is_enum_v<T>) {
             visitor(self(), data, size);
-        else
+        } else {
             std::for_each(data, data + size, [&](auto& v) { visitor(self(), v); });
+        }
     }
 
     template <class Visitor, class T, std::size_t size>
@@ -57,9 +58,9 @@ struct Format
     auto operator()(Visitor&& visitor, T&& value) const -> void
         requires(isContiguousContainer<T>)
     {
-        if constexpr (mode == Mode::Write)
+        if constexpr (mode == Mode::Write) {
             visitor(self(), static_cast<std::uint64_t>(value.size()));
-        else {
+        } else {
             static_assert(mode == Mode::Read);
             std::uint64_t size = 0;
             visitor(self(), size);

@@ -40,8 +40,9 @@ TEST(RtxShaderSetTest, aModuleIsFoundByItsWholeName) {
     EXPECT_EQ(set.find("b.spv")->mWords.data(), sFirst.data());
     ASSERT_NE(set.find("d.spv"), nullptr);
     EXPECT_EQ(set.find("d.spv")->mWords.data(), sSecond.data());
-    for (const char* const absent : { "a.spv", "c.spv", "e.spv", "b", "b.spv2", "" })
+    for (const char* const absent : { "a.spv", "c.spv", "e.spv", "b", "b.spv2", "" }) {
         EXPECT_EQ(set.find(absent), nullptr) << absent;
+    }
     EXPECT_EQ(ShaderSet{}.find("b.spv"), nullptr);
 }
 } // namespace

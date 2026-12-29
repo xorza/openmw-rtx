@@ -33,8 +33,9 @@ float hoursForward(const float from, const float to) {
 }
 
 void SkyRun::pose(const std::uint32_t frame, TrackPose& into) const {
-    if (!mWeathers.empty())
+    if (!mWeathers.empty()) {
         turnAt(mFirstFrame + frame, into);
+    }
 }
 
 void SkyRun::turnAt(const std::uint32_t frame, TrackPose& into) const {
@@ -84,8 +85,9 @@ CameraTrack::CameraTrack(CameraPath path, const std::span<const KeyTiming> timin
     for (std::size_t at = 0; at < last; ++at) {
         const double own = timings[at + 1].mSpeed;
         const CruiseJoins joins{ .mFrom = joinAt(at), .mTo = joinAt(at + 1) };
-        if ((!mPath.restsAt(at) && joins.mFrom != own) || (!mPath.restsAt(at + 1) && joins.mTo != own))
+        if ((!mPath.restsAt(at) && joins.mFrom != own) || (!mPath.restsAt(at + 1) && joins.mTo != own)) {
             mKnots[at].mJoins = joins;
+        }
     }
 
     const auto secant = [&](const std::size_t from, const std::size_t channel) {
@@ -99,8 +101,9 @@ CameraTrack::CameraTrack(CameraPath path, const std::span<const KeyTiming> timin
         // or one of them is flat: the knot is an extreme of the channel, and a curve through it
         // with any slope would pass it.
         for (std::size_t at = 1; at < last; ++at) {
-            if (mPath.getPoints()[at].mRests || secant(at - 1, channel) * secant(at, channel) <= 0.0)
+            if (mPath.getPoints()[at].mRests || secant(at - 1, channel) * secant(at, channel) <= 0.0) {
                 continue;
+            }
 
             const Knot& before = mKnots[at - 1];
             const Knot& after = mKnots[at + 1];
@@ -111,16 +114,18 @@ CameraTrack::CameraTrack(CameraPath path, const std::span<const KeyTiming> timin
         // Scaled into the circle of radius three, which keeps each segment monotone.
         for (std::size_t at = 0; at < last; ++at) {
             const double slope = secant(at, channel);
-            if (slope == 0.0)
+            if (slope == 0.0) {
                 continue;
+            }
 
             double& from = mKnots[at].mSlope[channel];
             double& to = mKnots[at + 1].mSlope[channel];
             const double alpha = from / slope;
             const double beta = to / slope;
             const double radius2 = alpha * alpha + beta * beta;
-            if (radius2 <= 9.0)
+            if (radius2 <= 9.0) {
                 continue;
+            }
 
             const double tau = 3.0 / std::sqrt(radius2);
             from = tau * alpha * slope;
@@ -172,9 +177,10 @@ TrackPose CameraTrack::pose(const std::uint32_t frame) const {
         const double h01 = -2.0 * u3 + 3.0 * u2;
         const double h11 = u3 - u2;
 
-        for (std::size_t channel = 0; channel < sChannels; ++channel)
+        for (std::size_t channel = 0; channel < sChannels; ++channel) {
             value[channel] = a.mValue[channel] + h01 * (b.mValue[channel] - a.mValue[channel])
                 + span * (h10 * a.mSlope[channel] + h11 * b.mSlope[channel]);
+        }
 
         pose.mWeather = a.mWeather;
         pose.mNextWeather = b.mWeather;

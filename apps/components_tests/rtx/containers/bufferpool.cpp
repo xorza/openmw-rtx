@@ -55,8 +55,9 @@ TEST(RtxBufferPoolTest, aBufferIsMadeInItsClassAndABufferGivenBackIsTheNextSpend
     // **A hand-over allocates nothing once its class is warm**: a reserve, its spending and its giving back,
     // the class warmed first.
     EXPECT_EQ(Testing::allocationsIn([&] {
-        for (std::size_t round = 0; round < 4; ++round)
+        for (std::size_t round = 0; round < 4; ++round) {
             std::ignore = bufferOf(pool, 100 * sKiB);
+        }
     }),
         0u);
 }
@@ -144,22 +145,25 @@ TEST(RtxBufferPoolTest, twoThreadsSpendAndGiveBackAtOnce) {
     std::array<std::size_t, 2> whole{};
     {
         std::array<std::jthread, 2> threads;
-        for (std::size_t at = 0; at < 2; ++at)
+        for (std::size_t at = 0; at < 2; ++at) {
             threads[at] = std::jthread([&, at] {
                 both.arrive_and_wait();
                 for (std::size_t round = 0; round < 500; ++round) {
                     const std::byte mark{ static_cast<std::uint8_t>(2 * round + at) };
                     std::optional<PoolCredit> credit = pool.reserve(64 * sKiB);
-                    if (!credit.has_value())
+                    if (!credit.has_value()) {
                         continue;
+                    }
                     PooledBuffer buffer = std::move(*credit).spend(16);
-                    if (round % 2 == 0)
+                    if (round % 2 == 0) {
                         buffer = std::move(buffer).refund().spend(16);
+                    }
                     std::ranges::fill(buffer.bytes(), mark);
                     std::this_thread::yield();
                     whole[at] += std::ranges::count(buffer.bytes(), mark) == 16;
                 }
             });
+        }
     }
     EXPECT_EQ(whole, (std::array<std::size_t, 2>{ 500, 500 })) << "a reserve refused, or a buffer of two";
     EXPECT_EQ(pool.getHeld().mCharged, 0u);

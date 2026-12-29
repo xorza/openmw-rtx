@@ -73,8 +73,9 @@ void DateTimeManager::setHour(double hour) {
 
     mGameHour = duration.getHours();
 
-    if (const std::int32_t days = duration.getDays(); days > 0)
+    if (const std::int32_t days = duration.getDays(); days > 0) {
         setDay(days + mDay);
+    }
 }
 
 void DateTimeManager::setDay(std::int32_t day) {
@@ -83,8 +84,9 @@ void DateTimeManager::setDay(std::int32_t day) {
     std::int32_t month = mMonth;
     while (true) {
         std::int32_t days = getDaysPerMonth(month);
-        if (day <= days)
+        if (day <= days) {
             break;
+        }
 
         if (month < 11) {
             ++month;
@@ -128,8 +130,9 @@ void DateTimeManager::setMonth(std::int32_t month) {
 
     mMonth = month;
 
-    if (years > 0)
+    if (years > 0) {
         mYear += years;
+    }
 }
 
 void DateTimeManager::advanceTime(double hours, Globals& globalVariables) {
@@ -137,8 +140,9 @@ void DateTimeManager::advanceTime(double hours, Globals& globalVariables) {
     setHour(hours);
 
     auto days = static_cast<std::int32_t>(hours / 24);
-    if (days > 0)
+    if (days > 0) {
         mDaysPassed += days;
+    }
 
     globalVariables[Globals::sGameHour].setFloat(mGameHour);
     globalVariables[Globals::sDaysPassed].setInteger(mDaysPassed);
@@ -155,8 +159,9 @@ std::vector<std::string> getMonthNames() {
     std::vector<std::string> months;
     std::int32_t count = 12;
     months.reserve(static_cast<std::size_t>(count));
-    for (std::int32_t i = 1; i <= count; ++i)
+    for (std::int32_t i = 1; i <= count; ++i) {
         months.push_back(calendarL10n->formatMessage(prefix + std::to_string(i), {}, {}));
+    }
     return months;
 }
 } // namespace
@@ -164,12 +169,14 @@ std::vector<std::string> getMonthNames() {
 std::string_view DateTimeManager::getMonthName(std::int32_t month) const {
     static std::vector<std::string> months = getMonthNames();
 
-    if (month == -1)
+    if (month == -1) {
         month = mMonth;
-    if (month < 0 || std::cmp_greater_equal(month, months.size()))
+    }
+    if (month < 0 || std::cmp_greater_equal(month, months.size())) {
         return {};
-    else
+    } else {
         return months[static_cast<std::size_t>(month)];
+    }
 }
 
 std::string DateTimeManager::formatTimeOfDay(float hour) const {
@@ -235,8 +242,9 @@ void DateTimeManager::setSimulationTimeScale(float scale) {
 
 void DateTimeManager::unpause(std::string_view tag) {
     auto it = mPausedTags.find(tag);
-    if (it != mPausedTags.end())
+    if (it != mPausedTags.end()) {
         mPausedTags.erase(it);
+    }
 }
 
 void DateTimeManager::updateIsPaused() {

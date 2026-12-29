@@ -19,8 +19,9 @@ void GlobalScript::load(ESMReader& esm) {
 
     mTargetRef = RefNum{};
     mTargetId = esm.getHNORefId("TARG");
-    if (esm.peekNextSub("FRMR"))
+    if (esm.peekNextSub("FRMR")) {
         mTargetRef = esm.getFormId(true, "FRMR");
+    }
     if (!esm.applyContentFileMapping(mTargetRef)) {
         mTargetId = ESM::RefId();
         mTargetRef = ESM::FormId();
@@ -32,12 +33,14 @@ void GlobalScript::save(ESMWriter& esm) const {
 
     mLocals.save(esm);
 
-    if (mRunning)
+    if (mRunning) {
         esm.writeHNT("RUN_", std::int32_t{ 1 });
+    }
 
     esm.writeHNORefId("TARG", mTargetId);
-    if (mTargetRef.isSet())
+    if (mTargetRef.isSet()) {
         esm.writeFormId(mTargetRef, true, "FRMR");
+    }
 }
 
 } // namespace ESM

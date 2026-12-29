@@ -42,14 +42,17 @@ std::filesystem::path noisePicture(
 Result<NoiseFrame, std::string> noiseFrameFor(const std::uint32_t cut, const bool flies) {
     const auto barAfter
         = [](const std::uint32_t frames) { return HeldFrames{ .mAfter = frames, .mMost = sNoiseBarFrames }; };
-    if (cut > 0 && flies)
+    if (cut > 0 && flies) {
         return Err{ std::string(
             "--cut takes the frame standing after a cut, and --strafe and --walk fly it in: name one") };
+    }
 
-    if (flies)
+    if (flies) {
         return NoiseFrame{ .mWarmup = std::nullopt, .mBar = barAfter(sNoiseFlightFrames) };
-    if (cut > 0)
+    }
+    if (cut > 0) {
         return NoiseFrame{ .mWarmup = cut - 1, .mBar = barAfter(cut + 1) };
+    }
     return NoiseFrame{ .mWarmup = std::nullopt, .mBar = barAfter(sHistoryFrames + 2) };
 }
 
@@ -104,8 +107,9 @@ ExitStatus judgeNoise(const PictureShelf& drawn, const std::filesystem::path& wr
             .mBarBias = *barBias,
             .mFireflies = *fireflies,
             .mWorstTile = *tile });
-        if (!figures.clean())
+        if (!figures.clean()) {
             ++noisier;
+        }
 
         Debug::getRawStdout() << std::format(
             "  {:<28} noise: frame mean {:.2f} p99 {:.2f}, {} averaged mean {:.2f} p99 {:.2f} — {}; "
@@ -222,28 +226,33 @@ NoisePlan planNoise(const NoiseAsk& ask) {
     // Each leg's frame is held to the samples a shown pixel its history could hold
     // (`noiseFrameFor`), standing as well.
     const Result<NoiseFrame, std::string> taken = noiseFrameFor(ask.mCut, flies);
-    if (!taken.isOk())
+    if (!taken.isOk()) {
         throw LineRefused(taken.error());
+    }
     const NoiseFrame& leg = taken.value();
 
     // The frame's own stop, flying in where the line asks: a route that holds the world, so
     // the frame flies through the world the reference stands in (`applyPolicy`).
     const auto frame = [&](const Stop& place, const Rtx::ReconstructionRequest& side) {
         Stop stop = picture(place, "", flies ? sNoiseFlightFrames : 1, false, side, held, std::nullopt);
-        if (leg.mWarmup.has_value())
+        if (leg.mWarmup.has_value()) {
             stop.mSchedule.mSpec.mWarm = BenchSpan::frames(*leg.mWarmup);
-        if (!flies)
+        }
+        if (!flies) {
             return stop;
+        }
 
-        if (!place.mPlace.mStand.mEye.has_value())
+        if (!place.mPlace.mStand.mEye.has_value()) {
             throw LineRefused(std::format(
                 "--strafe and --walk need a place that names an eye, and {} names none", place.mPlace.mName));
+        }
 
         // An eye that started past the point it faces would fly in facing backwards.
         if (walk < 0.0f
             && -walk >= osg::Vec3f(place.mPlace.mStand.getLook() - *place.mPlace.mStand.mEye)
-                    * place.mPlace.mStand.getLevelAhead())
+                    * place.mPlace.mStand.getLevelAhead()) {
             throw LineRefused(std::format("--walk={} starts past the point {} faces", walk, place.mPlace.mName));
+        }
 
         Approach approach = stop.mPlace.mStand.approachFrom(strafe, walk, ask.mStep, sNoiseFlightFrames);
         stop.mPlace.mStand = std::move(approach.mFrom);
@@ -328,8 +337,9 @@ NoisePlan planNoise(const NoiseAsk& ask) {
             .mBar = place.mPlace.mName,
             .mReference = place.mPlace.mName });
         drawSide(place, played, true, true, plan.mStops);
-        if (!versus.has_value())
+        if (!versus.has_value()) {
             continue;
+        }
 
         // After the first side's reference, whose exposure every picture after it holds.
         Stop other = place;

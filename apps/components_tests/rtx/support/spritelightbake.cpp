@@ -16,8 +16,9 @@ namespace
 /// long. A table, because `std::pow` per texel would be most of what the walk costs.
 std::array<float, 256> stepsAcross(std::uint32_t count) {
     std::array<float, 256> steps{};
-    for (std::size_t alpha = 0; alpha < steps.size(); ++alpha)
+    for (std::size_t alpha = 0; alpha < steps.size(); ++alpha) {
         steps[alpha] = std::pow(1.0f - static_cast<float>(alpha) / 255.0f, 1.0f / static_cast<float>(count));
+    }
 
     return steps;
 }

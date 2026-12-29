@@ -20,18 +20,21 @@ void CSVWidget::SceneToolToggle::adjustToolTip() {
 
     bool first = true;
 
-    for (const auto& [button, description] : mButtons)
+    for (const auto& [button, description] : mButtons) {
         if (button->isChecked()) {
-            if (!first)
+            if (!first) {
                 toolTip += ", ";
-            else
+            } else {
                 first = false;
+            }
 
             toolTip += description.mName;
         }
+    }
 
-    if (first)
+    if (first) {
         toolTip += "none";
+    }
 
     toolTip += "<p>(left click to alter selection)";
 
@@ -40,20 +43,21 @@ void CSVWidget::SceneToolToggle::adjustToolTip() {
 
 void CSVWidget::SceneToolToggle::adjustIcon() {
     std::uint32_t selection = getSelectionMask();
-    if (!selection)
+    if (!selection) {
         setIcon(QIcon(QString::fromUtf8(mEmptyIcon.c_str())));
-    else {
+    } else {
         QPixmap pixmap(48, 48);
         pixmap.fill(QColor(0, 0, 0, 0));
 
         {
             QPainter painter(&pixmap);
 
-            for (const auto& [button, description] : mButtons)
+            for (const auto& [button, description] : mButtons) {
                 if (button->isChecked()) {
                     painter.drawImage(
                         getIconBox(description.mIndex), QImage(QString::fromUtf8(description.mSmallIcon.c_str())));
                 }
+            }
         }
 
         setIcon(pixmap);
@@ -79,8 +83,9 @@ QRect CSVWidget::SceneToolToggle::getIconBox(std::int32_t index) const {
 
     std::int32_t actualYIcons = total / xMax;
 
-    if (total % xMax)
+    if (total % xMax) {
         ++actualYIcons;
+    }
 
     if (actualYIcons != yMax) {
         // space out icons vertically, if there aren't enough to populate all rows
@@ -123,14 +128,16 @@ void CSVWidget::SceneToolToggle::showPanel(const QPoint& position) {
     mPanel->move(position);
     mPanel->show();
 
-    if (mFirst)
+    if (mFirst) {
         mFirst->setFocus(Qt::OtherFocusReason);
+    }
 }
 
 void CSVWidget::SceneToolToggle::addButton(const std::string& icon, std::uint32_t mask, const std::string& smallIcon,
     const QString& name, const QString& tooltip) {
-    if (mButtons.size() >= 9)
+    if (mButtons.size() >= 9) {
         throw std::runtime_error("Exceeded number of buttons in toggle type tool");
+    }
 
     auto* button = new PushButton(
         QIcon(QPixmap(icon.c_str())), PushButton::Type_Toggle, tooltip.isEmpty() ? name : tooltip, mPanel);
@@ -151,23 +158,27 @@ void CSVWidget::SceneToolToggle::addButton(const std::string& icon, std::uint32_
 
     connect(button, &PushButton::clicked, this, &SceneToolToggle::selected);
 
-    if (mButtons.size() == 1)
+    if (mButtons.size() == 1) {
         mFirst = button;
+    }
 }
 
 std::uint32_t CSVWidget::SceneToolToggle::getSelectionMask() const {
     std::uint32_t selection = 0;
 
-    for (const auto& [button, description] : mButtons)
-        if (button->isChecked())
+    for (const auto& [button, description] : mButtons) {
+        if (button->isChecked()) {
             selection |= description.mMask;
+        }
+    }
 
     return selection;
 }
 
 void CSVWidget::SceneToolToggle::setSelectionMask(std::uint32_t selection) {
-    for (auto& [button, description] : mButtons)
+    for (auto& [button, description] : mButtons) {
         button->setChecked(selection & description.mMask);
+    }
 
     adjustToolTip();
     adjustIcon();
@@ -177,8 +188,9 @@ void CSVWidget::SceneToolToggle::selected() {
     auto iter = mButtons.find(dynamic_cast<PushButton*>(sender()));
 
     if (iter != mButtons.end()) {
-        if (!iter->first->hasKeepOpen())
+        if (!iter->first->hasKeepOpen()) {
             mPanel->hide();
+        }
 
         adjustToolTip();
         adjustIcon();

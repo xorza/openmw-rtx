@@ -87,11 +87,12 @@ StatsWindow::StatsWindow(DragAndDrop* drag)
 }
 
 void StatsWindow::onMouseWheel(MyGUI::Widget* /*sender*/, std::int32_t rel) {
-    if (mSkillView->getViewOffset().top + rel * 0.3 > 0)
+    if (mSkillView->getViewOffset().top + rel * 0.3 > 0) {
         mSkillView->setViewOffset(MyGUI::IntPoint(0, 0));
-    else
+    } else {
         mSkillView->setViewOffset(
             MyGUI::IntPoint(0, static_cast<std::int32_t>(mSkillView->getViewOffset().top + rel * 0.3)));
+    }
 }
 
 void StatsWindow::onWindowResize(MyGUI::Window* window) {
@@ -101,12 +102,14 @@ void StatsWindow::onWindowResize(MyGUI::Window* window) {
     // initial values defined in openmw_stats_window.layout, if custom options are not present in .layout, a default
     // is loaded
     float leftPaneRatio = 0.44f;
-    if (mLeftPane->isUserString("LeftPaneRatio"))
+    if (mLeftPane->isUserString("LeftPaneRatio")) {
         leftPaneRatio = MyGUI::utility::parseFloat(mLeftPane->getUserString("LeftPaneRatio"));
+    }
 
     std::int32_t leftOffsetWidth = 24;
-    if (mLeftPane->isUserString("LeftOffsetWidth"))
+    if (mLeftPane->isUserString("LeftOffsetWidth")) {
         leftOffsetWidth = MyGUI::utility::parseInt(mLeftPane->getUserString("LeftOffsetWidth"));
+    }
 
     float rightPaneRatio = 1.f - leftPaneRatio;
     auto minLeftWidth = static_cast<std::int32_t>(static_cast<float>(mMinFullWidth) * leftPaneRatio);
@@ -158,12 +161,13 @@ void StatsWindow::setAttribute(ESM::RefId id, const MWMechanics::AttributeValue&
     if (it != mAttributeWidgets.end()) {
         MyGUI::TextBox* box = it->second;
         box->setCaption(std::to_string(static_cast<std::int32_t>(value.getModified())));
-        if (value.getModified() > value.getBase())
+        if (value.getModified() > value.getBase()) {
             box->_setWidgetState("increased");
-        else if (value.getModified() < value.getBase())
+        } else if (value.getModified() < value.getBase()) {
             box->_setWidgetState("decreased");
-        else
+        } else {
             box->_setWidgetState("normal");
+        }
     }
 }
 
@@ -172,8 +176,9 @@ void StatsWindow::setValue(std::string_view id, const MWMechanics::DynamicStat<f
     auto modified = static_cast<std::int32_t>(value.getModified(false));
 
     // Fatigue can be negative
-    if (id != "FBar")
+    if (id != "FBar") {
         current = std::max(0, current);
+    }
 
     setBar(std::string(id), std::string(id) + "T", current, modified);
 
@@ -193,12 +198,13 @@ void StatsWindow::setValue(std::string_view id, const MWMechanics::DynamicStat<f
 }
 
 void StatsWindow::setValue(std::string_view id, const std::string& value) {
-    if (id == "name")
+    if (id == "name") {
         setPlayerName(value);
-    else if (id == "race")
+    } else if (id == "race") {
         setText("RaceText", value);
-    else if (id == "class")
+    } else if (id == "class") {
         setText("ClassText", value);
+    }
 }
 
 void StatsWindow::setValue(std::string_view id, std::int32_t value) {
@@ -238,10 +244,11 @@ void StatsWindow::setValue(ESM::RefId id, const MWMechanics::SkillValue& value) 
         float modified = value.getModified(), base = value.getBase();
         std::string text = MyGUI::utility::toString(static_cast<std::int32_t>(modified));
         std::string state = "normal";
-        if (modified > base)
+        if (modified > base) {
             state = "increased";
-        else if (modified < base)
+        } else if (modified < base) {
             state = "decreased";
+        }
 
         std::int32_t widthBefore = valueWidget->getTextSize().width;
 
@@ -293,8 +300,9 @@ void StatsWindow::configureSkills(std::span<const ESM::RefId> major, std::span<c
     mMiscSkills.clear();
     const auto& store = MWBase::Environment::get().getWorld()->getStore().get<ESM::Skill>();
     for (const auto& skill : store) {
-        if (!skillSet.contains(skill.mId))
+        if (!skillSet.contains(skill.mId)) {
             mMiscSkills.push_back(skill.mId);
+        }
     }
 
     updateSkillArea();
@@ -313,8 +321,9 @@ void StatsWindow::onFrame(float dt) {
         std::int32_t mult = playerStats.getLevelupAttributeMultiplier(attribute.mId);
         mult = std::min(mult, static_cast<std::int32_t>(100 - playerStats.getAttribute(attribute.mId).getBase()));
         if (mult > 1) {
-            if (!first)
+            if (!first) {
                 detail << '\n';
+            }
             detail << attribute.mName << " x" << MyGUI::utility::toString(mult);
             first = false;
         }
@@ -344,8 +353,9 @@ void StatsWindow::onFrame(float dt) {
     setReputation(playerStats.getReputation());
     setBounty(playerStats.getBounty());
 
-    if (mChanged)
+    if (mChanged) {
         updateSkillArea();
+    }
 }
 
 void StatsWindow::setFactions(const FactionList& factions) {
@@ -457,8 +467,9 @@ void StatsWindow::addSkills(const std::vector<ESM::RefId>& skills, const std::st
     const MWWorld::ESMStore& esmStore = *MWBase::Environment::get().getESMStore();
     for (const ESM::RefId& skillId : skills) {
         const ESM::Skill* skill = esmStore.get<ESM::Skill>().search(skillId);
-        if (!skill) // Skip unknown skills
+        if (!skill) { // Skip unknown skills
             continue;
+        }
 
         auto skillValue = mSkillValues.find(skill->mId);
         if (skillValue == mSkillValues.end()) {
@@ -504,14 +515,17 @@ void StatsWindow::updateSkillArea() {
     MyGUI::IntCoord coord1(10, 0, mSkillView->getWidth() - (10 + valueSize) - 24, 18);
     MyGUI::IntCoord coord2(coord1.left + coord1.width, coord1.top, valueSize, coord1.height);
 
-    if (!mMajorSkills.empty())
+    if (!mMajorSkills.empty()) {
         addSkills(mMajorSkills, "sSkillClassMajor", "Major Skills", coord1, coord2);
+    }
 
-    if (!mMinorSkills.empty())
+    if (!mMinorSkills.empty()) {
         addSkills(mMinorSkills, "sSkillClassMinor", "Minor Skills", coord1, coord2);
+    }
 
-    if (!mMiscSkills.empty())
+    if (!mMiscSkills.empty()) {
         addSkills(mMiscSkills, "sSkillClassMisc", "Misc Skills", coord1, coord2);
+    }
 
     MWBase::World* world = MWBase::Environment::get().getWorld();
     const MWWorld::ESMStore& store = world->getStore();
@@ -544,13 +558,15 @@ void StatsWindow::updateSkillArea() {
         bool firstFaction = true;
         for (const auto& [factionId, factionRank] : mFactions) {
             const ESM::Faction* faction = store.get<ESM::Faction>().find(factionId);
-            if (faction->mData.mFlags & ESM::Faction::Hidden)
+            if (faction->mData.mFlags & ESM::Faction::Hidden) {
                 continue;
+            }
 
             if (firstFaction) {
                 // Add a line separator if there are items above
-                if (!mSkillWidgets.empty())
+                if (!mSkillWidgets.empty()) {
                     addSeparator(coord1, coord2);
+                }
 
                 addGroup(MWBase::Environment::get().getWindowManager()->getGameSettingString("sFaction", "Faction"),
                     coord1, coord2);
@@ -564,12 +580,13 @@ void StatsWindow::updateSkillArea() {
 
             text += std::string("#{fontcolourhtml=header}") + faction->mName;
 
-            if (expelled.contains(factionId))
+            if (expelled.contains(factionId)) {
                 text += "\n#{fontcolourhtml=normal}#{sExpelled}";
-            else {
+            } else {
                 const auto rank = static_cast<std::size_t>(std::max(0, factionRank));
-                if (rank < faction->mRanks.size())
+                if (rank < faction->mRanks.size()) {
                     text += std::string("\n#{fontcolourhtml=normal}") + faction->mRanks[rank];
+                }
                 if (rank + 1 < faction->mRanks.size() && !faction->mRanks[rank + 1].empty()) {
                     // player doesn't have max rank yet
                     text += std::string("\n\n#{fontcolourhtml=header}#{sNextRank} ") + faction->mRanks[rank + 1];
@@ -589,8 +606,9 @@ void StatsWindow::updateSkillArea() {
                     for (const ESM::RefId& id : faction->mData.mSkills) {
                         const ESM::Skill* skill = store.get<ESM::Skill>().search(id);
                         if (skill) {
-                            if (!firstSkill)
+                            if (!firstSkill) {
                                 text += ", ";
+                            }
 
                             firstSkill = false;
                             text += MyGUI::TextIterator::toTagsString(skill->mName);
@@ -599,10 +617,12 @@ void StatsWindow::updateSkillArea() {
 
                     text += '\n';
 
-                    if (rankData.mPrimarySkill > 0)
+                    if (rankData.mPrimarySkill > 0) {
                         text += "\n#{sNeedOneSkill} " + MyGUI::utility::toString(rankData.mPrimarySkill);
-                    if (rankData.mFavouredSkill > 0)
+                    }
+                    if (rankData.mFavouredSkill > 0) {
                         text += " #{sand} #{sNeedTwoSkills} " + MyGUI::utility::toString(rankData.mFavouredSkill);
+                    }
                 }
             }
 
@@ -614,8 +634,9 @@ void StatsWindow::updateSkillArea() {
 
     if (!mBirthSignId.empty()) {
         // Add a line separator if there are items above
-        if (!mSkillWidgets.empty())
+        if (!mSkillWidgets.empty()) {
             addSeparator(coord1, coord2);
+        }
 
         addGroup(
             MWBase::Environment::get().getWindowManager()->getGameSettingString("sBirthSign", "Sign"), coord1, coord2);
@@ -626,8 +647,9 @@ void StatsWindow::updateSkillArea() {
     }
 
     // Add a line separator if there are items above
-    if (!mSkillWidgets.empty())
+    if (!mSkillWidgets.empty()) {
         addSeparator(coord1, coord2);
+    }
 
     addValueItem(MWBase::Environment::get().getWindowManager()->getGameSettingString("sReputation", "Reputation"),
         MyGUI::utility::toString(mReputation), "normal", coord1, coord2);
@@ -665,19 +687,21 @@ void StatsWindow::onPinToggled() {
 }
 
 void StatsWindow::onTitleDoubleClicked() {
-    if (Settings::gui().mControllerMenus)
+    if (Settings::gui().mControllerMenus) {
         return;
-    else if (MyGUI::InputManager::getInstance().isShiftPressed()) {
+    } else if (MyGUI::InputManager::getInstance().isShiftPressed()) {
         MWBase::Environment::get().getWindowManager()->toggleMaximized(this);
         auto* t = mMainWidget->castType<MyGUI::Window>();
         onWindowResize(t);
-    } else if (!mPinned)
+    } else if (!mPinned) {
         MWBase::Environment::get().getWindowManager()->toggleVisible(GW_Stats);
+    }
 }
 
 bool StatsWindow::onControllerButtonEvent(const SDL_GamepadButtonEvent& arg) {
-    if (arg.button == SDL_GAMEPAD_BUTTON_EAST)
+    if (arg.button == SDL_GAMEPAD_BUTTON_EAST) {
         MWBase::Environment::get().getWindowManager()->exitCurrentGuiMode();
+    }
 
     return true;
 }
@@ -696,8 +720,9 @@ void StatsWindow::setActiveControllerWindow(bool active) {
         auto* window = mMainWidget->castType<MyGUI::Window>();
         window->setCoord(x, active ? y : viewSize.height + 1, width, height);
 
-        if (active)
+        if (active) {
             onWindowResize(window);
+        }
     }
 
     WindowBase::setActiveControllerWindow(active);

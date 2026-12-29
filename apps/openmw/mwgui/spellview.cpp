@@ -31,8 +31,9 @@ void SpellView::initialiseOverride() {
     Base::initialiseOverride();
 
     assignWidget(mScrollView, "ScrollView");
-    if (mScrollView == nullptr)
+    if (mScrollView == nullptr) {
         throw std::runtime_error("Item view needs a scroll view");
+    }
 
     mScrollView->setCanvasAlign(MyGUI::Align::Left | MyGUI::Align::Top);
 }
@@ -65,8 +66,9 @@ void SpellView::setHighlightSelected(bool highlight) {
 }
 
 void SpellView::update() {
-    if (!mModel.get())
+    if (!mModel.get()) {
         return;
+    }
 
     mModel->update();
 
@@ -78,24 +80,27 @@ void SpellView::update() {
     mButtons.clear();
     mGroupIndices.clear();
 
-    while (mScrollView->getChildCount())
+    while (mScrollView->getChildCount()) {
         MyGUI::Gui::getInstance().destroyWidget(mScrollView->getChildAt(0));
+    }
 
     for (SpellModel::ModelIndex i = 0; std::cmp_less(i, mModel->getItemCount()); ++i) {
         const Spell& spell = mModel->getItem(i);
         if (curType != spell.mType) {
-            if (spell.mType == Spell::Type_Power)
+            if (spell.mType == Spell::Type_Power) {
                 addGroup("#{sPowers}", {});
-            else if (spell.mType == Spell::Type_Spell)
+            } else if (spell.mType == Spell::Type_Spell) {
                 addGroup("#{sSpells}", mShowCostColumn ? "#{sCostChance}" : "");
-            else
+            } else {
                 addGroup("#{sMagicItem}", mShowCostColumn ? "#{sCostCharge}" : "");
+            }
             curType = spell.mType;
         }
 
         std::string skin = spell.mActive ? "SandTextButton" : "SpellTextUnequipped";
-        if (Settings::gui().mControllerMenus)
+        if (Settings::gui().mControllerMenus) {
             skin = spell.mActive ? "SpellTextEquippedController" : "SpellTextUnequippedController";
+        }
         const std::string captionSuffix = MWGui::ToolTips::getCountString(spell.mCount);
 
         auto* t = mScrollView->createWidget<Gui::SharedStateButton>(
@@ -119,8 +124,9 @@ void SpellView::update() {
             Gui::SharedStateButton::createButtonGroup(group);
 
             mLines.emplace_back(t, costChance, i);
-        } else
+        } else {
             mLines.emplace_back(t, static_cast<MyGUI::Widget*>(nullptr), i);
+        }
 
         t->setStateSelected(spell.mSelected);
     }
@@ -188,8 +194,9 @@ void SpellView::layoutWidgets() {
         if (line.mRightWidget) {
             line.mRightWidget->setCoord(4, height, width - 8, lineHeight);
             auto* second = line.mRightWidget->castType<MyGUI::TextBox>(false);
-            if (second)
+            if (second) {
                 line.mLeftWidget->setSize(width - 8 - second->getTextSize().width, lineHeight);
+            }
         }
 
         height += lineHeight;
@@ -229,8 +236,9 @@ void SpellView::addGroup(const std::string& label, const std::string& label2) {
         groupWidget2->setNeedMouseFocus(false);
 
         mLines.emplace_back(groupWidget, groupWidget2, NoSpellIndex);
-    } else
+    } else {
         mLines.emplace_back(groupWidget, static_cast<MyGUI::Widget*>(nullptr), NoSpellIndex);
+    }
 
     mGroupIndices.push_back(mButtons.size());
 }
@@ -238,15 +246,17 @@ void SpellView::addGroup(const std::string& label, const std::string& label2) {
 void SpellView::setSize(const MyGUI::IntSize& value) {
     bool changed = (value.width != getWidth() || value.height != getHeight());
     Base::setSize(value);
-    if (changed)
+    if (changed) {
         layoutWidgets();
+    }
 }
 
 void SpellView::setCoord(const MyGUI::IntCoord& value) {
     bool changed = (value.width != getWidth() || value.height != getHeight());
     Base::setCoord(value);
-    if (changed)
+    if (changed) {
         layoutWidgets();
+    }
 }
 
 void SpellView::adjustSpellWidget(const Spell& spell, SpellModel::ModelIndex index, MyGUI::Widget* widget) {
@@ -273,12 +283,13 @@ void SpellView::onSpellSelected(MyGUI::Widget* sender) {
 }
 
 void SpellView::onMouseWheelMoved(MyGUI::Widget* /*sender*/, std::int32_t rel) {
-    if (static_cast<float>(mScrollView->getViewOffset().top) + static_cast<float>(rel) * 0.3f > 0)
+    if (static_cast<float>(mScrollView->getViewOffset().top) + static_cast<float>(rel) * 0.3f > 0) {
         mScrollView->setViewOffset(MyGUI::IntPoint(0, 0));
-    else
+    } else {
         mScrollView->setViewOffset(MyGUI::IntPoint(0,
             static_cast<std::int32_t>(
                 static_cast<float>(mScrollView->getViewOffset().top) + static_cast<float>(rel) * 0.3f)));
+    }
 }
 
 void SpellView::resetScrollbars() {
@@ -287,13 +298,15 @@ void SpellView::resetScrollbars() {
 
 void SpellView::setActiveControllerWindow(bool active) {
     mControllerActiveWindow = active;
-    if (active)
+    if (active) {
         update();
+    }
 }
 
 void SpellView::onControllerButton(const std::uint8_t button) {
-    if (mButtons.empty())
+    if (mButtons.empty()) {
         return;
+    }
 
     std::size_t prevFocus = mControllerFocus;
     MWBase::WindowManager* winMgr = MWBase::Environment::get().getWindowManager();
@@ -330,10 +343,11 @@ void SpellView::onControllerButton(const std::uint8_t button) {
             // Jump to first item in previous group
             std::size_t prevGroupIndex = 0;
             for (std::size_t groupIndex : mGroupIndices) {
-                if (groupIndex >= mControllerFocus)
+                if (groupIndex >= mControllerFocus) {
                     break;
-                else
+                } else {
                     prevGroupIndex = groupIndex;
+                }
             }
             mControllerFocus = prevGroupIndex;
         } break;
@@ -347,8 +361,9 @@ void SpellView::onControllerButton(const std::uint8_t button) {
                 }
             }
             // If on last group, jump to bottom of whole list
-            if (newFocus == mControllerFocus)
+            if (newFocus == mControllerFocus) {
                 newFocus = mButtons.size() - 1;
+            }
             mControllerFocus = newFocus;
         } break;
         default:
@@ -357,20 +372,23 @@ void SpellView::onControllerButton(const std::uint8_t button) {
 
     mControllerFocus = wrap(mControllerFocus, mButtons.size(), delta);
 
-    if (prevFocus != mControllerFocus)
+    if (prevFocus != mControllerFocus) {
         updateControllerFocus(prevFocus, mControllerFocus);
-    else
+    } else {
         updateControllerFocus(mButtons.size(), mControllerFocus);
+    }
 }
 
 void SpellView::updateControllerFocus(std::size_t prevFocus, std::size_t newFocus) {
-    if (mButtons.empty())
+    if (mButtons.empty()) {
         return;
+    }
 
     if (prevFocus < mButtons.size()) {
         Gui::SharedStateButton* prev = mButtons[prevFocus].first;
-        if (prev)
+        if (prev) {
             prev->onMouseLostFocus(nullptr);
+        }
     }
 
     if (mControllerActiveWindow && newFocus < mButtons.size()) {
@@ -380,9 +398,9 @@ void SpellView::updateControllerFocus(std::size_t prevFocus, std::size_t newFocu
 
             // Scroll the list to keep the active item in view
             std::int32_t line = mButtons[newFocus].second;
-            if (line <= 5)
+            if (line <= 5) {
                 mScrollView->setViewOffset(MyGUI::IntPoint(0, 0));
-            else {
+            } else {
                 const std::int32_t lineHeight = focused->getHeight();
                 mScrollView->setViewOffset(MyGUI::IntPoint(0, -lineHeight * (line - 5)));
             }
@@ -390,8 +408,9 @@ void SpellView::updateControllerFocus(std::size_t prevFocus, std::size_t newFocu
             MWBase::WindowManager* winMgr = MWBase::Environment::get().getWindowManager();
             winMgr->restoreControllerTooltips();
 
-            if (winMgr->getControllerTooltipVisible())
+            if (winMgr->getControllerTooltipVisible()) {
                 MWBase::Environment::get().getInputManager()->warpMouseToWidget(focused);
+            }
         }
     }
 }

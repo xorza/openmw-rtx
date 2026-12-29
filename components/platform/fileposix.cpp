@@ -47,8 +47,9 @@ void close(Handle handle) {
 std::size_t size(Handle handle) {
     // One call, and the handle's position left alone, which other threads read through at once.
     struct stat status{};
-    if (::fstat(getNativeHandle(handle), &status) == -1)
+    if (::fstat(getNativeHandle(handle), &status) == -1) {
         throw std::system_error(errno, std::generic_category(), "An fstat() call failed");
+    }
     return static_cast<std::size_t>(status.st_size);
 }
 
@@ -61,12 +62,14 @@ Result<std::size_t, std::error_code> readAt(
         const ssize_t amount
             = ::pread(nativeHandle, static_cast<char*>(data) + done, size - done, static_cast<off_t>(offset + done));
         if (amount == -1) {
-            if (errno == EINTR)
+            if (errno == EINTR) {
                 continue;
+            }
             return Err{ std::error_code(errno, std::generic_category()) };
         }
-        if (amount == 0)
+        if (amount == 0) {
             break;
+        }
         done += static_cast<std::size_t>(amount);
     }
     return done;

@@ -47,8 +47,9 @@ template <class T, class From, class Pack>
 Run appendPacked(std::vector<T>& into, const std::span<const From> values, const Pack& pack) {
     const Run run{ .mOffset = static_cast<std::uint32_t>(into.size()),
         .mCount = static_cast<std::uint32_t>(values.size()) };
-    for (const From& value : values)
+    for (const From& value : values) {
         into.push_back(pack(value));
+    }
     return run;
 }
 
@@ -116,9 +117,10 @@ PackedRuns PackedStreams::append(const MeshArrays& arrays, const FoldedShape sha
     assert(arrays.mExtraTexCoords.size() == std::size_t{ extraSets } * positions.size()
         && "extra coordinates that are not whole sets");
     assert(extraSets <= Shaders::TEXCOORD_EXTRA_SETS_MOST);
-    for (std::uint32_t unit = 0; unit < 32 / Shaders::UNIT_SET_BITS; ++unit)
+    for (std::uint32_t unit = 0; unit < 32 / Shaders::UNIT_SET_BITS; ++unit) {
         assert(((arrays.mUnitSets >> (unit * Shaders::UNIT_SET_BITS)) & Shaders::UNIT_SET_MASK) <= extraSets
             && "a unit reads a set the mesh did not bring");
+    }
     assert(arrays.mColours.empty() || arrays.mColours.size() == positions.size());
     assert(arrays.mTangents.empty() || arrays.mTangents.size() == positions.size());
     assert(std::ranges::all_of(positions, [](const osg::Vec3f& position) { return isFinite(position); })
@@ -161,8 +163,9 @@ PackedRuns PackedStreams::append(const MeshArrays& arrays, const FoldedShape sha
         runs.mTangents.mCount = 0;
     }
 
-    for (const osg::Vec3f& position : positions)
+    for (const osg::Vec3f& position : positions) {
         runs.mBounds.expandBy(position);
+    }
     runs.mKey = keyOf(of(runs));
     return runs;
 }

@@ -69,8 +69,9 @@ void loadRecord(ESM::ESMReader& reader, Records<T>& records) {
     T record;
     bool deleted = false;
     record.load(reader, deleted);
-    if (Misc::ResourceHelpers::isHiddenMarker(record.mId))
+    if (Misc::ResourceHelpers::isHiddenMarker(record.mId)) {
         return;
+    }
     records.emplace_back(deleted, std::move(record));
 }
 
@@ -127,32 +128,39 @@ struct ShallowContent
 void loadRecord(const Query& query, const ESM::NAME& name, ESM::ESMReader& reader, ShallowContent& content) {
     switch (name.toInt()) {
         case ESM::REC_ACTI:
-            if (query.mLoadActivators)
+            if (query.mLoadActivators) {
                 return loadRecord(reader, content.mActivators);
+            }
             break;
         case ESM::REC_CELL:
-            if (query.mLoadCells)
+            if (query.mLoadCells) {
                 return loadRecord(reader, content.mCells);
+            }
             break;
         case ESM::REC_CONT:
-            if (query.mLoadContainers)
+            if (query.mLoadContainers) {
                 return loadRecord(reader, content.mContainers);
+            }
             break;
         case ESM::REC_DOOR:
-            if (query.mLoadDoors)
+            if (query.mLoadDoors) {
                 return loadRecord(reader, content.mDoors);
+            }
             break;
         case ESM::REC_GMST:
-            if (query.mLoadGameSettings)
+            if (query.mLoadGameSettings) {
                 return loadRecord(reader, content.mGameSettings);
+            }
             break;
         case ESM::REC_LAND:
-            if (query.mLoadLands)
+            if (query.mLoadLands) {
                 return loadRecord(reader, content.mLands);
+            }
             break;
         case ESM::REC_STAT:
-            if (query.mLoadStatics)
+            if (query.mLoadStatics) {
                 return loadRecord(reader, content.mStatics);
+            }
             break;
         default:
             break;
@@ -173,8 +181,9 @@ void loadEsm(const Query& query, ESM::ESMReader& reader, ShallowContent& content
         }
         loadRecord(query, recName, reader, content);
 
-        if (listener != nullptr)
+        if (listener != nullptr) {
             listener->setProgress(fileProgress * reader.getFileOffset() / reader.getFileSize());
+        }
     }
 }
 
@@ -207,8 +216,9 @@ ShallowContent shallowLoad(const Query& query, const std::vector<std::string>& c
             continue;
         }
 
-        if (listener != nullptr)
+        if (listener != nullptr) {
             listener->startItem(file, fileProgress);
+        }
 
         const Files::MultiDirCollection& collection = fileCollections.getCollection(extension);
 
@@ -216,8 +226,9 @@ ShallowContent shallowLoad(const Query& query, const std::vector<std::string>& c
         reader->setEncoder(encoder);
         reader->setIndex(static_cast<std::int32_t>(i));
         reader->open(collection.getPath(file));
-        if (query.mLoadCells)
+        if (query.mLoadCells) {
             reader->resolveParentFileIndices(readers);
+        }
 
         loadEsm(query, *reader, result, listener);
     }
@@ -255,9 +266,11 @@ void addRefIdsTypes(EsmData& content) {
 
 std::vector<ESM::Cell> prepareCellRecords(Records<ESM::Cell>& records) {
     std::vector<ESM::Cell> result;
-    for (Record<ESM::Cell>& v : records)
-        if (!v.mDeleted)
+    for (Record<ESM::Cell>& v : records) {
+        if (!v.mDeleted) {
             result.emplace_back(std::move(v.mValue));
+        }
+    }
     return result;
 }
 } // namespace
@@ -271,58 +284,79 @@ EsmData loadEsmData(const Query& query, const std::vector<std::string>& contentF
 
     std::ostringstream loaded;
 
-    if (query.mLoadActivators)
+    if (query.mLoadActivators) {
         loaded << ' ' << content.mActivators.size() << " activators,";
-    if (query.mLoadCells)
+    }
+    if (query.mLoadCells) {
         loaded << ' ' << content.mCells.mValues.size() << " cells,";
-    if (query.mLoadContainers)
+    }
+    if (query.mLoadContainers) {
         loaded << ' ' << content.mContainers.size() << " containers,";
-    if (query.mLoadDoors)
+    }
+    if (query.mLoadDoors) {
         loaded << ' ' << content.mDoors.size() << " doors,";
-    if (query.mLoadGameSettings)
+    }
+    if (query.mLoadGameSettings) {
         loaded << ' ' << content.mGameSettings.size() << " game settings,";
-    if (query.mLoadLands)
+    }
+    if (query.mLoadLands) {
         loaded << ' ' << content.mLands.size() << " lands,";
-    if (query.mLoadStatics)
+    }
+    if (query.mLoadStatics) {
         loaded << ' ' << content.mStatics.size() << " statics,";
+    }
 
     Log(Debug::Info) << "Loaded" << loaded.str();
 
     EsmData result;
 
-    if (query.mLoadActivators)
+    if (query.mLoadActivators) {
         result.mActivators = prepareRecords(content.mActivators, GetKey{});
-    if (query.mLoadCells)
+    }
+    if (query.mLoadCells) {
         result.mCells = prepareCellRecords(content.mCells.mValues);
-    if (query.mLoadContainers)
+    }
+    if (query.mLoadContainers) {
         result.mContainers = prepareRecords(content.mContainers, GetKey{});
-    if (query.mLoadDoors)
+    }
+    if (query.mLoadDoors) {
         result.mDoors = prepareRecords(content.mDoors, GetKey{});
-    if (query.mLoadGameSettings)
+    }
+    if (query.mLoadGameSettings) {
         result.mGameSettings = prepareRecords(content.mGameSettings, GetKey{});
-    if (query.mLoadLands)
+    }
+    if (query.mLoadLands) {
         result.mLands = prepareRecords(content.mLands, GetKey{});
-    if (query.mLoadStatics)
+    }
+    if (query.mLoadStatics) {
         result.mStatics = prepareRecords(content.mStatics, GetKey{});
+    }
 
     addRefIdsTypes(result);
 
     std::ostringstream prepared;
 
-    if (query.mLoadActivators)
+    if (query.mLoadActivators) {
         prepared << ' ' << result.mActivators.size() << " unique activators,";
-    if (query.mLoadCells)
+    }
+    if (query.mLoadCells) {
         prepared << ' ' << result.mCells.size() << " unique cells,";
-    if (query.mLoadContainers)
+    }
+    if (query.mLoadContainers) {
         prepared << ' ' << result.mContainers.size() << " unique containers,";
-    if (query.mLoadDoors)
+    }
+    if (query.mLoadDoors) {
         prepared << ' ' << result.mDoors.size() << " unique doors,";
-    if (query.mLoadGameSettings)
+    }
+    if (query.mLoadGameSettings) {
         prepared << ' ' << result.mGameSettings.size() << " unique game settings,";
-    if (query.mLoadLands)
+    }
+    if (query.mLoadLands) {
         prepared << ' ' << result.mLands.size() << " unique lands,";
-    if (query.mLoadStatics)
+    }
+    if (query.mLoadStatics) {
         prepared << ' ' << result.mStatics.size() << " unique statics,";
+    }
 
     Log(Debug::Info) << "Prepared" << prepared.str();
 

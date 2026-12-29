@@ -118,8 +118,9 @@ TEST(MWWorldCellPreloaderTest, aPreloadedCellIsStampedWhateverTheBudgetSays) {
     environment.setWorldModel(worldModel);
     environment.setESMStore(store);
     std::deque<CellStore> cells;
-    for (const ESM4::Cell& record : records)
+    for (const ESM4::Cell& record : records) {
         cells.emplace_back(Cell(record), store, readersCache).load();
+    }
 
     const VFS::Manager vfs;
     Resource::ResourceSystem resources(&vfs, 5.0, nullptr);
@@ -131,14 +132,16 @@ TEST(MWWorldCellPreloaderTest, aPreloadedCellIsStampedWhateverTheBudgetSays) {
     preloader.setExpiryDelay(5.0);
     preloader.setMaxCacheSize(20);
 
-    for (std::size_t at = 0; at < 9; ++at)
+    for (std::size_t at = 0; at < 9; ++at) {
         preloader.preload(cells[at], 0.0);
+    }
     ASSERT_EQ(preloader.getCacheSize(), 9u);
 
     resources.getCacheBudget().limit(0);
     ASSERT_FALSE(preloader.admitsPreload());
-    for (std::size_t at = 0; at < 10; ++at)
+    for (std::size_t at = 0; at < 10; ++at) {
         preloader.preload(cells[at], 4.0);
+    }
     EXPECT_EQ(preloader.getCacheSize(), 9u) << "the tenth, not preloaded, refused";
 
     preloader.updateCache(8.0);

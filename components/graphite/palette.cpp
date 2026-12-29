@@ -25,8 +25,9 @@ QRgb withAlpha(QRgb colour, std::int32_t alpha) {
 QRgb selectionWash(const Palette& palette) {
     for (std::int32_t alpha = sSelectionMost; alpha > 0; --alpha) {
         const QRgb wash = withAlpha(palette.mAccent, alpha);
-        if (contrast(palette.mText, over(wash, palette.mElementMid)) >= sTextFloor)
+        if (contrast(palette.mText, over(wash, palette.mElementMid)) >= sTextFloor) {
             return wash;
+        }
     }
     return withAlpha(palette.mAccent, 0);
 }
@@ -83,8 +84,9 @@ QPalette qtPaletteOf(const Palette& palette) {
     // A disabled control: its fill one rung down, its ink the disabled one.
     qt.setColor(QPalette::Disabled, QPalette::Button, QColor::fromRgba(palette.mElement));
     for (const QPalette::ColorRole ink : { QPalette::WindowText, QPalette::Text, QPalette::ButtonText,
-             QPalette::HighlightedText, QPalette::PlaceholderText })
+             QPalette::HighlightedText, QPalette::PlaceholderText }) {
         qt.setColor(QPalette::Disabled, ink, QColor::fromRgba(palette.mTextDisabled));
+    }
 
     return qt;
 }

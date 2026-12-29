@@ -84,8 +84,9 @@ struct RecordStateColumn : public Column<ESXRecordT>
         : Column<ESXRecordT>(Columns::ColumnId_Modification, ColumnBase::Display_RecordState) {}
 
     QVariant get(const Record<ESXRecordT>& record) const override {
-        if (record.mState == Record<ESXRecordT>::State_Erased)
+        if (record.mState == Record<ESXRecordT>::State_Erased) {
             return static_cast<std::int32_t>(Record<ESXRecordT>::State_Deleted);
+        }
 
         return static_cast<std::int32_t>(record.mState);
     }
@@ -409,10 +410,11 @@ struct HiddenColumn : public Column<ESXRecordT>
 
     void set(Record<ESXRecordT>& record, const QVariant& data) override {
         ESXRecordT record2 = record.get();
-        if (data.toInt())
+        if (data.toInt()) {
             record2.mData.mFlags |= ESM::Faction::Hidden;
-        else
+        } else {
             record2.mData.mFlags &= ~ESM::Faction::Hidden;
+        }
 
         record.setModified(record2);
     }
@@ -435,8 +437,9 @@ struct FlagColumn : public Column<ESXRecordT>
     QVariant get(const Record<ESXRecordT>& record) const override {
         bool flag = (record.get().mData.mFlags & mMask) != 0;
 
-        if (mInverted)
+        if (mInverted) {
             flag = !flag;
+        }
 
         return flag;
     }
@@ -446,8 +449,9 @@ struct FlagColumn : public Column<ESXRecordT>
 
         std::int32_t flags = record2.mData.mFlags & ~mMask;
 
-        if ((data.toInt() != 0) != mInverted)
+        if ((data.toInt() != 0) != mInverted) {
             flags |= mMask;
+        }
 
         record2.mData.mFlags = static_cast<decltype(record2.mData.mFlags)>(flags);
 
@@ -471,8 +475,9 @@ struct FlagColumn2 : public Column<ESXRecordT>
     QVariant get(const Record<ESXRecordT>& record) const override {
         bool flag = (static_cast<std::int32_t>(record.get().mFlags) & mMask) != 0;
 
-        if (mInverted)
+        if (mInverted) {
             flag = !flag;
+        }
 
         return flag;
     }
@@ -482,8 +487,9 @@ struct FlagColumn2 : public Column<ESXRecordT>
 
         std::int32_t flags = static_cast<std::int32_t>(record2.mFlags) & ~mMask;
 
-        if ((data.toInt() != 0) != mInverted)
+        if ((data.toInt() != 0) != mInverted) {
             flags |= mMask;
+        }
 
         record2.mFlags = static_cast<decltype(record2.mFlags)>(flags);
 
@@ -508,12 +514,14 @@ struct WeightHeightColumn : public Column<ESXRecordT>
 
     QVariant get(const Record<ESXRecordT>& record) const override {
         if (mWeight) {
-            if (mMale)
+            if (mMale) {
                 return record.get().mData.mMaleWeight;
+            }
             return record.get().mData.mFemaleWeight;
         }
-        if (mMale)
+        if (mMale) {
             return record.get().mData.mMaleHeight;
+        }
         return record.get().mData.mFemaleHeight;
     }
 
@@ -523,15 +531,17 @@ struct WeightHeightColumn : public Column<ESXRecordT>
         float bodyAttr = std::clamp(data.toFloat(), 0.5f, 2.0f);
 
         if (mWeight) {
-            if (mMale)
+            if (mMale) {
                 record2.mData.mMaleWeight = bodyAttr;
-            else
+            } else {
                 record2.mData.mFemaleWeight = bodyAttr;
+            }
         } else {
-            if (mMale)
+            if (mMale) {
                 record2.mData.mMaleHeight = bodyAttr;
-            else
+            } else {
                 record2.mData.mFemaleHeight = bodyAttr;
+            }
         }
         record.setModified(record2);
     }
@@ -579,10 +589,11 @@ struct SoundParamColumn : public Column<ESXRecordT>
     void set(Record<ESXRecordT>& record, const QVariant& data) override {
         std::int32_t value = data.toInt();
 
-        if (value < 0)
+        if (value < 0) {
             value = 0;
-        else if (value > 255)
+        } else if (value > 255) {
             value = 255;
+        }
 
         ESXRecordT record2 = record.get();
 
@@ -1016,8 +1027,9 @@ struct TeleportCellColumn : public Column<ESXRecordT>
         : Column<ESXRecordT>(Columns::ColumnId_TeleportCell, ColumnBase::Display_Cell) {}
 
     QVariant get(const Record<ESXRecordT>& record) const override {
-        if (!record.get().mTeleport)
+        if (!record.get().mTeleport) {
             return QVariant();
+        }
         return QString::fromUtf8(record.get().mDestCell.c_str());
     }
 
@@ -1058,8 +1070,9 @@ struct LockLevelColumn : public Column<ESXRecordT>
         : Column<ESXRecordT>(Columns::ColumnId_LockLevel, ColumnBase::Display_Integer) {}
 
     QVariant get(const Record<ESXRecordT>& record) const override {
-        if (record.get().mIsLocked)
+        if (record.get().mIsLocked) {
             return record.get().mLockLevel;
+        }
         return QVariant();
     }
 
@@ -1079,8 +1092,9 @@ struct KeyColumn : public Column<ESXRecordT>
         : Column<ESXRecordT>(Columns::ColumnId_Key, ColumnBase::Display_Miscellaneous) {}
 
     QVariant get(const Record<ESXRecordT>& record) const override {
-        if (record.get().mIsLocked)
+        if (record.get().mIsLocked) {
             return QString::fromUtf8(record.get().mKey.getRefIdString().c_str());
+        }
         return QVariant();
     }
 
@@ -1152,8 +1166,9 @@ struct PosColumn : public Column<ESXRecordT>
         , mIsDoor(door) {}
 
     QVariant get(const Record<ESXRecordT>& record) const override {
-        if (!record.get().mTeleport && mIsDoor)
+        if (!record.get().mTeleport && mIsDoor) {
             return QVariant();
+        }
         const ESM::Position& position = record.get().*mPosition;
         return position.pos[mIndex];
     }
@@ -1186,8 +1201,9 @@ struct RotColumn : public Column<ESXRecordT>
         , mIsDoor(door) {}
 
     QVariant get(const Record<ESXRecordT>& record) const override {
-        if (!record.get().mTeleport && mIsDoor)
+        if (!record.get().mTeleport && mIsDoor) {
             return QVariant();
+        }
         const ESM::Position& position = record.get().*mPosition;
         return osg::RadiansToDegrees(position.rot[mIndex]);
     }
@@ -1501,8 +1517,9 @@ struct GenderNpcColumn : public Column<ESXRecordT>
 
     QVariant get(const Record<ESXRecordT>& record) const override {
         // Implemented this way to allow additional gender types in the future.
-        if ((record.get().mData.mFlags & ESM::BodyPart::BPF_Female) == ESM::BodyPart::BPF_Female)
+        if ((record.get().mData.mFlags & ESM::BodyPart::BPF_Female) == ESM::BodyPart::BPF_Female) {
             return 1;
+        }
 
         return 0;
     }
@@ -1511,10 +1528,11 @@ struct GenderNpcColumn : public Column<ESXRecordT>
         ESXRecordT record2 = record.get();
 
         // Implemented this way to allow additional gender types in the future.
-        if (data.toInt() == 1)
+        if (data.toInt() == 1) {
             record2.mData.mFlags = (record2.mData.mFlags & ~ESM::BodyPart::BPF_Female) | ESM::BodyPart::BPF_Female;
-        else
+        } else {
             record2.mData.mFlags = record2.mData.mFlags & ~ESM::BodyPart::BPF_Female;
+        }
 
         record.setModified(record2);
     }
@@ -1900,8 +1918,9 @@ struct EffectObjectColumn : public Column<ESXRecordT>
                 break;
         }
 
-        if (!string)
+        if (!string) {
             throw std::logic_error("Unsupported column ID");
+        }
 
         return QString::fromUtf8(string->getRefIdString().c_str());
     }
@@ -1926,8 +1945,9 @@ struct EffectObjectColumn : public Column<ESXRecordT>
                 break;
         }
 
-        if (!id)
+        if (!id) {
             throw std::logic_error("Unsupported column ID");
+        }
 
         *id = getRefId(data);
 
@@ -1964,8 +1984,9 @@ struct EffectSoundColumn : public Column<ESXRecordT>
                 break;
         }
 
-        if (!id)
+        if (!id) {
             throw std::logic_error("Unsupported column ID");
+        }
 
         return QString::fromUtf8(id->getRefIdString().c_str());
     }
@@ -1990,8 +2011,9 @@ struct EffectSoundColumn : public Column<ESXRecordT>
                 break;
         }
 
-        if (!id)
+        if (!id) {
             throw std::logic_error("Unsupported column ID");
+        }
 
         *id = getRefId(data);
 

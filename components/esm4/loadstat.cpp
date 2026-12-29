@@ -79,8 +79,9 @@ void ESM4::Static::load(ESM4::Reader& reader) {
                     level.resize(pathSize);
                     reader.get(level.data(), pathSize);
                     std::size_t end = level.find('\0');
-                    if (end != std::string::npos)
+                    if (end != std::string::npos) {
                         level.erase(end);
+                    }
                 }
                 break;
             }

@@ -27,8 +27,9 @@ void ActionTake::executeImp(const Ptr& actor) {
     }
 
     std::int32_t count = getTarget().getCellRef().getCount();
-    if (getTarget().getClass().isGold(getTarget()))
+    if (getTarget().getClass().isGold(getTarget())) {
         count *= getTarget().getClass().getValue(getTarget());
+    }
 
     MWBase::Environment::get().getMechanicsManager()->itemTaken(actor, getTarget(), MWWorld::Ptr(), count);
     MWWorld::Ptr newitem = *actor.getClass().getContainerStore(actor).add(getTarget(), count);

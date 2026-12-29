@@ -43,8 +43,9 @@ void CSVWorld::WholeRowTableContainer::resizeEvent(QResizeEvent* event) {
 CSVWorld::TableSubViewBase::TableSubViewBase(const CSMWorld::UniversalId& id, CSMDoc::Document& document)
     : SubView(id) {
     mToolbarSpacing = style()->pixelMetric(QStyle::PM_LayoutVerticalSpacing);
-    if (mToolbarSpacing < 0)
+    if (mToolbarSpacing < 0) {
         mToolbarSpacing = 6;
+    }
 
     mLayout = new QVBoxLayout;
     mLayout->setSpacing(0);
@@ -57,8 +58,9 @@ CSVWorld::TableSubViewBase::TableSubViewBase(const CSMWorld::UniversalId& id, CS
     if (auto* recordFilterBox = mFilterBox->findChild<CSVFilter::RecordFilterBox*>()) {
         recordFilterBox->layout()->setContentsMargins(QMargins());
 
-        if (auto* label = recordFilterBox->findChild<QLabel*>())
+        if (auto* label = recordFilterBox->findChild<QLabel*>()) {
             label->setIndent(0);
+        }
     }
 
     auto* autoJump = new QAction(tr("Auto Jump"), this);
@@ -104,8 +106,9 @@ void CSVWorld::TableSubViewBase::setPreferredWidth(std::int32_t width) {
     const QRect rect = screen->geometry();
     std::int32_t frameHeight = 40; // set a reasonable default
     QWidget* topLevel = QApplication::topLevelAt(pos());
-    if (topLevel)
+    if (topLevel) {
         frameHeight = topLevel->frameGeometry().height() - topLevel->height();
+    }
     mWidget->setSizeHint(QSize(width, rect.height() - frameHeight));
 }
 
@@ -146,18 +149,21 @@ void CSVWorld::TableSubViewBase::editRequest(const CSMWorld::UniversalId& id, co
 }
 
 void CSVWorld::TableSubViewBase::useHint(const std::string& hint) {
-    if (hint.empty())
+    if (hint.empty()) {
         return;
+    }
 
-    if (hint[0] == 'f' && hint.size() >= 2)
+    if (hint[0] == 'f' && hint.size() >= 2) {
         mFilterBox->setRecordFilter(hint.substr(2));
+    }
 }
 
 void CSVWorld::TableSubViewBase::createFilterRequest(std::vector<CSMWorld::UniversalId>& types,
     const std::pair<QVariant, std::string>& columnSearchData, Qt::DropAction action) {
     Table* table = getCurrentTable();
-    if (table == nullptr)
+    if (table == nullptr) {
         return;
+    }
 
     std::vector<CSVFilter::FilterData> sourceFilter;
     std::vector<std::string> refIdColumns = table->getColumnsWithDisplay(
@@ -182,9 +188,9 @@ void CSVWorld::TableSubViewBase::createFilterRequest(std::vector<CSMWorld::Unive
         }
     }
 
-    if (!sourceFilter.empty())
+    if (!sourceFilter.empty()) {
         mFilterBox->createFilterRequest(sourceFilter, action);
-    else {
+    } else {
         std::vector<CSVFilter::FilterData> sourceFilterByValue;
 
         QVariant qData = columnSearchData.first;
@@ -206,8 +212,9 @@ bool CSVWorld::TableSubViewBase::eventFilter(QObject* object, QEvent* event) {
     if (event->type() == QEvent::Drop) {
         if (auto* drop = dynamic_cast<QDropEvent*>(event)) {
             const auto* tableMimeData = dynamic_cast<const CSMWorld::TableMimeData*>(drop->mimeData());
-            if (!tableMimeData) // May happen when non-records (e.g. plain text) are dragged and dropped
+            if (!tableMimeData) { // May happen when non-records (e.g. plain text) are dragged and dropped
                 return false;
+            }
 
             bool handled = tableMimeData->holdsType(CSMWorld::UniversalId::Type_Filter);
             if (handled) {

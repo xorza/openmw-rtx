@@ -41,8 +41,9 @@ std::uint64_t PreparationDispatcher::startOf(const Thread& thread, const ChainNe
 
 std::uint64_t PreparationDispatcher::getHeld() const {
     std::uint64_t held = mQueuedImages;
-    for (const Thread& thread : mThreads)
+    for (const Thread& thread : mThreads) {
         held += keptOf(thread) + thread.mAdds;
+    }
     return held;
 }
 
@@ -64,19 +65,22 @@ std::optional<PreparationDispatcher::Reservation> PreparationDispatcher::reserve
     std::uint64_t room = *mBudget - std::min(held, *mBudget);
     std::vector<const Thread*> running;
     for (const Thread& thread : mThreads) {
-        if (thread.mState == State::Idle)
+        if (thread.mState == State::Idle) {
             room += keptOf(thread);
-        else
+        } else {
             running.push_back(&thread);
+        }
     }
-    if (room >= needs)
+    if (room >= needs) {
         return Reservation{ .mAt = 0.0, .mSpare = room - needs };
+    }
 
     std::ranges::sort(running, [](const Thread* a, const Thread* b) { return a->mEnds < b->mEnds; });
     for (const Thread* thread : running) {
         room += keptOf(*thread) + thread->mAdds;
-        if (room >= needs)
+        if (room >= needs) {
             return Reservation{ .mAt = thread->mEnds, .mSpare = room - needs };
+        }
     }
     return std::nullopt;
 }
@@ -101,12 +105,14 @@ Dispatch PreparationDispatcher::next(const std::size_t thread, const double now)
     Thread& me = mThreads[thread];
     assert(me.mState == State::Idle && "a thread asked for work while it held a job");
 
-    if (std::exchange(me.mAskedToLetGo, false) && keptOf(me) > 0)
+    if (std::exchange(me.mAskedToLetGo, false) && keptOf(me) > 0) {
         return Dispatch{ .mKind = Dispatch::Kind::LetGo };
+    }
 
     const bool running = std::ranges::any_of(mThreads, [](const Thread& other) { return other.mState != State::Idle; });
-    if (mQueue.empty() && mNextWalk == mWalks)
+    if (mQueue.empty() && mNextWalk == mWalks) {
         return Dispatch{ .mKind = running ? Dispatch::Kind::Wait : Dispatch::Kind::Finished };
+    }
 
     // **Every other idle thread asked to let go of its scratch**, where a chain waits on the room:
     // answers whether one still keeps any.
@@ -130,9 +136,11 @@ Dispatch PreparationDispatcher::next(const std::size_t thread, const double now)
         // this thread's where none grows it less.
         const std::uint64_t mineGrows = startOf(me, head);
         std::uint64_t least = mineGrows;
-        for (std::size_t at = 0; at < mThreads.size(); ++at)
-            if (at != thread && mThreads[at].mState == State::Idle)
+        for (std::size_t at = 0; at < mThreads.size(); ++at) {
+            if (at != thread && mThreads[at].mState == State::Idle) {
                 least = std::min(least, startOf(mThreads[at], head));
+            }
+        }
         const bool mine = mineGrows == least;
 
         // **Alone where it fits in no room the others leave**: past the whole budget, or where nothing
@@ -140,24 +148,29 @@ Dispatch PreparationDispatcher::next(const std::size_t thread, const double now)
         // every other thread lets go of its scratch first.
         const bool pastBudget = mBudget.has_value() && head.mScratch.total() + head.mHeaderBytes > *mBudget;
         if (pastBudget || (!running && !fits(least))) {
-            if (running)
+            if (running) {
                 return Dispatch{};
-            if (othersLetGo())
+            }
+            if (othersLetGo()) {
                 return Dispatch{ .mWakes = true };
-            if (!fits(startOf(me, head)) && keptOf(me) > 0)
+            }
+            if (!fits(startOf(me, head)) && keptOf(me) > 0) {
                 return Dispatch{ .mKind = Dispatch::Kind::LetGo };
+            }
             return startChain(thread, 0, now, pastBudget);
         }
 
-        if (mine && fits(least))
+        if (mine && fits(least)) {
             return startChain(thread, 0, now, false);
+        }
 
         // **The head the thread it grows least takes, once woken**, and this one backfills beside it.
         if (!mine && fits(least)) {
             for (std::size_t at = 1; at < mQueue.size(); ++at) {
                 const ChainNeed& chain = mChains[mQueue[at]];
-                if (fits(least + startOf(me, chain)))
+                if (fits(least + startOf(me, chain))) {
                     return startChain(thread, at, now, false);
+                }
             }
             return Dispatch{ .mWakes = true };
         }
@@ -165,9 +178,11 @@ Dispatch PreparationDispatcher::next(const std::size_t thread, const double now)
         // Room the idle threads' kept scratch holds, let go where the head then fits.
         if (mine && mBudget.has_value()) {
             std::uint64_t idleKept = 0;
-            for (std::size_t at = 0; at < mThreads.size(); ++at)
-                if (at != thread && mThreads[at].mState == State::Idle)
+            for (std::size_t at = 0; at < mThreads.size(); ++at) {
+                if (at != thread && mThreads[at].mState == State::Idle) {
                     idleKept += keptOf(mThreads[at]);
+                }
+            }
             if (idleKept > 0 && getHeld() - idleKept + least <= *mBudget) {
                 othersLetGo();
                 return Dispatch{ .mWakes = true };
@@ -176,16 +191,19 @@ Dispatch PreparationDispatcher::next(const std::size_t thread, const double now)
 
         // **The head's time reserved, and a smaller chain started before it** only where it ends by
         // then or fits in what the head leaves spare (EASY backfill).
-        if (mBudget.has_value())
+        if (mBudget.has_value()) {
             reservation = reserve(head.mScratch.total() + head.mHeaderBytes);
+        }
         for (std::size_t at = 1; at < mQueue.size(); ++at) {
             const ChainNeed& chain = mChains[mQueue[at]];
-            if (!fits(startOf(me, chain)))
+            if (!fits(startOf(me, chain))) {
                 continue;
+            }
             const std::uint64_t growth = growthOf(me, chain);
             if (!reservation.has_value() || now + chain.mSeconds <= reservation->mAt
-                || growth + chain.mImageBytes <= reservation->mSpare)
+                || growth + chain.mImageBytes <= reservation->mSpare) {
                 return startChain(thread, at, now, false);
+            }
         }
     }
 
@@ -206,9 +224,9 @@ void PreparationDispatcher::ended(
     const std::size_t thread, const ChainScratch& kept, const std::uint64_t walkKept, const std::uint64_t walkImages) {
     Thread& me = mThreads[thread];
     assert(me.mState != State::Idle && "a thread ended a job it did not hold");
-    if (me.mState == State::Walking)
+    if (me.mState == State::Walking) {
         mWalkImages = std::max(mWalkImages, walkImages);
-    else {
+    } else {
         // **A make grows no buffer past the larger of what it kept and what it was predicted to need.**
         [[maybe_unused]] ChainScratch bound = me.mKept;
         bound.keepLarger(mChains[me.mChain].mScratch);

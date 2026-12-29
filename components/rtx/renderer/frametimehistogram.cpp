@@ -15,10 +15,11 @@ void FrameTimeHistogram::add(const FrameSpend& frame) {
         mWorstAt = mFrames;
     }
     const double bin = std::floor(std::max(ms, 0.0) * static_cast<double>(sBinsPerMs));
-    if (bin >= static_cast<double>(sBins))
+    if (bin >= static_cast<double>(sBins)) {
         ++mPastRange;
-    else
+    } else {
         ++mBins[static_cast<std::size_t>(bin)];
+    }
 }
 
 void FrameTimeHistogram::clear() {
@@ -30,8 +31,9 @@ void FrameTimeHistogram::clear() {
 }
 
 FrameTimeHistogram::Summary FrameTimeHistogram::summarise() const {
-    if (mFrames == 0)
+    if (mFrames == 0) {
         return Summary{};
+    }
 
     // The bin the `quantile`th frame by nearest rank fell in, as its upper edge, or the worst
     // where it fell past the range.
@@ -43,8 +45,9 @@ FrameTimeHistogram::Summary FrameTimeHistogram::summarise() const {
         for (std::size_t bin = 0; bin < sBins; ++bin) {
             counted += mBins[bin];
             // Never past the worst, which a bin's upper edge is where the worst fell in it.
-            if (counted >= place)
+            if (counted >= place) {
                 return std::min(static_cast<double>(bin + 1) / static_cast<double>(sBinsPerMs), worstMs);
+            }
         }
         return worstMs;
     };
@@ -53,9 +56,11 @@ FrameTimeHistogram::Summary FrameTimeHistogram::summarise() const {
 
     // Bins whose every frame is longer than twice the median, and everything past the range.
     std::uint64_t hitches = mPastRange;
-    for (std::size_t bin = 0; bin < sBins; ++bin)
-        if (static_cast<double>(bin) / static_cast<double>(sBinsPerMs) > 2.0 * median)
+    for (std::size_t bin = 0; bin < sBins; ++bin) {
+        if (static_cast<double>(bin) / static_cast<double>(sBinsPerMs) > 2.0 * median) {
             hitches += mBins[bin];
+        }
+    }
 
     return Summary{ .mFrames = mFrames,
         .mMedianMs = median,
@@ -66,8 +71,9 @@ FrameTimeHistogram::Summary FrameTimeHistogram::summarise() const {
 }
 
 std::string describe(const FrameTimeHistogram::Summary& summary) {
-    if (summary.mFrames == 0)
+    if (summary.mFrames == 0) {
         return "no frames";
+    }
     return std::format("{} {}, median {:.1f} ms, p99 {:.1f} ms, worst {:.1f} ms at frame {} ({}), {} {}",
         summary.mFrames, summary.mFrames == 1 ? "frame" : "frames", summary.mMedianMs, summary.mP99Ms,
         summary.mWorst.at(Timing::Frame), summary.mWorstAt, describeStretches(summary.mWorst), summary.mHitches,

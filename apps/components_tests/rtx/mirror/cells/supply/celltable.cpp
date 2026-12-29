@@ -109,8 +109,9 @@ TEST_F(RtxCellTableTest, theReaderWaitsAtTheBoundButForAReadNearerThanEveryOneWa
     PreparedCell* const nearestRead = cells[0];
 
     // The groundcover is one of the eight.
-    for (std::size_t at = 1; at < 7; ++at)
+    for (std::size_t at = 1; at < 7; ++at) {
         EXPECT_EQ(readNextCell(), sNearestFirst[at]);
+    }
     EXPECT_FALSE(mTable.canPick()) << "eight wait, and the next is past every one of them";
     EXPECT_FALSE(mTable.pick().has_value());
 
@@ -233,8 +234,9 @@ TEST_F(RtxCellTableTest, aTargetKeepsTheTwoPredictedCentresNearestItsEye) {
 
     mTable.retarget(target, mBack, mDropped);
     std::size_t wanted = 0;
-    while (mTable.pick().has_value())
+    while (mTable.pick().has_value()) {
         ++wanted;
+    }
     EXPECT_EQ(wanted, 27u) << "the eye's nine and nine a centre kept";
 
     CellTarget moved = targetAt(osg::Vec2i(26, 0));
@@ -282,8 +284,9 @@ std::vector<std::optional<osg::Vec2i>> adoptedOver(const std::span<const CellTar
     };
     const auto readOne = [&] {
         const std::optional<CellPick> pick = table.pick();
-        if (pick.has_value())
+        if (pick.has_value()) {
             file(*pick);
+        }
         return pick.has_value();
     };
 
@@ -292,28 +295,34 @@ std::vector<std::optional<osg::Vec2i>> adoptedOver(const std::span<const CellTar
     std::vector<PreparedGrass*> grass;
     std::optional<CellTarget> asked;
     for (const CellTarget& target : targets) {
-        if (asked != target)
+        if (asked != target) {
             table.retarget(target, back, dropped);
+        }
         asked = target;
 
-        if (inHand.has_value())
+        if (inHand.has_value()) {
             file(*std::exchange(inHand, std::nullopt));
-        if (const std::optional<std::size_t> owed = table.findOwed(ReadKind::Cell))
-            while (!table.isRead(*owed, ReadKind::Cell))
+        }
+        if (const std::optional<std::size_t> owed = table.findOwed(ReadKind::Cell)) {
+            while (!table.isRead(*owed, ReadKind::Cell)) {
                 if (!readOne()) {
                     ADD_FAILURE() << "a walk waits for a read the reader may not take";
                     return adopted;
                 }
+            }
+        }
 
         table.collectFiled(cells, grass);
         const PreparedCell* const cell = table.adoptCell();
         adopted.push_back(cell != nullptr ? std::optional(cell->mCell) : std::nullopt);
 
-        if (runs == ReaderRuns::Ahead)
+        if (runs == ReaderRuns::Ahead) {
             while (readOne()) {
             }
-        if (runs == ReaderRuns::HeldInHand)
+        }
+        if (runs == ReaderRuns::HeldInHand) {
             inHand = table.pick();
+        }
     }
     return adopted;
 }
@@ -334,9 +343,11 @@ TEST(RtxCellTableSettledTest, theCellAFrameAdoptsIsNotTheReadersTiming) {
     };
     const auto each = [](const std::vector<std::optional<osg::Vec2i>>& adopted) {
         std::vector<osg::Vec2i> cells;
-        for (const std::optional<osg::Vec2i>& cell : adopted)
-            if (cell.has_value())
+        for (const std::optional<osg::Vec2i>& cell : adopted) {
+            if (cell.has_value()) {
                 cells.push_back(*cell);
+            }
+        }
         return cells;
     };
 
@@ -352,13 +363,15 @@ TEST(RtxCellTableSettledTest, theCellAFrameAdoptsIsNotTheReadersTiming) {
     moved.insert(moved.end(), 12, cellsOnly(osg::Vec2i(2, 0)));
     // And a prediction that comes and goes while the eye walks on.
     std::vector<CellTarget> passing = moved;
-    for (std::size_t frame = 2; frame < 6; ++frame)
+    for (std::size_t frame = 2; frame < 6; ++frame) {
         passing[frame].predict(std::array{ targetAt(osg::Vec2i(10, 0)).mEye });
+    }
 
     const std::vector<osg::Vec2i> eyes(sNearestFirst.begin(), sNearestFirst.end());
     std::vector<osg::Vec2i> both = eyes;
-    for (const osg::Vec2i& cell : sNearestFirst)
+    for (const osg::Vec2i& cell : sNearestFirst) {
         both.push_back(cell + osg::Vec2i(10, 0));
+    }
     // The first three of the old band, then the new band's nine less (1, 0), which the old band's third
     // frame had not reached: its own cell, its sides, its corners.
     const std::vector<osg::Vec2i> walked{ osg::Vec2i(0, 0), osg::Vec2i(-1, 0), osg::Vec2i(0, -1), osg::Vec2i(2, 0),
@@ -396,8 +409,9 @@ TEST_F(RtxCellTableTest, aSettledWalkIsOwedTheNearestReadItsBandLacks) {
     std::vector<PreparedCell*> cells;
     std::vector<PreparedGrass*> grasses;
     for (std::size_t at = 0; at < sNearestFirst.size(); ++at) {
-        if (at > 0)
+        if (at > 0) {
             EXPECT_EQ(readNextCell(), sNearestFirst[at]);
+        }
         mTable.collectFiled(cells, grasses);
         EXPECT_NE(mTable.adoptCell(), nullptr);
     }

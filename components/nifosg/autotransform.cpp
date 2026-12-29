@@ -15,9 +15,11 @@ AutoTransform::AutoTransform(const Nif::NiTransform& transform, Mode mode)
     : MatrixTransform(transform)
     , mMode(mode) {
     osg::Matrixd rotMat;
-    for (std::int32_t i = 0; i < 3; ++i)
-        for (std::int32_t j = 0; j < 3; ++j)
+    for (std::int32_t i = 0; i < 3; ++i) {
+        for (std::int32_t j = 0; j < 3; ++j) {
             rotMat(i, j) = mRotationScale.mValues[j][i];
+        }
+    }
     mBaseRotation = rotMat.getRotate();
     mRotation = mBaseRotation;
 }
@@ -38,27 +40,31 @@ void AutoTransform::setRotation(const Nif::Matrix3& rotation) {
     MatrixTransform::setRotation(rotation);
 
     osg::Matrixd rotMat;
-    for (std::int32_t i = 0; i < 3; ++i)
-        for (std::int32_t j = 0; j < 3; ++j)
+    for (std::int32_t i = 0; i < 3; ++i) {
+        for (std::int32_t j = 0; j < 3; ++j) {
             rotMat(i, j) = rotation.mValues[j][i];
+        }
+    }
 
     mBaseRotation = rotMat.getRotate();
     mRotation = mBaseRotation;
 }
 
 bool AutoTransform::computeLocalToWorldMatrix(osg::Matrix& matrix, osg::NodeVisitor* nv) const {
-    if (_referenceFrame == RELATIVE_RF)
+    if (_referenceFrame == RELATIVE_RF) {
         matrix.preMult(computeMatrix(nv));
-    else
+    } else {
         matrix = computeMatrix(nv);
+    }
     return true;
 }
 
 bool AutoTransform::computeWorldToLocalMatrix(osg::Matrix& matrix, osg::NodeVisitor* nv) const {
-    if (_referenceFrame == RELATIVE_RF)
+    if (_referenceFrame == RELATIVE_RF) {
         matrix.postMult(osg::Matrix::inverse(computeMatrix(nv)));
-    else
+    } else {
         matrix = osg::Matrix::inverse(computeMatrix(nv));
+    }
     return true;
 }
 

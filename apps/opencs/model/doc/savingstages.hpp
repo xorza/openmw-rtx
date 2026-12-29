@@ -94,8 +94,9 @@ std::int32_t WriteCollectionStage<CollectionT>::setup() {
 
 template <class CollectionT>
 void WriteCollectionStage<CollectionT>::perform(std::int32_t stage, Messages& messages) {
-    if (CSMWorld::getScopeFromId(mCollection.getRecord(stage).get().mId) != mScope)
+    if (CSMWorld::getScopeFromId(mCollection.getRecord(stage).get().mId) != mScope) {
         return;
+    }
 
     ESM::ESMWriter& writer = mState.getWriter();
     CSMWorld::RecordBase::State state = mCollection.getRecord(stage).mState;

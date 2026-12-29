@@ -19,8 +19,9 @@ namespace
 {
 std::vector<std::filesystem::path> filesIn(const std::filesystem::path& folder) {
     std::vector<std::filesystem::path> files;
-    for (const std::filesystem::directory_entry& entry : std::filesystem::directory_iterator(folder))
+    for (const std::filesystem::directory_entry& entry : std::filesystem::directory_iterator(folder)) {
         files.push_back(entry.path().filename());
+    }
     return files;
 }
 
@@ -142,12 +143,15 @@ TEST(PlatformWholeFileTest, writersOfOneFileTakeTemporariesOfTheirOwn) {
     std::array<std::int32_t, 2> failed{ 0, 0 };
     {
         std::array<std::jthread, 2> writers;
-        for (std::size_t at = 0; at < writers.size(); ++at)
+        for (std::size_t at = 0; at < writers.size(); ++at) {
             writers[at] = std::jthread([&, at] {
-                for (std::int32_t write = 0; write < 50; ++write)
-                    if (!Platform::writeWhole(path, std::string_view(texts[at]), Platform::Durability::Whole).isOk())
+                for (std::int32_t write = 0; write < 50; ++write) {
+                    if (!Platform::writeWhole(path, std::string_view(texts[at]), Platform::Durability::Whole).isOk()) {
                         ++failed[at];
+                    }
+                }
             });
+        }
     }
     EXPECT_EQ(failed[0], 0);
     EXPECT_EQ(failed[1], 0);

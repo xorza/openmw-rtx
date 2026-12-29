@@ -57,8 +57,9 @@ MyGUI::IntSize getBookSize(MyGUI::IDataStream* layersStream) {
             MyGUI::xml::ElementPtr sizeProperty = getProperty(layersIterator.current(), "Size");
             if (sizeProperty != nullptr) {
                 auto sizeValue = sizeProperty->findAttribute("value");
-                if (!sizeValue.empty())
+                if (!sizeValue.empty()) {
                     return MyGUI::IntSize::parse(sizeValue);
+                }
             }
         }
     }
@@ -67,8 +68,9 @@ MyGUI::IntSize getBookSize(MyGUI::IDataStream* layersStream) {
 }
 
 std::uint32_t utf8ToUnicode(std::string_view utf8) {
-    if (utf8.empty())
+    if (utf8.empty()) {
         return 0;
+    }
     std::size_t i = 0;
     std::uint32_t unicode = 0;
     std::size_t numbytes = 0;
@@ -96,15 +98,18 @@ std::uint32_t utf8ToUnicode(std::string_view utf8) {
     // NOLINTEND(bugprone-branch-clone)
     for (std::size_t j = 0; j < numbytes; ++j) {
         ch = static_cast<std::uint8_t>(utf8[i++]);
-        if (ch < 0x80 || ch > 0xBF)
+        if (ch < 0x80 || ch > 0xBF) {
             throw std::logic_error("not a UTF-8 string");
+        }
         unicode <<= 6;
         unicode += ch & 0x3F;
     }
-    if (unicode >= 0xD800 && unicode <= 0xDFFF)
+    if (unicode >= 0xD800 && unicode <= 0xDFFF) {
         throw std::logic_error("not a UTF-8 string");
-    if (unicode > 0x10FFFF)
+    }
+    if (unicode > 0x10FFFF) {
         throw std::logic_error("not a UTF-8 string");
+    }
 
     return unicode;
 }
@@ -217,10 +222,11 @@ FontLoader::FontLoader(ToUTF8::FromType encoding, const VFS::Manager* vfs, MyGUI
         mBookSize = getBookSize(layers.get());
     }
 
-    if (encoding == ToUTF8::WINDOWS_1252)
+    if (encoding == ToUTF8::WINDOWS_1252) {
         mEncoding = ToUTF8::CP437;
-    else
+    } else {
         mEncoding = encoding;
+    }
 
     loadFonts();
 }
@@ -240,12 +246,14 @@ void FontLoader::loadFonts() {
 
     // Use our TrueType fonts as a fallback.
     if (!MyGUI::ResourceManager::getInstance().isExist(defaultFontId.mValue)
-        && !Misc::StringUtils::ciEqual(defaultFont, "MysticCards"))
+        && !Misc::StringUtils::ciEqual(defaultFont, "MysticCards")) {
         loadFont(defaultFontId, "MysticCards");
+    }
 
     if (!MyGUI::ResourceManager::getInstance().isExist(scrollFontId.mValue)
-        && !Misc::StringUtils::ciEqual(scrollFont, "DemonicLetters"))
+        && !Misc::StringUtils::ciEqual(scrollFont, "DemonicLetters")) {
         loadFont(scrollFontId, "DemonicLetters");
+    }
 }
 
 void FontLoader::loadFont(FontId fontId, std::string_view fileName) {
@@ -318,8 +326,9 @@ void FontLoader::loadTrueTypeFont(FontId fontId, const VFS::Path::Normalized& pa
     if (resolutionNode == nullptr) {
         resolutionNode = resourceNode->createChild("Property");
         resolutionNode->addAttribute("key", "Resolution");
-    } else
+    } else {
         resolution = MyGUI::utility::parseInt(resolutionNode->findAttribute("value"));
+    }
 
     const bool tabWidthStated = getProperty(resourceNode.current(), "TabWidth") != nullptr;
     TrueTypeFace face{ .mFont = nullptr, .mResolution = resolution, .mBook = false, .mTabWidthStated = tabWidthStated };
@@ -352,9 +361,10 @@ void FontLoader::loadTrueTypeFont(FontId fontId, const VFS::Path::Normalized& pa
     rasterize(bookFace, mFit.mFontSize, resolutionOf(bookFace, mFit));
     mFaces.push_back(bookFace);
 
-    if (resourceNode.next("Resource"))
+    if (resourceNode.next("Resource")) {
         Log(Debug::Warning) << "Font file " << path
                             << " contains multiple Resource entries, only first one will be used.";
+    }
 }
 
 namespace
@@ -385,33 +395,40 @@ void FontLoader::loadBitmapFont(FontId fontId, const VFS::Path::Normalized& path
 
     float fontSize = NAN;
     stream.read(reinterpret_cast<char*>(&fontSize), sizeof(fontSize));
-    if (!stream.good())
+    if (!stream.good()) {
         fail(stream, path, "File too small to be a valid font");
+    }
 
     std::int32_t one = 0;
     stream.read(reinterpret_cast<char*>(&one), sizeof(one));
-    if (!stream.good())
+    if (!stream.good()) {
         fail(stream, path, "File too small to be a valid font");
+    }
 
-    if (one != 1)
+    if (one != 1) {
         fail(stream, path, "Unexpected value");
+    }
 
     stream.read(reinterpret_cast<char*>(&one), sizeof(one));
-    if (!stream.good())
+    if (!stream.good()) {
         fail(stream, path, "File too small to be a valid font");
+    }
 
-    if (one != 1)
+    if (one != 1) {
         fail(stream, path, "Unexpected value");
+    }
 
     char nameBuffer[284];
     stream.read(nameBuffer, sizeof(nameBuffer));
-    if (!stream.good())
+    if (!stream.good()) {
         fail(stream, path, "File too small to be a valid font");
+    }
 
     GlyphInfo data[256];
     stream.read(reinterpret_cast<char*>(data), sizeof(data));
-    if (!stream.good())
+    if (!stream.good()) {
         fail(stream, path, "File too small to be a valid font");
+    }
 
     // Create the font texture
     const std::string name(nameBuffer);
@@ -428,18 +445,21 @@ void FontLoader::loadBitmapFont(FontId fontId, const VFS::Path::Normalized& path
     std::int32_t height = 0;
     bitmapFile->read(reinterpret_cast<char*>(&height), sizeof(std::int32_t));
 
-    if (!bitmapFile->good())
+    if (!bitmapFile->good()) {
         fail(*bitmapFile, bitmapPath, "File too small to be a valid bitmap");
+    }
 
-    if (width <= 0 || height <= 0)
+    if (width <= 0 || height <= 0) {
         fail(*bitmapFile, bitmapPath, "Width and height must be positive");
+    }
 
     std::vector<char> textureData;
     textureData.resize(static_cast<std::size_t>(width * height) * 4);
     bitmapFile->read(textureData.data(), static_cast<std::streamsize>(width * height) * 4);
-    if (!bitmapFile->good())
+    if (!bitmapFile->good()) {
         Log(Debug::Warning) << "Font bitmap " << bitmapPath << " ended prematurely, using partial data ("
                             << bitmapFile->gcount() << "/" << (width * height * 4) << " bytes)";
+    }
     bitmapFile.reset();
 
     if (mExportFonts) {
@@ -611,14 +631,16 @@ void FontLoader::loadBitmapFont(FontId fontId, const VFS::Path::Normalized& path
         ToUTF8::Utf8Encoder encoder(mEncoding);
         std::uint32_t unicodeVal = getUnicode(static_cast<std::uint8_t>(i), encoder, mEncoding);
         // The Russian game's font keeps a letter in the no-break space's slot: the space's glyph stands for it.
-        if (unicodeVal == 0x00A0)
+        if (unicodeVal == 0x00A0) {
             continue;
+        }
         const std::string coord = MyGUI::utility::toString(x1) + " " + MyGUI::utility::toString(y1) + " "
             + MyGUI::utility::toString(w) + " " + MyGUI::utility::toString(h);
         float advance = data[i].mWidth + data[i].mKerningRight;
         // Yes MyGUI, we really do want an advance of 0 sometimes, thank you.
-        if (advance == 0.f && data[i].mWidth != 0.f)
+        if (advance == 0.f && data[i].mWidth != 0.f) {
             advance = std::numeric_limits<float>::min();
+        }
         const std::string bearing = MyGUI::utility::toString(data[i].mKerningLeft) + ' '
             + MyGUI::utility::toString((fontSize - data[i].mAscent));
         const MyGUI::IntSize size(
@@ -674,15 +696,17 @@ void FontLoader::loadBitmapFont(FontId fontId, const VFS::Path::Normalized& path
 }
 
 bool FontLoader::fit(const FontFit& fit) {
-    if (fit == mFit)
+    if (fit == mFit) {
         return false;
+    }
 
     const FontFit was = std::exchange(mFit, fit);
     bool rasterized = false;
     for (const TrueTypeFace& face : mFaces) {
         const std::uint32_t resolution = resolutionOf(face, mFit);
-        if (mFit.mFontSize == was.mFontSize && resolution == resolutionOf(face, was))
+        if (mFit.mFontSize == was.mFontSize && resolution == resolutionOf(face, was)) {
             continue;
+        }
 
         rasterize(face, mFit.mFontSize, resolution);
         rasterized = true;
@@ -695,8 +719,9 @@ void FontLoader::rasterize(const TrueTypeFace& face, const std::int32_t size, co
     face.mFont->setResolution(resolution);
 
     // A tab's width MyGUI derived from a space's at the last rasterization is derived again.
-    if (!face.mTabWidthStated)
+    if (!face.mTabWidthStated) {
         face.mFont->setTabWidth(0.0f);
+    }
 
     // **MyGUI's own rebuild of a font whose texture was lost**, and the one call that clears the
     // glyph table before it builds: `initialise` alone keeps every old glyph's metrics. Run once
@@ -734,8 +759,9 @@ std::uint32_t FontLoader::resolutionOf(const TrueTypeFace& face, const FontFit& 
 }
 
 std::string_view FontLoader::getFontForFace(std::string_view face) {
-    if (Misc::StringUtils::ciEqual(face, "daedric"))
+    if (Misc::StringUtils::ciEqual(face, "daedric")) {
         return "ScrollFont";
+    }
 
     return "DefaultFont";
 }

@@ -19,8 +19,9 @@ MWState::CharacterManager::CharacterManager(std::filesystem::path saves, const s
             if (std::filesystem::is_directory(characterDir)) {
                 Character character(characterDir, mGame);
 
-                if (character.begin() != character.end())
+                if (character.begin() != character.end()) {
                     mCharacters.push_back(std::move(character));
+                }
             }
         }
         mCharacters.sort();
@@ -39,8 +40,9 @@ void MWState::CharacterManager::deleteSlot(const MWState::Slot* slot, const MWSt
     if (character->begin() == character->end()) {
         // All slots deleted, cleanup and remove this character
         it->cleanup();
-        if (character == mCurrent)
+        if (character == mCurrent) {
             mCurrent = nullptr;
+        }
         mCharacters.erase(it);
         character = nullptr;
     }
@@ -55,10 +57,11 @@ MWState::Character* MWState::CharacterManager::createCharacter(const std::string
         auto c = nameStream.consume();
         if (c <= 0x7F
             && std::isalnum(
-                static_cast<std::int32_t>(c))) // Ignore multibyte characters and non alphanumeric characters
+                static_cast<std::int32_t>(c))) { // Ignore multibyte characters and non alphanumeric characters
             stream << static_cast<char>(c);
-        else
+        } else {
             stream << '_';
+        }
     }
 
     std::filesystem::path path = mPath / stream.str();
@@ -78,18 +81,20 @@ MWState::Character* MWState::CharacterManager::createCharacter(const std::string
 std::list<MWState::Character>::iterator MWState::CharacterManager::findCharacter(const MWState::Character* character) {
     auto it = mCharacters.begin();
     for (; it != mCharacters.end(); ++it) {
-        if (&*it == character)
+        if (&*it == character) {
             break;
+        }
     }
-    if (it == mCharacters.end())
+    if (it == mCharacters.end()) {
         throw std::logic_error("invalid character");
+    }
     return it;
 }
 
 void MWState::CharacterManager::setCurrentCharacter(const Character* character) {
-    if (!character)
+    if (!character) {
         mCurrent = nullptr;
-    else {
+    } else {
         auto it = findCharacter(character);
 
         mCurrent = &*it;

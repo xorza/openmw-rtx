@@ -16,10 +16,12 @@ namespace Rtx
 namespace
 {
 bool before(const osg::Vec3f& a, const osg::Vec3f& b) {
-    if (a.x() != b.x())
+    if (a.x() != b.x()) {
         return a.x() < b.x();
-    if (a.y() != b.y())
+    }
+    if (a.y() != b.y()) {
         return a.y() < b.y();
+    }
     return a.z() < b.z();
 }
 
@@ -65,8 +67,9 @@ constexpr std::uint8_t sWallSamples = 2;
 osg::BoundingBoxf reachOf(
     std::span<const osg::Vec3f> positions, std::span<const std::uint32_t> indices, std::uint32_t t, float reach) {
     osg::BoundingBoxf box;
-    for (std::uint32_t which = 0; which < 3; ++which)
+    for (std::uint32_t which = 0; which < 3; ++which) {
         box.expandBy(positions[indices[3 * t + which]]);
+    }
     box._min -= osg::Vec3f(reach, reach, reach);
     box._max += osg::Vec3f(reach, reach, reach);
     return box;
@@ -79,11 +82,13 @@ void compactTriangles(std::vector<std::uint32_t>& indices, Dropped&& dropped) {
     const std::size_t count = indices.size() / 3;
     std::size_t kept = 0;
     for (std::size_t t = 0; t < count; ++t) {
-        if (dropped(t))
+        if (dropped(t)) {
             continue;
-        if (kept != t)
+        }
+        if (kept != t) {
             std::copy_n(indices.begin() + static_cast<std::ptrdiff_t>(3 * t), 3,
                 indices.begin() + static_cast<std::ptrdiff_t>(3 * kept));
+        }
         ++kept;
     }
     indices.resize(kept * 3);
@@ -101,27 +106,32 @@ std::size_t ShapeFold::Corners::hash() const {
 ShapeFold::Corners ShapeFold::canonical(const osg::Vec3f& a, const osg::Vec3f& b, const osg::Vec3f& c) {
     const osg::Vec3f* corners[3] = { &a, &b, &c };
     std::int32_t least = 0;
-    for (std::int32_t i = 1; i < 3; ++i)
-        if (before(*corners[i], *corners[least]))
+    for (std::int32_t i = 1; i < 3; ++i) {
+        if (before(*corners[i], *corners[least])) {
             least = i;
+        }
+    }
 
     return Corners{ { *corners[least], *corners[(least + 1) % 3], *corners[(least + 2) % 3] } };
 }
 
 bool ShapeFold::dropPockets(std::span<const osg::Vec3f> positions, std::vector<std::uint32_t>& indices) {
     const std::size_t count = indices.size() / 3;
-    if (count < 2)
+    if (count < 2) {
         return false;
+    }
 
     mTree.build(positions, indices);
     const osg::BoundingBoxf& bounds = mTree.getBounds();
-    if (!bounds.valid())
+    if (!bounds.valid()) {
         return false;
+    }
 
     const float diagonal = (bounds._max - bounds._min).length();
     const float reach = std::min(sPocketReach, sPocketShare * diagonal);
-    if (!(reach > 0.0f))
+    if (!(reach > 0.0f)) {
         return false;
+    }
 
     // A ray this short meets its own triangle's neighbours in the rounding and nothing else.
     const float nearest = 1.0e-5f * diagonal;
@@ -151,8 +161,9 @@ bool ShapeFold::dropPockets(std::span<const osg::Vec3f> positions, std::vector<s
             for (std::size_t sample = 1; sample < sPocketSamples.size(); ++sample) {
                 const osg::Vec3f from = sampleOf(t, sPocketSamples[sample]);
                 const PocketTree::Facing met = mTree.firstFacing(t, from, nearest, reach, sFacing);
-                if (met.mDistance > reach)
+                if (met.mDistance > reach) {
                     continue;
+                }
 
                 // **The same two faces bound the same gap**, and a winding number holds over a
                 // region no surface crosses: a surface across this one's would have been met
@@ -174,8 +185,9 @@ bool ShapeFold::dropPockets(std::span<const osg::Vec3f> positions, std::vector<s
     mSheathed.assign(count, Sheathed::Unasked);
     bool dropped = false;
     for (std::uint32_t t = 0; t < count; ++t) {
-        if (mPocketSamples[t] < sWallSamples)
+        if (mPocketSamples[t] < sWallSamples) {
             continue;
+        }
         for (std::uint32_t at = mAcrossStarts[t]; at < mAcrossStarts[t + 1]; ++at) {
             const std::uint32_t other = mAcross[at];
             if (other < t && mPocketSamples[other] >= sWallSamples && mPocketDropped[other] == 0
@@ -189,8 +201,9 @@ bool ShapeFold::dropPockets(std::span<const osg::Vec3f> positions, std::vector<s
         }
     }
 
-    if (dropped)
+    if (dropped) {
         compactTriangles(indices, [&](std::size_t t) { return mPocketDropped[t] != 0; });
+    }
     return dropped;
 }
 
@@ -199,9 +212,11 @@ bool ShapeFold::sheathed(std::span<const osg::Vec3f> positions, std::span<const 
     if (mSheathed[t] == Sheathed::Unasked) {
         mTree.touching(reachOf(positions, indices, t, reach), mNear);
         mCovers.clear();
-        for (const std::uint32_t near : mNear)
-            if (near != t)
+        for (const std::uint32_t near : mNear) {
+            if (near != t) {
                 mCovers.push_back(near);
+            }
+        }
         mSheathed[t] = mCover.covers(positions, indices, t, mCovers, reach) ? Sheathed::Yes : Sheathed::No;
     }
     return mSheathed[t] == Sheathed::Yes;
@@ -214,16 +229,18 @@ bool ShapeFold::coveredByWhatStays(std::span<const osg::Vec3f> positions, std::s
     for (const std::uint32_t near : mNear) {
         const bool stayed = near < t && mPocketDropped[near] == 0;
         const bool staysForGood = near > t && mPocketSamples[near] < sWallSamples;
-        if (stayed || staysForGood)
+        if (stayed || staysForGood) {
             mCovers.push_back(near);
+        }
     }
     return mCover.covers(positions, indices, t, mCovers, reach);
 }
 
 FoldedShape ShapeFold::fold(std::span<const osg::Vec3f> positions, std::vector<std::uint32_t>& indices) {
     const std::size_t count = indices.size() / 3;
-    if (count == 0)
+    if (count == 0) {
         return FoldedShape{};
+    }
 
     // Grown to the largest mesh yet folded and never shrunk, so a run of them stops resizing:
     // every entry below `count` is written before it is read.
@@ -249,8 +266,9 @@ FoldedShape ShapeFold::fold(std::span<const osg::Vec3f> positions, std::vector<s
         std::size_t at = mTable.first(mHashes[t]);
         for (;; at = mTable.next(at)) {
             const std::uint32_t head = mTable[at];
-            if (head == sNoEntry)
+            if (head == sNoEntry) {
                 break;
+            }
 
             if (mHashes[head] == mHashes[t] && mSpelling[head] == mSpelling[t]) {
                 mNext[t] = head;
@@ -263,8 +281,9 @@ FoldedShape ShapeFold::fold(std::span<const osg::Vec3f> positions, std::vector<s
 
     mFates.assign(count, Fate::Alone);
     for (std::size_t t = 0; t < count; ++t) {
-        if (mFates[t] != Fate::Alone)
+        if (mFates[t] != Fate::Alone) {
             continue;
+        }
 
         const Corners reversed
             = canonical(positions[indices[3 * t]], positions[indices[3 * t + 2]], positions[indices[3 * t + 1]]);
@@ -273,8 +292,9 @@ FoldedShape ShapeFold::fold(std::span<const osg::Vec3f> positions, std::vector<s
         std::uint32_t head = sNoEntry;
         for (std::size_t at = mTable.first(hash);; at = mTable.next(at)) {
             const std::uint32_t candidate = mTable[at];
-            if (candidate == sNoEntry)
+            if (candidate == sNoEntry) {
                 break;
+            }
 
             if (mHashes[candidate] == hash && mSpelling[candidate] == reversed) {
                 head = candidate;
@@ -284,8 +304,9 @@ FoldedShape ShapeFold::fold(std::span<const osg::Vec3f> positions, std::vector<s
 
         for (std::uint32_t other = head; other != sNoEntry; other = mNext[other]) {
             // Itself, for a degenerate triangle whose reverse is its own spelling.
-            if (other == t || mFates[other] != Fate::Alone)
+            if (other == t || mFates[other] != Fate::Alone) {
                 continue;
+            }
 
             mFates[t] = Fate::Kept;
             mFates[other] = Fate::Dropped;

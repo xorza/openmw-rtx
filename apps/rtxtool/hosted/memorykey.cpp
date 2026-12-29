@@ -15,13 +15,15 @@
 namespace RtxTool
 {
 void MemoryKey::listen() {
-    if (mEnd.wentDown(SDL_GetKeyboardState(nullptr)[SDL_SCANCODE_END]))
+    if (mEnd.wentDown(SDL_GetKeyboardState(nullptr)[SDL_SCANCODE_END])) {
         mAsked = true;
+    }
 }
 
 void MemoryKey::answer(const MWRender::FrameContext& context) {
-    if (!mAsked)
+    if (!mAsked) {
         return;
+    }
 
     mAsked = false;
     Debug::getRawStdout() << "# memory\n  scene  " << Rtx::describeSceneHeld(context.mBackend.getSceneStats()) << '\n'

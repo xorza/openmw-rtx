@@ -31,16 +31,18 @@ struct RegistryKey
     RegistryKey& operator=(const RegistryKey&) = delete;
 
     ~RegistryKey() {
-        if (mKey)
+        if (mKey) {
             RegCloseKey(mKey);
+        }
     }
 };
 
 std::filesystem::path getRegistryPath(LPCWSTR subKey, LPCWSTR valueName, bool use32) {
     RegistryKey key;
     REGSAM flags = KEY_READ;
-    if (use32)
+    if (use32) {
         flags |= KEY_WOW64_32KEY;
+    }
     if (RegOpenKeyExW(HKEY_LOCAL_MACHINE, subKey, 0, flags, &key.mKey) == ERROR_SUCCESS) {
         // Key existed, let's try to read the install dir: into the string's characters, which its size
         // counts and its capacity alone does not.
@@ -61,8 +63,9 @@ std::filesystem::path getRegistryPath(LPCWSTR subKey, LPCWSTR valueName, bool us
                 std::wstring_view view(buffer.data(), len / sizeof(wchar_t));
                 // Strip trailing \0 because the path constructor won't do it for us
                 const auto pos = view.find(L'\0');
-                if (pos != std::wstring_view::npos)
+                if (pos != std::wstring_view::npos) {
                     view = view.substr(0, pos);
+                }
                 return std::filesystem::path(view);
             }
         }
@@ -83,10 +86,11 @@ std::filesystem::path TargetPath::getUserConfigPath() const {
 
     PWSTR cString = nullptr;
     HRESULT result = SHGetKnownFolderPath(FOLDERID_Documents, 0, nullptr, &cString);
-    if (SUCCEEDED(result))
+    if (SUCCEEDED(result)) {
         userPath = std::filesystem::path(cString);
-    else
+    } else {
         Log(Debug::Error) << "Error " << result << " when getting Documents path";
+    }
 
     CoTaskMemFree(cString);
 
@@ -136,8 +140,9 @@ std::filesystem::path TargetPath::getUserLocalDataPath() const {
     // library wants.
     PWSTR cString = nullptr;
     std::filesystem::path localPath;
-    if (SUCCEEDED(SHGetKnownFolderPath(FOLDERID_LocalAppData, 0, nullptr, &cString)) && cString != nullptr)
+    if (SUCCEEDED(SHGetKnownFolderPath(FOLDERID_LocalAppData, 0, nullptr, &cString)) && cString != nullptr) {
         localPath = std::filesystem::path(cString) / mName;
+    }
     CoTaskMemFree(cString);
     return localPath;
 }
@@ -147,19 +152,22 @@ std::vector<std::filesystem::path> TargetPath::getInstallPaths() const {
     {
         std::filesystem::path disk
             = getRegistryPath(L"SOFTWARE\\Bethesda Softworks\\Morrowind", L"Installed Path", true);
-        if (!disk.empty() && std::filesystem::is_directory(disk))
+        if (!disk.empty() && std::filesystem::is_directory(disk)) {
             paths.emplace_back(std::move(disk));
+        }
     }
     {
         std::filesystem::path gog = getRegistryPath(L"SOFTWARE\\GOG.com\\Games\\1435828767", L"path", true);
-        if (!gog.empty() && std::filesystem::is_directory(gog))
+        if (!gog.empty() && std::filesystem::is_directory(gog)) {
             paths.emplace_back(std::move(gog));
+        }
     }
     {
         std::filesystem::path steam = getRegistryPath(
             L"SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\Uninstall\\Steam App 22320", L"InstallLocation", false);
-        if (!steam.empty() && std::filesystem::is_directory(steam))
+        if (!steam.empty() && std::filesystem::is_directory(steam)) {
             paths.emplace_back(std::move(steam));
+        }
     }
     std::ranges::sort(paths);
     const auto [first, last] = std::ranges::unique(paths);

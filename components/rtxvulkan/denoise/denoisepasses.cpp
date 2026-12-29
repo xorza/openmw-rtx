@@ -102,10 +102,12 @@ std::optional<Denoised> DenoisePasses::recordAll(VkCommandBuffer commands, Denoi
     runs[Temporal::Fill] = sampled.mBounceRays != 0;
 
     const TemporalTurns::Step step = history.turn(runs, sampled.mFrame);
-    if (step.mFresh[Temporal::Accumulate])
+    if (step.mFresh[Temporal::Accumulate]) {
         for ([[maybe_unused]] const Temporal other :
-            { Temporal::SkyShadow, Temporal::LampShadow, Temporal::Specular, Temporal::Pane, Temporal::Fill })
+            { Temporal::SkyShadow, Temporal::LampShadow, Temporal::Specular, Temporal::Pane, Temporal::Fill }) {
             assert(step.mFresh[other] && "a fresh accumulator beside a history that is not");
+        }
+    }
     history.discard(commands, step);
 
     const DenoiseHistory::AccumulateImages accumulated = history.accumulate(step);
@@ -131,10 +133,12 @@ std::optional<Denoised> DenoisePasses::recordAll(VkCommandBuffer commands, Denoi
     std::size_t running = 0;
     const DenoiseHistory::ShadowImages sky = history.shadow(ShadowField::Sky, step);
     const DenoiseHistory::ShadowImages lamped = history.shadow(ShadowField::Lamps, step);
-    if (runs[Temporal::SkyShadow])
+    if (runs[Temporal::SkyShadow]) {
         fields[running++] = &sky;
-    if (runs[Temporal::LampShadow])
+    }
+    if (runs[Temporal::LampShadow]) {
         fields[running++] = &lamped;
+    }
     const std::span<const DenoiseHistory::ShadowImages* const> shadows(fields.data(), running);
 
     const DenoiseHistory::LayerImages glossy = history.specular(step);
@@ -142,10 +146,12 @@ std::optional<Denoised> DenoisePasses::recordAll(VkCommandBuffer commands, Denoi
     {
         const GpuZone timed(timer, commands, FrameZone::Temporal);
         mAccumulate.record(commands, accumulated, buffer, frame);
-        for (const DenoiseHistory::ShadowImages* field : shadows)
+        for (const DenoiseHistory::ShadowImages* field : shadows) {
             mShadow.recordMask(commands, *field, buffer, frame);
-        if (runs[Temporal::Specular])
+        }
+        if (runs[Temporal::Specular]) {
             mSpecular.record(commands, glossy, buffer, frame);
+        }
         mPane.record(commands, layers, buffer, frame);
     }
     orderStage(commands);
@@ -155,10 +161,12 @@ std::optional<Denoised> DenoisePasses::recordAll(VkCommandBuffer commands, Denoi
     {
         const GpuZone timed(timer, commands, FrameZone::Clamp);
         mAccumulate.recordClamp(commands, accumulated, buffer, frame);
-        for (const DenoiseHistory::ShadowImages* field : shadows)
+        for (const DenoiseHistory::ShadowImages* field : shadows) {
             mShadow.recordTiles(commands, *field, buffer, frame);
-        if (runs[Temporal::Specular])
+        }
+        if (runs[Temporal::Specular]) {
             specular = &clampLayer(commands, mSpecular, glossy, buffer, frame);
+        }
         pane = &clampLayer(commands, mPane, layers, buffer, frame);
     }
 
@@ -177,24 +185,29 @@ std::optional<Denoised> DenoisePasses::recordAll(VkCommandBuffer commands, Denoi
     // The filters' answers, ordered for the read of whatever composes the frame: the wavelet's
     // last level, or the composite.
     Barriers ready(commands);
-    for (const Image* shadow : { skyShadow, lampShadow })
-        if (shadow != nullptr)
+    for (const Image* shadow : { skyShadow, lampShadow }) {
+        if (shadow != nullptr) {
             shadow->addTransition(ready, Use::sComputeWrite, Use::sComputeRead);
-    if (runs[Temporal::Specular])
+        }
+    }
+    if (runs[Temporal::Specular]) {
         specular->addTransition(ready, Use::sComputeWrite, Use::sComputeRead);
+    }
     pane->addTransition(ready, Use::sComputeWrite, Use::sComputeRead);
 
     // The cascade reads what the accumulator just wrote (the history fix's frame count in the fill's
     // alpha among it) through the texture unit, so the dependency names the sampled access and not
     // only the storage one. The history the cascade writes for the next frame is ordered by the
     // discard, which named a compute write as what would come next. In the same batch as the answers.
-    for (const Image* image : { &accumulated.mBlended, &accumulated.mFillBlended })
+    for (const Image* image : { &accumulated.mBlended, &accumulated.mFillBlended }) {
         image->addTransition(ready, Use::sComputeWrite, Use::sComputeReadOrSample);
+    }
     // The history fix writes its answer over the clamp's fast means, and the first level writes
     // the means the accumulator read as last frame's.
     accumulated.mFast.addTransition(ready, Use::sComputeWrite, Use::sComputeWrite);
-    for (const Image* image : { &accumulated.mColour, &accumulated.mFill })
+    for (const Image* image : { &accumulated.mColour, &accumulated.mFill }) {
         image->addTransition(ready, Use::sComputeRead, Use::sComputeWrite);
+    }
     ready.flush();
 
     if (composed != nullptr) {

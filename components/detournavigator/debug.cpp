@@ -62,8 +62,9 @@ std::ostream& operator<<(std::ostream& s, const Heightfield& v) {
     s << "Heightfield {.mCellPosition=" << v.mCellPosition << ", .mCellSize=" << v.mCellSize
       << ", .mLength=" << static_cast<std::int32_t>(v.mLength) << ", .mMinHeight=" << v.mMinHeight
       << ", .mMaxHeight=" << v.mMaxHeight << ", .mHeights={";
-    for (float h : v.mHeights)
+    for (float h : v.mHeights) {
         s << h << ", ";
+    }
     s << "}";
     return s << ", .mOriginalSize=" << v.mOriginalSize << "}";
 }
@@ -132,8 +133,9 @@ std::ostream& operator<<(std::ostream& stream, const WriteFlags& value) {
         bool first = true;
         for (const auto flag : { Flag_walk, Flag_swim, Flag_openDoor, Flag_usePathgrid }) {
             if (value.mValue & flag) {
-                if (!first)
+                if (!first) {
                     stream << " | ";
+                }
                 first = false;
                 stream << flag;
             }
@@ -197,8 +199,9 @@ void writeToFile(const RecastMesh& recastMesh, const std::string& pathPrefix, co
     const RecastSettings& settings) {
     const auto path = pathPrefix + "recastmesh" + revision + ".obj";
     std::ofstream file(std::filesystem::path(path), std::ios::out);
-    if (!file.is_open())
+    if (!file.is_open()) {
         throw std::system_error(errno, std::generic_category(), "Failed to open file to write recast mesh: " + path);
+    }
     file.exceptions(std::ios::failbit | std::ios::badbit);
     file.precision(std::numeric_limits<float>::max_exponent10);
     std::vector<float> vertices = recastMesh.getMesh().getVertices();
@@ -210,8 +213,9 @@ void writeToFile(const RecastMesh& recastMesh, const std::string& pathPrefix, co
     std::size_t count = 0;
     for (std::int32_t v : recastMesh.getMesh().getIndices()) {
         if (count % 3 == 0) {
-            if (count != 0)
+            if (count != 0) {
                 file << '\n';
+            }
             file << 'f';
         }
         file << ' ' << (v + 1);
@@ -240,8 +244,9 @@ void writeToFile(const dtNavMesh& navMesh, const std::string& pathPrefix, const 
 
     const auto path = pathPrefix + "all_tiles_navmesh" + revision + ".bin";
     std::ofstream file(std::filesystem::path(path), std::ios::out | std::ios::binary);
-    if (!file.is_open())
+    if (!file.is_open()) {
         throw std::system_error(errno, std::generic_category(), "Failed to open file to write navmesh: " + path);
+    }
     file.exceptions(std::ios::failbit | std::ios::badbit);
 
     NavMeshSetHeader header{};
@@ -250,8 +255,9 @@ void writeToFile(const dtNavMesh& navMesh, const std::string& pathPrefix, const 
     header.numTiles = 0;
     for (std::int32_t i = 0; i < navMesh.getMaxTiles(); ++i) {
         const auto tile = navMesh.getTile(i);
-        if (!tile || !tile->header || !tile->dataSize)
+        if (!tile || !tile->header || !tile->dataSize) {
             continue;
+        }
         header.numTiles++;
     }
     header.params = *navMesh.getParams();
@@ -261,8 +267,9 @@ void writeToFile(const dtNavMesh& navMesh, const std::string& pathPrefix, const 
 
     for (std::int32_t i = 0; i < navMesh.getMaxTiles(); ++i) {
         const auto tile = navMesh.getTile(i);
-        if (!tile || !tile->header || !tile->dataSize)
+        if (!tile || !tile->header || !tile->dataSize) {
             continue;
+        }
 
         NavMeshTileHeader tileHeader{};
         tileHeader.tileRef = navMesh.getTileRef(tile);

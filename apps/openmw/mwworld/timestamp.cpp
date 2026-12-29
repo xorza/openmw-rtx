@@ -13,8 +13,9 @@ namespace MWWorld
 TimeStamp::TimeStamp(float hour, std::int32_t day)
     : mHour(hour)
     , mDay(day) {
-    if (hour < 0 || hour >= 24)
+    if (hour < 0 || hour >= 24) {
         throw std::runtime_error("invalid time stamp hour: " + std::to_string(hour));
+    }
 }
 
 float TimeStamp::getHour() const {
@@ -26,8 +27,9 @@ std::int32_t TimeStamp::getDay() const {
 }
 
 TimeStamp& TimeStamp::operator+=(double hours) {
-    if (hours < 0)
+    if (hours < 0) {
         throw std::runtime_error("can't move time stamp backwards in time");
+    }
 
     const Duration duration = Duration::fromHours(mHour + hours);
 
@@ -46,11 +48,13 @@ bool operator!=(const TimeStamp& left, const TimeStamp& right) {
 }
 
 bool operator<(const TimeStamp& left, const TimeStamp& right) {
-    if (left.getDay() < right.getDay())
+    if (left.getDay() < right.getDay()) {
         return true;
+    }
 
-    if (left.getDay() > right.getDay())
+    if (left.getDay() > right.getDay()) {
         return false;
+    }
 
     return left.getHour() < right.getHour();
 }
@@ -76,8 +80,9 @@ TimeStamp operator+(double hours, const TimeStamp& stamp) {
 }
 
 double operator-(const TimeStamp& left, const TimeStamp& right) {
-    if (left < right)
+    if (left < right) {
         return -(right - left);
+    }
 
     std::int32_t days = left.getDay() - right.getDay();
 

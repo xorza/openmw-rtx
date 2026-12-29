@@ -53,8 +53,9 @@ MaterialIndex addChunk(SceneDesc& scene, const VFS::Path::NormalizedView under, 
         Testing::layerOf(scene.textures().add(under)),
         Testing::layerOf(scene.textures().add(over), scene.materials().addMask(weights), 2, 2),
     };
-    if (reflecting)
+    if (reflecting) {
         layers[1].mFlags = Shaders::LAYER_AUTHORED;
+    }
 
     Material material;
     material.mKind = MaterialKind::Terrain;
@@ -123,8 +124,9 @@ TEST(RtxCompositeQueueTest, aChunkIsGivenItsSlotOnTheFrameItAskedAndAsksOnce) {
                 std::get<GroundTexture>(scene.textures().getRows()[given.mSpecular].mSource).mMap, GroundMap::Gloss)
                 << "the gloss is named as the albedo";
             EXPECT_EQ(scene.textures().getRows()[given.mSpecular].mEncoding, TextureEncoding::Data);
-        } else
+        } else {
             EXPECT_EQ(given.mSpecular, sNoRow) << "a chunk that reflects nowhere was given a gloss";
+        }
 
         // A chunk with its ground asks for no more: the rewrite that gave it the slot is a
         // row written, and the gather has to read it as answered rather than as asking again.
@@ -184,11 +186,13 @@ TEST(RtxCompositeQueueTest, aQueueMadeWithItsRoomClosesOverAnAskReplacedBeforeIt
     SceneDesc scene(identities, sWorldRoom);
     std::vector<VFS::Path::Normalized> paths;
     paths.reserve(10);
-    for (std::size_t at = 0; at < 10; ++at)
+    for (std::size_t at = 0; at < 10; ++at) {
         paths.emplace_back("textures/ground" + std::to_string(at) + ".dds");
+    }
     std::array<MaterialIndex, 3> chunks{};
-    for (std::size_t at = 0; at < chunks.size(); ++at)
+    for (std::size_t at = 0; at < chunks.size(); ++at) {
         chunks[at] = addChunk(scene, paths[at * 2], paths[at * 2 + 1]);
+    }
 
     CompositeQueue queue(SceneRoom{ .mMaterials = 3 });
     Layers layers;
@@ -260,17 +264,19 @@ TEST(RtxCompositeQueueTest, aFrameTakesNoMoreThanItsBoundInTheOrderAsked) {
         EXPECT_EQ(frame(queue, scene), now) << "a frame took other than its bound";
         taken += now;
 
-        for (std::size_t at = 0; at < materials.size(); ++at)
+        for (std::size_t at = 0; at < materials.size(); ++at) {
             EXPECT_EQ(scene.materials().getRows()[materials[at]].mDiffuse != sNoRow, at < taken)
                 << "chunk " << at << " after " << taken << " were taken";
+        }
     };
 
     ask(first);
     expectTaken(sCompositesPerFrame);
 
     ask(second);
-    while (taken < materials.size())
+    while (taken < materials.size()) {
         expectTaken(std::min(sCompositesPerFrame, materials.size() - taken));
+    }
 
     EXPECT_EQ(frame(queue, scene), 0u) << "more were given out than ever asked";
 }
@@ -303,11 +309,13 @@ TEST(RtxCompositeQueueTest, aFrameLooksAtABoundedFewOfTheChunksThatWait) {
 
     layers.mNoneStands = false;
     std::size_t flattened = 0;
-    for (std::size_t frames = 0; frames < chunks / sCompositesPerFrame; ++frames)
+    for (std::size_t frames = 0; frames < chunks / sCompositesPerFrame; ++frames) {
         flattened += frame(queue, scene, layers);
+    }
     EXPECT_EQ(flattened, chunks);
-    for (const MaterialIndex material : materials)
+    for (const MaterialIndex material : materials) {
         EXPECT_NE(scene.materials().getRows()[material].mDiffuse, sNoRow);
+    }
     EXPECT_EQ(frame(queue, scene, layers), 0u);
 }
 

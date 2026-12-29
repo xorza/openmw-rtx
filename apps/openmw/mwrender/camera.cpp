@@ -77,15 +77,18 @@ Camera::~Camera() {
 }
 
 osg::Vec3d Camera::calculateTrackedPosition() const {
-    if (!mTrackingNode)
+    if (!mTrackingNode) {
         return osg::Vec3d();
+    }
     osg::NodePathList nodepaths = mTrackingNode->getParentalNodePaths();
-    if (nodepaths.empty())
+    if (nodepaths.empty()) {
         return osg::Vec3d();
+    }
     osg::Matrix worldMat = osg::computeLocalToWorld(nodepaths[0]);
     osg::Vec3d res = worldMat.getTrans();
-    if (mMode != Mode::FirstPerson)
+    if (mMode != Mode::FirstPerson) {
         res.z() += mHeight * mHeightScale;
+    }
     return res;
 }
 
@@ -119,17 +122,20 @@ void Camera::updateCamera(osg::Camera* cam) {
 
 void Camera::update(float duration, bool paused) {
     mLockPitch = mLockYaw = false;
-    if (mQueuedMode && mAnimation->upperBodyReady())
+    if (mQueuedMode && mAnimation->upperBodyReady()) {
         setMode(*mQueuedMode);
-    if (mProcessViewChange)
+    }
+    if (mProcessViewChange) {
         processViewChange();
+    }
 
     // only show the crosshair in game mode
     MWBase::WindowManager* wm = MWBase::Environment::get().getWindowManager();
     wm->showCrosshair(!wm->isGuiMode() && mShowCrosshair);
 
-    if (!paused)
+    if (!paused) {
         updateFocalPointOffset(duration);
+    }
     updatePosition();
 }
 
@@ -144,8 +150,9 @@ osg::Vec3d Camera::calculateFirstPersonPosition(const osg::Vec3d& trackedPositio
 
 void Camera::updatePosition() {
     mTrackedPosition = calculateTrackedPosition();
-    if (mMode == Mode::Static)
+    if (mMode == Mode::Static) {
         return;
+    }
     if (mMode == Mode::FirstPerson) {
         mPosition = calculateFirstPersonPosition(mTrackedPosition);
         mCameraDistance = 0;
@@ -208,10 +215,11 @@ void Camera::setMode(Mode newMode, bool force) {
     }
     mMode = newMode;
     mQueuedMode = std::nullopt;
-    if (newMode == Mode::FirstPerson)
+    if (newMode == Mode::FirstPerson) {
         mFirstPersonView = true;
-    else if (newMode == Mode::ThirdPerson)
+    } else if (newMode == Mode::ThirdPerson) {
         mFirstPersonView = false;
+    }
     calculateDeferredRotation();
     if (oldMode == Mode::FirstPerson || newMode == Mode::FirstPerson) {
         instantTransition();
@@ -226,8 +234,9 @@ void Camera::setFocalPointTargetOffset(const osg::Vec2d& v) {
 }
 
 void Camera::updateFocalPointOffset(float duration) {
-    if (duration <= 0)
+    if (duration <= 0) {
         return;
+    }
 
     if (mSkipFocalPointTransition) {
         mSkipFocalPointTransition = false;
@@ -266,10 +275,11 @@ void Camera::toggleViewMode(bool force) {
 }
 
 bool Camera::toggleVanityMode(bool enable) {
-    if (!enable)
+    if (!enable) {
         setMode(mFirstPersonView ? Mode::FirstPerson : Mode::ThirdPerson, false);
-    else if (mVanityAllowed)
+    } else if (mVanityAllowed) {
         setMode(Mode::Vanity, false);
+    }
     return (mMode == Mode::Vanity) == enable;
 }
 
@@ -278,31 +288,37 @@ void Camera::setSneakOffset(float offset) {
 }
 
 void Camera::setYaw(float angle, bool force) {
-    if (!mLockYaw || force)
+    if (!mLockYaw || force) {
         mYaw = static_cast<float>(Misc::normalizeAngle(angle));
-    if (force)
+    }
+    if (force) {
         mLockYaw = true;
+    }
 }
 
 void Camera::setPitch(float angle, bool force) {
     const float epsilon = 0.000001f;
     float limit = static_cast<float>(osg::PI_2) - epsilon;
-    if (!mLockPitch || force)
+    if (!mLockPitch || force) {
         mPitch = std::clamp(angle, -limit, limit);
-    if (force)
+    }
+    if (force) {
         mLockPitch = true;
+    }
 }
 
 void Camera::setStaticPosition(const osg::Vec3d& pos) {
-    if (mMode != Mode::Static)
+    if (mMode != Mode::Static) {
         throw std::runtime_error("setStaticPosition can be used only if camera is in Static mode");
+    }
     mPosition = pos;
 }
 
 void Camera::attachTo(const MWWorld::Ptr& ptr) {
     mTrackingPtr = ptr;
-    if (mMode == Mode::Static || ptr.isEmpty())
+    if (mMode == Mode::Static || ptr.isEmpty()) {
         return;
+    }
     // Scripts read position before the first update.
     mTrackedPosition = ptr.getRefData().getPosition().asVec3();
     mTrackedPosition.z() += mHeight;
@@ -315,29 +331,33 @@ void Camera::setAnimation(NpcAnimation* anim) {
 }
 
 void Camera::processViewChange() {
-    if (mTrackingPtr.isEmpty())
+    if (mTrackingPtr.isEmpty()) {
         return;
+    }
     if (mMode == Mode::FirstPerson) {
         mAnimation->setViewMode(NpcAnimation::VM_FirstPerson);
         mTrackingNode = mAnimation->getNode("Camera");
-        if (!mTrackingNode)
+        if (!mTrackingNode) {
             mTrackingNode = mAnimation->getNode("Head");
+        }
         mHeightScale = 1.f;
     } else {
         mAnimation->setViewMode(NpcAnimation::VM_Normal);
         SceneUtil::PositionAttitudeTransform* transform = mTrackingPtr.getRefData().getBaseNode();
         mTrackingNode = transform;
-        if (transform)
+        if (transform) {
             mHeightScale = transform->getScale().z();
-        else
+        } else {
             mHeightScale = 1.f;
+        }
     }
     mProcessViewChange = false;
 }
 
 void Camera::applyDeferredPreviewRotationToPlayer(float dt) {
-    if (mMode != Mode::ThirdPerson || mTrackingPtr.isEmpty())
+    if (mMode != Mode::ThirdPerson || mTrackingPtr.isEmpty()) {
         return;
+    }
 
     osg::Vec3f rot = mDeferredRotation;
     float delta = rot.normalize();
@@ -366,8 +386,9 @@ void Camera::applyDeferredPreviewRotationToPlayer(float dt) {
 }
 
 void Camera::rotateCameraToTrackingPtr() {
-    if (mMode == Mode::Static || mTrackingPtr.isEmpty())
+    if (mMode == Mode::Static || mTrackingPtr.isEmpty()) {
         return;
+    }
     setPitch(-mTrackingPtr.getRefData().getPosition().rot[0] - mDeferredRotation.x());
     setYaw(-mTrackingPtr.getRefData().getPosition().rot[2] - mDeferredRotation.z());
 }
@@ -385,8 +406,9 @@ void Camera::calculateDeferredRotation() {
         return;
     }
     MWWorld::Ptr ptr = mTrackingPtr;
-    if (mMode == Mode::Preview || mMode == Mode::Vanity || ptr.isEmpty())
+    if (mMode == Mode::Preview || mMode == Mode::Vanity || ptr.isEmpty()) {
         return;
+    }
     if (mFirstPersonView) {
         instantTransition();
         return;
@@ -394,8 +416,9 @@ void Camera::calculateDeferredRotation() {
 
     mDeferredRotation.x() = static_cast<float>(Misc::normalizeAngle(-ptr.getRefData().getPosition().rot[0] - mPitch));
     mDeferredRotation.z() = static_cast<float>(Misc::normalizeAngle(-ptr.getRefData().getPosition().rot[2] - mYaw));
-    if (!mDeferredRotationAllowed)
+    if (!mDeferredRotationAllowed) {
         mDeferredRotationDisabled = true;
+    }
 }
 
 } // namespace MWRender

@@ -30,8 +30,9 @@ struct TimerCallback
 Callback Callback::fromLua(const sol::table& t) {
     const sol::object& function = t.raw_get<sol::object>(1);
     const sol::object& asyncPackageId = t.raw_get<sol::object>(2);
-    if (!function.is<sol::main_protected_function>() || !asyncPackageId.is<AsyncPackageId>())
+    if (!function.is<sol::main_protected_function>() || !asyncPackageId.is<AsyncPackageId>()) {
         throw std::domain_error("Expected an async:callback, received a table");
+    }
     return Callback{ function.as<sol::main_protected_function>(), asyncPackageId.as<AsyncPackageId>().mHiddenData };
 }
 
@@ -54,11 +55,13 @@ sol::table Callback::make(
 }
 
 bool Callback::isLuaCallback(const sol::object& t) {
-    if (!t.is<sol::table>())
+    if (!t.is<sol::table>()) {
         return false;
+    }
     sol::object meta = sol::table(t)[sol::metatable_key];
-    if (!meta.is<sol::table>())
+    if (!meta.is<sol::table>()) {
         return false;
+    }
     return sol::table(meta).raw_get_or<bool, std::string_view, bool>("isCallback", false);
 }
 

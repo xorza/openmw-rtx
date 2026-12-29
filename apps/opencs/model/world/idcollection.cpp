@@ -28,8 +28,9 @@ std::int32_t BaseIdCollection<Pathgrid>::load(ESM::ESMReader& reader, bool base)
     const ESM::RefId id = getRecordId(record);
     std::int32_t index = this->searchId(id);
 
-    if (record.mPoints.empty() || record.mEdges.empty())
+    if (record.mPoints.empty() || record.mEdges.empty()) {
         isDeleted = true;
+    }
 
     if (isDeleted) {
         if (index == -1) {
@@ -56,19 +57,22 @@ std::int32_t BaseIdCollection<Pathgrid>::load(ESM::ESMReader& reader, bool base)
 const Record<ESM::LandTexture>* IdCollection<ESM::LandTexture>::searchRecord(
     std::uint16_t index, std::int32_t plugin) const {
     const auto it = mIndices.find({ plugin, index });
-    if (it == mIndices.end())
+    if (it == mIndices.end()) {
         return nullptr;
+    }
     const std::int32_t recordIndex = searchId(it->second);
-    if (recordIndex == -1)
+    if (recordIndex == -1) {
         return nullptr;
+    }
     return &getRecord(recordIndex);
 }
 
 const VFS::Path::Normalized* IdCollection<ESM::LandTexture>::getLandTexture(
     std::uint16_t index, std::int32_t plugin) const {
     const Record<ESM::LandTexture>* record = searchRecord(index, plugin);
-    if (record && !record->isDeleted())
+    if (record && !record->isDeleted()) {
         return &record->get().mTexture.getNormalized();
+    }
     return nullptr;
 }
 
@@ -83,13 +87,14 @@ std::uint16_t IdCollection<ESM::LandTexture>::assignNewIndex(ESM::RefId id) {
     std::uint16_t index = 0;
     if (!mIndices.empty()) {
         auto end = mIndices.lower_bound({ -1, std::numeric_limits<std::uint16_t>::max() });
-        if (end != mIndices.begin())
+        if (end != mIndices.begin()) {
             end = std::prev(end);
+        }
         if (end->first.first == -1) {
             constexpr std::uint16_t maxIndex = std::numeric_limits<std::uint16_t>::max() - 1;
-            if (end->first.second < maxIndex)
+            if (end->first.second < maxIndex) {
                 index = end->first.second + 1;
-            else {
+            } else {
                 std::uint16_t prevIndex = 0;
                 for (auto it = mIndices.lower_bound({ -1, 0 }); it != end; ++it) {
                     if (prevIndex != it->first.second) {
@@ -144,16 +149,18 @@ void IdCollection<ESM::LandTexture>::appendRecord(std::unique_ptr<RecordBase> re
 void IdCollection<ESM::LandTexture>::removeRows(std::int32_t index, std::int32_t count) {
     for (std::int32_t row = index; row < index + count; ++row) {
         const auto& record = getRecord(row);
-        if (record.isModified())
+        if (record.isModified()) {
             mIndices.erase({ -1, record.get().mIndex });
+        }
     }
     BaseIdCollection<ESM::LandTexture>::removeRows(index, count);
 }
 
 void IdCollection<ESM::LandTexture>::replace(std::int32_t index, std::unique_ptr<RecordBase> record) {
     const auto& current = getRecord(index);
-    if (current.isModified() && !record->isModified())
+    if (current.isModified() && !record->isModified()) {
         mIndices.erase({ -1, current.get().mIndex });
+    }
     BaseIdCollection<ESM::LandTexture>::replace(index, std::move(record));
 }
 } // namespace CSMWorld

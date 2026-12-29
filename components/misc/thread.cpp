@@ -9,10 +9,11 @@
 namespace Misc
 {
 void setCurrentThreadIdlePriority() {
-    if (const std::error_code refused = Platform::lowerThisThreadToIdle(); !refused)
+    if (const std::error_code refused = Platform::lowerThisThreadToIdle(); !refused) {
         Log(Debug::Verbose) << "Using idle priority for thread=" << std::this_thread::get_id();
-    else
+    } else {
         Log(Debug::Warning) << "Failed to set idle priority for thread=" << std::this_thread::get_id() << ": "
                             << refused.message();
+    }
 }
 } // namespace Misc

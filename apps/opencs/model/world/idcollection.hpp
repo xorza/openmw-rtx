@@ -94,8 +94,9 @@ inline void BaseIdCollection<Land>::loadRecord(Land& record, ESM::ESMReader& rea
 
     // Prevent data from being reloaded.
     record.mContext.filename.clear();
-    if (!base)
+    if (!base) {
         record.setPlugin(-1);
+    }
 }
 
 template <typename ESXRecordT>
@@ -132,8 +133,9 @@ std::int32_t BaseIdCollection<ESXRecordT>::load(ESM::ESMReader& reader, bool bas
 
 template <typename ESXRecordT>
 std::int32_t BaseIdCollection<ESXRecordT>::load(const ESXRecordT& record, bool base, std::int32_t index) {
-    if (index == -2) // index unknown
+    if (index == -2) { // index unknown
         index = this->searchId(getRecordId(record));
+    }
 
     if (index == -1) {
         // new record
@@ -147,10 +149,11 @@ std::int32_t BaseIdCollection<ESXRecordT>::load(const ESXRecordT& record, bool b
         // old record
         auto record2 = std::make_unique<Record<ESXRecordT>>(Collection<ESXRecordT>::getRecord(index));
 
-        if (base)
+        if (base) {
             record2->mBase = record;
-        else
+        } else {
             record2->setModified(record);
+        }
 
         this->setRecord(index, std::move(record2));
     }
@@ -162,13 +165,15 @@ template <typename ESXRecordT>
 bool BaseIdCollection<ESXRecordT>::tryDelete(const ESM::RefId& id) {
     std::int32_t index = this->searchId(id);
 
-    if (index == -1)
+    if (index == -1) {
         return false;
+    }
 
     const Record<ESXRecordT>& record = Collection<ESXRecordT>::getRecord(index);
 
-    if (record.isDeleted())
+    if (record.isDeleted()) {
         return false;
+    }
 
     if (record.mState == RecordBase::State_ModifiedOnly) {
         Collection<ESXRecordT>::removeRows(index, 1);

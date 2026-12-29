@@ -61,14 +61,16 @@ std::string describe(const RunSetup& setup) {
 }
 
 std::string describeIndirectLight(const bool indirect, const std::uint32_t bounceRays) {
-    if (!indirect)
+    if (!indirect) {
         return "indirect light off";
+    }
     return std::format("indirect light by {} bounce ray{}", bounceRays, bounceRays == 1 ? "" : "s");
 }
 
 std::string describeReach(const Rtx::LandReach& reach) {
-    if (reach.mCells > 0.0f)
+    if (reach.mCells > 0.0f) {
         return std::format("the world built {} cells out", reach.mCells);
+    }
     return std::format("the world built to the viewing distance, {} units", reach.mViewingDistance);
 }
 
@@ -85,10 +87,12 @@ std::string describeHdr(const bool hdr) {
 }
 
 Rtx::ValidationOptions askedValidation(Rtx::ValidationOptions validation) {
-    if (askedFor("OPENMW_RTX_SYNC_VALIDATION"))
+    if (askedFor("OPENMW_RTX_SYNC_VALIDATION")) {
         validation.mLevel = std::max(validation.mLevel, Rtx::ValidationLevel::Sync);
-    if (askedFor("OPENMW_RTX_GPU_VALIDATION"))
+    }
+    if (askedFor("OPENMW_RTX_GPU_VALIDATION")) {
         validation.mLevel = Rtx::ValidationLevel::Gpu;
+    }
     validation.mWatchSubmits = validation.mWatchSubmits || askedFor("OPENMW_RTX_WATCH_SUBMITS");
     validation.mBreadcrumbs = validation.mBreadcrumbs || askedFor("OPENMW_RTX_BREADCRUMBS");
     return validation;
@@ -96,8 +100,9 @@ Rtx::ValidationOptions askedValidation(Rtx::ValidationOptions validation) {
 
 RtxBackend askedBackend() {
     const char* const named = std::getenv("OPENMW_RTX_BACKEND");
-    if (named == nullptr || *named == '\0')
+    if (named == nullptr || *named == '\0') {
         return RtxBackend::Vulkan;
+    }
     return sRtxBackendNames.require(named, "a backend `OPENMW_RTX_BACKEND` names");
 }
 

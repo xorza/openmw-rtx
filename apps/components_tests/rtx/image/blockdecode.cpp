@@ -16,8 +16,9 @@ namespace
 {
 std::vector<std::byte> bytesOf(std::initializer_list<std::int32_t> values) {
     std::vector<std::byte> bytes;
-    for (const std::int32_t value : values)
+    for (const std::int32_t value : values) {
         bytes.push_back(static_cast<std::byte>(value));
+    }
     return bytes;
 }
 
@@ -56,11 +57,12 @@ TEST(RtxBlockDecodeTest, eachBlockReadsAsTheTexelsItHolds) {
     const std::vector<std::byte> bc3
         = bytesOf({ 255, 0, 0x92, 0x24, 0x49, 0x92, 0x24, 0x49, 0x1F, 0x00, 0x00, 0xF8, 0xFF, 0xFF, 0xFF, 0xFF });
     ASSERT_TRUE(decodeBlocks(TextureFormat::Bc3Unorm, bc3, 4, 4, texels));
-    for (std::size_t texel = 0; texel < 16; ++texel)
+    for (std::size_t texel = 0; texel < 16; ++texel) {
         EXPECT_EQ(
             (std::array{ texels[texel * 4], texels[texel * 4 + 1], texels[texel * 4 + 2], texels[texel * 4 + 3] }),
             (std::array<std::uint8_t, 4>{ 170, 0, 85, 219 }))
             << "texel " << texel;
+    }
 
     const std::vector<std::byte> bc4 = bytesOf({ 200, 100, 0, 0, 0, 0, 0, 0 });
     ASSERT_TRUE(decodeBlocks(TextureFormat::Bc4Unorm, bc4, 4, 4, texels));
@@ -103,8 +105,9 @@ TEST(RtxBlockDecodeTest, eachBlockReadsAsTheTexelsItHolds) {
 
     // Two blocks across and two down, the second column's red and the second row's blue.
     std::vector<std::byte> four = bc1;
-    for (const std::byte* block : { bc1.data(), bc1.data(), bc1.data() })
+    for (const std::byte* block : { bc1.data(), bc1.data(), bc1.data() }) {
         four.insert(four.end(), block, block + 8);
+    }
     std::vector<std::uint8_t> level(6 * 5 * 4, 7);
     ASSERT_TRUE(decodeBlocks(TextureFormat::Bc1RgbaUnorm, four, 6, 5, level));
     EXPECT_EQ(level[(0 * 6 + 5) * 4], 255) << "the sixth texel of the first row, in the second block";
@@ -133,16 +136,17 @@ TEST(RtxBlockDecodeTest, bc3AlphaIsEachFractionRoundedThroughBothReaders) {
 
     std::uint32_t differing = 0;
     std::array<std::uint8_t, 64> texels{};
-    for (std::uint32_t first = 0; first < 256; ++first)
+    for (std::uint32_t first = 0; first < 256; ++first) {
         for (std::uint32_t second = 0; second < 256; ++second) {
             block[0] = static_cast<std::byte>(first);
             block[1] = static_cast<std::byte>(second);
 
             std::array<std::uint8_t, 8> expected{ static_cast<std::uint8_t>(first), static_cast<std::uint8_t>(second) };
             const std::uint32_t steps = first > second ? 7 : 5;
-            for (std::uint32_t i = 1; i < steps; ++i)
+            for (std::uint32_t i = 1; i < steps; ++i) {
                 expected[i + 1]
                     = static_cast<std::uint8_t>((2 * ((steps - i) * first + i * second) + steps) / (2 * steps));
+            }
             if (steps == 5) {
                 expected[6] = 0;
                 expected[7] = 255;
@@ -151,13 +155,18 @@ TEST(RtxBlockDecodeTest, bc3AlphaIsEachFractionRoundedThroughBothReaders) {
             BlockAlpha alpha{};
             decodeBc3Alpha(std::span(block).first<8>(), alpha);
             decodeBlocks(TextureFormat::Bc3Unorm, block, 4, 4, texels);
-            for (std::size_t entry = 0; entry < 8; ++entry)
-                if (alpha[entry] != expected[entry] || texels[entry * 4 + 3] != expected[entry])
+            for (std::size_t entry = 0; entry < 8; ++entry) {
+                if (alpha[entry] != expected[entry] || texels[entry * 4 + 3] != expected[entry]) {
                     ++differing;
-            for (std::size_t texel = 8; texel < 16; ++texel)
-                if (alpha[texel] != first || texels[texel * 4 + 3] != first)
+                }
+            }
+            for (std::size_t texel = 8; texel < 16; ++texel) {
+                if (alpha[texel] != first || texels[texel * 4 + 3] != first) {
                     ++differing;
+                }
+            }
         }
+    }
     EXPECT_EQ(differing, 0u);
 
     // One pair by hand, so the sweep's own arithmetic is held to something: 255 over 0 in sevenths.
@@ -173,8 +182,9 @@ TEST(RtxBlockDecodeTest, bc3AlphaIsEachFractionRoundedThroughBothReaders) {
     const std::array<std::byte, 8> nibbles{ std::byte{ 0x10 }, std::byte{ 0x32 }, std::byte{ 0x54 }, std::byte{ 0x76 },
         std::byte{ 0x98 }, std::byte{ 0xBA }, std::byte{ 0xDC }, std::byte{ 0xFE } };
     decodeBc2Alpha(nibbles, alpha);
-    for (std::size_t texel = 0; texel < 16; ++texel)
+    for (std::size_t texel = 0; texel < 16; ++texel) {
         EXPECT_EQ(alpha[texel], texel * 17) << "texel " << texel;
+    }
 }
 } // namespace
 } // namespace Rtx

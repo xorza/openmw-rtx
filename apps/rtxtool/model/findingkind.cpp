@@ -43,9 +43,11 @@ constexpr std::array<KindRow, static_cast<std::size_t>(FindingKind::Count)> sKin
 
 static_assert(
     [] {
-        for (std::size_t at = 0; at < sKinds.size(); ++at)
-            if (static_cast<std::size_t>(sKinds[at].mKind) != at)
+        for (std::size_t at = 0; at < sKinds.size(); ++at) {
+            if (static_cast<std::size_t>(sKinds[at].mKind) != at) {
                 return false;
+            }
+        }
         return true;
     }(),
     "a finding kind out of the enum's order");
@@ -61,9 +63,11 @@ std::string_view findingName(const FindingKind kind) {
 }
 
 std::optional<FindingKind> findingNamed(const std::string_view name) {
-    for (const KindRow& row : sKinds)
-        if (row.mName == name)
+    for (const KindRow& row : sKinds) {
+        if (row.mName == name) {
             return row.mKind;
+        }
+    }
     return std::nullopt;
 }
 
@@ -73,9 +77,11 @@ FindingVerdict verdictOf(const FindingKind kind) {
 
 std::string listFindingKinds(const FindingVerdict verdict) {
     std::string list;
-    for (const KindRow& row : sKinds)
-        if (row.mVerdict == verdict)
+    for (const KindRow& row : sKinds) {
+        if (row.mVerdict == verdict) {
             list += std::format("{}{}", list.empty() ? "" : ", ", row.mName);
+        }
+    }
     return list;
 }
 

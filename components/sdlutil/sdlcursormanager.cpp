@@ -55,22 +55,25 @@ SDLCursorManager::~SDLCursorManager() {
 
 void SDLCursorManager::removeCursor(std::string_view name) {
     const auto found = mCursorMap.find(name);
-    if (found == mCursorMap.end())
+    if (found == mCursorMap.end()) {
         return;
+    }
 
     SDL_DestroyCursor(found->second);
     mCursorMap.erase(found);
 }
 
 void SDLCursorManager::dropCursors() {
-    for (const auto& [name, cursor] : mCursorMap)
+    for (const auto& [name, cursor] : mCursorMap) {
         SDL_DestroyCursor(cursor);
+    }
     mCursorMap.clear();
 }
 
 void SDLCursorManager::setEnabled(bool enabled) {
-    if (mInitialized && enabled == mEnabled)
+    if (mInitialized && enabled == mEnabled) {
         return;
+    }
 
     mInitialized = true;
     mEnabled = enabled;
@@ -92,10 +95,12 @@ void SDLCursorManager::cursorChanged(std::string_view name) {
 
 void SDLCursorManager::_setGUICursor(std::string_view name) {
     auto it = mCursorMap.find(name);
-    if (it == mCursorMap.end())
+    if (it == mCursorMap.end()) {
         it = mCursorMap.find("arrow");
-    if (it != mCursorMap.end())
+    }
+    if (it != mCursorMap.end()) {
         SDL_SetCursor(it->second);
+    }
 }
 
 namespace
@@ -108,24 +113,30 @@ namespace
 /// `source` drawn into `width` × `height` pixels and turned by `rotDegrees`.
 SurfaceUniquePtr draw(SDL_Surface& source, double rotDegrees, std::int32_t width, std::int32_t height) {
     SurfaceUniquePtr target(SDL_CreateSurface(width, height, source.format), SDL_DestroySurface);
-    if (target == nullptr)
+    if (target == nullptr) {
         fail("Failed to create cursor target surface");
+    }
 
     const std::unique_ptr<SDL_Renderer, decltype(&SDL_DestroyRenderer)> renderer(
         SDL_CreateSoftwareRenderer(target.get()), SDL_DestroyRenderer);
-    if (renderer == nullptr)
+    if (renderer == nullptr) {
         fail("Failed to create cursor renderer");
-    if (!SDL_RenderClear(renderer.get()))
+    }
+    if (!SDL_RenderClear(renderer.get())) {
         fail("Failed to clear cursor renderer");
+    }
 
     const std::unique_ptr<SDL_Texture, decltype(&SDL_DestroyTexture)> texture(
         SDL_CreateTextureFromSurface(renderer.get(), &source), SDL_DestroyTexture);
-    if (texture == nullptr)
+    if (texture == nullptr) {
         fail("Failed to create cursor texture");
+    }
     SDL_SetTextureScaleMode(texture.get(), SDL_SCALEMODE_LINEAR);
 
-    if (!SDL_RenderTextureRotated(renderer.get(), texture.get(), nullptr, nullptr, -rotDegrees, nullptr, SDL_FLIP_NONE))
+    if (!SDL_RenderTextureRotated(
+            renderer.get(), texture.get(), nullptr, nullptr, -rotDegrees, nullptr, SDL_FLIP_NONE)) {
         fail("Failed to render cursor texture");
+    }
 
     return target;
 }
@@ -148,8 +159,9 @@ void SDLCursorManager::createCursor(std::string_view name, double rotDegrees, os
         SDL_Cursor* cursor
             = SDL_CreateColorCursor(surface.get(), std::clamp(windowPoints(hotspotX, divisor), 0, baseWidth - 1),
                 std::clamp(windowPoints(hotspotY, divisor), 0, baseHeight - 1));
-        if (cursor == nullptr)
+        if (cursor == nullptr) {
             fail("Failed to create cursor");
+        }
 
         auto [it, inserted] = mCursorMap.try_emplace(std::string(name), cursor);
         SDL_Cursor* previous = nullptr;
@@ -163,12 +175,14 @@ void SDLCursorManager::createCursor(std::string_view name, double rotDegrees, os
         // is defined as some name but isn't actually a registered cursor, but then at some arbitrary
         // point "arrow" (the default cursor) is overridden - it needs to be refreshed with _setGUICursor
         // in that instance.
-        if (mEnabled && (mCurrentCursor == name || (name == "arrow" && !mCursorMap.contains(mCurrentCursor))))
+        if (mEnabled && (mCurrentCursor == name || (name == "arrow" && !mCursorMap.contains(mCurrentCursor)))) {
             _setGUICursor(mCurrentCursor);
+        }
 
         // Always free the previous cursor if it exists
-        if (previous != nullptr)
+        if (previous != nullptr) {
             SDL_DestroyCursor(previous);
+        }
     } catch (std::exception& e) {
         Log(Debug::Warning) << e.what();
         Log(Debug::Warning) << "Using default cursor.";

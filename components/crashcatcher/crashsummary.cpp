@@ -24,8 +24,9 @@ namespace
 /// the other, and an ASCII letter in either case, as Windows reads a path.
 bool samePathCharacter(const char left, const char right) {
     const auto folded = [](const char c) {
-        if (c == '\\')
+        if (c == '\\') {
             return '/';
+        }
         return c >= 'A' && c <= 'Z' ? static_cast<char>(c - 'A' + 'a') : c;
     };
     return folded(left) == folded(right);
@@ -40,10 +41,12 @@ bool continuesName(const char c) {
 
 /// `text` with every spelling of `home` in it written `~`. Nothing for an empty `home`.
 void nameHome(std::string& text, std::string_view home) {
-    while (!home.empty() && (home.back() == '/' || home.back() == '\\'))
+    while (!home.empty() && (home.back() == '/' || home.back() == '\\')) {
         home.remove_suffix(1);
-    if (home.empty())
+    }
+    if (home.empty()) {
         return;
+    }
 
     std::string named;
     std::size_t at = 0;
@@ -54,8 +57,9 @@ void nameHome(std::string& text, std::string_view home) {
             && (end == text.size() || !continuesName(text[end]))) {
             named += '~';
             at = end;
-        } else
+        } else {
             named += text[at++];
+        }
     }
     text = std::move(named);
 }
@@ -98,12 +102,13 @@ std::string titleOf(const CrashFacts& facts, const std::string& kind, const std:
     // The reason first where the code that asked gave one, because it is the reason the
     // exception was raised: `std::terminate` raises its own, which names nothing of its cause.
     std::string title = kind;
-    if (!reason.empty())
+    if (!reason.empty()) {
         title += reason;
-    else if (!facts.mException.empty())
+    } else if (!facts.mException.empty()) {
         title += facts.mException;
-    else
+    } else {
         title += "no exception was recorded";
+    }
     return title;
 }
 } // namespace
@@ -115,8 +120,9 @@ std::string_view terminateReason(const std::span<char, sNoteCapacity> into) {
     };
 
     const std::exception_ptr current = std::current_exception();
-    if (!current)
+    if (!current) {
         return written("std::terminate");
+    }
 
     try {
         std::rethrow_exception(current);
@@ -129,8 +135,9 @@ std::string_view terminateReason(const std::span<char, sNoteCapacity> into) {
 
 std::string title(const CrashFacts& facts, const SummaryReaders& readers) {
     std::string heading = titleOf(facts, kindPrefix(facts), reasonOf(facts));
-    if (readers.mPublic)
+    if (readers.mPublic) {
         nameHome(heading, readers.mHome);
+    }
     return heading;
 }
 
@@ -141,27 +148,32 @@ void summarise(const CrashFacts& facts, std::vector<std::string>& lines, const S
     const std::string reason = reasonOf(facts);
 
     std::string headline = titleOf(facts, kind, reason);
-    if (notes.mThread != 0)
+    if (notes.mThread != 0) {
         headline += " in thread " + std::to_string(notes.mThread);
+    }
     lines.push_back(std::move(headline));
 
-    if (!reason.empty() && !facts.mException.empty())
+    if (!reason.empty() && !facts.mException.empty()) {
         lines.push_back(kind + "raised as " + facts.mException);
+    }
 
-    if (!facts.mWhere.empty())
+    if (!facts.mWhere.empty()) {
         lines.push_back(kind + "at " + facts.mWhere);
+    }
 
     if (!facts.mStack.empty()) {
         std::string stack = kind + "return addresses on its stack:";
-        for (const std::string& address : facts.mStack)
+        for (const std::string& address : facts.mStack) {
             stack += " " + address;
+        }
         lines.push_back(std::move(stack));
     }
 
     // What lines the report up with the log, whose lines are stamped with the time of day only.
     std::string ran = kind + "after ";
-    if (facts.mUptime.has_value())
+    if (facts.mUptime.has_value()) {
         ran += std::to_string(facts.mUptime->count()) + " seconds and ";
+    }
     lines.push_back(ran + std::to_string(facts.mFrames) + " frames");
 
     for (std::size_t i = 0; i < notes.mCount; ++i) {
@@ -170,26 +182,32 @@ void summarise(const CrashFacts& facts, std::vector<std::string>& lines, const S
             + std::string(note.mThread == notes.mThread ? markOf(facts.mKind) : "") + ": " + note.mText
             + (note.mWhole ? "" : " (half written)"));
     }
-    if (notes.mCount == 0)
+    if (notes.mCount == 0) {
         lines.push_back(kind + "no thread noted anything");
-    if (notes.mRefused != 0)
+    }
+    if (notes.mRefused != 0) {
         lines.push_back(kind + std::to_string(notes.mRefused) + (notes.mRefused == 1 ? " thread" : " threads")
             + " found the note table full and noted nothing");
+    }
 
-    for (const auto& [key, value] : facts.mAnnotations)
+    for (const auto& [key, value] : facts.mAnnotations) {
         lines.push_back(std::format("{}{}: {}", kind, key, value));
+    }
 
-    if (facts.mDump.empty())
+    if (facts.mDump.empty()) {
         lines.push_back(kind + "no dump was written");
-    else if (readers.mPublic)
+    } else if (readers.mPublic) {
         lines.push_back(
             kind + "dump " + Files::pathToUnicodeString(Files::pathFromUnicodeString(facts.mDump).filename()));
-    else
+    } else {
         lines.push_back(kind + "dump " + facts.mDump);
+    }
 
-    if (readers.mPublic)
-        for (std::string& line : std::span(lines).subspan(first))
+    if (readers.mPublic) {
+        for (std::string& line : std::span(lines).subspan(first)) {
             nameHome(line, readers.mHome);
+        }
+    }
 }
 
 std::string hex(const std::uint64_t value) {

@@ -38,38 +38,43 @@ std::vector<FilmKey> keysOf(const BlockFile& file) {
     for (const Block& block : file.getBlocks()) {
         FilmKey& key = keys.emplace_back(FilmKey{ .mPlace = Place{ .mName = block.mName }, .mLine = block.mLine });
         for (const BlockField& field : block.mFields) {
-            if (readPlace(file, field, key.mPlace))
+            if (readPlace(file, field, key.mPlace)) {
                 continue;
+            }
 
-            if (field.mName == "day")
+            if (field.mName == "day") {
                 key.mPlace.mSky.mDay = file.day(field);
-            else if (field.mName == "seconds")
+            } else if (field.mName == "seconds") {
                 key.mSeconds = file.positive(field, "a length of time");
-            else if (field.mName == "at")
+            } else if (field.mName == "at") {
                 key.mAt = file.notNegative(field, "a second of the film");
-            else if (field.mName == "hold")
+            } else if (field.mName == "hold") {
                 key.mHold = file.notNegative(field, "a length of time");
-            else if (field.mName == "cut")
+            } else if (field.mName == "cut") {
                 key.mCut = file.boolean(field);
-            else
+            } else {
                 file.refuseUnknown(field, "key");
+            }
         }
 
         // `pos` and `look` are the pair Home always writes, and a key without them has no
         // facing to fly through.
         const Stand& stand = key.mPlace.mStand;
-        if (stand.mCell.empty())
+        if (stand.mCell.empty()) {
             file.refuse(block.mLine, std::format("key \"{}\" names no cell", block.mName));
-        if (!stand.mEye.has_value() || !stand.mLook.has_value())
+        }
+        if (!stand.mEye.has_value() || !stand.mLook.has_value()) {
             file.refuse(block.mLine, std::format("key \"{}\" names no pos and look", block.mName));
+        }
 
         PlaceSky& sky = key.mPlace.mSky;
         sky.mHour = sky.mHour.value_or(sDefaultHour);
         sky.mWeather = sky.mWeather.value_or(sDefaultWeather);
     }
 
-    if (keys.empty())
+    if (keys.empty()) {
         throw std::runtime_error(std::format("{} states no keys", file.getSource()));
+    }
 
     return keys;
 }
@@ -104,19 +109,23 @@ osg::Vec3f rotationOf(const FilmKey& key) {
 /// Why `key` cuts away from `before`, or nothing where the camera flies from one to the
 /// other. The jump is written where the distance decided.
 std::optional<FilmCut> cutBetween(const FilmKey& before, const FilmKey& key, float cutDistance, float& jump) {
-    if (key.mCut.has_value())
+    if (key.mCut.has_value()) {
         return *key.mCut ? std::optional(FilmCut::Asked) : std::nullopt;
+    }
 
     const bool outside = key.getCell().isExterior();
-    if (before.getCell().isExterior() != outside)
+    if (before.getCell().isExterior() != outside) {
         return outside ? FilmCut::Outdoors : FilmCut::Indoors;
+    }
 
-    if (!outside && key.getCell() != before.getCell())
+    if (!outside && key.getCell() != before.getCell()) {
         return FilmCut::Interior;
+    }
 
     jump = static_cast<float>((key.getEye() - before.getEye()).length());
-    if (jump > cutDistance)
+    if (jump > cutDistance) {
         return FilmCut::Distance;
+    }
 
     return std::nullopt;
 }
@@ -146,11 +155,12 @@ FilmSegment sketchSegment(const FilmKey& from, const FilmKey& to, std::size_t in
             FilmPace::Weather },
     };
 
-    for (const auto& [asked, pace] : asks)
+    for (const auto& [asked, pace] : asks) {
         if (asked > segment.mAsked) {
             segment.mAsked = asked;
             segment.mAsker = pace;
         }
+    }
 
     return segment;
 }
@@ -271,8 +281,9 @@ TakeDraft draftTake(const FilmPlan& plan, const TakeRange& range) {
         if (to.mSeconds.has_value()) {
             segment.mPace = FilmPace::Given;
             segment.mFrames = pacing.framesOf(*to.mSeconds);
-            if (segment.mDistance > 0.0)
+            if (segment.mDistance > 0.0) {
                 segment.mSpeed = cruise.speedFor(leg, segment.mFrames);
+            }
         } else if (segment.mDistance > 0.0) {
             segment.mPace = FilmPace::Distance;
             legs.push_back(leg);
@@ -317,9 +328,11 @@ std::vector<std::uint32_t> apportion(const std::vector<double>& shares, const st
     Crash::contract(given <= total, "shares that add to more than their total");
 
     std::vector<std::size_t> order;
-    for (std::size_t at = 0; at < shares.size(); ++at)
-        if (shares[at] > 0.0)
+    for (std::size_t at = 0; at < shares.size(); ++at) {
+        if (shares[at] > 0.0) {
             order.push_back(at);
+        }
+    }
     std::stable_sort(order.begin(), order.end(), [&](const std::size_t a, const std::size_t b) {
         return shares[a] - std::floor(shares[a]) > shares[b] - std::floor(shares[b]);
     });
@@ -328,11 +341,12 @@ std::vector<std::uint32_t> apportion(const std::vector<double>& shares, const st
         ++whole[order[at]];
     }
 
-    for (std::size_t at = 0; at < shares.size(); ++at)
+    for (std::size_t at = 0; at < shares.size(); ++at) {
         if (shares[at] > 0.0 && whole[at] == 0) {
             --*std::max_element(whole.begin(), whole.end());
             whole[at] = 1;
         }
+    }
 
     return whole;
 }
@@ -369,13 +383,14 @@ FilmTake finishTake(TakeDraft draft, const FilmPacing& pacing) {
         const std::size_t arrives = draft.mHolds[at] > 0 ? leaves - 1 : leaves;
         if (at > 0) {
             FilmSegment& segment = take.mSegments[at - 1];
-            if (segment.mPace != FilmPace::Distance)
+            if (segment.mPace != FilmPace::Distance) {
                 whole += static_cast<std::uint64_t>(segment.mFrames);
-            else if (const std::optional<std::uint32_t> run = closes[at - 1]; run.has_value()) {
+            } else if (const std::optional<std::uint32_t> run = closes[at - 1]; run.has_value()) {
                 whole += *run;
                 flown = 0.0;
-            } else
+            } else {
                 flown += segment.mFrames;
+            }
 
             segment.mArrival = frame();
             take.mTimings[arrives].mSpeed = segment.mSpeed;
@@ -406,8 +421,9 @@ SkyRun skyRunOf(const FilmPacing& pacing, const std::uint32_t first) {
 /// seconds the clock has run since, which the session's `timescale` turns into hours.
 std::string describeHourAt(const FilmPlan& plan, const std::uint32_t frame, const FilmKey& key) {
     const std::optional<float>& clock = plan.mPacing.mClock;
-    if (!clock.has_value())
+    if (!clock.has_value()) {
         return describeHour(key.getHour());
+    }
 
     return std::format("{} +{:.0f} s", describeHour(plan.mKeys.front().getHour()),
         static_cast<double>(frame) * double{ *clock } * double{ plan.mPacing.mStep });
@@ -417,13 +433,15 @@ std::string describeHourAt(const FilmPlan& plan, const std::uint32_t frame, cons
 /// `key` names what the keys say and the pacing's own turn writes over it.
 std::string weatherAt(const FilmPlan& plan, const std::uint32_t frame, const FilmKey& key) {
     const SkyRun run = skyRunOf(plan.mPacing, 0);
-    if (run.mWeathers.empty())
+    if (run.mWeathers.empty()) {
         return std::string(Rtx::nameOf(key.getWeather()));
+    }
 
     TrackPose sky;
     run.turnAt(frame, sky);
-    if (sky.mNextWeather == sky.mWeather)
+    if (sky.mNextWeather == sky.mWeather) {
         return std::string(Rtx::nameOf(sky.mWeather));
+    }
 
     return std::format("{} → {}", Rtx::nameOf(sky.mWeather), Rtx::nameOf(sky.mNextWeather));
 }
@@ -476,15 +494,17 @@ std::string describeChange(
 std::string describePace(const FilmSegment& segment, const FilmKey& to, const FilmPacing& pacing) {
     std::string text = describeChange(segment.mPace, segment, to, pacing);
     const double given = segment.mFrames * double{ pacing.mStep };
-    if (segment.mDistance > 0.0 && double{ segment.mAsked } > given)
+    if (segment.mDistance > 0.0 && double{ segment.mAsked } > given) {
         text += std::format("; {} asks {:.1f} s", describeChange(segment.mAsker, segment, to, pacing), segment.mAsked);
+    }
     return text;
 }
 } // namespace
 
 FilmPlan planFilm(std::vector<FilmKey> keys, const FilmPacing& pacing) {
-    if (keys.empty())
+    if (keys.empty()) {
         throw std::runtime_error("a film needs a key");
+    }
 
     FilmPlan plan{ .mKeys = std::move(keys), .mPacing = pacing };
 
@@ -493,15 +513,17 @@ FilmPlan planFilm(std::vector<FilmKey> keys, const FilmPacing& pacing) {
         float jump = 0.0f;
         const std::optional<FilmCut> cut
             = at == 0 ? FilmCut::First : cutBetween(plan.mKeys[at - 1], plan.mKeys[at], pacing.mCutDistance, jump);
-        if (cut.has_value())
+        if (cut.has_value()) {
             ranges.push_back(TakeRange{ .mFirst = at, .mCut = *cut, .mJump = jump });
+        }
         ranges.back().mEnd = at + 1;
     }
 
     std::vector<TakeDraft> drafts;
     drafts.reserve(ranges.size());
-    for (const TakeRange& range : ranges)
+    for (const TakeRange& range : ranges) {
         drafts.push_back(draftTake(plan, range));
+    }
 
     // The spans the keys' times close: the segment into a key lies in the span the key before leaves in, and a
     // key's hold in the one it leaves in, which a key with a time opens. In `framesOf`'s single precision, so a
@@ -517,14 +539,16 @@ FilmPlan planFilm(std::vector<FilmKey> keys, const FilmPacing& pacing) {
         if (key.mAt.has_value()) {
             const std::uint32_t frame = frameAt(*key.mAt);
             const FilmKey& opens = plan.mKeys[spans.back().mFromKey];
-            if (at == 0 && frame != 0)
+            if (at == 0 && frame != 0) {
                 throw std::runtime_error(std::format(
                     "key \"{}\" on line {} is at {:g} s, and the first key is where the film starts, at 0 s",
                     key.mPlace.mName, key.mLine, *key.mAt));
-            if (at > 0 && frame <= spans.back().mFrom)
+            }
+            if (at > 0 && frame <= spans.back().mFrom) {
                 throw std::runtime_error(std::format(
                     "key \"{}\" on line {} is at {:g} s, no later than key \"{}\" on line {} at {:g} s",
                     key.mPlace.mName, key.mLine, *key.mAt, opens.mPlace.mName, opens.mLine, opens.mAt.value_or(0.0f)));
+            }
             if (at > 0) {
                 spans.back().mTo = frame;
                 spans.back().mToKey = at;
@@ -536,10 +560,12 @@ FilmPlan planFilm(std::vector<FilmKey> keys, const FilmPacing& pacing) {
 
     for (TakeDraft& draft : drafts) {
         const FilmTake& take = draft.mTake;
-        if (take.mFirst > 0)
+        if (take.mFirst > 0) {
             ++spans[leavesIn[take.mFirst - 1]].mFixed;
-        for (std::size_t at = take.mFirst; at < take.mEnd; ++at)
+        }
+        for (std::size_t at = take.mFirst; at < take.mEnd; ++at) {
             spans[leavesIn[at]].mFixed += draft.mHolds[at - take.mFirst];
+        }
 
         std::size_t leg = 0;
         for (std::size_t segment = 0; segment < take.mSegments.size(); ++segment) {
@@ -574,25 +600,30 @@ FilmPlan planFilm(std::vector<FilmKey> keys, const FilmPacing& pacing) {
             ? std::format(", {:.1f} s after key \"{}\" at {:g} s,", secondsOf(static_cast<std::uint64_t>(room + 1)),
                   opens.mPlace.mName, opens.mAt.value_or(0.0f))
             : std::string(",");
-        if (named && room < 0)
+        if (named && room < 0) {
             throw std::runtime_error(std::format("--length is {} s, no later than key \"{}\" at {:g} s", asked.mSeconds,
                 opens.mPlace.mName, opens.mAt.value_or(0.0f)));
-        if (named && last.mLegs.empty())
+        }
+        if (named && last.mLegs.empty()) {
             throw std::runtime_error(std::format("--length has nothing to set: no key {} is flown to, where {} s are",
                 timed ? std::format("after key \"{}\"", opens.mPlace.mName) : "of the film", asked.mSeconds));
-        if (named && room < needs)
+        }
+        if (named && room < needs) {
             throw std::runtime_error(std::format(
                 "--length is {} s{} and {} {}take {:.1f} s of {}, leaving less than a frame for each of the {} "
                 "takes that fly",
                 asked.mSeconds, after, sFixedFrames, timed ? "after it " : "", secondsOf(last.mFixed + 1),
                 timed ? "them" : "it", last.mFlying));
+        }
 
-        if (!named && !timed && !last.mLegs.empty() && room < needs)
+        if (!named && !timed && !last.mLegs.empty() && room < needs) {
             plan.mDefaultTooShort = asked.mSeconds;
-        if (named || (!timed && !last.mLegs.empty() && room >= needs))
+        }
+        if (named || (!timed && !last.mLegs.empty() && room >= needs)) {
             last.mTo = static_cast<std::uint32_t>(std::int64_t{ last.mFrom } + room);
-        else
+        } else {
             plan.mPacing.mLength.reset();
+        }
     }
 
     // Each closed span's flights at the one speed that fills it, shared out between its takes
@@ -605,8 +636,9 @@ FilmPlan planFilm(std::vector<FilmKey> keys, const FilmPacing& pacing) {
 
         double framesAt(const Cruise& cruise, const double speed) const {
             double frames = 0.0;
-            for (std::size_t leg = mRun->mFirst; leg < mRun->mEnd; ++leg)
+            for (std::size_t leg = mRun->mFirst; leg < mRun->mEnd; ++leg) {
                 frames += cruise.timeFor(mDraft->mLegs[leg], speed);
+            }
             return frames;
         }
     };
@@ -614,15 +646,19 @@ FilmPlan planFilm(std::vector<FilmKey> keys, const FilmPacing& pacing) {
     for (std::size_t index = 0; index < spans.size(); ++index) {
         const FilmSpan& span = spans[index];
         runs.clear();
-        for (TakeDraft& draft : drafts)
-            for (FlightRun& run : draft.mRuns)
-                if (run.mSpan == index)
+        for (TakeDraft& draft : drafts) {
+            for (FlightRun& run : draft.mRuns) {
+                if (run.mSpan == index) {
                     runs.push_back(RunAt{ .mDraft = &draft, .mRun = &run });
+                }
+            }
+        }
 
         if (!span.mTo.has_value()) {
             const double speed = double{ pacing.mSpeed } * double{ pacing.mStep };
-            for (const RunAt& run : runs)
+            for (const RunAt& run : runs) {
                 run.mRun->mFrames = std::max(1u, static_cast<std::uint32_t>(std::lround(run.framesAt(cruise, speed))));
+            }
             continue;
         }
 
@@ -632,29 +668,34 @@ FilmPlan planFilm(std::vector<FilmKey> keys, const FilmPacing& pacing) {
             const std::uint64_t between = *span.mTo - span.mFrom;
             const std::string named = std::format("key \"{}\" on line {} is at {:g} s, {:.1f} s after key \"{}\"",
                 to.mPlace.mName, to.mLine, *to.mAt, secondsOf(between), from.mPlace.mName);
-            if (span.mLegs.empty() && span.mFixed != between)
+            if (span.mLegs.empty() && span.mFixed != between) {
                 throw std::runtime_error(std::format(
                     "{}, and {} between them take {:.1f} s, with no flight between them to take up the difference",
                     named, sFixedFrames, secondsOf(span.mFixed)));
-            if (span.mFixed + span.mFlying > between)
+            }
+            if (span.mFixed + span.mFlying > between) {
                 throw std::runtime_error(std::format(
                     "{}, and {} between them take {:.1f} s of it, leaving less than a frame for each of the {} "
                     "takes that fly",
                     named, sFixedFrames, secondsOf(span.mFixed), span.mFlying));
+            }
         }
 
-        if (runs.empty())
+        if (runs.empty()) {
             continue;
+        }
 
         const auto flights = static_cast<std::uint32_t>(*span.mTo - span.mFrom - span.mFixed);
         const double speed = cruise.speedFor(span.mLegs, static_cast<double>(flights));
         std::vector<double> shares;
         shares.reserve(runs.size());
-        for (const RunAt& run : runs)
+        for (const RunAt& run : runs) {
             shares.push_back(run.framesAt(cruise, speed));
+        }
         const std::vector<std::uint32_t> frames = apportion(shares, flights);
-        for (std::size_t at = 0; at < runs.size(); ++at)
+        for (std::size_t at = 0; at < runs.size(); ++at) {
             runs[at].mRun->mFrames = frames[at];
+        }
     }
 
     std::uint32_t first = 0;
@@ -665,16 +706,20 @@ FilmPlan planFilm(std::vector<FilmKey> keys, const FilmPacing& pacing) {
 
         // A clock the world runs is pulled by no key's hour: the take's keys all stand at its first's, so the
         // camera driver runs it nowhere (`CameraDriver::step`).
-        if (pacing.mClock.has_value())
-            for (KeyTiming& key : take.mTimings)
+        if (pacing.mClock.has_value()) {
+            for (KeyTiming& key : take.mTimings) {
                 key.mHour = take.mTimings.front().mHour;
+            }
+        }
 
-        for (std::size_t key = take.mFirst; key < take.mEnd; ++key)
-            if (const std::optional<float> time = plan.mKeys[key].mAt; time.has_value())
+        for (std::size_t key = take.mFirst; key < take.mEnd; ++key) {
+            if (const std::optional<float> time = plan.mKeys[key].mAt; time.has_value()) {
                 Crash::contract(static_cast<double>(first)
                             + (key == take.mFirst ? 0.0 : take.mSegments[key - take.mFirst - 1].mArrival)
                         == static_cast<double>(frameAt(*time)),
                     "a key off the frame its time names");
+            }
+        }
 
         first += take.getFrames();
     }
@@ -695,20 +740,23 @@ std::string describePlan(const FilmPlan& plan) {
         plan.mKeys.size(), plan.mTakes.size(), plan.getFrames(), seconds(plan.getFrames()), plan.mPacing.getRate());
 
     const FilmPacing& pacing = plan.mPacing;
-    if (plan.mDefaultTooShort.has_value())
+    if (plan.mDefaultTooShort.has_value()) {
         text += std::format(
             "the {:g} s a film is when neither --length nor --speed is named leave no frame to fly after {}, so "
             "every flight is at --speed, {:g} units a second\n",
             *plan.mDefaultTooShort, sFixedFrames, pacing.mSpeed);
-    if (pacing.mClock.has_value())
+    }
+    if (pacing.mClock.has_value()) {
         text += std::format(
             "the clock at ×{:g} of the game's own over the whole film, the hours below as the first key's and "
             "the seconds the clock ran since\n",
             *pacing.mClock);
+    }
     if (!pacing.mTurn.empty()) {
         std::string names;
-        for (const Rtx::Weather weather : pacing.mTurn)
+        for (const Rtx::Weather weather : pacing.mTurn) {
             names += std::format("{}{}", names.empty() ? "" : ", ", Rtx::nameOf(weather));
+        }
         text += std::format("the weather through {} and round again, each standing {:.1f} s and crossing in {:.1f} s\n",
             names, pacing.mWeatherHold, pacing.mCrossingSeconds);
     }
@@ -719,8 +767,9 @@ std::string describePlan(const FilmPlan& plan) {
 
         text += std::format("\ntake {}, from frame {}: {:.1f} s, cut in: {}", number + 1, take.mFirstFrame,
             seconds(take.getFrames()), describeCut(take.mCut));
-        if (take.mCut == FilmCut::Distance)
+        if (take.mCut == FilmCut::Distance) {
             text += std::format(", {:.0f} units", take.mJump);
+        }
         text += '\n';
 
         const std::uint32_t start = drawnAt(take.mFirstFrame, 0.0);
@@ -774,8 +823,9 @@ std::vector<Stop> stopsFor(const FilmPlan& plan, const std::filesystem::path& fr
 
         // The turn holds the sky from the first frame, and a weather the stager settled under it
         // would be one nothing shows.
-        if (!plan.mPacing.mTurn.empty())
+        if (!plan.mPacing.mTurn.empty()) {
             stop.mPlace.mSky.mWeather.reset();
+        }
     }
 
     return stops;
@@ -793,13 +843,15 @@ std::string frameName(const std::uint32_t number) {
 
 std::size_t clearFrames(const std::filesystem::path& frames) {
     // A folder not made yet holds no film's frames.
-    if (std::error_code ignored; !std::filesystem::exists(frames, ignored))
+    if (std::error_code ignored; !std::filesystem::exists(frames, ignored)) {
         return 0;
+    }
 
     const std::optional<std::vector<std::filesystem::directory_entry>> listed = Platform::listFolder(frames);
-    if (!listed.has_value())
+    if (!listed.has_value()) {
         throw std::runtime_error(
             std::format("the frames in {} could not be listed", Files::pathToUnicodeString(frames)));
+    }
 
     const auto written = [](const std::string& name) {
         return name.size() == sFrameDigits + sFrameExtension.size() && name.ends_with(sFrameExtension)
@@ -808,16 +860,18 @@ std::size_t clearFrames(const std::filesystem::path& frames) {
 
     std::size_t removed = 0;
     for (const std::filesystem::directory_entry& entry : *listed) {
-        if (!written(Files::pathToUnicodeString(entry.path().filename())))
+        if (!written(Files::pathToUnicodeString(entry.path().filename()))) {
             continue;
+        }
         // The message's own spelling of the path, as `filesystem_error` narrows it through the code page. A
         // frame gone since the listing is no failure, and none removed.
         std::error_code error;
-        if (std::filesystem::remove(entry.path(), error))
+        if (std::filesystem::remove(entry.path(), error)) {
             ++removed;
-        else if (error)
+        } else if (error) {
             throw std::runtime_error(std::format("the last film's frame {} could not be removed: {}",
                 Files::pathToUnicodeString(entry.path()), error.message()));
+        }
     }
     return removed;
 }

@@ -63,8 +63,9 @@ protected:
     /// where the renderer refused the slot.
     template <class Fill>
     void write(const Rtx::GuiRegion& region, Fill&& fill) {
-        if (mSlot.isNone())
+        if (mSlot.isNone()) {
             return;
+        }
         fill(mRenderer.lendGuiTexture(mSlot, region));
         mRenderer.sendGuiTexture(mSlot);
     }

@@ -25,8 +25,9 @@ void Settings::SettingsFileParser::loadSettingsFile(
         std::string base64String(std::istreambuf_iterator<char>(fstream), {});
         std::string decodedString;
         auto result = Base64::Base64::Decode(base64String, decodedString);
-        if (!result.empty())
+        if (!result.empty()) {
             fail("Could not decode Base64 file: " + result);
+        }
         // Move won't do anything until C++20, but won't hurt to do it anyway.
         decodedStream.str(std::move(decodedString));
         stream = std::ref<std::istream>(decodedStream);
@@ -41,31 +42,37 @@ void Settings::SettingsFileParser::loadSettingsFile(
         std::getline(stream.get(), line);
 
         std::size_t i = 0;
-        if (!skipWhiteSpace(i, line))
+        if (!skipWhiteSpace(i, line)) {
             continue;
+        }
 
-        if (line[i] == '#') // skip comment
+        if (line[i] == '#') { // skip comment
             continue;
+        }
 
         if (line[i] == '[') {
             std::size_t end = line.find(']', i);
-            if (end == std::string::npos)
+            if (end == std::string::npos) {
                 fail("unterminated category");
+            }
 
             currentCategory = line.substr(i + 1, end - (i + 1));
             Misc::StringUtils::trim(currentCategory);
             i = end + 1;
         }
 
-        if (!skipWhiteSpace(i, line))
+        if (!skipWhiteSpace(i, line)) {
             continue;
+        }
 
-        if (currentCategory.empty())
+        if (currentCategory.empty()) {
             fail("empty category name");
+        }
 
         std::size_t settingEnd = line.find('=', i);
-        if (settingEnd == std::string::npos)
+        if (settingEnd == std::string::npos) {
             fail("unterminated setting name");
+        }
 
         std::string setting = line.substr(i, (settingEnd - i));
         Misc::StringUtils::trim(setting);
@@ -74,10 +81,11 @@ void Settings::SettingsFileParser::loadSettingsFile(
         std::string value = line.substr(valueBegin);
         Misc::StringUtils::trim(value);
 
-        if (overrideExisting)
+        if (overrideExisting) {
             settings[std::make_pair(currentCategory, setting)] = std::move(value);
-        else if (settings.insert(std::make_pair(std::make_pair(currentCategory, setting), value)).second == false)
+        } else if (settings.insert(std::make_pair(std::make_pair(currentCategory, setting), value)).second == false) {
             fail(std::format("duplicate setting: [{}] {}", currentCategory, setting));
+        }
     }
 }
 
@@ -126,13 +134,15 @@ void Settings::SettingsFileParser::saveSettingsFile(
         if (emptyLineQueued) {
             emptyLineQueued = false;
             // We're still going through the current category, so we should copy it.
-            if (currentCategory.empty() || istream.eof() || line[i] != '[')
+            if (currentCategory.empty() || istream.eof() || line[i] != '[') {
                 ostream << std::endl;
+            }
         }
 
         // Don't add additional newlines at the end of the file otherwise.
-        if (istream.eof())
+        if (istream.eof()) {
             continue;
+        }
 
         // Queue entirely blank lines to add them if desired.
         if (!skipWhiteSpace(i, line)) {
@@ -189,8 +199,9 @@ void Settings::SettingsFileParser::saveSettingsFile(
         }
 
         // Truncate trailing whitespace, since we're changing the file anayway.
-        if (!skipWhiteSpace(i, line))
+        if (!skipWhiteSpace(i, line)) {
             continue;
+        }
 
         // If we've found settings before the first category, something's wrong.  This
         // should never happen unless the player edited the file while playing, since
@@ -310,12 +321,13 @@ void Settings::SettingsFileParser::saveSettingsFile(
         // Written whole and synced, so a crash or a full disk leaves the old file and never a part.
         const Result<void, Platform::IoError> saved
             = Platform::writeWhole(file, ostream.view(), Platform::Durability::Synced);
-        if (!saved.isOk() && saved.error().mFailure == Platform::IoFailure::NotDurable)
+        if (!saved.isOk() && saved.error().mFailure == Platform::IoFailure::NotDurable) {
             Log(Debug::Warning) << "Wrote settings file " << file
                                 << ", which the system could not confirm on the disk: "
                                 << saved.error().mCode.message();
-        else if (!saved.isOk())
+        } else if (!saved.isOk()) {
             Log(Debug::Error) << "Failed to write settings file " << file << ": " << saved.error().mCode.message();
+        }
     }
 }
 

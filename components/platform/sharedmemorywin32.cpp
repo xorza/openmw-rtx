@@ -23,8 +23,9 @@ SharedMemory SharedMemory::create(std::string_view name, std::size_t size) {
     const std::uint64_t bytes = size;
     const HANDLE mapping = CreateFileMappingA(INVALID_HANDLE_VALUE, nullptr, PAGE_READWRITE,
         static_cast<DWORD>(bytes >> 32), static_cast<DWORD>(bytes), systemName(name).c_str());
-    if (mapping == nullptr)
+    if (mapping == nullptr) {
         return memory;
+    }
 
     void* const view = MapViewOfFile(mapping, FILE_MAP_ALL_ACCESS, 0, 0, size);
     if (view == nullptr) {
@@ -46,8 +47,9 @@ SharedMemory SharedMemory::open(std::string_view name, std::size_t size) {
     // The name lives as long as a handle to it does, so there is nothing to give up here.
     SharedMemory memory;
     const HANDLE mapping = OpenFileMappingA(FILE_MAP_ALL_ACCESS, FALSE, systemName(name).c_str());
-    if (mapping == nullptr)
+    if (mapping == nullptr) {
         return memory;
+    }
 
     void* const view = MapViewOfFile(mapping, FILE_MAP_ALL_ACCESS, 0, 0, size);
     if (view == nullptr) {
@@ -62,8 +64,9 @@ SharedMemory SharedMemory::open(std::string_view name, std::size_t size) {
 }
 
 void SharedMemory::unmap() noexcept {
-    if (mData == nullptr)
+    if (mData == nullptr) {
         return;
+    }
 
     UnmapViewOfFile(std::exchange(mData, nullptr));
     CloseHandle(std::exchange(mHandle, nullptr));

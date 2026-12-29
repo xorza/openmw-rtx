@@ -52,9 +52,10 @@ TEST(RtxHdrDisplayTest, aDisplayWithNothingOverWhiteIsNone) {
              HdrReport{ .mEnabled = true, .mWhiteLevel = 2.5f, .mHeadroom = infinity },
              // A white already at PQ's end leaves nothing over it.
              HdrReport{ .mEnabled = true, .mWhiteLevel = 125.0f, .mHeadroom = 5.0f },
-         })
+         }) {
         EXPECT_FALSE(hdrDisplayOf(report, NitScale::Absolute).has_value())
             << report.mEnabled << ' ' << report.mWhiteLevel << ' ' << report.mHeadroom;
+    }
 }
 
 /// No window has no properties, and no HDR.

@@ -94,15 +94,17 @@ public:
 
     ~ModelCache() {
         mBudget.leave(*this);
-        if (mKept)
+        if (mKept) {
             mBudget.remove(mBytes);
+        }
     }
 
     std::optional<std::uint64_t> oldestUnheld() override { return mKept ? std::optional(mUsed) : std::nullopt; }
 
     bool evictOldest(const std::uint64_t used) override {
-        if (!mKept || used != mUsed)
+        if (!mKept || used != mUsed) {
             return false;
+        }
         mKept = false;
         mBudget.remove(mBytes);
         return true;

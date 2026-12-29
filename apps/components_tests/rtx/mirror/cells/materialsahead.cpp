@@ -93,11 +93,12 @@ protected:
         const TextureTable& textures = mScene.textures();
         HoldTier tier = HoldTier::Unheld;
         std::uint32_t live = 0;
-        for (std::uint32_t at = 0; at < textures.getRows().size(); ++at)
+        for (std::uint32_t at = 0; at < textures.getRows().size(); ++at) {
             if (textures.isLive(TextureIndex(at))) {
                 tier = textures.getTier(TextureIndex(at));
                 ++live;
             }
+        }
         EXPECT_EQ(live, 1u);
         return tier;
     }
@@ -157,18 +158,21 @@ TEST_F(RtxMaterialsAheadTest, aModelToldIsHeldHiddenAheadOfTheWalkThatMeetsIt) {
     EXPECT_EQ(adopted.mMaterialsAdded, 2u);
     EXPECT_EQ(model->referenceCount(), 2) << "held once, and what was read of it given back";
     std::uint32_t hidden = 0;
-    for (std::uint32_t at = 0; at < mScene.materials().getRows().size(); ++at)
-        if (mScene.materials().isLive(MaterialIndex(at)))
+    for (std::uint32_t at = 0; at < mScene.materials().getRows().size(); ++at) {
+        if (mScene.materials().isLive(MaterialIndex(at))) {
             hidden += mScene.materials().getTier(MaterialIndex(at)) == HoldTier::Hidden ? 1 : 0;
+        }
+    }
     EXPECT_EQ(hidden, 2u);
     std::uint32_t textures = 0;
-    for (std::uint32_t at = 0; at < mScene.textures().getRows().size(); ++at)
+    for (std::uint32_t at = 0; at < mScene.textures().getRows().size(); ++at) {
         if (mScene.textures().isLive(TextureIndex(at))) {
             EXPECT_EQ(mScene.textures().getTier(TextureIndex(at)), HoldTier::Hidden);
             EXPECT_EQ(mScene.textures().getWant(TextureIndex(at)), sTextureLevels - 1)
                 << "asked at the coarsest footprint, which its floor answers";
             ++textures;
         }
+    }
     EXPECT_EQ(textures, 2u);
 
     ahead().read(*model);
@@ -187,17 +191,20 @@ TEST_F(RtxMaterialsAheadTest, aModelToldIsHeldHiddenAheadOfTheWalkThatMeetsIt) {
     const ExtractionStats met = walk();
     EXPECT_EQ(met.mMaterialsAdded, 0u) << "the walk read again a surface held ahead";
     EXPECT_EQ(met.mInstances, 3u);
-    for (std::uint32_t at = 0; at < mScene.textures().getRows().size(); ++at)
+    for (std::uint32_t at = 0; at < mScene.textures().getRows().size(); ++at) {
         if (mScene.textures().isLive(TextureIndex(at))) {
             EXPECT_EQ(mScene.textures().getTier(TextureIndex(at)), HoldTier::Shown);
             EXPECT_EQ(mScene.textures().getWant(TextureIndex(at)), 0u) << "what the walk places asks the rest";
         }
+    }
 
     mRoot->removeChild(clone);
     walk();
-    for (std::uint32_t at = 0; at < mScene.textures().getRows().size(); ++at)
-        if (mScene.textures().isLive(TextureIndex(at)))
+    for (std::uint32_t at = 0; at < mScene.textures().getRows().size(); ++at) {
+        if (mScene.textures().isLive(TextureIndex(at))) {
             EXPECT_EQ(mScene.textures().getTier(TextureIndex(at)), HoldTier::Hidden);
+        }
+    }
 }
 
 /// **A model told holds its flipbook's every frame, though nothing turns it**: a quad whose map a
@@ -209,8 +216,9 @@ TEST_F(RtxMaterialsAheadTest, aModelToldIsHeldHiddenAheadOfTheWalkThatMeetsIt) {
 TEST_F(RtxMaterialsAheadTest, aModelToldHoldsItsFlipbooksEveryFrame) {
     std::vector<osg::ref_ptr<osg::Texture2D>> frames;
     frames.reserve(4);
-    for (std::uint32_t at = 0; at < 4; ++at)
+    for (std::uint32_t at = 0; at < 4; ++at) {
         frames.push_back(new osg::Texture2D(makeImage("textures/water" + std::to_string(at) + ".dds", 64, 64)));
+    }
 
     osg::ref_ptr<osg::Group> model = new osg::Group;
     paint(*model->getOrCreateStateSet(), *makeImage("textures/water_rest.dds", 64, 64));
@@ -232,9 +240,10 @@ TEST_F(RtxMaterialsAheadTest, aModelToldHoldsItsFlipbooksEveryFrame) {
     EXPECT_EQ(mScene.materials().getRows()[MaterialIndex(0)].mDiffuse, TextureIndex(4));
     const std::span<const MaterialFrame> held = mScene.materials().getFrames(MaterialIndex(0));
     ASSERT_EQ(held.size(), 4u);
-    for (std::uint32_t at = 0; at < 4; ++at)
+    for (std::uint32_t at = 0; at < 4; ++at) {
         EXPECT_EQ(held[at], (MaterialFrame{ .mTexture = TextureIndex(at), .mUnit = std::uint8_t{ 0 } }))
             << "frame " << at;
+    }
 
     osg::ref_ptr<osg::MatrixTransform> clone = new osg::MatrixTransform;
     clone->addChild(model);
@@ -263,11 +272,13 @@ TEST_F(RtxMaterialsAheadTest, theModelsHeldAreBoundedAndTheOneToldLongestAgoGoes
     follow(*mRoot);
     std::vector<osg::ref_ptr<osg::Group>> models;
     models.reserve(MaterialsAhead::sModelsMost + 3);
-    for (std::size_t at = 0; at < MaterialsAhead::sModelsMost + 3; ++at)
+    for (std::size_t at = 0; at < MaterialsAhead::sModelsMost + 3; ++at) {
         models.push_back(modelOf("textures/one.dds"));
+    }
 
-    for (std::size_t at = 0; at < 40; ++at)
+    for (std::size_t at = 0; at < 40; ++at) {
         ahead().read(*models[at]);
+    }
     walk();
     EXPECT_EQ(ahead().count(), (Counts{ .mModelsHeld = 32, .mMaterialsHeld = 32, .mModelsWaiting = 8 }));
     walk();
@@ -275,16 +286,18 @@ TEST_F(RtxMaterialsAheadTest, theModelsHeldAreBoundedAndTheOneToldLongestAgoGoes
 
     for (std::size_t at = 40; at < MaterialsAhead::sModelsMost; ++at) {
         ahead().read(*models[at]);
-        if (at % 32 == 31)
+        if (at % 32 == 31) {
             walk();
+        }
     }
     walk();
     ASSERT_EQ(ahead().count(), (Counts{ .mModelsHeld = 1024, .mMaterialsHeld = 1024 }));
     EXPECT_EQ(textureTier(), HoldTier::Hidden);
 
     ahead().read(*models[0]);
-    for (std::size_t at = MaterialsAhead::sModelsMost; at < models.size(); ++at)
+    for (std::size_t at = MaterialsAhead::sModelsMost; at < models.size(); ++at) {
         ahead().read(*models[at]);
+    }
     walk();
     EXPECT_EQ(ahead().count(), (Counts{ .mModelsHeld = 1024, .mMaterialsHeld = 1024 }));
 
@@ -292,8 +305,9 @@ TEST_F(RtxMaterialsAheadTest, theModelsHeldAreBoundedAndTheOneToldLongestAgoGoes
     EXPECT_EQ(ahead().count().mModelsWaiting, 0u) << "the model told again was let go of";
     ahead().read(*models[4]);
     EXPECT_EQ(ahead().count().mModelsWaiting, 0u) << "the fifth told was let go of";
-    for (const std::size_t gone : { 1u, 2u, 3u })
+    for (const std::size_t gone : { 1u, 2u, 3u }) {
         ahead().read(*models[gone]);
+    }
     EXPECT_EQ(ahead().count().mModelsWaiting, 3u) << "the three told longest ago, read anew";
     walk();
     EXPECT_EQ(ahead().count(), (Counts{ .mModelsHeld = 1024, .mMaterialsHeld = 1024 }));

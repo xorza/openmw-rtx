@@ -64,18 +64,22 @@ bool takeShape(std::span<const std::byte>& from, Resource::HeaderShape& shape) {
         || !ContentBytes::take(from, shape.mDepth) || !ContentBytes::take(from, internalFormat)
         || !ContentBytes::take(from, pixelFormat) || !ContentBytes::take(from, dataType)
         || !ContentBytes::take(from, shape.mPacking) || !ContentBytes::take(from, shape.mRowLength)
-        || !ContentBytes::take(from, origin) || !ContentBytes::takeRun(from, shape.mMipmaps))
+        || !ContentBytes::take(from, origin) || !ContentBytes::takeRun(from, shape.mMipmaps)) {
         return false;
+    }
     if (shape.mWidth <= 0 || shape.mHeight <= 0 || shape.mDepth <= 0 || shape.mRowLength < 0
-        || origin > static_cast<std::uint8_t>(osg::Image::TOP_LEFT))
+        || origin > static_cast<std::uint8_t>(osg::Image::TOP_LEFT)) {
         return false;
-    if (shape.mPacking != 1 && shape.mPacking != 2 && shape.mPacking != 4 && shape.mPacking != 8)
+    }
+    if (shape.mPacking != 1 && shape.mPacking != 2 && shape.mPacking != 4 && shape.mPacking != 8) {
         return false;
+    }
     const std::uint32_t levels
         = levelsTo1x1(static_cast<std::uint32_t>(shape.mWidth), static_cast<std::uint32_t>(shape.mHeight));
     if (shape.mMipmaps.size() >= levels || (!shape.mMipmaps.empty() && shape.mMipmaps.front() == 0)
-        || std::ranges::adjacent_find(shape.mMipmaps, std::greater_equal<>{}) != shape.mMipmaps.end())
+        || std::ranges::adjacent_find(shape.mMipmaps, std::greater_equal<>{}) != shape.mMipmaps.end()) {
         return false;
+    }
     shape.mInternalFormat = internalFormat;
     shape.mPixelFormat = pixelFormat;
     shape.mDataType = dataType;
@@ -100,8 +104,9 @@ void putRecord(Misc::ByteBuffer& into, const SourceRecord& record) {
 bool takeRecord(std::span<const std::byte>& from, SourceRecord& record) {
     if (!takeShape(from, record.mShape) || !ContentBytes::take(from, record.mFacts.mFile.mHash[0])
         || !ContentBytes::take(from, record.mFacts.mFile.mHash[1]) || from.size() < sFactsBytes
-        || !ContentCodec<ImageFacts>::decode(from.first(sFactsBytes), record.mFacts.mFacts))
+        || !ContentCodec<ImageFacts>::decode(from.first(sFactsBytes), record.mFacts.mFacts)) {
         return false;
+    }
     from = from.subspan(sFactsBytes);
     return true;
 }
@@ -109,8 +114,9 @@ bool takeRecord(std::span<const std::byte>& from, SourceRecord& record) {
 /// **A name no path of the game's spells is no index**, as the manifest refuses one.
 bool takePath(std::span<const std::byte>& from, std::string& path) {
     std::vector<char> name;
-    if (!ContentBytes::takeRun(from, name))
+    if (!ContentBytes::takeRun(from, name)) {
         return false;
+    }
     path.assign(name.begin(), name.end());
     return VFS::Path::isNormalized(path);
 }
@@ -119,12 +125,14 @@ bool takePath(std::span<const std::byte>& from, std::string& path) {
 SourceIndex::SourceIndex(const std::filesystem::path& path) {
     Misc::ByteBuffer bytes;
     std::optional<std::span<const std::byte>> body = RecordFile::read(path, sKind, signatureNow(), bytes);
-    if (!body.has_value())
+    if (!body.has_value()) {
         return;
+    }
     std::optional<StampedRecords<SourceRecord>> read
         = StampedRecords<SourceRecord>::decode(*body, takePath, takeRecord);
-    if (!read.has_value() || !body->empty())
+    if (!read.has_value() || !body->empty()) {
         return;
+    }
     mRecords = std::move(*read);
     mLaidBytes = bytes.size();
 }

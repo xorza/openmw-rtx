@@ -217,8 +217,9 @@ TEST_F(RtxTextureArrayTest, aLoadsStagingStaysAtTheKeptSize) {
     ASSERT_EQ(large.mBytes.size(), std::size_t{ 16 } << 20);
     ASSERT_EQ(sStagingKept, VkDeviceSize{ 64 } << 20) << "the arithmetic above is written against this";
     std::vector<TextureData> arrived(sFiles, large.mData);
-    for (std::uint32_t slot = 0; slot < sFiles; ++slot)
+    for (std::uint32_t slot = 0; slot < sFiles; ++slot) {
         arrived[slot].mSlot = TextureIndex(slot);
+    }
 
     const std::span<const ResidencyOp> ops = operationsFor(arrived);
     const std::size_t blocks = pool.getStaging().getBlockCount();
@@ -272,9 +273,10 @@ TEST_F(RtxTextureArrayTest, aNormalMapMovedKeepsItsSpread) {
     };
     const auto spreadOf = [&](const Texture& texture) {
         std::vector<std::vector<std::uint8_t>> levels(texture.getCompanion().getMipLevels());
-        for (std::uint32_t level = 0; level < levels.size(); ++level)
+        for (std::uint32_t level = 0; level < levels.size(); ++level) {
             readImage(device.getPool(), texture.getCompanion(), VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL, levels[level],
                 level);
+        }
         return levels;
     };
 

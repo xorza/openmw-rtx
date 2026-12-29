@@ -31,10 +31,11 @@ CSVRender::BrushDraw::BrushDraw(osg::ref_ptr<osg::Group> parentNode, bool textur
     mBrushDrawNode->getOrCreateStateSet()->setMode(GL_DEPTH_TEST, osg::StateAttribute::OFF);
     mBrushDrawNode->getOrCreateStateSet()->setRenderBinDetails(11, "RenderBin");
     mParentNode->addChild(mBrushDrawNode);
-    if (mTextureMode)
+    if (mTextureMode) {
         mLandSizeFactor = static_cast<float>(ESM::Land::REAL_SIZE) / static_cast<float>(ESM::Land::LAND_TEXTURE_SIZE);
-    else
+    } else {
         mLandSizeFactor = static_cast<float>(ESM::Land::REAL_SIZE) / static_cast<float>(ESM::Land::LAND_SIZE - 1);
+    }
 }
 
 CSVRender::BrushDraw::~BrushDraw() {
@@ -210,8 +211,9 @@ void CSVRender::BrushDraw::buildCustomGeometry(const float& radius, const osg::V
 }
 
 void CSVRender::BrushDraw::update(osg::Vec3d point, std::int32_t brushSize, CSVWidget::BrushShape toolShape) {
-    if (mBrushDrawNode->containsNode(mGeometry))
+    if (mBrushDrawNode->containsNode(mGeometry)) {
         mBrushDrawNode->removeChild(mGeometry);
+    }
     float radius = (mLandSizeFactor * static_cast<float>(brushSize)) / 2;
     osg::Vec3d snapToGridPoint = point;
     if (mTextureMode) {
@@ -246,6 +248,7 @@ void CSVRender::BrushDraw::update(osg::Vec3d point, std::int32_t brushSize, CSVW
 }
 
 void CSVRender::BrushDraw::hide() {
-    if (mBrushDrawNode->containsNode(mGeometry))
+    if (mBrushDrawNode->containsNode(mGeometry)) {
         mBrushDrawNode->removeChild(mGeometry);
+    }
 }

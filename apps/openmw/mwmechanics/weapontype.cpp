@@ -23,15 +23,16 @@ MWWorld::ContainerStoreIterator getActiveWeapon(const MWWorld::Ptr& actor, ESM::
 
     if (stats.getDrawState() == MWMechanics::DrawState::Weapon) {
         MWWorld::ContainerStoreIterator weapon = inv.getSlot(MWWorld::InventoryStore::Slot_CarriedRight);
-        if (weapon == inv.end())
+        if (weapon == inv.end()) {
             *weaponTypeId = ESM::WeaponType::HandToHand;
-        else {
+        } else {
             auto type = weapon->getType();
             if (type == ESM::Weapon::sRecordId) {
                 const MWWorld::LiveCellRef<ESM::Weapon>* ref = weapon->get<ESM::Weapon>();
                 *weaponTypeId = ref->mBase->mData.mType;
-            } else if (type == ESM::Lockpick::sRecordId || type == ESM::Probe::sRecordId)
+            } else if (type == ESM::Lockpick::sRecordId || type == ESM::Probe::sRecordId) {
                 *weaponTypeId = ESM::WeaponType::PickProbe;
+            }
         }
 
         return weapon;
@@ -42,8 +43,9 @@ MWWorld::ContainerStoreIterator getActiveWeapon(const MWWorld::Ptr& actor, ESM::
 
 const ESM::WeaponType* getWeaponType(ESM::RefId weaponTypeId) {
     const auto& weaponTypes = MWBase::Environment::get().getESMStore()->get<ESM::WeaponType>();
-    if (const ESM::WeaponType* result = weaponTypes.search(weaponTypeId))
+    if (const ESM::WeaponType* result = weaponTypes.search(weaponTypeId)) {
         return result;
+    }
     return weaponTypes.find(ESM::WeaponType::ShortBladeOneHand);
 }
 
@@ -61,8 +63,9 @@ std::vector<std::string_view> getAllWeaponTypeShortGroups() {
     std::set<std::string_view> shortGroupSet;
     for (const ESM::WeaponType& type : MWBase::Environment::get().getESMStore()->get<ESM::WeaponType>()) {
         std::string_view shortGroup = type.mShortGroup;
-        if (!shortGroup.empty())
+        if (!shortGroup.empty()) {
             shortGroupSet.insert(shortGroup);
+        }
     }
 
     return std::vector<std::string_view>(shortGroupSet.begin(), shortGroupSet.end());

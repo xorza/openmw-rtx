@@ -24,17 +24,19 @@ void loadIdImpl(ESMReader& esm, bool wideRefNum, CellRef& cellRef) {
     // the following refs are part of a "temp refs" section. A temp ref is not being tracked by the moved
     // references system. Its only purpose is a performance optimization for "immovable" things. We don't need
     // this, and it's problematic anyway, because any item can theoretically be moved by a script.
-    if (esm.isNextSub("NAM0"))
+    if (esm.isNextSub("NAM0")) {
         esm.skipHSub();
+    }
 
     if constexpr (load) {
         cellRef.blank();
         cellRef.mRefNum = esm.getFormId(wideRefNum);
         cellRef.mRefID = esm.getHNORefId("NAME");
 
-        if (cellRef.mRefID.empty())
+        if (cellRef.mRefID.empty()) {
             Log(Debug::Warning) << "Warning: got CellRef with empty RefId in " << esm.getName() << " 0x" << std::hex
                                 << esm.getFileOffset();
+        }
     } else {
         esm.getFormId(wideRefNum);
         esm.skipHNORefId("NAME");
@@ -44,28 +46,32 @@ void loadIdImpl(ESMReader& esm, bool wideRefNum, CellRef& cellRef) {
 template <bool load>
 void loadDataImpl(ESMReader& esm, bool& isDeleted, CellRef& cellRef) {
     const auto getRefIdOrSkip = [&](ESM::RefId& refId) {
-        if constexpr (load)
+        if constexpr (load) {
             refId = esm.getRefId();
-        else
+        } else {
             esm.skipHRefId();
+        }
     };
 
     const auto getHStringOrSkip = [&](std::string& value) {
-        if constexpr (load)
+        if constexpr (load) {
             value = esm.getHString();
-        else
+        } else {
             esm.skipHString();
+        }
     };
 
     const auto getHTOrSkip = [&](auto& value) {
-        if constexpr (load)
+        if constexpr (load) {
             esm.getHT(value);
-        else
+        } else {
             esm.skipHT<std::decay_t<decltype(value)>>();
+        }
     };
 
-    if constexpr (load)
+    if constexpr (load) {
         isDeleted = false;
+    }
 
     bool isLoaded = false;
     while (!isLoaded && esm.hasMoreSubs()) {
@@ -76,18 +82,20 @@ void loadDataImpl(ESMReader& esm, bool& isDeleted, CellRef& cellRef) {
                 break;
             case fourCC("XSCL"):
                 getHTOrSkip(cellRef.mScale);
-                if constexpr (load)
+                if constexpr (load) {
                     cellRef.mScale = std::clamp(cellRef.mScale, 0.5f, 2.0f);
+                }
                 break;
             case fourCC("ANAM"):
                 getRefIdOrSkip(cellRef.mOwner);
                 break;
             case fourCC("BNAM"):
                 // Stored as a plain string in all format versions
-                if constexpr (load)
+                if constexpr (load) {
                     cellRef.mGlobalVariable = ESM::RefId::stringRefId(esm.getHStringView());
-                else
+                } else {
                     esm.skipHString();
+                }
                 break;
             case fourCC("XSOL"):
                 getRefIdOrSkip(cellRef.mSoul);
@@ -111,8 +119,9 @@ void loadDataImpl(ESMReader& esm, bool& isDeleted, CellRef& cellRef) {
                 if constexpr (load) {
                     esm.getSubComposite(cellRef.mDoorDest);
                     cellRef.mTeleport = true;
-                } else
+                } else {
                     esm.skipHSub();
+                }
                 break;
             case fourCC("DNAM"):
                 getHStringOrSkip(cellRef.mDestCell);
@@ -127,10 +136,11 @@ void loadDataImpl(ESMReader& esm, bool& isDeleted, CellRef& cellRef) {
                 getRefIdOrSkip(cellRef.mTrap);
                 break;
             case fourCC("DATA"):
-                if constexpr (load)
+                if constexpr (load) {
                     esm.getSubComposite(cellRef.mPos);
-                else
+                } else {
                     esm.skipHSub();
+                }
                 break;
             case fourCC("NAM0"): {
                 esm.skipHSub();
@@ -138,8 +148,9 @@ void loadDataImpl(ESMReader& esm, bool& isDeleted, CellRef& cellRef) {
             }
             case SREC_DELE:
                 esm.skipHSub();
-                if constexpr (load)
+                if constexpr (load) {
                     isDeleted = true;
+                }
                 break;
             default:
                 esm.cacheSubName();
@@ -149,12 +160,14 @@ void loadDataImpl(ESMReader& esm, bool& isDeleted, CellRef& cellRef) {
     }
 
     if constexpr (load) {
-        if (esm.getFormatVersion() == DefaultFormatVersion) // loading a content file
+        if (esm.getFormatVersion() == DefaultFormatVersion) { // loading a content file
             cellRef.mIsLocked = !cellRef.mKey.empty() || cellRef.mLockLevel > 0;
-        else
+        } else {
             cellRef.mIsLocked = cellRef.mLockLevel > 0;
-        if (cellRef.mLockLevel == ZeroLock)
+        }
+        if (cellRef.mLockLevel == ZeroLock) {
             cellRef.mLockLevel = 0;
+        }
     }
 }
 } // namespace
@@ -186,8 +199,9 @@ void CellRef::save(ESMWriter& esm, bool wideRefNum, bool inInventory, bool isDel
         esm.writeHNT("XSCL", std::clamp(mScale, 0.5f, 2.0f));
     }
 
-    if (!inInventory)
+    if (!inInventory) {
         esm.writeHNOCRefId("ANAM", mOwner);
+    }
 
     esm.writeHNOCString("BNAM", mGlobalVariable.getRefIdString());
     esm.writeHNOCRefId("XSOL", mSoul);
@@ -199,14 +213,17 @@ void CellRef::save(ESMWriter& esm, bool wideRefNum, bool inInventory, bool isDel
         }
     }
 
-    if (mEnchantmentCharge != -1)
+    if (mEnchantmentCharge != -1) {
         esm.writeHNT("XCHG", mEnchantmentCharge);
+    }
 
-    if (mChargeInt != -1)
+    if (mChargeInt != -1) {
         esm.writeHNT("INTV", mChargeInt);
+    }
 
-    if (mCount != 1)
+    if (mCount != 1) {
         esm.writeHNT("NAM9", mCount);
+    }
 
     if (!inInventory && mTeleport) {
         esm.writeNamedComposite("DODT", mDoorDest);
@@ -216,19 +233,22 @@ void CellRef::save(ESMWriter& esm, bool wideRefNum, bool inInventory, bool isDel
     if (!inInventory) {
         if (mIsLocked) {
             std::int32_t lockLevel = mLockLevel;
-            if (lockLevel == 0)
+            if (lockLevel == 0) {
                 lockLevel = ZeroLock;
+            }
             esm.writeHNT("FLTV", lockLevel);
             esm.writeHNOCRefId("KNAM", mKey);
         }
         esm.writeHNOCRefId("TNAM", mTrap);
     }
 
-    if (mReferenceBlocked != -1)
+    if (mReferenceBlocked != -1) {
         esm.writeHNT("UNAM", mReferenceBlocked);
+    }
 
-    if (!inInventory)
+    if (!inInventory) {
         esm.writeNamedComposite("DATA", mPos);
+    }
 }
 
 void CellRef::blank() {

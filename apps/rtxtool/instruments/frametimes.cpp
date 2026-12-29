@@ -43,13 +43,15 @@ double FrameTimes::getLowRate() const {
 Result<void, std::string> writeFrameTimes(const std::filesystem::path& path, const FrameSamples& samples) {
     std::ostringstream file;
 
-    for (const Rtx::Timing timing : Rtx::sTimings.values())
+    for (const Rtx::Timing timing : Rtx::sTimings.values()) {
         file << (Rtx::indexOf(timing) == 0 ? "" : " ") << Rtx::sTimings.name(timing);
+    }
     file << '\n';
 
     for (std::uint32_t frame = 0; frame < samples.size(); ++frame) {
-        for (const Rtx::Timing timing : Rtx::sTimings.values())
+        for (const Rtx::Timing timing : Rtx::sTimings.values()) {
             file << (Rtx::indexOf(timing) == 0 ? "" : " ") << std::format("{:.3f}", samples.at(timing)[frame]);
+        }
         file << '\n';
     }
 
@@ -87,15 +89,17 @@ std::size_t mostRuns(const std::uint32_t frames) {
 
 void GpuBreakdown::reserve(const std::uint32_t frames) {
     mReserved = frames;
-    for (ZoneRow& row : mRows)
+    for (ZoneRow& row : mRows) {
         row.mTimes.reserve(frames);
+    }
     mZones.reserve(mRows.size());
     reserveReadings();
 }
 
 void GpuBreakdown::reserveReadings() {
-    if (mCounterNames.empty())
+    if (mCounterNames.empty()) {
         return;
+    }
     mReadings.reserve(mostRuns(mReserved) * mCounterNames.size());
     mRunRows.reserve(mostRuns(mReserved));
     mColumn.reserve(mostRuns(mReserved));
@@ -144,9 +148,9 @@ void GpuBreakdown::add(std::span<const Rtx::GpuSpan> spans, const std::span<cons
         // One sample a frame whatever a frame opened the zone: a pass recorded in batches opens its zone
         // several times over one frame, and a row longer than the run reported a zone on more frames than
         // there were (`tlas 0.24 on 620 of 601`).
-        if (row.mSeen == mFrames)
+        if (row.mSeen == mFrames) {
             row.mTimes.back() += span.mMs;
-        else {
+        } else {
             row.mTimes.push_back(span.mMs);
             row.mSeen = mFrames;
         }
@@ -160,8 +164,9 @@ std::span<const GpuZone> GpuBreakdown::summariseZones() {
         ZoneRow& row = mRows[at];
 
         // A zone an earlier stop met and this one did not.
-        if (row.mTimes.empty())
+        if (row.mTimes.empty()) {
             continue;
+        }
 
         const double spent = std::accumulate(row.mTimes.begin(), row.mTimes.end(), 0.0);
 
@@ -176,9 +181,12 @@ std::span<const GpuZone> GpuBreakdown::summariseZones() {
         const std::size_t counters = mCounterNames.size();
         for (std::size_t counter = 0; counter < counters && !mRunRows.empty(); ++counter) {
             mColumn.clear();
-            for (std::size_t run = 0; run < mRunRows.size(); ++run)
-                if (const double read = mReadings[run * counters + counter]; mRunRows[run] == at && std::isfinite(read))
+            for (std::size_t run = 0; run < mRunRows.size(); ++run) {
+                if (const double read = mReadings[run * counters + counter];
+                    mRunRows[run] == at && std::isfinite(read)) {
                     mColumn.push_back(read);
+                }
+            }
             zone.mCounters[counter]
                 = mColumn.empty() ? std::numeric_limits<double>::quiet_NaN() : summarise(mColumn).mMedian;
         }
@@ -196,8 +204,9 @@ std::span<const GpuZone> GpuBreakdown::summariseZones() {
 std::string describeTimings(const std::array<FrameTimes, Rtx::sTimingCount>& rows) {
     constexpr std::string_view sUnit = " ms";
     std::size_t width = 0;
-    for (const Rtx::Timing timing : Rtx::sTimings.values())
+    for (const Rtx::Timing timing : Rtx::sTimings.values()) {
         width = std::max(width, Rtx::sTimings.name(timing).size() + sUnit.size());
+    }
 
     std::string table = std::format("  {:<{}}{:>9}{:>10}{:>10}{:>10}{:>10}{:>10}\n", "", width + 1, "median", "mean",
         "p95", "p99", "best", "worst");
@@ -212,8 +221,9 @@ std::string describeTimings(const std::array<FrameTimes, Rtx::sTimingCount>& row
 
 std::string describeZone(const GpuZone& zone) {
     // **To the microsecond**: a pass of four of them read "0.00" at two places, the same as one that never ran.
-    if (zone.isEveryFrame())
+    if (zone.isEveryFrame()) {
         return std::format("{} {:.3f}", Rtx::sFrameZoneNames.name(zone.mZone), zone.mShareMs);
+    }
 
     // What it cost when it ran, and how rarely — the two figures the share is the product of,
     // and without them a pass that stalls a frame every sixty of them reads as a rounding
@@ -223,12 +233,14 @@ std::string describeZone(const GpuZone& zone) {
 }
 
 std::string describeZones(std::span<const GpuZone> zones) {
-    if (zones.empty())
+    if (zones.empty()) {
         return {};
+    }
 
     std::string row = "  gpu ms  ";
-    for (const GpuZone& zone : zones)
+    for (const GpuZone& zone : zones) {
         row += "  " + describeZone(zone);
+    }
 
     return row + "\n";
 }
@@ -238,38 +250,46 @@ namespace
 /// A counter's reading in a column of eleven: a count of waves or instructions runs to
 /// hundreds of millions, which a fixed point would print at eleven digits before its own.
 std::string compactCounter(const double value) {
-    if (!std::isfinite(value))
+    if (!std::isfinite(value)) {
         return "-";
+    }
     const double size = std::abs(value);
-    if (size >= 1e9)
+    if (size >= 1e9) {
         return std::format("{:.2f}G", value / 1e9);
-    if (size >= 1e6)
+    }
+    if (size >= 1e6) {
         return std::format("{:.2f}M", value / 1e6);
-    if (size >= 1e4)
+    }
+    if (size >= 1e4) {
         return std::format("{:.2f}k", value / 1e3);
+    }
     return std::format("{:.2f}", value);
 }
 } // namespace
 
 std::string describeCounters(const std::span<const GpuZone> zones, const std::span<const std::string> names) {
-    if (names.empty() || zones.empty())
+    if (names.empty() || zones.empty()) {
         return {};
+    }
 
     constexpr std::string_view sHeading = "counters, median a run";
     std::size_t width = sHeading.size();
-    for (const std::string& name : names)
+    for (const std::string& name : names) {
         width = std::max(width, name.size());
+    }
 
     const std::span<const GpuZone> shown = zones.first(std::min(zones.size(), sCounterZones));
     std::string table = std::format("  {:<{}}", sHeading, width + 1);
-    for (const GpuZone& zone : shown)
+    for (const GpuZone& zone : shown) {
         table += std::format("{:>11}", Rtx::sFrameZoneNames.name(zone.mZone));
+    }
     table += '\n';
 
     for (std::size_t counter = 0; counter < names.size(); ++counter) {
         table += std::format("  {:<{}}", names[counter], width + 1);
-        for (const GpuZone& zone : shown)
+        for (const GpuZone& zone : shown) {
             table += std::format("{:>11}", compactCounter(zone.mCounters[counter]));
+        }
         table += '\n';
     }
     return table;

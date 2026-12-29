@@ -9,8 +9,9 @@
 namespace ESM
 {
 void FogState::load(ESMReader& esm) {
-    if (esm.isNextSub("BOUN"))
+    if (esm.isNextSub("BOUN")) {
         esm.getHT(mBounds.mMinX, mBounds.mMinY, mBounds.mMaxX, mBounds.mMaxY);
+    }
     esm.getHNOT(mNorthMarkerAngle, "ANGL");
     if (!esm.getHNOT("CNTR", mCenterX, mCenterY)) {
         mCenterX = (mBounds.mMinX + mBounds.mMaxX) / 2;

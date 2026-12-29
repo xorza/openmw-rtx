@@ -171,14 +171,18 @@ void CSVWidget::TextureBrushWindow::setBrushSize(std::int32_t brushSize) {
 }
 
 void CSVWidget::TextureBrushWindow::setBrushShape() {
-    if (mButtonPoint->isChecked())
+    if (mButtonPoint->isChecked()) {
         mBrushShape = CSVWidget::BrushShape_Point;
-    if (mButtonSquare->isChecked())
+    }
+    if (mButtonSquare->isChecked()) {
         mBrushShape = CSVWidget::BrushShape_Square;
-    if (mButtonCircle->isChecked())
+    }
+    if (mButtonCircle->isChecked()) {
         mBrushShape = CSVWidget::BrushShape_Circle;
-    if (mButtonCustom->isChecked())
+    }
+    if (mButtonCustom->isChecked()) {
         mBrushShape = CSVWidget::BrushShape_Custom;
+    }
     emit passBrushShape(mBrushShape);
 }
 
@@ -193,8 +197,9 @@ QString CSVWidget::TextureBrushWindow::getBrushTextureLabel() const {
         return "Selected texture: " + QString::fromStdString(mBrushTexture.getRefIdString()) + " [" + textureName + "]";
     }
 
-    if (mBrushTexture.empty())
+    if (mBrushTexture.empty()) {
         return "Selected texture: No texture [" + QString::fromLatin1(ESM::Land::sDefaultTexture.value()) + "]";
+    }
 
     return "Invalid texture";
 }
@@ -279,8 +284,9 @@ void CSVWidget::SceneToolTextureBrush::updatePanel() {
         const std::int32_t index = landtexturesCollection.searchId(brushTexture);
         QString filename = "Invalid/deleted texture";
 
-        if (index != -1 && !landtexturesCollection.getRecord(index).isDeleted())
+        if (index != -1 && !landtexturesCollection.getRecord(index).isDeleted()) {
             filename = landtexturesCollection.getData(index, landTextureFilename).value<QString>();
+        }
 
         rows.push_back(QStringList{ QString::fromStdString(brushTexture.getRefIdString()), filename });
     }
@@ -290,18 +296,21 @@ void CSVWidget::SceneToolTextureBrush::updatePanel() {
     if (auto* table = mPanel->findChild<QTableWidget*>()) {
         // Last item in the first row is a remove button for a non-removable No texture row.
         // Remove its icon, it is a no-op anyway.
-        if (QTableWidgetItem* removeItem = table->item(0, table->columnCount() - 1))
+        if (QTableWidgetItem* removeItem = table->item(0, table->columnCount() - 1)) {
             removeItem->setIcon({});
+        }
     }
 }
 
 void CSVWidget::SceneToolTextureBrush::updateBrushHistory(ESM::RefId brushTexture) {
-    if (brushTexture.empty())
+    if (brushTexture.empty()) {
         return;
+    }
 
     mBrushHistory.insert(mBrushHistory.begin(), brushTexture);
-    if (mBrushHistory.size() > 5)
+    if (mBrushHistory.size() > 5) {
         mBrushHistory.pop_back();
+    }
 }
 
 void CSVWidget::SceneToolTextureBrush::selectRow(std::int32_t row) {
@@ -319,8 +328,9 @@ void CSVWidget::SceneToolTextureBrush::selectRow(std::int32_t row) {
 }
 
 void CSVWidget::SceneToolTextureBrush::removeRow(std::int32_t row) {
-    if (row == 0)
+    if (row == 0) {
         return;
+    }
 
     mBrushHistory.erase(mBrushHistory.begin() + row - 1);
     updatePanel();

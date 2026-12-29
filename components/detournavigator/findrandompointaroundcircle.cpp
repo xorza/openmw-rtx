@@ -13,8 +13,9 @@ std::optional<osg::Vec3f> findRandomPointAroundCircle(const dtNavMeshQuery& navM
     dtPolyRef startRef = 0;
     const dtStatus status
         = navMeshQuery.findNearestPoly(start.ptr(), halfExtents.ptr(), &queryFilter, &startRef, nullptr);
-    if (dtStatusFailed(status))
+    if (dtStatusFailed(status)) {
         return std::nullopt;
+    }
 
     dtPolyRef resultRef = 0;
     osg::Vec3f resultPosition;
@@ -22,8 +23,9 @@ std::optional<osg::Vec3f> findRandomPointAroundCircle(const dtNavMeshQuery& navM
     navMeshQuery.findRandomPointAroundCircle(
         startRef, start.ptr(), maxRadius, &queryFilter, prng, &resultRef, resultPosition.ptr());
 
-    if (resultRef == 0)
+    if (resultRef == 0) {
         return std::optional<osg::Vec3f>();
+    }
 
     return std::optional<osg::Vec3f>(resultPosition);
 }

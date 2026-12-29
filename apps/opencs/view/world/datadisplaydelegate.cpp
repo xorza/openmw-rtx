@@ -45,13 +45,15 @@ CSVWorld::DataDisplayDelegate::DataDisplayDelegate(const ValueList& values, Icon
     , mPixmapsColor(QApplication::palette().text().color())
     , mUiScale(static_cast<QGuiApplication*>(QGuiApplication::instance())->devicePixelRatio())
     , mSettingKey(pageName + '/' + settingName) {
-    if (parent)
+    if (parent) {
         parent->installEventFilter(this);
+    }
 
     buildPixmaps();
 
-    if (!pageName.empty())
+    if (!pageName.empty()) {
         updateDisplayMode(CSMPrefs::get()[pageName][settingName].toString());
+    }
 }
 
 bool CSVWorld::DataDisplayDelegate::eventFilter(QObject* target, QEvent* event) {
@@ -75,8 +77,9 @@ bool CSVWorld::DataDisplayDelegate::eventFilter(QObject* target, QEvent* event) 
 }
 
 void CSVWorld::DataDisplayDelegate::buildPixmaps() {
-    if (!mPixmaps.empty())
+    if (!mPixmaps.empty()) {
         mPixmaps.clear();
+    }
 
     auto it = mIcons.begin();
 
@@ -118,9 +121,9 @@ void CSVWorld::DataDisplayDelegate::paint(
     painter->save();
 
     // default to enum delegate's paint method for text-only conditions
-    if (mDisplayMode == Mode_TextOnly)
+    if (mDisplayMode == Mode_TextOnly) {
         EnumDelegate::paint(painter, option, index);
-    else {
+    } else {
         std::int32_t valueIndex = getValueIndex(index);
         if (valueIndex != -1) {
             paintIcon(painter, option, valueIndex);
@@ -152,19 +155,23 @@ void CSVWorld::DataDisplayDelegate::paintIcon(
 }
 
 void CSVWorld::DataDisplayDelegate::updateDisplayMode(const std::string& mode) {
-    if (mode == "Icon and Text")
+    if (mode == "Icon and Text") {
         mDisplayMode = Mode_IconAndText;
+    }
 
-    else if (mode == "Icon Only")
+    else if (mode == "Icon Only") {
         mDisplayMode = Mode_IconOnly;
+    }
 
-    else if (mode == "Text Only")
+    else if (mode == "Text Only") {
         mDisplayMode = Mode_TextOnly;
+    }
 }
 
 void CSVWorld::DataDisplayDelegate::settingChanged(const CSMPrefs::Setting* setting) {
-    if (*setting == mSettingKey)
+    if (*setting == mSettingKey) {
         updateDisplayMode(setting->toString());
+    }
 }
 
 void CSVWorld::DataDisplayDelegateFactory::add(

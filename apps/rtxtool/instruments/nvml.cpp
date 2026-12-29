@@ -38,9 +38,11 @@ bool load(const Platform::Library::ScopedHandle& library, Function& into, const 
 Nvml::Nvml(const Rtx::PciAddress& card) {
     static_assert(sizeof(RawSample) == 32, "nvmlProcessUtilizationSample_t is thirty-two bytes");
 
-    for (const char* const name : sLibraryNames)
-        if (mLibrary = Platform::Library::ScopedHandle(Platform::Library::open(name)); mLibrary.isOpen())
+    for (const char* const name : sLibraryNames) {
+        if (mLibrary = Platform::Library::ScopedHandle(Platform::Library::open(name)); mLibrary.isOpen()) {
             break;
+        }
+    }
 
     if (!mLibrary.isOpen()) {
         mAbsence = "the driver's management library did not load";
@@ -92,19 +94,22 @@ Nvml::Nvml(const Rtx::PciAddress& card) {
         return;
     }
 
-    for (std::size_t at = 0; at < count; ++at)
+    for (std::size_t at = 0; at < count; ++at) {
         mCursor = std::max(mCursor, mScratch[at].mStamp);
+    }
 }
 
 GpuClock Nvml::readClock() const {
-    if (!isOpen())
+    if (!isOpen()) {
         return GpuClock{};
+    }
 
     // Each field but the core clock is what its own call answered: a refused call must not lose the core clock
     // the frame times are read against.
     std::uint32_t core = 0;
-    if (mClockInfo(mDevice, sGraphicsClock, &core) != sSuccess)
+    if (mClockInfo(mDevice, sGraphicsClock, &core) != sSuccess) {
         return GpuClock{};
+    }
 
     std::uint32_t memory = 0;
     std::uint32_t temperature = 0;
@@ -134,20 +139,23 @@ Nvml::Return Nvml::fetch(std::uint32_t& count) {
         return sSuccess;
     }
 
-    if (went != sSuccess)
+    if (went != sSuccess) {
         count = 0;
+    }
 
     return went;
 }
 
 void Nvml::readSamples(std::vector<CardSample>& into) {
     into.clear();
-    if (mProcessUtilization == nullptr)
+    if (mProcessUtilization == nullptr) {
         return;
+    }
 
     std::uint32_t count = 0;
-    if (fetch(count) != sSuccess)
+    if (fetch(count) != sSuccess) {
         return;
+    }
 
     std::uint64_t newest = mCursor;
     for (std::size_t at = 0; at < count; ++at) {
@@ -155,8 +163,9 @@ void Nvml::readSamples(std::vector<CardSample>& into) {
 
         // The driver hands back the sample at the cursor itself; skipping it keeps the read the cursor came
         // from from being counted twice.
-        if (raw.mStamp <= mCursor)
+        if (raw.mStamp <= mCursor) {
             continue;
+        }
 
         into.push_back(CardSample{ .mPid = raw.mPid, .mStamp = raw.mStamp, .mHeld = raw.mSm > 0 || raw.mMemory > 0 });
         newest = std::max(newest, raw.mStamp);

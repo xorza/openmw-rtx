@@ -25,8 +25,9 @@ MWRender::Renderer& renderer() {
 /// Whether the renderer declines what a script asked of it as `what`, for the reason
 /// `declined` names, which is logged where it does.
 bool refuses(std::string_view what, std::string_view declined) {
-    if (declined.empty())
+    if (declined.empty()) {
         return false;
+    }
 
     Log(Debug::Warning) << MWRender::notAvailable(what, declined);
     return true;
@@ -52,8 +53,9 @@ sol::table initDebugPackage(const Context& context) {
 
     api["toggleRenderMode"] = [context](MWRender::RenderMode value) {
         context.mLuaManager->addAction([value] {
-            if (!refuses("debug.toggleRenderMode", renderer().support().declinedMode(value)))
+            if (!refuses("debug.toggleRenderMode", renderer().support().declinedMode(value))) {
                 MWBase::Environment::get().getWorld()->toggleRenderMode(value);
+            }
         });
     };
 

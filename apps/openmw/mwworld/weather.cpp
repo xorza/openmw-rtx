@@ -50,8 +50,9 @@ osg::Vec4f lerp(const osg::Vec4f& x, const osg::Vec4f& y, float factor) {
 
 // Sign-safe and finite-safe division.
 float safeDivide(float numerator, float divisor) {
-    if (divisor != 0.0f)
+    if (divisor != 0.0f) {
         return numerator / divisor;
+    }
 
     float magnitude = numerator != 0.0f ? std::numeric_limits<float>::max() : 0.0f;
     return std::signbit(numerator) != std::signbit(divisor) ? -magnitude : magnitude;
@@ -186,8 +187,9 @@ void RegionWeather::setChances(const std::map<ESM::RefId, std::uint8_t>& chances
 
 std::uint8_t RegionWeather::getChance(ESM::RefId weather) const {
     const auto found = mChances.find(weather);
-    if (found != mChances.end())
+    if (found != mChances.end()) {
         return found->second;
+    }
     return 0;
 }
 
@@ -221,10 +223,11 @@ void RegionWeather::chooseNewWeather(const WeatherStore& store) {
     }
 
     // if we hit this path then the chances don't add to 100, choose a default weather instead
-    if (store.getSize() > 0)
+    if (store.getSize() > 0) {
         mWeather = store.at(0)->mId;
-    else
+    } else {
         mWeather = {};
+    }
 }
 
 MoonModel::MoonModel(float fadeInStart, float fadeInFinish, float fadeOutStart, float fadeOutFinish, float axisOffset,
@@ -273,8 +276,9 @@ void MoonModel::calculateSettings() {
     // Morrowind appears to have a minimum speed to avoid situations where the moon can't
     // complete a full rotation in a single 24-hour period. The minimum is 1 rotation in 23 hours.
     // Also weirdly, the minimum only applies to moon speeds that aren't literally signed negative.
-    if (!std::signbit(mDegreesPerHour))
+    if (!std::signbit(mDegreesPerHour)) {
         mDegreesPerHour = std::max(mDegreesPerHour, 180.0f / 23.0f);
+    }
 
     // Morrowind appears to reduce mDailyIncrement with mod 24.0f to avoid situations where
     // the moon would increment more than an entire rotation in a single day.
@@ -291,11 +295,13 @@ void MoonModel::buildCycle() {
         float nextRiseHour = riseHour(day);
         float handover = handoverHour(currentRiseHour, nextRiseHour);
 
-        if (day >= 1)
+        if (day >= 1) {
             mCycle[dayOfCycle(day)] = { currentRiseHour, handover };
+        }
 
-        if (handover < 24.0f)
+        if (handover < 24.0f) {
             currentRiseHour = nextRiseHour;
+        }
     }
 }
 
@@ -332,8 +338,9 @@ inline std::int32_t MoonModel::dayOfCycle(std::int32_t gameDay) {
 }
 
 float MoonModel::riseHour(std::int32_t gameDay) const {
-    if (mDailyIncrement == 0.0f)
+    if (mDailyIncrement == 0.0f) {
         return 0.0f;
+    }
 
     // Skip enough increments that the rise hour maintains a 24-day cycle.
     float skippedIncrements = (sDaysPerCycle - std::abs(sDaysPerCycle / mDailyIncrement))
@@ -342,11 +349,13 @@ float MoonModel::riseHour(std::int32_t gameDay) const {
 
     // We need to wrap the moon's rise hour between about 0,24 or -24,0 depending on daily increment.
     riseHour = std::fmod(riseHour, 24.0f);
-    if (mDailyIncrement < 0.0f && riseHour > sRiseHourEpsilon)
+    if (mDailyIncrement < 0.0f && riseHour > sRiseHourEpsilon) {
         riseHour -= 24.0f;
+    }
 
-    if (mDailyIncrement >= 0.0f && riseHour <= sRiseHourEpsilon)
+    if (mDailyIncrement >= 0.0f && riseHour <= sRiseHourEpsilon) {
         riseHour += 24.0f;
+    }
 
     return riseHour;
 }
@@ -370,8 +379,9 @@ float MoonModel::handoverHour(float prevRiseHour, float nextRiseHour) const {
     };
 
     // Midnight is the earliest possible invisible time.
-    if (isInvisible(0.0f))
+    if (isInvisible(0.0f)) {
         return 0.0f;
+    }
 
     // Get the moon fadeout point and both days' invisible times, then find the earliest.
     // Moon settings can lead to no invisible times, which means no handover.
@@ -380,14 +390,17 @@ float MoonModel::handoverHour(float prevRiseHour, float nextRiseHour) const {
     float nextRiseInvisibleHour = hourOfDay(nextRiseHour + hoursUntilInvisible());
 
     float handover = 999.0f; // No handover
-    if (daytimeFade >= 0.0f && isInvisible(daytimeFade))
+    if (daytimeFade >= 0.0f && isInvisible(daytimeFade)) {
         handover = daytimeFade;
+    }
 
-    if (isInvisible(prevRiseInvisibleHour))
+    if (isInvisible(prevRiseInvisibleHour)) {
         handover = std::min(handover, prevRiseInvisibleHour);
+    }
 
-    if (isInvisible(nextRiseInvisibleHour))
+    if (isInvisible(nextRiseInvisibleHour)) {
         handover = std::min(handover, nextRiseInvisibleHour);
+    }
 
     return handover;
 }
@@ -403,8 +416,9 @@ inline float MoonModel::angle(float gameHour, float riseHour) const {
 
     // A rise hour past this game hour means the moon rose the day before.
     float travelled = gameHour - riseHour;
-    if (travelled < 0.0f)
+    if (travelled < 0.0f) {
         travelled += 24.0f;
+    }
 
     // Absolute value to account for negative non-zero speed moons
     float rotationFromHorizon = rotation(travelled);
@@ -433,8 +447,9 @@ float MoonModel::phaseEighths(const TimeStamp& gameTime) const {
     };
 
     std::int32_t last = day - (day + 1) % sDaysPerPhase;
-    if (changeAt(last) > now)
+    if (changeAt(last) > now) {
         last -= sDaysPerPhase;
+    }
 
     const float from = changeAt(last);
     const float run = (now - from) / (changeAt(last + sDaysPerPhase) - from);
@@ -454,14 +469,15 @@ inline float MoonModel::shadowBlend(float angle) const {
     float fadeAngle = mFadeStartAngle - mFadeEndAngle;
     float fadeEndAngle2 = 180.0f - mFadeEndAngle;
     float fadeStartAngle2 = 180.0f - mFadeStartAngle;
-    if ((angle >= mFadeEndAngle) && (angle < mFadeStartAngle))
+    if ((angle >= mFadeEndAngle) && (angle < mFadeStartAngle)) {
         return (angle - mFadeEndAngle) / fadeAngle;
-    else if ((angle >= mFadeStartAngle) && (angle < fadeStartAngle2))
+    } else if ((angle >= mFadeStartAngle) && (angle < fadeStartAngle2)) {
         return 1.0f;
-    else if ((angle >= fadeStartAngle2) && (angle < fadeEndAngle2))
+    } else if ((angle >= fadeStartAngle2) && (angle < fadeEndAngle2)) {
         return (fadeEndAngle2 - angle) / fadeAngle;
-    else
+    } else {
         return 0.0f;
+    }
 }
 
 inline float MoonModel::hourlyAlpha(float gameHour) const {
@@ -476,21 +492,23 @@ inline float MoonModel::hourlyAlpha(float gameHour) const {
     // 2. From Fade Out Finish to Fade In Start: 0 (transparent)
     // 3. From Fade In Start to Fade In Finish: 0..1
     // 4. From Fade In Finish to Fade Out Start: 1 (solid)
-    if ((gameHour >= mFadeOutStart) && (gameHour < adjustedFadeOutFinish))
+    if ((gameHour >= mFadeOutStart) && (gameHour < adjustedFadeOutFinish)) {
         return (adjustedFadeOutFinish - gameHour) / (adjustedFadeOutFinish - mFadeOutStart);
-    else if ((gameHour >= adjustedFadeOutFinish) && (gameHour < mFadeInStart))
+    } else if ((gameHour >= adjustedFadeOutFinish) && (gameHour < mFadeInStart)) {
         return 0.0f;
-    else if ((gameHour >= mFadeInStart) && (gameHour < mFadeInFinish))
+    } else if ((gameHour >= mFadeInStart) && (gameHour < mFadeInFinish)) {
         return (gameHour - mFadeInStart) / (mFadeInFinish - mFadeInStart);
-    else
+    } else {
         return 1.0f;
+    }
 }
 
 inline float MoonModel::earlyMoonShadowAlpha(float angle) const {
     // A moon at the horizon has either not yet risen or has finished its arc.
     // A negative moonShadowEarlyFadeAngle1 keeps the horizon permanently lit.
-    if (angle <= 0.0f && mFadeEndAngle >= mMoonShadowEarlyFadeAngle)
+    if (angle <= 0.0f && mFadeEndAngle >= mMoonShadowEarlyFadeAngle) {
         return 0.0f;
+    }
 
     // The Moon Shadow Early Fade Angle describes an arc relative to Fade End Angle.
     // Depending on the current angle, the following values describe how transparent the moon is.
@@ -501,45 +519,51 @@ inline float MoonModel::earlyMoonShadowAlpha(float angle) const {
     float moonShadowEarlyFadeAngle1 = mFadeEndAngle - mMoonShadowEarlyFadeAngle;
     float fadeEndAngle2 = 180.0f - mFadeEndAngle;
     float moonShadowEarlyFadeAngle2 = fadeEndAngle2 + mMoonShadowEarlyFadeAngle;
-    if ((angle >= moonShadowEarlyFadeAngle1) && (angle < mFadeEndAngle))
+    if ((angle >= moonShadowEarlyFadeAngle1) && (angle < mFadeEndAngle)) {
         return (angle - moonShadowEarlyFadeAngle1) / mMoonShadowEarlyFadeAngle;
-    else if ((angle >= mFadeEndAngle) && (angle < fadeEndAngle2))
+    } else if ((angle >= mFadeEndAngle) && (angle < fadeEndAngle2)) {
         return 1.0f;
-    else if ((angle >= fadeEndAngle2) && (angle < moonShadowEarlyFadeAngle2))
+    } else if ((angle >= fadeEndAngle2) && (angle < moonShadowEarlyFadeAngle2)) {
         return (moonShadowEarlyFadeAngle2 - angle) / mMoonShadowEarlyFadeAngle;
-    else
+    } else {
         return 0.0f;
+    }
 }
 
 void WeatherStore::reset() {
     if (mInitial.empty()) {
         // store initial state
         mInitial.reserve(mShared.size());
-        for (Weather* weather : mShared)
+        for (Weather* weather : mShared) {
             mInitial.push_back(std::move(*weather));
+        }
         mShared.clear();
         mStatic.clear();
-        for (const Weather& weather : mInitial)
+        for (const Weather& weather : mInitial) {
             insertStatic(weather);
+        }
     } else {
         // We should use a regular Store implementation if we want new weathers at runtime
         assert(mInitial.size() == mShared.size());
         // restore initial state without invalidating pointers
-        for (const Weather& weather : mInitial)
+        for (const Weather& weather : mInitial) {
             mStatic[weather.mId] = weather;
+        }
     }
 }
 
 const Weather* WeatherStore::search(ESM::RefId id) const {
     const auto it = mStatic.find(id);
-    if (it == mStatic.end())
+    if (it == mStatic.end()) {
         return nullptr;
+    }
     return &it->second;
 }
 
 const Weather* WeatherStore::find(ESM::RefId id) const {
-    if (const Weather* weather = search(id))
+    if (const Weather* weather = search(id)) {
         return weather;
+    }
     throw std::runtime_error("Weather " + id.toDebugString() + " not found");
 }
 
@@ -551,17 +575,20 @@ Weather* WeatherStore::search(ESM::RefId id) {
 Weather* WeatherStore::insertStatic(const Weather& item) {
     const auto [it, inserted] = mStatic.insert_or_assign(item.mId, item);
     Weather* ptr = &it->second;
-    if (inserted)
+    if (inserted) {
         mShared.push_back(ptr);
+    }
     return ptr;
 }
 
 void WeatherStore::eraseStatic(ESM::RefId id) {
-    if (!mInitial.empty())
+    if (!mInitial.empty()) {
         throw std::runtime_error("Called WeatherStore::eraseStatic post init");
+    }
     const auto found = mStatic.find(id);
-    if (found == mStatic.end())
+    if (found == mStatic.end()) {
         return;
+    }
     for (auto it = mShared.begin(); it != mShared.end(); ++it) {
         if ((*it)->mId == id) {
             mShared.erase(it);
@@ -716,16 +743,19 @@ void WeatherManager::playerTeleported(const ESM::RefId& playerRegion, bool isExt
 
 float windSpeedAfter(const Weather& weather, float currentSpeed, const bool paused, Misc::Rng::Generator& prng) {
     float targetSpeed = std::min(8.0f * weather.mWindSpeed, 70.f);
-    if (currentSpeed == 0.f)
+    if (currentSpeed == 0.f) {
         currentSpeed = targetSpeed;
-    if (paused)
+    }
+    if (paused) {
         return currentSpeed;
+    }
 
     float multiplier = weather.mRainEffect.empty() ? 1.f : 0.5f;
     float updatedSpeed = (Misc::Rng::rollClosedProbability(prng) - 0.5f) * multiplier * targetSpeed + currentSpeed;
 
-    if (updatedSpeed > 0.5f * targetSpeed && updatedSpeed < 2.f * targetSpeed)
+    if (updatedSpeed > 0.5f * targetSpeed && updatedSpeed < 2.f * targetSpeed) {
         currentSpeed = updatedSpeed;
+    }
 
     return currentSpeed;
 }
@@ -748,16 +778,18 @@ void WeatherManager::update(float duration, bool paused, const TimeStamp& time, 
     }
 
     bool isDay = time.getHour() >= mSunriseTime && time.getHour() <= mTimeSettings.mNightStart;
-    if (isExterior && !isDay)
+    if (isExterior && !isDay) {
         mNightDayMode = ExteriorNight;
-    else if (!isExterior && isDay) {
+    } else if (!isExterior && isDay) {
         const Weather* current = mWeatherStore->search(mCurrentWeather);
-        if (current != nullptr && current->mGlareView >= 0.5f)
+        if (current != nullptr && current->mGlareView >= 0.5f) {
             mNightDayMode = InteriorDay;
-        else
+        } else {
             mNightDayMode = Default;
-    } else
+        }
+    } else {
         mNightDayMode = Default;
+    }
 
     mSky.mWeatherRan = isExterior;
     if (!isExterior) {
@@ -796,10 +828,12 @@ void WeatherManager::update(float duration, bool paused, const TimeStamp& time, 
         // Shift times into a 24-hour window beginning at mSunriseTime...
         float adjustedHour = time.getHour();
         float adjustedNightStart = mTimeSettings.mNightStart;
-        if (time.getHour() < mSunriseTime)
+        if (time.getHour() < mSunriseTime) {
             adjustedHour += 24.f;
-        if (mTimeSettings.mNightStart < mSunriseTime)
+        }
+        if (mTimeSettings.mNightStart < mSunriseTime) {
             adjustedNightStart += 24.f;
+        }
 
         const bool isNight = adjustedHour >= adjustedNightStart;
         const float dayDuration = adjustedNightStart - mSunriseTime;
@@ -824,12 +858,13 @@ void WeatherManager::update(float duration, bool paused, const TimeStamp& time, 
 
     float peakHour = mSunriseTime + (mTimeSettings.mNightStart - mSunriseTime) / 2;
     float glareFade = 1.f;
-    if (time.getHour() < mSunriseTime || time.getHour() > mTimeSettings.mNightStart)
+    if (time.getHour() < mSunriseTime || time.getHour() > mTimeSettings.mNightStart) {
         glareFade = 0.f;
-    else if (time.getHour() < peakHour)
+    } else if (time.getHour() < peakHour) {
         glareFade = 1.f - (peakHour - time.getHour()) / (peakHour - mSunriseTime);
-    else
+    } else {
         glareFade = 1.f - (time.getHour() - peakHour) / (mTimeSettings.mNightStart - peakHour);
+    }
 
     mSky.mGlareFade = glareFade;
 
@@ -843,8 +878,9 @@ void WeatherManager::update(float duration, bool paused, const TimeStamp& time, 
     mRendering.setSunColour(result.mSunColor, result.mSunColor, result.mGlareView * glareFade);
 
     // Skipping time might change the weather every frame, let the loops catch up once it's over
-    if (skippingTime)
+    if (skippingTime) {
         return;
+    }
 
     // Play sounds
     if (mPlayingAmbientSoundID != result.getAmbientLoopSoundID()) {
@@ -853,11 +889,13 @@ void WeatherManager::update(float duration, bool paused, const TimeStamp& time, 
             mAmbientSound = nullptr;
         }
         mPlayingAmbientSoundID = result.getAmbientLoopSoundID();
-        if (!mPlayingAmbientSoundID.empty())
+        if (!mPlayingAmbientSoundID.empty()) {
             mAmbientSound = MWBase::Environment::get().getSoundManager()->playSound(
                 mPlayingAmbientSoundID, result.mAmbientSoundVolume, 1.0, MWSound::Type::Sfx, MWSound::PlayMode::Loop);
-    } else if (mAmbientSound)
+        }
+    } else if (mAmbientSound) {
         mAmbientSound->setVolume(result.mAmbientSoundVolume);
+    }
 
     if (mPlayingRainSoundID != result.getRainLoopSoundID()) {
         if (mRainSound) {
@@ -865,11 +903,13 @@ void WeatherManager::update(float duration, bool paused, const TimeStamp& time, 
             mRainSound = nullptr;
         }
         mPlayingRainSoundID = result.getRainLoopSoundID();
-        if (!mPlayingRainSoundID.empty())
+        if (!mPlayingRainSoundID.empty()) {
             mRainSound = MWBase::Environment::get().getSoundManager()->playSound(
                 mPlayingRainSoundID, result.mAmbientSoundVolume, 1.0, MWSound::Type::Sfx, MWSound::PlayMode::Loop);
-    } else if (mRainSound)
+        }
+    } else if (mRainSound) {
         mRainSound->setVolume(result.mAmbientSoundVolume);
+    }
 }
 
 void WeatherManager::stopSounds() {
@@ -888,16 +928,20 @@ void WeatherManager::stopSounds() {
 
     const auto stopThunder = [&](ESM::RefId weatherId) {
         const Weather* weather = mWeatherStore->search(weatherId);
-        if (!weather)
+        if (!weather) {
             return;
+        }
         const ConstPtr target;
-        for (const ESM::RefId& soundId : weather->mThunderSoundID)
-            if (!soundId.empty() && sndMgr->getSoundPlaying(target, soundId))
+        for (const ESM::RefId& soundId : weather->mThunderSoundID) {
+            if (!soundId.empty() && sndMgr->getSoundPlaying(target, soundId)) {
                 sndMgr->stopSound3D(target, soundId);
+            }
+        }
     };
     stopThunder(mCurrentWeather);
-    if (inTransition())
+    if (inTransition()) {
         stopThunder(mNextWeather);
+    }
 }
 
 float WeatherManager::getWindSpeed() const {
@@ -926,19 +970,21 @@ bool WeatherManager::useTorches(float hour) const {
 }
 
 float WeatherManager::getSunPercentage(float hour) const {
-    if (hour <= mTimeSettings.mNightEnd || hour >= mTimeSettings.mNightStart)
+    if (hour <= mTimeSettings.mNightEnd || hour >= mTimeSettings.mNightStart) {
         return 0.f;
-    else if (hour <= mTimeSettings.mDayStart)
+    } else if (hour <= mTimeSettings.mDayStart) {
         return (hour - mTimeSettings.mNightEnd) / mSunriseDuration;
-    else if (hour > mTimeSettings.mDayEnd)
+    } else if (hour > mTimeSettings.mDayEnd) {
         return 1.f - ((hour - mTimeSettings.mDayEnd) / mSunsetDuration);
+    }
     return 1.f;
 }
 
 float WeatherManager::getSunVisibility() const {
     const Weather* currentWeather = mWeatherStore->search(mCurrentWeather);
-    if (currentWeather == nullptr)
+    if (currentWeather == nullptr) {
         return 0;
+    }
     if (const Weather* nextWeather = mWeatherStore->search(mNextWeather)) {
         if (mTransitionFactor < nextWeather->mCloudsMaximumPercent) {
             float t = mTransitionFactor / nextWeather->mCloudsMaximumPercent;
@@ -992,8 +1038,9 @@ bool WeatherManager::readRecord(ESM::ESMReader& reader, std::uint32_t type) {
                 found->second = RegionWeather(region.second);
             }
         }
-        if (!mWeatherStore->search(mCurrentWeather))
+        if (!mWeatherStore->search(mCurrentWeather)) {
             mWeatherUpdateTime = 0.0f;
+        }
 
         return true;
     }
@@ -1122,8 +1169,9 @@ inline void WeatherManager::addWeatherTransition(ESM::RefId weatherID) {
     } else if (inTransition() && (weatherID != mNextWeather)) {
         mQueuedWeather = weatherID;
     }
-    if (mTransitionFactor > 0.f && !mWeatherStore->search(mCurrentWeather))
+    if (mTransitionFactor > 0.f && !mWeatherStore->search(mCurrentWeather)) {
         mTransitionFactor = 0.f;
+    }
 }
 
 MWRender::WeatherResult WeatherManager::calculateWeatherResult(
@@ -1131,8 +1179,9 @@ MWRender::WeatherResult WeatherManager::calculateWeatherResult(
     MWRender::WeatherResult result;
     float flash = 0.0f;
     Weather* current = mWeatherStore->search(mCurrentWeather);
-    if (current == nullptr)
+    if (current == nullptr) {
         return result;
+    }
     if (Weather* next = mWeatherStore->search(mNextWeather)) {
         result = calculateTransitionResult(*current, *next, 1 - mTransitionFactor, gameHour, isPaused);
         float currentFlash = current->calculateThunder(mTransitionFactor, elapsedSeconds, isPaused);
@@ -1185,8 +1234,9 @@ MWRender::WeatherResult WeatherManager::calculateResult(
 
     if (gameHour >= mTimeSettings.mDayEnd - preSunsetTime) {
         float factor = 1.f;
-        if (preSunsetTime > 0)
+        if (preSunsetTime > 0) {
             factor = (gameHour - (mTimeSettings.mDayEnd - preSunsetTime)) / preSunsetTime;
+        }
         factor = std::min(1.f, factor);
         result.mSunDiscColor = lerp(osg::Vec4f(1, 1, 1, 1), current.mSunDiscSunsetColor, factor);
         // The SunDiscSunsetColor in the INI isn't exactly the resulting color on screen, most likely because
@@ -1196,11 +1246,13 @@ MWRender::WeatherResult WeatherManager::calculateResult(
         // can't use the INI color as is, have to replicate the above nonsense.
         result.mSunDiscColor
             = result.mSunDiscColor + osg::componentMultiply(result.mSunDiscColor, result.mAmbientColor);
-        for (std::int32_t i = 0; i < 3; ++i)
+        for (std::int32_t i = 0; i < 3; ++i) {
             result.mSunDiscColor[static_cast<std::uint32_t>(i)]
                 = std::min(1.f, result.mSunDiscColor[static_cast<std::uint32_t>(i)]);
-    } else
+        }
+    } else {
         result.mSunDiscColor = osg::Vec4f(1, 1, 1, 1);
+    }
 
     result.mSunDiscColor.a() = Sky::sunDiscAlpha(gameHour, mTimeSettings);
 
@@ -1246,8 +1298,9 @@ MWRender::WeatherResult WeatherManager::calculateTransitionResult(const Weather&
     result.mNight = current.mNight;
 
     float threshold = nextWeather.mRainThreshold;
-    if (threshold <= 0.f)
+    if (threshold <= 0.f) {
         threshold = 0.5f;
+    }
 
     if (factor < threshold) {
         result.mStormParticleDirection = current.mStormParticleDirection;

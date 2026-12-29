@@ -59,8 +59,9 @@ CSMPrefs::SettingWidgets CSMPrefs::IntSetting::makeWidgets(QWidget* parent) {
 }
 
 void CSMPrefs::IntSetting::updateWidget() {
-    if (mWidget)
+    if (mWidget) {
         mWidget->setValue(getValue());
+    }
 }
 
 void CSMPrefs::IntSetting::valueChanged(std::int32_t value) {

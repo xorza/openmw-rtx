@@ -96,8 +96,9 @@ TEST(MiscPresentationTest, aPointMapsBetweenTheDrawableAndTheFrame) {
     EXPECT_EQ(presentation.toFrame({ 960, 10 }), osg::Vec2f(1280, 0)) << "a point on the top bar";
     EXPECT_EQ(presentation.toFrame({ 960, 1070 }), osg::Vec2f(1280, 1080)) << "a point on the bottom bar";
 
-    for (const osg::Vec2f point : { osg::Vec2f(0, 0), osg::Vec2f(100, 250), osg::Vec2f(2559, 1079) })
+    for (const osg::Vec2f point : { osg::Vec2f(0, 0), osg::Vec2f(100, 250), osg::Vec2f(2559, 1079) }) {
         EXPECT_EQ(presentation.toFrame(presentation.toDrawable(point)), point);
+    }
 }
 
 /// **The interface keeps one size on the display**: a unit covers `setting × displayScale`

@@ -78,8 +78,9 @@ namespace
 {
 LightManager* findLightManager(const osg::NodePath& path) {
     for (auto entry : path) {
-        if (auto* lightManager = dynamic_cast<LightManager*>(entry))
+        if (auto* lightManager = dynamic_cast<LightManager*>(entry)) {
             return lightManager;
+        }
     }
     return nullptr;
 }
@@ -103,8 +104,9 @@ public:
         if (!mLightManager) {
             mLightManager = findLightManager(nv->getNodePath());
 
-            if (!mLightManager)
+            if (!mLightManager) {
                 throw std::runtime_error("can't find parent LightManager");
+            }
         }
 
         mLightManager->addLight(
@@ -151,8 +153,9 @@ void LightManagerCullCallback::operator()(LightManager* node, osgUtil::CullVisit
     float clusterFar = node->getPointLightFadeEnd();
 
     // TODO: We will need to rethink this once distant lights are a thing.
-    if (clusterFar == 0.f)
+    if (clusterFar == 0.f) {
         clusterFar = Constants::CellSizeInUnits;
+    }
 
     bool rebuildCluster = false;
 
@@ -161,8 +164,9 @@ void LightManagerCullCallback::operator()(LightManager* node, osgUtil::CullVisit
         auto& cullNode = cache.mCullComputeNode[frameId];
 
         if (!clusterNode || !cullNode) {
-            if (!node->getResourceSystem())
+            if (!node->getResourceSystem()) {
                 throw std::runtime_error("Resource system must be defined");
+            }
 
             auto& shaderManager = node->getResourceSystem()->getSceneManager()->getShaderManager();
 
@@ -192,8 +196,9 @@ void LightManagerCullCallback::operator()(LightManager* node, osgUtil::CullVisit
         }
 
         // Ensure we rebuild the cluster grid only when the projection matrix changes
-        if (cache.mClusterFar != clusterFar || cache.mProjection[frameId] != *cv->getProjectionMatrix())
+        if (cache.mClusterFar != clusterFar || cache.mProjection[frameId] != *cv->getProjectionMatrix()) {
             rebuildCluster = true;
+        }
 
         cache.mClusterFar = clusterFar;
         cache.mProjection[frameId] = *cv->getProjectionMatrix();
@@ -292,8 +297,9 @@ void LightManagerCullCallback::operator()(LightManager* node, osgUtil::CullVisit
             cache.mGPULights[frameId]->getData().clear();
 
             for (const auto& bound : node->getLightsInViewSpace(cv, viewMatrix, frame)) {
-                if (bound.mCulled)
+                if (bound.mCulled) {
                     continue;
+                }
 
                 const auto& light = bound.mLightSource->getLight(frame);
                 auto gpuLight = PointLight{
@@ -312,8 +318,9 @@ void LightManagerCullCallback::operator()(LightManager* node, osgUtil::CullVisit
 
             // Always add a dummy light, SSBO can't have zero size
             auto& lights = cache.mGPULights[frameId]->getData();
-            if (lights.empty())
+            if (lights.empty()) {
                 lights.emplace_back();
+            }
 
             cache.mPointLightSSBB[frameId]->setSize(cache.mGPULights[frameId]->getTotalDataSize());
             cache.mGPULights[frameId]->dirty();
@@ -324,15 +331,18 @@ void LightManagerCullCallback::operator()(LightManager* node, osgUtil::CullVisit
     }
 
     cv->pushStateSet(stateset);
-    if (rebuildCluster)
+    if (rebuildCluster) {
         cache.mClusterComputeNode[frameId]->accept(*cv);
-    if (node->getClusteredLighting())
+    }
+    if (node->getClusteredLighting()) {
         cache.mCullComputeNode[frameId]->accept(*cv);
+    }
     traverse(node, cv);
     cv->popStateSet();
 
-    if (node->getPPLightsBuffer() && cv->getCurrentCamera()->getName() == Constants::SceneCamera)
+    if (node->getPPLightsBuffer() && cv->getCurrentCamera()->getName() == Constants::SceneCamera) {
         node->getPPLightsBuffer()->updateCount(frame);
+    }
 }
 
 LightManager::LightManager(const LightSettings& settings, Resource::ResourceSystem* resourceSystem)
@@ -359,15 +369,17 @@ LightManager::LightManager(const LightSettings& settings, Resource::ResourceSyst
     static bool hasLoggedWarnings = false;
 
     if (settings.mClusteredLighting && !hasLoggedWarnings) {
-        if (!supportsSSBO)
+        if (!supportsSSBO) {
             Log(Debug::Warning) << "GLSL 430 or higher not supported: disabling clustered lighting";
+        }
         hasLoggedWarnings = true;
     }
 
-    if (settings.mClusteredLighting && mSupportsClustered)
+    if (settings.mClusteredLighting && mSupportsClustered) {
         initClustered();
-    else
+    } else {
         initPerObjectUniform(settings.mMaxLights);
+    }
 
     getOrCreateStateSet()->addUniform(new osg::Uniform("PointLightCount", 0));
 
@@ -425,8 +437,9 @@ void LightManager::updateMaxLights(std::int32_t maxLights) {
 void LightManager::updateSettings(float lightRadiusMultiplier, float maximumLightDistance, float lightFadeStart) {
     mPointLightRadiusMultiplier = lightRadiusMultiplier;
     mPointLightFadeEnd = maximumLightDistance;
-    if (mPointLightFadeEnd > 0)
+    if (mPointLightFadeEnd > 0) {
         mPointLightFadeStart = mPointLightFadeEnd * lightFadeStart;
+    }
     mCullCallback->reset();
 }
 
@@ -461,8 +474,9 @@ std::size_t LightManager::getLightingMask() const {
 }
 
 void LightManager::update(std::size_t frameNum) {
-    if (mPPLightBuffer)
+    if (mPPLightBuffer) {
         mPPLightBuffer->clear(frameNum);
+    }
 
     mLights.clear();
     mLightsInViewSpace.clear();
@@ -491,12 +505,14 @@ osg::ref_ptr<osg::StateSet> LightManager::getLightListStateSet(
     const LightList& lightList, std::size_t frameNum, const osg::RefMatrix* viewMatrix) {
     std::vector<std::int32_t> lightIds;
     lightIds.reserve(lightList.size());
-    for (const LightSourceViewBound* light : lightList)
+    for (const LightSourceViewBound* light : lightList) {
         lightIds.push_back(light->mLightSource->getId());
+    }
 
     auto [found, inserted] = mLightListStateSets.try_emplace(std::make_pair(viewMatrix, std::move(lightIds)));
-    if (!inserted)
+    if (!inserted) {
         return found->second;
+    }
 
     osg::ref_ptr<osg::StateSet> stateset = new osg::StateSet;
     osg::ref_ptr<osg::Uniform> data = generateLightBufferUniform();
@@ -543,8 +559,9 @@ const std::vector<LightManager::LightSourceViewBound>& LightManager::getLightsIn
                 const float fadeDelta = mPointLightFadeEnd - mPointLightFadeStart;
                 const float viewDelta = viewBound.center().length() - mPointLightFadeStart;
                 float fade = 1 - std::clamp(viewDelta / fadeDelta, 0.f, 1.f);
-                if (fade == 0.f)
+                if (fade == 0.f) {
                     continue;
+                }
 
                 auto* light = transform.mLightSource->getLight(frameNum);
                 light->setDiffuse(light->getDiffuse() * fade);
@@ -578,11 +595,13 @@ const std::vector<LightManager::LightSourceViewBound>& LightManager::getLightsIn
 
                 bound.mCulled = cullingSet.isCulled(frustumBound);
 
-                if (bound.mCulled || bound.mLightSource->getEmpty() || light->getDiffuse().x() < 0.f)
+                if (bound.mCulled || bound.mLightSource->getEmpty() || light->getDiffuse().x() < 0.f) {
                     continue;
+                }
 
-                if (fillPPBuffer)
+                if (fillPPBuffer) {
                     getPPLightsBuffer()->setLight(frameNum, light, radius);
+                }
             }
         }
     }
@@ -597,10 +616,11 @@ osg::ref_ptr<osg::Uniform> LightManager::generateLightBufferUniform() {
 }
 
 void LightManager::setCollectPPLights(bool enabled) {
-    if (enabled)
+    if (enabled) {
         mPPLightBuffer = std::make_shared<PPLightBuffer>();
-    else
+    } else {
         mPPLightBuffer = nullptr;
+    }
 }
 
 LightSource::LightSource()
@@ -625,31 +645,37 @@ LightSource::LightSource(const LightSource& copy, const osg::CopyOp& copyop)
     // where the clone is no controller, as OSG clones a class that declares no clone of its own.
     const osg::Callback* theirs = copy.getUpdateCallback();
     for (osg::Callback* mine = getUpdateCallback(); mine != nullptr && theirs != nullptr;
-        mine = mine->getNestedCallback(), theirs = theirs->getNestedCallback())
-        if (theirs == copy.mController)
+        mine = mine->getNestedCallback(), theirs = theirs->getNestedCallback()) {
+        if (theirs == copy.mController) {
             mController = dynamic_cast<LightController*>(mine);
+        }
+    }
 }
 
 void LightListCallback::operator()(osg::Node* node, osgUtil::CullVisitor* cv) {
     bool pushedState = pushLightState(node, cv);
     traverse(node, cv);
-    if (pushedState)
+    if (pushedState) {
         cv->popStateSet();
+    }
 }
 
 bool LightListCallback::pushLightState(osg::Node* node, osgUtil::CullVisitor* cv) {
     if (!mLightManager) {
         mLightManager = findLightManager(cv->getNodePath());
-        if (!mLightManager)
+        if (!mLightManager) {
             return false;
+        }
     }
 
     // This cull callback SHOULD REALLY NOT EXIST when clustered shading is active!
-    if (mLightManager->getClusteredLighting())
+    if (mLightManager->getClusteredLighting()) {
         return false;
+    }
 
-    if (!(cv->getTraversalMask() & mLightManager->getLightingMask()))
+    if (!(cv->getTraversalMask() & mLightManager->getLightingMask())) {
         return false;
+    }
 
     // Possible optimizations:
     // - organize lights in a quad tree
@@ -667,10 +693,12 @@ bool LightListCallback::pushLightState(osg::Node* node, osgUtil::CullVisitor* cv
         osg::BoundingSphere nodeBound;
         const osg::Transform* transform = node->asTransform();
         if (transform) {
-            for (std::uint32_t i = 0; i < transform->getNumChildren(); ++i)
+            for (std::uint32_t i = 0; i < transform->getNumChildren(); ++i) {
                 nodeBound.expandBy(transform->getChild(i)->getBound());
-        } else
+            }
+        } else {
             nodeBound = node->getBound();
+        }
 
         transformBoundingSphere(*cv->getModelViewMatrix(), nodeBound);
 
@@ -679,11 +707,13 @@ bool LightListCallback::pushLightState(osg::Node* node, osgUtil::CullVisitor* cv
 
         mLightList.clear();
         for (const LightManager::LightSourceViewBound& light : lights) {
-            if (mIgnoredLightSources.contains(light.mLightSource))
+            if (mIgnoredLightSources.contains(light.mLightSource)) {
                 continue;
+            }
 
-            if (light.mViewBound.intersects(nodeBound))
+            if (light.mViewBound.intersects(nodeBound)) {
                 mLightList.push_back(&light);
+            }
         }
 
         const auto maxLights = static_cast<std::size_t>(mLightManager->getMaxLights());

@@ -47,8 +47,9 @@ void TransparentDepthBinCallback::releaseGLObjects(osg::State* state) const {
         osg::releaseGLObjects(mFbo[frameId], state);
         osg::releaseGLObjects(mMsaaFbo[frameId], state);
         osg::releaseGLObjects(mOpaqueFbo[frameId], state);
-        if (mMultiviewResolve[frameId])
+        if (mMultiviewResolve[frameId]) {
             mMultiviewResolve[frameId]->releaseGLObjects(state);
+        }
     }
     osg::releaseGLObjects(mStateSet, state);
 }
@@ -67,11 +68,12 @@ void TransparentDepthBinCallback::drawImplementation(
     // Each branch states its own case, kept apart to be read and changed as its own.
     // NOLINTBEGIN(bugprone-branch-clone)
     if (bin->getStage()->getMultisampleResolveFramebufferObject()
-        && bin->getStage()->getMultisampleResolveFramebufferObject() == fbo)
+        && bin->getStage()->getMultisampleResolveFramebufferObject() == fbo) {
         validFbo = true;
-    else if (bin->getStage()->getFrameBufferObject()
-        && (bin->getStage()->getFrameBufferObject() == fbo || bin->getStage()->getFrameBufferObject() == msaaFbo))
+    } else if (bin->getStage()->getFrameBufferObject()
+        && (bin->getStage()->getFrameBufferObject() == fbo || bin->getStage()->getFrameBufferObject() == msaaFbo)) {
         validFbo = true;
+    }
     // NOLINTEND(bugprone-branch-clone)
 
     if (!validFbo) {
@@ -85,8 +87,9 @@ void TransparentDepthBinCallback::drawImplementation(
     // draws scene into primary attachments
     bin->drawImplementation(renderInfo, previous);
 
-    if (!mPostPass)
+    if (!mPostPass) {
         return;
+    }
 
     opaqueFbo->apply(state, osg::FrameBufferObject::DRAW_FRAMEBUFFER);
 
@@ -94,24 +97,28 @@ void TransparentDepthBinCallback::drawImplementation(
 
     std::uint32_t numToPop
         = previous ? static_cast<std::uint32_t>(osgUtil::StateGraph::numToPop(previous->_parent)) : 0;
-    if (numToPop > 1)
+    if (numToPop > 1) {
         numToPop--;
+    }
     std::uint32_t insertStateSetPosition = state.getStateSetStackSize() - numToPop;
 
     state.insertStateSet(insertStateSetPosition, mStateSet);
     for (auto rl : bin->getRenderLeafList()) {
         const osg::StateSet* ss = rl->_parent->getStateSet();
 
-        if (rl->_drawable->getNodeMask() == Mask_ParticleSystem)
+        if (rl->_drawable->getNodeMask() == Mask_ParticleSystem) {
             continue;
+        }
 
-        if (mWater && rl->_drawable.get() == mWater->getDrawable())
+        if (mWater && rl->_drawable.get() == mWater->getDrawable()) {
             continue;
+        }
 
         if (ss->getAttribute(osg::StateAttribute::MATERIAL)) {
             const auto* mat = static_cast<const SceneUtil::Material*>(ss->getAttribute(osg::StateAttribute::MATERIAL));
-            if (mat->getDiffuse().a() < 0.5)
+            if (mat->getDiffuse().a() < 0.5) {
                 continue;
+            }
         }
 
         rl->render(renderInfo, previous);

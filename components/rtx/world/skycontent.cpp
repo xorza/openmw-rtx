@@ -50,8 +50,9 @@ osg::Vec2f bearingOf(const osg::Vec3f& storm) {
 } // namespace
 
 std::uint32_t SkyContent::sheetNamed(std::string_view name) const {
-    if (name.empty())
+    if (name.empty()) {
         return sNoSheet;
+    }
 
     const auto found
         = std::find_if(mSheets.begin(), mSheets.end(), [&](const CloudSheet& sheet) { return sheet.mName == name; });
@@ -59,8 +60,9 @@ std::uint32_t SkyContent::sheetNamed(std::string_view name) const {
 }
 
 const CloudSheet* SkyContent::drawable(std::uint32_t sheet) const {
-    if (sheet >= mSheets.size() || mSheets[sheet].mTexture == sNoRow)
+    if (sheet >= mSheets.size() || mSheets[sheet].mTexture == sNoRow) {
         return nullptr;
+    }
 
     return &mSheets[sheet];
 }
@@ -78,8 +80,9 @@ DeckLight deckLight(const Sun& sun, const osg::Vec3f& skyMean, std::span<const M
     };
 
     osg::Vec3f direct = sentDown(sun.mIrradiance, sun.mPosition);
-    for (const MoonPlacement& moon : moons)
+    for (const MoonPlacement& moon : moons) {
         direct += sentDown(moon.getPaintedIrradiance(), moon.mDirection);
+    }
 
     return DeckLight{ .mLit = fromSky + direct, .mShadowed = fromSky };
 }

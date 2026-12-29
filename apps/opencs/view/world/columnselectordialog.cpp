@@ -34,8 +34,9 @@
 namespace
 {
 void setCheckStateForSelectedItems(QTreeWidget& list, Qt::CheckState state) {
-    for (QTreeWidgetItem* selectedItem : list.selectedItems())
+    for (QTreeWidgetItem* selectedItem : list.selectedItems()) {
         selectedItem->setCheckState(0, state);
+    }
 }
 
 class ColumnTreeWidget final : public QTreeWidget
@@ -49,10 +50,11 @@ protected:
             const bool checked = item->checkState(0) == Qt::Checked;
             const Qt::CheckState state = checked ? Qt::Unchecked : Qt::Checked;
             const QList<QTreeWidgetItem*> selected = selectedItems();
-            if (selected.isEmpty())
+            if (selected.isEmpty()) {
                 item->setCheckState(0, state);
-            else
+            } else {
                 setCheckStateForSelectedItems(*this, state);
+            }
 
             event->accept();
             return;
@@ -65,8 +67,9 @@ protected:
         QTreeWidget::resizeEvent(event);
 
         const std::int32_t rowHeight = sizeHintForRow(0);
-        if (rowHeight <= 0)
+        if (rowHeight <= 0) {
             return;
+        }
 
         QMargins margins = viewportMargins();
         const std::int32_t availableHeight = availableViewportHeight();
@@ -102,14 +105,17 @@ QString columnTypeName(const QAbstractItemModel& model, std::int32_t column) {
     const auto columnId = static_cast<CSMWorld::Columns::ColumnId>(
         model.headerData(column, Qt::Horizontal, ColumnBase::Role_ColumnId).toInt());
 
-    if (display != Display_None && CSMWorld::Columns::hasEnums(columnId))
+    if (display != Display_None && CSMWorld::Columns::hasEnums(columnId)) {
         return QStringLiteral("Enum");
+    }
 
-    if (ColumnBase::isText(display))
+    if (ColumnBase::isText(display)) {
         return QStringLiteral("String");
+    }
 
-    if (ColumnBase::isScript(display))
+    if (ColumnBase::isScript(display)) {
         return QStringLiteral("Script");
+    }
 
     switch (display) {
         case Display_SignedInteger8:
@@ -171,14 +177,16 @@ ColumnSelectorDialog::ColumnSelectorDialog(Table& table, QWidget* parent)
     QList<QPair<QString, std::int32_t>> columns;
     columns.reserve(table.model()->columnCount());
     for (std::int32_t columnIndex = 0; columnIndex < table.model()->columnCount(); ++columnIndex) {
-        if (!table.isColumnAvailable(columnIndex))
+        if (!table.isColumnAvailable(columnIndex)) {
             continue;
+        }
 
         const auto display = static_cast<CSMWorld::ColumnBase::Display>(
             table.model()->headerData(columnIndex, Qt::Horizontal, CSMWorld::ColumnBase::Role_Display).toInt());
 
-        if (display == CSMWorld::ColumnBase::Display_NestedHeader)
+        if (display == CSMWorld::ColumnBase::Display_NestedHeader) {
             continue;
+        }
 
         QString columnName = table.model()->headerData(columnIndex, Qt::Horizontal).toString();
         columns.emplaceBack(columnName, columnIndex);
@@ -248,8 +256,9 @@ ColumnSelectorDialog::ColumnSelectorDialog(Table& table, QWidget* parent)
 }
 
 void ColumnSelectorDialog::columnSelectionChanged(QTreeWidgetItem*, std::int32_t column) {
-    if (column == 0)
+    if (column == 0) {
         updateSelection();
+    }
 }
 
 void ColumnSelectorDialog::updateSelection() {
@@ -274,10 +283,11 @@ void ColumnSelectorDialog::updateSelection() {
     }
 
     auto selectAllState = Qt::PartiallyChecked;
-    if (visibleCheckedCount == 0)
+    if (visibleCheckedCount == 0) {
         selectAllState = Qt::Unchecked;
-    else if (visibleCheckedCount == visibleItemCount)
+    } else if (visibleCheckedCount == visibleItemCount) {
         selectAllState = Qt::Checked;
+    }
 
     mSelectAllCheckBox->setEnabled(visibleItemCount > 0);
     mSelectAllCheckBox->setCheckState(selectAllState);
@@ -287,8 +297,9 @@ void ColumnSelectorDialog::filterColumns(const QString& text) {
     for (std::int32_t i = 0; i < mColumns->topLevelItemCount(); ++i) {
         QTreeWidgetItem* item = mColumns->topLevelItem(i);
         const bool hasMatch = item->text(0).contains(text, Qt::CaseInsensitive);
-        if (!hasMatch)
+        if (!hasMatch) {
             item->setSelected(false);
+        }
 
         item->setHidden(!hasMatch);
     }
@@ -303,8 +314,9 @@ void ColumnSelectorDialog::toggleAllColumns() {
         const QSignalBlocker blocker(mColumns);
         for (std::int32_t i = 0; i < mColumns->topLevelItemCount(); ++i) {
             QTreeWidgetItem* item = mColumns->topLevelItem(i);
-            if (!item->isHidden())
+            if (!item->isHidden()) {
                 item->setCheckState(0, state);
+            }
         }
     }
 
@@ -331,8 +343,9 @@ void ColumnSelectorDialog::applyColumnVisibility() {
         const auto* item = mColumns->topLevelItem(i);
         const std::int32_t column = item->data(0, Qt::UserRole).toInt();
         const bool hidden = item->checkState(0) != Qt::Checked;
-        if (mTable.isColumnHidden(column) != hidden)
+        if (mTable.isColumnHidden(column) != hidden) {
             mTable.setColumnHidden(column, hidden);
+        }
     }
 
     accept();
@@ -341,16 +354,19 @@ void ColumnSelectorDialog::applyColumnVisibility() {
 void ColumnSelectorDialog::fitToWholeRows(std::int32_t rowCount) {
     layout()->activate();
     const std::int32_t rowHeight = mColumns->sizeHintForRow(0);
-    if (rowHeight <= 0)
+    if (rowHeight <= 0) {
         return;
+    }
 
     const std::int32_t viewportHeight = static_cast<ColumnTreeWidget*>(mColumns)->availableViewportHeight();
-    if (rowCount <= 0)
+    if (rowCount <= 0) {
         rowCount = std::max(1, (viewportHeight + rowHeight / 2) / rowHeight);
+    }
 
     const std::int32_t heightAdjustment = rowCount * rowHeight - viewportHeight;
-    if (heightAdjustment == 0)
+    if (heightAdjustment == 0) {
         return;
+    }
 
     resize(width(), height() + heightAdjustment);
     layout()->activate();

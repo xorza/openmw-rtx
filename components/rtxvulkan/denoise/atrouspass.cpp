@@ -53,9 +53,10 @@ static_assert(sLevelZones.size() == Shaders::ATROUS_LEVELS, "a zone for every le
 /// composing level reads as storage, as the composite does.
 constexpr std::array<VkDescriptorSetLayoutBinding, Shaders::ATROUS_COMPOSE_BINDINGS> sComposingBindings = [] {
     std::array<VkDescriptorSetLayoutBinding, Shaders::ATROUS_COMPOSE_BINDINGS> bindings{};
-    for (std::uint32_t slot = 0; slot < bindings.size(); ++slot)
+    for (std::uint32_t slot = 0; slot < bindings.size(); ++slot) {
         bindings[slot]
             = slot < sBindings.size() ? sBindings[slot] : computeBinding(slot, VK_DESCRIPTOR_TYPE_STORAGE_IMAGE);
+    }
     return bindings;
 }();
 
@@ -184,12 +185,13 @@ std::optional<AtrousPass::Filtered> AtrousPass::recordLevels(VkCommandBuffer com
             // so both channels have to be ordered against it — the second is a write after a
             // read, which needs the stages named and nothing made visible.
             Barriers between(commands);
-            for (const Image* image : { bounce[source], bounce[target], fill[source], fill[target] })
+            for (const Image* image : { bounce[source], bounce[target], fill[source], fill[target] }) {
                 image->addTransition(between,
                     ImageUse{ VK_IMAGE_LAYOUT_GENERAL, VK_PIPELINE_STAGE_2_COMPUTE_SHADER_BIT,
                         VK_ACCESS_2_SHADER_STORAGE_WRITE_BIT | sReads },
                     ImageUse{ VK_IMAGE_LAYOUT_GENERAL, VK_PIPELINE_STAGE_2_COMPUTE_SHADER_BIT,
                         VK_ACCESS_2_SHADER_STORAGE_WRITE_BIT | sReads });
+            }
 
             between.flush();
         }
@@ -252,16 +254,18 @@ std::optional<AtrousPass::Filtered> AtrousPass::recordLevels(VkCommandBuffer com
     }
 
     // The frame, composed into `Composing::mComposed`, is the caller's to order.
-    if (composing != nullptr)
+    if (composing != nullptr) {
         return std::nullopt;
+    }
 
     // The cascade hands over what it wrote, because nothing after it does: with the last level
     // ordered against nothing, the composite ran beside the dispatch still writing it, and two
     // runs of one doll wrote different bytes over a thousand of its pixels.
     Barriers handed(commands);
-    for (const Image* image : { bounce[source], fill[source] })
+    for (const Image* image : { bounce[source], fill[source] }) {
         image->addTransition(handed, Use::sComputeWrite,
             ImageUse{ VK_IMAGE_LAYOUT_GENERAL, VK_PIPELINE_STAGE_2_COMPUTE_SHADER_BIT, sReads });
+    }
 
     handed.flush();
 

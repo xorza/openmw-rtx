@@ -44,8 +44,9 @@ RipplesSurface::RipplesSurface(Resource::ResourceSystem* resourceSystem)
     for (auto& entry : mState) {
         osg::ref_ptr<osg::StateSet> stateset = new osg::StateSet;
         // bindings are set in the compute shader
-        if (!mUseCompute)
+        if (!mUseCompute) {
             stateset->addUniform(new osg::Uniform("imageIn", 0));
+        }
 
         stateset->addUniform(new osg::Uniform("offset", osg::Vec2f()));
         stateset->addUniform(new osg::Uniform("positionCount", 0));
@@ -71,17 +72,19 @@ RipplesSurface::RipplesSurface(Resource::ResourceSystem* resourceSystem)
         mFBOs[i]->setAttachment(osg::Camera::COLOR_BUFFER0, osg::FrameBufferAttachment(mTextures[i]));
     }
 
-    if (mUseCompute)
+    if (mUseCompute) {
         setupComputePipeline();
-    else
+    } else {
         setupFragmentPipeline();
+    }
 
     if (mProgramBlobber != nullptr) {
         [[maybe_unused]] static const bool pipelineLogged = [&] {
-            if (mUseCompute)
+            if (mUseCompute) {
                 Log(Debug::Info) << "Initialized compute shader pipeline for water ripples";
-            else
+            } else {
                 Log(Debug::Info) << "Initialized fallback fragment shader pipeline for water ripples";
+            }
             return true;
         }();
     }
@@ -127,8 +130,9 @@ void RipplesSurface::setupComputePipeline() {
 void RipplesSurface::updateState(const osg::FrameStamp& frameStamp, State& state) {
     state.mPaused = mPaused;
 
-    if (mPaused)
+    if (mPaused) {
         return;
+    }
 
     constexpr double updateFrequency = 60.0;
     constexpr double updatePeriod = 1.0 / updateFrequency;
@@ -174,18 +178,21 @@ void RipplesSurface::updateState(const osg::FrameStamp& frameStamp, State& state
 void RipplesSurface::traverse(osg::NodeVisitor& nv) {
     const osg::FrameStamp* const frameStamp = nv.getFrameStamp();
 
-    if (frameStamp == nullptr)
+    if (frameStamp == nullptr) {
         return;
+    }
 
-    if (nv.getVisitorType() == osg::NodeVisitor::CULL_VISITOR)
+    if (nv.getVisitorType() == osg::NodeVisitor::CULL_VISITOR) {
         updateState(*frameStamp, mState[frameStamp->getFrameNumber() % 2]);
+    }
 
     osg::Geometry::traverse(nv);
 }
 
 void RipplesSurface::drawImplementation(osg::RenderInfo& renderInfo) const {
-    if (mProgramBlobber == nullptr || mProgramSimulation == nullptr)
+    if (mProgramBlobber == nullptr || mProgramSimulation == nullptr) {
         return;
+    }
 
     osg::State& state = *renderInfo.getState();
     const std::size_t currentFrame = state.getFrameStamp()->getFrameNumber() % 2;
@@ -211,8 +218,9 @@ void RipplesSurface::drawImplementation(osg::RenderInfo& renderInfo) const {
     state.apply();
     state.applyAttribute(mProgramBlobber);
     for (const auto& [name, stack] : state.getUniformMap()) {
-        if (!stack.uniformVec.empty())
+        if (!stack.uniformVec.empty()) {
             state.getLastAppliedProgramObject()->apply(*(stack.uniformVec.back().first));
+        }
     }
 
     if (mUseCompute) {
@@ -230,8 +238,9 @@ void RipplesSurface::drawImplementation(osg::RenderInfo& renderInfo) const {
     // PASS: Wave simulation
     state.applyAttribute(mProgramSimulation);
     for (const auto& [name, stack] : state.getUniformMap()) {
-        if (!stack.uniformVec.empty())
+        if (!stack.uniformVec.empty()) {
             state.getLastAppliedProgramObject()->apply(*(stack.uniformVec.back().first));
+        }
     }
 
     if (mUseCompute) {
@@ -265,15 +274,19 @@ void RipplesSurface::emit(const osg::Vec3f pos, float sizeInCellUnits) {
 }
 
 void RipplesSurface::releaseGLObjects(osg::State* state) const {
-    for (const auto& tex : mTextures)
+    for (const auto& tex : mTextures) {
         tex->releaseGLObjects(state);
-    for (const auto& fbo : mFBOs)
+    }
+    for (const auto& fbo : mFBOs) {
         fbo->releaseGLObjects(state);
+    }
 
-    if (mProgramBlobber)
+    if (mProgramBlobber) {
         mProgramBlobber->releaseGLObjects(state);
-    if (mProgramSimulation)
+    }
+    if (mProgramSimulation) {
         mProgramSimulation->releaseGLObjects(state);
+    }
 }
 
 Ripples::Ripples(Resource::ResourceSystem* resourceSystem)

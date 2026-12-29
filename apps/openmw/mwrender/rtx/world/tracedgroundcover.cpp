@@ -22,8 +22,9 @@ std::unique_ptr<Terrain::RefCollector> TracedGroundcover::makeCollector() const 
 
 void TracedGroundcover::collect(
     const osg::Vec2i& cell, Terrain::RefCollector& collector, std::vector<Terrain::PagedCellRef>& into) const {
-    if (mDensity <= 0.0f)
+    if (mDensity <= 0.0f) {
         return;
+    }
 
     assert(dynamic_cast<Collector*>(&collector) != nullptr && "a collector another source made");
     auto& reading = static_cast<Collector&>(collector);
@@ -52,8 +53,9 @@ void TracedGroundcover::collect(
                 // Counted only where the reference is not kept already: a later file that moves
                 // a plant does not take another's turn.
                 if (deleted || (!known && !density.isInstanceEnabled())) {
-                    if (known)
+                    if (known) {
                         reading.mKept.erase(said);
+                    }
                     continue;
                 }
 
@@ -64,10 +66,11 @@ void TracedGroundcover::collect(
                     .mRotation = reading.mRef.mPos.asRotationVec3(),
                     .mScale = osg::Vec3f(reading.mRef.mScale, reading.mRef.mScale, reading.mRef.mScale),
                 };
-                if (known)
+                if (known) {
                     said->second = ref;
-                else
+                } else {
                     reading.mKept.emplace_hint(said, reading.mRef.mRefNum, ref);
+                }
             }
         } catch (const std::exception& e) {
             Log(Debug::Warning) << "Failed to collect the groundcover of the cell (" << cell.x() << ", " << cell.y()
@@ -75,8 +78,9 @@ void TracedGroundcover::collect(
         }
     }
 
-    for (const auto& [refNum, ref] : reading.mKept)
+    for (const auto& [refNum, ref] : reading.mKept) {
         into.push_back(ref);
+    }
 }
 
 VFS::Path::NormalizedView TracedGroundcover::modelOf(const ESM::RefId& record) const {

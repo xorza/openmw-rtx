@@ -22,8 +22,9 @@ void RendererKeys::functionKey(const std::int32_t index, const SDLUtil::KeyChang
     // A declined key is told once, as it goes down, by its name and the renderer's reason: the renderer knows what
     // the key asks, and the indices count from F1.
     const std::string_view declined = mRenderer.functionKey(index, change);
-    if (declined.empty() || change != SDLUtil::KeyChange::Pressed)
+    if (declined.empty() || change != SDLUtil::KeyChange::Pressed) {
         return;
+    }
     MWBase::Environment::get().getWindowManager()->messageBox(
         MWRender::notAvailable(std::format("F{}", index + 1), declined));
 }

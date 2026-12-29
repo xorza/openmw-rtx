@@ -54,8 +54,9 @@ TEST(FontUsersTest, theRegistryHoldsExactlyTheTextsThereAre) {
 
     std::vector<MyGUI::TextBox*> texts;
     texts.reserve(3);
-    for (std::int32_t at = 0; at < 3; ++at)
+    for (std::int32_t at = 0; at < 3; ++at) {
         texts.push_back(makeText("DefaultFont", 10 + 40 * at));
+    }
     EXPECT_EQ(gui.getFonts().getTexts().size(), before + 3);
 
     MyGUI::Gui::getInstance().destroyWidget(texts[1]);
@@ -90,19 +91,23 @@ TEST(FontUsersTest, afterAFitEveryTextDrawsAgainstItsFontsNewAtlas) {
 
     const Rtx::Testing::DrawnGui drawn = gui.draw();
     std::set<std::uint32_t> drawnAgainst;
-    for (const Rtx::GuiBatch& batch : drawn.mBatches)
+    for (const Rtx::GuiBatch& batch : drawn.mBatches) {
         drawnAgainst.insert(batch.mTexture.at());
+    }
     EXPECT_EQ(drawnAgainst, (std::set<std::uint32_t>{ atlasOf("DefaultFont"), atlasOf("MonoFont") }));
-    for (const std::uint32_t slot : replaced)
+    for (const std::uint32_t slot : replaced) {
         EXPECT_FALSE(drawnAgainst.contains(slot)) << "a text drew a replaced atlas";
+    }
 
     const MyGUI::FloatRect a = MyGUI::FontManager::getInstance().getByName("DefaultFont")->getGlyphInfo('A')->uvRect;
     for (const Rtx::GuiBatch& batch : drawn.mBatches) {
-        if (batch.mTexture.at() != atlasOf("DefaultFont"))
+        if (batch.mTexture.at() != atlasOf("DefaultFont")) {
             continue;
+        }
         std::set<std::pair<float, float>> corners;
-        for (std::uint32_t at = batch.mFirstVertex; at < batch.mFirstVertex + 6; ++at)
+        for (std::uint32_t at = batch.mFirstVertex; at < batch.mFirstVertex + 6; ++at) {
             corners.emplace(drawn.mVertices[at].mU, drawn.mVertices[at].mV);
+        }
         EXPECT_EQ(corners,
             (std::set<std::pair<float, float>>{
                 { a.left, a.top }, { a.right, a.top }, { a.left, a.bottom }, { a.right, a.bottom } }));
@@ -119,15 +124,18 @@ TEST(FontUsersTest, everyTextAShippedSkinMakesIsTheRegistrys) {
     MyGUI::ResourceManager::EnumeratorPtr resources = MyGUI::ResourceManager::getInstance().getEnumerator();
     while (resources.next()) {
         const auto* const skinned = resources.current().second->castType<MyGUI::ResourceSkin>(false);
-        if (skinned == nullptr)
+        if (skinned == nullptr) {
             continue;
+        }
 
         // A skin whose children are the game's own widgets is not one this binary can make.
         bool makeable = true;
-        for (const MyGUI::ChildSkinInfo& child : skinned->getChild())
+        for (const MyGUI::ChildSkinInfo& child : skinned->getChild()) {
             makeable &= MyGUI::FactoryManager::getInstance().isFactoryExist("Widget", child.type);
-        if (!makeable)
+        }
+        if (!makeable) {
             continue;
+        }
         const std::string skin = resources.current().first;
         auto* const box = MyGUI::Gui::getInstance().createWidget<MyGUI::TextBox>(
             skin, MyGUI::IntCoord(0, 0, 100, 20), MyGUI::Align::Default, "Windows");

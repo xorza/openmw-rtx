@@ -12,22 +12,25 @@
 namespace Interpreter
 {
 std::int32_t Runtime::getIntegerLiteral(std::int32_t index) const {
-    if (index < 0 || mProgram->mIntegers.size() <= static_cast<std::size_t>(index))
+    if (index < 0 || mProgram->mIntegers.size() <= static_cast<std::size_t>(index)) {
         throw std::out_of_range("Invalid integer index");
+    }
 
     return mProgram->mIntegers[static_cast<std::size_t>(index)];
 }
 
 float Runtime::getFloatLiteral(std::int32_t index) const {
-    if (index < 0 || mProgram->mFloats.size() <= static_cast<std::size_t>(index))
+    if (index < 0 || mProgram->mFloats.size() <= static_cast<std::size_t>(index)) {
         throw std::out_of_range("Invalid float index");
+    }
 
     return mProgram->mFloats[static_cast<std::size_t>(index)];
 }
 
 std::string_view Runtime::getStringLiteral(std::int32_t index) const {
-    if (index < 0 || mProgram->mStrings.size() <= static_cast<std::size_t>(index))
+    if (index < 0 || mProgram->mStrings.size() <= static_cast<std::size_t>(index)) {
         throw std::out_of_range("Invalid string literal index");
+    }
 
     return mProgram->mStrings[static_cast<std::size_t>(index)];
 }
@@ -63,15 +66,17 @@ void Runtime::push(Type_Float value) {
 }
 
 void Runtime::pop() {
-    if (mStack.empty())
+    if (mStack.empty()) {
         throw std::runtime_error("stack underflow");
+    }
 
     mStack.pop_back();
 }
 
 Data& Runtime::operator[](std::int32_t index) {
-    if (index < 0 || std::cmp_greater_equal(index, mStack.size()))
+    if (index < 0 || std::cmp_greater_equal(index, mStack.size())) {
         throw std::runtime_error("stack index out of range");
+    }
 
     return mStack[mStack.size() - static_cast<std::size_t>(index) - 1];
 }

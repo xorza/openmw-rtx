@@ -76,9 +76,11 @@ TEST_F(DetourNavigatorTileCachedRecastMeshManagerTest, add_object_should_add_til
     const CollisionShape shape(mInstance, boxShape);
     ASSERT_TRUE(manager.addObject(ObjectId(&boxShape), shape, btTransform::getIdentity(), AreaType::AreaType_ground,
         ObjectPlacement::Placed, nullptr));
-    for (std::int32_t x = -1; x < 1; ++x)
-        for (std::int32_t y = -1; y < 1; ++y)
+    for (std::int32_t x = -1; x < 1; ++x) {
+        for (std::int32_t y = -1; y < 1; ++y) {
             ASSERT_NE(manager.getMesh(mWorldspace, TilePosition(x, y)), nullptr);
+        }
+    }
 }
 
 TEST_F(DetourNavigatorTileCachedRecastMeshManagerTest, add_object_should_return_add_changed_tiles) {
@@ -505,8 +507,9 @@ TEST_F(DetourNavigatorTileCachedRecastMeshManagerTest, add_water_for_new_water_s
     const auto changedTiles = manager.takeChangedTiles(nullptr);
     EXPECT_EQ(changedTiles.begin()->first, TilePosition(-1, -1));
     EXPECT_EQ(changedTiles.rbegin()->first, TilePosition(11, 11));
-    for (const auto& [k, v] : changedTiles)
+    for (const auto& [k, v] : changedTiles) {
         EXPECT_EQ(v, ChangeType::add) << k;
+    }
 }
 
 TEST_F(DetourNavigatorTileCachedRecastMeshManagerTest, add_water_for_not_max_int_should_add_new_tiles) {
@@ -515,9 +518,11 @@ TEST_F(DetourNavigatorTileCachedRecastMeshManagerTest, add_water_for_not_max_int
     const osg::Vec2i cellPosition(0, 0);
     const std::int32_t cellSize = 8192;
     manager.addWater(cellPosition, cellSize, 0.0f, nullptr);
-    for (std::int32_t x = -1; x < 12; ++x)
-        for (std::int32_t y = -1; y < 12; ++y)
+    for (std::int32_t x = -1; x < 12; ++x) {
+        for (std::int32_t y = -1; y < 12; ++y) {
             ASSERT_NE(manager.getMesh(mWorldspace, TilePosition(x, y)), nullptr);
+        }
+    }
 }
 
 TEST_F(DetourNavigatorTileCachedRecastMeshManagerTest, add_water_for_max_int_should_not_add_new_tiles) {
@@ -530,10 +535,12 @@ TEST_F(DetourNavigatorTileCachedRecastMeshManagerTest, add_water_for_max_int_sho
     const osg::Vec2i cellPosition(0, 0);
     const std::int32_t cellSize = std::numeric_limits<std::int32_t>::max();
     manager.addWater(cellPosition, cellSize, 0.0f, nullptr);
-    for (std::int32_t x = -6; x < 6; ++x)
-        for (std::int32_t y = -6; y < 6; ++y)
+    for (std::int32_t x = -6; x < 6; ++x) {
+        for (std::int32_t y = -6; y < 6; ++y) {
             ASSERT_EQ(
                 manager.getMesh(mWorldspace, TilePosition(x, y)) != nullptr, -1 <= x && x <= 0 && -1 <= y && y <= 0);
+        }
+    }
 }
 
 TEST_F(DetourNavigatorTileCachedRecastMeshManagerTest, remove_water_for_absent_cell_should_not_add_changed_tiles) {
@@ -552,8 +559,9 @@ TEST_F(DetourNavigatorTileCachedRecastMeshManagerTest, remove_water_for_existing
     const auto changedTiles = manager.takeChangedTiles(nullptr);
     EXPECT_EQ(changedTiles.begin()->first, TilePosition(-1, -1));
     EXPECT_EQ(changedTiles.rbegin()->first, TilePosition(11, 11));
-    for (const auto& [k, v] : changedTiles)
+    for (const auto& [k, v] : changedTiles) {
         EXPECT_EQ(v, ChangeType::remove) << k;
+    }
 }
 
 TEST_F(DetourNavigatorTileCachedRecastMeshManagerTest, water_removal_reports_types) {
@@ -582,9 +590,11 @@ TEST_F(DetourNavigatorTileCachedRecastMeshManagerTest, remove_water_for_existing
     const std::int32_t cellSize = 8192;
     manager.addWater(cellPosition, cellSize, 0.0f, nullptr);
     manager.removeWater(cellPosition, nullptr);
-    for (std::int32_t x = -6; x < 6; ++x)
-        for (std::int32_t y = -6; y < 6; ++y)
+    for (std::int32_t x = -6; x < 6; ++x) {
+        for (std::int32_t y = -6; y < 6; ++y) {
             ASSERT_EQ(manager.getMesh(mWorldspace, TilePosition(x, y)), nullptr);
+        }
+    }
 }
 
 TEST_F(DetourNavigatorTileCachedRecastMeshManagerTest, remove_water_for_existing_cell_should_leave_not_empty_tiles) {
@@ -598,10 +608,12 @@ TEST_F(DetourNavigatorTileCachedRecastMeshManagerTest, remove_water_for_existing
     const std::int32_t cellSize = 8192;
     manager.addWater(cellPosition, cellSize, 0.0f, nullptr);
     manager.removeWater(cellPosition, nullptr);
-    for (std::int32_t x = -6; x < 6; ++x)
-        for (std::int32_t y = -6; y < 6; ++y)
+    for (std::int32_t x = -6; x < 6; ++x) {
+        for (std::int32_t y = -6; y < 6; ++y) {
             ASSERT_EQ(
                 manager.getMesh(mWorldspace, TilePosition(x, y)) != nullptr, -1 <= x && x <= 0 && -1 <= y && y <= 0);
+        }
+    }
 }
 
 TEST_F(DetourNavigatorTileCachedRecastMeshManagerTest, remove_object_should_not_remove_tile_with_water) {
@@ -615,9 +627,11 @@ TEST_F(DetourNavigatorTileCachedRecastMeshManagerTest, remove_object_should_not_
         ObjectPlacement::Placed, nullptr));
     manager.addWater(cellPosition, cellSize, 0.0f, nullptr);
     manager.removeObject(ObjectId(&boxShape), nullptr);
-    for (std::int32_t x = -1; x < 12; ++x)
-        for (std::int32_t y = -1; y < 12; ++y)
+    for (std::int32_t x = -1; x < 12; ++x) {
+        for (std::int32_t y = -1; y < 12; ++y) {
             ASSERT_NE(manager.getMesh(mWorldspace, TilePosition(x, y)), nullptr);
+        }
+    }
 }
 
 TEST_F(DetourNavigatorTileCachedRecastMeshManagerTest, set_new_worldspace_should_remove_tiles) {
@@ -710,9 +724,11 @@ TEST_F(DetourNavigatorTileCachedRecastMeshManagerTest, add_heightfield_plane_sho
             std::pair(TilePosition(0, -1), ChangeType::add), //
             std::pair(TilePosition(0, 0), ChangeType::add) //
             ));
-    for (std::int32_t x = -1; x < 1; ++x)
-        for (std::int32_t y = -1; y < 1; ++y)
+    for (std::int32_t x = -1; x < 1; ++x) {
+        for (std::int32_t y = -1; y < 1; ++y) {
             EXPECT_NE(manager.getMesh(mWorldspace, TilePosition(x, y)), nullptr) << x << " " << y;
+        }
+    }
 }
 
 TEST_F(DetourNavigatorTileCachedRecastMeshManagerTest, add_heightfield_surface_should_add_tiles) {
@@ -741,9 +757,11 @@ TEST_F(DetourNavigatorTileCachedRecastMeshManagerTest, add_heightfield_surface_s
             std::pair(TilePosition(0, -1), ChangeType::add), //
             std::pair(TilePosition(0, 0), ChangeType::add) //
             ));
-    for (std::int32_t x = -1; x < 1; ++x)
-        for (std::int32_t y = -1; y < 1; ++y)
+    for (std::int32_t x = -1; x < 1; ++x) {
+        for (std::int32_t y = -1; y < 1; ++y) {
             EXPECT_NE(manager.getMesh(mWorldspace, TilePosition(x, y)), nullptr) << x << " " << y;
+        }
+    }
 }
 
 TEST_F(DetourNavigatorTileCachedRecastMeshManagerTest, add_water_should_add_tiles) {
@@ -760,8 +778,10 @@ TEST_F(DetourNavigatorTileCachedRecastMeshManagerTest, add_water_should_add_tile
             std::pair(TilePosition(0, -1), ChangeType::add), //
             std::pair(TilePosition(0, 0), ChangeType::add) //
             ));
-    for (std::int32_t x = -1; x < 1; ++x)
-        for (std::int32_t y = -1; y < 1; ++y)
+    for (std::int32_t x = -1; x < 1; ++x) {
+        for (std::int32_t y = -1; y < 1; ++y) {
             EXPECT_NE(manager.getMesh(mWorldspace, TilePosition(x, y)), nullptr) << x << " " << y;
+        }
+    }
 }
 } // namespace

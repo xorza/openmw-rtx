@@ -21,8 +21,9 @@ CSMPrefs::State* CSMPrefs::Category::getState() const {
 }
 
 void CSMPrefs::Category::addSetting(Setting* setting) {
-    if (!mIndex.emplace(setting->getKey(), setting).second)
+    if (!mIndex.emplace(setting->getKey(), setting).second) {
         throw std::logic_error("Category " + mKey + " already has setting: " + setting->getKey());
+    }
 
     mSettings.push_back(setting);
 }
@@ -42,13 +43,15 @@ CSMPrefs::Category::Iterator CSMPrefs::Category::end() {
 CSMPrefs::Setting& CSMPrefs::Category::operator[](const std::string& key) {
     const auto it = mIndex.find(key);
 
-    if (it != mIndex.end())
+    if (it != mIndex.end()) {
         return *it->second;
+    }
 
     throw std::logic_error("Invalid user setting in " + mKey + " category: " + key);
 }
 
 void CSMPrefs::Category::update() {
-    for (auto& setting : mSettings)
+    for (auto& setting : mSettings) {
         mParent->update(*setting);
+    }
 }

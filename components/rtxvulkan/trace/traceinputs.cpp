@@ -95,13 +95,15 @@ constexpr std::array<VkDescriptorSetLayoutBinding, Shaders::BIND_COUNT> sBinding
     declared[Shaders::BIND_FRAME]
         = VkDescriptorSetLayoutBinding{ Shaders::BIND_FRAME, VK_DESCRIPTOR_TYPE_UNIFORM_BUFFER, 1, sStages, nullptr };
 
-    for (const std::uint32_t binding : { Shaders::BIND_WAVE_SURFACE, Shaders::BIND_WAVE_CURVATURE })
+    for (const std::uint32_t binding : { Shaders::BIND_WAVE_SURFACE, Shaders::BIND_WAVE_CURVATURE }) {
         declared[binding] = VkDescriptorSetLayoutBinding{ binding, VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER,
             Shaders::WAVE_CASCADES, sStages, nullptr };
+    }
 
-    for (const std::uint32_t binding : { Shaders::BIND_RIPPLE_SURFACE, Shaders::BIND_RIPPLE_CURVATURE })
+    for (const std::uint32_t binding : { Shaders::BIND_RIPPLE_SURFACE, Shaders::BIND_RIPPLE_CURVATURE }) {
         declared[binding]
             = VkDescriptorSetLayoutBinding{ binding, VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER, 1, sStages, nullptr };
+    }
 
     // One volume rather than a cascade of tiles: the air has no near band and no far one, it
     // has a field read at three scales.

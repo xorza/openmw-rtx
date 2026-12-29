@@ -114,8 +114,9 @@ TEST(RtxTemplateWalkTest, aTemplateIsWalkedByTheFrameWalksRulesForWhatStandsStil
     // The near level carries tangents, and the only ones: its part's run of them starts the
     // model's.
     osg::ref_ptr<osg::Vec4Array> tangents = new osg::Vec4Array;
-    for (const float handedness : { 1.0f, -1.0f, 1.0f, -1.0f })
+    for (const float handedness : { 1.0f, -1.0f, 1.0f, -1.0f }) {
         tangents->push_back(osg::Vec4f(1.0f, 0.0f, 0.0f, handedness));
+    }
     near->setTexCoordArray(Shader::sTangentUnit, tangents, osg::Array::BIND_PER_VERTEX);
 
     // What the loader hid, under a mask the walk is told to keep out of.
@@ -144,8 +145,9 @@ TEST(RtxTemplateWalkTest, aTemplateIsWalkedByTheFrameWalksRulesForWhatStandsStil
     EXPECT_EQ(model.chainOf(model.mParts[0])[0], rootState)
         << "the drawable's own state set states nothing, and the root's is the chain's one link: a front is "
            "the placement's and keys no material";
-    for (const PreparedPart& part : model.mParts)
+    for (const PreparedPart& part : model.mParts) {
         EXPECT_TRUE(part.mClockwise) << "every part stands under the clockwise front";
+    }
     ASSERT_TRUE(model.mParts[0].mMaterial.mDescribed.has_value());
     EXPECT_EQ(model.mParts[0].mMaterial.mDescribed->mDiffuseColour, (EncodedColour{ 0.25f, 0.5f, 0.75f }))
         << "and the root's state set was in force at it";
@@ -187,8 +189,9 @@ TEST(RtxTemplateWalkTest, aTemplateIsWalkedByTheFrameWalksRulesForWhatStandsStil
 /// The modes named, one bit each.
 NightDayModes modesOf(std::initializer_list<NightDayMode> shown) {
     NightDayModes modes{ .mBits = 0 };
-    for (const NightDayMode mode : shown)
+    for (const NightDayMode mode : shown) {
         modes = modes | NightDayModes::only(mode);
+    }
     return modes;
 }
 
@@ -215,8 +218,9 @@ TEST(RtxTemplateWalkTest, everyBranchOfADayNightSwitchIsReadUnderTheModesThatSho
     const auto dayNight = [](std::initializer_list<osg::Node*> children, std::uint32_t opensOn) {
         osg::ref_ptr<osg::Switch> branches = new osg::Switch;
         branches->setName(Constants::NightDayLabel);
-        for (osg::Node* child : children)
+        for (osg::Node* child : children) {
             branches->addChild(child, false);
+        }
         branches->setSingleChildOn(opensOn);
         return branches;
     };
@@ -449,8 +453,9 @@ TEST(RtxTemplateWalkTest, aModelsMaterialsAreReadAChainOnceWithNoMesh) {
     ASSERT_EQ(materials.chainOf(1).size(), 2u);
     EXPECT_EQ(materials.chainOf(1)[0], root->getStateSet());
     EXPECT_EQ(materials.chainOf(1)[1], lid->getStateSet());
-    for (const MaterialReading& reading : materials.mReadings)
+    for (const MaterialReading& reading : materials.mReadings) {
         EXPECT_TRUE(reading.mDescribed.has_value());
+    }
     const FlippedMap lidTurned{ .mFlipbook
         = Flipbook{ .mFrames = turnsLid->getTextures().data(), .mFrameCount = 2, .mUnit = 0 },
         .mMap = SurfaceMap::Diffuse };

@@ -18,17 +18,19 @@ public:
     // accepts only Lua tables returned by ui.content
     explicit ContentView(sol::main_table table)
         : mTable(std::move(table)) {
-        if (!isValidContent(mTable))
+        if (!isValidContent(mTable)) {
             throw std::domain_error("Invalid UI Content");
+        }
     }
 
     std::size_t size() const { return mTable.size(); }
 
     sol::object at(std::size_t index) const {
-        if (index < size())
+        if (index < size()) {
             return mTable.get<sol::object>(toLua(index));
-        else
+        } else {
             throw std::range_error("Invalid Content index");
+        }
     }
 
 private:

@@ -41,13 +41,15 @@ namespace
 /// `DayNightCallback` picks it, and `Authored` where it is the child the file opens on.
 NightDayModes shownIn(const osg::Switch& branches, const std::uint32_t at) {
     NightDayModes shown{ .mBits = 0 };
-    if (branches.getValue(at))
+    if (branches.getValue(at)) {
         shown = NightDayModes::only(NightDayMode::Authored);
+    }
 
     for (const NightDayMode mode : { NightDayMode::Default, NightDayMode::ExteriorNight, NightDayMode::InteriorDay }) {
         const auto index = static_cast<std::uint32_t>(mode);
-        if ((branches.getNumChildren() > index ? index : 0u) == at)
+        if ((branches.getNumChildren() > index ? index : 0u) == at) {
             shown = shown | NightDayModes::only(mode);
+        }
     }
 
     return shown;
@@ -55,8 +57,9 @@ NightDayModes shownIn(const osg::Switch& branches, const std::uint32_t at) {
 
 /// Notes why a drawable of `model` is left out, the first time the model leaves one.
 void refuse(PreparedModel& model, const std::string_view why) {
-    if (model.mRefused.empty())
+    if (model.mRefused.empty()) {
         model.mRefused.assign(why);
+    }
 }
 } // namespace
 
@@ -84,8 +87,9 @@ void TemplateWalk::walk(const osg::Node& root, const osg::Node::NodeMask mask, T
     mModes = NightDayModes{};
     mShading.clear();
     mFlipbooks.clear();
-    if (mAbove != nullptr)
+    if (mAbove != nullptr) {
         mShading.push_back(Shading::under(mShading, *mAbove, {}, nullptr));
+    }
     setTraversalMask(mask);
 
     // OSG's visitor API is non-const throughout, and this walk writes nothing: the cast happens
@@ -99,23 +103,26 @@ void TemplateWalk::walk(const osg::Node& root, const osg::Node::NodeMask mask, T
 void TemplateWalk::takeMaterial(const osg::Drawable& drawable, ModelMaterials& into) {
     // What `take` reads a part of: a drawable of triangles, and none of lines or points.
     const DrawableRead read = readDrawable(drawable, mKinds.of(drawable), mShading);
-    if (read.mGeometry == nullptr || read.mLines)
+    if (read.mGeometry == nullptr || read.mLines) {
         return;
+    }
 
     const auto chained = static_cast<std::uint32_t>(into.mChains.size());
     chainOf(mShading, into.mChains);
     const Run chain{ .mOffset = chained, .mCount = static_cast<std::uint32_t>(into.mChains.size()) - chained };
     // A drawable under no state set is keyed by nothing, and the frame adopts no material for it.
-    if (chain.mCount == 0)
+    if (chain.mCount == 0) {
         return;
+    }
     const std::span<const osg::StateSet* const> chains(into.mChains);
     // **A chain once**: a model's drawables stand under a handful of chains, and the frame keys a material on
     // its chain, so a second reading of one is a hold more on the same row.
-    for (const Run& known : into.mChainOf)
+    for (const Run& known : into.mChainOf) {
         if (std::ranges::equal(known.in(chains), chain.in(chains))) {
             into.mChains.resize(chained);
             return;
         }
+    }
     into.mChainOf.push_back(chain);
     const MaterialReading& reading = into.mReadings.emplace_back(readShading(mShading, *mContent));
     into.mFlippedOf.push_back(takeFlipped(reading, into.mFlipped));
@@ -135,15 +142,17 @@ void TemplateWalk::pushShading(osg::Node& node, const osg::StateSet& stateSet) {
 void TemplateWalk::popShading(const std::size_t links) {
     assert(links <= mShading.size() && "a chain taken back to more links than it has");
     std::uint32_t dropped = 0;
-    for (const Shading& link : std::span<const Shading>(mShading).subspan(links))
+    for (const Shading& link : std::span<const Shading>(mShading).subspan(links)) {
         dropped += link.mFlipbooks.mCount;
+    }
     mFlipbooks.resize(mFlipbooks.size() - dropped);
     mShading.resize(links);
 }
 
 Run TemplateWalk::takeFlipped(const MaterialReading& reading, std::vector<FlippedMap>& into) const {
-    if (!reading.mDescribed.has_value() || mFlipbooks.empty())
+    if (!reading.mDescribed.has_value() || mFlipbooks.empty()) {
         return Run{};
+    }
 
     std::array<FlippedMap, sFlipbooksMost> flipped;
     const std::size_t count = flippedMaps(mShading, mFlipbooks, *reading.mDescribed, flipped);
@@ -155,13 +164,15 @@ Run TemplateWalk::takeFlipped(const MaterialReading& reading, std::vector<Flippe
 
 void TemplateWalk::apply(osg::Node& node) {
     // Left out as the frame's walk leaves it out, which says so where it is met.
-    if (const osg::StateSet* own = node.getStateSet(); own != nullptr && drawsIntoDistortion(*own))
+    if (const osg::StateSet* own = node.getStateSet(); own != nullptr && drawsIntoDistortion(*own)) {
         return;
+    }
 
     const std::size_t held = mShading.size();
 
-    if (const osg::StateSet* own = node.getStateSet())
+    if (const osg::StateSet* own = node.getStateSet()) {
         pushShading(node, *own);
+    }
 
     descend(node);
 
@@ -181,30 +192,35 @@ void TemplateWalk::apply(osg::Transform& node) {
     if (billboard != nullptr) {
         mTurnPath.push_back(PreparedTurn{ .mBillboard = billboard, .mAbove = osg::Matrixf(mSinceTurn) });
         mSinceTurn = osg::Matrix();
-    } else
+    } else {
         node.computeLocalToWorldMatrix(mSinceTurn, this);
+    }
 
     apply(static_cast<osg::Node&>(node));
 
-    if (billboard != nullptr)
+    if (billboard != nullptr) {
         mTurnPath.pop_back();
+    }
     mSinceTurn = sinceAbove;
     mHere = above;
 }
 
 void TemplateWalk::apply(osg::Drawable& drawable) {
-    if (const osg::StateSet* own = drawable.getStateSet(); own != nullptr && drawsIntoDistortion(*own))
+    if (const osg::StateSet* own = drawable.getStateSet(); own != nullptr && drawsIntoDistortion(*own)) {
         return;
+    }
 
     const std::size_t held = mShading.size();
 
-    if (const osg::StateSet* own = drawable.getStateSet())
+    if (const osg::StateSet* own = drawable.getStateSet()) {
         pushShading(drawable, *own);
+    }
 
-    if (ModelMaterials* const* const materials = std::get_if<ModelMaterials*>(&mInto))
+    if (ModelMaterials* const* const materials = std::get_if<ModelMaterials*>(&mInto)) {
         takeMaterial(drawable, **materials);
-    else
+    } else {
         take(drawable, *std::get<PreparedModel*>(mInto));
+    }
 
     popShading(held);
 }
@@ -213,8 +229,9 @@ void TemplateWalk::take(const osg::Drawable& drawable, PreparedModel& into) {
     // Under the model's own note, so a fault in a part's read, fold or split names the part.
     const Crash::NoteScope noted("reading the part \"{}\"", drawable.getName());
     const DrawableRead read = readDrawable(drawable, mKinds.of(drawable), mShading);
-    if (read.mGeometry == nullptr)
+    if (read.mGeometry == nullptr) {
         return;
+    }
 
     MeshReading reading;
     const Result<MeshRead, std::string> readMesh
@@ -223,8 +240,9 @@ void TemplateWalk::take(const osg::Drawable& drawable, PreparedModel& into) {
         refuse(into, readMesh.error());
         return;
     }
-    if (readMesh.value() == MeshRead::Empty)
+    if (readMesh.value() == MeshRead::Empty) {
         return;
+    }
 
     // Here on the reader's thread, and not at the adoption, which is inside the frame's walk.
     if (const Result<void, std::string> fits = MeshTable::checkFits(reading.mArrays); !fits.isOk()) {
@@ -285,8 +303,9 @@ void TemplateWalk::descend(osg::Node& node) {
         // A branch no mode shows — past the third, and not the one the file opens on — would
         // be read to stand never.
         mModes = above & shownIn(*branches, at);
-        if (!mModes.isNone())
+        if (!mModes.isNone()) {
             branches->getChild(at)->accept(*this);
+        }
     }
     mModes = above;
 }

@@ -93,13 +93,15 @@ void LuminanceCalculator::compile() {
 
 void LuminanceCalculator::draw(const PingPongCanvas& canvas, osg::RenderInfo& renderInfo, osg::State& state,
     osg::GLExtensions* ext, std::size_t frameId) {
-    if (!mEnabled)
+    if (!mEnabled) {
         return;
+    }
 
     bool dirty = !mCompiled;
 
-    if (dirty)
+    if (dirty) {
         compile();
+    }
 
     auto& buffer = mBuffers[frameId];
     buffer.sceneLumFbo->apply(state, osg::FrameBufferObject::DRAW_FRAMEBUFFER);

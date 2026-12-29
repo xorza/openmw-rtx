@@ -10,8 +10,9 @@
 namespace Platform
 {
 std::optional<std::filesystem::path> userHome() {
-    if (const char* const home = std::getenv("HOME"); home != nullptr && *home != '\0')
+    if (const char* const home = std::getenv("HOME"); home != nullptr && *home != '\0') {
         return std::filesystem::path(home);
+    }
 
     // The reentrant form, because the crash monitor asks from a thread of its own.
     // NOLINTNEXTLINE(google-runtime-int): sysconf's type
@@ -20,8 +21,9 @@ std::optional<std::filesystem::path> userHome() {
     passwd entry{};
     passwd* found = nullptr;
     if (getpwuid_r(getuid(), &entry, buffer.data(), buffer.size(), &found) != 0 || found == nullptr
-        || found->pw_dir == nullptr || *found->pw_dir == '\0')
+        || found->pw_dir == nullptr || *found->pw_dir == '\0') {
         return std::nullopt;
+    }
     return std::filesystem::path(found->pw_dir);
 }
 } // namespace Platform

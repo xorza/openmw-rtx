@@ -47,8 +47,9 @@ TEST_F(RtxPresentTargetTest, anHdrPictureReadsBackAsSdrsBytes) {
     PresentTarget target;
     target.resize(getDevice(), extent, PictureRange::Hdr);
     EXPECT_EQ(target.getReadBytes(), lights.size() * 4);
-    for (std::size_t at = 0; const std::uint8_t byte : read(target))
+    for (std::size_t at = 0; const std::uint8_t byte : read(target)) {
         EXPECT_EQ(byte, at++ % 4 == 3 ? 255 : 0) << "a fresh picture is black";
+    }
 
     for (const auto& [headroom, inverseGamma] :
         { std::pair(1.5f, 1.0f), std::pair(4.0f, 1.0f), std::pair(4.0f, 0.5f), std::pair(4.0f, 1.5f) }) {
@@ -69,9 +70,10 @@ TEST_F(RtxPresentTargetTest, anHdrPictureReadsBackAsSdrsBytes) {
 
         const std::vector<std::uint8_t> bytes = read(target);
         for (std::size_t at = 0; at < lights.size(); ++at) {
-            for (std::size_t channel = 0; channel < 3; ++channel)
+            for (std::size_t channel = 0; channel < 3; ++channel) {
                 EXPECT_NEAR(bytes[at * 4 + channel], owed[at], 1.0f)
                     << lights[at] << " at " << headroom << " under " << inverseGamma;
+            }
             EXPECT_EQ(bytes[at * 4 + 3], 255);
         }
     }

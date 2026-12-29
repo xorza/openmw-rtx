@@ -48,16 +48,18 @@ void ESM4::LightingTemplate::load(ESM4::Reader& reader) {
                 reader.getZString(mEditorId);
                 break;
             case ESM::fourCC("DATA"):
-                if (subHdr.dataSize == 36) // TES4
+                if (subHdr.dataSize == 36) { // TES4
                     reader.get(&mLighting, 36);
-                if (subHdr.dataSize == 40) // FO3/FNV
+                }
+                if (subHdr.dataSize == 40) { // FO3/FNV
                     reader.get(mLighting);
-                else if (subHdr.dataSize == 92) // TES5
+                } else if (subHdr.dataSize == 92) // TES5
                 {
                     reader.get(mLighting);
                     reader.skipSubRecordData(52); // FIXME
-                } else
+                } else {
                     reader.skipSubRecordData(); // throw?
+                }
                 break;
             case ESM::fourCC("DALC"): // TES5
             case ESM::fourCC("WGDR"): // FO4 god rays (GDRY FormId)

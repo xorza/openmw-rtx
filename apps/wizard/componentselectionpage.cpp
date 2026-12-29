@@ -27,8 +27,9 @@ Wizard::ComponentSelectionPage::ComponentSelectionPage(QWidget* parent)
 }
 
 void Wizard::ComponentSelectionPage::updateButton() {
-    if (field(QStringLiteral("installation.retailDisc")).toBool())
+    if (field(QStringLiteral("installation.retailDisc")).toBool()) {
         return;
+    }
 
     if (!morrowindCheckbox->isChecked() && !tribunalCheckbox->isChecked() && !bloodmoonCheckbox->isChecked()) {
         setCommitPage(false);
@@ -64,8 +65,9 @@ void Wizard::ComponentSelectionPage::initializePage() {
 }
 
 bool Wizard::ComponentSelectionPage::validatePage() {
-    if (field(QStringLiteral("installation.retailDisc")).toBool())
+    if (field(QStringLiteral("installation.retailDisc")).toBool()) {
         return true;
+    }
 
     const QString path = field(QStringLiteral("installation.path")).toString();
     MainWizard::Installation& installation = mWizard->mInstallations[path];
@@ -99,8 +101,10 @@ bool Wizard::ComponentSelectionPage::validatePage() {
 }
 
 std::int32_t Wizard::ComponentSelectionPage::nextId() const {
-    if constexpr (sInstallsFromDisc)
-        if (isCommitPage())
+    if constexpr (sInstallsFromDisc) {
+        if (isCommitPage()) {
             return MainWizard::Page_Installation;
+        }
+    }
     return MainWizard::Page_Import;
 }

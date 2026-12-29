@@ -31,8 +31,9 @@ bool FileParser::parseName(const std::string& name, const TokenLoc& loc, Scanner
 
     if (mState == EndNameState) {
         // optional repeated name after end statement
-        if (!Misc::StringUtils::ciEqual(mName, name))
+        if (!Misc::StringUtils::ciEqual(mName, name)) {
             reportWarning("Names for script " + mName + " do not match", loc);
+        }
 
         mState = EndCompleteState;
         return false; // we are stopping here, because there might be more garbage on the end line,
@@ -66,8 +67,9 @@ bool FileParser::parseKeyword(std::int32_t keyword, const TokenLoc& loc, Scanner
 
     if (mState == EndNameState) {
         // optional repeated name after end statement
-        if (!Misc::StringUtils::ciEqual(mName, loc.mLiteral))
+        if (!Misc::StringUtils::ciEqual(mName, loc.mLiteral)) {
             reportWarning("Names for script " + mName + " do not match", loc);
+        }
 
         mState = EndCompleteState;
         return false; // we are stopping here, because there might be more garbage on the end line,
@@ -81,8 +83,9 @@ bool FileParser::parseKeyword(std::int32_t keyword, const TokenLoc& loc, Scanner
 
 bool FileParser::parseSpecial(std::int32_t code, const TokenLoc& loc, Scanner& scanner) {
     if (code == Scanner::S_newline) {
-        if (mState == BeginState)
+        if (mState == BeginState) {
             return true;
+        }
         if (mState == BeginCompleteState) {
             // parse the script body
             mScriptParser.reset();
@@ -103,8 +106,9 @@ bool FileParser::parseSpecial(std::int32_t code, const TokenLoc& loc, Scanner& s
 }
 
 void FileParser::parseEOF(Scanner& scanner) {
-    if (mState != EndNameState && mState != EndCompleteState)
+    if (mState != EndNameState && mState != EndCompleteState) {
         Parser::parseEOF(scanner);
+    }
 }
 
 void FileParser::reset() {

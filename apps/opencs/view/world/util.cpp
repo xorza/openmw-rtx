@@ -49,8 +49,9 @@ QVariant CSVWorld::NastyTableModelHack::getData() const {
 CSVWorld::CommandDelegateFactoryCollection* CSVWorld::CommandDelegateFactoryCollection::sThis = nullptr;
 
 CSVWorld::CommandDelegateFactoryCollection::CommandDelegateFactoryCollection() {
-    if (sThis)
+    if (sThis) {
         throw std::logic_error("multiple instances of CSVWorld::CommandDelegateFactoryCollection");
+    }
 
     sThis = this;
 }
@@ -58,8 +59,9 @@ CSVWorld::CommandDelegateFactoryCollection::CommandDelegateFactoryCollection() {
 CSVWorld::CommandDelegateFactoryCollection::~CommandDelegateFactoryCollection() {
     sThis = nullptr;
 
-    for (auto& [_, factory] : mFactories)
+    for (auto& [_, factory] : mFactories) {
         delete factory;
+    }
 }
 
 void CSVWorld::CommandDelegateFactoryCollection::add(
@@ -72,15 +74,17 @@ CSVWorld::CommandDelegate* CSVWorld::CommandDelegateFactoryCollection::makeDeleg
     QObject* parent) const {
     auto iter = mFactories.find(display);
 
-    if (iter != mFactories.end())
+    if (iter != mFactories.end()) {
         return iter->second->makeDelegate(dispatcher, document, parent);
+    }
 
     return new CommandDelegate(dispatcher, document, parent);
 }
 
 const CSVWorld::CommandDelegateFactoryCollection& CSVWorld::CommandDelegateFactoryCollection::get() {
-    if (!sThis)
+    if (!sThis) {
         throw std::logic_error("no instance of CSVWorld::CommandDelegateFactoryCollection");
+    }
 
     return *sThis;
 }
@@ -100,8 +104,9 @@ CSMWorld::ColumnBase::Display CSVWorld::CommandDelegate::getDisplayTypeFromIndex
 
 void CSVWorld::CommandDelegate::setModelDataImp(
     QWidget* editor, QAbstractItemModel* model, const QModelIndex& index) const {
-    if (!mCommandDispatcher)
+    if (!mCommandDispatcher) {
         return;
+    }
 
     QVariant variant;
 
@@ -115,8 +120,9 @@ void CSVWorld::CommandDelegate::setModelDataImp(
         variant = hack.getData();
     }
 
-    if ((model->data(index) != variant) && (model->flags(index) & Qt::ItemIsEditable))
+    if ((model->data(index) != variant) && (model->flags(index) & Qt::ItemIsEditable)) {
         mCommandDispatcher->executeModify(model, index, variant);
+    }
 }
 
 CSVWorld::CommandDelegate::CommandDelegate(
@@ -127,8 +133,9 @@ CSVWorld::CommandDelegate::CommandDelegate(
     , mDocument(document) {}
 
 QString CSVWorld::CommandDelegate::displayText(const QVariant& value, const QLocale& locale) const {
-    if (value.userType() == QMetaType::Bool)
+    if (value.userType() == QMetaType::Bool) {
         return value.toBool() ? tr("True") : tr("False");
+    }
 
     return QStyledItemDelegate::displayText(value, locale);
 }
@@ -307,15 +314,17 @@ void CSVWorld::CommandDelegate::setEditorData(QWidget* editor, const QModelIndex
     QByteArray n = editor->metaObject()->userProperty().name();
 
     if (n == "dateTime") {
-        if (editor->inherits("QTimeEdit"))
+        if (editor->inherits("QTimeEdit")) {
             n = "time";
-        else if (editor->inherits("QDateEdit"))
+        } else if (editor->inherits("QDateEdit")) {
             n = "date";
+        }
     }
 
     if (!n.isEmpty()) {
-        if (!variant.isValid())
+        if (!variant.isValid()) {
             variant = QVariant(editor->property(n.constData()).metaType(), static_cast<const void*>(nullptr));
+        }
         editor->setProperty(n.constData(), variant);
     }
 }

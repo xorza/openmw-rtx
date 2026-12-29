@@ -381,12 +381,14 @@ std::string contentOfMotion(const bool jumped, const bool rippled) {
     instance.mMesh = addBox(scene, false);
     const Rtx::PlacementIndex slot = scene.addInstance(instance);
     const osg::Matrixf there = osg::Matrixf::translate(5.0f, 0.0f, 0.0f);
-    if (jumped)
+    if (jumped) {
         scene.placements().jump(slot, Rtx::WorldTransform(there));
-    else
+    } else {
         scene.placements().move(slot, Rtx::WorldTransform(there), Rtx::Stander::Walk);
-    if (rippled)
+    }
+    if (rippled) {
         scene.addRipple(Rtx::RippleImpulse{ .mAt = osg::Vec2d(1.0, 2.0), .mSize = 3.0f });
+    }
     return spellHash(digestScene(digestParts(scene)));
 }
 
@@ -432,8 +434,9 @@ ScenePartDigests partsWith(const Field field) {
     lamp.mSourceRadius = field == Field::SourceRadius ? 2.0f : 0.0f;
     lamp.mShadowRadius = field == Field::ShadowRadius ? 2.0f : 0.0f;
     lamp.mClearance = field == Field::Clearance ? 2.0f : 0.0f;
-    if (field == Field::Traits)
+    if (field == Field::Traits) {
         lamp.mTraits = 0;
+    }
     scene.addLight(lamp);
 
     const Rtx::TextureIndex texture = scene.textures().add(VFS::Path::NormalizedView("textures/rain.dds"));

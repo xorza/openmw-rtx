@@ -415,8 +415,9 @@ void CSMPrefs::State::declareCategory(const std::string& key) {
 }
 
 CSMPrefs::IntSetting& CSMPrefs::State::declareInt(Settings::SettingValue<std::int32_t>& value, const QString& label) {
-    if (mCurrentCategory == mCategories.end())
+    if (mCurrentCategory == mCategories.end()) {
         throw std::logic_error("no category for setting");
+    }
 
     auto* setting = new CSMPrefs::IntSetting(&mCurrentCategory->second, &mMutex, value.mName, label, *mIndex);
 
@@ -426,8 +427,9 @@ CSMPrefs::IntSetting& CSMPrefs::State::declareInt(Settings::SettingValue<std::in
 }
 
 CSMPrefs::DoubleSetting& CSMPrefs::State::declareDouble(Settings::SettingValue<double>& value, const QString& label) {
-    if (mCurrentCategory == mCategories.end())
+    if (mCurrentCategory == mCategories.end()) {
         throw std::logic_error("no category for setting");
+    }
 
     auto* setting = new CSMPrefs::DoubleSetting(&mCurrentCategory->second, &mMutex, value.mName, label, *mIndex);
 
@@ -437,8 +439,9 @@ CSMPrefs::DoubleSetting& CSMPrefs::State::declareDouble(Settings::SettingValue<d
 }
 
 CSMPrefs::BoolSetting& CSMPrefs::State::declareBool(Settings::SettingValue<bool>& value, const QString& label) {
-    if (mCurrentCategory == mCategories.end())
+    if (mCurrentCategory == mCategories.end()) {
         throw std::logic_error("no category for setting");
+    }
 
     auto* setting = new CSMPrefs::BoolSetting(&mCurrentCategory->second, &mMutex, value.mName, label, *mIndex);
 
@@ -448,8 +451,9 @@ CSMPrefs::BoolSetting& CSMPrefs::State::declareBool(Settings::SettingValue<bool>
 }
 
 CSMPrefs::EnumSetting& CSMPrefs::State::declareEnum(EnumSettingValue& value, const QString& label) {
-    if (mCurrentCategory == mCategories.end())
+    if (mCurrentCategory == mCategories.end()) {
         throw std::logic_error("no category for setting");
+    }
 
     auto* setting = new CSMPrefs::EnumSetting(
         &mCurrentCategory->second, &mMutex, value.getValue().mName, label, value.getEnumValues(), *mIndex);
@@ -461,8 +465,9 @@ CSMPrefs::EnumSetting& CSMPrefs::State::declareEnum(EnumSettingValue& value, con
 
 CSMPrefs::ColourSetting& CSMPrefs::State::declareColour(
     Settings::SettingValue<std::string>& value, const QString& label) {
-    if (mCurrentCategory == mCategories.end())
+    if (mCurrentCategory == mCategories.end()) {
         throw std::logic_error("no category for setting");
+    }
 
     auto* setting = new CSMPrefs::ColourSetting(&mCurrentCategory->second, &mMutex, value.mName, label, *mIndex);
 
@@ -473,8 +478,9 @@ CSMPrefs::ColourSetting& CSMPrefs::State::declareColour(
 
 CSMPrefs::ShortcutSetting& CSMPrefs::State::declareShortcut(
     Settings::SettingValue<std::string>& value, const QString& label) {
-    if (mCurrentCategory == mCategories.end())
+    if (mCurrentCategory == mCategories.end()) {
         throw std::logic_error("no category for setting");
+    }
 
     // Setup with actual data
     QKeySequence sequence;
@@ -490,8 +496,9 @@ CSMPrefs::ShortcutSetting& CSMPrefs::State::declareShortcut(
 
 CSMPrefs::StringSetting& CSMPrefs::State::declareString(
     Settings::SettingValue<std::string>& value, const QString& label) {
-    if (mCurrentCategory == mCategories.end())
+    if (mCurrentCategory == mCategories.end()) {
         throw std::logic_error("no category for setting");
+    }
 
     auto* setting = new CSMPrefs::StringSetting(&mCurrentCategory->second, &mMutex, value.mName, label, *mIndex);
 
@@ -502,8 +509,9 @@ CSMPrefs::StringSetting& CSMPrefs::State::declareString(
 
 CSMPrefs::ModifierSetting& CSMPrefs::State::declareModifier(
     Settings::SettingValue<std::string>& value, const QString& label) {
-    if (mCurrentCategory == mCategories.end())
+    if (mCurrentCategory == mCategories.end()) {
         throw std::logic_error("no category for setting");
+    }
 
     // Setup with actual data
     std::int32_t modifier = 0;
@@ -518,8 +526,9 @@ CSMPrefs::ModifierSetting& CSMPrefs::State::declareModifier(
 }
 
 void CSMPrefs::State::declareSubcategory(const QString& label) {
-    if (mCurrentCategory == mCategories.end())
+    if (mCurrentCategory == mCategories.end()) {
         throw std::logic_error("no category for setting");
+    }
 
     mCurrentCategory->second.addSubcategory(
         new CSMPrefs::Subcategory(&mCurrentCategory->second, &mMutex, label, *mIndex));
@@ -532,8 +541,9 @@ CSMPrefs::State::State(const Files::ConfigurationManager& configurationManager)
     , mCurrentCategory(mCategories.end())
     , mIndex(std::make_unique<Settings::Index>())
     , mValues(std::make_unique<Values>(*mIndex)) {
-    if (sThis)
+    if (sThis) {
         throw std::logic_error("An instance of CSMPRefs::State already exists");
+    }
 
     sThis = this;
 
@@ -563,8 +573,9 @@ CSMPrefs::ShortcutManager& CSMPrefs::State::getShortcutManager() {
 CSMPrefs::Category& CSMPrefs::State::operator[](const std::string& key) {
     auto iter = mCategories.find(key);
 
-    if (iter == mCategories.end())
+    if (iter == mCategories.end()) {
         throw std::logic_error("Invalid user settings category: " + key);
+    }
 
     return iter->second;
 }
@@ -574,8 +585,9 @@ void CSMPrefs::State::update(const Setting& setting) {
 }
 
 CSMPrefs::State& CSMPrefs::State::get() {
-    if (!sThis)
+    if (!sThis) {
         throw std::logic_error("No instance of CSMPrefs::State");
+    }
 
     return *sThis;
 }

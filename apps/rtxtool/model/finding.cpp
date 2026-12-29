@@ -24,18 +24,21 @@ namespace RtxTool
 namespace
 {
 std::string describeSky(const FindingSky& sky) {
-    if (sky.mLeft == sky.mArriving)
+    if (sky.mLeft == sky.mArriving) {
         return std::string(Rtx::nameOf(sky.mLeft));
+    }
     return std::format("{} to {} {:.0f}%", Rtx::nameOf(sky.mLeft), Rtx::nameOf(sky.mArriving), 100.0f * sky.mCrossed);
 }
 
 /// Where `place` stands, as much of it as is known: the leg and its frame, the day and the hour, the sky.
 std::string describePlace(const FindingPlace& place) {
     std::string text = std::format("{} frame {}", place.mLeg, place.mFrame);
-    if (const std::optional<float> hour = place.mStood.mSky.mHour)
+    if (const std::optional<float> hour = place.mStood.mSky.mHour) {
         text += std::format(", day {} {}", place.mStood.mSky.mDay.value_or(0) + 1, describeHour(*hour));
-    if (place.mSky.has_value())
+    }
+    if (place.mSky.has_value()) {
         text += std::format(" under {}", describeSky(*place.mSky));
+    }
     return text;
 }
 } // namespace
@@ -57,8 +60,9 @@ bool FindingTable::hasRoom(const FindingKind kind) const {
 }
 
 bool FindingTable::takesPlace(const FindingKind kind, const std::string_view detail, const double ms) const {
-    if (const Finding* held = find(kind, detail))
+    if (const Finding* held = find(kind, detail)) {
         return placedOf(kind) == FindingPlaced::Worst && ms > held->mWorstMs;
+    }
     return hasRoom(kind);
 }
 
@@ -102,20 +106,26 @@ ExitStatus FindingTable::statusUnder(const std::span<const FindingKind> failOn) 
     const auto fails = [&](const FindingKind kind) {
         return verdictOf(kind) == FindingVerdict::Fault || std::ranges::find(failOn, kind) != failOn.end();
     };
-    for (std::size_t at = 0; at < mDropped.size(); ++at)
-        if (mDropped[at] > 0 && fails(static_cast<FindingKind>(at)))
+    for (std::size_t at = 0; at < mDropped.size(); ++at) {
+        if (mDropped[at] > 0 && fails(static_cast<FindingKind>(at))) {
             return ExitStatus::Failed;
-    for (const Finding& finding : mFindings)
-        if (!finding.mExpected && fails(finding.mKind))
+        }
+    }
+    for (const Finding& finding : mFindings) {
+        if (!finding.mExpected && fails(finding.mKind)) {
             return ExitStatus::Failed;
+        }
+    }
     return ExitStatus::Passed;
 }
 
 std::vector<const Expectation*> FindingTable::getUnmet() const {
     std::vector<const Expectation*> unmet;
-    for (const Expectation& expected : mExpected.getEntries())
-        if (find(expected.mKind, expected.mDetail) == nullptr)
+    for (const Expectation& expected : mExpected.getEntries()) {
+        if (find(expected.mKind, expected.mDetail) == nullptr) {
             unmet.push_back(&expected);
+        }
+    }
     return unmet;
 }
 
@@ -146,8 +156,9 @@ std::optional<std::string> describeGrowth(const SoakFigures& first, const SoakFi
     if (!grew(first.mVerticesUsed, again.mVerticesUsed) && !grew(first.mIndicesUsed, again.mIndicesUsed)
         && !grew(first.mInstances, again.mInstances)
         && !grew(static_cast<double>(first.mStructureLiveBytes), static_cast<double>(again.mStructureLiveBytes))
-        && !grew(first.mTextures, again.mTextures) && !grew(first.mMedianMs, again.mMedianMs))
+        && !grew(first.mTextures, again.mTextures) && !grew(first.mMedianMs, again.mMedianMs)) {
         return std::nullopt;
+    }
 
     constexpr double mebibyte = 1024.0 * 1024.0;
     return std::format(
@@ -164,8 +175,9 @@ namespace
 {
 /// What a finding is to the report: a fault, a cost, or one the content is known to meet, in that order.
 std::int32_t rankOf(const Finding& finding) {
-    if (finding.mExpected)
+    if (finding.mExpected) {
         return 2;
+    }
     return verdictOf(finding.mKind) == FindingVerdict::Fault ? 0 : 1;
 }
 } // namespace
@@ -191,14 +203,17 @@ std::string describeFindings(const FindingTable& table) {
     const auto rank = [](const Finding& finding) { return rankOf(finding); };
 
     std::vector<const Finding*> ordered;
-    for (const Finding& finding : table.getFindings())
+    for (const Finding& finding : table.getFindings()) {
         ordered.push_back(&finding);
+    }
     // Faults first, by kind; then the costs, the worst first within a kind; then the expected.
     std::ranges::stable_sort(ordered, [&](const Finding* a, const Finding* b) {
-        if (rank(*a) != rank(*b))
+        if (rank(*a) != rank(*b)) {
             return rank(*a) < rank(*b);
-        if (a->mKind != b->mKind)
+        }
+        if (a->mKind != b->mKind) {
             return a->mKind < b->mKind;
+        }
         return a->mWorstMs > b->mWorstMs;
     });
 
@@ -208,16 +223,18 @@ std::string describeFindings(const FindingTable& table) {
     std::string dropped;
     for (std::size_t at = 0; at < static_cast<std::size_t>(FindingKind::Count); ++at) {
         const auto kind = static_cast<FindingKind>(at);
-        if (const std::uint32_t count = table.getDropped(kind); count > 0)
+        if (const std::uint32_t count = table.getDropped(kind); count > 0) {
             dropped += std::format(
                 "{} {} {}", dropped.empty() ? ", past the table's bound:" : ",", count, findingName(kind));
+        }
     }
 
     std::string text = std::format("\ntour findings: {} faults, {} costs and marks, {} expected{}\n", counts.mFaults,
         counts.mCosts, counts.mExpected, dropped);
-    for (const Expectation* stale : unmet)
+    for (const Expectation* stale : unmet) {
         text += std::format(
             "\nUNMET [{}] {}: {}\n  expected and never met\n", stale->mName, findingName(stale->mKind), stale->mDetail);
+    }
     constexpr std::array<std::string_view, 3> sRanks{ "FAULT", "cost ", "known" };
     for (const Finding* finding : ordered) {
         const FindingPlace& place = finding->mPlace;
@@ -226,10 +243,12 @@ std::string describeFindings(const FindingTable& table) {
             finding->mCount > 1 ? std::format(", {} times", finding->mCount) : "",
             finding->mWorstMs > 0.0 ? std::format(", worst {:.1f} ms", finding->mWorstMs) : "",
             placedOf(finding->mKind) == FindingPlaced::First ? "first" : "worst", describePlace(place));
-        if (!finding->mNote.empty())
+        if (!finding->mNote.empty()) {
             text += std::format("  {}\n", finding->mNote);
-        if (place.mStood.mStand.mEye.has_value())
+        }
+        if (place.mStood.mStand.mEye.has_value()) {
             text += describeBlock(place.mStood);
+        }
     }
     return text;
 }

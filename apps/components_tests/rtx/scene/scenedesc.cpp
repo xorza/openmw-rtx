@@ -69,8 +69,9 @@ std::vector<Rtx::Run> runs(std::span<const Rtx::Run> spans) {
 /// The runs of masks that arrived, in the order they did.
 std::vector<Rtx::Run> runs(std::span<const Rtx::ArrivedMask> masks) {
     std::vector<Rtx::Run> out;
-    for (const Rtx::ArrivedMask& mask : masks)
+    for (const Rtx::ArrivedMask& mask : masks) {
         out.push_back(mask.mRun);
+    }
     return out;
 }
 
@@ -142,8 +143,9 @@ TEST(RtxSceneDescTest, everyFieldOfALightTakesItsTurnInTheOrder) {
 
     // Handed over backwards, so a walk that did nothing at all would fail this.
     SceneDesc scene(identities);
-    for (const auto& light : std::views::reverse(ordered))
+    for (const auto& light : std::views::reverse(ordered)) {
         scene.addLight(light);
+    }
 
     scene.orderLights();
 
@@ -421,11 +423,13 @@ TEST(RtxSceneDescTest, aFullTextureTableRefusesTheNextTextureAndCountsIt) {
 
     std::vector<VFS::Path::Normalized> names;
     names.reserve(TextureTable::sCapacity + 1);
-    for (std::size_t at = 0; at <= TextureTable::sCapacity; ++at)
+    for (std::size_t at = 0; at <= TextureTable::sCapacity; ++at) {
         names.emplace_back("textures/tx_" + std::to_string(at) + ".dds");
+    }
 
-    for (std::size_t at = 0; at < TextureTable::sCapacity; ++at)
+    for (std::size_t at = 0; at < TextureTable::sCapacity; ++at) {
         ASSERT_EQ(textures.add(names[at]).at(), at);
+    }
 
     EXPECT_EQ(textures.add(names.back()), sNoRow);
     EXPECT_EQ(textures.addGround(MaterialIndex(1), GroundMap::Albedo), sNoRow);
@@ -496,8 +500,9 @@ TEST(RtxSceneDescTest, theSlotsThatRestAreFiledBySlotWithinABatch) {
     }
 
     // 2, 0, 3 and 1 dropped in that order, and 3 taken again before the batch is filed.
-    for (const std::size_t going : { 2u, 0u, 3u, 1u })
+    for (const std::size_t going : { 2u, 0u, 3u, 1u }) {
         scene.drop(std::move(holds[going]));
+    }
     EXPECT_EQ(textures.add(VFS::Path::NormalizedView("textures/tx_3.dds")), TextureIndex(3));
     holds[3] = scene.holdTexture(TextureIndex(3), HoldTier::Shown);
     scene.compact();
@@ -508,8 +513,9 @@ TEST(RtxSceneDescTest, theSlotsThatRestAreFiledBySlotWithinABatch) {
     EXPECT_EQ(textures.getResting().getCount(), 4u);
     std::vector<TextureIndex> order;
     for (TextureIndex slot = textures.getResting().first(); slot != sNoRow;
-        slot = textures.getRows()[slot].mRest.mAfter)
+        slot = textures.getRows()[slot].mRest.mAfter) {
         order.push_back(slot);
+    }
     EXPECT_EQ(order, (std::vector{ TextureIndex(0), TextureIndex(1), TextureIndex(2), TextureIndex(4) }));
     EXPECT_TRUE(textures.isLive(TextureIndex(3))) << "taken again, and no rest of it";
     scene.drop(std::move(holds[3]));
@@ -941,8 +947,9 @@ TEST(RtxSceneDescTest, aFreedRigSlotIsHandedOutLowestFirstHoweverItsMeshesWent) 
     const MeshIndex late = Testing::addMesh(scene, quad, {}, first.mDeformer);
     ASSERT_LT(second.mMesh, late);
 
-    for (const MeshIndex mesh : { first.mMesh, second.mMesh, late })
+    for (const MeshIndex mesh : { first.mMesh, second.mMesh, late }) {
         Testing::letGoMesh(scene, mesh);
+    }
     ASSERT_EQ(scene.deformers().getHolds(first.mDeformer), 0u);
     ASSERT_EQ(scene.deformers().getHolds(second.mDeformer), 0u);
 
@@ -1067,8 +1074,9 @@ TEST(RtxSceneDescTest, whatRestsIsBoundedByWhatIsHeldOldestFirst) {
         meshes.push_back(Testing::addQuadMesh(scene, Testing::unitQuadAt(static_cast<float>(at))));
         scene.standMesh(meshes.back(), true);
     }
-    for (std::size_t at = 0; at < 6; ++at)
+    for (std::size_t at = 0; at < 6; ++at) {
         Testing::letGoMesh(scene, meshes[at]);
+    }
     scene.compact();
     ASSERT_EQ(scene.meshes().getResting().getCount(), 6u);
     ASSERT_EQ(scene.meshes().getLiveCount(), 8u);
@@ -1076,10 +1084,12 @@ TEST(RtxSceneDescTest, whatRestsIsBoundedByWhatIsHeldOldestFirst) {
     scene.boundResting();
     EXPECT_EQ(scene.meshes().getResting().getCount(), 2u);
     EXPECT_EQ(scene.meshes().getLiveCount(), 4u);
-    for (std::size_t at = 0; at < 4; ++at)
+    for (std::size_t at = 0; at < 4; ++at) {
         EXPECT_FALSE(scene.meshes().isLive(meshes[at])) << "the oldest, " << at << ", was kept";
-    for (std::size_t at = 4; at < 8; ++at)
+    }
+    for (std::size_t at = 4; at < 8; ++at) {
         EXPECT_TRUE(scene.meshes().isLive(meshes[at])) << at << " was freed before an older one";
+    }
 
     scene.boundResting();
     EXPECT_EQ(scene.meshes().getResting().getCount(), 2u) << "a table at its bound freed a row";
@@ -1093,8 +1103,9 @@ TEST(RtxSceneDescTest, whatRestsIsBoundedByWhatIsHeldOldestFirst) {
         rows.push_back(Testing::addQuadMesh(many, Testing::unitQuadAt(static_cast<float>(at))));
         many.standMesh(rows.back(), true);
     }
-    for (std::size_t at = 0; at < resting; ++at)
+    for (std::size_t at = 0; at < resting; ++at) {
         Testing::letGoMesh(many, rows[at]);
+    }
     many.compact();
     many.boundResting();
     EXPECT_EQ(many.meshes().getResting().getCount(), resting - SceneDesc::sRestingReleasedMost);
@@ -1199,13 +1210,16 @@ TEST(RtxSceneDescTest, everyTableHandsOutItsLowestFreeSlotHoweverTheSlotsWereFre
         std::size_t named = 0;
         const auto add
             = [&] { return holds.texture(scene.textures().add(VFS::Path::NormalizedView(sTextures[named++]))); };
-        for (std::uint32_t at = 0; at < sFilled; ++at)
+        for (std::uint32_t at = 0; at < sFilled; ++at) {
             EXPECT_EQ(add(), TextureIndex(at)) << "a fresh table appends";
-        for (const std::uint32_t slot : order)
+        }
+        for (const std::uint32_t slot : order) {
             holds.dropTexture(TextureIndex(slot));
+        }
         Taken taken{};
-        for (std::uint32_t& slot : taken)
+        for (std::uint32_t& slot : taken) {
             slot = add().at();
+        }
         return taken;
     };
 
@@ -1219,13 +1233,16 @@ TEST(RtxSceneDescTest, everyTableHandsOutItsLowestFreeSlotHoweverTheSlotsWereFre
                 osg::Vec3f(1.0f, 1.0f, height), osg::Vec3f(0.0f, 1.0f, height) };
             return Testing::addQuadMesh(scene, corners);
         };
-        for (std::uint32_t at = 0; at < sFilled; ++at)
+        for (std::uint32_t at = 0; at < sFilled; ++at) {
             EXPECT_EQ(add(), MeshIndex(at)) << "a fresh table appends";
-        for (const std::uint32_t slot : order)
+        }
+        for (const std::uint32_t slot : order) {
             Testing::letGoMesh(scene, MeshIndex(slot));
+        }
         Taken taken{};
-        for (std::uint32_t& slot : taken)
+        for (std::uint32_t& slot : taken) {
             slot = add().at();
+        }
         return taken;
     };
 
@@ -1237,26 +1254,32 @@ TEST(RtxSceneDescTest, everyTableHandsOutItsLowestFreeSlotHoweverTheSlotsWereFre
             reference += 1.0f / 16.0f;
             return scene.addMaterial(Material{ .mAlphaTest = { .mReference = reference } });
         };
-        for (std::uint32_t at = 0; at < sFilled; ++at)
+        for (std::uint32_t at = 0; at < sFilled; ++at) {
             EXPECT_EQ(add(), MaterialIndex(at)) << "a fresh table appends";
-        for (const std::uint32_t slot : order)
+        }
+        for (const std::uint32_t slot : order) {
             Testing::letGoMaterial(scene, MaterialIndex(slot));
+        }
         Taken taken{};
-        for (std::uint32_t& slot : taken)
+        for (std::uint32_t& slot : taken) {
             slot = add().at();
+        }
         return taken;
     };
 
     const auto placements = [&identities](const Order& order) {
         SceneDesc scene(identities);
         const MeshIndex mesh = Testing::addQuadMesh(scene);
-        for (std::uint32_t at = 0; at < sFilled; ++at)
+        for (std::uint32_t at = 0; at < sFilled; ++at) {
             EXPECT_EQ(scene.addInstance(MeshInstance{ .mMesh = mesh }), PlacementIndex(at)) << "a fresh table appends";
-        for (const std::uint32_t slot : order)
+        }
+        for (const std::uint32_t slot : order) {
             scene.dropInstance(PlacementIndex(slot), Stander::Walk);
+        }
         Taken taken{};
-        for (std::uint32_t& slot : taken)
+        for (std::uint32_t& slot : taken) {
             slot = scene.addInstance(MeshInstance{ .mMesh = mesh }).at();
+        }
         return taken;
     };
 
@@ -1294,8 +1317,9 @@ TEST(RtxSceneDescTest, aSceneOpenedAtARoomFillsItWithoutMovingARow) {
         scene.addMaterial(Material{ .mAlphaTest = { .mReference = 0.125f * static_cast<float>(at + 1) } });
         ASSERT_NE(scene.textures().add(VFS::Path::NormalizedView(paths[at])), sNoRow);
     }
-    for (const MeshIndex mesh : meshes)
+    for (const MeshIndex mesh : meshes) {
         scene.addInstance(MeshInstance{ .mMesh = mesh });
+    }
 
     ASSERT_EQ(scene.placements().getRows().size(), 4u);
     ASSERT_EQ(scene.textures().getRows().size(), 4u);
@@ -1327,8 +1351,9 @@ TEST(RtxSceneDescTest, aMorphedMeshHoldsItsTargetsAndNamesItselfOncePerPose) {
     SceneDesc scene(identities);
 
     std::array<osg::Vec3f, 8> offsets{};
-    for (std::size_t vertex = 4; vertex < 8; ++vertex)
+    for (std::size_t vertex = 4; vertex < 8; ++vertex) {
         offsets[vertex] = osg::Vec3f(0.0f, 0.0f, 1.0f);
+    }
 
     const MeshArrays quad{ .mPositions = Testing::sUnitQuad, .mIndices = Testing::sQuadIndices };
     const MorphSpec targets{ .mOffsets = offsets, .mTargets = 2 };
@@ -1819,8 +1844,9 @@ TEST(RtxSceneDescTest, aFixedSpriteReachesByItsOwnAxesAndAnEyeFacingOneByItsRadi
 /// The unit quad lifted to `z`, so a mesh can be told apart by what came back out of it.
 std::array<osg::Vec3f, 4> quadAt(float z) {
     std::array<osg::Vec3f, 4> lifted = Testing::sUnitQuad;
-    for (osg::Vec3f& vertex : lifted)
+    for (osg::Vec3f& vertex : lifted) {
         vertex.z() = z;
+    }
 
     return lifted;
 }
@@ -1829,8 +1855,9 @@ std::array<osg::Vec3f, 4> quadAt(float z) {
 /// its own to be packed against.
 std::array<osg::Vec3f, 3> triangleAt(float z) {
     std::array<osg::Vec3f, 3> lifted = Testing::sUnitTriangle;
-    for (osg::Vec3f& vertex : lifted)
+    for (osg::Vec3f& vertex : lifted) {
         vertex.z() = z;
+    }
 
     return lifted;
 }
@@ -1968,10 +1995,12 @@ TEST(RtxSceneDescTest, roomGivenBackIsMergedAndReused) {
         std::vector<osg::Vec3f>& positions = bigs.emplace_back();
         bigIndices.clear();
         for (std::int32_t copy = 0; copy < 2; ++copy) {
-            for (const osg::Vec3f& vertex : quadAt(at + static_cast<float>(copy)))
+            for (const osg::Vec3f& vertex : quadAt(at + static_cast<float>(copy))) {
                 positions.push_back(vertex);
-            for (const std::uint32_t index : Testing::sQuadIndices)
+            }
+            for (const std::uint32_t index : Testing::sQuadIndices) {
                 bigIndices.push_back(index + static_cast<std::uint32_t>(copy) * 4u);
+            }
         }
         return Testing::addMesh(scene, MeshArrays{ .mPositions = positions, .mIndices = bigIndices });
     };

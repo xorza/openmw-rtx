@@ -23,8 +23,9 @@ void NpcStats::load(ESMReader& esm) {
         std::int32_t expelled = 0;
         esm.getHNOT(expelled, "FAEX");
 
-        if (expelled)
+        if (expelled) {
             faction.mExpelled = true;
+        }
 
         esm.getHNOT(faction.mRank, "FARA");
 
@@ -41,8 +42,9 @@ void NpcStats::load(ESMReader& esm) {
 
     if (esm.getFormatVersion() <= MaxFixedStatsFormatVersion) {
         const bool intFallback = esm.getFormatVersion() <= MaxIntFallbackFormatVersion;
-        for (std::int32_t i = 0; i < ESM::Skill::Length; ++i)
+        for (std::int32_t i = 0; i < ESM::Skill::Length; ++i) {
             mSkills[ESM::Skill::indexToRefId(i)].load(esm, intFallback);
+        }
     } else {
         while (esm.isNextSub("SKIL")) {
             ESM::RefId skill = esm.getRefId();
@@ -69,8 +71,9 @@ void NpcStats::load(ESMReader& esm) {
     if (esm.getFormatVersion() <= MaxFixedStatsFormatVersion) {
         std::array<std::int32_t, ESM::Attribute::Length> increases{};
         if (esm.getHNOT("INCR", increases)) {
-            for (std::int32_t i = 0; i < ESM::Attribute::Length; ++i)
+            for (std::int32_t i = 0; i < ESM::Attribute::Length; ++i) {
                 mSkillIncrease[ESM::Attribute::indexToRefId(i)] = increases[static_cast<std::size_t>(i)];
+            }
         }
     } else {
         while (esm.isNextSub("INCR")) {
@@ -85,8 +88,9 @@ void NpcStats::load(ESMReader& esm) {
     mSpecIncreases.fill(0);
     esm.getHNOT(mSpecIncreases, "SPEC");
 
-    while (esm.isNextSub("USED"))
+    while (esm.isNextSub("USED")) {
         mUsedIds.push_back(esm.getRefId());
+    }
 
     mTimeToStartDrowning = 0;
     esm.getHNOT(mTimeToStartDrowning, "DRTI");
@@ -104,27 +108,32 @@ void NpcStats::save(ESMWriter& esm) const {
             esm.writeHNT("FAEX", expelled);
         }
 
-        if (faction.mRank >= 0)
+        if (faction.mRank >= 0) {
             esm.writeHNT("FARA", faction.mRank);
+        }
 
-        if (faction.mReputation)
+        if (faction.mReputation) {
             esm.writeHNT("FARE", faction.mReputation);
+        }
     }
 
-    if (mDisposition)
+    if (mDisposition) {
         esm.writeHNT("DISP", mDisposition);
+    }
 
-    if (mCrimeDispositionModifier)
+    if (mCrimeDispositionModifier) {
         esm.writeHNT("DISM", mCrimeDispositionModifier);
+    }
 
     if (esm.getFormatVersion() <= MaxFixedStatsFormatVersion) {
         // This branch is only used in tests. It probably shouldn't exist.
         for (std::int32_t i = 0; i < ESM::Skill::Length; ++i) {
             const auto it = mSkills.find(ESM::Skill::indexToRefId(i));
-            if (it != mSkills.end())
+            if (it != mSkills.end()) {
                 it->second.save(esm);
-            else
+            } else {
                 StatState<float>{}.save(esm);
+            }
         }
     } else {
         for (const auto& [skill, value] : mSkills) {
@@ -133,20 +142,25 @@ void NpcStats::save(ESMWriter& esm) const {
         }
     }
 
-    if (mIsWerewolf)
+    if (mIsWerewolf) {
         esm.writeHNT("WOLF", mIsWerewolf);
+    }
 
-    if (mBounty)
+    if (mBounty) {
         esm.writeHNT("BOUN", mBounty);
+    }
 
-    if (mReputation)
+    if (mReputation) {
         esm.writeHNT("REPU", mReputation);
+    }
 
-    if (mWerewolfKills)
+    if (mWerewolfKills) {
         esm.writeHNT("WKIL", mWerewolfKills);
+    }
 
-    if (mLevelProgress)
+    if (mLevelProgress) {
         esm.writeHNT("LPRO", mLevelProgress);
+    }
 
     if (esm.getFormatVersion() <= MaxFixedStatsFormatVersion) {
         // This branch is only used in tests. It probably shouldn't exist.
@@ -162,16 +176,18 @@ void NpcStats::save(ESMWriter& esm) const {
             for (std::int32_t i = 0; i < ESM::Attribute::Length; ++i) {
                 std::int32_t increase = 0;
                 const auto it = mSkillIncrease.find(ESM::Attribute::indexToRefId(i));
-                if (it != mSkillIncrease.end())
+                if (it != mSkillIncrease.end()) {
                     increase = it->second;
+                }
                 esm.writeT(increase);
             }
             esm.endRecord("INCR");
         }
     } else {
         for (const auto& [id, increase] : mSkillIncrease) {
-            if (id.empty() || increase == 0)
+            if (id.empty() || increase == 0) {
                 continue;
+            }
             esm.startSubRecord("INCR");
             esm.writeT(increase);
             esm.writeHRefId(id);
@@ -179,17 +195,21 @@ void NpcStats::save(ESMWriter& esm) const {
         }
     }
 
-    if (mSpecIncreases[0] != 0 || mSpecIncreases[1] != 0 || mSpecIncreases[2] != 0)
+    if (mSpecIncreases[0] != 0 || mSpecIncreases[1] != 0 || mSpecIncreases[2] != 0) {
         esm.writeHNT("SPEC", mSpecIncreases);
+    }
 
-    for (const RefId& id : mUsedIds)
+    for (const RefId& id : mUsedIds) {
         esm.writeHNRefId("USED", id);
+    }
 
-    if (static_cast<bool>(mTimeToStartDrowning))
+    if (static_cast<bool>(mTimeToStartDrowning)) {
         esm.writeHNT("DRTI", mTimeToStartDrowning);
+    }
 
-    if (mCrimeId != -1)
+    if (mCrimeId != -1) {
         esm.writeHNT("CRID", mCrimeId);
+    }
 }
 
 void NpcStats::blank() {

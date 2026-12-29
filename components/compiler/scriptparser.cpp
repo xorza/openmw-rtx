@@ -21,8 +21,9 @@ Interpreter::Program ScriptParser::getProgram() const {
 
 bool ScriptParser::parseName(const std::string& name, const TokenLoc& loc, Scanner& scanner) {
     mLineParser.reset();
-    if (mLineParser.parseName(name, loc, scanner))
+    if (mLineParser.parseName(name, loc, scanner)) {
         scanner.scan(mLineParser);
+    }
 
     return true;
 }
@@ -30,8 +31,9 @@ bool ScriptParser::parseName(const std::string& name, const TokenLoc& loc, Scann
 bool ScriptParser::parseKeyword(std::int32_t keyword, const TokenLoc& loc, Scanner& scanner) {
     if (keyword == Scanner::K_while || keyword == Scanner::K_if || keyword == Scanner::K_elseif) {
         mControlParser.reset();
-        if (mControlParser.parseKeyword(keyword, loc, scanner))
+        if (mControlParser.parseKeyword(keyword, loc, scanner)) {
             scanner.scan(mControlParser);
+        }
 
         mControlParser.appendCode(mOutput.getCode());
 
@@ -53,15 +55,17 @@ bool ScriptParser::parseKeyword(std::int32_t keyword, const TokenLoc& loc, Scann
     }
 
     mLineParser.reset();
-    if (mLineParser.parseKeyword(keyword, loc, scanner))
+    if (mLineParser.parseKeyword(keyword, loc, scanner)) {
         scanner.scan(mLineParser);
+    }
 
     return true;
 }
 
 bool ScriptParser::parseSpecial(std::int32_t code, const TokenLoc& loc, Scanner& scanner) {
-    if (code == Scanner::S_newline) // empty line
+    if (code == Scanner::S_newline) { // empty line
         return true;
+    }
 
     if (code == Scanner::S_open) /// \todo Option to switch this off
     {
@@ -70,15 +74,17 @@ bool ScriptParser::parseSpecial(std::int32_t code, const TokenLoc& loc, Scanner&
     }
 
     mLineParser.reset();
-    if (mLineParser.parseSpecial(code, loc, scanner))
+    if (mLineParser.parseSpecial(code, loc, scanner)) {
         scanner.scan(mLineParser);
+    }
 
     return true;
 }
 
 void ScriptParser::parseEOF(Scanner& scanner) {
-    if (mEnd)
+    if (mEnd) {
         Parser::parseEOF(scanner);
+    }
 }
 
 void ScriptParser::reset() {

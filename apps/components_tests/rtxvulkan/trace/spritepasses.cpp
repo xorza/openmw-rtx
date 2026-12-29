@@ -72,8 +72,9 @@ bool marchWouldMeet(const Shaders::GpuSprite& sprite, const Shaders::GpuEmitter&
 
     if (!(emitter.mWidth > 0.0f)) {
         const float depth = toSprite * direction;
-        if (depth <= 0.0f)
+        if (depth <= 0.0f) {
             return false;
+        }
 
         return (toSprite - direction * depth).length() < sprite.mRadius;
     }
@@ -81,20 +82,23 @@ bool marchWouldMeet(const Shaders::GpuSprite& sprite, const Shaders::GpuEmitter&
     const osg::Vec3f axis = sprite.mAxis;
     const osg::Vec3f swung = axis ^ direction;
     const float swing = swung.length();
-    if (swing <= 1.0e-4f)
+    if (swing <= 1.0e-4f) {
         return false;
+    }
 
     const osg::Vec3f across = swung * (emitter.mWidth * sprite.mRadius / swing);
     const osg::Vec3f upward = axis * sprite.mRadius;
     const osg::Vec3f normal = across ^ upward;
 
     const float facing = normal * direction;
-    if (std::abs(facing) <= 1.0e-6f)
+    if (std::abs(facing) <= 1.0e-6f) {
         return false;
+    }
 
     const float depth = (toSprite * normal) / facing;
-    if (depth <= 0.0f)
+    if (depth <= 0.0f) {
         return false;
+    }
 
     const osg::Vec3f offset = direction * depth - toSprite;
 
@@ -153,9 +157,11 @@ struct Binned
 
     /// Whether every tile's run fit.
     bool isWhole() const {
-        for (std::size_t tile = 0; tile < getTileCount(); ++tile)
-            if (!isBinned(tile))
+        for (std::size_t tile = 0; tile < getTileCount(); ++tile) {
+            if (!isBinned(tile)) {
                 return false;
+            }
+        }
         return true;
     }
 
@@ -196,9 +202,11 @@ struct Binned
     void expectRunsMatchRects(std::uint32_t sprites) const {
         for (std::size_t tile = 0; tile < getTileCount() && isBinned(tile); ++tile) {
             std::vector<std::uint32_t> expected;
-            for (std::uint32_t sprite = 0; sprite < sprites; ++sprite)
-                if (rectHolds(sprite, tile))
+            for (std::uint32_t sprite = 0; sprite < sprites; ++sprite) {
+                if (rectHolds(sprite, tile)) {
                     expected.push_back(sprite);
+                }
+            }
 
             const std::span<const std::uint32_t> run = getRun(tile);
             EXPECT_TRUE(std::equal(run.begin(), run.end(), expected.begin(), expected.end()))
@@ -288,22 +296,28 @@ TEST_F(RtxSpriteBinPassTest, aTileHoldsEverySpriteAnyRayThroughItCanMeet) {
 
     // Billboards spread across the view and in depth, including one that grazes the edge.
     layer.addEmitter(0.0f, osg::Vec3f());
-    for (float x : { 20.0f, 60.0f, 200.0f })
-        for (float y : { -30.0f, 0.0f, 17.0f })
-            for (float z : { -12.0f, 0.0f, 9.0f })
+    for (float x : { 20.0f, 60.0f, 200.0f }) {
+        for (float y : { -30.0f, 0.0f, 17.0f }) {
+            for (float z : { -12.0f, 0.0f, 9.0f }) {
                 layer.addSprite(osg::Vec3f(x, y, z), 4.0f);
+            }
+        }
+    }
 
     // A rain streak: a tenth as wide as it is long, falling straight down.
     layer.addEmitter(0.1f, osg::Vec3f(0.0f, 0.0f, -1.0f));
-    for (float x : { 30.0f, 90.0f })
-        for (float y : { -20.0f, 5.0f, 25.0f })
+    for (float x : { 30.0f, 90.0f }) {
+        for (float y : { -20.0f, 5.0f, 25.0f }) {
             layer.addSprite(osg::Vec3f(x, y, 3.0f), 6.0f);
+        }
+    }
 
     // Streaks long enough that both their ends leave the frame while their middles cross
     // it, which is the case a bound clipped end by end loses: neither cap is on the screen
     // and the cylinder between them runs down the centre of it.
-    for (float x : { 6.0f, 25.0f })
+    for (float x : { 6.0f, 25.0f }) {
         layer.addSprite(osg::Vec3f(x, 0.0f, 0.0f), 20.0f);
+    }
 
     // And one leaning through the plane the eye stands in, where there is no projected
     // segment to bound at all.
@@ -313,10 +327,13 @@ TEST_F(RtxSpriteBinPassTest, aTileHoldsEverySpriteAnyRayThroughItCanMeet) {
     // Snow level with the eye and beside it, whose balls reach the plane the eye stands in
     // without holding the eye: seen at the frame's side where they are, and nowhere else.
     layer.addEmitter(0.0f, osg::Vec3f());
-    for (float x : { 1.0f, 2.5f })
-        for (float y : { -4.0f, 4.0f })
-            for (float z : { -2.0f, 2.0f })
+    for (float x : { 1.0f, 2.5f }) {
+        for (float y : { -4.0f, 4.0f }) {
+            for (float z : { -2.0f, 2.0f }) {
                 layer.addSprite(osg::Vec3f(x, y, z), 3.0f);
+            }
+        }
+    }
 
     // Streaks from in front of the eye to behind it, beside it, a fiftieth as wide as they are long, as
     // rain is. For the second the directions that meet it go round past the straight-back one, where the
@@ -353,7 +370,7 @@ TEST_F(RtxSpriteBinPassTest, aTileHoldsEverySpriteAnyRayThroughItCanMeet) {
 
         std::uint32_t met = 0;
         std::uint32_t found = 0;
-        for (std::uint32_t y = 0; y < sHeight; ++y)
+        for (std::uint32_t y = 0; y < sHeight; ++y) {
             for (std::uint32_t x = 0; x < sWidth; ++x) {
                 const osg::Vec3f direction = rayThrough(constants.mEyes.mWorld, x, y);
 
@@ -362,8 +379,9 @@ TEST_F(RtxSpriteBinPassTest, aTileHoldsEverySpriteAnyRayThroughItCanMeet) {
                     Shaders::GpuSprite ball{};
                     ball.mPosition = presence.mCentre;
                     ball.mRadius = presence.mRadius;
-                    if (!marchWouldMeet(ball, Shaders::GpuEmitter{}, constants.mOrigin, direction))
+                    if (!marchWouldMeet(ball, Shaders::GpuEmitter{}, constants.mOrigin, direction)) {
                         continue;
+                    }
 
                     ++found;
                     EXPECT_EQ(tiles.presenceFor(x, y) & presence.mKinds, presence.mKinds)
@@ -372,13 +390,15 @@ TEST_F(RtxSpriteBinPassTest, aTileHoldsEverySpriteAnyRayThroughItCanMeet) {
 
                 for (std::uint32_t at = 0; at < layer.mSprites.size(); ++at) {
                     if (!marchWouldMeet(layer.mSprites[at], layer.mEmitters[layer.mSprites[at].mEmitter],
-                            constants.mOrigin, direction))
+                            constants.mOrigin, direction)) {
                         continue;
+                    }
 
                     ++met;
                     EXPECT_TRUE(tiles.binnedFor(at, x, y)) << "sprite " << at << " met at pixel " << x << ", " << y;
                 }
             }
+        }
 
         // A property nothing meets is a property nothing checks.
         EXPECT_GT(met, 200u) << "the fixture stopped covering the frame";
@@ -450,9 +470,11 @@ TEST_F(RtxSpriteBinPassTest, aPresenceOfAClassTheCameraDoesNotDrawMarksNoTile) {
         constants.mRayMask = rayMask;
         const Binned tiles = bin(layer, constants, sPlenty);
         std::uint32_t count = 0;
-        for (std::uint32_t y = 0; y < sHeight; ++y)
-            for (std::uint32_t x = 0; x < sWidth; ++x)
+        for (std::uint32_t y = 0; y < sHeight; ++y) {
+            for (std::uint32_t x = 0; x < sWidth; ++x) {
                 count += (tiles.presenceFor(x, y) & Shaders::PRESENCE_ADDITIVE) != 0 ? 1u : 0u;
+            }
+        }
         return count;
     };
 
@@ -467,8 +489,9 @@ TEST_F(RtxSpriteBinPassTest, aPresenceOfAClassTheCameraDoesNotDrawMarksNoTile) {
 TEST_F(RtxSpriteBinPassTest, aTilesRunAscendsSoTheCompositeOrderIsTheOneTheMarchKept) {
     Layer layer;
     layer.addEmitter(0.0f, osg::Vec3f());
-    for (float y : { -8.0f, -4.0f, 0.0f, 4.0f, 8.0f })
+    for (float y : { -8.0f, -4.0f, 0.0f, 4.0f, 8.0f }) {
         layer.addSprite(osg::Vec3f(40.0f, y, 0.0f), 30.0f);
+    }
 
     const Binned tiles = bin(layer, lookingAlongX(), sPlenty);
     ASSERT_TRUE(tiles.isWhole());
@@ -476,15 +499,18 @@ TEST_F(RtxSpriteBinPassTest, aTilesRunAscendsSoTheCompositeOrderIsTheOneTheMarch
     std::uint32_t runs = 0;
     for (std::size_t tile = 0; tile < tiles.getTileCount(); ++tile) {
         const std::span<const std::uint32_t> run = tiles.getRun(tile);
-        for (const std::uint32_t sprite : run)
+        for (const std::uint32_t sprite : run) {
             EXPECT_LT(sprite, layer.mSprites.size()) << "tile " << tile << " names a sprite that is not";
+        }
 
-        if (run.size() < 2)
+        if (run.size() < 2) {
             continue;
+        }
 
         ++runs;
-        for (std::size_t at = 1; at < run.size(); ++at)
+        for (std::size_t at = 1; at < run.size(); ++at) {
             EXPECT_LT(run[at - 1], run[at]) << "tile " << tile;
+        }
     }
 
     EXPECT_GT(runs, 0u) << "no tile held more than one sprite, so nothing was ordered";
@@ -504,11 +530,12 @@ TEST_F(RtxSpriteBinPassTest, aSpriteTheShelterZeroedIsInNoTile) {
     ASSERT_TRUE(tiles.isWhole());
 
     std::uint32_t listed = 0;
-    for (std::size_t tile = 0; tile < tiles.getTileCount(); ++tile)
+    for (std::size_t tile = 0; tile < tiles.getTileCount(); ++tile) {
         for (const std::uint32_t sprite : tiles.getRun(tile)) {
             EXPECT_EQ(sprite, 0u) << "tile " << tile << " lists the sheltered drop";
             ++listed;
         }
+    }
     EXPECT_GT(listed, 0u) << "the drop in the open is listed nowhere";
     EXPECT_EQ(tiles.getEntryCount(), listed);
 }
@@ -524,8 +551,9 @@ TEST_F(RtxSpriteBinPassTest, aSpriteAroundTheEyeIsInEveryTile) {
     ASSERT_TRUE(tiles.isWhole());
 
     ASSERT_EQ(tiles.getEntryCount(), tiles.getTileCount());
-    for (std::size_t tile = 0; tile < tiles.getTileCount(); ++tile)
+    for (std::size_t tile = 0; tile < tiles.getTileCount(); ++tile) {
         EXPECT_EQ(tiles.getRun(tile).size(), 1u) << "tile " << tile;
+    }
 }
 
 /// A tile's presence word is the kinds of the spheres a ray through it can meet, and nothing
@@ -599,9 +627,11 @@ TEST_F(RtxSpriteBinPassTest, whatTheFrameCannotSeeIsBinnedNowhereAndTheRestIsBin
     const Binned tiles = bin(layer, lookingAlongX(), sPlenty);
     ASSERT_TRUE(tiles.isWhole());
 
-    for (std::size_t tile = 0; tile < tiles.getTileCount(); ++tile)
-        for (const std::uint32_t index : tiles.getRun(tile))
+    for (std::size_t tile = 0; tile < tiles.getTileCount(); ++tile) {
+        for (const std::uint32_t index : tiles.getRun(tile)) {
             EXPECT_EQ(index, 1u) << "the sprite behind the eye reached tile " << tile;
+        }
+    }
 
     // Two units across at a hundred away is under a pixel of a sixty-degree frame, so the
     // slack the jitter needs is the whole of what it covers: four tiles at the very most.
@@ -655,7 +685,7 @@ TEST_F(RtxSpriteBinPassTest, theOrthographicCameraBinsWhereTheSpriteStands) {
     ASSERT_TRUE(tiles.isWhole());
 
     // Dead centre of the box, so the middle tiles hold it and the corners do not.
-    for (std::uint32_t y = 0; y < sHeight; ++y)
+    for (std::uint32_t y = 0; y < sHeight; ++y) {
         for (std::uint32_t x = 0; x < sWidth; ++x) {
             const osg::Vec3f offset = constants.mEyes.mWorld.mBasis.mRight
                     * ((static_cast<float>(x) + 0.5f) / static_cast<float>(sWidth) * 2.0f - 1.0f)
@@ -668,11 +698,13 @@ TEST_F(RtxSpriteBinPassTest, theOrthographicCameraBinsWhereTheSpriteStands) {
 
             const osg::Vec3f toSprite = layer.mSprites[0].mPosition - from;
             const float depth = toSprite * along;
-            if (depth <= 0.0f || (toSprite - along * depth).length() >= layer.mSprites[0].mRadius)
+            if (depth <= 0.0f || (toSprite - along * depth).length() >= layer.mSprites[0].mRadius) {
                 continue;
+            }
 
             EXPECT_TRUE(tiles.binnedFor(0, x, y)) << "pixel " << x << ", " << y;
         }
+    }
 
     EXPECT_GT(tiles.getEntryCount(), 0u);
 }
@@ -693,20 +725,26 @@ TEST_F(RtxSpriteBinPassTest, aStormOfSpritesFillsEveryRunAcrossManyStrides) {
 
     const auto addStorm = [](Layer& into) {
         into.addEmitter(0.0f, osg::Vec3f());
-        for (float x : { 30.0f, 60.0f, 120.0f, 250.0f })
-            for (std::int32_t y = -12; y <= 12; ++y)
-                for (std::int32_t z = -8; z <= 8; z += 2)
+        for (float x : { 30.0f, 60.0f, 120.0f, 250.0f }) {
+            for (std::int32_t y = -12; y <= 12; ++y) {
+                for (std::int32_t z = -8; z <= 8; z += 2) {
                     into.addSprite(osg::Vec3f(x, static_cast<float>(y) * 4.0f, static_cast<float>(z) * 3.0f), 1.5f);
+                }
+            }
+        }
 
         into.addEmitter(0.1f, osg::Vec3f(0.0f, 0.0f, -1.0f));
-        for (float x : { 25.0f, 75.0f, 150.0f })
-            for (std::int32_t y = -10; y <= 10; ++y)
+        for (float x : { 25.0f, 75.0f, 150.0f }) {
+            for (std::int32_t y = -10; y <= 10; ++y) {
                 into.addSprite(osg::Vec3f(x, static_cast<float>(y) * 5.0f, 2.0f), 4.0f);
+            }
+        }
     };
     const auto addPuffs = [](Layer& into) {
         into.addEmitter(0.0f, osg::Vec3f());
-        for (float x : { 1.0f, 3.0f, 5.0f })
+        for (float x : { 1.0f, 3.0f, 5.0f }) {
             into.addSprite(osg::Vec3f(x, 0.0f, 0.0f), 40.0f);
+        }
     };
 
     Layer layer;
@@ -727,26 +765,30 @@ TEST_F(RtxSpriteBinPassTest, aStormOfSpritesFillsEveryRunAcrossManyStrides) {
     for (std::size_t tile = 0; tile < tiles.getTileCount(); ++tile) {
         const std::span<const std::uint32_t> run = tiles.getRun(tile);
         ASSERT_GE(run.size(), 3u) << "tile " << tile;
-        for (std::size_t at = 1; at < run.size(); ++at)
+        for (std::size_t at = 1; at < run.size(); ++at) {
             EXPECT_LT(run[at - 1], run[at]) << "tile " << tile;
-        for (std::size_t at = 0; at < 3; ++at)
+        }
+        for (std::size_t at = 0; at < 3; ++at) {
             EXPECT_EQ(run[run.size() - 3 + at], layer.mSprites.size() - 3 + at) << "tile " << tile;
+        }
     }
 
     std::uint32_t met = 0;
-    for (std::uint32_t y = 0; y < height; y += 3)
+    for (std::uint32_t y = 0; y < height; y += 3) {
         for (std::uint32_t x = 0; x < width; x += 3) {
             const osg::Vec3f direction = rayThrough(constants.mEyes.mWorld, x, y);
 
             for (std::uint32_t at = 0; at < layer.mSprites.size(); ++at) {
-                if (!marchWouldMeet(
-                        layer.mSprites[at], layer.mEmitters[layer.mSprites[at].mEmitter], constants.mOrigin, direction))
+                if (!marchWouldMeet(layer.mSprites[at], layer.mEmitters[layer.mSprites[at].mEmitter], constants.mOrigin,
+                        direction)) {
                     continue;
+                }
 
                 ++met;
                 EXPECT_TRUE(tiles.binnedFor(at, x, y)) << "sprite " << at << " met at pixel " << x << ", " << y;
             }
         }
+    }
 
     EXPECT_GT(met, 1000u) << "the fixture stopped covering the frame";
 
@@ -754,16 +796,19 @@ TEST_F(RtxSpriteBinPassTest, aStormOfSpritesFillsEveryRunAcrossManyStrides) {
     Layer puffsFirst;
     addPuffs(puffsFirst);
     puffsFirst.addEmitter(0.0f, osg::Vec3f());
-    for (std::int32_t y = 10; y <= 50; ++y)
-        for (std::int32_t z = -8; z <= 8; z += 2)
+    for (std::int32_t y = 10; y <= 50; ++y) {
+        for (std::int32_t z = -8; z <= 8; z += 2) {
             puffsFirst.addSprite(osg::Vec3f(200.0f, static_cast<float>(y) * 2.0f, static_cast<float>(z) * 3.0f), 1.5f);
+        }
+    }
     ASSERT_GT(puffsFirst.mSprites.size(), 6 * Shaders::SPRITE_RUNS_LANES) << "the side storm is a stride or two";
     const Binned early = bin(puffsFirst, constants, 1u << 20);
     ASSERT_TRUE(early.isWhole());
     std::size_t fullAtOnce = 0;
     std::size_t fullLater = 0;
-    for (std::size_t tile = 0; tile < early.getTileCount(); ++tile)
+    for (std::size_t tile = 0; tile < early.getTileCount(); ++tile) {
         (early.getRun(tile).size() == 3 ? fullAtOnce : fullLater) += 1;
+    }
     EXPECT_GT(fullAtOnce, 0u) << "no tile is full after the puffs";
     EXPECT_GT(fullLater, 0u) << "no tile is filled by the storm after them";
 }
@@ -784,8 +829,9 @@ TEST_F(RtxSpriteBinPassTest, aRoomOfCandleSmokeFillsEveryRunAtTheGamesFrameSize)
 
         const float x = column < 3 ? 2.0f + static_cast<float>(column) : 40.0f + static_cast<float>(column) * 9.0f;
         const float y = column < 3 ? 0.0f : static_cast<float>(column % 5) * 20.0f - 40.0f;
-        for (std::int32_t puff = 0; puff < 20; ++puff)
+        for (std::int32_t puff = 0; puff < 20; ++puff) {
             layer.addSprite(osg::Vec3f(x, y, static_cast<float>(puff) * 6.0f - 30.0f), column < 3 ? 25.0f : 8.0f);
+        }
     }
 
     const Shaders::VisibilityConstants constants = Testing::makeCamera(
@@ -803,8 +849,9 @@ TEST_F(RtxSpriteBinPassTest, aRoomOfCandleSmokeFillsEveryRunAtTheGamesFrameSize)
     std::vector<std::uint32_t> holding;
     for (std::uint32_t at = 0; at < 60; ++at) {
         const osg::Vec3f& position = layer.mSprites[at].mPosition;
-        if (position.x() * position.x() + position.z() * position.z() <= 625.0f)
+        if (position.x() * position.x() + position.z() * position.z() <= 625.0f) {
             holding.push_back(at);
+        }
     }
     ASSERT_EQ(holding.size(), 27u);
 
@@ -825,8 +872,9 @@ TEST_F(RtxSpriteBinPassTest, aRoomOfCandleSmokeFillsEveryRunAtTheGamesFrameSize)
 TEST_F(RtxSpriteBinPassTest, aListTooSmallForItsRunsBinsWhatFitsAndNamesWhatItNeeded) {
     Layer layer;
     layer.addEmitter(0.0f, osg::Vec3f());
-    for (float y : { -8.0f, -4.0f, 0.0f, 4.0f, 8.0f })
+    for (float y : { -8.0f, -4.0f, 0.0f, 4.0f, 8.0f }) {
         layer.addSprite(osg::Vec3f(40.0f, y, 0.0f), 30.0f);
+    }
 
     const Shaders::VisibilityConstants constants = lookingAlongX();
 
@@ -877,8 +925,9 @@ TEST_F(RtxSpriteBinPassTest, noSpritesIsEveryStartAtTheHeadsEnd) {
     const Binned tiles = bin(layer, lookingAlongX(), 0);
 
     ASSERT_TRUE(tiles.isWhole());
-    for (std::size_t tile = 0; tile <= tiles.getTileCount(); ++tile)
+    for (std::size_t tile = 0; tile <= tiles.getTileCount(); ++tile) {
         EXPECT_EQ(tiles.mList[tile], tiles.getTileCount() + 1) << "start " << tile;
+    }
 
     EXPECT_EQ(tiles.mReport, 0u);
 }
@@ -1041,11 +1090,13 @@ TEST_F(RtxSpriteShadeTest, layersAddUpAlongTheLightWhateverTheOrder) {
     constexpr std::size_t sLong = 1100;
     static_assert(sLong > 1024, "the long run is one stretch");
     Column stretched;
-    for (std::size_t i = 0; i < sLong; ++i)
+    for (std::size_t i = 0; i < sLong; ++i) {
         stretched.add(osg::Vec3f(15.0f - static_cast<float>(i) * (30.0f / sLong), 0.0f, 0.0f), 4.0f, 1.0f / 1024.0f);
+    }
     stretched.shade(mShading, sEast);
-    for (std::size_t i = 0; i < sLong; ++i)
+    for (std::size_t i = 0; i < sLong; ++i) {
         ASSERT_EQ(stretched.mSprites[i].mSunLayers, static_cast<float>(i) / 1024.0f) << "sprite " << i;
+    }
 }
 
 /// A sprite beside the light's path to another is not in it.
@@ -1190,14 +1241,16 @@ TEST_F(RtxSpriteShadeTest, everyCellOfADiscHoldsTheCoverageTheAnalysisGivesIt) {
 
     Column column;
     column.add(osg::Vec3f(6.0f, -0.5f, -0.5f), 6.0f, 0.5f);
-    for (const Probe& probe : sProbes)
+    for (const Probe& probe : sProbes) {
         column.add(osg::Vec3f(0.0f, -0.5f - probe.mAcross, -0.5f - probe.mUpward), 0.0f, 0.0f);
+    }
 
     column.shade(mShading, sEast);
 
-    for (std::size_t at = 0; at < sProbes.size(); ++at)
+    for (std::size_t at = 0; at < sProbes.size(); ++at) {
         EXPECT_NEAR(column.mSprites[at + 1].mSunLayers, sProbes[at].mExpected, 1.0e-5f)
             << "probe " << sProbes[at].mAcross << ", " << sProbes[at].mUpward;
+    }
 }
 
 /// A sun off every axis still finds what stands in its way.
@@ -1246,16 +1299,18 @@ TEST_F(RtxSpriteShadeTest, twoSpritesAtOneDepthShadeInIndexOrder) {
 TEST_F(RtxSpriteShadeTest, aRunOfAnyLengthComesOutInDepthOrder) {
     for (std::uint32_t count = 2; count <= 33; ++count) {
         Column column;
-        for (std::uint32_t at = 0; at < count; ++at)
+        for (std::uint32_t at = 0; at < count; ++at) {
             column.add(osg::Vec3f(static_cast<float>(at) - 0.5f, -0.5f, -0.5f), 6.0f, 1.0f);
+        }
 
         column.shade(mShading, sEast);
 
         // Index `at` stands at `at` along the light, so the run shades from the last index
         // back: the furthest along has nothing over it and the nearest the eye has them all.
-        for (std::uint32_t at = 0; at < count; ++at)
+        for (std::uint32_t at = 0; at < count; ++at) {
             ASSERT_FLOAT_EQ(column.mSprites[at].mSunLayers, static_cast<float>(count - 1 - at))
                 << "run of " << count << ", sprite " << at;
+        }
     }
 }
 

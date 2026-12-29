@@ -59,44 +59,51 @@ void CastSpell::explodeSpell(
         const ESM::MagicEffect* effect = world->getStore().get<ESM::MagicEffect>().find(effectInfo.mData.mEffectID);
 
         if (effectInfo.mData.mRange != rangeType
-            || (effectInfo.mData.mArea <= 0 && !ignore.isEmpty() && ignore.getClass().isActor()))
+            || (effectInfo.mData.mArea <= 0 && !ignore.isEmpty() && ignore.getClass().isActor())) {
             continue; // Not right range type, or not area effect and hit an actor
+        }
 
-        if (mFromProjectile && effectInfo.mData.mArea <= 0)
+        if (mFromProjectile && effectInfo.mData.mArea <= 0) {
             continue; // Don't play explosion for projectiles with 0-area effects
+        }
 
         if (!mFromProjectile && effectInfo.mData.mRange == ESM::RT_Touch && !ignore.isEmpty()
             && !ignore.getClass().isActor() && !ignore.getClass().hasToolTip(ignore)
-            && (mCaster.isEmpty() || mCaster.getClass().isActor()))
+            && (mCaster.isEmpty() || mCaster.getClass().isActor())) {
             continue; // Don't play explosion for touch spells on non-activatable objects except when spell is from
                       // a projectile enchantment or ExplodeSpell
+        }
 
         // Spawn the explosion orb effect
         const ESM::Static* areaStatic = nullptr;
-        if (!effect->mArea.empty())
+        if (!effect->mArea.empty()) {
             areaStatic = world->getStore().get<ESM::Static>().find(effect->mArea);
-        else
+        } else {
             areaStatic = world->getStore().get<ESM::Static>().find(ESM::RefId::stringRefId("VFX_DefaultArea"));
+        }
 
         const std::string& texture = effect->mParticle.getOriginal();
 
         if (effectInfo.mData.mArea <= 0) {
-            if (effectInfo.mData.mRange == ESM::RT_Target)
+            if (effectInfo.mData.mRange == ESM::RT_Target) {
                 world->spawnEffect(Misc::ResourceHelpers::correctMeshPath(areaStatic->mModel.getNormalized()), texture,
                     mHitPosition, 1.0f);
+            }
             continue;
-        } else
+        } else {
             world->spawnEffect(Misc::ResourceHelpers::correctMeshPath(areaStatic->mModel.getNormalized()), texture,
                 mHitPosition, static_cast<float>(effectInfo.mData.mArea * 2));
+        }
 
         // Play explosion sound (make sure to use NoTrack, since we will delete the projectile now)
         {
             MWBase::SoundManager* sndMgr = MWBase::Environment::get().getSoundManager();
-            if (!effect->mAreaSound.empty())
+            if (!effect->mAreaSound.empty()) {
                 sndMgr->playSound3D(Misc::Convert::toGlm(mHitPosition), effect->mAreaSound, 1.0f, 1.0f);
-            else
+            } else {
                 sndMgr->playSound3D(Misc::Convert::toGlm(mHitPosition),
                     world->getStore().get<ESM::Skill>().find(effect->mData.mSchool)->mSchool->mAreaSound, 1.0f, 1.0f);
+            }
         }
         // Get the actors in range of the effect
         std::vector<MWWorld::Ptr> objects;
@@ -106,8 +113,9 @@ void CastSpell::explodeSpell(
         for (const MWWorld::Ptr& affected : objects) {
             // Ignore actors without collisions here, otherwise it will be possible to hit actors outside processing
             // range.
-            if (affected.getClass().isActor() && !world->isActorCollisionEnabled(affected))
+            if (affected.getClass().isActor() && !world->isActorCollisionEnabled(affected)) {
                 continue;
+            }
 
             auto& list = toApply[affected];
             list.push_back(effectInfo);
@@ -118,11 +126,13 @@ void CastSpell::explodeSpell(
     for (auto& applyPair : toApply) {
         // Vanilla-compatible behaviour of never applying the spell to the caster
         // (could be changed by mods later)
-        if (applyPair.first == mCaster)
+        if (applyPair.first == mCaster) {
             continue;
+        }
 
-        if (applyPair.first == ignore)
+        if (applyPair.first == ignore) {
             continue;
+        }
 
         ESM::EffectList effectsToApply;
         effectsToApply.mList = applyPair.second;
@@ -133,14 +143,16 @@ void CastSpell::explodeSpell(
 void CastSpell::launchMagicBolt() const {
     osg::Vec3f fallbackDirection(0, 1, 0);
     osg::Vec3f offset(0, 0, 0);
-    if (!mTarget.isEmpty() && mTarget.getClass().isActor())
+    if (!mTarget.isEmpty() && mTarget.getClass().isActor()) {
         offset.z() = MWBase::Environment::get().getWorld()->getHalfExtents(mTarget).z();
+    }
 
     // Fall back to a "caster to target" direction if we have no other means of determining it
     // (e.g. when cast by a non-actor)
-    if (!mTarget.isEmpty())
+    if (!mTarget.isEmpty()) {
         fallbackDirection
             = (mTarget.getRefData().getPosition().asVec3() + offset) - (mCaster.getRefData().getPosition().asVec3());
+    }
 
     MWBase::Environment::get().getWorld()->launchMagicBolt(mId, mCaster, fallbackDirection, mItem, mMovingTarget);
 }
@@ -157,41 +169,49 @@ void CastSpell::inflict(
         if (effect.mData.mRange == range) {
             found = true;
             const ESM::MagicEffect* magicEffect = store.find(effect.mData.mEffectID);
-            if (!(magicEffect->mData.mFlags & ESM::MagicEffect::NonRecastable))
+            if (!(magicEffect->mData.mFlags & ESM::MagicEffect::NonRecastable)) {
                 containsRecastable = true;
+            }
         }
     }
-    if (!found)
+    if (!found) {
         return;
+    }
 
     bool castByPlayer = (!mCaster.isEmpty() && mCaster == getPlayer());
 
     const ActiveSpells* targetSpells = nullptr;
-    if (targetIsActor)
+    if (targetIsActor) {
         targetSpells = &target.getClass().getCreatureStats(target).getActiveSpells();
+    }
 
     // Re-casting a bound equipment effect has no effect if the spell is still active
     if (!containsRecastable && targetSpells && targetSpells->isSpellActive(mId)) {
-        if (castByPlayer)
+        if (castByPlayer) {
             MWBase::Environment::get().getWindowManager()->messageBox("#{sMagicCannotRecast}");
+        }
         return;
     }
 
     std::vector<ESM::IndexedENAMstruct> toApply;
 
     for (auto& enam : effects.mList) {
-        if (target.isEmpty())
+        if (target.isEmpty()) {
             break;
+        }
 
-        if (enam.mData.mRange != range)
+        if (enam.mData.mRange != range) {
             continue;
+        }
         const ESM::MagicEffect* magicEffect = store.find(enam.mData.mEffectID);
-        if (!magicEffect)
+        if (!magicEffect) {
             continue;
+        }
         // caster needs to be an actor for linked effects (e.g. Absorb)
         if (magicEffect->mData.mFlags & ESM::MagicEffect::CasterLinked
-            && (mCaster.isEmpty() || !mCaster.getClass().isActor()))
+            && (mCaster.isEmpty() || !mCaster.getClass().isActor())) {
             continue;
+        }
 
         toApply.push_back(enam);
     }
@@ -199,28 +219,33 @@ void CastSpell::inflict(
     MWBase::Environment::get().getLuaManager()->applyMagicEffects(
         mId, mCaster, mItem, target, toApply, mScriptedSpell, false, mFlags & ESM::ActiveSpells::Flag_Stackable, false);
 
-    if (!exploded)
+    if (!exploded) {
         explodeSpell(effects, target, range);
+    }
 }
 
 bool CastSpell::cast(const ESM::RefId& id) {
     const MWWorld::ESMStore& store = *MWBase::Environment::get().getESMStore();
-    if (const auto spell = store.get<ESM::Spell>().search(id))
+    if (const auto spell = store.get<ESM::Spell>().search(id)) {
         return cast(spell);
+    }
 
-    if (const auto potion = store.get<ESM::Potion>().search(id))
+    if (const auto potion = store.get<ESM::Potion>().search(id)) {
         return cast(potion);
+    }
 
-    if (const auto ingredient = store.get<ESM::Ingredient>().search(id))
+    if (const auto ingredient = store.get<ESM::Ingredient>().search(id)) {
         return cast(ingredient);
+    }
 
     throw std::runtime_error("ID type cannot be casted");
 }
 
 bool CastSpell::cast(const MWWorld::Ptr& item, bool launchProjectile) {
     const ESM::RefId& enchantmentName = item.getClass().getEnchantment(item);
-    if (enchantmentName.empty())
+    if (enchantmentName.empty()) {
         throw std::runtime_error("can't cast an item without an enchantment");
+    }
 
     mSourceName = item.getClass().getName(item);
     mId = item.getCellRef().getRefId();
@@ -230,8 +255,9 @@ bool CastSpell::cast(const MWWorld::Ptr& item, bool launchProjectile) {
 
     // CastOnce enchantments (i.e. scrolls) never stack and the item is immediately destroyed,
     // so don't track the source item.
-    if (enchantment->mData.mType != ESM::Enchantment::CastOnce)
+    if (enchantment->mData.mType != ESM::Enchantment::CastOnce) {
         mItem = item.getCellRef().getRefNum();
+    }
 
     bool godmode = mCaster == MWMechanics::getPlayer() && MWBase::Environment::get().getWorld()->getGodModeState();
     bool isProjectile = false;
@@ -246,8 +272,9 @@ bool CastSpell::cast(const MWWorld::Ptr& item, bool launchProjectile) {
     if (!godmode && (type == ESM::Enchantment::WhenUsed || (!isProjectile && type == ESM::Enchantment::WhenStrikes))) {
         std::int32_t castCost = getEffectiveEnchantmentCastCost(*enchantment, mCaster);
 
-        if (item.getCellRef().getEnchantmentCharge() == -1)
+        if (item.getCellRef().getEnchantmentCharge() == -1) {
             item.getCellRef().setEnchantmentCharge(static_cast<float>(MWMechanics::getEnchantmentCharge(*enchantment)));
+        }
 
         if (item.getCellRef().getEnchantmentCharge() < static_cast<float>(castCost)) {
             if (mCaster == getPlayer()) {
@@ -271,28 +298,34 @@ bool CastSpell::cast(const MWWorld::Ptr& item, bool launchProjectile) {
     }
 
     if (type == ESM::Enchantment::WhenUsed) {
-        if (mCaster == getPlayer())
+        if (mCaster == getPlayer()) {
             mCaster.getClass().skillUsageSucceeded(mCaster, ESM::Skill::Enchant, ESM::Skill::Enchant_UseMagicItem);
+        }
     } else if (type == ESM::Enchantment::CastOnce) {
-        if (!godmode)
+        if (!godmode) {
             item.getContainerStore()->remove(item, 1);
+        }
     } else if (type == ESM::Enchantment::WhenStrikes) {
-        if (mCaster == getPlayer())
+        if (mCaster == getPlayer()) {
             mCaster.getClass().skillUsageSucceeded(mCaster, ESM::Skill::Enchant, ESM::Skill::Enchant_CastOnStrike);
+        }
     }
 
-    if (isProjectile)
+    if (isProjectile) {
         inflict(mTarget, enchantment->mEffects, ESM::RT_Self);
-    else
+    } else {
         inflict(mCaster, enchantment->mEffects, ESM::RT_Self);
+    }
 
-    if (isProjectile || !mTarget.isEmpty())
+    if (isProjectile || !mTarget.isEmpty()) {
         inflict(mTarget, enchantment->mEffects, ESM::RT_Touch);
+    }
 
-    if (launchProjectile)
+    if (launchProjectile) {
         launchMagicBolt();
-    else if (isProjectile || !mTarget.isEmpty())
+    } else if (isProjectile || !mTarget.isEmpty()) {
         inflict(mTarget, enchantment->mEffects, ESM::RT_Target);
+    }
 
     return true;
 }
@@ -331,8 +364,9 @@ bool CastSpell::cast(const ESM::Spell* spell) {
             float successChance = getSpellSuccessChance(spell, mCaster, nullptr, true, false);
             auto& prng = MWBase::Environment::get().getWorld()->getPrng();
             if (static_cast<float>(Misc::Rng::roll0to99(prng)) >= successChance) {
-                if (mCaster == getPlayer())
+                if (mCaster == getPlayer()) {
                     MWBase::Environment::get().getWindowManager()->messageBox("#{sMagicSkillFail}");
+                }
                 fail = true;
             }
 
@@ -346,21 +380,25 @@ bool CastSpell::cast(const ESM::Spell* spell) {
         }
 
         // A power can be used once per 24h
-        if (spell->mData.mType == ESM::Spell::ST_Power)
+        if (spell->mData.mType == ESM::Spell::ST_Power) {
             stats.getSpells().usePower(spell);
+        }
     }
 
-    if (!mScriptedSpell && mCaster == getPlayer() && spellIncreasesSkill(spell))
+    if (!mScriptedSpell && mCaster == getPlayer() && spellIncreasesSkill(spell)) {
         mCaster.getClass().skillUsageSucceeded(mCaster, school, ESM::Skill::Spellcast_Success);
+    }
 
     // A non-actor doesn't play its spell cast effects from a character controller, so play them here
-    if (!mCaster.getClass().isActor())
+    if (!mCaster.getClass().isActor()) {
         playSpellCastingEffects(spell->mEffects.mList);
+    }
 
     inflict(mCaster, spell->mEffects, ESM::RT_Self);
 
-    if (!mTarget.isEmpty())
+    if (!mTarget.isEmpty()) {
         inflict(mTarget, spell->mEffects, ESM::RT_Touch);
+    }
 
     launchMagicBolt();
 
@@ -411,17 +449,19 @@ void CastSpell::playSpellCastingEffects(const std::vector<ESM::IndexedENAMstruct
 
         const ESM::Static* castStatic = nullptr;
 
-        if (!effect->mCasting.empty())
+        if (!effect->mCasting.empty()) {
             castStatic = store.get<ESM::Static>().find(effect->mCasting);
-        else
+        } else {
             castStatic = store.get<ESM::Static>().find(ESM::RefId::stringRefId("VFX_DefaultCast"));
+        }
 
         VFS::Path::Normalized castStaticModel
             = Misc::ResourceHelpers::correctMeshPath(castStatic->mModel.getNormalized());
 
         // check if the effect was already added
-        if (std::find(addedEffects.begin(), addedEffects.end(), castStaticModel) != addedEffects.end())
+        if (std::find(addedEffects.begin(), addedEffects.end(), castStaticModel) != addedEffects.end()) {
             continue;
+        }
 
         MWRender::Animation* animation = MWBase::Environment::get().getWorld()->getAnimation(mCaster);
         if (animation) {
@@ -436,12 +476,14 @@ void CastSpell::playSpellCastingEffects(const std::vector<ESM::IndexedENAMstruct
                 osg::Vec3f bounds(MWBase::Environment::get().getWorld()->getHalfExtents(mCaster) * 2.f);
                 scale *= std::max({ bounds.x(), bounds.y(), bounds.z() / 2.f }) / 64.f;
                 float offset = 0.f;
-                if (bounds.z() < 128.f)
+                if (bounds.z() < 128.f) {
                     offset = bounds.z() - 128.f;
-                else if (bounds.z() < bounds.x() + bounds.y())
+                } else if (bounds.z() < bounds.x() + bounds.y()) {
                     offset = 128.f - bounds.z();
-                if (MWBase::Environment::get().getWorld()->isFlying(mCaster))
+                }
+                if (MWBase::Environment::get().getWorld()->isFlying(mCaster)) {
                     offset /= 20.f;
+                }
                 pos.z() += offset * scale;
             } else {
                 // Additionally use the NPC's height
@@ -454,17 +496,19 @@ void CastSpell::playSpellCastingEffects(const std::vector<ESM::IndexedENAMstruct
                 castStaticModel, effect->mParticle.getOriginal(), pos, scale);
         }
 
-        if (animation && !mCaster.getClass().isActor())
+        if (animation && !mCaster.getClass().isActor()) {
             animation->addSpellCastGlow(effect->getColor());
+        }
 
         addedEffects.push_back(std::move(castStaticModel));
 
         MWBase::SoundManager* sndMgr = MWBase::Environment::get().getSoundManager();
-        if (!effect->mCastSound.empty())
+        if (!effect->mCastSound.empty()) {
             sndMgr->playSound3D(mCaster, effect->mCastSound, 1.0f, 1.0f);
-        else
+        } else {
             sndMgr->playSound3D(
                 mCaster, store.get<ESM::Skill>().find(effect->mData.mSchool)->mSchool->mCastSound, 1.0f, 1.0f);
+        }
     }
 }
 
@@ -472,19 +516,21 @@ void playEffects(const MWWorld::Ptr& target, const ESM::MagicEffect& magicEffect
     const auto& store = MWBase::Environment::get().getESMStore();
     if (playNonLooping) {
         MWBase::SoundManager* sndMgr = MWBase::Environment::get().getSoundManager();
-        if (!magicEffect.mHitSound.empty())
+        if (!magicEffect.mHitSound.empty()) {
             sndMgr->playSound3D(target, magicEffect.mHitSound, 1.0f, 1.0f);
-        else
+        } else {
             sndMgr->playSound3D(
                 target, store->get<ESM::Skill>().find(magicEffect.mData.mSchool)->mSchool->mHitSound, 1.0f, 1.0f);
+        }
     }
 
     // Add VFX
     const ESM::Static* castStatic = nullptr;
-    if (!magicEffect.mHit.empty())
+    if (!magicEffect.mHit.empty()) {
         castStatic = store->get<ESM::Static>().find(magicEffect.mHit);
-    else
+    } else {
         castStatic = store->get<ESM::Static>().find(ESM::RefId::stringRefId("VFX_DefaultHit"));
+    }
 
     bool loop = (magicEffect.mData.mFlags & ESM::MagicEffect::ContinuousVfx) != 0;
     MWRender::Animation* anim = MWBase::Environment::get().getWorld()->getAnimation(target);

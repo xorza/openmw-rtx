@@ -34,12 +34,14 @@ float fromHalf(std::uint16_t bits) {
     const std::int32_t exponent = (bits >> 10) & 0x1f;
     const std::int32_t mantissa = bits & 0x3ff;
 
-    if (exponent == 0)
+    if (exponent == 0) {
         return sign * std::ldexp(static_cast<float>(mantissa), -24);
+    }
 
-    if (exponent == 31)
+    if (exponent == 31) {
         return sign
             * (mantissa == 0 ? std::numeric_limits<float>::infinity() : std::numeric_limits<float>::quiet_NaN());
+    }
 
     return sign * std::ldexp(1.0f + static_cast<float>(mantissa) / 1024.0f, exponent - 15);
 }
@@ -67,8 +69,9 @@ Image makeTestImage(const Device& device, const VkExtent2D extent, const VkForma
 void paintHalves(const Device& device, const Image& image, const std::span<const float> values) {
     std::vector<std::uint16_t> halves;
     halves.reserve(values.size());
-    for (const float value : values)
+    for (const float value : values) {
         halves.push_back(toHalf(value));
+    }
     const std::span<const std::uint16_t> texels(halves);
     const Buffer staging
         = Buffer::staging(device.getMakers(), texels.size_bytes(), VK_BUFFER_USAGE_TRANSFER_SRC_BIT, "test halves");

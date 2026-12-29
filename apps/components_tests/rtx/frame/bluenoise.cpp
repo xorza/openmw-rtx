@@ -28,8 +28,9 @@ float draw(std::uint32_t pixel, std::uint32_t stream) {
 
 std::vector<float> channel(std::uint32_t which) {
     std::vector<float> field(sCount);
-    for (std::uint32_t i = 0; i < sCount; ++i)
+    for (std::uint32_t i = 0; i < sCount; ++i) {
         field[i] = draw(i, which);
+    }
     return field;
 }
 
@@ -42,19 +43,22 @@ std::vector<double> radialPower(const std::vector<float>& field) {
     const double mean = std::accumulate(field.begin(), field.end(), 0.0) / static_cast<double>(sCount);
 
     std::vector<std::complex<double>> roots(sExtent);
-    for (std::size_t k = 0; k < sExtent; ++k)
+    for (std::size_t k = 0; k < sExtent; ++k) {
         roots[k] = std::polar(
             1.0, -2.0 * std::numbers::pi_v<double> * static_cast<double>(k) / static_cast<double>(sExtent));
+    }
 
     std::vector<double> power(sExtent / 2 + 1, 0.0);
     std::vector<double> counts(sExtent / 2 + 1, 0.0);
 
-    for (std::size_t v = 0; v < sExtent; ++v)
+    for (std::size_t v = 0; v < sExtent; ++v) {
         for (std::size_t u = 0; u < sExtent; ++u) {
             std::complex<double> sum;
-            for (std::size_t y = 0; y < sExtent; ++y)
-                for (std::size_t x = 0; x < sExtent; ++x)
+            for (std::size_t y = 0; y < sExtent; ++y) {
+                for (std::size_t x = 0; x < sExtent; ++x) {
                     sum += (static_cast<double>(field[y * sExtent + x]) - mean) * roots[(u * x + v * y) % sExtent];
+                }
+            }
 
             const std::size_t du = std::min(u, sExtent - u);
             const std::size_t dv = std::min(v, sExtent - v);
@@ -66,10 +70,13 @@ std::vector<double> radialPower(const std::vector<float>& field) {
                 counts[radius] += 1.0;
             }
         }
+    }
 
-    for (std::size_t r = 0; r < power.size(); ++r)
-        if (counts[r] > 0.0)
+    for (std::size_t r = 0; r < power.size(); ++r) {
+        if (counts[r] > 0.0) {
             power[r] /= counts[r];
+        }
+    }
 
     return power;
 }
@@ -94,8 +101,9 @@ std::vector<float> shuffledSameValues() {
     std::shuffle(ranks.begin(), ranks.end(), std::mt19937(12345));
 
     std::vector<float> field(sCount);
-    for (std::size_t i = 0; i < sCount; ++i)
+    for (std::size_t i = 0; i < sCount; ++i) {
         field[i] = (static_cast<float>(ranks[i]) + 0.5f) / static_cast<float>(sCount);
+    }
 
     return field;
 }
@@ -112,9 +120,10 @@ TEST(RtxBlueNoiseTest, everyChannelIsAPermutationOfTheSameStratifiedValues) {
         std::vector<float> field = channel(which);
         std::sort(field.begin(), field.end());
         // The uncompressed tile used the midpoint of each stratum.
-        for (std::size_t rank = 0; rank < sCount; ++rank)
+        for (std::size_t rank = 0; rank < sCount; ++rank) {
             ASSERT_EQ(field[rank], (static_cast<float>(rank) + 0.5f) / static_cast<float>(sCount))
                 << "channel " << which << " rank " << rank;
+        }
     }
 }
 
@@ -141,11 +150,13 @@ TEST(RtxBlueNoiseTest, theTileIsTheSameOnEveryToolchain) {
         { 2081, 2646, 2559, 3383, 2957, 4082, 3350, 547, 2428, 928, 984, 692, 1772, 492 },
     } };
     constexpr std::array<std::uint32_t, 3> pixels{ 0, 1, sCount - 1 };
-    for (std::size_t at = 0; at < pixels.size(); ++at)
-        for (std::uint32_t which = 0; which < Shaders::RANDOM_STREAMS; ++which)
+    for (std::size_t at = 0; at < pixels.size(); ++at) {
+        for (std::uint32_t which = 0; which < Shaders::RANDOM_STREAMS; ++which) {
             EXPECT_EQ(
                 draw(pixels[at], which), (static_cast<float>(pinned[at][which]) + 0.5f) / static_cast<float>(sCount))
                 << "pixel " << pixels[at] << " channel " << which;
+        }
+    }
 }
 
 /// The channels differ, which is the only thing that keeps two draws by one pixel apart.
@@ -158,8 +169,9 @@ TEST(RtxBlueNoiseTest, theChannelsAreNotCopiesOfEachOther) {
         const std::vector<float> other = channel(which);
 
         std::size_t same = 0;
-        for (std::size_t i = 0; i < sCount; ++i)
+        for (std::size_t i = 0; i < sCount; ++i) {
             same += first[i] == other[i] ? 1u : 0u;
+        }
 
         // Two independent permutations of four thousand values agree in one place on
         // average, so anything past a handful is not chance.

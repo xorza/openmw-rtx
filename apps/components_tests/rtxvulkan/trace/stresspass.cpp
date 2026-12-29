@@ -35,8 +35,9 @@ struct RtxStressPassTest : Testing::DeviceTest
 
         GpuZones zones;
         timer.resolve(zones);
-        if (zones.spans().empty())
+        if (zones.spans().empty()) {
             return 0.0;
+        }
 
         return zones.spans().front().mMs;
     }

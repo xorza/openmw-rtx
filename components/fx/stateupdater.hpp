@@ -43,8 +43,9 @@ public:
         mData.get<SunPos>() = pos;
         mData.get<SunPos>().normalize();
 
-        if (night)
+        if (night) {
             mData.get<SunPos>().z() *= -1.f;
+        }
     }
 
     void setSunVec(const osg::Vec4f& vec) {

@@ -29,12 +29,13 @@ VFS::Path::Normalized packageNameToVfsPath(std::string_view packageName, const V
     VFS::Path::Normalized pathWithInit(pathValue + "/init.lua");
     pathValue.append(".lua");
     VFS::Path::Normalized path(pathValue);
-    if (vfs.exists(path))
+    if (vfs.exists(path)) {
         return path;
-    else if (vfs.exists(pathWithInit))
+    } else if (vfs.exists(pathWithInit)) {
         return pathWithInit;
-    else
+    } else {
         throw std::runtime_error("module not found: " + std::string(packageName));
+    }
 }
 
 std::filesystem::path packageNameToPath(
@@ -45,11 +46,13 @@ std::filesystem::path packageNameToPath(
     path.append(".lua");
     for (const auto& base : searchDirs) {
         std::filesystem::path p1 = base / path;
-        if (std::filesystem::exists(p1))
+        if (std::filesystem::exists(p1)) {
             return p1;
+        }
         std::filesystem::path p2 = base / pathWithInit;
-        if (std::filesystem::exists(p2))
+        if (std::filesystem::exists(p2)) {
             return p2;
+        }
     }
     throw std::runtime_error("module not found: " + std::string(packageName));
 }
@@ -66,8 +69,9 @@ bool LuaState::sProfilerEnabled = true;
 void LuaState::countHook(lua_State* state, lua_Debug* /*ar*/) {
     LuaState* self = nullptr;
     (void)lua_getallocf(state, reinterpret_cast<void**>(&self));
-    if (self->mActiveScriptIdStack.empty())
+    if (self->mActiveScriptIdStack.empty()) {
         return;
+    }
     const ScriptId& activeScript = self->mActiveScriptIdStack.back();
     activeScript.mContainer->addInstructionCount(activeScript.mIndex, countHookStep);
     self->mWatchdogInstructionCounter += countHookStep;
@@ -85,17 +89,20 @@ void* LuaState::trackingAllocator(void* ud, void* ptr, std::size_t osize, std::s
     const std::uint64_t smallAllocSize = self->mSettings.mSmallAllocMaxSize;
     const std::uint64_t memoryLimit = self->mSettings.mMemoryLimit;
 
-    if (!ptr)
+    if (!ptr) {
         osize = 0;
+    }
     std::int64_t smallAllocDelta = 0, bigAllocDelta = 0;
-    if (osize <= smallAllocSize)
+    if (osize <= smallAllocSize) {
         smallAllocDelta -= static_cast<std::int64_t>(osize);
-    else
+    } else {
         bigAllocDelta -= static_cast<std::int64_t>(osize);
-    if (nsize <= smallAllocSize)
+    }
+    if (nsize <= smallAllocSize) {
         smallAllocDelta += static_cast<std::int64_t>(nsize);
-    else
+    } else {
         bigAllocDelta += static_cast<std::int64_t>(nsize);
+    }
 
     if (bigAllocDelta > 0 && memoryLimit > 0 && self->mTotalMemoryUsage + nsize - osize > memoryLimit) {
         Log(Debug::Error) << "Lua realloc " << osize << "->" << nsize
@@ -104,9 +111,9 @@ void* LuaState::trackingAllocator(void* ud, void* ptr, std::size_t osize, std::s
     }
 
     void* newPtr = nullptr;
-    if (nsize == 0)
+    if (nsize == 0) {
         free(ptr);
-    else {
+    } else {
         newPtr = realloc(ptr, nsize);
         if (!newPtr) {
             Log(Debug::Error) << "Lua realloc " << osize << "->" << nsize << " failed";
@@ -120,24 +127,29 @@ void* LuaState::trackingAllocator(void* ud, void* ptr, std::size_t osize, std::s
         auto it = osize > smallAllocSize ? self->mBigAllocOwners.find(ptr) : self->mBigAllocOwners.end();
         ScriptId id;
         if (it != self->mBigAllocOwners.end()) {
-            if (it->second.mContainer)
+            if (it->second.mContainer) {
                 id = ScriptId{ *it->second.mContainer, it->second.mScriptIndex };
-            if (ptr != newPtr || nsize <= smallAllocSize)
+            }
+            if (ptr != newPtr || nsize <= smallAllocSize) {
                 self->mBigAllocOwners.erase(it);
+            }
         } else if (bigAllocDelta > 0) {
-            if (!self->mActiveScriptIdStack.empty())
+            if (!self->mActiveScriptIdStack.empty()) {
                 id = self->mActiveScriptIdStack.back();
+            }
             bigAllocDelta = static_cast<std::int64_t>(nsize);
         }
         if (id.mIndex >= 0) {
-            if (static_cast<std::size_t>(id.mIndex) >= self->mMemoryUsage.size())
+            if (static_cast<std::size_t>(id.mIndex) >= self->mMemoryUsage.size()) {
                 self->mMemoryUsage.resize(static_cast<std::size_t>(id.mIndex) + 1);
+            }
             self->mMemoryUsage[static_cast<std::size_t>(id.mIndex)] += bigAllocDelta;
         }
         if (id.mContainer) {
             id.mContainer->addMemoryUsage(id.mIndex, bigAllocDelta);
-            if (newPtr && nsize > smallAllocSize)
+            if (newPtr && nsize > smallAllocSize) {
                 self->mBigAllocOwners.emplace(newPtr, AllocOwner{ id.mContainer->mThis, id.mIndex });
+            }
         }
     }
 
@@ -148,15 +160,17 @@ LuaStatePtr LuaState::createLuaRuntime(LuaState* luaState) {
     if (sProfilerEnabled) {
         Log(Debug::Info) << "Initializing LuaUtil::LuaState with profiler";
         LuaStatePtr state(lua_newstate(&trackingAllocator, luaState));
-        if (state != nullptr)
+        if (state != nullptr) {
             return state;
+        }
         sProfilerEnabled = false;
         Log(Debug::Error) << "Failed to initialize LuaUtil::LuaState with custom allocator; disabling Lua profiler";
     }
     Log(Debug::Info) << "Initializing LuaUtil::LuaState without profiler";
     LuaStatePtr state(luaL_newstate());
-    if (state == nullptr)
+    if (state == nullptr) {
         throw std::runtime_error("Failed to create Lua runtime");
+    }
     return state;
 }
 
@@ -170,8 +184,9 @@ LuaState::LuaState(const VFS::Manager* vfs, const ScriptsConfiguration* conf, co
     , mSol(mLuaState.get())
     , mConf(conf)
     , mVFS(vfs) {
-    if (sProfilerEnabled)
+    if (sProfilerEnabled) {
         lua_sethook(mLuaState.get(), &countHook, LUA_MASKCOUNT, countHookStep);
+    }
 
     protectedCall([&](LuaView& view) {
         auto& sol = view.sol();
@@ -196,10 +211,11 @@ LuaState::LuaState(const VFS::Manager* vfs, const ScriptsConfiguration* conf, co
         sol["loadInternalLib"] = [this](std::string_view packageName) { return loadInternalLib(packageName); };
 
         // Some fixes for compatibility between different Lua versions
-        if (sol["unpack"] == sol::nil)
+        if (sol["unpack"] == sol::nil) {
             sol["unpack"] = sol["table"]["unpack"];
-        else if (sol["table"]["unpack"] == sol::nil)
+        } else if (sol["table"]["unpack"] == sol::nil) {
             sol["table"]["unpack"] = sol["unpack"];
+        }
         if (LUA_VERSION_NUM <= 501) {
             sol.script(R"(
                     local _pairs = pairs
@@ -283,13 +299,15 @@ LuaState::LuaState(const VFS::Manager* vfs, const ScriptsConfiguration* conf, co
         mSandboxEnv = sol::table(sol, sol::create);
         mSandboxEnv["_VERSION"] = sol["_VERSION"];
         for (const std::string& s : safeFunctions) {
-            if (sol[s] == sol::nil)
+            if (sol[s] == sol::nil) {
                 throw std::logic_error("Lua function not found: " + s);
+            }
             mSandboxEnv[s] = sol[s];
         }
         for (const std::string& s : safePackages) {
-            if (sol[s] == sol::nil)
+            if (sol[s] == sol::nil) {
                 throw std::logic_error("Lua package not found: " + s);
+            }
             mCommonPackages[s] = mSandboxEnv[s] = makeReadOnly(sol[s]);
         }
         mSandboxEnv["getmetatable"] = sol["getSafeMetatable"];
@@ -299,19 +317,22 @@ LuaState::LuaState(const VFS::Manager* vfs, const ScriptsConfiguration* conf, co
 }
 
 sol::table makeReadOnly(const sol::table& table, bool strictIndex) {
-    if (table == sol::nil)
+    if (table == sol::nil) {
         return table;
-    if (table.is<sol::userdata>())
+    }
+    if (table.is<sol::userdata>()) {
         return table; // it is already userdata, no sense to wrap it again
+    }
 
     lua_State* luaState = table.lua_state();
     sol::state_view lua(luaState);
     sol::table meta(lua, sol::create);
     meta["t"] = table;
-    if (strictIndex)
+    if (strictIndex) {
         meta[sol::meta_method::index] = lua["createStrictIndexFn"](table);
-    else
+    } else {
         meta[sol::meta_method::index] = table;
+    }
     meta[sol::meta_method::pairs] = lua["pairsForReadOnly"];
     meta[sol::meta_method::ipairs] = lua["ipairsForReadOnly"];
     meta[sol::meta_method::length] = lua["lenForReadOnly"];
@@ -332,8 +353,9 @@ void LuaState::seedRandom(const std::uint32_t seed) {
 }
 
 void LuaState::addCommonPackage(std::string packageName, sol::object package) {
-    if (!package.is<sol::function>())
+    if (!package.is<sol::function>()) {
         package = makeReadOnly(std::move(package));
+    }
     mCommonPackages.insert_or_assign(std::move(packageName), std::move(package));
 }
 
@@ -348,22 +370,26 @@ sol::protected_function_result LuaState::runInNewSandbox(const VFS::Path::Normal
     env[sol::metatable_key]["__metatable"] = false;
 
     ScriptId scriptId;
-    if (hiddenData.is<sol::table>())
+    if (hiddenData.is<sol::table>()) {
         scriptId = hiddenData.as<sol::table>()
                        .get<sol::optional<ScriptId>>(ScriptsContainer::sScriptIdKey)
                        .value_or(ScriptId{});
+    }
 
     auto maybeRunLoader = [&hiddenData, scriptId](const sol::object& package) -> sol::object {
-        if (package.is<sol::function>())
+        if (package.is<sol::function>()) {
             return call(scriptId, package.as<sol::function>(), hiddenData);
-        else
+        } else {
             return package;
+        }
     };
     sol::table loaded(mSol, sol::create);
-    for (const auto& [key, value] : mCommonPackages)
+    for (const auto& [key, value] : mCommonPackages) {
         loaded[key] = maybeRunLoader(value);
-    for (const auto& [key, value] : packages)
+    }
+    for (const auto& [key, value] : packages) {
         loaded[key] = maybeRunLoader(value);
+    }
     env["require"] = mSol["requireGen"](env, loaded, mSol["loadFromVFS"]);
 
     sol::set_environment(env, script);
@@ -374,17 +400,19 @@ sol::environment LuaState::newInternalLibEnvironment() {
     // TODO
     sol::environment env(mSol, sol::create, mSandboxEnv);
     sol::table loaded(mSol, sol::create);
-    for (const std::string& s : safePackages)
+    for (const std::string& s : safePackages) {
         loaded[s] = static_cast<sol::object>(mSandboxEnv[s]);
+    }
     env["require"] = mSol["requireGen"](env, loaded, mSol["loadInternalLib"]);
     return env;
 }
 
 sol::protected_function_result LuaState::throwIfError(sol::protected_function_result&& res) {
-    if (!res.valid())
+    if (!res.valid()) {
         throw std::runtime_error(std::string("Lua error: ") += res.get<sol::error>().what());
-    else
+    } else {
         return std::move(res);
+    }
 }
 
 sol::function LuaState::loadScriptAndCache(const VFS::Path::Normalized& path) {
@@ -393,8 +421,9 @@ sol::function LuaState::loadScriptAndCache(const VFS::Path::Normalized& path) {
         sol::load_result res = mSol.load(iter->second.as_string_view(), path.value(), sol::load_mode::binary);
         // Unless we have memory corruption issues, the bytecode is valid at this point, but loading might still
         // fail because we've hit our Lua memory cap
-        if (!res.valid())
+        if (!res.valid()) {
             throw std::runtime_error("Lua error: " + res.get<std::string>());
+        }
         return res;
     }
     sol::function res = loadFromVFS(path);
@@ -405,8 +434,9 @@ sol::function LuaState::loadScriptAndCache(const VFS::Path::Normalized& path) {
 sol::function LuaState::loadFromVFS(const VFS::Path::Normalized& path) {
     std::string fileContent(std::istreambuf_iterator<char>(*mVFS->get(path)), {});
     sol::load_result res = mSol.load(fileContent, path.value(), sol::load_mode::text);
-    if (!res.valid())
+    if (!res.valid()) {
         throw std::runtime_error(std::string("Lua error: ") += res.get<sol::error>().what());
+    }
     return res;
 }
 
@@ -415,8 +445,9 @@ sol::function LuaState::loadInternalLib(std::string_view libName) {
     std::ifstream stream(path);
     std::string fileContent(std::istreambuf_iterator<char>(stream), {});
     sol::load_result res = mSol.load(fileContent, Files::pathToUnicodeString(path), sol::load_mode::text);
-    if (!res.valid())
+    if (!res.valid()) {
         throw std::runtime_error("Lua error: " + res.get<std::string>());
+    }
     return res;
 }
 
@@ -425,32 +456,34 @@ std::string getLuaVersion() {
 }
 
 std::string toString(const sol::object& obj) {
-    if (obj == sol::nil)
+    if (obj == sol::nil) {
         return "nil";
-    else if (obj.get_type() == sol::type::string)
+    } else if (obj.get_type() == sol::type::string) {
         return "\"" + obj.as<std::string>() + "\"";
-    else
+    } else {
         return call(sol::state_view(obj.lua_state())["tostring"], obj);
+    }
 }
 
 std::string Internal::formatCastingError(const sol::object& obj, const std::type_info& t) {
     const char* typeName = t.name();
-    if (t == typeid(std::int32_t))
+    if (t == typeid(std::int32_t)) {
         typeName = "int";
-    else if (t == typeid(std::uint32_t))
+    } else if (t == typeid(std::uint32_t)) {
         typeName = "uint32";
-    else if (t == typeid(std::size_t))
+    } else if (t == typeid(std::size_t)) {
         typeName = "size_t";
-    else if (t == typeid(float))
+    } else if (t == typeid(float)) {
         typeName = "float";
-    else if (t == typeid(double))
+    } else if (t == typeid(double)) {
         typeName = "double";
-    else if (t == typeid(sol::table))
+    } else if (t == typeid(sol::table)) {
         typeName = "sol::table";
-    else if (t == typeid(sol::function) || t == typeid(sol::protected_function))
+    } else if (t == typeid(sol::function) || t == typeid(sol::protected_function)) {
         typeName = "sol::function";
-    else if (t == typeid(std::string) || t == typeid(std::string_view))
+    } else if (t == typeid(std::string) || t == typeid(std::string_view)) {
         typeName = "string";
+    }
     return std::string("Value \"") + toString(obj) + std::string("\" can not be casted to ") + typeName;
 }
 } // namespace LuaUtil

@@ -80,8 +80,9 @@ std::string_view StandingNote::describeTitle(const std::string_view upscaler) {
     // No sky before a stop's first frame is drawn, rather than a place the run has not stood in
     // yet. `take` writes the eye, the hour and the weather together, so a note with one has all.
     const Place* const left = getLeft();
-    if (left == nullptr)
+    if (left == nullptr) {
         return upscaler;
+    }
 
     const auto [end, length]
         = std::format_to_n(mTitleNote.data(), static_cast<std::ptrdiff_t>(mTitleNote.size()), "{} - ", upscaler);

@@ -31,12 +31,14 @@ inline constexpr char8_t toLower(char8_t c) {
 
 /// Transforms input string to lower case w/o copy
 inline void lowerCaseInPlace(std::string& str) {
-    for (auto& ch : str)
+    for (auto& ch : str) {
         ch = toLower(ch);
+    }
 }
 inline void lowerCaseInPlace(std::u8string& str) {
-    for (auto& ch : str)
+    for (auto& ch : str) {
         ch = toLower(ch);
+    }
 }
 
 /// Returns lower case copy of input string

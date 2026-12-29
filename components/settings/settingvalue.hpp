@@ -280,9 +280,10 @@ public:
     SettingValue<T>& get(std::string_view category, std::string_view name) const;
 
     void insert(BaseSettingValue* value) {
-        if (!mValues.emplace(std::make_pair(value->mCategory, value->mName), value).second)
+        if (!mValues.emplace(std::make_pair(value->mCategory, value->mName), value).second) {
             throw std::invalid_argument("Duplicated setting definition: "
                 + getSettingDescription(value->mType, value->mCategory, value->mName));
+        }
     }
 
     void insertOrAssign(BaseSettingValue* value) {
@@ -350,8 +351,9 @@ public:
     operator const T&() const { return mValue; }
 
     void set(const T& value) {
-        if (mValue == value)
+        if (mValue == value) {
             return;
+        }
         mValue = sanitize(value);
         Settings::Manager::set(mName, mCategory, mValue);
     }
@@ -368,40 +370,45 @@ private:
         const T& mValue;
 
         friend std::ostream& operator<<(std::ostream& stream, const WriteValue& value) {
-            if constexpr (std::is_enum_v<T>)
+            if constexpr (std::is_enum_v<T>) {
                 return stream << +static_cast<std::underlying_type_t<T>>(value.mValue);
-            else if constexpr (std::is_same_v<T, std::vector<std::string>>) {
+            } else if constexpr (std::is_same_v<T, std::vector<std::string>>) {
                 bool first = true;
                 for (const std::string& v : value.mValue) {
-                    if (std::exchange(first, false))
+                    if (std::exchange(first, false)) {
                         stream << v;
-                    else
+                    } else {
                         stream << "," << v;
+                    }
                 }
                 return stream;
             } else if constexpr (std::is_same_v<T, glm::vec2> || std::is_same_v<T, glm::vec3>) {
                 // Written by hand, as Manager::setVector2/3 write them, rather than pulling
                 // <components/misc/glmio.hpp> into every settings header.
                 for (glm::length_t i = 0; i < T::length(); ++i) {
-                    if (i != 0)
+                    if (i != 0) {
                         stream << ' ';
+                    }
                     stream << value.mValue[i];
                 }
                 return stream;
-            } else
+            } else {
                 return stream << value.mValue;
+            }
         }
     };
 
     T sanitize(const T& value) const {
-        if (mSanitizer == nullptr)
+        if (mSanitizer == nullptr) {
             return value;
+        }
         try {
             T sanitizedValue = mSanitizer->apply(value);
-            if (sanitizedValue != value)
+            if (sanitizedValue != value) {
                 Log(Debug::Warning) << getSettingDescription<T>(mCategory, mName)
                                     << " value is out of allowed values set: " << WriteValue{ value }
                                     << ", sanitized to " << WriteValue{ sanitizedValue };
+            }
             return sanitizedValue;
         } catch (const std::exception& e) {
             throw std::runtime_error(
@@ -413,20 +420,23 @@ private:
 template <class T>
 SettingValue<T>* Index::find(std::string_view category, std::string_view name) const {
     const auto it = mValues.find({ category, name });
-    if (it == mValues.end())
+    if (it == mValues.end()) {
         return nullptr;
+    }
     BaseSettingValue* const value = it->second;
-    if (value->mType != getSettingValueType<T>())
+    if (value->mType != getSettingValueType<T>()) {
         throw std::invalid_argument(getSettingDescription(value->mType, category, name)
             + " does not match requested type: " + std::string(getSettingValueTypeName<T>()));
+    }
     return static_cast<SettingValue<T>*>(value);
 }
 
 template <class T>
 SettingValue<T>& Index::get(std::string_view category, std::string_view name) const {
     SettingValue<T>* const result = find<T>(category, name);
-    if (result == nullptr)
+    if (result == nullptr) {
         throw std::invalid_argument(getSettingDescription<T>(category, name) + " is not found");
+    }
     return *result;
 }
 

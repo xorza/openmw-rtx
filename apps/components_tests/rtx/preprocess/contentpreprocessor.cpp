@@ -125,8 +125,9 @@ TEST(RtxContentPreprocessorTest, aChainsScratchIsPredictedOffItsHeaderAndGrowsTo
         EXPECT_EQ(predicted[ChainBuffer::Band], tried.mBand) << encoding;
         EXPECT_EQ(predicted[ChainBuffer::Ring], tried.mRing) << encoding;
         for (const ChainBuffer exact :
-            { ChainBuffer::File, ChainBuffer::Alpha, ChainBuffer::Texels, ChainBuffer::Band, ChainBuffer::Ring })
+            { ChainBuffer::File, ChainBuffer::Alpha, ChainBuffer::Texels, ChainBuffer::Band, ChainBuffer::Ring }) {
             EXPECT_EQ(held[exact], predicted[exact]) << encoding << " " << static_cast<std::int32_t>(exact);
+        }
     }
 
     // And a conversion, both ways, of a 64-square BC1 diffuse and a 32 by 16 loose `_spec`.
@@ -246,8 +247,9 @@ TEST(RtxContentCodecTest, aShapeIsReadBackAsItWentAndNothingElseIsAShape) {
     ASSERT_TRUE(ContentCodec<ShapePass::Output>::decode(payload, read));
     EXPECT_EQ(readKept, kept);
     ASSERT_EQ(readNormals.size(), normals.size());
-    for (std::size_t at = 0; at < normals.size(); ++at)
+    for (std::size_t at = 0; at < normals.size(); ++at) {
         EXPECT_EQ(readNormals[at], Shaders::unpackNormal(Shaders::packNormal(normals[at]))) << at;
+    }
     EXPECT_EQ(readNormals[0], osg::Vec3f(0, 0, 1)) << "an axis is a word exactly";
     EXPECT_EQ(readSources, sources);
     EXPECT_FALSE(read.mShape.mSheet);

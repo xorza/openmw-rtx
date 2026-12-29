@@ -115,8 +115,9 @@ public:
         osg::StateSet* stateSet = node.getStateSet();
 
         if (stateSet) {
-            if (auto* depth = static_cast<osg::Depth*>(stateSet->getAttribute(osg::StateAttribute::DEPTH)))
+            if (auto* depth = static_cast<osg::Depth*>(stateSet->getAttribute(osg::StateAttribute::DEPTH))) {
                 stateSet->setAttribute(new SceneUtil::AutoDepth(*depth));
+            }
         };
 
         traverse(node);

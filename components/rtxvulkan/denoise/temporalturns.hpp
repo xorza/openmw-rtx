@@ -80,8 +80,9 @@ public:
     /// Turns to the other half for the frame being recorded, number `frame`, on which `runs` run.
     Step next(const TemporalFlags& runs, const std::uint32_t frame) {
         const bool lobedBefore = !mFresh[Temporal::Specular];
-        if (lobedBefore != runs[Temporal::Specular])
+        if (lobedBefore != runs[Temporal::Specular]) {
             mFresh[Temporal::LampShadow] = true;
+        }
 
         const Step step{ .mBefore = mNow,
             .mNow = 1 - mNow,
@@ -90,8 +91,9 @@ public:
             .mWrittenBefore = mWritten.value_or(frame) };
         mNow = step.mNow;
         mWritten = frame;
-        for (std::size_t at = 0; at < sTemporals; ++at)
+        for (std::size_t at = 0; at < sTemporals; ++at) {
             mFresh.mFlags[at] = !runs.mFlags[at];
+        }
         return step;
     }
 

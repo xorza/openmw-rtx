@@ -47,14 +47,16 @@ MWMechanics::AiPackage::AiPackage(AiPackageTypeId typeId, const Options& options
     , mReaction(MWBase::Environment::get().getWorld()->getPrng()) {}
 
 MWWorld::Ptr MWMechanics::AiPackage::getTarget() const {
-    if (mTargetActor.isSet())
+    if (mTargetActor.isSet()) {
         return MWBase::Environment::get().getWorldModel()->getPtr(mTargetActor);
-    if (mTargetActorRefId.empty() || mTargetNotFound)
+    }
+    if (mTargetActorRefId.empty() || mTargetNotFound) {
         return {};
+    }
     MWWorld::Ptr ptr = MWBase::Environment::get().getWorld()->searchPtr(mTargetActorRefId, false);
-    if (ptr.isEmpty())
+    if (ptr.isEmpty()) {
         mTargetNotFound = true;
-    else {
+    } else {
         MWBase::Environment::get().getWorldModel()->registerPtr(ptr);
         mTargetActor = ptr.getCellRef().getRefNum();
     }
@@ -62,12 +64,15 @@ MWWorld::Ptr MWMechanics::AiPackage::getTarget() const {
 }
 
 bool MWMechanics::AiPackage::targetIs(const MWWorld::Ptr& ptr) const {
-    if (ptr.isEmpty())
+    if (ptr.isEmpty()) {
         return getTarget() == ptr;
-    if (mTargetActor.isSet())
+    }
+    if (mTargetActor.isSet()) {
         return ptr.getCellRef().getRefNum() == mTargetActor;
-    if (ptr.getCellRef().getRefId() != mTargetActorRefId)
+    }
+    if (ptr.getCellRef().getRefId() != mTargetActorRefId) {
         return false;
+    }
     return getTarget() == ptr;
 }
 
@@ -111,8 +116,9 @@ bool MWMechanics::AiPackage::pathTo(const MWWorld::Ptr& actor, const osg::Vec3f&
     const bool actorCanMoveByZ = canActorMoveByZAxis(actor);
 
     if (!isDestReached && timerStatus == Misc::TimerStatus::Elapsed) {
-        if (canOpenDoors(actor))
+        if (canOpenDoors(actor)) {
             openDoors(actor);
+        }
 
         const bool wasShortcutting = mIsShortcutting;
         bool destInLOS = false;
@@ -150,9 +156,10 @@ bool MWMechanics::AiPackage::pathTo(const MWWorld::Ptr& actor, const osg::Vec3f&
             {
                 const osg::Vec3f& lastPos = mPathFinder.getPath().back(); // Get the end of the proposed path
 
-                if (distance(dest, lastPos) > 100) // End of the path is far from the destination
+                if (distance(dest, lastPos) > 100) { // End of the path is far from the destination
                     mPathFinder.addPointToPath(
                         dest); // Adds the final destination to the path, to try to get to where you want to go
+                }
             }
         }
     }
@@ -164,12 +171,15 @@ bool MWMechanics::AiPackage::pathTo(const MWWorld::Ptr& actor, const osg::Vec3f&
 
     PathFinder::UpdateFlags updateFlags{};
 
-    if (actorCanMoveByZ)
+    if (actorCanMoveByZ) {
         updateFlags |= PathFinder::UpdateFlag_CanMoveByZ;
-    if (timerStatus == Misc::TimerStatus::Elapsed && smoothMovement)
+    }
+    if (timerStatus == Misc::TimerStatus::Elapsed && smoothMovement) {
         updateFlags |= PathFinder::UpdateFlag_ShortenIfAlmostStraight;
-    if (timerStatus == Misc::TimerStatus::Elapsed)
+    }
+    if (timerStatus == Misc::TimerStatus::Elapsed) {
         updateFlags |= PathFinder::UpdateFlag_RemoveLoops;
+    }
 
     mPathFinder.update(position, pointTolerance, DEFAULT_TOLERANCE, updateFlags, agentBounds, getNavigatorFlags(actor));
 
@@ -180,8 +190,9 @@ bool MWMechanics::AiPackage::pathTo(const MWWorld::Ptr& actor, const osg::Vec3f&
         smoothTurn(actor, getXAngleToPoint(position, dest), 0);
         world->removeActorPath(actor);
         return true;
-    } else if (mPathFinder.getPath().empty())
+    } else if (mPathFinder.getPath().empty()) {
         return false;
+    }
 
     world->updateActorPath(actor, mPathFinder.getPath(), agentBounds, position, dest);
 
@@ -190,8 +201,9 @@ bool MWMechanics::AiPackage::pathTo(const MWWorld::Ptr& actor, const osg::Vec3f&
             actor, *mPathFinder.getPath().begin())) // to prevent circling around a path point
     {
         actor.getClass().getMovementSettings(actor).mPosition[1] = 1; // move to the target
-        if (mRotateOnTheRunChecks > 0)
+        if (mRotateOnTheRunChecks > 0) {
             mRotateOnTheRunChecks--;
+        }
     }
 
     // turn to next path point by X,Z axes
@@ -207,9 +219,9 @@ bool MWMechanics::AiPackage::pathTo(const MWWorld::Ptr& actor, const osg::Vec3f&
         auto& movement = actor.getClass().getMovementSettings(actor);
         float distToNextSqr = osg::Vec2f(destination.x() - position.x(), destination.y() - position.y()).length2();
         float diffAngle = zAngleToNext - actor.getRefData().getPosition().rot[2];
-        if (std::cos(diffAngle) < -0.1)
+        if (std::cos(diffAngle) < -0.1) {
             movement.mPosition[0] = movement.mPosition[1] = 0;
-        else if (distToNextSqr > smoothTurnReservedDist
+        } else if (distToNextSqr > smoothTurnReservedDist
                 * smoothTurnReservedDist) { // Go forward (and slowly turn towards the next path point)
             movement.mPosition[0] = 0;
             movement.mPosition[1] = 1;
@@ -227,8 +239,9 @@ bool MWMechanics::AiPackage::pathTo(const MWWorld::Ptr& actor, const osg::Vec3f&
 
 void MWMechanics::AiPackage::evadeObstacles(const MWWorld::Ptr& actor) {
     // check if stuck due to obstacles
-    if (!mObstacleCheck.isEvading())
+    if (!mObstacleCheck.isEvading()) {
         return;
+    }
 
     // first check if obstacle is a door
     float distance = MWBase::Environment::get().getWorld()->getMaxActivationDistance();
@@ -254,20 +267,24 @@ bool isDoorOnTheWay(const MWWorld::Ptr& actor, const MWWorld::Ptr& door, const o
 
 void MWMechanics::AiPackage::openDoors(const MWWorld::Ptr& actor) {
     // note: AiWander currently does not open doors
-    if (getTypeId() == AiPackageTypeId::Wander)
+    if (getTypeId() == AiPackageTypeId::Wander) {
         return;
+    }
 
-    if (mPathFinder.getPathSize() == 0)
+    if (mPathFinder.getPathSize() == 0) {
         return;
+    }
 
     float distance = MWBase::Environment::get().getWorld()->getMaxActivationDistance();
     const MWWorld::Ptr door = getNearbyDoor(actor, distance);
-    if (door == MWWorld::Ptr())
+    if (door == MWWorld::Ptr()) {
         return;
+    }
 
     if (!door.getCellRef().getTeleport() && door.getClass().getDoorState(door) == MWWorld::DoorState::Idle) {
-        if (!isDoorOnTheWay(actor, door, mPathFinder.getPath().front()))
+        if (!isDoorOnTheWay(actor, door, mPathFinder.getPath().front())) {
             return;
+        }
 
         if (door.getCellRef().getTrap().empty() && !door.getCellRef().isLocked()) {
             MWBase::Environment::get().getLuaManager()->objectActivated(door, actor);
@@ -275,25 +292,29 @@ void MWMechanics::AiPackage::openDoors(const MWWorld::Ptr& actor) {
         }
 
         const ESM::RefId& keyId = door.getCellRef().getKey();
-        if (keyId.empty())
+        if (keyId.empty()) {
             return;
+        }
 
         MWWorld::ContainerStore& invStore = actor.getClass().getContainerStore(actor);
         MWWorld::Ptr keyPtr = invStore.search(keyId);
 
-        if (!keyPtr.isEmpty())
+        if (!keyPtr.isEmpty()) {
             MWBase::Environment::get().getLuaManager()->objectActivated(door, actor);
+        }
     }
 }
 
 const MWMechanics::PathgridGraph& MWMechanics::AiPackage::getPathGridGraph(const ESM::Pathgrid* pathgrid) const {
-    if (!pathgrid || pathgrid->mPoints.empty())
+    if (!pathgrid || pathgrid->mPoints.empty()) {
         return PathgridGraph::sEmpty;
+    }
     // static cache is OK for now, pathgrids can never change during runtime
     static std::map<const ESM::Pathgrid*, std::unique_ptr<MWMechanics::PathgridGraph>> cache;
     auto found = cache.find(pathgrid);
-    if (found == cache.end())
+    if (found == cache.end()) {
         found = cache.emplace(pathgrid, std::make_unique<MWMechanics::PathgridGraph>(*pathgrid)).first;
+    }
     return *found->second.get();
 }
 
@@ -308,11 +329,13 @@ bool MWMechanics::AiPackage::shortcutPath(const osg::Vec3f& startPoint, const os
                    ->castRay(startPoint, endPoint, MWPhysics::CollisionType_World | MWPhysics::CollisionType_Door)
                    .mHit;
 
-        if (destInLOS != nullptr)
+        if (destInLOS != nullptr) {
             *destInLOS = isPathClear;
+        }
 
-        if (!isPathClear)
+        if (!isPathClear) {
             return false;
+        }
 
         // check if an actor can move along the shortcut path
         isPathClear = checkWayIsClearForActor(startPoint, endPoint, actor);
@@ -330,8 +353,9 @@ bool MWMechanics::AiPackage::shortcutPath(const osg::Vec3f& startPoint, const os
 
 bool MWMechanics::AiPackage::checkWayIsClearForActor(
     const osg::Vec3f& startPoint, const osg::Vec3f& endPoint, const MWWorld::Ptr& actor) {
-    if (canActorMoveByZAxis(actor))
+    if (canActorMoveByZAxis(actor)) {
         return true;
+    }
 
     const float actorSpeed = actor.getClass().getMaxSpeed(actor);
     const float maxAvoidDist
@@ -415,17 +439,20 @@ DetourNavigator::Flags MWMechanics::AiPackage::getNavigatorFlags(const MWWorld::
             || (getTypeId() != AiPackageTypeId::Wander
                 && ((Settings::game().mAllowActorsToFollowOverWaterSurface && getTypeId() == AiPackageTypeId::Follow)
                     || actorClass.canSwim(actor) || hasWaterWalking(actor))))
-        && actorClass.getSwimSpeed(actor) > 0)
+        && actorClass.getSwimSpeed(actor) > 0) {
         result |= DetourNavigator::Flag_swim;
+    }
 
     if (actorClass.canWalk(actor) && actor.getClass().getWalkSpeed(actor) > 0) {
         result |= DetourNavigator::Flag_walk;
-        if (getTypeId() != AiPackageTypeId::Wander)
+        if (getTypeId() != AiPackageTypeId::Wander) {
             result |= DetourNavigator::Flag_usePathgrid;
+        }
     }
 
-    if (canOpenDoors(actor) && getTypeId() != AiPackageTypeId::Wander)
+    if (canOpenDoors(actor) && getTypeId() != AiPackageTypeId::Wander) {
         result |= DetourNavigator::Flag_openDoor;
+    }
 
     return result;
 }
@@ -436,25 +463,30 @@ DetourNavigator::AreaCosts MWMechanics::AiPackage::getAreaCosts(
     const MWWorld::Class& actorClass = actor.getClass();
 
     const float walkSpeed = [&] {
-        if ((flags & DetourNavigator::Flag_walk) == 0)
+        if ((flags & DetourNavigator::Flag_walk) == 0) {
             return 0.0f;
-        if (getTypeId() == AiPackageTypeId::Wander)
+        }
+        if (getTypeId() == AiPackageTypeId::Wander) {
             return actorClass.getWalkSpeed(actor);
+        }
         return actorClass.getRunSpeed(actor);
     }();
 
     const float swimSpeed = [&] {
-        if ((flags & DetourNavigator::Flag_swim) == 0)
+        if ((flags & DetourNavigator::Flag_swim) == 0) {
             return 0.0f;
-        if (hasWaterWalking(actor))
+        }
+        if (hasWaterWalking(actor)) {
             return walkSpeed;
+        }
         return actorClass.getSwimSpeed(actor);
     }();
 
     const float maxSpeed = std::max(swimSpeed, walkSpeed);
 
-    if (maxSpeed == 0)
+    if (maxSpeed == 0) {
         return costs;
+    }
 
     const float swimFactor = swimSpeed / maxSpeed;
     const float walkFactor = walkSpeed / maxSpeed;
@@ -473,7 +505,8 @@ osg::Vec3f MWMechanics::AiPackage::getNextPathPoint(const osg::Vec3f& destinatio
 
 float MWMechanics::AiPackage::getNextPathPointTolerance(
     float speed, float duration, const osg::Vec3f& halfExtents) const {
-    if (mPathFinder.getPathSize() <= 1)
+    if (mPathFinder.getPathSize() <= 1) {
         return std::max(DEFAULT_TOLERANCE, mLastDestinationTolerance);
+    }
     return getPointTolerance(speed, duration, halfExtents);
 }

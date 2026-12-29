@@ -72,36 +72,51 @@ enum class FileClass
 
 std::pair<FileType, FileClass> classifyFile(const std::filesystem::path& filename) {
     const std::string extension = Misc::StringUtils::lowerCase(Files::pathToUnicodeString(filename.extension()));
-    if (extension == ".bsa")
+    if (extension == ".bsa") {
         return { FileType::BSA, FileClass::Archive };
-    if (extension == ".ba2")
+    }
+    if (extension == ".ba2") {
         return { FileType::BA2, FileClass::Archive };
-    if (extension == ".bgem")
+    }
+    if (extension == ".bgem") {
         return { FileType::BGEM, FileClass::Material };
-    if (extension == ".bgsm")
+    }
+    if (extension == ".bgsm") {
         return { FileType::BGSM, FileClass::Material };
-    if (extension == ".nif")
+    }
+    if (extension == ".nif") {
         return { FileType::NIF, FileClass::NIF };
-    if (extension == ".kf")
+    }
+    if (extension == ".kf") {
         return { FileType::KF, FileClass::NIF };
-    if (extension == ".bto")
+    }
+    if (extension == ".bto") {
         return { FileType::BTO, FileClass::NIF };
-    if (extension == ".btr")
+    }
+    if (extension == ".btr") {
         return { FileType::BTR, FileClass::NIF };
-    if (extension == ".rdt")
+    }
+    if (extension == ".rdt") {
         return { FileType::RDT, FileClass::NIF };
-    if (extension == ".psa")
+    }
+    if (extension == ".psa") {
         return { FileType::PSA, FileClass::NIF };
-    if (extension == ".spt")
+    }
+    if (extension == ".spt") {
         return { FileType::SPT, FileClass::SPT };
-    if (extension == ".egm")
+    }
+    if (extension == ".egm") {
         return { FileType::EGM, FileClass::FaceGen };
-    if (extension == ".egt")
+    }
+    if (extension == ".egt") {
         return { FileType::EGT, FileClass::FaceGen };
-    if (extension == ".tri")
+    }
+    if (extension == ".tri") {
         return { FileType::TRI, FileClass::FaceGen };
-    if (extension == ".ctl")
+    }
+    if (extension == ".ctl") {
         return { FileType::CTL, FileClass::FaceGen };
+    }
 
     return { FileType::Unknown, FileClass::Unknown };
 }
@@ -149,10 +164,12 @@ bool isBSA(const std::filesystem::path& path) {
 }
 
 std::unique_ptr<VFS::Archive> makeArchive(const std::filesystem::path& path) {
-    if (isBSA(path))
+    if (isBSA(path)) {
         return VFS::makeBsaArchive(path, nullptr);
-    if (std::filesystem::is_directory(path))
+    }
+    if (std::filesystem::is_directory(path)) {
         return std::make_unique<VFS::FileSystemArchive>(path, std::vector<std::string>());
+    }
     return nullptr;
 }
 
@@ -160,14 +177,16 @@ bool readFile(
     const std::filesystem::path& source, const std::filesystem::path& path, const VFS::Manager* vfs, bool quiet) {
     const auto [fileType, fileClass] = classifyFile(path);
     if (fileClass != FileClass::NIF && fileClass != FileClass::Material && fileClass != FileClass::SPT
-        && fileClass != FileClass::FaceGen)
+        && fileClass != FileClass::FaceGen) {
         return false;
+    }
 
     const std::string pathStr = Files::pathToUnicodeString(path);
     if (!quiet) {
         std::cout << "Reading " << getFileTypeName(fileType) << " file '" << pathStr << "'";
-        if (!source.empty())
+        if (!source.empty()) {
             std::cout << " from '" << Files::pathToUnicodeString(isBSA(source) ? source.filename() : source) << "'";
+        }
         std::cout << std::endl;
     }
     const std::filesystem::path fullPath = !source.empty() ? source / path : path;
@@ -176,24 +195,27 @@ bool readFile(
             case FileClass::NIF: {
                 Nif::NIFFile file(VFS::Path::Normalized(Files::pathToUnicodeString(fullPath)));
                 Nif::Reader reader(file, nullptr);
-                if (vfs != nullptr)
+                if (vfs != nullptr) {
                     reader.parse(vfs->get(VFS::Path::Normalized(pathStr)));
-                else
+                } else {
                     reader.parse(Files::openConstrainedFileStream(fullPath));
+                }
                 break;
             }
             case FileClass::Material: {
-                if (vfs != nullptr)
+                if (vfs != nullptr) {
                     Bgsm::parse(vfs->get(VFS::Path::Normalized(pathStr)));
-                else
+                } else {
                     Bgsm::parse(Files::openConstrainedFileStream(fullPath));
+                }
                 break;
             }
             case FileClass::SPT: {
-                if (vfs != nullptr)
+                if (vfs != nullptr) {
                     Spt::parse(vfs->get(VFS::Path::Normalized(pathStr)), pathStr);
-                else
+                } else {
                     Spt::parse(Files::openConstrainedFileStream(fullPath), pathStr);
+                }
                 break;
             }
             case FileClass::FaceGen: {
@@ -227,11 +249,13 @@ bool readFile(
 /// Check all the nif files in a given VFS::Archive
 /// \note Can not read a bsa file inside of a bsa file.
 void readVFS(std::unique_ptr<VFS::Archive>&& archive, const std::filesystem::path& archivePath, bool quiet) {
-    if (archive == nullptr)
+    if (archive == nullptr) {
         return;
+    }
 
-    if (!quiet)
+    if (!quiet) {
         std::cout << "Reading data source '" << Files::pathToUnicodeString(archivePath) << "'" << std::endl;
+    }
 
     VFS::Manager vfs;
     vfs.addArchive(std::move(archive));
@@ -294,8 +318,9 @@ Allowed options)");
         quiet = variables.contains("quiet");
         if (variables.contains("input-file")) {
             files = asPathContainer(variables["input-file"].as<Files::MaybeQuotedPathContainer>());
-            if (const auto it = variables.find("archives"); it != variables.end())
+            if (const auto it = variables.find("archives"); it != variables.end()) {
                 archives = asPathContainer(it->second.as<Files::MaybeQuotedPathContainer>());
+            }
             return true;
         }
     } catch (std::exception& e) {
@@ -313,8 +338,9 @@ int main(std::int32_t argc, char** argv) {
     Files::PathContainer files, sources;
     bool writeDebugLog = false;
     bool quiet = false;
-    if (!parseOptions(argc, argv, files, sources, writeDebugLog, quiet))
+    if (!parseOptions(argc, argv, files, sources, writeDebugLog, quiet)) {
         return 1;
+    }
 
     Nif::Reader::setWriteNifDebugLog(writeDebugLog);
 
@@ -323,14 +349,16 @@ int main(std::int32_t argc, char** argv) {
         vfs = std::make_unique<VFS::Manager>();
         for (const std::filesystem::path& path : sources) {
             const std::string pathStr = Files::pathToUnicodeString(path);
-            if (!quiet)
+            if (!quiet) {
                 std::cout << "Adding data source '" << pathStr << "'" << std::endl;
+            }
 
             try {
-                if (auto archive = makeArchive(path))
+                if (auto archive = makeArchive(path)) {
                     vfs->addArchive(std::move(archive));
-                else
+                } else {
                     std::cerr << "Error: '" << pathStr << "' is not an archive or directory" << std::endl;
+                }
             } catch (std::exception& e) {
                 std::cerr << "Failed to add data source '" << pathStr << "':  " << e.what() << std::endl;
             }

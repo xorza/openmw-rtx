@@ -53,15 +53,16 @@ void ESM4::Sound::load(ESM4::Reader& reader) {
                 reader.get(mData);
                 break;
             case ESM::fourCC("SNDD"):
-                if (subHdr.dataSize == 8)
+                if (subHdr.dataSize == 8) {
                     reader.get(&mData, 8);
-                else if (subHdr.dataSize == 12)
+                } else if (subHdr.dataSize == 12) {
                     reader.get(mData);
-                else if (subHdr.dataSize == 36) {
+                } else if (subHdr.dataSize == 36) {
                     reader.get(mData);
                     reader.get(mExtra);
-                } else
+                } else {
                     reader.skipSubRecordData();
+                }
                 break;
             case ESM::fourCC("SDSC"): // TES5, FO4
                 reader.getFormId(mSoundDescriptor);
@@ -78,8 +79,9 @@ void ESM4::Sound::load(ESM4::Reader& reader) {
                 throw std::runtime_error("ESM4::SOUN::load - Unknown subrecord " + ESM::printName(subHdr.typeId));
         }
     }
-    if (mGameFormat == ESM::GameFormat::TES4)
+    if (mGameFormat == ESM::GameFormat::TES4) {
         mData.mSoundFlags &= 0xFFFF; // TES4 is uint16_t
+    }
 }
 
 // void ESM4::Sound::save(ESM4::Writer& writer) const
@@ -91,10 +93,12 @@ bool ESM4::Sound::checkAllowedTimeOfDay(float hour) const {
     const std::int32_t stop = mData.mStopTime;
     const auto timeSlot = static_cast<std::int32_t>(hour * 256.f / 24.f);
 
-    if (start == stop)
+    if (start == stop) {
         return true;
-    if (start < stop)
+    }
+    if (start < stop) {
         return timeSlot >= start && timeSlot <= stop;
+    }
     return timeSlot >= start || timeSlot <= stop;
 }
 

@@ -12,8 +12,9 @@ class Document;
 }
 
 void CSVWorld::Creator::setScope(std::uint32_t scope) {
-    if (scope != CSMWorld::Scope_Content)
+    if (scope != CSMWorld::Scope_Content) {
         throw std::logic_error("Invalid scope in creator");
+    }
 }
 
 CSVWorld::Creator* CSVWorld::NullCreatorFactory::makeCreator(

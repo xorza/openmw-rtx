@@ -36,10 +36,13 @@ namespace
 std::vector<std::filesystem::path> pages() {
     std::vector<std::filesystem::path> found;
     const std::filesystem::path root(OPENMW_PROJECT_SOURCE_DIR);
-    for (const char* folder : { "apps/launcher/ui", "apps/wizard/ui" })
-        for (const auto& entry : std::filesystem::directory_iterator(root / folder))
-            if (entry.path().extension() == ".ui")
+    for (const char* folder : { "apps/launcher/ui", "apps/wizard/ui" }) {
+        for (const auto& entry : std::filesystem::directory_iterator(root / folder)) {
+            if (entry.path().extension() == ".ui") {
                 found.push_back(entry.path());
+            }
+        }
+    }
     return found;
 }
 
@@ -74,16 +77,21 @@ TEST(GraphiteGalleryTest, everyPagesButtonsFieldsAndBoxesStandOneRowsHeight) {
         page->ensurePolished();
 
         std::vector<QWidget*> controls;
-        for (QWidget* control : page->findChildren<QPushButton*>())
+        for (QWidget* control : page->findChildren<QPushButton*>()) {
             controls.push_back(control);
-        for (QWidget* control : page->findChildren<QComboBox*>())
+        }
+        for (QWidget* control : page->findChildren<QComboBox*>()) {
             controls.push_back(control);
-        for (QWidget* control : page->findChildren<QAbstractSpinBox*>())
+        }
+        for (QWidget* control : page->findChildren<QAbstractSpinBox*>()) {
             controls.push_back(control);
-        for (QLineEdit* control : page->findChildren<QLineEdit*>())
+        }
+        for (QLineEdit* control : page->findChildren<QLineEdit*>()) {
             if (qobject_cast<QAbstractSpinBox*>(control->parentWidget()) == nullptr
-                && qobject_cast<QComboBox*>(control->parentWidget()) == nullptr)
+                && qobject_cast<QComboBox*>(control->parentWidget()) == nullptr) {
                 controls.push_back(control);
+            }
+        }
         // No two of a grid's items share a cell: a spacer laid in a setting's cell stretched that row and
         // stood its field in the middle of a tall gap.
         for (const QGridLayout* grid : page->findChildren<QGridLayout*>()) {
@@ -94,33 +102,40 @@ TEST(GraphiteGalleryTest, everyPagesButtonsFieldsAndBoxesStandOneRowsHeight) {
                 std::int32_t rows = 0;
                 std::int32_t columns = 0;
                 grid->getItemPosition(item, &top, &left, &rows, &columns);
-                for (std::int32_t r = top; r < top + rows; ++r)
-                    for (std::int32_t c = left; c < left + columns; ++c)
+                for (std::int32_t r = top; r < top + rows; ++r) {
+                    for (std::int32_t c = left; c < left + columns; ++c) {
                         EXPECT_TRUE(taken.insert({ r, c }).second) << name << ": " << grid->objectName().toStdString()
                                                                    << " holds two items at " << r << ", " << c;
+                    }
+                }
             }
         }
 
-        for (const QWidget* control : controls)
+        for (const QWidget* control : controls) {
             EXPECT_EQ(heightOf(*control), row)
                 << name << ": " << control->metaObject()->className() << " " << control->objectName().toStdString();
+        }
         std::vector<QWidget*> toggles;
-        for (QWidget* toggle : page->findChildren<QCheckBox*>())
+        for (QWidget* toggle : page->findChildren<QCheckBox*>()) {
             toggles.push_back(toggle);
-        for (QWidget* toggle : page->findChildren<QRadioButton*>())
+        }
+        for (QWidget* toggle : page->findChildren<QRadioButton*>()) {
             toggles.push_back(toggle);
-        for (const QWidget* toggle : toggles)
+        }
+        for (const QWidget* toggle : toggles) {
             EXPECT_EQ(heightOf(*toggle), toggleRow)
                 << name << ": " << toggle->metaObject()->className() << " " << toggle->objectName().toStdString();
+        }
         // A tool button whose icon the page sets in code shows its text until then, which Qt lays out as
         // text; one whose icon is larger than a row stands square at the icon's size.
-        for (const QToolButton* tool : page->findChildren<QToolButton*>())
+        for (const QToolButton* tool : page->findChildren<QToolButton*>()) {
             if (tool->toolButtonStyle() == Qt::ToolButtonIconOnly && !tool->icon().isNull()
                 && qobject_cast<QToolBar*>(tool->parentWidget()) == nullptr) {
                 const QSize hint = tool->sizeHint();
                 EXPECT_EQ(hint.width(), hint.height()) << name << ": " << tool->objectName().toStdString();
                 EXPECT_GE(hint.height(), row) << name << ": " << tool->objectName().toStdString();
             }
+        }
     }
 }
 } // namespace

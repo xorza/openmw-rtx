@@ -36,8 +36,9 @@ void recordStep(const VkCommandBuffer commands, const StagesRun& run, const Stag
         // (`stageClassOf`).
         const auto kinds = static_cast<std::uint32_t>(run.mTuple.mClass) + 1;
         for (std::uint32_t kind = 0; kind < kinds; ++kind) {
-            if (kind > 0)
+            if (kind > 0) {
                 GBuffer::handToStage(commands);
+            }
             const ComputePipeline<Shaders::StageConstants>& kernel
                 = run.mKernels.stage(step.mStage, run.mTuple, static_cast<StageClass>(kind));
             const std::uint32_t list = row.mList + kind;
@@ -94,8 +95,9 @@ void recordStages(const VkCommandBuffer commands, const StagesRun& run) {
     const StageSteps recorded = stepsOf(frame);
     const std::span<const StageStep> steps = recorded.get();
     for (std::size_t at = 0; at < steps.size();) {
-        if (at > 0)
+        if (at > 0) {
             GBuffer::handToStage(commands);
+        }
 
         const std::size_t end = zoneRunEnd(steps, at);
         const GpuZone timed(run.mTimer, commands, rowOf(steps[at].mStage).mZone);

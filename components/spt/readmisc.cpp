@@ -10,8 +10,9 @@ namespace Spt
 void SPTCollisionData::read(SPTStream& stream) {
     while (true) {
         std::int32_t section = stream.readSection();
-        if (section == 12001)
+        if (section == 12001) {
             return;
+        }
         switch (section) {
             case 12002: {
                 SPTCollisionObject obj;
@@ -89,10 +90,12 @@ void SPTFlaresData::read(SPTStream& stream) {
 
     while (true) {
         std::int32_t section = stream.readSection();
-        if (section == 16001)
+        if (section == 16001) {
             return;
-        if (!entry.readField(stream, section))
+        }
+        if (!entry.readField(stream, section)) {
             throw std::runtime_error(std::format("Unknown section {} in flares block", section));
+        }
         if (section == 16012) {
             mEntries.push_back(entry);
             entry = {};
@@ -103,8 +106,9 @@ void SPTFlaresData::read(SPTStream& stream) {
 void SPTShadowData::read(SPTStream& stream) {
     while (true) {
         std::int32_t section = stream.readSection();
-        if (section == 18001)
+        if (section == 18001) {
             return;
+        }
         switch (section) {
             case 18002:
                 stream.read(mUnknown18002);
@@ -127,8 +131,9 @@ void SPTShadowData::read(SPTStream& stream) {
 void SPTUserData::read(SPTStream& stream) {
     while (true) {
         std::int32_t section = stream.readSection();
-        if (section == 19001)
+        if (section == 19001) {
             return;
+        }
         switch (section) {
             case 19002:
                 mText = stream.readIntString();

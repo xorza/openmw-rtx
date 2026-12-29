@@ -69,10 +69,11 @@ void ConfirmationDialog::onOkButtonClicked(MyGUI::Widget* /*sender*/) {
 
 bool ConfirmationDialog::onControllerButtonEvent(const SDL_GamepadButtonEvent& arg) {
     if (arg.button == SDL_GAMEPAD_BUTTON_SOUTH) {
-        if (mOkButtonFocus)
+        if (mOkButtonFocus) {
             onOkButtonClicked(mOkButton);
-        else
+        } else {
             onCancelButtonClicked(mCancelButton);
+        }
     } else if (arg.button == SDL_GAMEPAD_BUTTON_EAST) {
         onCancelButtonClicked(mCancelButton);
     } else if ((arg.button == SDL_GAMEPAD_BUTTON_DPAD_LEFT && !mOkButtonFocus)

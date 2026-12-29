@@ -50,8 +50,9 @@ bool hasPrefix = false;
 void DebugWindow::startLogRecording() {
     sLogCircularBuffer.resize(Settings::general().mLogBufferSize);
     Debug::setLogListener([](Debug::Level level, std::string_view prefix, std::string_view msg) {
-        if (sLogCircularBuffer.empty())
+        if (sLogCircularBuffer.empty()) {
             return; // Log viewer is disabled.
+        }
         std::string_view color;
         switch (level) {
             case Debug::Error:
@@ -75,46 +76,53 @@ void DebugWindow::startLogRecording() {
         const auto bufSize = static_cast<std::int64_t>(sLogCircularBuffer.size());
         auto addChar = [&](char c) {
             sLogCircularBuffer[static_cast<std::size_t>(sLogEndIndex++)] = c;
-            if (sLogEndIndex == bufSize)
+            if (sLogEndIndex == bufSize) {
                 sLogEndIndex = 0;
+            }
             bufferOverflow = bufferOverflow || sLogEndIndex == sLogStartIndex;
         };
         auto addShieldedStr = [&](std::string_view s) {
             for (char c : s) {
                 addChar(c);
-                if (c == '#')
+                if (c == '#') {
                     addChar(c);
-                if (c == '\n')
+                }
+                if (c == '\n') {
                     hasPrefix = false;
+                }
             }
         };
-        for (char c : color)
+        for (char c : color) {
             addChar(c);
+        }
         if (!hasPrefix) {
             addShieldedStr(prefix);
             hasPrefix = true;
         }
         addShieldedStr(msg);
-        if (bufferOverflow)
+        if (bufferOverflow) {
             sLogStartIndex = (sLogEndIndex + 1) % bufSize;
+        }
     });
 }
 
 void DebugWindow::updateLogView() {
     std::scoped_lock lock(sBufferMutex);
 
-    if (!mLogView || sLogCircularBuffer.empty() || sLogStartIndex == sLogEndIndex)
+    if (!mLogView || sLogCircularBuffer.empty() || sLogStartIndex == sLogEndIndex) {
         return;
-    if (mLogView->isTextSelection())
+    }
+    if (mLogView->isTextSelection()) {
         return; // Don't change text while player is trying to copy something
+    }
 
     std::string addition;
     const auto bufSize = static_cast<std::int64_t>(sLogCircularBuffer.size());
     {
-        if (sLogStartIndex < sLogEndIndex)
+        if (sLogStartIndex < sLogEndIndex) {
             addition = std::string(
                 sLogCircularBuffer.data() + sLogStartIndex, static_cast<std::size_t>(sLogEndIndex - sLogStartIndex));
-        else {
+        } else {
             addition = std::string(
                 sLogCircularBuffer.data() + sLogStartIndex, static_cast<std::size_t>(bufSize - sLogStartIndex));
             addition.append(sLogCircularBuffer.data(), static_cast<std::size_t>(sLogEndIndex));
@@ -125,18 +133,21 @@ void DebugWindow::updateLogView() {
     std::size_t scrollPos = mLogView->getVScrollPosition();
     bool scrolledToTheEnd = scrollPos + 1 >= mLogView->getVScrollRange();
     auto newSizeEstimation = static_cast<std::int64_t>(mLogView->getTextLength() + addition.size());
-    if (newSizeEstimation > bufSize)
+    if (newSizeEstimation > bufSize) {
         mLogView->eraseText(0, static_cast<std::size_t>(newSizeEstimation - bufSize));
+    }
     mLogView->addText(addition);
-    if (scrolledToTheEnd && mLogView->getVScrollRange() > 0)
+    if (scrolledToTheEnd && mLogView->getVScrollRange() > 0) {
         mLogView->setVScrollPosition(mLogView->getVScrollRange() - 1);
-    else
+    } else {
         mLogView->setVScrollPosition(scrollPos);
+    }
 }
 
 void DebugWindow::updateLuaProfile() {
-    if (mLuaProfiler->isTextSelection())
+    if (mLuaProfiler->isTextSelection()) {
         return;
+    }
 
     std::size_t previousPos = mLuaProfiler->getVScrollPosition();
     mLuaProfiler->setCaption(MWBase::Environment::get().getLuaManager()->formatResourceUsageStats());
@@ -146,8 +157,9 @@ void DebugWindow::updateLuaProfile() {
 void DebugWindow::onFrame(float dt) {
     static float timer = 0;
     timer -= dt;
-    if (timer > 0 || !isVisible())
+    if (timer > 0 || !isVisible()) {
         return;
+    }
     timer = 0.25;
 
     switch (mTabControl->getIndexSelected()) {

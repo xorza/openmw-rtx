@@ -35,31 +35,39 @@ struct TriWriter : Writer
 TriWriter makeTri() {
     TriWriter w;
     w.writeHeader(4, 2, 1, 4, 1, 2, 1, 1);
-    for (float v : { 0.f, 0.f, 0.f, 1.f, 0.f, 0.f, 1.f, 1.f, 0.f, 0.f, 1.f, 0.f })
+    for (float v : { 0.f, 0.f, 0.f, 1.f, 0.f, 0.f, 1.f, 1.f, 0.f, 0.f, 1.f, 0.f }) {
         w.write(v);
+    }
     w.write(5.f);
     w.write(6.f);
     w.write(7.f);
-    for (std::int32_t i : { 0, 1, 2, 0, 2, 3 })
+    for (std::int32_t i : { 0, 1, 2, 0, 2, 3 }) {
         w.write(i);
-    for (std::int32_t i : { 0, 1, 2, 3 })
+    }
+    for (std::int32_t i : { 0, 1, 2, 3 }) {
         w.write(i);
-    for (std::int32_t i = 0; i < 4 * 2; ++i)
+    }
+    for (std::int32_t i = 0; i < 4 * 2; ++i) {
         w.write(0.5f);
-    for (std::int32_t i : { 0, 1, 2, 0, 2, 3 })
+    }
+    for (std::int32_t i : { 0, 1, 2, 0, 2, 3 }) {
         w.write(i);
-    for (std::int32_t i : { 0, 1, 2, 3 })
+    }
+    for (std::int32_t i : { 0, 1, 2, 3 }) {
         w.write(i);
+    }
 
     w.writeString("Blink");
     w.write(0.5f);
-    for (std::int32_t i : { 0, 0, 0, 0, 0, 0, 2, 4, 6, 0, 0, 0 })
+    for (std::int32_t i : { 0, 0, 0, 0, 0, 0, 2, 4, 6, 0, 0, 0 }) {
         w.write<std::int16_t>(static_cast<std::int16_t>(i));
+    }
 
     w.writeString("SkinnyMorph");
     w.write(1.f);
-    for (std::int32_t i = 0; i < 4 * 3; ++i)
+    for (std::int32_t i = 0; i < 4 * 3; ++i) {
         w.write<std::int16_t>(1);
+    }
 
     w.writeString("LookUp");
     w.write<std::uint32_t>(1);
@@ -70,20 +78,24 @@ TriWriter makeTri() {
 TEST(FgTriTest, shouldReadMorphsAfterLabelsAndPerVertexTextureCoordinates) {
     TriWriter w;
     w.writeHeader(1, 0, 0, 0, 1, 1, 0, 0, 1, 1);
-    for (float v : { 1.f, 2.f, 3.f })
+    for (float v : { 1.f, 2.f, 3.f }) {
         w.write(v);
+    }
     w.write<std::int32_t>(0);
     w.writeString("Nose tip");
     w.write<std::int32_t>(5);
-    for (float weight : { 0.25f, 0.25f, 0.5f })
+    for (float weight : { 0.25f, 0.25f, 0.5f }) {
         w.write(weight);
+    }
     w.writeString("Chin");
-    for (float uv : { 0.f, 0.25f })
+    for (float uv : { 0.f, 0.25f }) {
         w.write(uv);
+    }
     w.writeString("Blink");
     w.write(1.f);
-    for (std::int32_t i : { 1, 2, 3 })
+    for (std::int32_t i : { 1, 2, 3 }) {
         w.write<std::int16_t>(static_cast<std::int16_t>(i));
+    }
     const Tri tri = readTri(w.makeStream());
     ASSERT_EQ(tri.mMorphs.size(), 1u);
     EXPECT_EQ(tri.mMorphs[0].mLabel, "Blink");
@@ -93,18 +105,23 @@ TEST(FgTriTest, shouldReadMorphsAfterLabelsAndPerVertexTextureCoordinates) {
 TEST(FgTriTest, shouldReadMorphsAfterFacesAndIndexedTextureCoordinates) {
     TriWriter w;
     w.writeHeader(3, 1, 1, 2, 1, 1, 0, 0);
-    for (std::int32_t i = 0; i < 9; ++i)
+    for (std::int32_t i = 0; i < 9; ++i) {
         w.write(0.f);
-    for (std::int32_t i : { 0, 1, 2, 0, 1, 2, 0 })
+    }
+    for (std::int32_t i : { 0, 1, 2, 0, 1, 2, 0 }) {
         w.write(i);
-    for (float uv : { 0.f, 0.25f, 1.f, 0.75f })
+    }
+    for (float uv : { 0.f, 0.25f, 1.f, 0.75f }) {
         w.write(uv);
-    for (std::int32_t i : { 0, 1, 0, 0, 1, 1, 0 })
+    }
+    for (std::int32_t i : { 0, 1, 0, 0, 1, 1, 0 }) {
         w.write(i);
+    }
     w.writeString("Blink");
     w.write(1.f);
-    for (std::int32_t i : { 0, 0, 0, 0, 0, 0, 4, 5, 6 })
+    for (std::int32_t i : { 0, 0, 0, 0, 0, 0, 4, 5, 6 }) {
         w.write<std::int16_t>(static_cast<std::int16_t>(i));
+    }
     const Tri tri = readTri(w.makeStream());
     ASSERT_EQ(tri.mMorphs.size(), 1u);
     EXPECT_EQ(tri.mMorphs[0].mLabel, "Blink");
@@ -136,13 +153,15 @@ TEST(FgTriTest, findMorphShouldIgnoreCase) {
 TEST(FgTriTest, findMorphShouldReturnFirstMatch) {
     TriWriter w;
     w.writeHeader(1, 0, 0, 0, 0, 2, 0, 0);
-    for (std::int32_t i = 0; i < 3; ++i)
+    for (std::int32_t i = 0; i < 3; ++i) {
         w.write(0.f);
+    }
     for (float scale : { 1.f, 2.f }) {
         w.writeString("NoseType9");
         w.write(scale);
-        for (std::int32_t i = 0; i < 3; ++i)
+        for (std::int32_t i = 0; i < 3; ++i) {
             w.write<std::int16_t>(1);
+        }
     }
 
     const Tri tri = readTri(w.makeStream());
@@ -153,12 +172,14 @@ TEST(FgTriTest, findMorphShouldReturnFirstMatch) {
 TEST(FgTriTest, shouldReadEmptyMorphLabel) {
     TriWriter w;
     w.writeHeader(1, 0, 0, 0, 0, 1, 0, 0);
-    for (std::int32_t i = 0; i < 3; ++i)
+    for (std::int32_t i = 0; i < 3; ++i) {
         w.write(0.f);
+    }
     w.writeString("");
     w.write(1.f);
-    for (std::int32_t i = 0; i < 3; ++i)
+    for (std::int32_t i = 0; i < 3; ++i) {
         w.write<std::int16_t>(0);
+    }
 
     const Tri tri = readTri(w.makeStream());
     ASSERT_EQ(tri.mMorphs.size(), 1u);
@@ -186,8 +207,9 @@ TEST(FgTriTest, shouldRejectVerticesPastEndOfFile) {
 TEST(FgTriTest, shouldRejectNamePastEndOfFile) {
     TriWriter w;
     w.writeHeader(1, 0, 0, 0, 0, 1, 0, 0);
-    for (std::int32_t i = 0; i < 3; ++i)
+    for (std::int32_t i = 0; i < 3; ++i) {
         w.write(0.f);
+    }
     w.write<std::uint32_t>(0xffffffff);
     w.mData.append("Blink");
     EXPECT_THROW(readTri(w.makeStream()), std::runtime_error);
@@ -196,8 +218,9 @@ TEST(FgTriTest, shouldRejectNamePastEndOfFile) {
 TEST(FgTriTest, shouldRejectStatMorphIndexOutOfRange) {
     TriWriter w;
     w.writeHeader(1, 0, 0, 0, 0, 0, 1, 1);
-    for (std::int32_t i = 0; i < 6; ++i)
+    for (std::int32_t i = 0; i < 6; ++i) {
         w.write(0.f);
+    }
     w.writeString("LookUp");
     w.write<std::uint32_t>(1);
     w.write<std::uint32_t>(1);

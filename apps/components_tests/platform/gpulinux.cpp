@@ -21,12 +21,14 @@ TEST(RtxPlatformGpuTest, theVendorsAreTheOnesSysfsLists) {
     std::error_code error;
     for (const std::filesystem::directory_entry& entry : std::filesystem::directory_iterator("/sys/class/drm", error)) {
         const std::string name = Files::pathToUnicodeString(entry.path().filename());
-        if (!name.starts_with("card") || name.find('-') != std::string::npos)
+        if (!name.starts_with("card") || name.find('-') != std::string::npos) {
             continue;
+        }
         std::ifstream file(entry.path() / "device" / "vendor");
         std::string text;
-        if (file >> text)
+        if (file >> text) {
             expected.push_back(Platform::Gpu::vendorOf(static_cast<std::uint32_t>(std::stoul(text, nullptr, 16))));
+        }
     }
     std::ranges::sort(expected);
     expected.erase(std::ranges::unique(expected).begin(), expected.end());

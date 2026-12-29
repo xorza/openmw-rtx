@@ -139,8 +139,9 @@ void paint(QPainter& painter, const QRectF& rect, qreal radius, const Chrome& ch
 /// accent's ring.
 Chrome buttonChrome(const QStyleOption& option, bool isDefault) {
     const Palette& p = sDark;
-    if (!has(option, QStyle::State_Enabled))
+    if (!has(option, QStyle::State_Enabled)) {
         return { p.mElement, borderSoft(p) };
+    }
 
     const bool pressed = has(option, QStyle::State_Sunken) || has(option, QStyle::State_On);
     const bool hovered = has(option, QStyle::State_MouseOver);
@@ -149,12 +150,14 @@ Chrome buttonChrome(const QStyleOption& option, bool isDefault) {
             const QRgb fill = pressed ? accentPressed(p) : hovered ? accentHovered(p) : p.mAccent;
             return { fill, fill };
         }
-        if (pressed)
+        if (pressed) {
             return { p.mElementStrong, p.mBorderFocused };
+        }
         return { hovered ? p.mElementStrong : p.mElementMid, borderSoft(p) };
     }();
-    if (keyboardFocused(option))
+    if (keyboardFocused(option)) {
         chrome = { chrome.mFill, isDefault ? p.mOnAccent : p.mBorderFocused, sLine };
+    }
     return chrome;
 }
 
@@ -162,14 +165,17 @@ Chrome buttonChrome(const QStyleOption& option, bool isDefault) {
 /// `mElementMid` under the pointer or checked, `mElementStrong` pressed.
 Chrome subtleChrome(const QStyleOption& option) {
     const Palette& p = sDark;
-    if (!has(option, QStyle::State_Enabled))
+    if (!has(option, QStyle::State_Enabled)) {
         return { sNone, sNone };
+    }
     const QRgb edge = keyboardFocused(option) ? p.mBorderFocused : sNone;
     const qreal width = keyboardFocused(option) ? sLine : sHairline;
-    if (has(option, QStyle::State_Sunken))
+    if (has(option, QStyle::State_Sunken)) {
         return { p.mElementStrong, edge, width };
-    if (has(option, QStyle::State_MouseOver) || has(option, QStyle::State_On))
+    }
+    if (has(option, QStyle::State_MouseOver) || has(option, QStyle::State_On)) {
         return { p.mElementMid, edge, width };
+    }
     return { sNone, edge, width };
 }
 
@@ -177,8 +183,9 @@ Chrome subtleChrome(const QStyleOption& option) {
 /// when focused, and never changes width; a rung down when disabled.
 Chrome fieldChrome(const QStyleOption& option) {
     const Palette& p = sDark;
-    if (!has(option, QStyle::State_Enabled))
+    if (!has(option, QStyle::State_Enabled)) {
         return { p.mElement, borderSoft(p) };
+    }
     return { p.mElementMid, has(option, QStyle::State_HasFocus) ? p.mBorderFocused : borderSoft(p) };
 }
 
@@ -189,14 +196,17 @@ Chrome toggleChrome(const QStyleOption& option, bool on) {
     const bool enabled = has(option, QStyle::State_Enabled);
     const bool emphasised = has(option, QStyle::State_Sunken) || keyboardFocused(option);
     if (on) {
-        if (!enabled)
+        if (!enabled) {
             return { withAlpha(p.mAccent, 115), sNone };
+        }
         return { p.mAccent, emphasised ? p.mBorderFocused : p.mAccent };
     }
-    if (!enabled)
+    if (!enabled) {
         return { p.mElement, borderSoft(p) };
-    if (emphasised)
+    }
+    if (emphasised) {
         return { p.mElementStrong, p.mBorderFocused };
+    }
     return { has(option, QStyle::State_MouseOver) ? p.mElementStrong : p.mElementMid, borderStrong(p) };
 }
 
@@ -296,13 +306,15 @@ QRect spinBoxRect(const QStyleOptionComplex& option, QStyle::SubControl part) {
                 rect.width() - column - (sFieldInset - sEditMargin), rect.height() - 2);
             break;
         case QStyle::SC_SpinBoxUp:
-            if (!arrows)
+            if (!arrows) {
                 return {};
+            }
             laidOut = QRect(rect.right() + 1 - column, rect.top(), column, half);
             break;
         case QStyle::SC_SpinBoxDown:
-            if (!arrows)
+            if (!arrows) {
                 return {};
+            }
             laidOut = QRect(rect.right() + 1 - column, rect.top() + half, column, rect.height() - half);
             break;
         default:
@@ -315,8 +327,9 @@ QRect spinBoxRect(const QStyleOptionComplex& option, QStyle::SubControl part) {
 /// along its foot, held off its sides by the corner's radius.
 QRectF markOf(const QRect& rect, Qt::Orientation along) {
     const QRectF area = rect;
-    if (along == Qt::Vertical)
+    if (along == Qt::Vertical) {
         return { area.left(), area.top() + sMarkInset, sMark, std::max(area.height() - 2 * sMarkInset, sMark) };
+    }
     return { area.left() + sControlRadius, area.bottom() - sMark, area.width() - 2 * sControlRadius, sMark };
 }
 
@@ -345,15 +358,17 @@ void Style::drawPrimitive(
                 has(*option, State_AutoRaise) ? subtleChrome(*option) : buttonChrome(*option, false));
             // A checked rising button, the launcher's page in use, carries the accent's pill at its foot,
             // as a tab in use its cap.
-            if (has(*option, State_AutoRaise) && has(*option, State_On) && has(*option, State_Enabled))
+            if (has(*option, State_AutoRaise) && has(*option, State_On) && has(*option, State_Enabled)) {
                 paint(*painter, markOf(option->rect, Qt::Horizontal), sMark / 2.0, { sDark.mAccent, sDark.mAccent });
+            }
             return;
         case PE_PanelLineEdit: {
             // A field with no frame is one a spin box or an editable combo box holds, whose own fill
             // stands behind it.
             const auto* frame = qstyleoption_cast<const QStyleOptionFrame*>(option);
-            if (frame != nullptr && frame->lineWidth > 0)
+            if (frame != nullptr && frame->lineWidth > 0) {
                 paint(*painter, option->rect, sControlRadius, fieldChrome(*option));
+            }
             return;
         }
         case PE_FrameLineEdit: {
@@ -367,8 +382,9 @@ void Style::drawPrimitive(
             const bool partly = has(*option, State_NoChange);
             const QRectF box = toggleBox(option->rect);
             paint(*painter, box, sControlRadius, toggleChrome(*option, on || partly));
-            if (on || partly)
+            if (on || partly) {
                 checkMark(*painter, box, partly, sDark.mOnAccent);
+            }
             return;
         }
         case PE_IndicatorRadioButton: {
@@ -402,10 +418,11 @@ void Style::drawPrimitive(
             return;
         case PE_IndicatorHeaderArrow: {
             const auto* header = qstyleoption_cast<const QStyleOptionHeader*>(option);
-            if (header != nullptr && header->sortIndicator != QStyleOptionHeader::None)
+            if (header != nullptr && header->sortIndicator != QStyleOptionHeader::None) {
                 chevron(*painter, option->rect,
                     header->sortIndicator == QStyleOptionHeader::SortUp ? Pointing::Up : Pointing::Down,
                     glyphInk(*option));
+            }
             return;
         }
         // A tab widget's pane is the window's ground, as palantir's selected tab joins the content
@@ -446,10 +463,12 @@ void Style::drawPrimitive(
                 const bool first = item == nullptr || item->viewItemPosition == QStyleOptionViewItem::Beginning
                     || item->viewItemPosition == QStyleOptionViewItem::OnlyOne
                     || item->viewItemPosition == QStyleOptionViewItem::Invalid;
-                if (first)
+                if (first) {
                     paint(*painter, markOf(option->rect, Qt::Vertical), sMark / 2.0, { sDark.mAccent, sDark.mAccent });
-            } else if (hovered)
+                }
+            } else if (hovered) {
                 painter->fillRect(option->rect, QColor::fromRgba(sDark.mElementMid));
+            }
             return;
         }
         // A focused control says so by its edge, as palantir's do, and a default button by its fill.
@@ -466,8 +485,9 @@ void Style::drawControl(
     switch (element) {
         case CE_TabBarTabShape: {
             const auto* tab = qstyleoption_cast<const QStyleOptionTab*>(option);
-            if (tab == nullptr || (tab->shape != QTabBar::RoundedNorth && tab->shape != QTabBar::TriangularNorth))
+            if (tab == nullptr || (tab->shape != QTabBar::RoundedNorth && tab->shape != QTabBar::TriangularNorth)) {
                 break;
+            }
             // palantir's tab chip: the selected one the window's ground, joining the pane under it,
             // with the accent's cap; another a ghost that fills under the pointer.
             const QRectF rect = option->rect;
@@ -477,20 +497,23 @@ void Style::drawControl(
             chip.addRoundedRect(rect.adjusted(0, 0, 0, sCardRadius), sCardRadius, sCardRadius);
             painter->setClipRect(rect);
             const bool selected = has(*option, State_Selected);
-            if (selected)
+            if (selected) {
                 painter->fillPath(chip, QColor::fromRgba(sDark.mWindow));
-            else if (has(*option, State_MouseOver) && has(*option, State_Enabled))
+            } else if (has(*option, State_MouseOver) && has(*option, State_Enabled)) {
                 painter->fillPath(chip, QColor::fromRgba(sDark.mElementMid));
-            if (selected)
+            }
+            if (selected) {
                 painter->fillRect(
                     QRectF(rect.left(), rect.bottom() - sLine, rect.width(), sLine), QColor::fromRgba(sDark.mAccent));
+            }
             return;
         }
         case CE_TabBarTabLabel: {
             const auto* tab = qstyleoption_cast<const QStyleOptionTab*>(option);
             if (tab == nullptr || has(*option, State_Selected) || has(*option, State_MouseOver)
-                || !has(*option, State_Enabled))
+                || !has(*option, State_Enabled)) {
                 break;
+            }
             QStyleOptionTab muted = *tab;
             muted.palette.setColor(QPalette::WindowText, QColor::fromRgba(sDark.mTextMuted));
             muted.palette.setColor(QPalette::ButtonText, QColor::fromRgba(sDark.mTextMuted));
@@ -503,8 +526,9 @@ void Style::drawControl(
         case CE_ProgressBarContents: {
             const auto* bar = qstyleoption_cast<const QStyleOptionProgressBar*>(option);
             // A bar with no range is busy, which Fusion animates.
-            if (bar == nullptr || bar->maximum <= bar->minimum)
+            if (bar == nullptr || bar->maximum <= bar->minimum) {
                 break;
+            }
             const qreal done
                 = static_cast<qreal>(bar->progress - bar->minimum) / static_cast<qreal>(bar->maximum - bar->minimum);
             QRectF filled = option->rect;
@@ -520,15 +544,17 @@ void Style::drawControl(
                     ? QRectF(filled.left(), filled.top(), filled.width(), height)
                     : QRectF(filled.left(), filled.bottom() - height, filled.width(), height);
             }
-            if (!filled.isEmpty())
+            if (!filled.isEmpty()) {
                 paint(*painter, filled, sControlRadius, { sDark.mAccent, sDark.mAccent });
+            }
             return;
         }
         // Over the fill the label is the accent's own ink, as on a default button.
         case CE_ProgressBarLabel: {
             const auto* bar = qstyleoption_cast<const QStyleOptionProgressBar*>(option);
-            if (bar == nullptr)
+            if (bar == nullptr) {
                 break;
+            }
             QStyleOptionProgressBar inked = *bar;
             inked.palette.setColor(QPalette::HighlightedText, QColor::fromRgba(sDark.mOnAccent));
             QProxyStyle::drawControl(element, &inked, painter, widget);
@@ -538,8 +564,9 @@ void Style::drawControl(
         // the row's own ink, where Fusion fills the row with the selection's colour.
         case CE_MenuItem: {
             const auto* item = qstyleoption_cast<const QStyleOptionMenuItem*>(option);
-            if (item == nullptr)
+            if (item == nullptr) {
                 break;
+            }
             // A separator is palantir's: the soft edge, held off the menu's sides as its rows are.
             if (item->menuItemType == QStyleOptionMenuItem::Separator) {
                 const QRect rect = option->rect;
@@ -548,11 +575,13 @@ void Style::drawControl(
                     QColor::fromRgba(borderSoft(sDark)));
                 return;
             }
-            if (!has(*option, State_Selected))
+            if (!has(*option, State_Selected)) {
                 break;
-            if (has(*option, State_Enabled) && item->menuItemType != QStyleOptionMenuItem::Separator)
+            }
+            if (has(*option, State_Enabled) && item->menuItemType != QStyleOptionMenuItem::Separator) {
                 paint(*painter, QRectF(option->rect).adjusted(sMenuRowInset, 0, -sMenuRowInset, 0), sControlRadius,
                     { sDark.mElementMid, sDark.mElementMid });
+            }
             QStyleOptionMenuItem resting = *item;
             resting.state &= ~State_Selected;
             QProxyStyle::drawControl(element, &resting, painter, widget);
@@ -561,8 +590,9 @@ void Style::drawControl(
         // A rule is palantir's separator: the soft edge, a pixel across the middle of its frame.
         case CE_ShapedFrame: {
             const auto* frame = qstyleoption_cast<const QStyleOptionFrame*>(option);
-            if (frame == nullptr || (frame->frameShape != QFrame::HLine && frame->frameShape != QFrame::VLine))
+            if (frame == nullptr || (frame->frameShape != QFrame::HLine && frame->frameShape != QFrame::VLine)) {
                 break;
+            }
             const QRect rect = option->rect;
             painter->fillRect(frame->frameShape == QFrame::HLine
                     ? QRect(rect.left(), rect.center().y(), rect.width(), 1)
@@ -598,8 +628,9 @@ void Style::drawComplexControl(
     switch (control) {
         case CC_ComboBox: {
             const auto* combo = qstyleoption_cast<const QStyleOptionComboBox*>(option);
-            if (combo == nullptr)
+            if (combo == nullptr) {
                 break;
+            }
             // An editable combo box is a field; one that only picks is a button, as palantir's combo
             // box wears its button's look.
             paint(*painter, option->rect, sControlRadius,
@@ -612,11 +643,13 @@ void Style::drawComplexControl(
             // No track and no arrows: palantir's pill, `mTextMuted` at 115 of 255 at rest, at 166 under
             // the pointer and at 217 dragged.
             const auto* bar = qstyleoption_cast<const QStyleOptionSlider*>(option);
-            if (bar == nullptr)
+            if (bar == nullptr) {
                 break;
+            }
             const QRect thumb = subControlRect(CC_ScrollBar, option, SC_ScrollBarSlider, widget);
-            if (thumb.isEmpty() || bar->minimum == bar->maximum)
+            if (thumb.isEmpty() || bar->minimum == bar->maximum) {
                 return;
+            }
             const bool onThumb = bar->activeSubControls.testFlag(SC_ScrollBarSlider);
             const std::int32_t alpha = onThumb && has(*option, State_Sunken) ? 217
                 : onThumb && has(*option, State_MouseOver)                   ? 166
@@ -628,14 +661,16 @@ void Style::drawComplexControl(
         }
         case CC_GroupBox: {
             const auto* group = qstyleoption_cast<const QStyleOptionGroupBox*>(option);
-            if (group == nullptr)
+            if (group == nullptr) {
                 break;
+            }
             // **A group box with no title draws no frame**: it only gathers what it holds, and its edge inside
             // the page's or the pane's is a frame within a frame, which KDE's and Apple's guidelines both
             // advise against. One with a title keeps its card, which the title names.
             QStyleOptionGroupBox muted = *group;
-            if (muted.text.isEmpty() && !muted.subControls.testFlag(SC_GroupBoxCheckBox))
+            if (muted.text.isEmpty() && !muted.subControls.testFlag(SC_GroupBoxCheckBox)) {
                 muted.subControls &= ~SC_GroupBoxFrame;
+            }
             muted.palette.setColor(QPalette::WindowText, QColor::fromRgba(sDark.mTextMuted));
             muted.textColor = QColor::fromRgba(sDark.mTextMuted);
             QProxyStyle::drawComplexControl(control, &muted, painter, widget);
@@ -643,8 +678,9 @@ void Style::drawComplexControl(
         }
         case CC_SpinBox: {
             const auto* spin = qstyleoption_cast<const QStyleOptionSpinBox*>(option);
-            if (spin == nullptr)
+            if (spin == nullptr) {
                 break;
+            }
             paint(*painter, option->rect, sControlRadius, fieldChrome(*option));
             // The column's soft hairlines: one beside the field, one between its two arrows, each held off
             // the edges as palantir's separator is.
@@ -660,14 +696,16 @@ void Style::drawComplexControl(
             for (const auto& [part, pointing, step] :
                 { std::tuple{ SC_SpinBoxUp, Pointing::Up, QAbstractSpinBox::StepUpEnabled },
                     std::tuple{ SC_SpinBoxDown, Pointing::Down, QAbstractSpinBox::StepDownEnabled } }) {
-                if (!spin->subControls.testFlag(part))
+                if (!spin->subControls.testFlag(part)) {
                     continue;
+                }
                 const QRect rect = subControlRect(CC_SpinBox, option, part, widget);
                 const bool steps = has(*option, State_Enabled) && spin->stepEnabled.testFlag(step);
                 const bool active = steps && spin->activeSubControls.testFlag(part);
-                if (active && (has(*option, State_Sunken) || has(*option, State_MouseOver)))
+                if (active && (has(*option, State_Sunken) || has(*option, State_MouseOver))) {
                     paint(*painter, QRectF(rect).adjusted(2, 2, -2, -2), sControlRadius - 1,
                         { sDark.mElementStrong, sDark.mElementStrong });
+                }
                 chevron(*painter, rect, pointing, steps ? sDark.mText : sDark.mTextDisabled);
             }
             return;
@@ -709,8 +747,9 @@ std::int32_t Style::pixelMetric(PixelMetric metric, const QStyleOption* option, 
             return sToggleSide;
         // A view lays its row's check box, icon and text out this far in, and one more, from the row's ends.
         case PM_FocusFrameHMargin:
-            if (qobject_cast<const QAbstractItemView*>(widget) != nullptr)
+            if (qobject_cast<const QAbstractItemView*>(widget) != nullptr) {
                 return sItemInset - 1;
+            }
             return QProxyStyle::pixelMetric(metric, option, widget);
         default:
             return QProxyStyle::pixelMetric(metric, option, widget);
@@ -719,8 +758,9 @@ std::int32_t Style::pixelMetric(PixelMetric metric, const QStyleOption* option, 
 
 QRect Style::subControlRect(
     ComplexControl control, const QStyleOptionComplex* option, SubControl subControl, const QWidget* widget) const {
-    if (control == CC_SpinBox)
+    if (control == CC_SpinBox) {
         return spinBoxRect(*option, subControl);
+    }
     if (control == CC_ComboBox && subControl == SC_ComboBoxArrow) {
         const QRect& rect = option->rect;
         return visualRect(
@@ -735,8 +775,9 @@ QRect Style::subControlRect(
         return visualRect(option->direction, rect, field);
     }
     const auto* bar = qstyleoption_cast<const QStyleOptionSlider*>(option);
-    if (control != CC_ScrollBar || bar == nullptr)
+    if (control != CC_ScrollBar || bar == nullptr) {
         return QProxyStyle::subControlRect(control, option, subControl, widget);
+    }
 
     // The common style's layout with no arrow buttons, as its transient bars have none, and the pill
     // on the far side of the gap from what the bar scrolls.
@@ -780,8 +821,9 @@ void Style::polish(QWidget* widget) {
     }
     // A label held to the top of its cell names a field of several rows, and its text stands on the line the
     // first row's does: the row's padding and its edge further down.
-    if (auto* label = qobject_cast<QLabel*>(widget); label != nullptr && label->alignment().testFlag(Qt::AlignTop))
+    if (auto* label = qobject_cast<QLabel*>(widget); label != nullptr && label->alignment().testFlag(Qt::AlignTop)) {
         label->setContentsMargins(0, sRowPadding + static_cast<std::int32_t>(sHairline), 0, 0);
+    }
 }
 
 QIcon Style::standardIcon(StandardPixmap icon, const QStyleOption* option, const QWidget* widget) const {
@@ -823,8 +865,9 @@ QSize Style::sizeFromContents(
             // so the text Fusion sized it for still fits.
             // Each laid out as its own option, whose subclass the edit field's rectangle reads.
             const auto widen = [&]<class Option>(const Option* control, ComplexControl kind, SubControl field) {
-                if (control == nullptr)
+                if (control == nullptr) {
                     return;
+                }
                 Option laidOut = *control;
                 laidOut.rect = QRect(QPoint(0, 0), size);
                 const std::int32_t fusion = baseStyle()->subControlRect(kind, &laidOut, field, widget).width();
@@ -858,8 +901,9 @@ QSize Style::sizeFromContents(
         // A tool button that shows only its icon is a row's square, as wide as the fields beside it are tall.
         case CT_ToolButton: {
             const auto* tool = qstyleoption_cast<const QStyleOptionToolButton*>(option);
-            if (tool == nullptr || tool->toolButtonStyle != Qt::ToolButtonIconOnly)
+            if (tool == nullptr || tool->toolButtonStyle != Qt::ToolButtonIconOnly) {
                 return size;
+            }
             const std::int32_t side = std::max({ size.width(), size.height(), rowHeight(*option) });
             return { side, side };
         }

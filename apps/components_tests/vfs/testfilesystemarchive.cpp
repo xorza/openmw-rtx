@@ -25,8 +25,9 @@ std::vector<std::string> listResources(FileSystemArchive& archive) {
     FileMap files;
     archive.listResources(files);
     std::vector<std::string> result;
-    for (const auto& [path, file] : files)
+    for (const auto& [path, file] : files) {
         result.push_back(path.value());
+    }
     return result;
 }
 

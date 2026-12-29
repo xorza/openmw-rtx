@@ -79,8 +79,9 @@ void InputWrapper::capture(bool windowEventsOnly) {
 
     if (windowEventsOnly) {
         // During loading, handle window events, discard button presses and mouse movement and keep others for later
-        while (SDL_PeepEvents(&evt, 1, SDL_GETEVENT, SDL_EVENT_WINDOW_FIRST, SDL_EVENT_WINDOW_LAST) > 0)
+        while (SDL_PeepEvents(&evt, 1, SDL_GETEVENT, SDL_EVENT_WINDOW_FIRST, SDL_EVENT_WINDOW_LAST) > 0) {
             handleWindowEvent(evt);
+        }
 
         SDL_FlushEvent(SDL_EVENT_KEY_DOWN);
         SDL_FlushEvent(SDL_EVENT_GAMEPAD_BUTTON_DOWN);
@@ -102,12 +103,14 @@ void InputWrapper::capture(bool windowEventsOnly) {
                 // Ignore this if it happened due to a warp
                 if (!_handleWarpMotion(evt.motion)) {
                     // If in relative mode, don't trigger events unless window has focus
-                    if (!mWantRelative || mWindowHasFocus)
+                    if (!mWantRelative || mWindowHasFocus) {
                         mMouseListener->mouseMoved(_packageMouseMotion(evt));
+                    }
 
                     // Try to keep the mouse inside the window
-                    if (mWindowHasFocus)
+                    if (mWindowHasFocus) {
                         _wrapMousePointer(evt.motion);
+                    }
                 }
                 break;
             case SDL_EVENT_MOUSE_WHEEL:
@@ -126,17 +129,19 @@ void InputWrapper::capture(bool windowEventsOnly) {
             case SDL_EVENT_KEY_DOWN:
                 mKeyboardListener->keyPressed(evt.key);
 
-                if (!isModifierHeld(SDL_KMOD_ALT) && evt.key.key >= SDLK_F1 && evt.key.key <= SDLK_F12)
+                if (!isModifierHeld(SDL_KMOD_ALT) && evt.key.key >= SDLK_F1 && evt.key.key <= SDLK_F12) {
                     mGraphics.functionKey(static_cast<std::int32_t>(evt.key.key - SDLK_F1),
                         evt.key.repeat ? KeyChange::Repeated : KeyChange::Pressed);
+                }
 
                 break;
             case SDL_EVENT_KEY_UP:
                 if (!evt.key.repeat) {
                     mKeyboardListener->keyReleased(evt.key);
 
-                    if (!isModifierHeld(SDL_KMOD_ALT) && evt.key.key >= SDLK_F1 && evt.key.key <= SDLK_F12)
+                    if (!isModifierHeld(SDL_KMOD_ALT) && evt.key.key >= SDLK_F1 && evt.key.key <= SDLK_F12) {
                         mGraphics.functionKey(static_cast<std::int32_t>(evt.key.key - SDLK_F1), KeyChange::Released);
+                    }
                 }
 
                 break;
@@ -169,29 +174,34 @@ void InputWrapper::capture(bool windowEventsOnly) {
                 break;
             // NOLINTEND(bugprone-branch-clone)
             case SDL_EVENT_GAMEPAD_ADDED:
-                if (mConListener)
+                if (mConListener) {
                     mConListener->controllerAdded(
                         1, evt.gdevice); // We only support one joystick, so give everything a generic deviceID
+                }
                 break;
             case SDL_EVENT_GAMEPAD_REMOVED:
-                if (mConListener)
+                if (mConListener) {
                     mConListener->controllerRemoved(evt.gdevice);
+                }
                 break;
             case SDL_EVENT_GAMEPAD_REMAPPED:
                 // SDL keeps an open controller on its newest mapping itself, and every event
                 // after this one already carries it.
                 break;
             case SDL_EVENT_GAMEPAD_BUTTON_DOWN:
-                if (mConListener)
+                if (mConListener) {
                     mConListener->buttonPressed(1, evt.gbutton);
+                }
                 break;
             case SDL_EVENT_GAMEPAD_BUTTON_UP:
-                if (mConListener)
+                if (mConListener) {
                     mConListener->buttonReleased(1, evt.gbutton);
+                }
                 break;
             case SDL_EVENT_GAMEPAD_AXIS_MOTION:
-                if (mConListener)
+                if (mConListener) {
                     mConListener->axisMoved(1, evt.gaxis);
+                }
                 break;
             case SDL_EVENT_GAMEPAD_SENSOR_UPDATE:
                 // controller sensor data is received on demand
@@ -208,17 +218,20 @@ void InputWrapper::capture(bool windowEventsOnly) {
                 mConListener->touchpadReleased(1, TouchEvent(evt.gtouchpad));
                 break;
             case SDL_EVENT_QUIT:
-                if (mWindowListener)
+                if (mWindowListener) {
                     mWindowListener->windowClosed();
+                }
                 break;
             case SDL_EVENT_DISPLAY_ORIENTATION:
-                if (mSensorListener && evt.display.displayID == SDL_GetDisplayForWindow(mSDLWindow))
+                if (mSensorListener && evt.display.displayID == SDL_GetDisplayForWindow(mSDLWindow)) {
                     mSensorListener->displayOrientationChanged();
+                }
                 break;
             case SDL_EVENT_DISPLAY_DESKTOP_MODE_CHANGED:
             case SDL_EVENT_DISPLAY_CONTENT_SCALE_CHANGED:
-                if (mWindowListener && evt.display.displayID == SDL_GetDisplayForWindow(mSDLWindow))
+                if (mWindowListener && evt.display.displayID == SDL_GetDisplayForWindow(mSDLWindow)) {
                     mWindowListener->windowDisplayChanged();
+                }
                 break;
             // Each branch states its own case, kept apart to be read and changed as its own.
             // NOLINTBEGIN(bugprone-branch-clone)
@@ -308,8 +321,9 @@ void InputWrapper::handleWindowEvent(const SDL_Event& evt) {
             std::int32_t width = 0;
             std::int32_t height = 0;
             SDL_GetWindowSize(mSDLWindow, &width, &height);
-            if (mWindowListener)
+            if (mWindowListener) {
                 mWindowListener->windowSized(width, height);
+            }
             break;
         }
         case SDL_EVENT_WINDOW_PIXEL_SIZE_CHANGED: {
@@ -317,15 +331,17 @@ void InputWrapper::handleWindowEvent(const SDL_Event& evt) {
             const std::int32_t h = evt.window.data2;
 
             // Happens when you Alt-Tab out of game
-            if (w == 0 && h == 0)
+            if (w == 0 && h == 0) {
                 return;
+            }
 
             std::int32_t x = 0, y = 0;
             SDL_GetWindowPosition(mSDLWindow, &x, &y);
             mGraphics.windowResized(x, y, w, h);
 
-            if (mWindowListener)
+            if (mWindowListener) {
                 mWindowListener->windowResized(w, h);
+            }
 
             _setWindowScale();
 
@@ -333,12 +349,14 @@ void InputWrapper::handleWindowEvent(const SDL_Event& evt) {
         }
         case SDL_EVENT_WINDOW_DISPLAY_SCALE_CHANGED:
             _setWindowScale();
-            if (mWindowListener)
+            if (mWindowListener) {
                 mWindowListener->windowDisplayChanged();
+            }
             break;
         case SDL_EVENT_WINDOW_DISPLAY_CHANGED:
-            if (mWindowListener)
+            if (mWindowListener) {
                 mWindowListener->windowDisplayChanged();
+            }
             break;
 
         case SDL_EVENT_WINDOW_FOCUS_GAINED:
@@ -359,8 +377,9 @@ void InputWrapper::handleWindowEvent(const SDL_Event& evt) {
         case SDL_EVENT_WINDOW_EXPOSED: {
             // From the flags, since Wayland reports a minimized window as occluded only.
             const bool shown = isWindowShown(SDL_GetWindowFlags(mSDLWindow));
-            if (mWindowListener == nullptr || shown == mWindowShown)
+            if (mWindowListener == nullptr || shown == mWindowShown) {
                 break;
+            }
             mWindowShown = shown;
             mWindowListener->windowVisibilityChange(shown);
             break;
@@ -411,14 +430,16 @@ void InputWrapper::updateMouseSettings() {
     mGrabPointer = mWantGrab && mMouseInWindow && mWindowHasFocus;
     SDL_SetWindowMouseGrab(mSDLWindow, mGrabPointer && mAllowGrab);
 
-    if (mWantMouseVisible || !mWindowHasFocus)
+    if (mWantMouseVisible || !mWindowHasFocus) {
         SDL_ShowCursor();
-    else
+    } else {
         SDL_HideCursor();
+    }
 
     bool relative = mWantRelative && mMouseInWindow && mWindowHasFocus;
-    if (mMouseRelative == relative)
+    if (mMouseRelative == relative) {
         return;
+    }
 
     mMouseRelative = relative;
 
@@ -429,12 +450,14 @@ void InputWrapper::updateMouseSettings() {
     // also use wrapping if no-grab was specified in options (SDL_SetWindowRelativeMouseMode
     // appears to eat the mouse cursor when pausing in a debugger)
     bool success = mAllowGrab && SDL_SetWindowRelativeMouseMode(mSDLWindow, relative);
-    if (relative && mAllowGrab && !success)
+    if (relative && mAllowGrab && !success) {
         Log(Debug::Warning) << "No relative mouse mode: " << SDL_GetError();
+    }
     // Where a warp cannot move the pointer, the motions go unwrapped and the pointer stops at
     // the window's edge, rather than a warp turning the camera.
-    if (relative && !success)
+    if (relative && !success) {
         mWrapPointer = mWarpMovesPointer;
+    }
 
     // now remove all mouse events using the old setting from the queue
     SDL_PumpEvents();
@@ -444,8 +467,9 @@ void InputWrapper::updateMouseSettings() {
 /// \brief Internal method for ignoring relative motions as a side effect
 ///        of warpMouse()
 bool InputWrapper::_handleWarpMotion(const SDL_MouseMotionEvent& evt) {
-    if (!mWarpCompensate)
+    if (!mWarpCompensate) {
         return false;
+    }
 
     // this was a warp event, signal the caller to eat it. Whole points, because X11 and Win32 move
     // the pointer to a whole point whatever the warp asked for.
@@ -461,8 +485,9 @@ bool InputWrapper::_handleWarpMotion(const SDL_MouseMotionEvent& evt) {
 void InputWrapper::_wrapMousePointer(const SDL_MouseMotionEvent& evt) {
     // don't wrap if we don't want relative movements, support relative
     // movements natively, or aren't grabbing anyways
-    if (!mMouseRelative || !mWrapPointer || !mGrabPointer)
+    if (!mMouseRelative || !mWrapPointer || !mGrabPointer) {
         return;
+    }
 
     std::int32_t width = 0;
     std::int32_t height = 0;

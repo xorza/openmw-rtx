@@ -42,10 +42,12 @@ SceneSlot ViewScene::get() const {
 }
 
 void ViewScene::drop() {
-    if (mScenes == nullptr)
+    if (mScenes == nullptr) {
         return;
-    if (mResidency->holds(mSlot))
+    }
+    if (mResidency->holds(mSlot)) {
         mResidency->forgetScene(mSlot, *mFeed, *mScenes);
+    }
     mScenes->dropViewScene(mSlot);
     mScenes = nullptr;
 }

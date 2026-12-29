@@ -77,8 +77,9 @@ TEST(BitmapFontTest, aNoBreakSpaceIsDrawnAsASpace) {
             EXPECT_EQ(loaded->getGlyphInfo(space)->advance, sSpaceAdvance);
         }
         EXPECT_EQ(loaded->getGlyphInfo('A')->width, widthOf('A'));
-        if (encoding == ToUTF8::WINDOWS_1252)
+        if (encoding == ToUTF8::WINDOWS_1252) {
             EXPECT_EQ(loaded->getGlyphInfo(0x00E1)->width, widthOf(0xA0));
+        }
     }
 }
 } // namespace

@@ -68,16 +68,19 @@ private:
     static VKAPI_ATTR VkResult VKAPI_CALL offeredWithoutHdr10(
         VkPhysicalDevice device, VkSurfaceKHR surface, std::uint32_t* count, VkSurfaceFormatKHR* into) {
         std::uint32_t offered = 0;
-        if (const VkResult asked = sOffered(device, surface, &offered, nullptr); asked != VK_SUCCESS)
+        if (const VkResult asked = sOffered(device, surface, &offered, nullptr); asked != VK_SUCCESS) {
             return asked;
+        }
         std::vector<VkSurfaceFormatKHR> formats(offered);
-        if (const VkResult asked = sOffered(device, surface, &offered, formats.data()); asked != VK_SUCCESS)
+        if (const VkResult asked = sOffered(device, surface, &offered, formats.data()); asked != VK_SUCCESS) {
             return asked;
+        }
         std::erase_if(formats,
             [](const VkSurfaceFormatKHR& format) { return format.colorSpace == VK_COLOR_SPACE_HDR10_ST2084_EXT; });
 
-        if (into != nullptr)
+        if (into != nullptr) {
             std::copy_n(formats.begin(), std::min<std::size_t>(*count, formats.size()), into);
+        }
         *count = static_cast<std::uint32_t>(formats.size());
         return VK_SUCCESS;
     }
@@ -99,17 +102,20 @@ struct HiddenWindow
 {
     HiddenWindow() {
         mStarted = SDL_InitSubSystem(SDL_INIT_VIDEO);
-        if (mStarted)
+        if (mStarted) {
             mWindow = SDL_CreateWindow("presenter", 64, 32, SDL_WINDOW_VULKAN | SDL_WINDOW_HIDDEN);
-        else
+        } else {
             mWhyNot = SDL_GetError();
+        }
     }
 
     ~HiddenWindow() {
-        if (mWindow != nullptr)
+        if (mWindow != nullptr) {
             SDL_DestroyWindow(mWindow);
-        if (mStarted)
+        }
+        if (mStarted) {
             SDL_QuitSubSystem(SDL_INIT_VIDEO);
+        }
     }
 
     HiddenWindow(const HiddenWindow&) = delete;
@@ -155,10 +161,12 @@ class RtxPresenterDeathTest : public ::testing::Test
 {
 protected:
     void SetUp() override {
-        if (!mVideo.mStarted)
+        if (!mVideo.mStarted) {
             GTEST_SKIP() << "no display to open the test's window on: " << mVideo.mWhyNot;
-        if (!Platform::Process::showsADesktop())
+        }
+        if (!Platform::Process::showsADesktop()) {
             GTEST_SKIP() << "the session shows no desktop to present to: a service's, as SSH's is";
+        }
         ASSERT_NE(mVideo.mWindow, nullptr) << SDL_GetError();
     }
 
@@ -171,20 +179,23 @@ class RtxPresenterTest : public RtxPresenterDeathTest
 protected:
     void SetUp() override {
         RtxPresenterDeathTest::SetUp();
-        if (IsSkipped() || HasFatalFailure())
+        if (IsSkipped() || HasFatalFailure()) {
             return;
+        }
         mPresenting.emplace(mVideo.mWindow);
     }
 
     void TearDown() override {
-        if (!mPresenting.has_value())
+        if (!mPresenting.has_value()) {
             return;
+        }
         mPresenting->mDevice->getPool().waitIdle();
         if (ValidationLog* log = mPresenting->mInstance->getValidationLog(); log != nullptr) {
             std::vector<std::string> raised;
             log->takeErrorsOnThisThread(raised);
-            for (const std::string& error : raised)
+            for (const std::string& error : raised) {
                 ADD_FAILURE() << "validation error: " << error;
+            }
         }
     }
 
@@ -252,13 +263,15 @@ TEST_F(RtxPresenterTest, anInterfaceTakenIsSubmittedWhereItsPresentTakesNoImage)
     ASSERT_EQ(pool.getStaging().getBlockCount(), 0u);
 
     presenter.surfaceLost();
-    for (std::int32_t at = 0; at < 300; ++at)
+    for (std::int32_t at = 0; at < 300; ++at) {
         frame();
+    }
     EXPECT_EQ(pool.getStaging().getBlockCount(), 2u);
 
     presenter.rebuild(extent);
-    for (std::int32_t at = 0; at < 4; ++at)
+    for (std::int32_t at = 0; at < 4; ++at) {
         frame();
+    }
     EXPECT_EQ(pool.getStaging().getBlockCount(), 2u);
 }
 
@@ -322,11 +335,12 @@ TEST_F(RtxPresenterTest, aFrameUnderFifoWaitsForThePresentTwoBeforeIt) {
     for (std::int32_t frame = 0; frame < frames; ++frame) {
         presenter.awaitLatency();
         const Image& shown = target.getShown();
-        if (frame % 2 == 0)
+        if (frame % 2 == 0) {
             std::ignore = presenter.present(shown, PresentTarget::sResting, [](VkCommandBuffer) {});
-        else
+        } else {
             std::ignore = presenter.present(shown, Use::sBlitRead,
                 [&](VkCommandBuffer commands) { shown.transition(commands, PresentTarget::sResting, Use::sBlitRead); });
+        }
     }
     presenter.awaitLatency();
 }
@@ -377,8 +391,9 @@ TEST_F(RtxPresenterTest, aRebuildTakesWhatTheSurfaceStillOffers) {
     Surface& surface = *mPresenting->mSurface;
     const HdrDisplay display{ .mWhiteNits = 203.0f, .mHeadroom = 2.0f };
     Swapchain swapchain(*mPresenting->mDevice, surface, extent, VerticalSync::Off, display);
-    if (!swapchain.offersHdr())
+    if (!swapchain.offersHdr()) {
         GTEST_SKIP() << "the window's surface takes no HDR10";
+    }
     ASSERT_EQ(swapchain.getHdr(), display);
 
     {
@@ -440,22 +455,25 @@ TEST_F(RtxPresenterDeathTest, aRendererFollowsTheSettingWhileItRuns) {
         EXPECT_EQ(probe.getPicture().getFormat(), owed(hdr)) << "a settled frame moved the range";
 
         renderer.readPixels(read.emplace_back());
-        if (owed(hdr) == PresentTarget::formatOf(PictureRange::Hdr))
+        if (owed(hdr) == PresentTarget::formatOf(PictureRange::Hdr)) {
             EXPECT_GT(Testing::readHalves(probe.getDevice(), probe.getPicture())[0], 1.05f)
                 << "a glow held under white";
+        }
     }
 
     ASSERT_EQ(read[0].size(), std::size_t{ extent.width } * extent.height * 4);
     ASSERT_EQ(read[1].size(), read[0].size());
     EXPECT_GT(read[0][0], 230);
     EXPECT_LT(read[0][0], 255);
-    for (std::size_t at = 0; at < read[0].size(); ++at)
+    for (std::size_t at = 0; at < read[0].size(); ++at) {
         ASSERT_NEAR(read[1][at], read[0][at], 1) << "byte " << at;
+    }
 
     std::vector<std::string> errors;
     probe.takeValidationErrors(errors);
-    for (const std::string& error : errors)
+    for (const std::string& error : errors) {
         ADD_FAILURE() << "validation error: " << error;
+    }
 }
 } // namespace
 } // namespace Rtx

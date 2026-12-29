@@ -28,19 +28,21 @@ bool MWState::operator<(const Slot& left, const Slot& right) {
 }
 
 bool MWState::operator<(const Character& left, const Character& right) {
-    if (left.mSlots.empty() && right.mSlots.empty())
+    if (left.mSlots.empty() && right.mSlots.empty()) {
         return left.mPath < right.mPath;
-    else if (left.mSlots.empty())
+    } else if (left.mSlots.empty()) {
         return false;
-    else if (right.mSlots.empty())
+    } else if (right.mSlots.empty()) {
         return true;
+    }
     return right.mSlots.back() < left.mSlots.back();
 }
 
 std::string_view MWState::getFirstGameFile(const std::vector<std::string>& contentFiles) {
     for (const std::string& c : contentFiles) {
-        if (Misc::StringUtils::ciEndsWith(c, ".esm") || Misc::StringUtils::ciEndsWith(c, ".omwgame"))
+        if (Misc::StringUtils::ciEndsWith(c, ".esm") || Misc::StringUtils::ciEndsWith(c, ".omwgame")) {
             return c;
+        }
     }
     return {};
 }
@@ -53,15 +55,17 @@ void MWState::Character::addSlot(const std::filesystem::path& path, const std::s
     ESM::ESMReader reader;
     reader.open(slot.mPath);
 
-    if (reader.getRecName() != ESM::REC_SAVE)
+    if (reader.getRecName() != ESM::REC_SAVE) {
         return; // invalid save file -> ignore
+    }
 
     reader.getRecHeader();
 
     slot.mProfile.load(reader);
 
-    if (!Misc::StringUtils::ciEqual(getFirstGameFile(slot.mProfile.mContentFiles), game))
+    if (!Misc::StringUtils::ciEqual(getFirstGameFile(slot.mProfile.mContentFiles), game)) {
         return; // this file is for a different game -> ignore
+    }
 
     mSlots.push_back(std::move(slot));
 }
@@ -77,18 +81,20 @@ void MWState::Character::addSlot(const ESM::SavedGame& profile) {
         auto c = description.consume();
         if (c <= 0x7F
             && std::isalnum(
-                static_cast<std::int32_t>(c))) // Ignore multibyte characters and non alphanumeric characters
+                static_cast<std::int32_t>(c))) { // Ignore multibyte characters and non alphanumeric characters
             stream << static_cast<char>(c);
-        else
+        } else {
             stream << '_';
+        }
     }
 
     slot.mPath = mPath / std::format("{}{}", stream.str(), saveExtension);
 
     // Append an index if necessary to ensure a unique file
     std::int32_t i = 0;
-    while (std::filesystem::exists(slot.mPath))
+    while (std::filesystem::exists(slot.mPath)) {
         slot.mPath = mPath / std::format("{} - {}{}", stream.str(), ++i, saveExtension);
+    }
 
     slot.mProfile = profile;
     slot.mTimeStamp = std::filesystem::file_time_type::clock::now();
@@ -103,8 +109,9 @@ MWState::Character::Character(std::filesystem::path saves, const std::string& ga
     } else {
         for (const auto& iter : std::filesystem::directory_iterator(mPath)) {
             // Skip files that aren't saves, e.g. a temporary file left by an interrupted save.
-            if (!Misc::StringUtils::ciEndsWith(Files::pathToUnicodeString(iter.path().filename()), saveExtension))
+            if (!Misc::StringUtils::ciEndsWith(Files::pathToUnicodeString(iter.path().filename()), saveExtension)) {
                 continue;
+            }
 
             try {
                 addSlot(iter, game);
@@ -124,8 +131,9 @@ void MWState::Character::cleanup() {
         if (std::filesystem::is_directory(mPath)) {
             // Extra safety check to make sure the directory is empty (e.g. slots failed to parse header)
             std::filesystem::directory_iterator it(mPath);
-            if (it == std::filesystem::directory_iterator())
+            if (it == std::filesystem::directory_iterator()) {
                 std::filesystem::remove_all(mPath);
+            }
         }
     }
 }
@@ -177,8 +185,9 @@ MWState::Character::SlotIterator MWState::Character::end() const {
 }
 
 const ESM::SavedGame& MWState::Character::getSignature() const {
-    if (mSlots.empty())
+    if (mSlots.empty()) {
         throw std::logic_error("character signature not available");
+    }
 
     const auto tiePlayerLevelAndTimeStamp
         = [](const Slot& v) { return std::tie(v.mProfile.mPlayerLevel, v.mTimeStamp); };

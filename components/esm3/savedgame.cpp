@@ -29,16 +29,18 @@ void SavedGame::load(ESMReader& esm) {
     mPlayerClassId = esm.getHNORefId("PLCL");
     mPlayerClassName = esm.getHNOString("PLCN");
 
-    if (esm.getFormatVersion() <= ESM::MaxSavedGameCellNameAsRefIdFormatVersion)
+    if (esm.getFormatVersion() <= ESM::MaxSavedGameCellNameAsRefIdFormatVersion) {
         mPlayerCellName = esm.getHNRefId("PLCE").toString();
-    else
+    } else {
         mPlayerCellName = esm.getHNString("PLCE");
+    }
     esm.getNamedComposite("TSTM", mInGameTime);
     esm.getHNT(mTimePlayed, "TIME");
     mDescription = esm.getHNString("DESC");
 
-    while (esm.isNextSub("DEPE"))
+    while (esm.isNextSub("DEPE")) {
         mContentFiles.push_back(esm.getHString());
+    }
 
     esm.getSubNameIs("SCRN");
     esm.getSubHeader();
@@ -54,18 +56,20 @@ void SavedGame::save(ESMWriter& esm) const {
     esm.writeHNString("PLNA", mPlayerName);
     esm.writeHNT("PLLE", mPlayerLevel);
 
-    if (!mPlayerClassId.empty())
+    if (!mPlayerClassId.empty()) {
         esm.writeHNRefId("PLCL", mPlayerClassId);
-    else
+    } else {
         esm.writeHNString("PLCN", mPlayerClassName);
+    }
 
     esm.writeHNString("PLCE", mPlayerCellName);
     esm.writeNamedComposite("TSTM", mInGameTime);
     esm.writeHNT("TIME", mTimePlayed);
     esm.writeHNString("DESC", mDescription);
 
-    for (const std::string& dependency : mContentFiles)
+    for (const std::string& dependency : mContentFiles) {
         esm.writeHNString("DEPE", dependency);
+    }
 
     esm.startSubRecord("SCRN");
     esm.write(mScreenshot.data(), mScreenshot.size());

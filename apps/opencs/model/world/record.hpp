@@ -98,37 +98,42 @@ void Record<ESXRecordT>::assign(const RecordBase& record) {
 
 template <typename ESXRecordT>
 const ESXRecordT& Record<ESXRecordT>::get() const {
-    if (mState == State_Erased)
+    if (mState == State_Erased) {
         throw std::logic_error("attempt to access a deleted record");
+    }
 
     return mState == State_BaseOnly || mState == State_Deleted ? mBase : mModified;
 }
 
 template <typename ESXRecordT>
 ESXRecordT& Record<ESXRecordT>::get() {
-    if (mState == State_Erased)
+    if (mState == State_Erased) {
         throw std::logic_error("attempt to access a deleted record");
+    }
 
     return mState == State_BaseOnly || mState == State_Deleted ? mBase : mModified;
 }
 
 template <typename ESXRecordT>
 const ESXRecordT& Record<ESXRecordT>::getBase() const {
-    if (mState == State_Erased)
+    if (mState == State_Erased) {
         throw std::logic_error("attempt to access a deleted record");
+    }
 
     return mState == State_ModifiedOnly ? mModified : mBase;
 }
 
 template <typename ESXRecordT>
 void Record<ESXRecordT>::setModified(const ESXRecordT& modified) {
-    if (mState == State_Erased)
+    if (mState == State_Erased) {
         throw std::logic_error("attempt to modify a deleted record");
+    }
 
     mModified = modified;
 
-    if (mState != State_ModifiedOnly)
+    if (mState != State_ModifiedOnly) {
         mState = State_Modified;
+    }
 }
 
 template <typename ESXRecordT>

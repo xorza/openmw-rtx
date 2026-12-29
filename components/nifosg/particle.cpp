@@ -25,8 +25,9 @@ public:
         , mGeometry(nullptr) {}
 
     void apply(osg::Node& node) override {
-        if (mGeometry)
+        if (mGeometry) {
             return;
+        }
 
         traverse(node);
     }
@@ -64,19 +65,23 @@ public:
     }
 
     void accumulate(const osg::NodePath& path) {
-        if (path.empty())
+        if (path.empty()) {
             return;
+        }
 
         std::size_t i = path.size();
 
         for (auto rit = path.rbegin(); rit != path.rend(); rit++, --i) {
             const osg::Camera* camera = (*rit)->asCamera();
-            if (camera && (camera->getReferenceFrame() != osg::Transform::RELATIVE_RF || camera->getParents().empty()))
+            if (camera
+                && (camera->getReferenceFrame() != osg::Transform::RELATIVE_RF || camera->getParents().empty())) {
                 break;
+            }
         }
 
-        for (; i < path.size(); ++i)
+        for (; i < path.size(); ++i) {
             path[i]->accept(*this);
+        }
     }
 
     osg::Matrix& mMatrix;
@@ -104,8 +109,9 @@ ParticleSystem::ParticleSystem(const ParticleSystem& copy, const osg::CopyOp& co
     (*mNormalArray.get())[0] = osg::Vec3(0.3f, 0.3f, 0.3f);
 
     // For some reason the osgParticle constructor doesn't copy the particles
-    for (std::int32_t i = 0; i < copy.numParticles() - copy.numDeadParticles(); ++i)
+    for (std::int32_t i = 0; i < copy.numParticles() - copy.numDeadParticles(); ++i) {
         ParticleSystem::createParticle(copy.getParticle(i));
+    }
 }
 
 void ParticleSystem::setQuota(std::int32_t quota) {
@@ -113,8 +119,9 @@ void ParticleSystem::setQuota(std::int32_t quota) {
 }
 
 osgParticle::Particle* ParticleSystem::createParticle(const osgParticle::Particle* ptemplate) {
-    if (numParticles() - numDeadParticles() < mQuota)
+    if (numParticles() - numDeadParticles() < mQuota) {
         return osgParticle::ParticleSystem::createParticle(ptemplate);
+    }
     return nullptr;
 }
 
@@ -226,10 +233,12 @@ void GrowFadeAffector::beginOperate(osgParticle::Program* program) {
 
 void GrowFadeAffector::operate(osgParticle::Particle* particle, double /* dt */) {
     float size = mCachedDefaultSize;
-    if (particle->getAge() < static_cast<double>(mGrowTime) && mGrowTime != 0.f)
+    if (particle->getAge() < static_cast<double>(mGrowTime) && mGrowTime != 0.f) {
         size *= static_cast<float>(particle->getAge() / static_cast<double>(mGrowTime));
-    if (particle->getLifeTime() - particle->getAge() < static_cast<double>(mFadeTime) && mFadeTime != 0.f)
+    }
+    if (particle->getLifeTime() - particle->getAge() < static_cast<double>(mFadeTime) && mFadeTime != 0.f) {
         size *= static_cast<float>(particle->getLifeTime() - particle->getAge()) / mFadeTime;
+    }
     particle->setSizeRange(osgParticle::rangef(size, size));
 }
 
@@ -276,8 +285,9 @@ void GravityAffector::beginOperate(osgParticle::Program* program) {
     bool absolute = (program->getReferenceFrame() == osgParticle::ParticleProcessor::ABSOLUTE_RF);
 
     // We don't need the position for Wind gravity, except if decay is being applied
-    if (mType == Nif::ForceType::Point || mDecay != 0.f)
+    if (mType == Nif::ForceType::Point || mDecay != 0.f) {
         mCachedWorldPosition = absolute ? program->transformLocalToWorld(mPosition) : mPosition;
+    }
 
     mCachedWorldDirection = absolute ? program->rotateLocalToWorld(mDirection) : mDirection;
     mCachedWorldDirection.normalize();
@@ -302,8 +312,9 @@ void GravityAffector::operate(osgParticle::Particle* particle, double dt) {
             osg::Vec3f diff = mCachedWorldPosition - particle->getPosition();
 
             float decayFactor = 1.f;
-            if (mDecay != 0.f)
+            if (mDecay != 0.f) {
                 decayFactor = std::exp(-1.f * mDecay * diff.length());
+            }
 
             diff.normalize();
 
@@ -362,8 +373,9 @@ void ParticleBomb::operate(osgParticle::Particle* particle, double dt) {
             break;
     }
 
-    if (decay <= 0.f)
+    if (decay <= 0.f) {
         return;
+    }
 
     switch (mSymmetryType) {
         case Nif::SymmetryType::Spherical:
@@ -375,8 +387,9 @@ void ParticleBomb::operate(osgParticle::Particle* particle, double dt) {
             break;
         case Nif::SymmetryType::Planar:
             explosionDir = mCachedWorldDirection;
-            if (explosionDir * particleDir < 0)
+            if (explosionDir * particleDir < 0) {
                 explosionDir = -explosionDir;
+            }
             break;
     }
 
@@ -411,8 +424,9 @@ std::uint64_t Emitter::getHeldBytes(Resource::SeenBlocks& seen) const {
 
 void Emitter::emitParticles(double dt) {
     std::int32_t n = mCounter->numParticlesToCreate(dt);
-    if (n == 0)
+    if (n == 0) {
         return;
+    }
 
     osg::Matrix worldToPs;
 
@@ -434,8 +448,9 @@ void Emitter::emitParticles(double dt) {
         std::int32_t recordIndex = 0;
 
         if (useGeometryEmitter) {
-            if (!mGeometryEmitterTarget.has_value())
+            if (!mGeometryEmitterTarget.has_value()) {
                 return;
+            }
 
             recordIndex = mGeometryEmitterTarget.value();
         } else {
@@ -489,16 +504,18 @@ void Emitter::emitParticles(double dt) {
 
     emitterToPs.orthoNormalize(emitterToPs);
 
-    if (useGeometryEmitter && (!geometryVertices.valid() || geometryVertices->empty()))
+    if (useGeometryEmitter && (!geometryVertices.valid() || geometryVertices->empty())) {
         return;
+    }
 
     for (std::int32_t i = 0; i < n; ++i) {
         osgParticle::Particle* const particle = getParticleSystem()->createParticle(nullptr);
         if (particle) {
-            if (useGeometryEmitter)
+            if (useGeometryEmitter) {
                 particle->setPosition((*geometryVertices)[Misc::Rng::rollDice(geometryVertices->getNumElements())]);
-            else if (mPlacer)
+            } else if (mPlacer) {
                 mPlacer->place(particle);
+            }
 
             mShooter->shoot(particle);
 
@@ -528,8 +545,9 @@ void FindGroupByRecordIndex::applyNode(osg::Node& searchNode) {
     std::uint32_t recordIndex = 0;
     if (searchNode.getUserValue("recordIndex", recordIndex) && mRecordIndex == recordIndex) {
         osg::Group* group = searchNode.asGroup();
-        if (!group)
+        if (!group) {
             group = searchNode.getParent(0);
+        }
 
         mFound = group;
         mFoundPath = getNodePath();
@@ -578,23 +596,27 @@ void PlanarCollider::operate(osgParticle::Particle* particle, double dt) {
     // Does the particle in question move towards the collider?
     float distToPlane = mPlaneInParticleSpace.distance(particle->getPosition());
     float velDotProduct = particle->getVelocity() * normal;
-    if (distToPlane * velDotProduct >= 0.0f)
+    if (distToPlane * velDotProduct >= 0.0f) {
         return;
+    }
 
     // Would it cross the collider?
     float nextDistToPlane = distToPlane + velDotProduct * static_cast<float>(dt);
-    if (distToPlane * nextDistToPlane > 0.0f)
+    if (distToPlane * nextDistToPlane > 0.0f) {
         return;
+    }
 
     // Is it inside the collider's bounds?
     osg::Vec3f relativePos = particle->getPosition() - mPositionInParticleSpace;
     float xDotProduct = relativePos * mXVectorInParticleSpace;
     float yDotProduct = relativePos * mYVectorInParticleSpace;
     // NB: extent components are intentionally swapped
-    if (-mExtents.y() * 0.5f > xDotProduct || mExtents.y() * 0.5f < xDotProduct)
+    if (-mExtents.y() * 0.5f > xDotProduct || mExtents.y() * 0.5f < xDotProduct) {
         return;
-    if (-mExtents.x() * 0.5f > yDotProduct || mExtents.x() * 0.5f < yDotProduct)
+    }
+    if (-mExtents.x() * 0.5f > yDotProduct || mExtents.x() * 0.5f < yDotProduct) {
         return;
+    }
 
     // Deflect the particle
     osg::Vec3 reflectedVelocity = particle->getVelocity() - normal * (2 * velDotProduct);
@@ -617,8 +639,9 @@ SphericalCollider::SphericalCollider(const SphericalCollider& copy, const osg::C
 
 void SphericalCollider::beginOperate(osgParticle::Program* program) {
     mSphereInParticleSpace = mSphere;
-    if (program->getReferenceFrame() == osgParticle::ParticleProcessor::ABSOLUTE_RF)
+    if (program->getReferenceFrame() == osgParticle::ParticleProcessor::ABSOLUTE_RF) {
         mSphereInParticleSpace.center() = program->transformLocalToWorld(mSphereInParticleSpace.center());
+    }
 }
 
 void SphericalCollider::operate(osgParticle::Particle* particle, double dt) {

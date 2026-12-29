@@ -39,14 +39,16 @@ constexpr float sEyeOverFeet = 162.0f;
 /// The highest the ground of `land` stands, its heights read through `readers` into `data`, or nothing
 /// where the record holds no heights.
 std::optional<float> highestOf(const ESM::Land& land, ESM::ReadersCache& readers, ESM::Land::LandData& data) {
-    if ((land.mDataTypes & ESM::Land::DATA_VHGT) == 0)
+    if ((land.mDataTypes & ESM::Land::DATA_VHGT) == 0) {
         return std::nullopt;
+    }
 
     // A record the game made rather than read keeps its data, which nothing reads a file for.
     if (land.mContext.filename.empty()) {
         const ESM::Land::LandData* held = land.getLandData();
-        if (held == nullptr || (held->mDataLoaded & ESM::Land::DATA_VHGT) == 0)
+        if (held == nullptr || (held->mDataLoaded & ESM::Land::DATA_VHGT) == 0) {
             return std::nullopt;
+        }
         return held->mMaxHeight;
     }
 
@@ -73,8 +75,9 @@ std::uint32_t referencesIn(const ESM::Cell& cell, ESM::ReadersCache& readers, st
                 continue;
             }
             held.insert(ref.mRefNum);
-            if (ref.mTeleport && !ref.mDestCell.empty())
+            if (ref.mTeleport && !ref.mDestCell.empty()) {
                 entered.insert(Misc::StringUtils::lowerCase(ref.mDestCell));
+            }
         }
     }
     return static_cast<std::uint32_t>(held.size());
@@ -91,8 +94,9 @@ WorldMap readWorldMap() {
     ESM::ReadersCache readers;
     ESM::Land::LandData data;
     for (const ESM::Land& land : store.get<ESM::Land>()) {
-        if (const std::optional<float> highest = highestOf(land, readers, data))
+        if (const std::optional<float> highest = highestOf(land, readers, data)) {
             map.mLand.push_back(LandCell{ .mCell = osg::Vec2i(land.mX, land.mY), .mHighest = *highest });
+        }
     }
 
     // **Only a room a door leads into**, from outside or from another room: a player walks into no other, and a
@@ -100,22 +104,25 @@ WorldMap readWorldMap() {
     std::set<ESM::RefNum> held;
     std::unordered_set<std::string> entered;
     const MWWorld::Store<ESM::Cell>& cells = store.get<ESM::Cell>();
-    for (auto cell = cells.extBegin(); cell != cells.extEnd(); ++cell)
+    for (auto cell = cells.extBegin(); cell != cells.extEnd(); ++cell) {
         referencesIn(*cell, readers, held, entered);
+    }
     // Every room walked before any is kept, since a door into one may stand in a room read after it.
     std::vector<Room> rooms;
     for (auto cell = cells.intBegin(); cell != cells.intEnd(); ++cell) {
-        if (cell->mContextList.empty())
+        if (cell->mContextList.empty()) {
             continue;
+        }
         rooms.push_back(Room{ .mName = cell->mName,
             .mFile = static_cast<std::uint32_t>(cell->mContextList.front().index),
             .mReferences = referencesIn(*cell, readers, held, entered) });
     }
     for (Room& room : rooms) {
-        if (entered.contains(Misc::StringUtils::lowerCase(room.mName)))
+        if (entered.contains(Misc::StringUtils::lowerCase(room.mName))) {
             map.mRooms.push_back(std::move(room));
-        else
+        } else {
             ++map.mRoomsNoDoorEnters;
+        }
     }
 
     map.mEyeIn = [](const std::string_view room) -> std::optional<Misc::WorldPosition> {

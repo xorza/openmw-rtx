@@ -25,8 +25,9 @@ using AnimationPriorities = MWRender::Animation::AnimPriority;
 
 const MWWorld::Ptr& getMutablePtrOrThrow(const Object& object) {
     const MWWorld::Ptr& ptr = object.ptr();
-    if (!ptr.getRefData().isEnabled())
+    if (!ptr.getRefData().isEnabled()) {
         throw std::runtime_error("Can't use a disabled object");
+    }
 
     return ptr;
 }
@@ -35,34 +36,39 @@ MWRender::Animation* getMutableAnimationOrThrow(const Object& object) {
     const MWWorld::Ptr& ptr = getMutablePtrOrThrow(object);
     auto world = MWBase::Environment::get().getWorld();
     MWRender::Animation* anim = world->getAnimation(ptr);
-    if (!anim)
+    if (!anim) {
         throw std::runtime_error("Object has no animation");
+    }
     return anim;
 }
 
 const MWRender::Animation* getConstAnimationOrThrow(const Object& object) {
     auto world = MWBase::Environment::get().getWorld();
     const MWRender::Animation* anim = world->getAnimation(object.ptr());
-    if (!anim)
+    if (!anim) {
         throw std::runtime_error("Object has no animation");
+    }
     return anim;
 }
 
 AnimationPriorities getPriorityArgument(const sol::table& args) {
     auto asPriorityEnum = args.get<sol::optional<Priority>>("priority");
-    if (asPriorityEnum)
+    if (asPriorityEnum) {
         return asPriorityEnum.value();
+    }
 
     auto asTable = args.get<sol::optional<sol::table>>("priority");
     if (asTable) {
         auto priorities = AnimationPriorities(Priority::Priority_Default);
         for (const auto& entry : asTable.value()) {
-            if (!entry.first.is<BoneGroup>() || !entry.second.is<Priority>())
+            if (!entry.first.is<BoneGroup>() || !entry.second.is<Priority>()) {
                 throw std::runtime_error("Priority table must consist of BoneGroup-Priority pairs only");
+            }
             auto group = entry.first.as<BoneGroup>();
             auto priority = entry.second.as<Priority>();
-            if (group < 0 || group >= BoneGroup::Num_BoneGroups)
+            if (group < 0 || group >= BoneGroup::Num_BoneGroups) {
                 throw std::runtime_error("Invalid bonegroup: " + std::to_string(group));
+            }
             priorities[group] = priority;
         }
 
@@ -131,8 +137,9 @@ sol::table initAnimationPackage(const Context& context) {
 
     api["getTextKeyTime"] = [](const LObject& object, std::string_view key) -> sol::optional<float> {
         float time = getConstAnimationOrThrow(object)->getTextKeyTime(key);
-        if (time >= 0.f)
+        if (time >= 0.f) {
             return time;
+        }
         return sol::nullopt;
     };
     api["isPlaying"] = [](const LObject& object, std::string_view groupname) {
@@ -140,8 +147,9 @@ sol::table initAnimationPackage(const Context& context) {
     };
     api["getCurrentTime"] = [](const LObject& object, std::string_view groupname) -> sol::optional<float> {
         float time = getConstAnimationOrThrow(object)->getCurrentTime(groupname);
-        if (time >= 0.f)
+        if (time >= 0.f) {
             return time;
+        }
         return sol::nullopt;
     };
     api["isLoopingAnimation"] = [](const LObject& object, std::string_view groupname) {
@@ -156,28 +164,32 @@ sol::table initAnimationPackage(const Context& context) {
     // MWRender::Animation::getInfo can also return the current speed multiplier, but this is never used.
     api["getCompletion"] = [](const LObject& object, std::string_view groupname) -> sol::optional<float> {
         float completion = 0.f;
-        if (getConstAnimationOrThrow(object)->getInfo(groupname, &completion))
+        if (getConstAnimationOrThrow(object)->getInfo(groupname, &completion)) {
             return completion;
+        }
         return sol::nullopt;
     };
     api["getLoopCount"] = [](const LObject& object, const std::string& groupname) -> sol::optional<std::uint32_t> {
         std::uint32_t loops = 0;
-        if (getConstAnimationOrThrow(object)->getInfo(groupname, nullptr, nullptr, &loops))
+        if (getConstAnimationOrThrow(object)->getInfo(groupname, nullptr, nullptr, &loops)) {
             return loops;
+        }
         return sol::nullopt;
     };
     api["getSpeed"] = [](const LObject& object, const std::string& groupname) -> sol::optional<float> {
         float speed = 0.f;
-        if (getConstAnimationOrThrow(object)->getInfo(groupname, nullptr, &speed, nullptr))
+        if (getConstAnimationOrThrow(object)->getInfo(groupname, nullptr, &speed, nullptr)) {
             return speed;
+        }
         return sol::nullopt;
     };
     api["setSpeed"] = [](const SelfObject& object, const std::string& groupname, const FiniteFloat speed) {
         getMutableAnimationOrThrow(object)->adjustSpeedMult(groupname, speed);
     };
     api["getActiveGroup"] = [](const LObject& object, MWRender::BoneGroup boneGroup) -> std::string_view {
-        if (boneGroup < 0 || boneGroup >= BoneGroup::Num_BoneGroups)
+        if (boneGroup < 0 || boneGroup >= BoneGroup::Num_BoneGroups) {
             throw std::runtime_error("Invalid bonegroup: " + std::to_string(boneGroup));
+        }
         return getConstAnimationOrThrow(object)->getActiveGroup(boneGroup);
     };
 
@@ -248,13 +260,15 @@ sol::table initAnimationPackage(const Context& context) {
         if (options) {
             sol::object transformObject = options->get<sol::object>("transform");
             std::optional<osg::Matrix> transform;
-            if (transformObject.is<LuaUtil::TransformM>())
+            if (transformObject.is<LuaUtil::TransformM>()) {
                 transform = Misc::Convert::toOsg(LuaUtil::cast<LuaUtil::TransformM>(transformObject).mM);
-            else if (transformObject.is<LuaUtil::TransformQ>())
+            } else if (transformObject.is<LuaUtil::TransformQ>()) {
                 transform
                     = Misc::Convert::toOsg(glm::mat4_cast(LuaUtil::cast<LuaUtil::TransformQ>(transformObject).mQ));
-            if (transform.has_value() && !transform->valid())
+            }
+            if (transform.has_value() && !transform->valid()) {
                 throw std::runtime_error("Transform provided for 'addVfx' is invalid");
+            }
 
             context.mLuaManager->addAction(
                 [object = Object(object), model = std::string(model),

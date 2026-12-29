@@ -6,16 +6,18 @@
 namespace MWRender
 {
 void FramesAside::openLoop(const TimePoint now) {
-    if (mLoopOpened.has_value() && !mLoopDrew)
+    if (mLoopOpened.has_value() && !mLoopDrew) {
         mLoopsHidden += now - *mLoopOpened;
+    }
     mLoopOpened = now;
     mLoopDrew = false;
 }
 
 void FramesAside::openNested(const TimePoint now) {
     mLoopDrew = true;
-    if (!mNestedFirst.has_value())
+    if (!mNestedFirst.has_value()) {
         mNestedFirst = now;
+    }
     mNestedOpened = now;
     mNestedLast = now;
 }
@@ -23,8 +25,9 @@ void FramesAside::openNested(const TimePoint now) {
 void FramesAside::endNested(const TimePoint now, const NestedEnd end) {
     assert(mNestedFirst.has_value() && "an interface frame ended that never opened");
     mNestedLast = now;
-    if (end == NestedEnd::Hidden)
+    if (end == NestedEnd::Hidden) {
         mNestedHidden += now - mNestedOpened;
+    }
 }
 
 AsideSpan FramesAside::takeAtWorldFrame() {

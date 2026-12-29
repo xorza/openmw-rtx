@@ -33,12 +33,15 @@ struct NumberRange
         // An end at the type's own limit is a bound all the same where it is open.
         const bool low = mLow != std::numeric_limits<T>::lowest() || mLowOpen;
         const bool high = mHigh != std::numeric_limits<T>::max() || mHighOpen;
-        if (low && high)
+        if (low && high) {
             return std::format("{}{}..{}{}", mLow, mLowOpen ? "<" : "", mHighOpen ? "<" : "", mHigh);
-        if (low)
+        }
+        if (low) {
             return std::format("{}{}", mLowOpen ? ">" : ">=", mLow);
-        if (high)
+        }
+        if (high) {
             return std::format("{}{}", mHighOpen ? "<" : "<=", mHigh);
+        }
         return "number";
     }
 };
@@ -79,10 +82,11 @@ public:
         namespace bpo = boost::program_options;
         const std::string& text = bpo::validators::get_single_string(tokens);
         const std::optional<T> read = numberOf<T>(text);
-        if (!read.has_value() || !mRange.holds(*read))
+        if (!read.has_value() || !mRange.holds(*read)) {
             // Boost's error, whose copy may throw as Boost wrote it.
             // NOLINTNEXTLINE(bugprone-exception-copy-constructor-throws)
             throw notANumber(text);
+        }
 
         value = *read;
     }

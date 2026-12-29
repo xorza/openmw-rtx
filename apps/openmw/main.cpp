@@ -76,8 +76,9 @@ bool parseOptions(std::int32_t argc, char** argv, OMW::Engine& engine, Files::Co
     // This call to u8string is redundant, but required to build on MSVC 14.26 due to implementation bugs.
     Files::PathContainer::value_type local(
         variables["data-local"].as<Files::MaybeQuotedPathContainer::value_type>().u8string());
-    if (!local.empty())
+    if (!local.empty()) {
         dataDirs.push_back(std::move(local));
+    }
 
     // This call to u8string is redundant, but required to build on MSVC 14.26 due to implementation bugs.
     engine.setResourceDir(variables["resources"].as<Files::MaybeQuotedPath>().u8string());
@@ -118,8 +119,9 @@ bool parseOptions(std::int32_t argc, char** argv, OMW::Engine& engine, Files::Co
     // startup-settings
     engine.setCell(variables["start"].as<std::string>());
     engine.setSkipMenu(variables["skip-menu"].as<bool>(), variables["new-game"].as<bool>());
-    if (!variables["skip-menu"].as<bool>() && variables["new-game"].as<bool>())
+    if (!variables["skip-menu"].as<bool>() && variables["new-game"].as<bool>()) {
         Log(Debug::Warning) << "Warning: new-game used without skip-menu -> ignoring it";
+    }
 
     // scripts
     engine.setCompileAll(variables["script-all"].as<bool>());
@@ -144,8 +146,9 @@ class OSGLogHandler : public osg::NotifyHandler
     void notify(osg::NotifySeverity severity, const char* msg) override {
         // Copy, because osg logging is not thread safe.
         std::string msgCopy(msg);
-        if (msgCopy.empty())
+        if (msgCopy.empty()) {
             return;
+        }
 
         const Debug::Level level = [&] {
             switch (severity) {
@@ -164,13 +167,14 @@ class OSGLogHandler : public osg::NotifyHandler
             }
         }();
         std::string_view s(msgCopy);
-        if (s.size() < 1024)
+        if (s.size() < 1024) {
             Log(level) << (s.back() == '\n' ? s.substr(0, s.size() - 1) : s);
-        else {
+        } else {
             while (!s.empty()) {
                 std::size_t lineSize = 1;
-                while (lineSize < s.size() && s[lineSize - 1] != '\n')
+                while (lineSize < s.size() && s[lineSize - 1] != '\n') {
                     lineSize++;
+                }
                 Log(level) << s.substr(0, s[lineSize - 1] == '\n' ? lineSize - 1 : lineSize);
                 s = s.substr(lineSize);
             }
@@ -189,8 +193,9 @@ std::int32_t runApplication(std::int32_t argc, char* argv[]) {
 
     engine->setRecastMaxLogLevel(Debug::getRecastMaxLogLevel());
 
-    if (parseOptions(argc, argv, *engine, cfgMgr))
+    if (parseOptions(argc, argv, *engine, cfgMgr)) {
         engine->go();
+    }
 
     return 0;
 }

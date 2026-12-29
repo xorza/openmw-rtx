@@ -19,10 +19,12 @@ enum class CloudRow
 };
 
 inline CloudRow cloudRowOf(const std::size_t index) {
-    if (index >= 49 && index <= 64)
+    if (index >= 49 && index <= 64) {
         return CloudRow::Bottom;
-    if (index >= 33 && index <= 48)
+    }
+    if (index >= 33 && index <= 48) {
         return CloudRow::Second;
+    }
     return CloudRow::Upper;
 }
 

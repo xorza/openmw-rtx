@@ -31,8 +31,9 @@ class OpJournal : public Interpreter::Opcode0
 public:
     void execute(Interpreter::Runtime& runtime) override {
         MWWorld::Ptr ptr = R()(runtime, false); // required=false
-        if (ptr.isEmpty())
+        if (ptr.isEmpty()) {
             ptr = MWBase::Environment::get().getWorld()->getPlayerPtr();
+        }
 
         ESM::RefId quest = ESM::RefId::stringRefId(runtime.getStringLiteral(runtime[0].mInteger));
         runtime.pop();
@@ -44,8 +45,9 @@ public:
         try {
             MWBase::Environment::get().getJournal()->addEntry(quest, index, ptr);
         } catch (...) {
-            if (MWBase::Environment::get().getJournal()->getJournalIndex(quest) < index)
+            if (MWBase::Environment::get().getJournal()->getJournalIndex(quest) < index) {
                 MWBase::Environment::get().getJournal()->setJournalIndex(quest, index);
+            }
         }
     }
 };
@@ -89,8 +91,9 @@ public:
         for (const auto& dialogue : dialogues) {
             if (dialogue.mType == ESM::Dialogue::Type::Journal) {
                 for (const auto& journalInfo : dialogue.mInfo) {
-                    if (journalInfo.mQuestStatus != ESM::DialInfo::QS_Name)
+                    if (journalInfo.mQuestStatus != ESM::DialInfo::QS_Name) {
                         journal->addEntry(dialogue.mId, journalInfo.mData.mJournalIndex, playerPtr);
+                    }
                 }
             } else if (dialogue.mType == ESM::Dialogue::Type::Topic) {
                 for (const auto& topicInfo : dialogue.mInfo) {
@@ -145,8 +148,9 @@ public:
     void execute(Interpreter::Runtime& runtime) override {
         MWWorld::Ptr ptr = R()(runtime);
 
-        if (!ptr.getRefData().isEnabled())
+        if (!ptr.getRefData().isEnabled()) {
             return;
+        }
 
         if (!ptr.getClass().isActor()) {
             const std::string error = "Warning: \"forcegreeting\" command works only for actors.";
@@ -157,12 +161,14 @@ public:
 
         bool greetWerewolves = false;
         const ESM::RefId& script = ptr.getClass().getScript(ptr);
-        if (!script.empty())
+        if (!script.empty()) {
             greetWerewolves = ptr.getRefData().getLocals().hasVar(script, "allowwerewolfforcegreeting");
+        }
 
         const MWWorld::Ptr& player = MWBase::Environment::get().getWorld()->getPlayerPtr();
-        if (player.getClass().getNpcStats(player).isWerewolf() && !greetWerewolves)
+        if (player.getClass().getNpcStats(player).isWerewolf() && !greetWerewolves) {
             return;
+        }
 
         MWBase::Environment::get().getWindowManager()->pushGuiMode(MWGui::GM_Dialogue, ptr);
     }

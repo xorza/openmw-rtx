@@ -57,11 +57,14 @@ std::uint32_t roomFor(std::uint32_t count) {
 /// Hands `visit` the flat index and the coordinates of every cell in `box`.
 template <typename Visit>
 void forEachCell(const CellBox& box, const osg::Vec3ui& size, Visit visit) {
-    for (std::uint32_t z = box.mLow.z(); z < box.mHigh.z(); ++z)
-        for (std::uint32_t y = box.mLow.y(); y < box.mHigh.y(); ++y)
-            for (std::uint32_t x = box.mLow.x(); x < box.mHigh.x(); ++x)
+    for (std::uint32_t z = box.mLow.z(); z < box.mHigh.z(); ++z) {
+        for (std::uint32_t y = box.mLow.y(); y < box.mHigh.y(); ++y) {
+            for (std::uint32_t x = box.mLow.x(); x < box.mHigh.x(); ++x) {
                 visit(Rtx::LightCellIndex(Rtx::Shaders::lightGridCell(x, y, z, size.x(), size.y())),
                     osg::Vec3ui(x, y, z));
+            }
+        }
+    }
 }
 
 /// In double, as the bounds are: a lamp's numbers are finite, and in float the distance from
@@ -108,8 +111,9 @@ void LightGrid::rebuild(std::span<const Light> lights) {
     for (std::size_t at = 0; at < lights.size(); ++at) {
         const Light& light = lights[at];
         const osg::Vec4f stood = binnedOn(light);
-        if (mBinnedOn[at] == stood)
+        if (mBinnedOn[at] == stood) {
             continue;
+        }
 
         if (!covers(light)) {
             build(lights);
@@ -122,8 +126,9 @@ void LightGrid::rebuild(std::span<const Light> lights) {
         if (box != mBoxes[at] || took != takes) {
             const auto index = static_cast<std::uint32_t>(at);
             forEachCell(mBoxes[at], mSize, [&](LightCellIndex cell, const osg::Vec3ui& cellAt) {
-                if (took != takes || !box.contains(cellAt))
+                if (took != takes || !box.contains(cellAt)) {
                     leave(cell, took, index);
+                }
             });
             mMoved.push_back(Moved{ .mIndex = index, .mFrom = mBoxes[at], .mTook = took != 0u });
         }
@@ -137,8 +142,9 @@ void LightGrid::rebuild(std::span<const Light> lights) {
         const bool rekeyed = moved.mTook != (takes != 0u);
         bool room = true;
         forEachCell(mBoxes[moved.mIndex], mSize, [&](LightCellIndex cell, const osg::Vec3ui& cellAt) {
-            if (room && (rekeyed || !moved.mFrom.contains(cellAt)))
+            if (room && (rekeyed || !moved.mFrom.contains(cellAt))) {
                 room = enter(cell, takes, moved.mIndex);
+            }
         });
         if (!room) {
             build(lights);
@@ -155,8 +161,9 @@ bool LightGrid::covers(const Light& light) const {
         // Asked so a number that is not one answers no, and the grid is made again around it.
         if (!(from - double{ light.mReach } >= 0.0
                 && from + double{ light.mReach }
-                    <= static_cast<double>(mSize[static_cast<std::uint32_t>(axis)]) * cell))
+                    <= static_cast<double>(mSize[static_cast<std::uint32_t>(axis)]) * cell)) {
             return false;
+        }
     }
     return true;
 }
@@ -164,8 +171,9 @@ bool LightGrid::covers(const Light& light) const {
 void LightGrid::build(std::span<const Light> lights) {
     mBinnedOn.clear();
     reserveGrowing(mBinnedOn, lights.size());
-    for (const Light& light : lights)
+    for (const Light& light : lights) {
         mBinnedOn.push_back(binnedOn(light));
+    }
 
     // In double, because the lamps' numbers are finite and their difference in float is not: a
     // lamp placed near the end of the range, which a corrupted record reads as easily as NaN,
@@ -206,19 +214,22 @@ void LightGrid::build(std::span<const Light> lights) {
                 std::max(low[axis] - spare * cell, double{ std::numeric_limits<float>::lowest() }));
         }
 
-        if (reachedCells > sMaxCells)
+        if (reachedCells > sMaxCells) {
             continue;
+        }
 
         // Each lamp's box once, for the budget, the count and the fill alike, and kept for the
         // frames after.
         mBoxes.clear();
         std::size_t entries = 0;
-        for (const Light& light : lights)
+        for (const Light& light : lights) {
             entries += mBoxes.emplace_back(boxAround(light.mPosition, light.mReach, mOrigin, mInverseCell, mSize))
                            .getCount();
+        }
 
-        if (entries <= sMaxEntries || reachedCells == 1)
+        if (entries <= sMaxEntries || reachedCells == 1) {
             break;
+        }
     }
 
     fill();
@@ -282,8 +293,9 @@ bool LightGrid::enter(const LightCellIndex cell, std::uint32_t key, std::uint32_
     std::uint32_t& room = mRooms[2 * std::size_t{ cell.at() } + key];
     if (held.mCount[static_cast<std::int32_t>(key)] == room) {
         const std::uint32_t grown = std::max(2 * room, roomFor(1));
-        if (mEnd + grown > mList.size())
+        if (mEnd + grown > mList.size()) {
             return false;
+        }
 
         std::copy_n(mList.begin() + held.mFirst[static_cast<std::int32_t>(key)],
             held.mCount[static_cast<std::int32_t>(key)], mList.begin() + mEnd);

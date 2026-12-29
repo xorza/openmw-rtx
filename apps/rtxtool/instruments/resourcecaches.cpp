@@ -35,8 +35,9 @@ std::vector<NamedCacheStats> readResourceCaches(const Resource::ResourceSystem& 
     std::vector<NamedCacheStats> caches;
     const osg::Stats::AttributeMap& reported = std::as_const(*stats).getAttributeMap(frame);
     for (const auto& [name, value] : reported) {
-        if (!name.ends_with(sLoaded) || value <= 0.0)
+        if (!name.ends_with(sLoaded) || value <= 0.0) {
             continue;
+        }
         const std::string prefix = name.substr(0, name.size() - sLoaded.size());
         caches.push_back(NamedCacheStats{ .mName = prefix,
             .mStats = Resource::CacheStats{ .mSize = attribute(*stats, frame, prefix + " Count"),
@@ -123,8 +124,9 @@ std::string describeCaches(const CachesHeld& held, const CacheAsks& asked) {
             cache.mName, cache.mLoaded, cache.mReloaded, cache.mAsks, cache.mCoalesced,
             Rtx::mebibytes(holds == held.mResources.end() ? 0 : holds->mBytes));
     }
-    if (out.empty())
+    if (out.empty()) {
         out = "no cache loaded anything; ";
+    }
     return out
         + std::format(
             "the navigator's tiles {} found of {} asks, {} read from their store and {} handed to it, holds "

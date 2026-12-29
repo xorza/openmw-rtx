@@ -24,18 +24,23 @@ void convertPCDT(const PCDT& pcdt, ESM::Player& out, std::vector<ESM::RefId>& ou
         faction.mReputation = essFaction.mReputation;
         out.mObject.mNpcStats.mFactions[ESM::RefId::stringRefId(essFaction.mFactionName.toString())] = faction;
     }
-    for (std::size_t i = 0; i < out.mObject.mNpcStats.mSpecIncreases.size(); ++i)
+    for (std::size_t i = 0; i < out.mObject.mNpcStats.mSpecIncreases.size(); ++i) {
         out.mObject.mNpcStats.mSpecIncreases[i] = pcdt.mPNAM.mSpecIncreases[i];
-    for (std::int32_t i = 0; i < ESM::Attribute::Length; ++i)
+    }
+    for (std::int32_t i = 0; i < ESM::Attribute::Length; ++i) {
         out.mObject.mNpcStats.mSkillIncrease[ESM::Attribute::indexToRefId(i)] = pcdt.mPNAM.mSkillIncreases[i];
-    for (std::int32_t i = 0; i < ESM::Skill::Length; ++i)
+    }
+    for (std::int32_t i = 0; i < ESM::Skill::Length; ++i) {
         out.mObject.mNpcStats.mSkills[ESM::Skill::indexToRefId(i)].mProgress = pcdt.mPNAM.mSkillProgress[i];
+    }
     out.mObject.mNpcStats.mLevelProgress = static_cast<std::int32_t>(pcdt.mPNAM.mLevelProgress);
 
-    if (pcdt.mPNAM.mPlayerFlags & PCDT::PlayerFlags_WeaponDrawn)
+    if (pcdt.mPNAM.mPlayerFlags & PCDT::PlayerFlags_WeaponDrawn) {
         out.mObject.mCreatureStats.mDrawState = 1;
-    if (pcdt.mPNAM.mPlayerFlags & PCDT::PlayerFlags_SpellDrawn)
+    }
+    if (pcdt.mPNAM.mPlayerFlags & PCDT::PlayerFlags_SpellDrawn) {
         out.mObject.mCreatureStats.mDrawState = 2;
+    }
 
     firstPersonCam = !(pcdt.mPNAM.mPlayerFlags & PCDT::PlayerFlags_ThirdPerson);
     teleportingEnabled = !(pcdt.mPNAM.mPlayerFlags & PCDT::PlayerFlags_TeleportingDisabled);

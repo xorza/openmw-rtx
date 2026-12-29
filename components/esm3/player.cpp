@@ -18,12 +18,14 @@ void Player::load(ESMReader& esm) {
     esm.getHNT("LKEP", mLastKnownExteriorPosition);
 
     mHasMark = esm.getOptionalComposite("MARK", mMarkedPosition);
-    if (mHasMark)
+    if (mHasMark) {
         mMarkedCell = esm.getCellId();
+    }
 
     // Automove, no longer used.
-    if (esm.isNextSub("AMOV"))
+    if (esm.isNextSub("AMOV")) {
         esm.skipHSub();
+    }
 
     mBirthsign = esm.getHNRefId("SIGN");
 
@@ -47,23 +49,27 @@ void Player::load(ESMReader& esm) {
             for (std::int32_t i = 0; i < ESM::Attribute::Length; ++i) {
                 StatState<float> attribute;
                 attribute.load(esm, intFallback);
-                if (clearModified)
+                if (clearModified) {
                     attribute.mMod = 0.f;
+                }
                 const ESM::RefId id = ESM::Attribute::indexToRefId(i);
                 mSaveAttributes[id] = attribute.mBase + attribute.mMod - attribute.mDamage;
-                if (mObject.mNpcStats.mIsWerewolf)
+                if (mObject.mNpcStats.mIsWerewolf) {
                     mObject.mCreatureStats.mAttributes[id] = attribute;
+                }
             }
             for (std::int32_t i = 0; i < ESM::Skill::Length; ++i) {
                 StatState<float> skill;
                 skill.load(esm, intFallback);
-                if (clearModified)
+                if (clearModified) {
                     skill.mMod = 0.f;
+                }
                 const ESM::RefId id = ESM::Skill::indexToRefId(i);
                 mSaveSkills[id] = skill.mBase + skill.mMod - skill.mDamage;
                 if (mObject.mNpcStats.mIsWerewolf) {
-                    if (id == ESM::Skill::Acrobatics)
+                    if (id == ESM::Skill::Acrobatics) {
                         mSetWerewolfAcrobatics = mObject.mNpcStats.mSkills[id].mBase != skill.mBase;
+                    }
                     mObject.mNpcStats.mSkills[id] = skill;
                 }
             }
@@ -72,12 +78,14 @@ void Player::load(ESMReader& esm) {
         mSetWerewolfAcrobatics = false;
         float saveAttributes[ESM::Attribute::Length];
         esm.getHNT(saveAttributes, "WWAT");
-        for (std::int32_t i = 0; i < ESM::Attribute::Length; ++i)
+        for (std::int32_t i = 0; i < ESM::Attribute::Length; ++i) {
             mSaveAttributes[ESM::Attribute::indexToRefId(i)] = saveAttributes[i];
+        }
         float saveSkills[ESM::Skill::Length];
         esm.getHNT(saveSkills, "WWSK");
-        for (std::int32_t i = 0; i < ESM::Skill::Length; ++i)
+        for (std::int32_t i = 0; i < ESM::Skill::Length; ++i) {
             mSaveSkills[ESM::Skill::indexToRefId(i)] = saveSkills[i];
+        }
     } else {
         mSetWerewolfAcrobatics = false;
         while (esm.isNextSub("WWAT")) {
@@ -123,18 +131,20 @@ void Player::save(ESMWriter& esm) const {
         float saveAttributes[ESM::Attribute::Length];
         for (std::int32_t i = 0; i < ESM::Attribute::Length; ++i) {
             const auto it = mSaveAttributes.find(ESM::Attribute::indexToRefId(i));
-            if (it != mSaveAttributes.end())
+            if (it != mSaveAttributes.end()) {
                 saveAttributes[i] = it->second;
-            else
+            } else {
                 saveAttributes[i] = 0.f;
+            }
         }
         float saveSkills[ESM::Skill::Length];
         for (std::int32_t i = 0; i < ESM::Skill::Length; ++i) {
             const auto it = mSaveSkills.find(ESM::Skill::indexToRefId(i));
-            if (it != mSaveSkills.end())
+            if (it != mSaveSkills.end()) {
                 saveSkills[i] = it->second;
-            else
+            } else {
                 saveSkills[i] = 0.f;
+            }
         }
         esm.writeHNT("WWAT", saveAttributes);
         esm.writeHNT("WWSK", saveSkills);

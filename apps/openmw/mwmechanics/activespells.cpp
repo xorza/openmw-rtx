@@ -33,16 +33,18 @@ bool merge(std::vector<ESM::ActiveEffect>& present, const std::vector<ESM::Activ
             return pEffect.mEffectIndex == qEffect.mEffectIndex;
         }) != present.end();
     });
-    if (problem != queued.end())
+    if (problem != queued.end()) {
         return false;
+    }
     present.insert(present.end(), queued.begin(), queued.end());
     return true;
 }
 
 void addEffects(std::vector<ESM::ActiveEffect>& effects, const ESM::EffectList& list, bool ignoreResistances = false) {
     for (const auto& enam : list.mList) {
-        if (enam.mData.mRange != ESM::RT_Self)
+        if (enam.mData.mRange != ESM::RT_Self) {
             continue;
+        }
         ESM::ActiveEffect effect;
         effect.mEffectId = enam.mData.mEffectID;
         effect.mArg = MWMechanics::EffectKey(enam.mData).mArg;
@@ -51,8 +53,9 @@ void addEffects(std::vector<ESM::ActiveEffect>& effects, const ESM::EffectList& 
         effect.mMaxMagnitude = static_cast<float>(enam.mData.mMagnMax);
         effect.mEffectIndex = static_cast<std::int32_t>(enam.mIndex);
         effect.mFlags = ESM::ActiveEffect::Flag_None;
-        if (ignoreResistances)
+        if (ignoreResistances) {
             effect.mFlags |= ESM::ActiveEffect::Flag_Ignore_Resistances;
+        }
         effect.mDuration = -1;
         effect.mTimeLeft = -1;
         effects.emplace_back(effect);
@@ -93,8 +96,9 @@ ActiveSpells::ActiveSpellParams::ActiveSpellParams(
     // NOLINTNEXTLINE(bugprone-invalid-enum-default-initialization)
     , mFlags()
     , mWorsenings(-1) {
-    if (!caster.isEmpty() && caster.getClass().isActor())
+    if (!caster.isEmpty() && caster.getClass().isActor()) {
         mCaster = caster.getCellRef().getRefNum();
+    }
 }
 
 ActiveSpells::ActiveSpellParams::ActiveSpellParams(
@@ -108,8 +112,9 @@ ActiveSpells::ActiveSpellParams::ActiveSpellParams(
     , mWorsenings(-1) {
     assert(spell->mData.mType != ESM::Spell::ST_Spell && spell->mData.mType != ESM::Spell::ST_Power);
     setFlag(ESM::ActiveSpells::Flag_SpellStore);
-    if (spell->mData.mType == ESM::Spell::ST_Ability)
+    if (spell->mData.mType == ESM::Spell::ST_Ability) {
         setFlag(ESM::ActiveSpells::Flag_AffectsBaseValues);
+    }
     addEffects(mEffects, spell->mEffects, ignoreResistances);
 }
 
@@ -167,8 +172,9 @@ void ActiveSpells::ActiveSpellParams::setFlag(ESM::ActiveSpells::Flags flag) {
 
 void ActiveSpells::ActiveSpellParams::worsen() {
     ++mWorsenings;
-    if (!mWorsenings)
+    if (!mWorsenings) {
         mNextWorsening = MWBase::Environment::get().getWorld()->getTimeStamp();
+    }
     mNextWorsening += CorprusStats::sWorseningPeriod;
 }
 
@@ -206,8 +212,9 @@ bool ActiveSpells::ActiveSpellParams::hasFlag(ESM::ActiveSpells::Flags flags) co
 }
 
 void ActiveSpells::update(const MWWorld::Ptr& ptr, float duration) {
-    if (mIterating)
+    if (mIterating) {
         return;
+    }
     auto& creatureStats = ptr.getClass().getCreatureStats(ptr);
     assert(&creatureStats.getActiveSpells() == this);
     IterationGuard guard{ *this };
@@ -216,15 +223,17 @@ void ActiveSpells::update(const MWWorld::Ptr& ptr, float duration) {
         if (spellIt->hasFlag(ESM::ActiveSpells::Flag_SpellStore)) {
             const ESM::Spell* spell
                 = MWBase::Environment::get().getESMStore()->get<ESM::Spell>().search(spellIt->mSourceSpellId);
-            if (spell && ptr.getClass().getCreatureStats(ptr).getSpells().hasSpell(spell))
+            if (spell && ptr.getClass().getCreatureStats(ptr).getSpells().hasSpell(spell)) {
                 ++spellIt;
-            else {
-                if (spell == nullptr)
+            } else {
+                if (spell == nullptr) {
                     Log(Debug::Error) << "Dropping non-existent active effect: " << spellIt->mSourceSpellId;
+                }
                 auto params = *spellIt;
                 spellIt = mSpells.erase(spellIt);
-                for (const auto& effect : params.mEffects)
+                for (const auto& effect : params.mEffects) {
                     onMagicEffectRemoved(ptr, params, effect);
+                }
                 applyPurges(ptr, &spellIt);
             }
             continue;
@@ -239,23 +248,27 @@ void ActiveSpells::update(const MWWorld::Ptr& ptr, float duration) {
                 effectIt = spellIt->mEffects.erase(effectIt);
                 onMagicEffectRemoved(ptr, *spellIt, effect);
                 removedSpell = applyPurges(ptr, &spellIt, &effectIt);
-                if (removedSpell)
+                if (removedSpell) {
                     break;
+                }
             } else {
                 ++effectIt;
             }
         }
-        if (removedSpell)
+        if (removedSpell) {
             continue;
-        if (spellIt->mEffects.empty())
+        }
+        if (spellIt->mEffects.empty()) {
             spellIt = mSpells.erase(spellIt);
-        else
+        } else {
             ++spellIt;
+        }
     }
 
     UpdateContext context(duration > 0.f);
-    for (const auto& spell : mQueue)
+    for (const auto& spell : mQueue) {
         addToSpells(ptr, spell, context);
+    }
     mQueue.clear();
 
     if (!creatureStats.isDead()) {
@@ -276,29 +289,34 @@ void ActiveSpells::update(const MWWorld::Ptr& ptr, float duration) {
             const auto world = MWBase::Environment::get().getWorld();
             for (std::int32_t slotIndex = 0; slotIndex < MWWorld::InventoryStore::Slots; slotIndex++) {
                 auto slot = store.getSlot(slotIndex);
-                if (slot == store.end())
+                if (slot == store.end()) {
                     continue;
+                }
                 const ESM::RefId& enchantmentId = slot->getClass().getEnchantment(*slot);
-                if (enchantmentId.empty())
+                if (enchantmentId.empty()) {
                     continue;
+                }
                 const ESM::Enchantment* enchantment = world->getStore().get<ESM::Enchantment>().search(enchantmentId);
-                if (enchantment == nullptr || enchantment->mData.mType != ESM::Enchantment::ConstantEffect)
+                if (enchantment == nullptr || enchantment->mData.mType != ESM::Enchantment::ConstantEffect) {
                     continue;
+                }
                 if (std::find_if(mSpells.begin(), mSpells.end(),
                         [&](const ActiveSpellParams& params) {
                             return params.mItem == slot->getCellRef().getRefNum()
                                 && params.hasFlag(ESM::ActiveSpells::Flag_Equipment)
                                 && params.mSourceSpellId == slot->getCellRef().getRefId();
                         })
-                    != mSpells.end())
+                    != mSpells.end()) {
                     continue;
+                }
                 // world->breakInvisibility leads to a stack overflow as it calls this method so just break
                 // invisibility manually
                 purgeEffect(ptr, ESM::MagicEffect::Invisibility);
                 applyPurges(ptr);
                 const bool added = initParams(ptr, ActiveSpellParams{ *slot, enchantment, ptr }, context);
-                if (added)
+                if (added) {
                     context.mUpdateSpellWindow = true;
+                }
             }
         }
     }
@@ -312,8 +330,9 @@ void ActiveSpells::update(const MWWorld::Ptr& ptr, float duration) {
 
     if (Settings::game().mClassicCalmSpellsBehavior) {
         ESM::RefId effect = ptr.getClass().isNpc() ? ESM::MagicEffect::CalmHumanoid : ESM::MagicEffect::CalmCreature;
-        if (creatureStats.getMagicEffects().getOrDefault(effect).getMagnitude() > 0.f)
+        if (creatureStats.getMagicEffects().getOrDefault(effect).getMagnitude() > 0.f) {
             creatureStats.getAiSequence().stopCombat();
+        }
     }
 
     if (ptr == player && context.mUpdateSpellWindow) {
@@ -343,9 +362,9 @@ bool ActiveSpells::updateActiveSpell(
             reflected.mData.mMagnMax = static_cast<std::int32_t>(it->mMaxMagnitude);
             reflected.mIndex = static_cast<std::uint32_t>(it->mEffectIndex);
             it = spellIt->mEffects.erase(it);
-        } else if (result.mType == MagicApplicationResult::Type::REMOVED)
+        } else if (result.mType == MagicApplicationResult::Type::REMOVED) {
             it = spellIt->mEffects.erase(it);
-        else {
+        } else {
             const MWWorld::Ptr player = MWMechanics::getPlayer();
             ++it;
             if (!context.mUpdatedEnemy && result.mShowHealth && caster == player && ptr != player) {
@@ -358,8 +377,9 @@ bool ActiveSpells::updateActiveSpell(
             }
         }
         removedSpell = applyPurges(ptr, &spellIt, &it);
-        if (removedSpell)
+        if (removedSpell) {
             break;
+        }
     }
     if (!reflectedEffects.empty()) {
         const ESM::Static* reflectStatic
@@ -374,8 +394,9 @@ bool ActiveSpells::updateActiveSpell(
         MWBase::Environment::get().getLuaManager()->applyMagicEffects(
             spellIt->mSourceSpellId, reflectCaster, spellIt->mItem, caster, reflectedEffects, true, true, false, true);
     }
-    if (removedSpell)
+    if (removedSpell) {
         return true;
+    }
 
     if (context.mEraseRemoved) {
         bool remove = false;
@@ -395,8 +416,9 @@ bool ActiveSpells::updateActiveSpell(
         if (remove) {
             auto params = *spellIt;
             spellIt = mSpells.erase(spellIt);
-            for (const auto& effect : params.mEffects)
+            for (const auto& effect : params.mEffects) {
                 onMagicEffectRemoved(ptr, params, effect);
+            }
             applyPurges(ptr, &spellIt);
             context.mUpdateSpellWindow = true;
             return true;
@@ -408,13 +430,15 @@ bool ActiveSpells::updateActiveSpell(
 
 bool ActiveSpells::initParams(const MWWorld::Ptr& ptr, const ActiveSpellParams& params, UpdateContext& context) {
     mSpells.emplace_back(params);
-    if (mSpells.back().getActiveSpellId().empty())
+    if (mSpells.back().getActiveSpellId().empty()) {
         mSpells.back().setActiveSpellId(MWBase::Environment::get().getESMStore()->generateId());
+    }
     auto it = mSpells.end();
     --it;
     // We instantly apply the effect with a duration of 0 so continuous effects can be purged before truly applying
-    if (context.mUpdate && updateActiveSpell(ptr, 0.f, it, context))
+    if (context.mUpdate && updateActiveSpell(ptr, 0.f, it, context)) {
         return false;
+    }
     return true;
 }
 
@@ -425,12 +449,15 @@ void ActiveSpells::addToSpells(const MWWorld::Ptr& ptr, const ActiveSpellParams&
                 && spell.mItem == existing.mItem;
         });
         if (found != mSpells.end()) {
-            if (!spell.hasFlag(ESM::ActiveSpells::Flag_Temporary))
+            if (!spell.hasFlag(ESM::ActiveSpells::Flag_Temporary)) {
                 return;
-            if (merge(found->mEffects, spell.mEffects))
+            }
+            if (merge(found->mEffects, spell.mEffects)) {
                 return;
-            for (auto& effect : found->mEffects)
+            }
+            for (auto& effect : found->mEffects) {
                 effect.mTimeLeft = 0.f;
+            }
         }
     }
     initParams(ptr, spell, context);
@@ -448,9 +475,11 @@ ActiveSpells::TIterator ActiveSpells::end() const {
 }
 
 ActiveSpells::TIterator ActiveSpells::getActiveSpellById(const ESM::RefId& id) {
-    for (auto it = begin(); it != end(); it++)
-        if (it->getActiveSpellId() == id)
+    for (auto it = begin(); it != end(); it++) {
+        if (it->getActiveSpellId() == id) {
             return it;
+        }
+    }
     return end();
 }
 
@@ -461,8 +490,9 @@ bool ActiveSpells::isSpellActive(const ESM::RefId& id) const {
 
 bool ActiveSpells::isEnchantmentActive(const ESM::RefId& id) const {
     const auto& store = MWBase::Environment::get().getESMStore();
-    if (store->get<ESM::Enchantment>().search(id) == nullptr)
+    if (store->get<ESM::Enchantment>().search(id) == nullptr) {
         return false;
+    }
 
     return std::find_if(mSpells.begin(), mSpells.end(), [&](const auto& spell) { return spell.getEnchantment() == id; })
         != mSpells.end();
@@ -513,10 +543,12 @@ bool ActiveSpells::applyPurges(const MWWorld::Ptr& ptr, std::list<ActiveSpellPar
                                 *currentSpell = spellIt;
                                 removedCurrentSpell = true;
                             }
-                            for (const auto& effect : params.mEffects)
+                            for (const auto& effect : params.mEffects) {
                                 onMagicEffectRemoved(ptr, params, effect);
-                        } else
+                            }
+                        } else {
                             ++spellIt;
+                        }
                     } else {
                         static_assert(std::is_same_v<T, EffectPredicate>, "Non-exhaustive visitor");
                         for (auto effectIt = spellIt->mEffects.begin(); effectIt != spellIt->mEffects.end();) {
@@ -524,15 +556,18 @@ bool ActiveSpells::applyPurges(const MWWorld::Ptr& ptr, std::list<ActiveSpellPar
                                 auto effect = *effectIt;
                                 if (isCurrentSpell && currentEffect) {
                                     auto distance = std::distance(spellIt->mEffects.begin(), *currentEffect);
-                                    if (effectIt <= *currentEffect)
+                                    if (effectIt <= *currentEffect) {
                                         distance--;
+                                    }
                                     effectIt = spellIt->mEffects.erase(effectIt);
                                     *currentEffect = spellIt->mEffects.begin() + distance;
-                                } else
+                                } else {
                                     effectIt = spellIt->mEffects.erase(effectIt);
+                                }
                                 onMagicEffectRemoved(ptr, *spellIt, effect);
-                            } else
+                            } else {
                                 ++effectIt;
+                            }
                         }
                         ++spellIt;
                     }
@@ -554,10 +589,12 @@ void ActiveSpells::removeEffectsByActiveSpellId(const MWWorld::Ptr& ptr, const E
 void ActiveSpells::purgeEffect(const MWWorld::Ptr& ptr, ESM::RefId effectId, ESM::RefId effectArg) {
     purge(
         [=](const ActiveSpellParams&, const ESM::ActiveEffect& effect) {
-            if (!(effect.mFlags & ESM::ActiveEffect::Flag_Applied))
+            if (!(effect.mFlags & ESM::ActiveEffect::Flag_Applied)) {
                 return false;
-            if (effectArg.empty())
+            }
+            if (effectArg.empty()) {
                 return effect.mEffectId == effectId;
+            }
             return effect.mEffectId == effectId && effect.getSkillOrAttribute() == effectArg;
         },
         ptr);
@@ -574,34 +611,40 @@ void ActiveSpells::clear(const MWWorld::Ptr& ptr) {
 
 void ActiveSpells::skipWorsenings(double hours) {
     for (auto& spell : mSpells) {
-        if (spell.mWorsenings >= 0)
+        if (spell.mWorsenings >= 0) {
             spell.mNextWorsening += hours;
+        }
     }
 }
 
 void ActiveSpells::writeState(ESM::ActiveSpells& state) const {
-    for (const auto& spell : mSpells)
+    for (const auto& spell : mSpells) {
         state.mSpells.emplace_back(spell.toEsm());
-    for (const auto& spell : mQueue)
+    }
+    for (const auto& spell : mQueue) {
         state.mQueue.emplace_back(spell.toEsm());
+    }
 }
 
 void ActiveSpells::readState(const ESM::ActiveSpells& state) {
     for (const ESM::ActiveSpells::ActiveSpellParams& spell : state.mSpells) {
         mSpells.emplace_back(ActiveSpellParams{ spell });
         // Generate ID for older saves that didn't have any.
-        if (mSpells.back().getActiveSpellId().empty())
+        if (mSpells.back().getActiveSpellId().empty()) {
             mSpells.back().setActiveSpellId(MWBase::Environment::get().getESMStore()->generateId());
+        }
     }
-    for (const ESM::ActiveSpells::ActiveSpellParams& spell : state.mQueue)
+    for (const ESM::ActiveSpells::ActiveSpellParams& spell : state.mQueue) {
         mQueue.emplace_back(ActiveSpellParams{ spell });
+    }
     if (state.mActorIdConverter) {
         const auto convertSummons = [converter = state.mActorIdConverter](auto& collection) {
             for (ActiveSpellParams& params : collection) {
                 converter->convert(params.mCaster, static_cast<std::int32_t>(params.mCaster.mIndex));
                 for (ESM::ActiveEffect& effect : params.mEffects) {
-                    if (auto* refNum = std::get_if<ESM::RefNum>(&effect.mArg))
+                    if (auto* refNum = std::get_if<ESM::RefNum>(&effect.mArg)) {
                         converter->convert(*refNum, static_cast<std::int32_t>(refNum->mIndex));
+                    }
                 }
             }
         };

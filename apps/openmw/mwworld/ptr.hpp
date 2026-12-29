@@ -37,16 +37,18 @@ public:
     // Note 2: Life is not easy and full of surprises. For example
     //         prison marker reuses ESM::Door record. Player is ESM::NPC.
     std::uint32_t getType() const {
-        if (mRef != nullptr)
+        if (mRef != nullptr) {
             return mRef->getType();
+        }
         throw std::runtime_error("Can't get type name from an empty object.");
     }
 
     std::string_view getTypeDescription() const { return mRef ? mRef->getTypeDescription() : "nullptr"; }
 
     const Class& getClass() const {
-        if (mRef != nullptr)
+        if (mRef != nullptr) {
             return *(mRef->mClass);
+        }
         throw std::runtime_error("Cannot get class of an empty object");
     }
 
@@ -56,8 +58,9 @@ public:
     }
 
     LiveCellRefBaseType* getBase() const {
-        if (!mRef)
+        if (!mRef) {
             throw std::runtime_error("Can't access cell ref pointed to by null Ptr");
+        }
         return mRef;
     }
 
@@ -93,8 +96,9 @@ public:
     }
 
     std::string toString() const {
-        if (mRef == nullptr)
+        if (mRef == nullptr) {
             return "null object";
+        }
         std::string result = mRef->isDeleted() ? "deleted object" : "object";
         result += mRef->mRef.getRefNum().toString();
         result += " (";

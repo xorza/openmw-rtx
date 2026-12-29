@@ -19,8 +19,9 @@ NavigatorImpl::NavigatorImpl(
     , mNavMeshManager(mSettings, std::move(store), budget) {}
 
 bool NavigatorImpl::addAgent(const AgentBounds& agentBounds) {
-    if (!isSupportedAgentBounds(mSettings.mRecast, agentBounds))
+    if (!isSupportedAgentBounds(mSettings.mRecast, agentBounds)) {
         return false;
+    }
     ++mAgents[agentBounds];
     mNavMeshManager.addAgent(agentBounds);
     return true;
@@ -28,10 +29,12 @@ bool NavigatorImpl::addAgent(const AgentBounds& agentBounds) {
 
 void NavigatorImpl::removeAgent(const AgentBounds& agentBounds) {
     const auto it = mAgents.find(agentBounds);
-    if (it == mAgents.end())
+    if (it == mAgents.end()) {
         return;
-    if (it->second > 0)
+    }
+    if (it->second > 0) {
         --it->second;
+    }
 }
 
 void NavigatorImpl::updateBounds(ESM::RefId worldspace, const std::optional<CellGridBounds>& cellGridBounds,
@@ -74,8 +77,9 @@ void NavigatorImpl::updateObject(
     mNavMeshManager.updateObject(id, transform, AreaType_ground, guard);
     if (const btCollisionShape* const avoidShape = shapes.mShapeInstance->mAvoidCollisionShape.get()) {
         const ObjectId avoidId(avoidShape);
-        if (mNavMeshManager.updateObject(avoidId, transform, AreaType_null, guard))
+        if (mNavMeshManager.updateObject(avoidId, transform, AreaType_null, guard)) {
             updateAvoidShapeId(id, avoidId, guard);
+        }
     }
 }
 
@@ -91,11 +95,13 @@ void NavigatorImpl::settle(const std::chrono::nanoseconds elapsed, const UpdateG
 void NavigatorImpl::removeObject(const ObjectId id, const UpdateGuard* guard) {
     mNavMeshManager.removeObject(id, guard);
     const auto avoid = mAvoidIds.find(id);
-    if (avoid != mAvoidIds.end())
+    if (avoid != mAvoidIds.end()) {
         mNavMeshManager.removeObject(avoid->second, guard);
+    }
     const auto water = mWaterIds.find(id);
-    if (water != mWaterIds.end())
+    if (water != mWaterIds.end()) {
         mNavMeshManager.removeObject(water->second, guard);
+    }
     mNavMeshManager.removeOffMeshConnections(id);
 }
 
@@ -175,10 +181,11 @@ void NavigatorImpl::updateId(
 
 void NavigatorImpl::removeUnusedNavMeshes() {
     for (auto it = mAgents.begin(); it != mAgents.end();) {
-        if (it->second == 0 && mNavMeshManager.reset(it->first))
+        if (it->second == 0 && mNavMeshManager.reset(it->first)) {
             it = mAgents.erase(it);
-        else
+        } else {
             ++it;
+        }
     }
 }
 

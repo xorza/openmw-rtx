@@ -23,8 +23,9 @@ void InventoryState::load(ESMReader& esm) {
         state.mRef.loadId(esm, true);
         state.load(esm);
 
-        if (state.mRef.mCount == 0)
+        if (state.mRef.mCount == 0) {
             continue;
+        }
 
         mItems.push_back(state);
     }
@@ -38,11 +39,13 @@ void InventoryState::load(ESMReader& esm) {
         state.load(esm);
 
         // Update content file index if load order was changed.
-        if (!esm.applyContentFileMapping(state.mRef.mRefNum))
+        if (!esm.applyContentFileMapping(state.mRef.mRefNum)) {
             state.mRef.mRefNum = FormId(); // content file removed; unset refnum, but keep object.
+        }
 
-        if (state.mRef.mCount == 0)
+        if (state.mRef.mCount == 0) {
             continue;
+        }
 
         mItems.push_back(state);
     }
@@ -96,10 +99,11 @@ void InventoryState::load(ESMReader& esm) {
 
     std::uint32_t selectedEnchantItem = sInvalidSlot;
     esm.getHNOT(selectedEnchantItem, "SELE");
-    if (selectedEnchantItem == sInvalidSlot)
+    if (selectedEnchantItem == sInvalidSlot) {
         mSelectedEnchantItem.reset();
-    else
+    } else {
         mSelectedEnchantItem = selectedEnchantItem;
+    }
 
     // Old saves had restocking levelled items in a special map
     // This turns items from that map into negative quantities
@@ -107,8 +111,9 @@ void InventoryState::load(ESMReader& esm) {
         const ESM::RefId& id = entry.first.first;
         const std::int32_t count = entry.second;
         for (auto& item : mItems) {
-            if (item.mRef.mCount == count && id == item.mRef.mRefID)
+            if (item.mRef.mCount == count && id == item.mRef.mRefID) {
                 item.mRef.mCount = -count;
+            }
         }
     }
 }
@@ -142,8 +147,9 @@ void InventoryState::save(ESMWriter& esm) const {
         esm.endRecord("EQIP");
     }
 
-    if (mSelectedEnchantItem)
+    if (mSelectedEnchantItem) {
         esm.writeHNT("SELE", *mSelectedEnchantItem);
+    }
 }
 
 } // namespace ESM

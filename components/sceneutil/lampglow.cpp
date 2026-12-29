@@ -40,8 +40,9 @@ bool isLit(const auto& colour) {
 /// Whether any vertex is coloured, in either of the two formats `NifOsg::Loader` keeps colours in.
 bool anyIsLit(const osg::Array* colours) {
     const auto lit = [](const auto& colour) { return isLit(colour); };
-    if (const auto* floats = dynamic_cast<const osg::Vec4Array*>(colours))
+    if (const auto* floats = dynamic_cast<const osg::Vec4Array*>(colours)) {
         return std::ranges::any_of(*floats, lit);
+    }
     const auto* bytes = dynamic_cast<const osg::Vec4ubArray*>(colours);
     return bytes != nullptr && std::ranges::any_of(*bytes, lit);
 }
@@ -53,8 +54,9 @@ bool emits(const osg::NodePath& path, const osg::Geometry& geometry) {
         const osg::StateSet* state = node->getStateSet();
         const osg::StateAttribute* stated
             = state != nullptr ? state->getAttribute(osg::StateAttribute::MATERIAL) : nullptr;
-        if (stated == nullptr)
+        if (stated == nullptr) {
             continue;
+        }
 
         if (const auto* own = dynamic_cast<const Material*>(stated)) {
             const bool painted = own->getVertexColorMode() == VertexColorModes::Emission;
@@ -75,30 +77,36 @@ public:
         , mAnchor(anchor) {}
 
     void apply(osg::Node& node) override {
-        if (!hidden(node))
+        if (!hidden(node)) {
             traverse(node);
+        }
     }
 
     void apply(osg::Geometry& geometry) override {
         const auto* vertices = dynamic_cast<const osg::Vec3Array*>(geometry.getVertexArray());
-        if (hidden(geometry) || vertices == nullptr)
+        if (hidden(geometry) || vertices == nullptr) {
             return;
+        }
 
         const osg::Matrix place = under(getNodePath());
         osg::BoundingBoxf box;
-        for (const osg::Vec3f& vertex : *vertices)
+        for (const osg::Vec3f& vertex : *vertices) {
             box.expandBy(vertex * place);
-        if (!box.valid())
+        }
+        if (!box.valid()) {
             return;
+        }
 
-        if (emits(getNodePath(), geometry))
+        if (emits(getNodePath(), geometry)) {
             mGlowing.expandBy(box);
+        }
 
         // A flat sheet holds nothing inside it.
         const osg::Vec3f size = box._max - box._min;
         const bool holds = std::min({ size.x(), size.y(), size.z() }) > 0.0f && box.contains(mAnchor);
-        if (holds && (!mHolding.valid() || halfLongest(box) < halfLongest(mHolding)))
+        if (holds && (!mHolding.valid() || halfLongest(box) < halfLongest(mHolding))) {
             mHolding = box;
+        }
     }
 
     osg::BoundingBoxf mGlowing;
@@ -121,16 +129,19 @@ std::optional<float> glowRadiusOf(const osg::Node& model, const osg::Vec3f& anch
     const_cast<osg::Node&>(model).accept(visitor);
 
     const osg::BoundingBoxf& box = visitor.mGlowing.valid() ? visitor.mGlowing : visitor.mHolding;
-    if (!box.valid() || !(halfLongest(box) > 0.0f))
+    if (!box.valid() || !(halfLongest(box) > 0.0f)) {
         return std::nullopt;
+    }
     return halfLongest(box);
 }
 
 osg::Vec3f anchorUnder(const osg::Node& model, const osg::Node& light) {
     const osg::NodePathList paths = light.getParentalNodePaths(const_cast<osg::Node*>(&model));
-    for (const osg::NodePath& path : paths)
-        if (!path.empty() && path.front() == &model)
+    for (const osg::NodePath& path : paths) {
+        if (!path.empty() && path.front() == &model) {
             return osg::Vec3f() * under(path);
+        }
+    }
     return osg::Vec3f();
 }
 } // namespace SceneUtil

@@ -12,19 +12,22 @@ namespace Serialization
 template <class OSGVec>
 YAML::Node encodeOSGVec(const OSGVec& rhs) {
     YAML::Node node;
-    for (std::int32_t i = 0; i < OSGVec::num_components; ++i)
+    for (std::int32_t i = 0; i < OSGVec::num_components; ++i) {
         node.push_back(rhs.ptr()[i]);
+    }
 
     return node;
 }
 
 template <class OSGVec>
 bool decodeOSGVec(const YAML::Node& node, OSGVec& rhs) {
-    if (!node.IsSequence() || node.size() != OSGVec::num_components)
+    if (!node.IsSequence() || node.size() != OSGVec::num_components) {
         return false;
+    }
 
-    for (std::int32_t i = 0; i < OSGVec::num_components; ++i)
+    for (std::int32_t i = 0; i < OSGVec::num_components; ++i) {
         rhs.ptr()[i] = node[i].as<typename OSGVec::value_type>();
+    }
 
     return true;
 }

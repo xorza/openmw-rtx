@@ -110,7 +110,7 @@ TEST(RtxSourceIndexTest, twoThreadsFileAndFindAtOnce) {
     std::array<std::uint64_t, 2> found{};
     {
         std::array<std::jthread, 2> threads;
-        for (std::uint64_t at = 0; at < 2; ++at)
+        for (std::uint64_t at = 0; at < 2; ++at) {
             threads[at] = std::jthread([&, at] {
                 both.arrive_and_wait();
                 for (std::uint64_t record = 0; record < each; ++record) {
@@ -119,15 +119,18 @@ TEST(RtxSourceIndexTest, twoThreadsFileAndFindAtOnce) {
                     index.file(path, stamp, recordOf(stamp), 100);
                     const std::optional<SourceRecord> back = index.find(path, stamp, 100);
                     found[at] += back.has_value() && back->mFacts.mFile == recordOf(stamp).mFacts.mFile;
-                    if (record % 50 == 0)
+                    if (record % 50 == 0) {
                         std::ignore = index.serialise();
+                    }
                 }
             });
+        }
     }
     EXPECT_EQ(found, (std::array<std::uint64_t, 2>{ each, each }));
     EXPECT_EQ(index.size(), 2 * each);
-    for (std::uint64_t stamp = 0; stamp < 2 * each; ++stamp)
+    for (std::uint64_t stamp = 0; stamp < 2 * each; ++stamp) {
         expectSame(index.find("textures/" + std::to_string(stamp) + ".dds", stamp, 100), recordOf(stamp));
+    }
 }
 
 /// **A file's stamp stands for it once the file was last written two seconds before it was stamped**, the

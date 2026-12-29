@@ -60,8 +60,9 @@ MyGUI::ILayerItem* ScalingLayer::getLayerItemByPoint(std::int32_t left, std::int
 
 void ScalingLayer::screenToLayerCoords(std::int32_t& left, std::int32_t& top) const {
     float scale = getScaleFactor(mViewSize);
-    if (scale <= 0.f)
+    if (scale <= 0.f) {
         return;
+    }
 
     MyGUI::IntSize globalViewSize = MyGUI::RenderManager::getInstance().getViewSize();
 

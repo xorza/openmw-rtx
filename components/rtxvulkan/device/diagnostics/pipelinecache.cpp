@@ -112,13 +112,15 @@ void appendHex(std::string& name, std::span<const std::uint8_t> bytes) {
 /// `sweep` bounds the rest.
 std::filesystem::path cachePath(
     const PipelineCacheSpec& spec, const VkPhysicalDeviceProperties& properties, const Misc::DigestWords& shaders) {
-    if (spec.mDirectory.empty())
+    if (spec.mDirectory.empty()) {
         return {};
+    }
 
     std::error_code failed;
     std::filesystem::create_directories(spec.mDirectory, failed);
-    if (failed)
+    if (failed) {
         return {};
+    }
 
     std::array<std::uint8_t, sizeof(shaders)> digest{};
     std::memcpy(digest.data(), shaders.data(), digest.size());
@@ -135,25 +137,32 @@ std::filesystem::path cachePath(
 
 Result<void, std::string_view> PipelineCache::accepts(
     std::span<const std::byte> blob, const VkPhysicalDeviceProperties& properties) {
-    if (blob.size() < sHeaderBytes)
+    if (blob.size() < sHeaderBytes) {
         return Err{ sTooShort };
-    if (blob.size() > sMostBytes)
+    }
+    if (blob.size() > sMostBytes) {
         return Err{ sTooLong };
-    if (readWord(blob, 0) != sHeaderBytes || readWord(blob, sVersionAt) != VK_PIPELINE_CACHE_HEADER_VERSION_ONE)
+    }
+    if (readWord(blob, 0) != sHeaderBytes || readWord(blob, sVersionAt) != VK_PIPELINE_CACHE_HEADER_VERSION_ONE) {
         return Err{ "has no header of the one version Vulkan defines" };
-    if (readWord(blob, sVendorAt) != properties.vendorID)
+    }
+    if (readWord(blob, sVendorAt) != properties.vendorID) {
         return Err{ "was written for another vendor's device" };
-    if (readWord(blob, sDeviceAt) != properties.deviceID)
+    }
+    if (readWord(blob, sDeviceAt) != properties.deviceID) {
         return Err{ "was written for another device" };
-    if (std::memcmp(blob.data() + sUuidAt, properties.pipelineCacheUUID, VK_UUID_SIZE) != 0)
+    }
+    if (std::memcmp(blob.data() + sUuidAt, properties.pipelineCacheUUID, VK_UUID_SIZE) != 0) {
         return Err{ "was written by another driver build" };
+    }
 
     return {};
 }
 
 std::span<const std::byte> PipelineCache::Stored::getBlob() const {
-    if (mFile.empty())
+    if (mFile.empty()) {
         return {};
+    }
     return std::span(mFile).subspan(sizeof(FileHeader));
 }
 
@@ -169,32 +178,40 @@ Result<PipelineCache::Stored, std::string_view> PipelineCache::read(
             stored.mDigest = digestOf({});
             return stored;
         }
-        if (read.error().mFailure == Platform::IoFailure::TooLarge)
+        if (read.error().mFailure == Platform::IoFailure::TooLarge) {
             return Err{ sTooLong };
+        }
         return Err{ "could not be read" };
     }
-    if (stored.mFile.size() < sizeof(FileHeader))
+    if (stored.mFile.size() < sizeof(FileHeader)) {
         return Err{ "is shorter than its own header" };
+    }
 
     FileHeader header{};
     std::memcpy(&header, stored.mFile.data(), sizeof(header));
-    if (header.mMagic != sMagic || header.mFormat != sFormat)
+    if (header.mMagic != sMagic || header.mFormat != sFormat) {
         return Err{ "is in no format this renderer writes" };
+    }
     if (header.mVendor != properties.vendorID || header.mDevice != properties.deviceID
         || header.mDriver != properties.driverVersion
-        || std::memcmp(header.mUuid.data(), properties.pipelineCacheUUID, VK_UUID_SIZE) != 0)
+        || std::memcmp(header.mUuid.data(), properties.pipelineCacheUUID, VK_UUID_SIZE) != 0) {
         return Err{ "was written on another device or driver" };
-    if (header.mBlobBytes > sMostBytes)
+    }
+    if (header.mBlobBytes > sMostBytes) {
         return Err{ sTooLong };
-    if (header.mBlobBytes != stored.mFile.size() - sizeof(FileHeader))
+    }
+    if (header.mBlobBytes != stored.mFile.size() - sizeof(FileHeader)) {
         return Err{ "holds another length than its header says" };
+    }
 
     stored.mDigest = digestOf(stored.getBlob());
-    if (stored.mDigest != header.mBlobDigest)
+    if (stored.mDigest != header.mBlobDigest) {
         return Err{ "holds another body than its header says" };
+    }
 
-    if (const Result<void, std::string_view> accepted = accepts(stored.getBlob(), properties); !accepted.isOk())
+    if (const Result<void, std::string_view> accepted = accepts(stored.getBlob(), properties); !accepted.isOk()) {
         return Err{ accepted.error() };
+    }
 
     return stored;
 }
@@ -209,8 +226,9 @@ PipelineCache::PipelineCache(VkDevice device, const VkPhysicalDeviceProperties& 
 
     // No file is no object: `PipelineCacheSpec::mDirectory` says why a measuring process may
     // not share even an empty one between its compiles.
-    if (mPath.empty())
+    if (mPath.empty()) {
         return;
+    }
 
     // Nothing here fails loudly: a refused sweep or a read that cannot allocate starts the cache
     // empty. The sweep comes before the read so a run that fails to load its file has still
@@ -219,11 +237,12 @@ PipelineCache::PipelineCache(VkDevice device, const VkPhysicalDeviceProperties& 
     tearDown("the pipeline cache starts empty", [&] {
         sweep();
         Result<Stored, std::string_view> found = read(mPath, properties);
-        if (found.isOk())
+        if (found.isOk()) {
             loaded = std::move(found.value());
-        else
+        } else {
             Log(Debug::Info) << "Rtx: the pipeline cache starts empty: " << Files::pathToUnicodeString(mPath.filename())
                              << ' ' << found.error();
+        }
     });
     const std::span<const std::byte> blob = loaded.getBlob();
     mKeptBytes = blob.size();
@@ -239,10 +258,11 @@ PipelineCache::PipelineCache(VkDevice device, const VkPhysicalDeviceProperties& 
 
     // Into a local, for the reason `Owned::make` gives.
     VkPipelineCache created = VK_NULL_HANDLE;
-    if (vkCreatePipelineCache(device, &describe, nullptr, &created) == VK_SUCCESS)
+    if (vkCreatePipelineCache(device, &describe, nullptr, &created) == VK_SUCCESS) {
         mHandle = Immediate<VkPipelineCache, vkDestroyPipelineCache>(device, created);
-    else
+    } else {
         Log(Debug::Warning) << "Rtx: no pipeline cache; every shader will be compiled from source";
+    }
 }
 
 PipelineCache::~PipelineCache() {
@@ -252,8 +272,9 @@ PipelineCache::~PipelineCache() {
 }
 
 void PipelineCache::sweep() const {
-    if (mPath.empty())
+    if (mPath.empty()) {
         return;
+    }
 
     const std::filesystem::path::string_type mine = mPath.filename().native();
     const std::filesystem::path::string_type prefix = std::filesystem::path(sPrefix).native();
@@ -264,32 +285,38 @@ void PipelineCache::sweep() const {
     // Listed whole before anything goes, and nothing swept where it could not be listed.
     const std::optional<std::vector<std::filesystem::directory_entry>> listed
         = Platform::listFolder(mPath.parent_path());
-    if (!listed.has_value())
+    if (!listed.has_value()) {
         return;
+    }
 
     const std::filesystem::file_time_type now = std::filesystem::file_time_type::clock::now();
     for (const std::filesystem::directory_entry& entry : *listed) {
         const std::filesystem::path::string_type name = entry.path().filename().native();
-        if (name == mine || !name.starts_with(prefix))
+        if (name == mine || !name.starts_with(prefix)) {
             continue;
+        }
 
-        if (Platform::sweepStalePartial(entry, now) != Platform::Partial::None)
+        if (Platform::sweepStalePartial(entry, now) != Platform::Partial::None) {
             continue;
+        }
 
-        if (!name.ends_with(suffix))
+        if (!name.ends_with(suffix)) {
             continue;
+        }
 
         std::error_code ignored;
         // A directory somebody named `rtx-something` is not this renderer's to remove, and
         // neither is a link: what is swept is the kind of thing `write` leaves.
-        if (!entry.is_regular_file(ignored))
+        if (!entry.is_regular_file(ignored)) {
             continue;
+        }
 
         others.emplace_back(entry.last_write_time(ignored), entry.path());
     }
 
-    if (others.size() <= sKeptCaches)
+    if (others.size() <= sKeptCaches) {
         return;
+    }
 
     // Oldest first, and this run's own is not among them: it is written after this and is the
     // newest there will be, so the bound counts the others.
@@ -304,40 +331,47 @@ std::optional<Misc::ByteBuffer> PipelineCache::readBlob(const BlobRead& read) {
     Misc::ByteBuffer data;
     for (std::uint32_t tries = 0; tries < sReadTries; ++tries) {
         std::size_t bytes = 0;
-        if (read(bytes, nullptr) != VK_SUCCESS || bytes == 0)
+        if (read(bytes, nullptr) != VK_SUCCESS || bytes == 0) {
             return std::nullopt;
+        }
 
         data.resize(bytes);
         const VkResult result = read(bytes, data.data());
-        if (result != VK_SUCCESS && result != VK_INCOMPLETE)
+        if (result != VK_SUCCESS && result != VK_INCOMPLETE) {
             return std::nullopt;
+        }
         assert(bytes <= data.size() && "a driver wrote past the bytes it was given");
         data.resize(bytes);
-        if (result == VK_SUCCESS)
+        if (result == VK_SUCCESS) {
             break;
+        }
     }
-    if (data.empty())
+    if (data.empty()) {
         return std::nullopt;
+    }
     return data;
 }
 
 void PipelineCache::save() {
-    if (mPath.empty() || mHandle.get() == VK_NULL_HANDLE)
+    if (mPath.empty() || mHandle.get() == VK_NULL_HANDLE) {
         return;
+    }
 
     const std::optional<Misc::ByteBuffer> read = readBlob([&](std::size_t& size, void* const into) {
         return vkGetPipelineCacheData(mDevice, mHandle.get(), &size, into);
     });
-    if (!read.has_value())
+    if (!read.has_value()) {
         return;
+    }
     const Misc::ByteBuffer& data = *read;
     const std::size_t bytes = data.size();
 
     // A run that compiled nothing new writes nothing: rewriting a megabyte to record no change
     // costs more than the cache saves.
     const Misc::DigestWords digest = digestOf(data);
-    if (bytes == mKeptBytes && digest == mKeptDigest)
+    if (bytes == mKeptBytes && digest == mKeptDigest) {
         return;
+    }
 
     // Removed rather than written: the next run would refuse a blob this size, and the smaller
     // file already there would have the run after that grow past the cap again.

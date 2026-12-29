@@ -64,8 +64,9 @@ void ShortcutSetting::updateWidget() {
 bool ShortcutSetting::eventFilter(QObject* target, QEvent* event) {
     if (event->type() == QEvent::KeyPress) {
         auto* keyEvent = static_cast<QKeyEvent*>(event);
-        if (keyEvent->isAutoRepeat())
+        if (keyEvent->isAutoRepeat()) {
             return true;
+        }
 
         std::int32_t mod = static_cast<std::int32_t>(keyEvent->modifiers());
         std::int32_t key = keyEvent->key();
@@ -73,8 +74,9 @@ bool ShortcutSetting::eventFilter(QObject* target, QEvent* event) {
         return handleEvent(target, mod, key, true);
     } else if (event->type() == QEvent::KeyRelease) {
         auto* keyEvent = static_cast<QKeyEvent*>(event);
-        if (keyEvent->isAutoRepeat())
+        if (keyEvent->isAutoRepeat()) {
             return true;
+        }
 
         std::int32_t mod = static_cast<std::int32_t>(keyEvent->modifiers());
         std::int32_t key = keyEvent->key();
@@ -117,8 +119,9 @@ bool ShortcutSetting::handleEvent(QObject* target, std::int32_t mod, std::int32_
 
     // Handle blacklist
     for (std::int32_t i : blacklist) {
-        if (value == i)
+        if (value == i) {
             return true;
+        }
     }
 
     if (!active || mEditorPos >= MaxKeys) {
@@ -163,8 +166,9 @@ void ShortcutSetting::resetState() {
 }
 
 void ShortcutSetting::buttonToggled(bool checked) {
-    if (checked)
+    if (checked) {
         mButton->setText("Press keys or click here...");
+    }
 
     mEditorActive = checked;
 }

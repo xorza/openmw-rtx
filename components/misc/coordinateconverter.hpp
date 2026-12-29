@@ -72,8 +72,9 @@ private:
 
 template <class T>
 CoordinateConverter makeCoordinateConverterImpl(const T& cell) {
-    if (cell.isExterior())
+    if (cell.isExterior()) {
         return CoordinateConverter(cell.sSize * cell.getGridX(), cell.sSize * cell.getGridY());
+    }
     return CoordinateConverter(0, 0);
 }
 

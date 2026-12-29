@@ -29,20 +29,23 @@ void CSMTools::SpellCheckStage::perform(std::int32_t stage, CSMDoc::Messages& me
     const CSMWorld::Record<ESM::Spell>& record = mSpells.getRecord(stage);
 
     // Skip "Base" records (setting!) and "Deleted" records
-    if ((mIgnoreBaseRecords && record.mState == CSMWorld::RecordBase::State_BaseOnly) || record.isDeleted())
+    if ((mIgnoreBaseRecords && record.mState == CSMWorld::RecordBase::State_BaseOnly) || record.isDeleted()) {
         return;
+    }
 
     const ESM::Spell& spell = record.get();
 
     CSMWorld::UniversalId id(CSMWorld::UniversalId::Type_Spell, spell.mId);
 
     // test for empty name
-    if (spell.mName.empty())
+    if (spell.mName.empty()) {
         messages.add(id, "Name is missing", "", CSMDoc::Message::Severity_Error);
+    }
 
     // test for invalid cost values
-    if (spell.mData.mCost < 0)
+    if (spell.mData.mCost < 0) {
         messages.add(id, "Spell cost is negative", "", CSMDoc::Message::Severity_Error);
+    }
 
     effectListCheck(spell.mEffects.mList, messages, id);
 }

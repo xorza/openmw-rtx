@@ -24,8 +24,9 @@ Rtx::FrameSpend spendOf(const double frameMs, const double updateMs) {
 TEST(RtxLongestFramesTest, theLongestAreKeptLongestFirstWithTheSecondEachEnded) {
     LongestFrames frames;
     EXPECT_EQ(frames.describe(), "");
-    for (std::uint32_t at = 1; at <= 40; ++at)
+    for (std::uint32_t at = 1; at <= 40; ++at) {
         frames.offer(spendOf(at, 0.5), LongestFrames::Seen{ .mLeg = "leg-1", .mFrame = at, .mEndNs = at });
+    }
     frames.offer(spendOf(9.0, 0.0), LongestFrames::Seen{ .mLeg = "leg-2", .mFrame = 1, .mEndNs = 1 });
 
     const std::string kept = frames.describe();

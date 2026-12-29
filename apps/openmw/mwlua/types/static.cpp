@@ -32,8 +32,9 @@ void addUserType(sol::state_view& lua, std::string_view name) {
 ESM::Static tableToStatic(const sol::table& rec) {
     auto stat = Types::initFromTemplate<ESM::Static>(rec);
 
-    if (rec["model"] != sol::nil)
+    if (rec["model"] != sol::nil) {
         stat.mModel = Misc::ResourceHelpers::meshPathForESM3(rec["model"].get<std::string_view>());
+    }
 
     return stat;
 }

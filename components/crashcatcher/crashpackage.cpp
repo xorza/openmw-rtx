@@ -60,9 +60,9 @@ void percentEncode(std::string& into, std::string_view text, std::string_view ke
         const auto byte = static_cast<std::uint8_t>(c);
         const bool unreserved = (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') || (c >= '0' && c <= '9') || c == '-'
             || c == '.' || c == '_' || c == '~';
-        if (unreserved || kept.find(c) != std::string_view::npos)
+        if (unreserved || kept.find(c) != std::string_view::npos) {
             into += c;
-        else {
+        } else {
             into += '%';
             into += sHex[byte >> 4];
             into += sHex[byte & 0xF];
@@ -87,10 +87,12 @@ void put32(std::string& into, std::uint32_t value) {
 /// seconds halved, years from 1980, and nothing outside 1980 to 2107.
 std::uint32_t dosTime(const std::tm& local) {
     const std::int32_t year = local.tm_year + 1900;
-    if (year < 1980)
+    if (year < 1980) {
         return (1u << 5 | 1u) << 16;
-    if (year > 2107)
+    }
+    if (year > 2107) {
         return ((127u << 9 | 12u << 5 | 31u) << 16) | (23u << 11 | 59u << 5 | 29u);
+    }
 
     const auto date = static_cast<std::uint32_t>((year - 1980) << 9 | (local.tm_mon + 1) << 5 | local.tm_mday);
     // A leap second's 60 would halve to 30, which the five bits allow and no reader expects.
@@ -115,8 +117,9 @@ public:
     Deflater& operator=(const Deflater&) = delete;
 
     ~Deflater() {
-        if (mStarted)
+        if (mStarted) {
             deflateEnd(&mStream);
+        }
     }
 
     z_stream mStream{};
@@ -129,14 +132,16 @@ Result<void, std::string> writeData(
     // **Read whole, to its end** (`Platform::readWhole`): what the entry holds is what the
     // file held, and a read that failed is no short entry passed as a whole one.
     if (const Result<void, Platform::IoError> read = Platform::readWhole(file.mSource, in, sLargest); !read.isOk()) {
-        if (read.error().mFailure == Platform::IoFailure::TooLarge)
+        if (read.error().mFailure == Platform::IoFailure::TooLarge) {
             return Err{ file.mName + " is 4 GiB or more, which a zip without Zip64 cannot hold" };
+        }
         return Err{ Files::pathToUnicodeString(file.mSource) + " could not be read: " + read.error().mCode.message() };
     }
 
     Deflater deflater;
-    if (!deflater.mStarted)
+    if (!deflater.mStarted) {
         return Err{ "zlib would not start a deflate stream" };
+    }
     z_stream& stream = deflater.mStream;
 
     const uLong crc
@@ -155,11 +160,13 @@ Result<void, std::string> writeData(
         archive.append(out.data(), out.size() - stream.avail_out);
     } while (stream.avail_out == 0);
 
-    if (result != Z_STREAM_END)
+    if (result != Z_STREAM_END) {
         return Err{ "zlib did not end the deflate stream of " + file.mName };
+    }
     const std::uint64_t compressed = archive.size() - start;
-    if (compressed > sLargest)
+    if (compressed > sLargest) {
         return Err{ file.mName + " deflates to 4 GiB or more, which a zip without Zip64 cannot hold" };
+    }
 
     entry.mCrc = static_cast<std::uint32_t>(crc);
     entry.mCompressed = static_cast<std::uint32_t>(compressed);
@@ -177,8 +184,9 @@ Result<std::string, std::string> makeArchive(
     std::string header;
     for (const PackageFile& file : files) {
         const std::size_t offset = archive.size();
-        if (offset > sLargest)
+        if (offset > sLargest) {
             return Err{ std::string("the package reached 4 GiB, which a zip without Zip64 cannot hold") };
+        }
 
         Entry& entry = entries.emplace_back();
         entry.mFile = &file;
@@ -198,8 +206,9 @@ Result<std::string, std::string> makeArchive(
         put16(archive, 0);
         archive += file.mName;
 
-        if (Result<void, std::string> written = writeData(archive, file, entry, in, out); !written.isOk())
+        if (Result<void, std::string> written = writeData(archive, file, entry, in, out); !written.isOk()) {
             return Err{ written.error() };
+        }
 
         header.clear();
         put32(header, entry.mCrc);
@@ -229,8 +238,9 @@ Result<std::string, std::string> makeArchive(
         put32(header, entry.mOffset);
         header += entry.mFile->mName;
     }
-    if (static_cast<std::uint64_t>(directory) + header.size() > sLargest)
+    if (static_cast<std::uint64_t>(directory) + header.size() > sLargest) {
         return Err{ std::string("the package reached 4 GiB, which a zip without Zip64 cannot hold") };
+    }
 
     const auto directorySize = static_cast<std::uint32_t>(header.size());
     put32(header, 0x06054b50);
@@ -249,20 +259,23 @@ Result<std::string, std::string> makeArchive(
 Result<void, std::string> writePackage(
     const std::filesystem::path& zip, std::span<const PackageFile> files, const std::tm& local) {
     // A zip without Zip64 counts its entries in two bytes.
-    if (files.size() > 0xFFFF)
+    if (files.size() > 0xFFFF) {
         return Err{ "a zip without Zip64 holds 65535 files at most" };
+    }
 
     std::vector<Entry> entries;
     entries.reserve(files.size());
     const Result<std::string, std::string> archive = makeArchive(files, dosTime(local), entries);
-    if (!archive.isOk())
+    if (!archive.isOk()) {
         return Err{ archive.error() };
+    }
 
     // **Synced**: a package is what a person sends, and the monitor ends after it is written.
     if (const Result<void, Platform::IoError> written
         = Platform::writeWhole(zip, archive.value(), Platform::Durability::Synced);
-        !written.isOk() && written.error().mFailure != Platform::IoFailure::NotDurable)
+        !written.isOk() && written.error().mFailure != Platform::IoFailure::NotDurable) {
         return Err{ Files::pathToUnicodeString(zip) + " could not be written: " + written.error().mCode.message() };
+    }
     return {};
 }
 
@@ -282,23 +295,28 @@ std::optional<PackageName> packageNameOf(const std::filesystem::path& path, std:
     const std::string name = Files::pathToUnicodeString(path.filename());
     const std::string prefix = std::string(application) + "-crash-";
     constexpr std::size_t timeLength = std::string_view("2026-09-27-143013").size();
-    if (!name.starts_with(prefix) || !name.ends_with(".zip") || name.size() < prefix.size() + timeLength + 4)
+    if (!name.starts_with(prefix) || !name.ends_with(".zip") || name.size() < prefix.size() + timeLength + 4) {
         return std::nullopt;
+    }
 
     PackageName package{ .mTime = name.substr(prefix.size(), timeLength), .mPath = path };
     if (!std::all_of(
-            package.mTime.begin(), package.mTime.end(), [](char c) { return c == '-' || (c >= '0' && c <= '9'); }))
+            package.mTime.begin(), package.mTime.end(), [](char c) { return c == '-' || (c >= '0' && c <= '9'); })) {
         return std::nullopt;
+    }
 
     const std::string_view rest
         = std::string_view(name).substr(prefix.size() + timeLength, name.size() - prefix.size() - timeLength - 4);
-    if (rest.empty())
+    if (rest.empty()) {
         return package;
-    if (!rest.starts_with('-'))
+    }
+    if (!rest.starts_with('-')) {
         return std::nullopt;
+    }
     const std::from_chars_result read = std::from_chars(rest.data() + 1, rest.data() + rest.size(), package.mNumber);
-    if (read.ec != std::errc() || read.ptr != rest.data() + rest.size() || package.mNumber < 2)
+    if (read.ec != std::errc() || read.ptr != rest.data() + rest.size() || package.mNumber < 2) {
         return std::nullopt;
+    }
     return package;
 }
 
@@ -308,23 +326,28 @@ std::optional<PackageName> packageNameOf(const std::filesystem::path& path, std:
 /// folder's.
 void pruneOldPackages(const std::filesystem::path& folder, std::string_view application) {
     const std::optional<std::vector<std::filesystem::directory_entry>> listed = Platform::listFolder(folder);
-    if (!listed.has_value())
+    if (!listed.has_value()) {
         return;
+    }
 
     std::vector<PackageName> packages;
-    for (const std::filesystem::directory_entry& entry : *listed)
-        if (std::optional<PackageName> package = packageNameOf(entry.path(), application))
+    for (const std::filesystem::directory_entry& entry : *listed) {
+        if (std::optional<PackageName> package = packageNameOf(entry.path(), application)) {
             packages.push_back(std::move(*package));
-    if (packages.size() <= sKeptPackages)
+        }
+    }
+    if (packages.size() <= sKeptPackages) {
         return;
+    }
 
     std::error_code error;
 
     std::sort(packages.begin(), packages.end(), [](const PackageName& left, const PackageName& right) {
         return std::tie(left.mTime, left.mNumber) < std::tie(right.mTime, right.mNumber);
     });
-    for (std::size_t at = 0; at + sKeptPackages < packages.size(); ++at)
+    for (std::size_t at = 0; at + sKeptPackages < packages.size(); ++at) {
         std::filesystem::remove(packages[at].mPath, error);
+    }
 }
 } // namespace
 
@@ -336,17 +359,20 @@ SessionPackage writeSessionPackage(const std::filesystem::path& folder, std::str
         files.reserve(dumps.size() + 1);
         const auto take = [&](const std::filesystem::path& path) {
             std::error_code error;
-            if (std::filesystem::is_regular_file(path, error))
+            if (std::filesystem::is_regular_file(path, error)) {
                 files.push_back({ Files::pathToUnicodeString(path.filename()), path });
-            else
+            } else {
                 package.mMissing.push_back(path);
+            }
         };
 
         // A game that crashed before it set its log up has none, which is not a missing one.
-        if (!log.empty())
+        if (!log.empty()) {
             take(log);
-        for (const std::filesystem::path& dump : dumps)
+        }
+        for (const std::filesystem::path& dump : dumps) {
             take(dump);
+        }
         if (files.empty()) {
             package.mFailure = "neither the log nor a dump is on disk";
             return package;
@@ -358,8 +384,9 @@ SessionPackage writeSessionPackage(const std::filesystem::path& folder, std::str
         if (const Result<void, std::string> written = writePackage(zip, files, local); written.isOk()) {
             package.mZip = zip;
             pruneOldPackages(zip.parent_path(), application);
-        } else
+        } else {
             package.mFailure = written.error();
+        }
     } catch (const std::exception& error) {
         package.mZip.clear();
         package.mFailure = error.what();
@@ -375,8 +402,9 @@ std::filesystem::path freePackagePath(
     std::filesystem::path path = folder / Files::pathFromUnicodeString(stem + ".zip");
     // A folder that cannot be looked in has the first name free, and the write then says why not.
     std::error_code error;
-    for (std::int32_t i = 2; std::filesystem::exists(path, error); ++i)
+    for (std::int32_t i = 2; std::filesystem::exists(path, error); ++i) {
         path = folder / Files::pathFromUnicodeString(stem + "-" + std::to_string(i) + ".zip");
+    }
     return path;
 }
 
@@ -384,8 +412,9 @@ std::string folderUrl(const std::filesystem::path& folder) {
     const std::u8string path = folder.generic_u8string();
     std::string url = "file://";
     // A drive's path, "C:/...", gets the slash a POSIX one begins with.
-    if (!path.starts_with(u8'/'))
+    if (!path.starts_with(u8'/')) {
         url += '/';
+    }
     percentEncode(url, { reinterpret_cast<const char*>(path.data()), path.size() }, "/:");
     return url;
 }

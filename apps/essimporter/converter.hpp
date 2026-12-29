@@ -152,14 +152,18 @@ public:
         bool isDeleted = false;
 
         global.load(esm, isDeleted);
-        if (global.mId == "gamehour")
+        if (global.mId == "gamehour") {
             mContext->mHour = global.mValue.getFloat();
-        if (global.mId == "day")
+        }
+        if (global.mId == "day") {
             mContext->mDay = global.mValue.getInteger();
-        if (global.mId == "month")
+        }
+        if (global.mId == "month") {
             mContext->mMonth = global.mValue.getInteger();
-        if (global.mId == "year")
+        }
+        if (global.mId == "year") {
             mContext->mYear = global.mValue.getInteger();
+        }
         mRecords[global.mId] = global;
     }
 };
@@ -172,8 +176,9 @@ public:
         bool isDeleted = false;
 
         classRecord.load(esm, isDeleted);
-        if (classRecord.mId == "NEWCLASSID_CHARGEN")
+        if (classRecord.mId == "NEWCLASSID_CHARGEN") {
             mContext->mCustomPlayerClassName = classRecord.mName;
+        }
 
         mRecords[classRecord.mId] = classRecord;
     }
@@ -187,8 +192,9 @@ public:
         bool isDeleted = false;
 
         book.load(esm, isDeleted);
-        if (book.mData.mSkillId.empty())
+        if (book.mData.mSkillId.empty()) {
             mContext->mPlayer.mObject.mNpcStats.mUsedIds.push_back(book.mId);
+        }
 
         mRecords[book.mId] = book;
     }
@@ -231,8 +237,9 @@ public:
 
             for (std::uint32_t i = 0; i < static_cast<std::uint32_t>(invState.mItems.size()); ++i) {
                 // FIXME: in case of conflict (multiple items with this refID) use the already equipped one?
-                if (invState.mItems[i].mRef.mRefID == refr.mActorData.mSelectedEnchantItem)
+                if (invState.mItems[i].mRef.mRefID == refr.mActorData.mSelectedEnchantItem) {
                     invState.mSelectedEnchantItem = i;
+                }
             }
         }
     }
@@ -439,8 +446,9 @@ public:
         std::string id = esm.getHNString("NAME");
         DIAL dial{};
         dial.load(esm);
-        if (dial.mIndex > 0)
+        if (dial.mIndex > 0) {
             mDials[id] = dial;
+        }
     }
     void write(ESM::ESMWriter& esm) const override {
         for (const auto& dial : mDials) {
@@ -497,8 +505,9 @@ public:
     }
 
     void write(ESM::ESMWriter& esm) const override {
-        if (!mHasGame)
+        if (!mHasGame) {
             return;
+        }
         esm.startRecord(ESM::REC_WTHR);
         ESM::WeatherState weather;
         weather.mTimePassed = 0.0f;

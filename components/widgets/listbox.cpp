@@ -79,30 +79,35 @@ void ListBox::initialiseOverride() {
     MyGUI::ListBox::initialiseOverride();
 
     mHeightStated = isUserString("HeightLine");
-    if (!mHeightStated)
+    if (!mHeightStated) {
         setItemHeight(lineHeightOf(getUsers()));
+    }
 }
 
 void ListBox::refit() {
-    if (!mHeightStated)
+    if (!mHeightStated) {
         setItemHeight(lineHeightOf(getUsers()));
+    }
 }
 
 void ListBox::setItemHeight(std::int32_t height) {
     height = std::max(1, height);
     std::int32_t& heightLine = this->*reached(HeightLine{});
-    if (heightLine == height)
+    if (heightLine == height) {
         return;
+    }
 
     const std::int32_t position = this->*reached(TopIndex{}) * heightLine + this->*reached(OffsetTop{});
     heightLine = height;
 
-    if (MyGUI::ScrollBar* const scroll = this->*reached(Scroll{}); scroll != nullptr)
+    if (MyGUI::ScrollBar* const scroll = this->*reached(Scroll{}); scroll != nullptr) {
         scroll->setScrollPage(static_cast<std::size_t>(heightLine));
+    }
     updateScroll();
 
-    for (MyGUI::Button* const line : this->*reached(Lines{}))
+    for (MyGUI::Button* const line : this->*reached(Lines{})) {
         line->setSize(_getClientWidget()->getWidth(), heightLine);
+    }
 
     _setScrollView(static_cast<std::size_t>(std::clamp(position, 0, std::max(0, this->*reached(RangeIndex{})))));
     updateLine(true);

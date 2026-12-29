@@ -152,8 +152,9 @@ RtxRenderer::RtxRenderer(const RendererSpec& spec, const RtxSetup* const run, co
     // first code and is swapped for the driver's second (`RtxTool::DriverCache`), and the object shared
     // between parallel compiles handed one pipeline another's code (`PipelineCacheSpec::mDirectory`).
     // The player keeps the fork's cache: a game is not compared with itself.
-    if (run == nullptr)
+    if (run == nullptr) {
         options.mCacheDirectory = spec.mCachePath;
+    }
     options.mHostFolders = Rtx::HostFolders{ .mUserLocalData = spec.mUserLocalData, .mGame = spec.mGameFiles };
     // None whose traced extent truncates to nought, and none past the side every device chosen
     // makes an image at.
@@ -192,10 +193,12 @@ RtxRenderer::RtxRenderer(const RendererSpec& spec, const RtxSetup* const run, co
         Switch{ "Stereo", "stereo enabled", Settings::stereo().mStereoEnabled },
         Switch{ "Post Processing", "enabled", Settings::postProcessing().mEnabled },
     };
-    for (const Switch& asked : switches)
+    for (const Switch& asked : switches) {
         if (const std::string_view declined = rtxSupport().declinedSetting(asked.mCategory, asked.mName);
-            asked.mOn && !declined.empty())
+            asked.mOn && !declined.empty()) {
             Log(Debug::Warning) << "[" << asked.mCategory << "] " << asked.mName << " is on: " << declined;
+        }
+    }
 
     mRenderer = createBackend(setup.mBackend, options);
     mResidency.emplace(*mRenderer, Rtx::SlotLayout{});
@@ -204,9 +207,10 @@ RtxRenderer::RtxRenderer(const RendererSpec& spec, const RtxSetup* const run, co
 
     // A driver that takes a crash signal for itself as it starts leaves the crash catcher blind to every
     // crash after it.
-    for (const std::string_view lost : Crash::lostHooks())
+    for (const std::string_view lost : Crash::lostHooks()) {
         Log(Debug::Warning) << "The crash catcher no longer handles " << lost
                             << ": something the renderer started replaced its handler";
+    }
 
     mWindow.apply(*mRenderer, getCamera(), getPresentation());
 
@@ -246,8 +250,9 @@ RtxRenderer::~RtxRenderer() {
         Log(Debug::Info) << "Structures made tight over the session, by their meshes' triangles\n" << tight;
     }
     std::string memory = Rtx::describeMemory(mRenderer->getMemoryReport());
-    if (memory.ends_with('\n'))
+    if (memory.ends_with('\n')) {
         memory.pop_back();
+    }
     Log(Debug::Info) << "Video memory at the session's end\n" << memory;
 
     if (ContentStore::Store* const kept = mContent.getStore(); kept != nullptr) {
@@ -262,8 +267,9 @@ RtxRenderer::~RtxRenderer() {
 }
 
 void RtxRenderer::updateEye(osg::Camera& camera, osgUtil::UpdateVisitor& visitor) {
-    if (camera.getUpdateCallback() == nullptr)
+    if (camera.getUpdateCallback() == nullptr) {
         return;
+    }
 
     const osg::NodeVisitor::TraversalMode was = visitor.getTraversalMode();
     visitor.setTraversalMode(osg::NodeVisitor::TRAVERSE_NONE);
@@ -314,8 +320,9 @@ void RtxRenderer::setAutoMaps(Resource::SceneManager& scene) {
 
 void RtxRenderer::setResourceExpiry(
     Resource::ResourceSystem& resources, const std::optional<float>& step, const SteppedExpiry expiry) {
-    if (step.has_value() && expiry == SteppedExpiry::Never)
+    if (step.has_value() && expiry == SteppedExpiry::Never) {
         resources.setExpiryDelay(std::numeric_limits<double>::infinity());
+    }
 }
 
 osg::ref_ptr<osg::Group> RtxRenderer::createSceneRoot() noexcept {
@@ -330,8 +337,9 @@ osg::ref_ptr<osg::Group> RtxRenderer::createSceneRoot() noexcept {
 // NOLINTNEXTLINE(bugprone-exception-escape)
 std::unique_ptr<Ground> RtxRenderer::createGround(const GroundSpec& spec) noexcept {
     expectGameCall();
-    if (spec.mWorldspace == ESM::Cell::sDefaultWorldspaceId)
+    if (spec.mWorldspace == ESM::Cell::sDefaultWorldspaceId) {
         mMirror.growGroundcover(spec.mGroundcoverStore);
+    }
 
     return std::make_unique<TracedGround>(spec, *getResources().getSceneManager(), Mask_Terrain, mMirror.getRing());
 }
@@ -397,8 +405,9 @@ void RtxRenderer::adoptTraversalRoot(osg::Group& root) noexcept {
     // Under the camera, whose matrices are what put a viewport ray in the world; parented once
     // however often it is said.
     osg::Camera& camera = getCamera();
-    if (!camera.containsNode(&root))
+    if (!camera.containsNode(&root)) {
         camera.addChild(&root);
+    }
 }
 
 void RtxRenderer::advance(double simulationTime) noexcept {
@@ -425,8 +434,9 @@ void RtxRenderer::updateTraversal() noexcept {
     // What the rasterizer says with a blanked traversal mask this says by not walking; the eye below
     // still updates, as it does under that mask. `tws` is not asked: under the rasterizer it masks the
     // cull alone and the world keeps animating behind it.
-    if (isWorldShown())
+    if (isWorldShown()) {
         getTraversalRoot().accept(*mUpdateVisitor);
+    }
 
     // The eye is not in the graph: `MWRender::Camera` sets the master camera from an update callback,
     // and without this every frame is traced from the origin looking down.
@@ -437,8 +447,9 @@ void RtxRenderer::drawGui() {
     // Over the finished picture, not in the trace: its colours are display-referred, and a tone curve
     // meant for radiance turns a menu grey.
     assert(mGui != nullptr && "a GUI drawn before the interface was made");
-    if (mSetup.mInterface)
+    if (mSetup.mInterface) {
         mGui->collectDrawCalls();
+    }
 }
 
 FrameContext RtxRenderer::describeContext() {
@@ -458,8 +469,9 @@ double RtxRenderer::drawViews() {
     // A cell asks for its map tile as it loads, the frame before the one that first mirrors it; the
     // tile waits as a deferred view rather than staying blank until the local map asks again. And a view not
     // drawn is handed over where its scene holds room up.
-    if (!mViews.hasDeferred() && !mViews.holdsRoom())
+    if (!mViews.hasDeferred() && !mViews.holdsRoom()) {
         return 0.0;
+    }
 
     const std::chrono::steady_clock::time_point began = std::chrono::steady_clock::now();
     mViews.draw(sWorldViewsPerFrame, getFrameStamp(), mMirror.getRing(), mPictureReleases);
@@ -524,8 +536,9 @@ RtxRenderer::Presented RtxRenderer::present(const PresentOf whose) {
     // **Nor a world's frame traced with the eye lost**, which the eye metered and nobody sees: what stood on
     // the screen stands a frame more, and the frame after is the place's first.
     const bool shown = whose != PresentOf::World || std::exchange(mShown, true);
-    if (mWindow.hasSurface() && shown)
+    if (mWindow.hasSurface() && shown) {
         mRenderer->presentFrame();
+    }
 
     const std::chrono::steady_clock::time_point ended = std::chrono::steady_clock::now();
     mPhase.step(Phase::Between, Phase::Gui);
@@ -556,12 +569,13 @@ void RtxRenderer::prepareContent(const MWWorld::ESMStore& store, Loading::Listen
     // through the managers this renderer derives for, would run on while it takes its derivers back and goes.
     ContentStore::Store* const kept = mContent.getStore();
     std::optional<StorePreparation> preparation;
-    if (kept != nullptr)
+    if (kept != nullptr) {
         preparation.emplace(StorePreparation::Setup{ .mResources = getResources(),
                                 .mStore = *kept,
                                 .mHands = std::max<std::size_t>(1, Platform::Process::usableCpuCount() - 1),
                                 .mDay = mContent.getDay() },
             std::move(content));
+    }
 
     // **A quit asked under either wait leaves both**: the preparation is stopped where it stands, what it
     // read kept, and the engine's loop ends before a frame; a trace on the way there waits for its own kernels.
@@ -574,8 +588,9 @@ void RtxRenderer::prepareContent(const MWWorld::ESMStore& store, Loading::Listen
                     return mRenderer->awaitKernels(mSetup.mKernels, patience);
                 },
             .mQuits = quits });
-    if (waited != ScreenWait::Done)
+    if (waited != ScreenWait::Done) {
         return;
+    }
 
     if (preparation.has_value()) {
         // A cold start waits here up to minutes, 364 s on a large mod list, and a player told nothing takes it
@@ -588,8 +603,9 @@ void RtxRenderer::prepareContent(const MWWorld::ESMStore& store, Loading::Listen
                 .mNote = "#{OMWEngine:PreparingContentNote}",
                 .mAwait = [&](const std::chrono::milliseconds patience) { return preparation->await(patience); },
                 .mQuits = quits });
-        if (waited != ScreenWait::Done)
+        if (waited != ScreenWait::Done) {
             return;
+        }
         mWalked.mSession.mLoading += preparation->finish();
 
         // The hands' memory goes before the store's tail is waited out, and glibc keeps what a thread's arena
@@ -658,8 +674,9 @@ void RtxRenderer::standWhole(
     // world came in a cell a frame after the wait, as a change described from the room it left did.
     assert((frame.mWorld.mLocation != Location::Exterior || mMirror.getRing().asks())
         && "a wait outdoors whose walk asked for no cells");
-    if (!wait.begin(first, std::chrono::steady_clock::now()))
+    if (!wait.begin(first, std::chrono::steady_clock::now())) {
         return;
+    }
 
     // **A wait that brings it no nearer ends**, said, rather than holding the game on a screen for good: what
     // stands short of whole then is the harness's finding to name.
@@ -678,16 +695,18 @@ void RtxRenderer::standWhole(
 
                         // No longer than the screen's own patience; and where no cell is on its way, what is
                         // lacking is a texture's, which only a frame takes.
-                        if (next == StandWait::Next::AwaitCell && now < until)
+                        if (next == StandWait::Next::AwaitCell && now < until) {
                             mMirror.getRing().awaitFiledFor(
                                 std::chrono::duration_cast<std::chrono::milliseconds>(until - now));
+                        }
                     } while ((next == StandWait::Next::CoverAgain || next == StandWait::Next::AwaitCell)
                         && std::chrono::steady_clock::now() < until);
                     return wait.getProgress();
                 },
             .mQuits = [] { return MWBase::Environment::get().getStateManager()->hasQuitRequest(); } });
-    if (changed.mChange == WorldChange::Crossing)
+    if (changed.mChange == WorldChange::Crossing) {
         mHeldAtCrossing = wait.getHold(std::chrono::steady_clock::now());
+    }
     if (next == StandWait::Next::GaveUp) {
         const Rtx::MissingResidents missing = missingOf();
         Log(Debug::Warning) << std::format(
@@ -708,9 +727,9 @@ void RtxRenderer::coverFrame(const SceneFrame& frame, const osg::Matrixd& view, 
     mWalked.mFound = mMirror.mirror(frame, view);
 
     mPhase.step(Phase::Placing, Phase::Walking);
-    if (mMirror.getScene().placements().getCounts().mPlaced > 0)
+    if (mMirror.getScene().placements().getCounts().mPlaced > 0) {
         handOver(frame, report);
-    else {
+    } else {
         report.mCellsToStand = mMirror.getRing().getCellsToStand();
         report.mResidency = mResidency->getReport();
     }
@@ -730,8 +749,9 @@ void RtxRenderer::coverFrame(const SceneFrame& frame, const osg::Matrixd& view, 
 void RtxRenderer::capture(osg::Image& image, std::int32_t width, std::int32_t height) noexcept {
     expectGameCall();
     const osg::ref_ptr<osg::Image> taken = FrameReader::read(*mRenderer, width, height, Rtx::Channels::Rgb);
-    if (taken == nullptr)
+    if (taken == nullptr) {
         return;
+    }
 
     image.swap(*taken);
 }
@@ -822,8 +842,9 @@ void RtxRenderer::applyChangedSettings(const Settings::CategorySettingVector& ch
     // The ring, the air and the map follow the reach while the game runs. Handed over here and never
     // read by a frame, so every part of a frame stands in one world.
     if (const std::optional<Rtx::LandReach> reach
-        = mSettings.take(changed, settings, mRenderer->getProfile().mUpscaler))
+        = mSettings.take(changed, settings, mRenderer->getProfile().mUpscaler)) {
         mMirror.setReach(*reach);
+    }
 }
 
 MyGUI::ITexture& RtxRenderer::freezeFrame() noexcept {
@@ -847,8 +868,9 @@ std::unique_ptr<MyGUIPlatform::Platform> RtxRenderer::createGuiPlatform(
 
 void RtxRenderer::closeStretch() {
     // Which a player's report reads beside where it went.
-    if (const std::optional<Rtx::FrameTimeHistogram::Summary> stretch = mTimes.closeStretch())
+    if (const std::optional<Rtx::FrameTimeHistogram::Summary> stretch = mTimes.closeStretch()) {
         Log(Debug::Info) << "Frame times since the last cut: " << Rtx::describe(*stretch);
+    }
 }
 
 void RtxRenderer::notifyCut() noexcept {
@@ -886,8 +908,9 @@ void RtxRenderer::drawFrame(const SceneFrame& frame, const AsideSpan& aside) {
 
     // The sky's own clock, stepped where the game stepped the dome's: every unpaused frame the
     // sky is on, whether or not this one is drawn.
-    if (!frame.mPaused && frame.mWorld.mSkyShown)
+    if (!frame.mPaused && frame.mWorld.mSkyShown) {
         mSky.step(frame.mDeltaTime, frame.mWorld.mTimeScale, frame.mSky.mWeather.mCloudSpeed);
+    }
 
     // After the step, so the frame is drawn at the moment asked for and not one step past it.
     if (const std::optional<Rtx::AirClock> held = mRun.getHeldAir()) {
@@ -936,15 +959,18 @@ void RtxRenderer::drawFrame(const SceneFrame& frame, const AsideSpan& aside) {
         // The same graph again, which should add nothing; only a run that asked pays for the largest cost
         // a frame has.
         mWalked.mAgain.reset();
-        if (mRun.wantsSecondWalk())
+        if (mRun.wantsSecondWalk()) {
             mWalked.mAgain = mMirror.mirror(frame, view);
+        }
 
         mWalked.mSession += mWalked.mFound.mPreprocessed;
-        if (mWalked.mAgain.has_value())
+        if (mWalked.mAgain.has_value()) {
             mWalked.mSession += mWalked.mAgain->mPreprocessed;
+        }
         mContent.takeStats(mWalked.mSession);
-        if (ContentStore::Store* const store = mContent.getStore(); store != nullptr)
+        if (ContentStore::Store* const store = mContent.getStore(); store != nullptr) {
             mWalked.mStore = store->getStats();
+        }
     }
 
     // After the last walk, because a walk clears the frame's lists.
@@ -966,8 +992,9 @@ void RtxRenderer::drawFrame(const SceneFrame& frame, const AsideSpan& aside) {
 
         // Once a second, which is how often `SessionTimes::addToTitle` closes one — and the window is
         // asked then whether anybody can see it, rather than a copy of that being kept here.
-        if (arrival.mClosed.has_value() && mTimes.addToTitle(report.mSpend.at(Rtx::Timing::Frame)))
+        if (arrival.mClosed.has_value() && mTimes.addToTitle(report.mSpend.at(Rtx::Timing::Frame))) {
             mWindow.setTitle(mTimes.writeTitle(mRun.describeTitle()));
+        }
     }
 
     // The one exit that stamps the frame as left, reached from a walk that placed nothing, a refused eye
@@ -977,8 +1004,9 @@ void RtxRenderer::drawFrame(const SceneFrame& frame, const AsideSpan& aside) {
 }
 
 bool RtxRenderer::traceWorld(const SceneFrame& frame, const osg::Matrixd& view, FrameReport& report) {
-    if (mMirror.getScene().placements().getCounts().mPlaced == 0)
+    if (mMirror.getScene().placements().getCounts().mPlaced == 0) {
         return false;
+    }
 
     // Described first, since a refused eye collects no frame: `RtxRun::frame` takes traced frames alone,
     // so the answer for the frame behind would reach no run. Left in the ring, the next traced frame
@@ -988,8 +1016,9 @@ bool RtxRenderer::traceWorld(const SceneFrame& frame, const osg::Matrixd& view, 
     mPhase.step(Phase::Placing, Phase::Walking);
     {
         const Crash::NoteScope placing("placing the scene");
-        if (request.has_value())
+        if (request.has_value()) {
             finishBehind(report);
+        }
 
         // The frame behind is collected, so the tile copies it carried are there to paint: what
         // `TracedOverlay::paintTile` was asked before its picture had come back.
@@ -1047,17 +1076,19 @@ void RtxRenderer::handOver(const SceneFrame& frame, FrameReport& report) {
     arbiter.postDeviceHeld(mRenderer->getSystemHeld());
     mRenderer->setSystemBound(arbiter.getDeviceBound());
 
-    if (handed.mKind == Rtx::SceneUpload::Kind::Rebuilt)
+    if (handed.mKind == Rtx::SceneUpload::Kind::Rebuilt) {
         Log(Debug::Info) << "Ray tracing built " << mMirror.getScene().meshes().getRows().size() << " meshes into "
                          << mWalked.mFound.mInstances << " instances with " << mWalked.mFound.mLights << " lights, "
                          << mWalked.mFound.mDeformed << " of them deforming, and skipped "
                          << mWalked.mFound.mSkippedUnknown << " it has no reader for";
+    }
 }
 
 std::optional<Rtx::FrameRequest> RtxRenderer::describeTrace(const SceneFrame& frame, const osg::Matrixd& view) {
     const std::optional<Rtx::Viewpoint> camera = mEyeReader.read(frame.mEye, view, mRenderer->getExtents());
-    if (!camera.has_value())
+    if (!camera.has_value()) {
         return std::nullopt;
+    }
 
     // What the game decided the eye sees, read where the rasterizer reads it.
     const ViewDescription described = describeView(worldViewMask());
@@ -1113,8 +1144,9 @@ void RtxRenderer::trace(const SceneFrame& frame, Rtx::FrameRequest request, Fram
 
     // What the debug modes drew, read off the world root here, after the game's own update
     // has rebuilt them for this frame and before the frame is recorded.
-    if (mWorldRoot != nullptr)
+    if (mWorldRoot != nullptr) {
         request.mOptions.mDebug = mDebugWalk.walk(*mWorldRoot, worldViewMask(), mMirror.getScene().getOrigin());
+    }
 
     report.mFrame = mRenderer->getFrameCount();
     const Rtx::FrameTraced traced = mRenderer->renderFrame(request);

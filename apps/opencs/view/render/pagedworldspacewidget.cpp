@@ -66,8 +66,9 @@ bool CSVRender::PagedWorldspaceWidget::adjustCells() {
         while (iter != mCells.end()) {
             if (!mSelection.has(iter->first)) {
                 // remove
-                if (textureMode != nullptr)
+                if (textureMode != nullptr) {
                     textureMode->removeCellFromSelection(iter->first);
+                }
 
                 delete iter->second;
                 mCells.erase(iter++);
@@ -135,8 +136,9 @@ bool CSVRender::PagedWorldspaceWidget::adjustCells() {
                         break;
                 }
 
-                if (!mSelection.has(coordinates))
+                if (!mSelection.has(coordinates)) {
                     mask |= i;
+                }
             }
 
             cell->setCellArrows(mask);
@@ -216,8 +218,9 @@ void CSVRender::PagedWorldspaceWidget::handleInteractionPress(const WorldspaceHi
                 }
             }
 
-            if (modified)
+            if (modified) {
                 adjustCells();
+            }
 
             return;
         }
@@ -228,16 +231,20 @@ void CSVRender::PagedWorldspaceWidget::handleInteractionPress(const WorldspaceHi
 
 void CSVRender::PagedWorldspaceWidget::referenceableDataChanged(
     const QModelIndex& topLeft, const QModelIndex& bottomRight) {
-    for (auto& cell : mCells)
-        if (cell.second->referenceableDataChanged(topLeft, bottomRight))
+    for (auto& cell : mCells) {
+        if (cell.second->referenceableDataChanged(topLeft, bottomRight)) {
             flagAsModified();
+        }
+    }
 }
 
 void CSVRender::PagedWorldspaceWidget::referenceableAboutToBeRemoved(
     const QModelIndex& parent, std::int32_t start, std::int32_t end) {
-    for (auto& cell : mCells)
-        if (cell.second->referenceableAboutToBeRemoved(parent, start, end))
+    for (auto& cell : mCells) {
+        if (cell.second->referenceableAboutToBeRemoved(parent, start, end)) {
             flagAsModified();
+        }
+    }
 }
 
 void CSVRender::PagedWorldspaceWidget::referenceableAdded(
@@ -249,29 +256,36 @@ void CSVRender::PagedWorldspaceWidget::referenceableAdded(
         QModelIndex topLeft = referenceables.index(start, 0);
         QModelIndex bottomRight = referenceables.index(end, referenceables.columnCount());
 
-        if (cell->referenceableDataChanged(topLeft, bottomRight))
+        if (cell->referenceableDataChanged(topLeft, bottomRight)) {
             flagAsModified();
+        }
     }
 }
 
 void CSVRender::PagedWorldspaceWidget::referenceDataChanged(
     const QModelIndex& topLeft, const QModelIndex& bottomRight) {
-    for (auto& cell : mCells)
-        if (cell.second->referenceDataChanged(topLeft, bottomRight))
+    for (auto& cell : mCells) {
+        if (cell.second->referenceDataChanged(topLeft, bottomRight)) {
             flagAsModified();
+        }
+    }
 }
 
 void CSVRender::PagedWorldspaceWidget::referenceAboutToBeRemoved(
     const QModelIndex& parent, std::int32_t start, std::int32_t end) {
-    for (auto& cell : mCells)
-        if (cell.second->referenceAboutToBeRemoved(parent, start, end))
+    for (auto& cell : mCells) {
+        if (cell.second->referenceAboutToBeRemoved(parent, start, end)) {
             flagAsModified();
+        }
+    }
 }
 
 void CSVRender::PagedWorldspaceWidget::referenceAdded(const QModelIndex& parent, std::int32_t start, std::int32_t end) {
-    for (auto& cell : mCells)
-        if (cell.second->referenceAdded(parent, start, end))
+    for (auto& cell : mCells) {
+        if (cell.second->referenceAdded(parent, start, end)) {
             flagAsModified();
+        }
+    }
 }
 
 void CSVRender::PagedWorldspaceWidget::pathgridDataChanged(const QModelIndex& topLeft, const QModelIndex& bottomRight) {
@@ -375,22 +389,25 @@ void CSVRender::PagedWorldspaceWidget::landAdded(const QModelIndex& parent, std:
 
 void CSVRender::PagedWorldspaceWidget::landTextureDataChanged(
     const QModelIndex& topLeft, const QModelIndex& bottomRight) {
-    for (auto cellIt : mCells)
+    for (auto cellIt : mCells) {
         cellIt.second->landTextureChanged(topLeft, bottomRight);
+    }
     flagAsModified();
 }
 
 void CSVRender::PagedWorldspaceWidget::landTextureAboutToBeRemoved(
     const QModelIndex& parent, std::int32_t start, std::int32_t end) {
-    for (auto cellIt : mCells)
+    for (auto cellIt : mCells) {
         cellIt.second->landTextureAboutToBeRemoved(parent, start, end);
+    }
     flagAsModified();
 }
 
 void CSVRender::PagedWorldspaceWidget::landTextureAdded(
     const QModelIndex& parent, std::int32_t start, std::int32_t end) {
-    for (auto cellIt : mCells)
+    for (auto cellIt : mCells) {
         cellIt.second->landTextureAdded(parent, start, end);
+    }
     flagAsModified();
 }
 
@@ -425,8 +442,9 @@ void CSVRender::PagedWorldspaceWidget::removeCellFromScene(const CSMWorld::CellC
     auto iter = mCells.find(coordinates);
 
     if (iter != mCells.end()) {
-        if (auto* textureMode = dynamic_cast<TerrainTextureMode*>(getEditMode()))
+        if (auto* textureMode = dynamic_cast<TerrainTextureMode*>(getEditMode())) {
             textureMode->removeCellFromSelection(coordinates);
+        }
 
         delete iter->second;
         mCells.erase(iter);
@@ -450,13 +468,15 @@ void CSVRender::PagedWorldspaceWidget::moveCellSelection(std::int32_t x, std::in
     newSelection.move(x, y);
 
     for (auto entry : mSelection) {
-        if (!newSelection.has(entry))
+        if (!newSelection.has(entry)) {
             removeCellFromScene(entry);
+        }
     }
 
     for (auto entry : newSelection) {
-        if (!mSelection.has(entry))
+        if (!mSelection.has(entry)) {
             addCellToScene(entry);
+        }
     }
 
     mSelection = std::move(newSelection);
@@ -550,8 +570,9 @@ void CSVRender::PagedWorldspaceWidget::useViewHint(const std::string& hint) {
                 std::int32_t x = 0, y = 0;
 
                 // Loop through all the coordinates to add them to selection
-                while (stream >> ignore1 >> ignore2 >> x >> y)
+                while (stream >> ignore1 >> ignore2 >> x >> y) {
                     selection.add(CSMWorld::CellCoordinates(x, y));
+                }
 
                 // Mark that camera needs setup
                 mCamPositionSet = false;
@@ -584,8 +605,9 @@ void CSVRender::PagedWorldspaceWidget::useViewHint(const std::string& hint) {
                     std::int32_t x = 0, y = 0;
 
                     // Loop through all the coordinates to add them to selection
-                    while (streamCellCoord >> x >> y)
+                    while (streamCellCoord >> x >> y) {
                         selection.add(CSMWorld::CellCoordinates(x, y));
+                    }
 
                     // Mark that camera needs setup
                     mCamPositionSet = false;
@@ -600,8 +622,9 @@ void CSVRender::PagedWorldspaceWidget::useViewHint(const std::string& hint) {
 void CSVRender::PagedWorldspaceWidget::setCellSelection(const CSMWorld::CellSelection& selection) {
     mSelection = selection;
 
-    if (adjustCells())
+    if (adjustCells()) {
         flagAsModified();
+    }
 
     emit cellSelectionChanged(mSelection);
 }
@@ -621,11 +644,13 @@ std::pair<std::int32_t, std::int32_t> CSVRender::PagedWorldspaceWidget::getCoord
 
 bool CSVRender::PagedWorldspaceWidget::handleDrop(
     const std::vector<CSMWorld::UniversalId>& universalIdData, DropType type) {
-    if (WorldspaceWidget::handleDrop(universalIdData, type))
+    if (WorldspaceWidget::handleDrop(universalIdData, type)) {
         return true;
+    }
 
-    if (type != Type_CellsExterior)
+    if (type != Type_CellsExterior) {
         return false;
+    }
 
     bool selectionChanged = false;
     for (const auto& id : universalIdData) {
@@ -635,8 +660,9 @@ bool CSVRender::PagedWorldspaceWidget::handleDrop(
         }
     }
     if (selectionChanged) {
-        if (adjustCells())
+        if (adjustCells()) {
             flagAsModified();
+        }
 
         emit cellSelectionChanged(mSelection);
     }
@@ -648,8 +674,9 @@ CSVRender::WorldspaceWidget::DropRequirements CSVRender::PagedWorldspaceWidget::
     CSVRender::WorldspaceWidget::DropType type) const {
     DropRequirements requirements = WorldspaceWidget::getDropRequirements(type);
 
-    if (requirements != ignored)
+    if (requirements != ignored) {
         return requirements;
+    }
 
     switch (type) {
         case Type_CellsExterior:
@@ -668,40 +695,47 @@ std::uint32_t CSVRender::PagedWorldspaceWidget::getVisibilityMask() const {
 }
 
 void CSVRender::PagedWorldspaceWidget::clearSelection(std::int32_t elementMask) {
-    for (auto& [_, cell] : mCells)
+    for (auto& [_, cell] : mCells) {
         cell->setSelection(elementMask, Cell::Selection_Clear);
+    }
 
     flagAsModified();
     mSelectionMarker->detachMarker();
 }
 
 void CSVRender::PagedWorldspaceWidget::invertSelection(std::int32_t elementMask) {
-    for (auto& [_, cell] : mCells)
+    for (auto& [_, cell] : mCells) {
         cell->setSelection(elementMask, Cell::Selection_Invert);
+    }
 
     flagAsModified();
 }
 
 void CSVRender::PagedWorldspaceWidget::selectAll(std::int32_t elementMask) {
-    for (auto& [_, cell] : mCells)
+    for (auto& [_, cell] : mCells) {
         cell->setSelection(elementMask, Cell::Selection_All);
+    }
 
     flagAsModified();
 }
 
 void CSVRender::PagedWorldspaceWidget::selectAllWithSameParentId(std::int32_t elementMask) {
-    if (!(static_cast<std::uint32_t>(elementMask) & Mask_Reference))
+    if (!(static_cast<std::uint32_t>(elementMask) & Mask_Reference)) {
         return;
+    }
 
     std::set<std::string> ids;
-    for (const auto& [_, cell] : mCells)
+    for (const auto& [_, cell] : mCells) {
         cell->collectSelectedParentIds(ids);
+    }
 
-    if (ids.empty())
+    if (ids.empty()) {
         return;
+    }
 
-    for (auto& [_, cell] : mCells)
+    for (auto& [_, cell] : mCells) {
         cell->selectAllWithParentIds(ids);
+    }
 
     mSelectionMarker->updateSelectionMarker();
     flagAsModified();
@@ -734,38 +768,43 @@ CSVRender::Cell* CSVRender::PagedWorldspaceWidget::getCell(const osg::Vec3d& poi
         static_cast<std::int32_t>(std::floor(point.y() / Constants::CellSizeInUnits)));
 
     auto searchResult = mCells.find(coords);
-    if (searchResult != mCells.end())
+    if (searchResult != mCells.end()) {
         return searchResult->second;
-    else
+    } else {
         return nullptr;
+    }
 }
 
 CSVRender::Cell* CSVRender::PagedWorldspaceWidget::getCell(const CSMWorld::CellCoordinates& coords) const {
     auto searchResult = mCells.find(coords);
-    if (searchResult != mCells.end())
+    if (searchResult != mCells.end()) {
         return searchResult->second;
-    else
+    } else {
         return nullptr;
+    }
 }
 
 void CSVRender::PagedWorldspaceWidget::setCellAlteredHeight(
     const CSMWorld::CellCoordinates& coords, std::int32_t inCellX, std::int32_t inCellY, float height) {
     auto searchResult = mCells.find(coords);
-    if (searchResult != mCells.end())
+    if (searchResult != mCells.end()) {
         searchResult->second->setAlteredHeight(inCellX, inCellY, height);
+    }
 }
 
 float* CSVRender::PagedWorldspaceWidget::getCellAlteredHeight(
     const CSMWorld::CellCoordinates& coords, std::int32_t inCellX, std::int32_t inCellY) {
     auto searchResult = mCells.find(coords);
-    if (searchResult != mCells.end())
+    if (searchResult != mCells.end()) {
         return searchResult->second->getAlteredHeight(inCellX, inCellY);
+    }
     return nullptr;
 }
 
 void CSVRender::PagedWorldspaceWidget::resetAllAlteredHeights() {
-    for (const auto& cell : mCells)
+    for (const auto& cell : mCells) {
         cell.second->resetAlteredHeights();
+    }
 }
 
 osg::ref_ptr<CSVRender::TagBase> CSVRender::PagedWorldspaceWidget::getSnapTarget(std::uint32_t elementMask) const {
@@ -795,13 +834,15 @@ std::vector<osg::ref_ptr<CSVRender::TagBase>> CSVRender::PagedWorldspaceWidget::
 }
 
 void CSVRender::PagedWorldspaceWidget::selectGroup(const std::vector<std::string>& group) const {
-    for (const auto& [_, cell] : mCells)
+    for (const auto& [_, cell] : mCells) {
         cell->selectFromGroup(group);
+    }
 }
 
 void CSVRender::PagedWorldspaceWidget::unhideAll() const {
-    for (const auto& [_, cell] : mCells)
+    for (const auto& [_, cell] : mCells) {
         cell->unhideAll();
+    }
 }
 
 std::vector<osg::ref_ptr<CSVRender::TagBase>> CSVRender::PagedWorldspaceWidget::getEdited(
@@ -818,14 +859,16 @@ std::vector<osg::ref_ptr<CSVRender::TagBase>> CSVRender::PagedWorldspaceWidget::
 }
 
 void CSVRender::PagedWorldspaceWidget::setSubMode(std::int32_t subMode, std::uint32_t elementMask) {
-    for (const auto& [_, cell] : mCells)
+    for (const auto& [_, cell] : mCells) {
         cell->setSubMode(subMode, elementMask);
+    }
     mSelectionMarker->updateSelectionMarker();
 }
 
 void CSVRender::PagedWorldspaceWidget::reset(std::uint32_t elementMask) {
-    for (const auto& [_, cell] : mCells)
+    for (const auto& [_, cell] : mCells) {
         cell->reset(elementMask);
+    }
 }
 
 CSVWidget::SceneToolToggle2* CSVRender::PagedWorldspaceWidget::makeControlVisibilitySelector(
@@ -847,19 +890,22 @@ CSVWidget::SceneToolToggle2* CSVRender::PagedWorldspaceWidget::makeControlVisibi
 
 void CSVRender::PagedWorldspaceWidget::cellDataChanged(const QModelIndex& topLeft, const QModelIndex& bottomRight) {
     /// \todo check if no selected cell is affected and do not update, if that is the case
-    if (adjustCells())
+    if (adjustCells()) {
         flagAsModified();
+    }
 }
 
 void CSVRender::PagedWorldspaceWidget::cellRemoved(const QModelIndex& parent, std::int32_t start, std::int32_t end) {
-    if (adjustCells())
+    if (adjustCells()) {
         flagAsModified();
+    }
 }
 
 void CSVRender::PagedWorldspaceWidget::cellAdded(const QModelIndex& index, std::int32_t start, std::int32_t end) {
     /// \todo check if no selected cell is affected and do not update, if that is the case
-    if (adjustCells())
+    if (adjustCells()) {
         flagAsModified();
+    }
 }
 
 void CSVRender::PagedWorldspaceWidget::assetTablesChanged() {
@@ -890,9 +936,11 @@ void CSVRender::PagedWorldspaceWidget::loadSouthCell() {
 }
 
 CSVRender::Object* CSVRender::PagedWorldspaceWidget::getObjectByReferenceId(const std::string& referenceId) {
-    for (const auto& [_, cell] : mCells)
-        if (const auto& object = cell->getObjectByReferenceId(referenceId))
+    for (const auto& [_, cell] : mCells) {
+        if (const auto& object = cell->getObjectByReferenceId(referenceId)) {
             return object;
+        }
+    }
 
     return nullptr;
 }

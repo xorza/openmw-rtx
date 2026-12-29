@@ -74,8 +74,9 @@ class PathgridGraph::Builder
             {
                 recursiveStrongConnect(w); // recurse
                 mSCCPoint[v].second = std::min(mSCCPoint[v].second, mSCCPoint[w].second);
-            } else if (std::find(mSCCStack.begin(), mSCCStack.end(), w) != mSCCStack.end())
+            } else if (std::find(mSCCStack.begin(), mSCCStack.end(), w) != mSCCStack.end()) {
                 mSCCPoint[v].second = std::min(mSCCPoint[v].second, mSCCPoint[w].first);
+            }
         }
 
         if (mSCCPoint[v].second == mSCCPoint[v].first) { // new component
@@ -122,8 +123,9 @@ public:
         mSCCStack.reserve(pointsSize);
 
         for (std::size_t v = 0; v < pointsSize; ++v) {
-            if (mSCCPoint[v].first == NoIndex) // undefined (haven't visited)
+            if (mSCCPoint[v].first == NoIndex) { // undefined (haven't visited)
                 recursiveStrongConnect(v);
+            }
         }
     }
 };
@@ -189,8 +191,9 @@ bool PathgridGraph::isPointConnected(const std::size_t start, const std::size_t 
 
 void PathgridGraph::getNeighbouringPoints(const std::size_t index, ESM::Pathgrid::PointList& nodes) const {
     for (const auto& edge : mGraph[index].edges) {
-        if (edge.index != index)
+        if (edge.index != index) {
             nodes.push_back(mPathgrid->mPoints[edge.index]);
+        }
     }
 }
 
@@ -246,8 +249,9 @@ std::deque<ESM::Pathgrid::Point> PathgridGraph::aStarSearch(const std::size_t st
         current = openset.front(); // front has the lowest cost
         openset.pop_front();
 
-        if (current == goal)
+        if (current == goal) {
             break;
+        }
 
         closedset.insert(current); // remember we've been here
 
@@ -267,8 +271,9 @@ std::deque<ESM::Pathgrid::Point> PathgridGraph::aStarSearch(const std::size_t st
                         // TODO: if this causes performance problems a hash table may help
                         auto it = openset.begin();
                         for (; it != openset.end(); ++it) {
-                            if (fScore[*it] > fScore[dest])
+                            if (fScore[*it] > fScore[dest]) {
                                 break;
+                            }
                         }
                         openset.insert(it, dest);
                     }
@@ -277,8 +282,9 @@ std::deque<ESM::Pathgrid::Point> PathgridGraph::aStarSearch(const std::size_t st
         }
     }
 
-    if (current != goal)
+    if (current != goal) {
         return path; // for some reason couldn't build a path
+    }
 
     // reconstruct path to return, using local coordinates
     while (graphParent[current] != NoIndex) {

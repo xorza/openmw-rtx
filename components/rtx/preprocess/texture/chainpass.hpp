@@ -216,11 +216,13 @@ struct ContentCodec<MadeChain>
     }
 
     static bool decode(Misc::ByteBuffer& payload, MadeChain& chain) {
-        if (payload.empty())
+        if (payload.empty()) {
             return false;
+        }
         const auto form = std::to_integer<std::uint8_t>(payload.back());
-        if (form > static_cast<std::uint8_t>(ChainForm::Own))
+        if (form > static_cast<std::uint8_t>(ChainForm::Own)) {
             return false;
+        }
         payload.pop_back();
         chain.mForm = static_cast<ChainForm>(form);
         chain.mBytes = std::move(payload);

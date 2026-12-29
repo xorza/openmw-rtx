@@ -61,17 +61,20 @@ void ESM4::Tree::load(ESM4::Reader& reader) {
             case ESM::fourCC("SNAM"):
                 if (usesSpeedTree) {
                     mSpeedTreeSeeds.resize(subHdr.dataSize / sizeof(std::uint32_t));
-                    for (std::uint32_t& seed : mSpeedTreeSeeds)
+                    for (std::uint32_t& seed : mSpeedTreeSeeds) {
                         reader.get(seed);
+                    }
                     reader.skipSubRecordData(subHdr.dataSize % sizeof(std::uint32_t));
-                } else
+                } else {
                     reader.skipSubRecordData();
+                }
                 break;
             case ESM::fourCC("CNAM"):
-                if (usesSpeedTree)
+                if (usesSpeedTree) {
                     reader.get(mData);
-                else
+                } else {
                     reader.skipSubRecordData();
+                }
                 break;
             case ESM::fourCC("BNAM"):
                 reader.get(mBillboardWidth);

@@ -27,16 +27,18 @@ Run put(RunAllocator& runs, std::span<const T> brought) {
 Result<void, std::string> MeshTable::checkFits(const MeshArrays& arrays) {
     const std::size_t vertices = arrays.mPositions.size();
     const std::size_t indices = arrays.mIndices.size();
-    if (vertices > sVertexBlock || indices > sIndexBlock)
+    if (vertices > sVertexBlock || indices > sIndexBlock) {
         return Err{ "its " + std::to_string(vertices) + " vertices and " + std::to_string(indices)
             + " indices are past the " + std::to_string(sVertexBlock) + " and " + std::to_string(sIndexBlock)
             + " one block of the shared buffers holds" };
+    }
 
     // **Every set past the first in one run**, laid set after set, which a block holds whole.
-    if (arrays.mExtraTexCoords.size() > sVertexBlock)
+    if (arrays.mExtraTexCoords.size() > sVertexBlock) {
         return Err{ "its " + std::to_string(arrays.mExtraTexCoords.size())
             + " texture coordinates past its first set are past the " + std::to_string(sVertexBlock)
             + " one block of their buffer holds" };
+    }
 
     return {};
 }
@@ -79,8 +81,9 @@ MeshIndex MeshTable::add(DeformerTable& deformers, const PackedMesh& mesh, Defor
         }
         ++shared->second.mHolders;
         elements = shared->second.mRun;
-    } else
+    } else {
         elements = put(mIndexRuns, indices);
+    }
     const Run extra = mesh.mExtraTexCoords.empty() ? Run{} : put(mExtraRuns, mesh.mExtraTexCoords);
 
     MeshRange range{
@@ -125,10 +128,11 @@ void MeshTable::writeArrival(const MeshIndex mesh, const PackedMesh& packed, con
     // "use the triangle's plane", a white colour "no tint" and a zero tangent word no tangent, because the first
     // and the last are read and the colour is multiplied.
     const auto fill = [](const auto& into, const auto& brought, const auto& nothing) {
-        if (brought.empty())
+        if (brought.empty()) {
             std::ranges::fill(into, nothing);
-        else
+        } else {
             std::ranges::copy(brought, into.begin());
+        }
     };
     fill(into.mPositions, packed.mPositions, osg::Vec3f());
     fill(into.mTexCoords, packed.mTexCoords, osg::Vec2f());
@@ -136,8 +140,9 @@ void MeshTable::writeArrival(const MeshIndex mesh, const PackedMesh& packed, con
     fill(into.mColours, packed.mColours, packColour(osg::Vec3f(1.0f, 1.0f, 1.0f)));
     fill(into.mTangents, packed.mTangents, 0u);
     std::ranges::copy(packed.mExtraTexCoords, into.mExtraTexCoords.begin());
-    if (bringsIndices)
+    if (bringsIndices) {
         std::ranges::copy(packed.mIndices, into.mIndices.begin());
+    }
 
     if (mKeepsDigests) {
         MeshGeometry whole = mArrivals.of(mesh);
@@ -183,25 +188,29 @@ MeshIndex MeshTable::add(DeformerTable& deformers, const PackedMesh& mesh) {
 
 MeshIndex MeshTable::find(const MeshKey& key) {
     const auto known = mKeyIndex.find(key);
-    if (known == mKeyIndex.end())
+    if (known == mKeyIndex.end()) {
         return sNoRow;
+    }
 
-    if (rowAt(known->second).mRest.mResting)
+    if (rowAt(known->second).mRest.mResting) {
         wake(known->second);
+    }
     return known->second;
 }
 
 void MeshTable::drop(DeformerTable& deformers, const MeshIndex mesh, const HoldTier tier) {
-    if (!dropRow(mesh, tier))
+    if (!dropRow(mesh, tier)) {
         return;
+    }
 
     // **A static mesh the device stands whole rests** (`docs/architecture.md`, "One residency policy for the
     // content"); anything else goes now, a mesh the device has not stood among them.
     const MeshRange& range = rowAt(mesh);
-    if (range.mKey.has_value() && range.mStands)
+    if (range.mKey.has_value() && range.mStands) {
         rest(mesh);
-    else
+    } else {
         release(deformers, mesh);
+    }
 }
 
 void MeshTable::rest(const MeshIndex mesh) {
@@ -222,8 +231,9 @@ void MeshTable::wake(const MeshIndex mesh) {
 
 void MeshTable::release(DeformerTable& deformers, const MeshIndex mesh) {
     MeshRange& range = rowAt(mesh);
-    if (range.mRest.mResting)
+    if (range.mRest.mResting) {
         wake(mesh);
+    }
     if (range.mKey.has_value()) {
         const auto keyed = mKeyIndex.find(*range.mKey);
         assert(keyed != mKeyIndex.end() && "a keyed mesh its key does not name");
@@ -245,8 +255,9 @@ void MeshTable::release(DeformerTable& deformers, const MeshIndex mesh) {
             mSharedIndices.erase(shared);
         }
         range.mSharedIndexKey.reset();
-    } else
+    } else {
         mIndexRuns.release(range.mIndices);
+    }
     mExtraRuns.release(range.mExtraTexCoords);
     if (range.mDeformed.has_value()) {
         deformers.release(*range.mDeformed, range.mVertices.mCount);

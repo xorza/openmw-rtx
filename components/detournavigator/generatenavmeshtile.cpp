@@ -28,8 +28,9 @@ struct Provide
         , mConsumer(std::move(consumer)) {}
 
     ~Provide() noexcept {
-        if (mConsumer != nullptr)
+        if (mConsumer != nullptr) {
             mConsumer->provide(mWorldspace);
+        }
     }
     Provide(const Provide&) = delete;
     Provide& operator=(const Provide&) = delete;
@@ -60,20 +61,23 @@ void GenerateNavMeshTile::impl() noexcept {
     try {
         const std::shared_ptr<NavMeshTileConsumer> consumer = mConsumer.lock();
 
-        if (consumer == nullptr)
+        if (consumer == nullptr) {
             return;
+        }
 
         Provide provide{ mWorldspace, consumer };
 
         const std::shared_ptr<const RecastMeshProvider> recastMeshProvider = mRecastMeshProvider.lock();
 
-        if (recastMeshProvider == nullptr)
+        if (recastMeshProvider == nullptr) {
             return;
+        }
 
         const std::shared_ptr<RecastMesh> recastMesh = recastMeshProvider->getMesh(mWorldspace, mTilePosition);
 
-        if (recastMesh == nullptr || isEmpty(*recastMesh))
+        if (recastMesh == nullptr || isEmpty(*recastMesh)) {
             return;
+        }
 
         const ContentStore::Key key
             = NavMeshTileStore::keyOf(mSettings.mRecast, mAgentBounds, mWorldspace, mTilePosition, *recastMesh);
@@ -81,19 +85,22 @@ void GenerateNavMeshTile::impl() noexcept {
         // A stored tile is read only where its polygons are counted, and otherwise only found.
         if (mCollectStats) {
             if (const std::unique_ptr<PreparedNavMeshData> stored = consumer->read(key)) {
-                if (!isEmpty(*stored))
+                if (!isEmpty(*stored)) {
                     reportPolyCount(
                         *consumer, makeNavMeshTileData(*stored, {}, mAgentBounds, mTilePosition, mSettings.mRecast));
+                }
                 return;
             }
-        } else if (consumer->holds(key))
+        } else if (consumer->holds(key)) {
             return;
+        }
 
         const std::unique_ptr<PreparedNavMeshData> data
             = prepareNavMeshTileData(*recastMesh, mWorldspace, mTilePosition, mAgentBounds, mSettings.mRecast);
 
-        if (data == nullptr)
+        if (data == nullptr) {
             return;
+        }
 
         // Written as the game writes it, so neither builds it again to find no mesh in it.
         if (isEmpty(*data)) {
@@ -106,8 +113,9 @@ void GenerateNavMeshTile::impl() noexcept {
 
         consumer->write(key, *data);
 
-        if (mCollectStats)
+        if (mCollectStats) {
             reportPolyCount(*consumer, tileData);
+        }
     } catch (const std::exception& e) {
         if (const std::shared_ptr<NavMeshTileConsumer> consumer = mConsumer.lock()) {
             Log(Debug::Warning) << "Failed to generate navmesh for worldspace \"" << mWorldspace << "\" tile "

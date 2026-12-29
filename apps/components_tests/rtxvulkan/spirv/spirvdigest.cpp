@@ -85,8 +85,9 @@ std::string replaced(std::string_view text, std::string_view from, std::string_v
     std::string result(text);
     const std::size_t at = result.find(from);
     EXPECT_NE(at, std::string::npos) << from;
-    if (at != std::string::npos)
+    if (at != std::string::npos) {
         result.replace(at, from.size(), to);
+    }
     return result;
 }
 
@@ -150,8 +151,9 @@ TEST(RtxSpirvDigestTest, aProgramThatDoesSomethingElseIsAnotherDigest) {
         { "OpStore %written %less\n", "OpStore %written %less\nOpStore %written %less\n" },
     };
 
-    for (const auto& change : changes)
+    for (const auto& change : changes) {
         EXPECT_NE(digestProgram(replaced(sKernel, change.mFrom, change.mTo)), digest) << change.mTo;
+    }
 }
 
 /// **Two globals nothing tells apart are told apart by the order the program first names
@@ -323,8 +325,9 @@ TEST(RtxSpirvDigestTest, whatItCannotReadItRefuses) {
         replaced(sLoop, "%a = OpPhi %float %one %entry %c %body", "%a = OpPhi %float %one %entry %c %out"),
     };
 
-    for (const std::string& text : broken)
+    for (const std::string& text : broken) {
         EXPECT_THROW(digestProgram(text), std::runtime_error) << text;
+    }
 }
 } // namespace
 } // namespace Rtx

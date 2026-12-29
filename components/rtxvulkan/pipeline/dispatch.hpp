@@ -72,8 +72,9 @@ constexpr VkDescriptorSetLayoutBinding computeBinding(std::uint32_t slot, VkDesc
 template <std::size_t Count>
 constexpr std::array<VkDescriptorSetLayoutBinding, Count> computeBindings(VkDescriptorType type) {
     std::array<VkDescriptorSetLayoutBinding, Count> bindings{};
-    for (std::uint32_t slot = 0; slot < Count; ++slot)
+    for (std::uint32_t slot = 0; slot < Count; ++slot) {
         bindings[slot] = computeBinding(slot, type);
+    }
 
     return bindings;
 }
@@ -123,8 +124,9 @@ public:
         assert(mImageCount + infos.size() <= mImages.size() && "more image infos than there is room for");
 
         const VkDescriptorImageInfo* const at = mImages.data() + mImageCount;
-        for (const VkDescriptorImageInfo& info : infos)
+        for (const VkDescriptorImageInfo& info : infos) {
             mImages[mImageCount++] = info;
+        }
 
         append(entry, nullptr, at, nullptr);
     }
@@ -208,8 +210,9 @@ inline void pushDescriptors(VkCommandBuffer commands, const Pipeline& pipeline, 
 inline void pushCensus(VkCommandBuffer commands, const Pipeline& pipeline) {
     assert(pipeline.getBindings().get().empty() && "the census pushed alone over bindings a pass declares");
 
-    if (pipeline.getCensus() != nullptr)
+    if (pipeline.getCensus() != nullptr) {
         pushDescriptors(commands, pipeline, DescriptorWrites(pipeline));
+    }
 }
 
 /// Binds, pushes and launches: the calls every compute pass in this backend ends with. A
@@ -219,8 +222,9 @@ void dispatch(VkCommandBuffer commands, const ComputePipeline<Constants>& pipeli
     const std::type_identity_t<Constants>& constants, const Groups groups) {
     bind(commands, pipeline);
     pushDescriptors(commands, pipeline, writes);
-    if constexpr (!std::is_same_v<Constants, NoConstants>)
+    if constexpr (!std::is_same_v<Constants, NoConstants>) {
         pipeline.push(commands, constants);
+    }
     vkCmdDispatch(commands, groups.mX, groups.mY, groups.mZ);
 }
 

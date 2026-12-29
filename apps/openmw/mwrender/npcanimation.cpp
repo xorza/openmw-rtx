@@ -54,16 +54,21 @@ VFS::Path::Normalized getVampireHead(ESM::RefId race, bool female) {
         const MWWorld::ESMStore& store = *MWBase::Environment::get().getESMStore();
 
         for (const ESM::BodyPart& bodyPart : store.get<ESM::BodyPart>()) {
-            if (!bodyPart.mData.mVampire)
+            if (!bodyPart.mData.mVampire) {
                 continue;
-            if (bodyPart.mData.mType != ESM::BodyPart::MT_Skin)
+            }
+            if (bodyPart.mData.mType != ESM::BodyPart::MT_Skin) {
                 continue;
-            if (bodyPart.mData.mPart != ESM::BodyPart::MP_Head)
+            }
+            if (bodyPart.mData.mPart != ESM::BodyPart::MP_Head) {
                 continue;
-            if (female != (bodyPart.mData.mFlags & ESM::BodyPart::BPF_Female))
+            }
+            if (female != (bodyPart.mData.mFlags & ESM::BodyPart::BPF_Female)) {
                 continue;
-            if (!(bodyPart.mRace == race))
+            }
+            if (!(bodyPart.mRace == race)) {
                 continue;
+            }
 
             vampireHead = &bodyPart;
         }
@@ -73,8 +78,9 @@ VFS::Path::Normalized getVampireHead(ESM::RefId race, bool female) {
         vampireHead = it->second;
     }
 
-    if (vampireHead == nullptr)
+    if (vampireHead == nullptr) {
         return {};
+    }
 
     return Misc::ResourceHelpers::correctMeshPath(vampireHead->mModel.getNormalized());
 }
@@ -144,11 +150,13 @@ void HeadAnimationTime::resetBlinkTimer() {
 }
 
 void HeadAnimationTime::update(float dt) {
-    if (!mEnabled)
+    if (!mEnabled) {
         return;
+    }
 
-    if (dt == 0.f)
+    if (dt == 0.f) {
         return;
+    }
 
     if (!MWBase::Environment::get().getSoundManager()->sayActive(mReference)) {
         mBlinkTimer += dt;
@@ -157,11 +165,13 @@ void HeadAnimationTime::update(float dt) {
 
         if (mBlinkTimer >= 0 && mBlinkTimer <= duration) {
             mValue = mBlinkStart + mBlinkTimer;
-        } else
+        } else {
             mValue = mBlinkStop;
+        }
 
-        if (mBlinkTimer > duration)
+        if (mBlinkTimer > duration) {
             resetBlinkTimer();
+        }
     } else {
         // FIXME: would be nice to hold on to the SoundPtr so we don't have to retrieve it every frame
         mValue = mTalkStart
@@ -197,18 +207,21 @@ void HeadAnimationTime::setBlinkStop(float value) {
 NpcAnimation::NpcType NpcAnimation::getNpcType() const {
     const MWWorld::Class& cls = mPtr.getClass();
     // Dead vampires should typically stay vampires.
-    if (mNpcType == Type_Vampire && cls.getNpcStats(mPtr).isDead() && !cls.getNpcStats(mPtr).isWerewolf())
+    if (mNpcType == Type_Vampire && cls.getNpcStats(mPtr).isDead() && !cls.getNpcStats(mPtr).isWerewolf()) {
         return mNpcType;
+    }
     return getNpcType(mPtr);
 }
 
 NpcAnimation::NpcType NpcAnimation::getNpcType(const MWWorld::Ptr& ptr) {
     const MWWorld::Class& cls = ptr.getClass();
     NpcAnimation::NpcType curType = Type_Normal;
-    if (cls.getCreatureStats(ptr).getMagicEffects().getOrDefault(ESM::MagicEffect::Vampirism).getMagnitude() > 0)
+    if (cls.getCreatureStats(ptr).getMagicEffects().getOrDefault(ESM::MagicEffect::Vampirism).getMagnitude() > 0) {
         curType = Type_Vampire;
-    if (cls.getNpcStats(ptr).isWerewolf())
+    }
+    if (cls.getNpcStats(ptr).isWerewolf()) {
         curType = Type_Werewolf;
+    }
 
     return curType;
 }
@@ -266,8 +279,9 @@ NpcAnimation::NpcAnimation(const MWWorld::Ptr& ptr, osg::ref_ptr<osg::Group> par
 
 void NpcAnimation::setViewMode(NpcAnimation::ViewMode viewMode) {
     assert(viewMode != VM_HeadOnly);
-    if (mViewMode == viewMode)
+    if (mViewMode == viewMode) {
         return;
+    }
     // FIXME: sheathing state must be consistent if the third person skeleton doesn't have the necessary node, but
     // third person skeleton is unavailable in first person view. This is a hack to avoid cosmetic issues.
     bool viewChange = mViewMode == VM_FirstPerson || viewMode == VM_FirstPerson;
@@ -372,8 +386,9 @@ public:
             cv->pushModelViewMatrix(viewMatrix, osg::Transform::ReferenceFrame::ABSOLUTE_RF);
             traverse(node, nv);
             cv->popModelViewMatrix();
-        } else
+        } else {
             traverse(node, nv);
+        }
     }
 
 private:
@@ -392,8 +407,9 @@ void NpcAnimation::setRenderBin() {
         }();
         mObjectRoot->getOrCreateStateSet()->setRenderBinDetails(
             RenderBin_FirstPerson, "DepthClear", osg::StateSet::OVERRIDE_RENDERBIN_DETAILS);
-    } else if (osg::StateSet* stateset = mObjectRoot->getStateSet())
+    } else if (osg::StateSet* stateset = mObjectRoot->getStateSet()) {
         stateset->setRenderBinToInherit();
+    }
 }
 
 void NpcAnimation::rebuild() {
@@ -407,8 +423,9 @@ void NpcAnimation::rebuild() {
 std::int32_t NpcAnimation::getSlot(const osg::NodePath& path) const {
     for (std::int32_t i = 0; i < ESM::PRT_Count; ++i) {
         const PartHolder* const part = mObjectParts[i].get();
-        if (part == nullptr)
+        if (part == nullptr) {
             continue;
+        }
         if (std::find(path.begin(), path.end(), part->getNode().get()) != path.end()) {
             return mPartslots[i];
         }
@@ -418,8 +435,9 @@ std::int32_t NpcAnimation::getSlot(const osg::NodePath& path) const {
 
 void NpcAnimation::updateNpcBase() {
     clearAnimSources();
-    for (std::size_t i = 0; i < ESM::PRT_Count; i++)
+    for (std::size_t i = 0; i < ESM::PRT_Count; i++) {
         removeIndividualPart(static_cast<ESM::PartReferenceType>(i));
+    }
 
     const MWWorld::ESMStore& store = *MWBase::Environment::get().getESMStore();
     const ESM::Race* race = store.get<ESM::Race>().find(mNpc->mRace);
@@ -436,33 +454,38 @@ void NpcAnimation::updateNpcBase() {
 
     if (!headName.empty()) {
         const ESM::BodyPart* bp = store.get<ESM::BodyPart>().search(headName);
-        if (bp)
+        if (bp) {
             mHeadModel = Misc::ResourceHelpers::correctMeshPath(bp->mModel.getNormalized());
-        else
+        } else {
             Log(Debug::Warning) << "Warning: Failed to load body part '" << headName << "'";
+        }
     }
 
     if (!hairName.empty()) {
         const ESM::BodyPart* bp = store.get<ESM::BodyPart>().search(hairName);
-        if (bp)
+        if (bp) {
             mHairModel = Misc::ResourceHelpers::correctMeshPath(bp->mModel.getNormalized());
-        else
+        } else {
             Log(Debug::Warning) << "Warning: Failed to load body part '" << hairName << "'";
+        }
     }
 
-    if (!isWerewolf && isVampire)
-        if (VFS::Path::Normalized vampireHead = getVampireHead(mNpc->mRace, isFemale); !vampireHead.empty())
+    if (!isWerewolf && isVampire) {
+        if (VFS::Path::Normalized vampireHead = getVampireHead(mNpc->mRace, isFemale); !vampireHead.empty()) {
             mHeadModel = std::move(vampireHead);
+        }
+    }
 
     bool is1stPerson = mViewMode == VM_FirstPerson;
     bool isBeast = (race->mData.mFlags & ESM::Race::Beast) != 0;
 
     std::string_view base;
     if (!isWerewolf) {
-        if (!is1stPerson)
+        if (!is1stPerson) {
             base = Settings::models().mXbaseanim.get().value();
-        else
+        } else {
             base = Settings::models().mXbaseanim1st.get().value();
+        }
     }
 
     const std::string defaultSkeleton = Misc::ResourceHelpers::correctActorModelPath(
@@ -481,18 +504,22 @@ void NpcAnimation::updateNpcBase() {
 
     updateParts();
 
-    if (!base.empty())
+    if (!base.empty()) {
         addAnimSource(base, smodel);
+    }
 
-    if (defaultSkeleton != base)
+    if (defaultSkeleton != base) {
         addAnimSource(defaultSkeleton, smodel);
+    }
 
-    if (isCustomModel)
+    if (isCustomModel) {
         addAnimSource(smodel, smodel);
+    }
 
     const bool customArgonianSwim = !is1stPerson && !isWerewolf && isBeast && mNpc->mRace.contains("argonian");
-    if (customArgonianSwim)
+    if (customArgonianSwim) {
         addAnimSource(Settings::models().mXargonianswimkna.get().value(), smodel);
+    }
 
     if (is1stPerson) {
         mObjectRoot->setNodeMask(Mask_FirstPerson);
@@ -506,8 +533,9 @@ void NpcAnimation::updateNpcBase() {
 std::string NpcAnimation::getSheathedShieldMesh(const MWWorld::ConstPtr& shield) const {
     std::string mesh = getShieldMesh(shield, !mNpc->isMale());
 
-    if (mesh.empty())
+    if (mesh.empty()) {
         return std::string();
+    }
 
     const VFS::Path::Normalized holsteredName(addSuffixBeforeExtension(mesh, "_sh"));
     if (mResourceSystem->getVFS()->exists(holsteredName)) {
@@ -515,16 +543,18 @@ std::string NpcAnimation::getSheathedShieldMesh(const MWWorld::ConstPtr& shield)
         SceneUtil::FindByNameVisitor findVisitor("Bip01 Sheath");
         shieldTemplate->accept(findVisitor);
         osg::ref_ptr<osg::Node> sheathNode = findVisitor.mFoundNode;
-        if (!sheathNode)
+        if (!sheathNode) {
             return std::string();
+        }
     }
 
     return mesh;
 }
 
 void NpcAnimation::updateParts() {
-    if (!mObjectRoot.get())
+    if (!mObjectRoot.get()) {
         return;
+    }
 
     NpcType curType = getNpcType();
     if (curType != mNpcType) {
@@ -557,11 +587,13 @@ void NpcAnimation::updateParts() {
 
         removePartGroup(slotlist[i].mSlot);
 
-        if (store == inv.end())
+        if (store == inv.end()) {
             continue;
+        }
 
-        if (slotlist[i].mSlot == MWWorld::InventoryStore::Slot_Helmet)
+        if (slotlist[i].mSlot == MWWorld::InventoryStore::Slot_Helmet) {
             removeIndividualPart(ESM::PRT_Hair);
+        }
 
         std::int32_t prio = 1;
         bool enchantedGlow = !store->getClass().getEnchantment(*store).empty();
@@ -580,8 +612,9 @@ void NpcAnimation::updateParts() {
             ESM::PartReferenceType parts[] = { ESM::PRT_Groin, ESM::PRT_Skirt, ESM::PRT_RLeg, ESM::PRT_LLeg,
                 ESM::PRT_RUpperarm, ESM::PRT_LUpperarm, ESM::PRT_RKnee, ESM::PRT_LKnee, ESM::PRT_RForearm,
                 ESM::PRT_LForearm, ESM::PRT_Cuirass };
-            for (auto& part : parts)
+            for (auto& part : parts) {
                 reserveIndividualPart(part, slotlist[i].mSlot, prio);
+            }
         } else if (slotlist[i].mSlot == MWWorld::InventoryStore::Slot_Skirt) {
             reserveIndividualPart(ESM::PRT_Groin, slotlist[i].mSlot, prio);
             reserveIndividualPart(ESM::PRT_RLeg, slotlist[i].mSlot, prio);
@@ -590,13 +623,16 @@ void NpcAnimation::updateParts() {
     }
 
     if (mViewMode != VM_FirstPerson) {
-        if (mPartPriorities[ESM::PRT_Head] < 1 && !mHeadModel.empty())
+        if (mPartPriorities[ESM::PRT_Head] < 1 && !mHeadModel.empty()) {
             addOrReplaceIndividualPart(ESM::PRT_Head, -1, 1, mHeadModel);
-        if (mPartPriorities[ESM::PRT_Hair] < 1 && mPartPriorities[ESM::PRT_Head] <= 1 && !mHairModel.empty())
+        }
+        if (mPartPriorities[ESM::PRT_Hair] < 1 && mPartPriorities[ESM::PRT_Head] <= 1 && !mHairModel.empty()) {
             addOrReplaceIndividualPart(ESM::PRT_Hair, -1, 1, mHairModel);
+        }
     }
-    if (mViewMode == VM_HeadOnly)
+    if (mViewMode == VM_HeadOnly) {
         return;
+    }
 
     if (mPartPriorities[ESM::PRT_Shield] < 1) {
         MWWorld::ConstContainerStoreIterator store = inv.getSlot(MWWorld::InventoryStore::Slot_CarriedLeft);
@@ -605,8 +641,9 @@ void NpcAnimation::updateParts() {
             const ESM::Light* light = part.get<ESM::Light>()->mBase;
             addOrReplaceIndividualPart(ESM::PRT_Shield, MWWorld::InventoryStore::Slot_CarriedLeft, 1,
                 Misc::ResourceHelpers::correctMeshPath(light->mModel.getNormalized()), false, nullptr, true);
-            if (mObjectParts[ESM::PRT_Shield])
+            if (mObjectParts[ESM::PRT_Shield]) {
                 addExtraLight(mObjectParts[ESM::PRT_Shield]->getNode()->asGroup(), SceneUtil::LightCommon(*light));
+            }
         }
     }
 
@@ -620,21 +657,24 @@ void NpcAnimation::updateParts() {
         = getBodyParts(race, !mNpc->isMale(), mViewMode == VM_FirstPerson, isWerewolf);
     for (std::int32_t part = ESM::PRT_Neck; part < ESM::PRT_Count; ++part) {
         if (mPartPriorities[part] < 1) {
-            if (const ESM::BodyPart* bodypart = parts[static_cast<std::size_t>(part)])
+            if (const ESM::BodyPart* bodypart = parts[static_cast<std::size_t>(part)]) {
                 addOrReplaceIndividualPart(static_cast<ESM::PartReferenceType>(part), -1, 1,
                     Misc::ResourceHelpers::correctMeshPath(bodypart->mModel.getNormalized()));
+            }
         }
     }
 
-    if (wasArrowAttached)
+    if (wasArrowAttached) {
         attachArrow();
+    }
 }
 
 PartHolderPtr NpcAnimation::insertBoundedPart(VFS::Path::NormalizedView model, std::string_view bonename,
     std::string_view bonefilter, bool enchantedGlow, osg::Vec4f* glowColor, bool isLight) {
     osg::ref_ptr<osg::Node> attached = attach(model, bonename, bonefilter, isLight);
-    if (enchantedGlow)
+    if (enchantedGlow) {
         mGlowUpdater = SceneUtil::addEnchantedGlow(attached, mResourceSystem, *glowColor);
+    }
 
     return std::make_unique<PartHolder>(std::move(attached), model);
 }
@@ -645,10 +685,11 @@ osg::Vec3f NpcAnimation::runAnimation(float timepassed) {
     mHeadAnimationTime->update(timepassed);
 
     if (mFirstPersonNeckController) {
-        if (mAccurateAiming)
+        if (mAccurateAiming) {
             mAimingFactor = 1.f;
-        else
+        } else {
             mAimingFactor = std::max(0.f, mAimingFactor - timepassed * 0.5f);
+        }
 
         float rotateFactor = 0.75f + 0.25f * mAimingFactor;
 
@@ -683,8 +724,9 @@ void NpcAnimation::reserveIndividualPart(ESM::PartReferenceType type, std::int32
 
 void NpcAnimation::removePartGroup(std::int32_t group) {
     for (std::int32_t i = 0; i < ESM::PRT_Count; i++) {
-        if (mPartslots[i] == group)
+        if (mPartslots[i] == group) {
             removeIndividualPart(static_cast<ESM::PartReferenceType>(i));
+        }
     }
 }
 
@@ -694,8 +736,9 @@ bool NpcAnimation::isFemalePart(const ESM::BodyPart* bodypart) {
 
 bool NpcAnimation::addOrReplaceIndividualPart(ESM::PartReferenceType type, std::int32_t group, std::int32_t priority,
     VFS::Path::NormalizedView mesh, bool enchantedGlow, osg::Vec4f* glowColor, bool isLight) {
-    if (priority <= mPartPriorities[type])
+    if (priority <= mPartPriorities[type]) {
         return false;
+    }
 
     removeIndividualPart(type);
     mPartslots[type] = group;
@@ -712,8 +755,9 @@ bool NpcAnimation::addOrReplaceIndividualPart(ESM::PartReferenceType type, std::
                 if (weaponBonename != bonename) {
                     const NodeMap& nodeMap = getNodeMap();
                     auto found = nodeMap.find(weaponBonename);
-                    if (found != nodeMap.end())
+                    if (found != nodeMap.end()) {
                         bonename = weaponBonename;
+                    }
                 }
             }
         }
@@ -747,23 +791,28 @@ bool NpcAnimation::addOrReplaceIndividualPart(ESM::PartReferenceType type, std::
 
             if (const SceneUtil::TextKeyMap* keys = SceneUtil::findUserData<SceneUtil::TextKeyMap>(*node)) {
                 for (const auto& key : *keys) {
-                    if (Misc::StringUtils::ciEqual(key.second, "talk: start"))
+                    if (Misc::StringUtils::ciEqual(key.second, "talk: start")) {
                         mHeadAnimationTime->setTalkStart(key.first);
-                    if (Misc::StringUtils::ciEqual(key.second, "talk: stop"))
+                    }
+                    if (Misc::StringUtils::ciEqual(key.second, "talk: stop")) {
                         mHeadAnimationTime->setTalkStop(key.first);
-                    if (Misc::StringUtils::ciEqual(key.second, "blink: start"))
+                    }
+                    if (Misc::StringUtils::ciEqual(key.second, "blink: start")) {
                         mHeadAnimationTime->setBlinkStart(key.first);
-                    if (Misc::StringUtils::ciEqual(key.second, "blink: stop"))
+                    }
+                    if (Misc::StringUtils::ciEqual(key.second, "blink: stop")) {
                         mHeadAnimationTime->setBlinkStop(key.first);
+                    }
                 }
             }
             SceneUtil::ForceControllerSourcesVisitor assignVisitor(std::move(src));
             node->accept(assignVisitor);
         } else {
-            if (type == ESM::PRT_Weapon)
+            if (type == ESM::PRT_Weapon) {
                 src = mWeaponAnimationTime;
-            else
+            } else {
                 src = mAnimationTimePtr[0];
+            }
             SceneUtil::AssignControllerSourcesVisitor assignVisitor(std::move(src));
             node->accept(assignVisitor);
         }
@@ -788,10 +837,12 @@ void NpcAnimation::addPartGroup(std::int32_t group, std::int32_t priority, const
                     && !(bodypart->mData.mPart == ESM::BodyPart::MP_Hand
                         || bodypart->mData.mPart == ESM::BodyPart::MP_Wrist
                         || bodypart->mData.mPart == ESM::BodyPart::MP_Forearm
-                        || bodypart->mData.mPart == ESM::BodyPart::MP_Upperarm))
+                        || bodypart->mData.mPart == ESM::BodyPart::MP_Upperarm)) {
                     bodypart = nullptr;
-            } else if (!bodypart)
+                }
+            } else if (!bodypart) {
                 Log(Debug::Warning) << "Warning: Failed to find body part '" << part.mFemale << "'";
+            }
         }
         if (!bodypart && !part.mMale.empty()) {
             bodypart = partStore.search(ESM::RefId::stringRefId(part.mMale.getRefIdString() + ext));
@@ -801,17 +852,20 @@ void NpcAnimation::addPartGroup(std::int32_t group, std::int32_t priority, const
                     && !(bodypart->mData.mPart == ESM::BodyPart::MP_Hand
                         || bodypart->mData.mPart == ESM::BodyPart::MP_Wrist
                         || bodypart->mData.mPart == ESM::BodyPart::MP_Forearm
-                        || bodypart->mData.mPart == ESM::BodyPart::MP_Upperarm))
+                        || bodypart->mData.mPart == ESM::BodyPart::MP_Upperarm)) {
                     bodypart = nullptr;
-            } else if (!bodypart)
+                }
+            } else if (!bodypart) {
                 Log(Debug::Warning) << "Warning: Failed to find body part '" << part.mMale << "'";
+            }
         }
 
-        if (bodypart)
+        if (bodypart) {
             addOrReplaceIndividualPart(static_cast<ESM::PartReferenceType>(part.mPart), group, priority,
                 Misc::ResourceHelpers::correctMeshPath(bodypart->mModel.getNormalized()), enchantedGlow, glowColor);
-        else
+        } else {
             reserveIndividualPart(static_cast<ESM::PartReferenceType>(part.mPart), group, priority);
+        }
     }
 }
 
@@ -855,15 +909,17 @@ void NpcAnimation::showWeapons(bool showWeapon) {
                 && weapon->get<ESM::Weapon>()->mBase->mData.mType == ESM::WeaponType::MarksmanCrossbow) {
                 const ESM::RefId ammotype = MWMechanics::getWeaponType(ESM::WeaponType::MarksmanCrossbow)->mAmmoType;
                 MWWorld::ConstContainerStoreIterator ammo = inv.getSlot(MWWorld::InventoryStore::Slot_Ammunition);
-                if (ammo != inv.end() && ammo->get<ESM::Weapon>()->mBase->mData.mType == ammotype)
+                if (ammo != inv.end() && ammo->get<ESM::Weapon>()->mBase->mData.mType == ammotype) {
                     attachArrow();
+                }
             }
         }
     } else {
         removeIndividualPart(ESM::PRT_Weapon);
         // If we remove/hide weapon from player, we should reset attack animation as well
-        if (mPtr == MWMechanics::getPlayer())
+        if (mPtr == MWMechanics::getPlayer()) {
             mPtr.getClass().getCreatureStats(mPtr).setAttackingOrSpell(false);
+        }
     }
 
     updateHolsteredWeapon(!mShowWeapons);
@@ -882,8 +938,9 @@ bool NpcAnimation::updateCarriedLeftVisible(ESM::RefId weaptype) const {
                 const MWWorld::ConstContainerStoreIterator shield
                     = inv.getSlot(MWWorld::InventoryStore::Slot_CarriedLeft);
                 if (shield != inv.end() && shield->getType() == ESM::Armor::sRecordId
-                    && !getSheathedShieldMesh(*shield).empty())
+                    && !getSheathedShieldMesh(*shield).empty()) {
                     return false;
+                }
             }
         }
     }
@@ -906,14 +963,17 @@ void NpcAnimation::showCarriedLeft(bool show) {
             || addOrReplaceIndividualPart(ESM::PRT_Shield, MWWorld::InventoryStore::Slot_CarriedLeft, 1, mesh,
                 !iter->getClass().getEnchantment(*iter).empty(), &glowColor,
                 iter->getType() == ESM::Light::sRecordId)) {
-            if (mesh.empty())
+            if (mesh.empty()) {
                 reserveIndividualPart(ESM::PRT_Shield, MWWorld::InventoryStore::Slot_CarriedLeft, 1);
-            if (iter->getType() == ESM::Light::sRecordId && mObjectParts[ESM::PRT_Shield])
+            }
+            if (iter->getType() == ESM::Light::sRecordId && mObjectParts[ESM::PRT_Shield]) {
                 addExtraLight(mObjectParts[ESM::PRT_Shield]->getNode()->asGroup(),
                     SceneUtil::LightCommon(*iter->get<ESM::Light>()->mBase));
+            }
         }
-    } else
+    } else {
         removeIndividualPart(ESM::PRT_Shield);
+    }
 
     updateHolsteredShield(mShowCarriedLeft);
 }
@@ -925,9 +985,10 @@ void NpcAnimation::attachArrow() {
     MWWorld::ConstContainerStoreIterator ammo = inv.getSlot(MWWorld::InventoryStore::Slot_Ammunition);
     if (ammo != inv.end() && !ammo->getClass().getEnchantment(*ammo).empty()) {
         osg::Group* bone = getArrowBone();
-        if (bone != nullptr && bone->getNumChildren())
+        if (bone != nullptr && bone->getNumChildren()) {
             SceneUtil::addEnchantedGlow(
                 bone->getChild(0), mResourceSystem, ammo->getClass().getEnchantmentColor(*ammo));
+        }
     }
 
     updateQuiver();
@@ -945,18 +1006,21 @@ void NpcAnimation::releaseArrow(float attackStrength, float attackWindUp) {
 
 osg::Group* NpcAnimation::getArrowBone() {
     const PartHolder* const part = mObjectParts[ESM::PRT_Weapon].get();
-    if (part == nullptr)
+    if (part == nullptr) {
         return nullptr;
+    }
 
     const MWWorld::InventoryStore& inv = mPtr.getClass().getInventoryStore(mPtr);
     MWWorld::ConstContainerStoreIterator weapon = inv.getSlot(MWWorld::InventoryStore::Slot_CarriedRight);
-    if (weapon == inv.end() || weapon->getType() != ESM::Weapon::sRecordId)
+    if (weapon == inv.end() || weapon->getType() != ESM::Weapon::sRecordId) {
         return nullptr;
+    }
 
     const ESM::RefId type = weapon->get<ESM::Weapon>()->mBase->mData.mType;
     const ESM::RefId ammoType = MWMechanics::getWeaponType(type)->mAmmoType;
-    if (ammoType.empty())
+    if (ammoType.empty()) {
         return nullptr;
+    }
 
     // Try to find and attachment bone in actor's skeleton, otherwise fall back to the ArrowBone in weapon's mesh
     osg::Group* bone = getBoneByName(MWMechanics::getWeaponType(ammoType)->mAttachBone);
@@ -970,8 +1034,9 @@ osg::Group* NpcAnimation::getArrowBone() {
 
 osg::Node* NpcAnimation::getWeaponNode() {
     const PartHolder* const part = mObjectParts[ESM::PRT_Weapon].get();
-    if (part == nullptr)
+    if (part == nullptr) {
         return nullptr;
+    }
     return part->getNode();
 }
 
@@ -998,13 +1063,15 @@ void NpcAnimation::equipmentChanged() {
 }
 
 void NpcAnimation::setVampire(bool vampire) {
-    if (mNpcType == Type_Werewolf) // we can't have werewolf vampires, can we
+    if (mNpcType == Type_Werewolf) { // we can't have werewolf vampires, can we
         return;
+    }
     if ((mNpcType == Type_Vampire) != vampire) {
-        if (mPtr == MWMechanics::getPlayer())
+        if (mPtr == MWMechanics::getPlayer()) {
             MWBase::Environment::get().getWorld()->reattachPlayerCamera();
-        else
+        } else {
             rebuild();
+        }
     }
 }
 
@@ -1030,15 +1097,17 @@ const std::vector<const ESM::BodyPart*>& NpcAnimation::getBodyParts(
     constexpr std::int32_t flagFemale = 1 << 0;
 
     std::int32_t flags = (werewolf ? -1 : 0);
-    if (female)
+    if (female) {
         flags |= flagFemale;
-    if (firstPerson)
+    }
+    if (firstPerson) {
         flags |= flagFirstPerson;
+    }
 
     auto found = sRaceMapping.find(std::make_pair(race, flags));
-    if (found != sRaceMapping.end())
+    if (found != sRaceMapping.end()) {
         return found->second;
-    else {
+    } else {
         std::vector<const ESM::BodyPart*>& parts = sRaceMapping[std::make_pair(race, flags)];
 
         typedef std::multimap<ESM::BodyPart::MeshPart, ESM::PartReferenceType> BodyPartMapType;
@@ -1056,19 +1125,23 @@ const std::vector<const ESM::BodyPart*>& NpcAnimation::getBodyParts(
 
         parts.resize(ESM::PRT_Count, nullptr);
 
-        if (werewolf)
+        if (werewolf) {
             return parts;
+        }
 
         const MWWorld::ESMStore& store = *MWBase::Environment::get().getESMStore();
 
         for (const ESM::BodyPart& bodypart : store.get<ESM::BodyPart>()) {
-            if (bodypart.mData.mFlags & ESM::BodyPart::BPF_NotPlayable)
+            if (bodypart.mData.mFlags & ESM::BodyPart::BPF_NotPlayable) {
                 continue;
-            if (bodypart.mData.mType != ESM::BodyPart::MT_Skin)
+            }
+            if (bodypart.mData.mType != ESM::BodyPart::MT_Skin) {
                 continue;
+            }
 
-            if (!(bodypart.mRace == race))
+            if (!(bodypart.mRace == race)) {
                 continue;
+            }
 
             const bool partFirstPerson = ESM::isFirstPersonBodyPart(bodypart);
 
@@ -1092,16 +1165,19 @@ const std::vector<const ESM::BodyPart*>& NpcAnimation::getBodyParts(
                     // If we have no fallback bodypart now and bodypart is for same gender (1)
                     // Each branch states its own case, kept apart to be read and changed as its own.
                     // NOLINTBEGIN(bugprone-branch-clone)
-                    if (!parts[bIt->second] && isSameGender)
+                    if (!parts[bIt->second] && isSameGender) {
                         parts[bIt->second] = &bodypart;
+                    }
 
                     // If we have fallback bodypart for other gender and found fallback for current gender (1)
-                    else if (isSameGender && isFemalePart(parts[bIt->second]) != female)
+                    else if (isSameGender && isFemalePart(parts[bIt->second]) != female) {
                         parts[bIt->second] = &bodypart;
+                    }
 
                     // If we have no fallback bodypart and searching for female bodyparts (3)
-                    else if (!parts[bIt->second] && female)
+                    else if (!parts[bIt->second] && female) {
                         parts[bIt->second] = &bodypart;
+                    }
                     // NOLINTEND(bugprone-branch-clone)
 
                     ++bIt;
@@ -1111,8 +1187,9 @@ const std::vector<const ESM::BodyPart*>& NpcAnimation::getBodyParts(
             }
 
             // Don't allow to use podyparts for a different view
-            if (partFirstPerson != firstPerson)
+            if (partFirstPerson != firstPerson) {
                 continue;
+            }
 
             if (female && !isFemalePart(&bodypart)) {
                 // Allow male parts as fallback for females if female parts are missing
@@ -1121,12 +1198,14 @@ const std::vector<const ESM::BodyPart*>& NpcAnimation::getBodyParts(
                     // If we have no fallback bodypart now
                     // Each branch states its own case, kept apart to be read and changed as its own.
                     // NOLINTBEGIN(bugprone-branch-clone)
-                    if (!parts[bIt->second])
+                    if (!parts[bIt->second]) {
                         parts[bIt->second] = &bodypart;
+                    }
 
                     // If we have 3d person fallback bodypart for hand and 1st person fallback found (2)
-                    else if (isHand && !ESM::isFirstPersonBodyPart(*parts[bIt->second]) && partFirstPerson)
+                    else if (isHand && !ESM::isFirstPersonBodyPart(*parts[bIt->second]) && partFirstPerson) {
                         parts[bIt->second] = &bodypart;
+                    }
                     // NOLINTEND(bugprone-branch-clone)
 
                     ++bIt;
@@ -1136,8 +1215,9 @@ const std::vector<const ESM::BodyPart*>& NpcAnimation::getBodyParts(
             }
 
             // Don't allow to use podyparts for another gender
-            if (female != isFemalePart(&bodypart))
+            if (female != isFemalePart(&bodypart)) {
                 continue;
+            }
 
             // Use properly found bodypart, replacing fallbacks
             auto bIt = sBodyPartMap.lower_bound(BodyPartMapType::key_type(bodypart.mData.mPart));

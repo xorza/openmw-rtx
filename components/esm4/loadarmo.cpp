@@ -89,8 +89,9 @@ void ESM4::Armor::load(ESM4::Reader& reader) {
                     reader.getFormId(ref.mId);
                     ref.mIndex = currentIndex;
                 } else {
-                    if (!reader.getZString(mModelMale))
+                    if (!reader.getZString(mModelMale)) {
                         throw std::runtime_error("ARMO MODL data read error");
+                    }
                 }
 
                 break;
@@ -133,12 +134,14 @@ void ESM4::Armor::load(ESM4::Reader& reader) {
             case ESM::fourCC("BODT"): {
                 reader.get(mArmorFlags);
                 std::uint32_t flags = 0;
-                if (subHdr.dataSize == 12)
+                if (subHdr.dataSize == 12) {
                     reader.get(flags);
+                }
                 reader.get(mGeneralFlags); // skill
                 mGeneralFlags &= 0x0000000f; // 0 (light), 1 (heavy) or 2 (none)
-                if (subHdr.dataSize == 12)
+                if (subHdr.dataSize == 12) {
                     mGeneralFlags |= (flags & 0x0000000f) << 3;
+                }
                 mGeneralFlags |= TYPE_TES5;
                 break;
             }

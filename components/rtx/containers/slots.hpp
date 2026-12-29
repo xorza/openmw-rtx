@@ -33,8 +33,9 @@ class SlotPool
 public:
     /// A free slot, or none where there is none and the caller has to append.
     I take() {
-        if (mFree.empty())
+        if (mFree.empty()) {
             return sNoRow;
+        }
 
         std::pop_heap(mFree.begin(), mFree.end(), std::greater<>());
         const I index = mFree.back();
@@ -50,8 +51,9 @@ public:
         // Grown here and not by the table, as `SlotSet::addMakingRoom` grows: the first free of
         // a slot is after the growth that made it, and a free is not the frame path's busy part.
         assert(!slot.isNone() && "no slot freed");
-        if (slot.at() >= mIsFree.size())
+        if (slot.at() >= mIsFree.size()) {
             mIsFree.resize(std::size_t{ slot.at() } + 1, 0);
+        }
         assert(mIsFree[slot.at()] == 0 && "a slot freed twice");
 
         mIsFree[slot.at()] = 1;
@@ -104,8 +106,9 @@ public:
     /// Makes room for at least `count` slots, which a table does as it takes one. Never shrinks
     /// the bytes: a table emptied is exactly when the next is about to be filled.
     void grow(std::size_t count) {
-        if (count > mStates.size())
+        if (count > mStates.size()) {
             mStates.resize(count);
+        }
     }
 
     /// The same, and room in the list for every one of them, so no `add` up to `count` goes to
@@ -119,13 +122,15 @@ public:
     void add(const I slot) {
         assert(slot.at() < mStates.size() && "a slot the table has not grown to");
         State& state = mStates[slot.at()];
-        if (state == State::Listed)
+        if (state == State::Listed) {
             return;
+        }
 
-        if (state == State::Absent)
+        if (state == State::Absent) {
             mSlots.push_back(slot);
-        else
+        } else {
             --mRemoved;
+        }
         state = State::Listed;
     }
 
@@ -142,8 +147,9 @@ public:
     void remove(const I slot) {
         assert(slot.at() < mStates.size() && "a slot the table has not grown to");
         State& state = mStates[slot.at()];
-        if (state != State::Listed)
+        if (state != State::Listed) {
             return;
+        }
 
         state = State::Removed;
         ++mRemoved;
@@ -152,13 +158,15 @@ public:
     /// Drops what `remove` took, in one pass over the list rather than one per slot. A table
     /// calls it once its sweep ends, before anything reads the list.
     void compact() {
-        if (mRemoved == 0)
+        if (mRemoved == 0) {
             return;
+        }
 
         std::erase_if(mSlots, [this](const I slot) {
             State& state = mStates[slot.at()];
-            if (state != State::Removed)
+            if (state != State::Removed) {
                 return false;
+            }
 
             state = State::Absent;
             return true;
@@ -180,8 +188,9 @@ public:
     /// Empties the set. Only the slots in it are put back, rather than the whole table: a
     /// worldspace is thousands of slots and what a frame names is tens.
     void clear() {
-        for (const I slot : mSlots)
+        for (const I slot : mSlots) {
             mStates[slot.at()] = State::Absent;
+        }
 
         mSlots.clear();
         mRemoved = 0;
@@ -375,8 +384,9 @@ protected:
     /// can drop it.
     I takeRow(Row row) {
         const I index = mRows.take(std::move(row));
-        if (index.at() == mHolds.size())
+        if (index.at() == mHolds.size()) {
             mHolds.push_back(0);
+        }
 
         assert(mHolds[index.at()] == 0 && "a free slot something still holds");
         return index;
@@ -429,8 +439,9 @@ public:
     std::uint32_t getHolds(const I slot) const {
         assert(slot.at() < mByTier.size());
         std::uint32_t holds = 0;
-        for (const std::uint32_t ofTier : mByTier[slot.at()])
+        for (const std::uint32_t ofTier : mByTier[slot.at()]) {
             holds += ofTier;
+        }
         return holds;
     }
 
@@ -438,9 +449,11 @@ public:
     HoldTier getTier(const I slot) const {
         assert(slot.at() < mByTier.size());
         const std::array<std::uint32_t, sHoldTierCount>& byTier = mByTier[slot.at()];
-        for (std::size_t tier = 0; tier < sHoldTierCount; ++tier)
-            if (byTier[tier] > 0)
+        for (std::size_t tier = 0; tier < sHoldTierCount; ++tier) {
+            if (byTier[tier] > 0) {
                 return static_cast<HoldTier>(tier);
+            }
+        }
         return HoldTier::Unheld;
     }
 
@@ -457,8 +470,9 @@ protected:
     /// `SlotRows::take`, the slot arriving with no holds: the caller holds it before anything can drop it.
     I takeRow(Row row) {
         const I index = mRows.take(std::move(row));
-        if (index.at() == mByTier.size())
+        if (index.at() == mByTier.size()) {
             mByTier.emplace_back();
+        }
         assert(getHolds(index) == 0 && "a free slot something still holds");
         return index;
     }
@@ -515,10 +529,11 @@ private:
     /// `const Key&` would lose to the row template's exact match there.
     template <class T>
     static Key keyOf(const T& value) {
-        if constexpr (std::is_convertible_v<const T&, Key>)
+        if constexpr (std::is_convertible_v<const T&, Key>) {
             return value;
-        else
+        } else {
             return KeyOf{}(value);
+        }
     }
 };
 } // namespace Rtx

@@ -63,14 +63,15 @@ TEST_F(RtxVisibilityTest, theShadowDenoiserLeavesAFloorWhollyLitOrWhollyShadowed
     SceneIdentities identities;
     constexpr std::uint32_t size = 64;
 
-    for (const bool flooded : { false, true })
+    for (const bool flooded : { false, true }) {
         for (const bool roofed : { false, true }) {
             SCOPED_TRACE(flooded ? "flooded" : "dry");
             SCOPED_TRACE(roofed ? "roofed" : "open");
             Shaders::VisibilityConstants camera = overheadSun(size);
             SceneDesc scene = floorOf(identities, flooded, camera);
-            if (roofed)
+            if (roofed) {
                 addQuad(scene, roofOver(-4000.0f, 4000.0f, 2000.0f));
+            }
 
             const Frame raw = shoot(scene, {}, camera, size, { .mSea = SeaState{ .mSignificantHeight = 0.0f } });
 
@@ -97,10 +98,12 @@ TEST_F(RtxVisibilityTest, theShadowDenoiserLeavesAFloorWhollyLitOrWhollyShadowed
                 continue;
             }
             ASSERT_EQ(filtered.mRadiance.size(), raw.mRadiance.size());
-            for (std::size_t value = 0; value < raw.mRadiance.size(); ++value)
+            for (std::size_t value = 0; value < raw.mRadiance.size(); ++value) {
                 ASSERT_NEAR(filtered.mRadiance[value], raw.mRadiance[value], raw.mRadiance[value] * 0x1p-9f)
                     << "value " << value;
+            }
         }
+    }
 
     // And a picture with shadows off is open to the sky under the water as over it. A slab in the water
     // fifty units over the flooded floor, over half of it, under a sun 45 degrees off the zenith from
@@ -121,12 +124,14 @@ TEST_F(RtxVisibilityTest, theShadowDenoiserLeavesAFloorWhollyLitOrWhollyShadowed
             std::vector<float> sunlit;
             mProbe.readChannel(Channel::Shadowed, sunlit);
             std::size_t shadowed = 0;
-            for (std::size_t value = 0; value < sunlit.size(); value += 4)
+            for (std::size_t value = 0; value < sunlit.size(); value += 4) {
                 shadowed += Testing::shadowOpen(sunlit[value + 3]) ? 0 : 1;
-            if (noShadows == 0u)
+            }
+            if (noShadows == 0u) {
                 EXPECT_GT(shadowed, std::size_t{ 2 } * size) << "the slab cast no shadow, or this proves nothing";
-            else
+            } else {
                 EXPECT_EQ(shadowed, 0u) << "a picture with shadows off kept a shadow under the water";
+            }
         }
     }
 
@@ -211,8 +216,9 @@ TEST_F(RtxVisibilityTest, theFloorAtAWallsFootIsShadowedByTheWallNoMatterHowNear
         ASSERT_EQ(sunlit.size(), std::size_t{ size } * size * 4);
         std::size_t floor = 0;
         for (std::size_t value = 0; value < sunlit.size(); value += 4) {
-            if (!(sunlit[value] > 0.0f))
+            if (!(sunlit[value] > 0.0f)) {
                 continue;
+            }
             ++floor;
             EXPECT_FALSE(Testing::shadowOpen(sunlit[value + 3]))
                 << "pixel " << value / 4 << " lit through the wall, two-sided " << twoSided;
@@ -265,25 +271,29 @@ TEST_F(RtxVisibilityTest, theSkysShadowedLightIsEverySourcesAndAMinorOneDrawsNoB
 
         const osg::Vec3f sum = (sunlight + moonlight * std::cos(tilt)) * (0.5f * Shaders::INV_PI);
         for (std::size_t pixel = 0; pixel < shadowed.size() / 4; ++pixel) {
-            for (std::size_t channel = 0; channel < 3; ++channel)
+            for (std::size_t channel = 0; channel < 3; ++channel) {
                 EXPECT_NEAR(shadowed[pixel * 4 + channel], sum[static_cast<std::int32_t>(channel)],
                     sum[static_cast<std::int32_t>(channel)] * 1e-5f)
                     << "pixel " << pixel << ", channel " << channel;
+            }
             EXPECT_TRUE(Testing::shadowOpen(shadowed[pixel * 4 + 3])) << "pixel " << pixel;
         }
         return penumbra;
     };
 
     const osg::Vec3f daylightMoon = sunlight * 0.002f;
-    for (const float width : underMoon(daylightMoon, Shaders::SHADOW_DRAW_FLOOR))
+    for (const float width : underMoon(daylightMoon, Shaders::SHADOW_DRAW_FLOOR)) {
         ASSERT_EQ(width, Shaders::SHADOW_PENUMBRA_DRAWN) << "a second source with no floor drew no bit";
-    for (const float width : underMoon(daylightMoon, 1.0f / 64.0f))
+    }
+    for (const float width : underMoon(daylightMoon, 1.0f / 64.0f)) {
         ASSERT_EQ(width, Shaders::SHADOW_PENUMBRA_CLEAR) << "a moon under the floor drew the sun's bit";
+    }
 
     // Masser's weight is `(0.5, 0.5, 2) * cos 60°` against the sun's `(2, 1, 0.5)`, in
     // luminance 0.3042 against 1.1765: a fifth of the sky, so over the floor and drawn.
-    for (const float width : underMoon(osg::Vec3f(0.5f, 0.5f, 2.0f), 1.0f / 64.0f))
+    for (const float width : underMoon(osg::Vec3f(0.5f, 0.5f, 2.0f), 1.0f / 64.0f)) {
         ASSERT_EQ(width, Shaders::SHADOW_PENUMBRA_DRAWN) << "a dusk moon drew no bit";
+    }
 }
 
 /// A thin hard shadow keeps its depth through the denoiser, and a bit's penumbra is its occluder's
@@ -384,8 +394,9 @@ TEST_F(RtxVisibilityTest, aPenumbraIsItsNearestOccludersOnTheReceiverAndAStopped
     const auto widthsUnder = [&](float barHeight, bool roofed) {
         SceneDesc scene(identities);
         addQuad(scene, sheetAt(4000.0f, 0.0f));
-        if (roofed)
+        if (roofed) {
             addQuad(scene, roofOver(-4000.0f, 4000.0f, 500.0f));
+        }
         addQuad(scene, roofOver(-100.0f, -60.0f, barHeight));
         shoot(scene, {}, tilted, size, {});
 
@@ -417,8 +428,9 @@ TEST_F(RtxVisibilityTest, aPenumbraIsItsNearestOccludersOnTheReceiverAndAStopped
     const double farthest = 100.0 / std::cos(double{ zenith } + half);
     std::size_t stopped = 0;
     for (const float width : widthsUnder(100.0f, false)) {
-        if (width == Shaders::SHADOW_PENUMBRA_CLEAR)
+        if (width == Shaders::SHADOW_PENUMBRA_CLEAR) {
             continue;
+        }
         ++stopped;
         EXPECT_GE(width, pixels(nearest * tangent / 0.5, 387.0) * 0.999f) << "the penumbra square to the light";
         EXPECT_LE(width, pixels(farthest * tangent / 0.5, 300.0) * 1.001f);
@@ -507,11 +519,12 @@ TEST_F(RtxVisibilityTest, aPanesDarkMapLeavesItsShadowAtThePanesOwnCoverage) {
         { .mFrames = frames, .mAverage = false, .mEachFrame = [&](const Frame&) {
              mProbe.readChannel(Channel::Shadowed, shadowed);
              Testing::penumbraeOf(shadowed, penumbrae);
-             for (std::size_t pixel = 0; pixel < penumbrae.size(); ++pixel)
+             for (std::size_t pixel = 0; pixel < penumbrae.size(); ++pixel) {
                  if (penumbrae[pixel] == Shaders::SHADOW_PENUMBRA_DRAWN) {
                      ++drawn;
                      opened += Testing::shadowBit(shadowed[pixel * 4 + 3]) == 1.0f ? 1 : 0;
                  }
+             }
          } });
     ASSERT_GE(drawn, static_cast<std::size_t>(frames) * size * size / 2);
     const double open = static_cast<double>(opened) / static_cast<double>(drawn);
@@ -538,9 +551,10 @@ TEST_F(RtxSettlingTest, aPenumbrasBitsAreDrawnBlueSoABlurTakesTheirNoise) {
     std::vector<float> bits;
     shoot(scene, {}, camera, size, { .mFrames = 256, .mAverage = false, .mEachFrame = [&](const Frame&) {
                                         mProbe.readChannel(Channel::Shadowed, bits);
-                                        for (std::size_t pixel = 0; pixel < mean.size(); ++pixel)
+                                        for (std::size_t pixel = 0; pixel < mean.size(); ++pixel) {
                                             mean[pixel]
                                                 += static_cast<double>(Testing::shadowBit(bits[pixel * 4 + 3])) / 256.0;
+                                        }
                                     } });
 
     const auto blurredError = [&](NoiseSource noise) {
@@ -549,11 +563,11 @@ TEST_F(RtxSettlingTest, aPenumbrasBitsAreDrawnBlueSoABlurTakesTheirNoise) {
         mProbe.readChannel(Channel::Shadowed, bits);
         double squares = 0.0;
         std::size_t counted = 0;
-        for (std::int32_t y = 2; y < static_cast<std::int32_t>(size) - 2; ++y)
+        for (std::int32_t y = 2; y < static_cast<std::int32_t>(size) - 2; ++y) {
             for (std::int32_t x = 2; x < static_cast<std::int32_t>(size) - 2; ++x) {
                 double box = 0.0;
                 double truth = 0.0;
-                for (std::int32_t dy = -2; dy <= 2; ++dy)
+                for (std::int32_t dy = -2; dy <= 2; ++dy) {
                     for (std::int32_t dx = -2; dx <= 2; ++dx) {
                         // An index from signed steps, whole and in range before it is widened.
                         const std::int32_t index = (y + dy) * static_cast<std::int32_t>(size) + x + dx;
@@ -561,9 +575,11 @@ TEST_F(RtxSettlingTest, aPenumbrasBitsAreDrawnBlueSoABlurTakesTheirNoise) {
                         box += static_cast<double>(Testing::shadowBit(bits[at * 4 + 3])) / 25.0;
                         truth += mean[at] / 25.0;
                     }
+                }
                 squares += (box - truth) * (box - truth);
                 ++counted;
             }
+        }
         return std::sqrt(squares / static_cast<double>(counted));
     };
 
@@ -686,8 +702,9 @@ TEST_F(RtxVisibilityTest, aShadowsHistoryTakesNothingFromAPixelThatReceivesNothi
             last = shoot(scene, {}, camera, size,
                 { .mFilter = true, .mLoss = at == 0 ? HistoryLoss::Cut : HistoryLoss::None, .mSetScene = at == 0 });
         }
-        if (unshadowed != nullptr)
+        if (unshadowed != nullptr) {
             mProbe.readChannel(Channel::Lamped, *unshadowed);
+        }
         return last;
     };
 
@@ -703,15 +720,17 @@ TEST_F(RtxVisibilityTest, aShadowsHistoryTakesNothingFromAPixelThatReceivesNothi
     double seamSum = 0.0;
     double wholeSum = 0.0;
     std::size_t counted = 0;
-    for (std::size_t y = 1; y + 1 < size; ++y)
+    for (std::size_t y = 1; y + 1 < size; ++y) {
         for (std::size_t x = 0; x < size; ++x) {
             const std::size_t pixel = y * size + x;
-            if (!receives(pixel) || (receives(pixel - size) && receives(pixel + size)))
+            if (!receives(pixel) || (receives(pixel - size) && receives(pixel + size))) {
                 continue;
+            }
             seamSum += static_cast<double>(seam.mRadiance[pixel * 4 + 1]);
             wholeSum += static_cast<double>(whole.mRadiance[pixel * 4 + 1]);
             ++counted;
         }
+    }
 
     ASSERT_GE(counted, size / 2) << "the seam is in the frame";
     EXPECT_NEAR(seamSum / wholeSum, 1.0, 0.025) << "the row beside the seam took history from across it";
@@ -744,8 +763,9 @@ TEST_F(RtxVisibilityTest, theLampsLightIsExactOnAnOpenFloorAndTheirShadowsComeOu
         SCOPED_TRACE(blocked ? "blocked" : "open");
         SceneDesc scene(identities);
         addQuad(scene, sheetAt(4000.0f, 0.0f));
-        if (blocked)
+        if (blocked) {
             addSquareUnderLamps(scene);
+        }
         addFourLamps(scene, overTheFloor);
 
         // The open floor's one frame is the reference, so a reference of four is as good as
@@ -826,10 +846,11 @@ TEST_F(RtxVisibilityTest, theLampsShareIsOneFractionOnceItsOpenLampIsListed) {
         scene.addLight(Light{ .mPosition = osg::Vec3f(0.0f, 0.0f, 100.0f),
             .mIntensity = osg::Vec3f(20000.0f, 20000.0f, 20000.0f),
             .mReach = 3000.0f });
-        if (stopped)
+        if (stopped) {
             scene.addLight(Light{ .mPosition = osg::Vec3f(40.0f, 0.0f, 300.0f),
                 .mIntensity = osg::Vec3f(60000.0f, 60000.0f, 60000.0f),
                 .mReach = 3000.0f });
+        }
         return scene;
     };
 
@@ -862,8 +883,9 @@ TEST_F(RtxVisibilityTest, theLampsShareIsOneFractionOnceItsOpenLampIsListed) {
                  const std::size_t at = std::size_t{ tile } * Shaders::LAMP_LIST_WORDS;
                  ASSERT_EQ(lists[at], 0u | (Shaders::LAMP_LIST_SLOT_NONE << 16u))
                      << "the open lamp alone first, at tile " << tile << ", frame " << frame;
-                 for (std::uint32_t word = 1; word < Shaders::LAMP_LIST_WORDS; ++word)
+                 for (std::uint32_t word = 1; word < Shaders::LAMP_LIST_WORDS; ++word) {
                      ASSERT_EQ(lists[at + word], noSlots) << "tile " << tile << ", frame " << frame;
+                 }
              }
 
              mProbe.readChannel(Channel::Lamped, light);
@@ -872,8 +894,9 @@ TEST_F(RtxVisibilityTest, theLampsShareIsOneFractionOnceItsOpenLampIsListed) {
              for (std::size_t pixel = 0; pixel < pixels; ++pixel) {
                  const float whole = osg::Vec3f(light[pixel * 4], light[pixel * 4 + 1], light[pixel * 4 + 2])
                      * Shaders::LUMINANCE_WEIGHTS;
-                 if (!(whole > 0.0f))
+                 if (!(whole > 0.0f)) {
                      continue;
+                 }
                  if (frame == 0) {
                      ASSERT_TRUE(share[pixel] == 0.0f || share[pixel] == 1.0f)
                          << "an unlisted frame's share is its bit, at pixel " << pixel;
@@ -920,12 +943,13 @@ TEST_F(RtxVisibilityTest, theSunsBitAndALampsAreKeptApartAndNeitherIsFilteredInt
                 osg::Vec3f(4000.0f, 4000.0f, 0.0f), osg::Vec3f(-4000.0f, 4000.0f, 0.0f) },
             scene.addMaterial(Material{ .mDiffuseColour = grey, .mLampLit = false }));
         addQuad(scene, roofOver(-4000.0f, 4000.0f, 2000.0f));
-        if (lamp)
+        if (lamp) {
             scene.addLight(Light{
                 .mPosition = osg::Vec3f(0.0f, -100.0f, 60.0f),
                 .mIntensity = osg::Vec3f(40000.0f, 40000.0f, 40000.0f),
                 .mReach = 500.0f,
             });
+        }
         return scene;
     };
     const SceneDesc lit = sceneWith(true);
@@ -980,12 +1004,14 @@ TEST_F(RtxVisibilityTest, theSunsBitAndALampsAreKeptApartAndNeitherIsFilteredInt
     std::size_t counted = 0;
     for (std::size_t pixel = 0; pixel < pixels; ++pixel) {
         const float lampLight = lamps[pixel * 4] + lamps[pixel * 4 + 1] + lamps[pixel * 4 + 2];
-        if (sky[pixel * 4 + 1] <= 0.0f || lampLight > 0.0f)
+        if (sky[pixel * 4 + 1] <= 0.0f || lampLight > 0.0f) {
             continue;
+        }
         sunLight = std::max(sunLight, sky[pixel * 4 + 1]);
-        for (std::size_t channel = 0; channel < 3; ++channel)
+        for (std::size_t channel = 0; channel < 3; ++channel) {
             worst = std::max(
                 worst, std::abs(withLamp.mRadiance[pixel * 4 + channel] - withoutLamp.mRadiance[pixel * 4 + channel]));
+        }
         ++counted;
     }
 

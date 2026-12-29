@@ -161,9 +161,10 @@ public:
     void setName([[maybe_unused]] Handle handle, [[maybe_unused]] std::string_view name) const {
         // Terminated here and nowhere else, so a release build constructs nothing at all — and a
         // caller may hand over a literal or a view into a path it is already holding.
-        if constexpr (sDebugNames)
+        if constexpr (sDebugNames) {
             setNameImpl(
                 ObjectTypeOf<Handle>::value, reinterpret_cast<std::uint64_t>(handle), std::string(name).c_str());
+        }
     }
 
     /// Whether `setName` reaches the driver, which is what says a name may be chained into a
@@ -177,13 +178,15 @@ public:
     /// the frame is. Kept in release, which is the build a profiler reads; `name` arrives
     /// terminated, so a label costs a call and no allocation.
     void beginLabel(VkCommandBuffer commands, const char* name) const {
-        if (mBeginLabel != nullptr)
+        if (mBeginLabel != nullptr) {
             beginLabelImpl(commands, name);
+        }
     }
 
     void endLabel(VkCommandBuffer commands) const {
-        if (mEndLabel != nullptr)
+        if (mEndLabel != nullptr) {
             mEndLabel(commands);
+        }
     }
 
     /// What the reporter says of a lost device, and of a wait that ran out, for `checkVk` and `checkVkWait`. With

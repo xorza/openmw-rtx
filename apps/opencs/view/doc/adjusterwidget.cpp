@@ -41,8 +41,9 @@ void CSVDoc::AdjusterWidget::setLocalData(const std::filesystem::path& localData
 }
 
 std::filesystem::path CSVDoc::AdjusterWidget::getPath() const {
-    if (!mValid)
+    if (!mValid) {
         throw std::logic_error("invalid content file path");
+    }
 
     return mResultPath;
 }
@@ -72,8 +73,9 @@ void CSVDoc::AdjusterWidget::setName(const QString& name, bool addon) {
 
         bool isFilePathChanged = (path.parent_path() != mLocalData);
 
-        if (isLegacyPath)
+        if (isLegacyPath) {
             path.replace_extension(addon ? ".omwaddon" : ".omwgame");
+        }
 
         // if the file came from data-local and is not a legacy file to be converted,
         // don't worry about doing a file check.
@@ -85,8 +87,9 @@ void CSVDoc::AdjusterWidget::setName(const QString& name, bool addon) {
         // in all other cases, ensure the path points to data-local and do an existing file check
         else {
             // path points somewhere else or is a leaf name.
-            if (isFilePathChanged)
+            if (isFilePathChanged) {
                 path = mLocalData / path.filename();
+            }
 
             message = "Will be saved as: " + Files::pathToQString(path).toHtmlEscaped();
             mResultPath = path;

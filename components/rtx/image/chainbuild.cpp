@@ -99,17 +99,19 @@ std::byte quantiseNormal(float component) {
 std::array<std::array<std::byte, 3>, 4> layDirections(const FourNormals& means) {
     const FourNormals directions = unitNormals(means);
     std::array<std::array<std::byte, 3>, 4> laid{};
-    for (std::size_t lane = 0; lane < 4; ++lane)
+    for (std::size_t lane = 0; lane < 4; ++lane) {
         laid[lane] = { quantiseNormal(directions.mX[lane]), quantiseNormal(directions.mY[lane]),
             quantiseNormal(directions.mZ[lane]) };
+    }
     return laid;
 }
 
 /// What each byte decodes to, a byte over 255: a height as the box of the level under reads it.
 constexpr std::array<float, 256> sUnitOfByte = [] {
     std::array<float, 256> units{};
-    for (std::size_t byte = 0; byte < units.size(); ++byte)
+    for (std::size_t byte = 0; byte < units.size(); ++byte) {
         units[byte] = static_cast<float>(byte) / 255.0f;
+    }
     return units;
 }();
 
@@ -118,14 +120,16 @@ constexpr std::array<float, 256> sUnitOfByte = [] {
 std::array<std::uint8_t, 64> blockAt(
     std::span<const std::byte> texels, const MipLevel& level, std::uint32_t bx, std::uint32_t by) {
     std::array<std::uint8_t, 64> block{};
-    for (std::uint32_t y = 0; y < 4; ++y)
+    for (std::uint32_t y = 0; y < 4; ++y) {
         for (std::uint32_t x = 0; x < 4; ++x) {
             const std::uint32_t sx = std::min(bx * 4 + x, level.mWidth - 1);
             const std::uint32_t sy = std::min(by * 4 + y, level.mHeight - 1);
             const std::size_t from = (std::size_t{ sy } * level.mWidth + sx) * sTexel;
-            for (std::size_t channel = 0; channel < sTexel; ++channel)
+            for (std::size_t channel = 0; channel < sTexel; ++channel) {
                 block[(y * 4 + x) * sTexel + channel] = std::to_integer<std::uint8_t>(texels[from + channel]);
+            }
         }
+    }
     return block;
 }
 } // namespace
@@ -139,14 +143,17 @@ ChainBuild::Scratch ChainBuild::scratchOf(
     };
     Scratch scratch;
     scratch.mAlpha = texelsOf(0);
-    for (std::uint32_t level = 0; level < levels; ++level)
+    for (std::uint32_t level = 0; level < levels; ++level) {
         scratch.mTexels += texelsOf(level) * sTexel;
+    }
     // A normal map is read through no band: its texels are laid as its blocks are read.
-    if (encoding == TextureEncoding::Normal)
-        for (std::uint32_t level = 0; level < levels; ++level)
+    if (encoding == TextureEncoding::Normal) {
+        for (std::uint32_t level = 0; level < levels; ++level) {
             scratch.mRing += std::size_t{ sRingRows } * std::max(width >> level, 1u) * sizeof(osg::Vec4f);
-    else
+        }
+    } else {
         scratch.mBand = std::size_t{ width } * 4 * sizeof(osg::Vec3f);
+    }
     return scratch;
 }
 
@@ -219,14 +226,16 @@ void ChainBuild::build(const TextureData& file, const std::uint32_t levels) {
     // time, as stored, and alpha a byte a texel.
     for (std::uint32_t row = 0; row < top.mHeight; row += 4) {
         readTexelBand(first, top, row / 4, mBand);
-        for (std::uint32_t y = row; y < row + mBand.size() / top.mWidth; ++y)
+        for (std::uint32_t y = row; y < row + mBand.size() / top.mWidth; ++y) {
             for (std::uint32_t x = 0; x < top.mWidth; ++x) {
                 const osg::Vec3f& colour = mBand[std::size_t{ y - row } * top.mWidth + x];
                 const std::size_t into = mLevels[0].texelOffset(x, y, sTexel);
-                for (std::int32_t channel = 0; channel < 3; ++channel)
+                for (std::int32_t channel = 0; channel < 3; ++channel) {
                     mTexels[into + static_cast<std::size_t>(channel)] = unitByte(colour[channel]);
+                }
                 mTexels[into + 3] = static_cast<std::byte>(mAlpha.at(0, x, y));
             }
+        }
     }
 
     const DisplayCurve& curve = DisplayCurve::get();
@@ -235,7 +244,7 @@ void ChainBuild::build(const TextureData& file, const std::uint32_t levels) {
     for (std::size_t at = 1; at < mLevels.size(); ++at) {
         const MipLevel& above = mLevels[at - 1];
         const MipLevel& level = mLevels[at];
-        for (std::uint32_t y = 0; y < level.mHeight; ++y)
+        for (std::uint32_t y = 0; y < level.mHeight; ++y) {
             for (std::uint32_t x = 0; x < level.mWidth; ++x) {
                 const Shaders::AxisTaps across = Shaders::axisTaps(x, above.mWidth);
                 const Shaders::AxisTaps down = Shaders::axisTaps(y, above.mHeight);
@@ -243,7 +252,7 @@ void ChainBuild::build(const TextureData& file, const std::uint32_t levels) {
                 osg::Vec3f weighed;
                 osg::Vec3f even;
                 float painted = 0.0f;
-                for (const std::uint32_t dy : { 0u, 1u, 2u })
+                for (const std::uint32_t dy : { 0u, 1u, 2u }) {
                     for (const std::uint32_t dx : { 0u, 1u, 2u }) {
                         const float weight = across.mWeights[static_cast<std::int32_t>(dx)]
                             * down.mWeights[static_cast<std::int32_t>(dy)];
@@ -266,14 +275,17 @@ void ChainBuild::build(const TextureData& file, const std::uint32_t levels) {
                         weighed += texel * (alpha * weight);
                         painted += alpha * weight;
                     }
+                }
 
                 const osg::Vec3f mean = coverage && painted > 0.0f ? weighed / painted : even;
                 const std::size_t into = level.texelOffset(x, y, sTexel);
-                for (std::int32_t channel = 0; channel < 3; ++channel)
+                for (std::int32_t channel = 0; channel < 3; ++channel) {
                     mTexels[into + static_cast<std::size_t>(channel)]
                         = encoded ? curve.encodedByte(mean[channel]) : unitByte(mean[channel]);
+                }
                 mTexels[into + 3] = unitByte(painted);
             }
+        }
     }
 }
 
@@ -341,18 +353,21 @@ void ChainBuild::buildNormals(const TextureData& first) {
             FourNormals means;
             for (std::uint32_t lane = 0; lane < count; ++lane) {
                 const Shaders::AxisTaps across = Shaders::axisTaps(first + lane, above.mWidth);
-                for (const std::uint32_t dy : { 0u, 1u, 2u })
-                    for (const std::uint32_t dx : { 0u, 1u, 2u })
+                for (const std::uint32_t dy : { 0u, 1u, 2u }) {
+                    for (const std::uint32_t dx : { 0u, 1u, 2u }) {
                         boxed[lane] += rows[dy][std::min(across.mFirst + dx, above.mWidth - 1)]
                             * (across.mWeights[static_cast<std::int32_t>(dx)]
                                 * down.mWeights[static_cast<std::int32_t>(dy)]);
+                    }
+                }
                 means.mX[lane] = boxed[lane].x();
                 means.mY[lane] = boxed[lane].y();
                 means.mZ[lane] = boxed[lane].z();
             }
             const std::array<std::array<std::byte, 3>, 4> directions = layDirections(means);
-            for (std::uint32_t lane = 0; lane < count; ++lane)
+            for (std::uint32_t lane = 0; lane < count; ++lane) {
                 lay(under, first + lane, means.at(lane), directions[lane], unitByte(boxed[lane].w()));
+            }
         }
     };
 
@@ -362,8 +377,9 @@ void ChainBuild::buildNormals(const TextureData& first) {
     // at a time. At the end of a level every row under it is boxed, its last rows held to its edge. A call goes
     // one level down and the last level stops it, so it nests no deeper than the chain's levels.
     const auto boxUnder = [&](const auto& self, std::size_t at, std::uint32_t to) -> void {
-        if (at + 1 >= mLevels.size())
+        if (at + 1 >= mLevels.size()) {
             return;
+        }
         const std::uint32_t aboveHeight = mLevels[at].mHeight;
         std::uint32_t& next = mBoxed[at + 1];
         while (next < mLevels[at + 1].mHeight
@@ -386,8 +402,9 @@ void ChainBuild::buildNormals(const TextureData& first) {
         const FourNormals units = unitNormals(decoded);
         const std::array<std::array<std::byte, 3>, 4> directions = layDirections(units);
         std::array<Turned, 4> turned;
-        for (std::size_t lane = 0; lane < 4; ++lane)
+        for (std::size_t lane = 0; lane < 4; ++lane) {
             turned[lane] = Turned{ .mUnit = units.at(lane), .mDirection = directions[lane] };
+        }
         return turned;
     };
     const auto layFinest = [&](const LaidRow& row, std::uint32_t x, std::uint32_t y, const Turned& turned) {
@@ -397,8 +414,9 @@ void ChainBuild::buildNormals(const TextureData& first) {
     // The rows of the finest level's band `band`, the level's last band fewer.
     const auto bandOf = [&](std::uint32_t band) {
         std::array<LaidRow, 4> rows;
-        for (std::uint32_t row = 0; row < bandRows(top, band); ++row)
+        for (std::uint32_t row = 0; row < bandRows(top, band); ++row) {
             rows[row] = rowOf(0, band * 4 + row);
+        }
         return rows;
     };
 
@@ -423,13 +441,14 @@ void ChainBuild::buildNormals(const TextureData& first) {
                         decoded.mZ[lane] = std::sqrt(std::max(1.0f - across * across - along * along, 0.0f));
                     }
                     const std::array<Turned, 4> turned = turn(decoded);
-                    for (std::uint32_t x = bx * 4; x < std::min(bx * 4 + 4, top.mWidth); ++x)
+                    for (std::uint32_t x = bx * 4; x < std::min(bx * 4 + 4, top.mWidth); ++x) {
                         layFinest(rows[y - by * 4], x, y, turned[x - bx * 4]);
+                    }
                 }
             }
             boxUnder(boxUnder, 0, std::min(by * 4 + 4, top.mHeight));
         }
-    } else
+    } else {
         for (std::uint32_t band = 0; band * 4 < top.mHeight; ++band) {
             const std::array<LaidRow, 4> rows = bandOf(band);
             walkBand(
@@ -448,17 +467,22 @@ void ChainBuild::buildNormals(const TextureData& first) {
                 });
             boxUnder(boxUnder, 0, std::min(band * 4 + 4, top.mHeight));
         }
+    }
 }
 
 bool ChainBuild::holdsCut(const TextureData& finest) const {
-    if (!isBc1(finest.mFormat))
+    if (!isBc1(finest.mFormat)) {
         return false;
+    }
 
     const MipLevel& top = mLevels.front();
-    for (std::uint32_t y = 0; y < top.mHeight; ++y)
-        for (std::uint32_t x = 0; x < top.mWidth; ++x)
-            if (mAlpha.at(0, x, y) == 0)
+    for (std::uint32_t y = 0; y < top.mHeight; ++y) {
+        for (std::uint32_t x = 0; x < top.mWidth; ++x) {
+            if (mAlpha.at(0, x, y) == 0) {
                 return true;
+            }
+        }
+    }
     return false;
 }
 
@@ -479,15 +503,17 @@ void ChainBuild::encodeLevelsBc7(const TextureEncoding encoding, const std::span
 
     bc7enc_compress_block_params params{};
     bc7enc_compress_block_params_init(&params);
-    if (!isSrgb(bc7FormatOf(encoding)))
+    if (!isSrgb(bc7FormatOf(encoding))) {
         bc7enc_compress_block_params_init_linear_weights(&params);
+    }
 
     // **The whole chain's room at once**: grown a level at a time, the buffer reallocated and copied
     // at each level and kept up to twice the chain.
     const TexelLayout layout = layoutOf(bc7FormatOf(encoding));
     std::size_t total = 0;
-    for (const MipLevel& level : levels)
+    for (const MipLevel& level : levels) {
         total += layout.levelBytes(level.mWidth, level.mHeight);
+    }
     into.reserve(into.size() + total);
 
     for (std::uint32_t at = 0; at < levels.size(); ++at) {
@@ -497,12 +523,14 @@ void ChainBuild::encodeLevelsBc7(const TextureEncoding encoding, const std::span
         const std::uint32_t down = (level.mHeight + layout.mSide - 1) / layout.mSide;
         const std::size_t start = into.size();
         into.resize(start + layout.levelBytes(level.mWidth, level.mHeight));
-        for (std::uint32_t by = 0; by < down; ++by)
+        for (std::uint32_t by = 0; by < down; ++by) {
             for (std::uint32_t bx = 0; bx < across; ++bx) {
                 std::array<std::uint8_t, 64> block = blockAt(texels, level, bx, by);
-                if (bgr)
-                    for (std::size_t texel = 0; texel < 16; ++texel)
+                if (bgr) {
+                    for (std::size_t texel = 0; texel < 16; ++texel) {
                         std::swap(block[texel * sTexel], block[texel * sTexel + 2]);
+                    }
+                }
 
                 // **A normal map's block in one mode**, as DirectXTex's `TEX_COMPRESS_BC7_QUICK` narrows by mode: 5
                 // where it holds a height, 6 where it holds none. Five times the full search's speed
@@ -510,13 +538,15 @@ void ChainBuild::encodeLevelsBc7(const TextureEncoding encoding, const std::span
                 // kinds apart by the same test and asserts a mode it can take.
                 if (encoding == TextureEncoding::Normal) {
                     bool height = false;
-                    for (std::size_t texel = 0; texel < 16; ++texel)
+                    for (std::size_t texel = 0; texel < 16; ++texel) {
                         height = height || block[texel * sTexel + 3] < 255;
+                    }
                     params.m_mode_mask = height ? 1u << 5 : 1u << 6;
                 }
                 bc7enc_compress_block(
                     into.data() + start + (std::size_t{ by } * across + bx) * layout.mBytes, block.data(), &params);
             }
+        }
     }
 }
 
@@ -547,8 +577,9 @@ void ChainBuild::encode(const TextureData& file, const std::uint32_t from, Misc:
     const std::size_t blockBytes = layout.mBytes;
     const auto levelBytes = [&](const MipLevel& level) { return layout.levelBytes(level.mWidth, level.mHeight); };
     std::size_t total = 0;
-    for (std::uint32_t at = from; at < getLevelCount(); ++at)
+    for (std::uint32_t at = from; at < getLevelCount(); ++at) {
         total += levelBytes(mLevels[at]);
+    }
     into.reserve(into.size() + total);
 
     for (std::uint32_t at = from; at < getLevelCount(); ++at) {
@@ -558,26 +589,28 @@ void ChainBuild::encode(const TextureData& file, const std::uint32_t from, Misc:
         const std::size_t start = into.size();
         into.resize(start + levelBytes(level));
         const std::uint32_t down = (level.mHeight + 3) / 4;
-        for (std::uint32_t by = 0; by < down; ++by)
+        for (std::uint32_t by = 0; by < down; ++by) {
             for (std::uint32_t bx = 0; bx < across; ++bx) {
                 const std::array<std::uint8_t, 64> block = blockAt(texels, level, bx, by);
                 std::byte* const target = into.data() + start + (std::size_t{ by } * across + bx) * blockBytes;
 
-                if (isBc1(format))
+                if (isBc1(format)) {
                     rgbcx::encode_bc1(sEncodeLevel, target, block.data(), true, false);
-                else if (isBc3(format))
+                } else if (isBc3(format)) {
                     rgbcx::encode_bc3(sEncodeLevel, target, block.data());
-                else {
+                } else {
                     // BC2's alpha is sixteen nibbles, texel by texel, the low one first; its
                     // colour half a BC1 block that is always of four colours. Each byte written
                     // whole: the output grows with nothing written into it (`Misc::ByteBuffer`).
                     const auto nibbleOf
                         = [&](std::size_t texel) { return (block[texel * sTexel + 3] * 15u + 127u) / 255u; };
-                    for (std::size_t pair = 0; pair < 8; ++pair)
+                    for (std::size_t pair = 0; pair < 8; ++pair) {
                         target[pair] = static_cast<std::byte>(nibbleOf(2 * pair) | nibbleOf(2 * pair + 1) << 4);
+                    }
                     rgbcx::encode_bc1(sEncodeLevel, target + 8, block.data(), false, false);
                 }
             }
+        }
     }
 }
 } // namespace Rtx

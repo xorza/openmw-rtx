@@ -100,9 +100,11 @@ TEST(RtxCompareTest, aDifferenceIsCountedInPixelsAndMeasuredInChannels) {
 TEST(RtxCompareTest, alphaIsNotPartOfWhatThePictureLooksLike) {
     const PngImage before = flat(4, 4, 200);
     PngImage after = before;
-    for (std::uint32_t y = 0; y < 4; ++y)
-        for (std::uint32_t x = 0; x < 4; ++x)
+    for (std::uint32_t y = 0; y < 4; ++y) {
+        for (std::uint32_t x = 0; x < 4; ++x) {
             setLevel(after, x, y, 3, 0);
+        }
+    }
 
     EXPECT_TRUE(compareFrames(before, after).same());
 }
@@ -115,8 +117,9 @@ TEST(RtxCompareTest, alphaIsNotPartOfWhatThePictureLooksLike) {
 TEST(RtxCompareTest, anErrorIsItsMeanAndTheLevelNinetyNinePixelsInAHundredAreWithin) {
     const PngImage reference = flat(10, 10, 100);
     PngImage picture = reference;
-    for (std::uint32_t x = 0; x < 8; ++x)
+    for (std::uint32_t x = 0; x < 8; ++x) {
         setLevel(picture, x, 0, 1, 96);
+    }
     setLevel(picture, 0, 1, 2, 120);
     setLevel(picture, 1, 1, 0, 255);
     setLevel(picture, 2, 1, 3, 0);
@@ -133,8 +136,9 @@ TEST(RtxCompareTest, anErrorIsItsMeanAndTheLevelNinetyNinePixelsInAHundredAreWit
     // over the frame, of the 257 a level is, reads as `129 / 257` = 0.502 of a level, where a
     // mean rounded to a byte read as nought or one.
     PngImage between = reference;
-    for (std::uint16_t& sample : between.getSamples())
+    for (std::uint16_t& sample : between.getSamples()) {
         sample = static_cast<std::uint16_t>(sample + 129);
+    }
     const PictureError half = measureError(reference, between);
     EXPECT_DOUBLE_EQ(half.mMean, 129.0 / 257.0);
     EXPECT_DOUBLE_EQ(half.mP99, 129.0 / 257.0);
@@ -153,8 +157,9 @@ TEST(RtxCompareTest, aFireflyIsFourTimesTheTruthsLightAndASparkOverIt) {
     PngImage reference = flat(10, 10, 100);
     PngImage picture = reference;
     const auto grey = [](PngImage& image, std::uint32_t x, std::uint8_t level) {
-        for (std::size_t channel = 0; channel < 3; ++channel)
+        for (std::size_t channel = 0; channel < 3; ++channel) {
             setLevel(image, x, 0, channel, level);
+        }
     };
     grey(picture, 0, 255);
     grey(picture, 1, 180);
@@ -178,9 +183,11 @@ TEST(RtxCompareTest, aBiasIsTheDifferenceThatSurvivesTheBlur) {
     EXPECT_EQ(blurredDifference(reference, reference, sNoiseBiasBlur), 0.0);
 
     PngImage offset = reference;
-    for (std::uint32_t y = 0; y < 21; ++y)
-        for (std::uint32_t x = 0; x < 21; ++x)
+    for (std::uint32_t y = 0; y < 21; ++y) {
+        for (std::uint32_t x = 0; x < 21; ++x) {
             setLevel(offset, x, y, 1, 132);
+        }
+    }
     EXPECT_NEAR(*blurredDifference(offset, reference, sNoiseBiasBlur), 4.0, 1e-4);
 
     PngImage impulse = reference;
@@ -188,10 +195,13 @@ TEST(RtxCompareTest, aBiasIsTheDifferenceThatSurvivesTheBlur) {
     EXPECT_NEAR(*blurredDifference(impulse, reference, sNoiseBiasBlur), 127.0 / 441.0, 1e-4);
 
     PngImage checker = reference;
-    for (std::uint32_t y = 0; y < 21; ++y)
-        for (std::uint32_t x = 0; x < 21; ++x)
-            for (std::size_t channel = 0; channel < 3; ++channel)
+    for (std::uint32_t y = 0; y < 21; ++y) {
+        for (std::uint32_t x = 0; x < 21; ++x) {
+            for (std::size_t channel = 0; channel < 3; ++channel) {
                 setLevel(checker, x, y, channel, (x + y) % 2 == 0 ? 255 : 1);
+            }
+        }
+    }
     EXPECT_LT(*blurredDifference(checker, reference, sNoiseBiasBlur), 1.0);
     EXPECT_NEAR(*blurredDifference(checker, reference, 0.1f), 127.0, 1e-3);
 
@@ -309,8 +319,9 @@ TEST(RtxCompareTest, aRunIsJudgedPictureByPictureAndFailsOnWhatItCannotCompare) 
             "a moved picture beside one with nothing to compare against" },
         { {}, ExitStatus::Failed, "nothing to compare" },
     };
-    for (const Case& expected : cases)
+    for (const Case& expected : cases) {
         EXPECT_EQ(compareRuns(drawn, wrote, against, expected.mPictures), expected.mStatus) << expected.mWhat;
+    }
 
     const std::vector<WrittenPicture> moving = { { "moved.png", PictureRule::Denoised } };
     EXPECT_EQ(compareRuns(drawn, wrote, {}, moving), ExitStatus::Passed)
@@ -331,20 +342,25 @@ TEST(RtxCompareTest, aRunIsJudgedPictureByPictureAndFailsOnWhatItCannotCompare) 
 PngImage raisedAt(
     std::uint32_t width, std::uint32_t height, std::uint8_t base, std::size_t count, std::uint8_t raised) {
     PngImage image = flat(width, height, base);
-    for (std::size_t pixel = 0; pixel < count; ++pixel)
-        for (std::size_t channel = 0; channel < 3; ++channel)
+    for (std::size_t pixel = 0; pixel < count; ++pixel) {
+        for (std::size_t channel = 0; channel < 3; ++channel) {
             image.getSamples()[pixel * 4 + channel] = static_cast<std::uint16_t>((base + raised) * sSamplesPerLevel);
+        }
+    }
     return image;
 }
 
 /// `base` levels everywhere and `base + raised` over the `width` by `height` block at `x`, `y`.
 PngImage raisedBlock(PngImage image, std::uint8_t base, std::uint32_t x, std::uint32_t y, std::uint32_t width,
     std::uint32_t height, std::uint8_t raised) {
-    for (std::uint32_t row = y; row < y + height; ++row)
-        for (std::uint32_t column = x; column < x + width; ++column)
-            for (std::size_t channel = 0; channel < 3; ++channel)
+    for (std::uint32_t row = y; row < y + height; ++row) {
+        for (std::uint32_t column = x; column < x + width; ++column) {
+            for (std::size_t channel = 0; channel < 3; ++channel) {
                 image.getSamples()[(std::size_t{ row } * image.getWidth() + column) * 4 + channel]
                     = static_cast<std::uint16_t>((base + raised) * sSamplesPerLevel);
+            }
+        }
+    }
     return image;
 }
 
@@ -416,8 +432,9 @@ TEST(RtxCompareTest, aFrameIsAsCleanAsItsBarOnlyByTheMeanAndThe99thPercentileBot
     const auto judge = [&](const std::vector<std::string>& names) {
         std::vector<NoiseSide> places;
         places.reserve(names.size());
-        for (const std::string& name : names)
+        for (const std::string& name : names) {
             places.push_back(NoiseSide{ .mPlace = name, .mFrame = name, .mBar = name, .mReference = name });
+        }
         measured.clear();
         return judgeNoise(drawn, root, places, 16, measured);
     };

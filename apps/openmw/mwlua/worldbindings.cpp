@@ -68,9 +68,10 @@ namespace MWLua
 namespace
 {
 void checkGameInitialized(LuaUtil::LuaState* lua) {
-    if (MWBase::Environment::get().getStateManager()->getState() == MWBase::StateManager::State_NoGame)
+    if (MWBase::Environment::get().getStateManager()->getState() == MWBase::StateManager::State_NoGame) {
         throw std::runtime_error(
             "This function cannot be used until the game is fully initialized.\n" + lua->debugTraceback());
+    }
 }
 
 void addWorldTimeBindings(sol::table& api, const Context& context) {
@@ -80,8 +81,9 @@ void addWorldTimeBindings(sol::table& api, const Context& context) {
     MWWorld::DateTimeManager* timeManager = world->getTimeManager();
 
     api["advanceTime"] = [context, world](const FiniteFloat hours) {
-        if (hours <= 0.0f)
+        if (hours <= 0.0f) {
             throw std::runtime_error("Time may only be advanced forward");
+        }
 
         context.mLuaManager->addAction([world, hours] {
             world->advanceTime(hours);
@@ -99,8 +101,9 @@ void addWorldTimeBindings(sol::table& api, const Context& context) {
         = [timeManager](sol::optional<std::string_view> tag) { timeManager->unpause(tag.value_or("paused")); };
     api["getPausedTags"] = [timeManager](sol::this_state lua) {
         sol::table res(lua, sol::create);
-        for (const std::string& tag : timeManager->getPausedTags())
+        for (const std::string& tag : timeManager->getPausedTags()) {
             res[tag] = tag;
+        }
         return res;
     };
 }
@@ -115,16 +118,17 @@ void addCellGetters(sol::table& api, const Context& context) {
     };
     api["getExteriorCell"] = [](std::int32_t x, std::int32_t y, const sol::object& cellOrName) {
         ESM::RefId worldspace;
-        if (cellOrName.is<GCell>())
+        if (cellOrName.is<GCell>()) {
             worldspace = cellOrName.as<GCell>().mStore->getCell()->getWorldSpace();
-        else if (cellOrName.is<std::string_view>() && !cellOrName.as<std::string_view>().empty())
+        } else if (cellOrName.is<std::string_view>() && !cellOrName.as<std::string_view>().empty()) {
             worldspace = MWBase::Environment::get()
                              .getWorldModel()
                              ->getCell(cellOrName.as<std::string_view>())
                              .getCell()
                              ->getWorldSpace();
-        else
+        } else {
             worldspace = ESM::Cell::sDefaultWorldspaceId;
+        }
         return GCell{ &MWBase::Environment::get().getWorldModel()->getExterior(
             ESM::ExteriorCellLocation(x, y, worldspace), /*forceLoad=*/false) };
     };
@@ -137,8 +141,9 @@ void addCellGetters(sol::table& api, const Context& context) {
         = [cells3Store, cells4Store](const CellsStore&) { return cells3Store->getSize() + cells4Store->getSize(); };
     cells[sol::meta_function::index]
         = [cells3Store, cells4Store](const CellsStore&, std::size_t index) -> sol::optional<GCell> {
-        if (index > cells3Store->getSize() + cells4Store->getSize() || index == 0)
+        if (index > cells3Store->getSize() + cells4Store->getSize() || index == 0) {
             return sol::nullopt;
+        }
 
         index--; // Translate from Lua's 1-based indexing.
         if (index < cells3Store->getSize()) {
@@ -174,8 +179,9 @@ sol::table initWorldPackage(const Context& context) {
         GObjectList objList;
         objList.mIds = std::make_shared<std::vector<ObjectId>>();
         objList.mIds->reserve(objects.size());
-        for (const auto& object : objects)
+        for (const auto& object : objects) {
             objList.mIds->push_back(getId(object));
+        }
         return objList;
     };
     api["createObject"]
@@ -190,8 +196,9 @@ sol::table initWorldPackage(const Context& context) {
     };
     api["getObjectByFormId"] = [](std::string_view formIdStr) -> GObject {
         ESM::RefId refId = ESM::RefId::deserializeText(formIdStr);
-        if (!refId.is<ESM::FormId>())
+        if (!refId.is<ESM::FormId>()) {
             throw std::runtime_error("FormId expected, got " + std::string(formIdStr) + "; use core.getFormId");
+        }
         return GObject(*refId.getIf<ESM::FormId>());
     };
     api["getObjectsByRecordId"]
@@ -199,19 +206,22 @@ sol::table initWorldPackage(const Context& context) {
               std::optional<bool> loadedOnly) -> sol::table {
         ESM::RefId id = ESM::RefId::deserializeText(serializedId);
         sol::table objects(thisState, sol::create);
-        if (id.empty())
+        if (id.empty()) {
             return objects;
+        }
         ESM::RefId worldSpaceId;
         if (worldSpace) {
             worldSpaceId = ESM::RefId::deserializeText(*worldSpace);
-            if (worldSpaceId.empty())
+            if (worldSpaceId.empty()) {
                 return objects;
+            }
         }
         const bool searchUnloaded = !loadedOnly.value_or(false);
         std::vector<MWWorld::Ptr> ptrs
             = MWBase::Environment::get().getWorldModel()->getAll(id, worldSpaceId, searchUnloaded);
-        for (const MWWorld::Ptr& ptr : ptrs)
+        for (const MWWorld::Ptr& ptr : ptrs) {
             objects.add(GObject(ptr));
+        }
         return objects;
     };
 
@@ -271,8 +281,9 @@ sol::table initWorldPackage(const Context& context) {
         },
         [lua = context.mLua](const ESM::NPC& npc) -> const ESM::NPC* {
             checkGameInitialized(lua);
-            if (npc.mId.empty())
+            if (npc.mId.empty()) {
                 return MWBase::Environment::get().getESMStore()->insert(npc);
+            }
             ESM::NPC copy = npc;
             copy.mId = {};
             return MWBase::Environment::get().getESMStore()->insert(copy);
@@ -299,8 +310,9 @@ sol::table initWorldPackage(const Context& context) {
         });
 
     api["_runStandardActivationAction"] = [context](const GObject& object, const GObject& actor) {
-        if (!object.ptr().getRefData().activate())
+        if (!object.ptr().getRefData().activate()) {
             return;
+        }
         context.mLuaManager->addAction(
             [object, actor] {
                 const MWWorld::Ptr& objPtr = object.ptr();
@@ -314,9 +326,9 @@ sol::table initWorldPackage(const Context& context) {
             [object, actor, force] {
                 const MWWorld::Ptr& actorPtr = actor.ptr();
                 const MWWorld::Ptr& objectPtr = object.ptr();
-                if (actorPtr == MWBase::Environment::get().getWorld()->getPlayerPtr())
+                if (actorPtr == MWBase::Environment::get().getWorld()->getPlayerPtr()) {
                     MWBase::Environment::get().getWindowManager()->useItem(objectPtr, force);
-                else {
+                } else {
                     std::unique_ptr<MWWorld::Action> action = objectPtr.getClass().use(objectPtr, force);
                     action->execute(actorPtr, true);
                 }

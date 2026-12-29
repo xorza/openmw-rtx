@@ -143,10 +143,11 @@ TEST_F(RtxBatchTest, aBatchAbandonedByAnExceptionSubmitsNothing) {
         vkCmdCopyBuffer(commands, source.getHandle(), target.getHandle(), 1, &whole);
         // On a condition the compiler cannot decide, or MSVC calls the flush after the
         // record unreachable, and its warning is an error.
-        if (commands != VK_NULL_HANDLE)
+        if (commands != VK_NULL_HANDLE) {
             // A plain value thrown on purpose.
             // NOLINTNEXTLINE(bugprone-std-exception-baseclass)
             throw Abandoned{};
+        }
     }),
         Abandoned);
     VkCommandBuffer next = VK_NULL_HANDLE;
@@ -298,8 +299,9 @@ TEST_F(RtxBatchTest, aTrimLetsGoOfTheFreeBlocksPastWhatItKeeps) {
     const auto stage = [&](const std::initializer_list<VkDeviceSize> sizes) {
         Batch batch(pool);
         static_cast<void>(batch.getCommands());
-        for (const VkDeviceSize size : sizes)
+        for (const VkDeviceSize size : sizes) {
             static_cast<void>(batch.reserve(size, StagedFor::Buffer));
+        }
         batch.flush();
     };
     stage({ sStagingBlock, sStagingBlock, sStagingBlock, 20 << 20 });

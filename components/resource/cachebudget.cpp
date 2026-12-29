@@ -10,8 +10,9 @@ namespace Resource
 {
 std::uint64_t CacheBudget::derive(
     const std::optional<std::uint64_t> available, const std::uint64_t held, const std::uint64_t heapFree) {
-    if (!available.has_value())
+    if (!available.has_value()) {
         return sUnbounded;
+    }
     const std::uint64_t room = *available + held + heapFree;
     return room - std::min(room, sReserveBytes);
 }
@@ -43,11 +44,13 @@ void CacheBudget::leave(BudgetedCache& cache) {
 }
 
 void CacheBudget::makeRoomForInsertion(const std::uint64_t bytes) {
-    if (getHeld() <= getBytes() || mStarved.load(std::memory_order_relaxed))
+    if (getHeld() <= getBytes() || mStarved.load(std::memory_order_relaxed)) {
         return;
+    }
     const std::unique_lock evicting(mEvicting, std::try_to_lock);
-    if (evicting.owns_lock())
+    if (evicting.owns_lock()) {
         evictToBudget(bytes);
+    }
 }
 
 void CacheBudget::makeRoom() {
@@ -56,11 +59,13 @@ void CacheBudget::makeRoom() {
         mStarved.store(false, std::memory_order_relaxed);
         {
             const std::shared_lock members(mMembersMutex);
-            for (Member& member : mMembers)
+            for (Member& member : mMembers) {
                 member.mAllHeld = false;
+            }
         }
-        if (getHeld() > getBytes())
+        if (getHeld() > getBytes()) {
             evictToBudget(sUnbounded);
+        }
     }
     destroyEvicted();
 }
@@ -68,8 +73,9 @@ void CacheBudget::makeRoom() {
 void CacheBudget::destroyEvicted() {
     const std::shared_lock members(mMembersMutex);
     std::uint64_t destroyed = 0;
-    for (const Member& member : mMembers)
+    for (const Member& member : mMembers) {
         destroyed += member.mCache->destroyEvicted();
+    }
     noteDestroyed(destroyed);
 }
 
@@ -113,8 +119,9 @@ void CacheBudget::evictToBudget(const std::uint64_t most) {
     };
     for (Member& member : mMembers) {
         member.mOldest = std::nullopt;
-        if (!member.mAllHeld)
+        if (!member.mAllHeld) {
             ask(member);
+        }
     }
 
     // An eviction fails where its entry was used since its cache was asked, which moved it to the front: a
@@ -126,9 +133,11 @@ void CacheBudget::evictToBudget(const std::uint64_t most) {
             return std::pair(one.mTurn, *one.mOldest) < std::pair(other.mTurn, *other.mOldest);
         };
         Member* oldest = nullptr;
-        for (Member& member : mMembers)
-            if (member.mOldest.has_value() && (oldest == nullptr || goesBefore(member, *oldest)))
+        for (Member& member : mMembers) {
+            if (member.mOldest.has_value() && (oldest == nullptr || goesBefore(member, *oldest))) {
                 oldest = &member;
+            }
+        }
 
         if (oldest == nullptr) {
             mStarved.store(true, std::memory_order_relaxed);
@@ -136,10 +145,11 @@ void CacheBudget::evictToBudget(const std::uint64_t most) {
             return;
         }
 
-        if (oldest->mCache->evictOldest(*oldest->mOldest))
+        if (oldest->mCache->evictOldest(*oldest->mOldest)) {
             failures = 0;
-        else
+        } else {
             ++failures;
+        }
         ask(*oldest);
     }
 }

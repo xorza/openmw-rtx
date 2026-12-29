@@ -37,8 +37,9 @@ CSMPrefs::SettingWidgets CSMPrefs::StringSetting::makeWidgets(QWidget* parent) {
 }
 
 void CSMPrefs::StringSetting::updateWidget() {
-    if (mWidget)
+    if (mWidget) {
         mWidget->setText(QString::fromStdString(getValue()));
+    }
 }
 
 void CSMPrefs::StringSetting::textChanged(const QString& text) {

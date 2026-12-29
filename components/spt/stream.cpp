@@ -14,7 +14,8 @@ std::int32_t SPTStream::readSection() {
 
 void SPTStream::expectSection(std::int32_t expected) {
     const std::int32_t section = readSection();
-    if (section != expected)
+    if (section != expected) {
         throw std::runtime_error(std::format("Expected section {}, got {}", expected, section));
+    }
 }
 } // namespace Spt

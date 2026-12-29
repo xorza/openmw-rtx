@@ -159,8 +159,9 @@ bool checkHolds(const MWRender::FrameContext& context, const MWRender::FrameRepo
         case Check::LightsNotDoubled: {
             std::vector<osg::Vec3f> where;
             where.reserve(scene.lights().size());
-            for (const Rtx::Light& light : scene.lights())
+            for (const Rtx::Light& light : scene.lights()) {
                 where.push_back(light.mPosition);
+            }
 
             // `osg::Vec3f` orders lexicographically already, which is what a sort for
             // duplicates needs and what its own `operator<` promises.
@@ -186,12 +187,14 @@ bool checkHolds(const MWRender::FrameContext& context, const MWRender::FrameRepo
             std::string first;
             for (const ESM::RefNum refnum : standing) {
                 const MWWorld::Ptr stood = model.getPtr(refnum);
-                if (stood.isEmpty() || stood.getRefData().getBaseNode() == nullptr)
+                if (stood.isEmpty() || stood.getRefData().getBaseNode() == nullptr) {
                     continue;
+                }
 
-                if (doubled++ == 0)
+                if (doubled++ == 0) {
                     first = std::format(", the first {} at {}", stood.getCellRef().getRefId().toDebugString(),
                         stood.getCell()->getCell()->getDescription());
+                }
             }
 
             found = std::format(
@@ -210,17 +213,20 @@ bool checkHolds(const MWRender::FrameContext& context, const MWRender::FrameRepo
             std::string first;
             for (const Rtx::GateVerdict& verdict : verdicts) {
                 const MWWorld::Ptr held = model.getPtr(verdict.mRefNum);
-                if (held.isEmpty())
+                if (held.isEmpty()) {
                     continue;
+                }
                 const bool stands
                     = held.getRefData().isEnabled() && held.getCellRef().getCount() > 0 && !held.mRef->isDeleted();
-                if (stands == verdict.mStands)
+                if (stands == verdict.mStands) {
                     continue;
+                }
 
-                if (disagree++ == 0)
+                if (disagree++ == 0) {
                     first = std::format(", the first {} at {}, which the gate {} and the game {}",
                         held.getCellRef().getRefId().toDebugString(), held.getCell()->getCell()->getDescription(),
                         verdict.mStands ? "stands" : "keeps down", stands ? "stands" : "keeps down");
+                }
             }
 
             found = std::format(

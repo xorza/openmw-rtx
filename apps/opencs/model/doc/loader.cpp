@@ -38,14 +38,16 @@ void CSMDoc::Loader::load() {
         mThingsToDo.wait(&mMutex);
         mMutex.unlock();
 
-        if (mShouldStop)
+        if (mShouldStop) {
             mTimer->stop();
+        }
 
         return;
     }
 
-    if (!mStart.has_value())
+    if (!mStart.has_value()) {
         mStart = std::chrono::steady_clock::now();
+    }
 
     auto iter = mDocuments.begin();
 
@@ -54,8 +56,9 @@ void CSMDoc::Loader::load() {
     auto size = static_cast<std::int32_t>(document->getContentFiles().size());
     std::int32_t editedIndex = size - 1; // index of the file to be edited/created
 
-    if (document->isNew())
+    if (document->isNew()) {
         --size;
+    }
 
     bool done = false;
 
@@ -63,12 +66,14 @@ void CSMDoc::Loader::load() {
         if (iter->second.mRecordsLeft) {
             Messages messages(Message::Severity_Error);
             const std::int32_t batchingSize = 50;
-            for (std::int32_t i = 0; i < batchingSize; ++i) // do not flood the system with update signals
+            for (std::int32_t i = 0; i < batchingSize; ++i) { // do not flood the system with update signals
                 if (document->getData().continueLoading(messages)) {
                     iter->second.mRecordsLeft = false;
                     break;
-                } else
+                } else {
                     ++(iter->second.mRecordsLoaded);
+                }
+            }
 
             CSMWorld::UniversalId log(CSMWorld::UniversalId::Type_LoadErrorLog, 0);
 

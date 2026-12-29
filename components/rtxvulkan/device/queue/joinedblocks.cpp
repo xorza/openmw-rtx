@@ -17,8 +17,9 @@ JoinedBlocks::JoinedBlocks(const DeviceMakers makers, const std::uint32_t slots,
     , mShared(makers, blockSize, stride, usage, name)
     , mOwn(makers, slots, blockSize, stride, usage, name)
     , mTables(slots) {
-    if constexpr (sDebugNames)
+    if constexpr (sDebugNames) {
         mTableName = std::string(name) + " joined blocks";
+    }
 }
 
 void JoinedBlocks::reserve(Batch& batch, const std::uint32_t shared, const std::uint32_t own) {
@@ -28,8 +29,9 @@ void JoinedBlocks::reserve(Batch& batch, const std::uint32_t shared, const std::
     const std::size_t sharedBlocks = mShared.getAddresses().size();
     const std::size_t ownBlocks = mOwn.at(FrameSlot{}).getAddresses().size();
     // Joined at least once, so a scene whose blocks no run reached yet still names a table of null blocks.
-    if (sharedBlocks == mJoinedShared && ownBlocks == mJoinedOwn && mTables.at(FrameSlot{}).isWritten())
+    if (sharedBlocks == mJoinedShared && ownBlocks == mJoinedOwn && mTables.at(FrameSlot{}).isWritten()) {
         return;
+    }
 
     // A block past `ownFirst` would resolve two ids to one place. The ids are vertices, and the
     // vertices that fill `ownFirst` blocks carry their positions, normals and texture
@@ -56,8 +58,9 @@ void JoinedBlocks::join(Batch& batch) {
 
 VkDeviceSize JoinedBlocks::getBytes() const {
     VkDeviceSize total = mShared.getBytes() + mOwn.getBytes();
-    for (const BlockTable& table : mTables.live())
+    for (const BlockTable& table : mTables.live()) {
         total += table.getBytes();
+    }
 
     return total;
 }

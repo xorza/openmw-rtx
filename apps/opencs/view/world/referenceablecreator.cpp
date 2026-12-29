@@ -52,8 +52,9 @@ CSVWorld::ReferenceableCreator::ReferenceableCreator(
 void CSVWorld::ReferenceableCreator::setFixedType(CSMWorld::UniversalId::Type type) {
     const std::int32_t index = mType->findData(static_cast<std::int32_t>(type));
 
-    if (index == -1)
+    if (index == -1) {
         return;
+    }
 
     mFixedType = true;
     mType->setCurrentIndex(index);
@@ -63,8 +64,9 @@ void CSVWorld::ReferenceableCreator::setFixedType(CSMWorld::UniversalId::Type ty
 }
 
 void CSVWorld::ReferenceableCreator::reset() {
-    if (!mFixedType)
+    if (!mFixedType) {
         mType->setCurrentIndex(0);
+    }
     GenericCreator::reset();
 }
 
@@ -75,8 +77,9 @@ void CSVWorld::ReferenceableCreator::setType(std::int32_t index) {
         || text == "Ingredient" || text == "ItemLevelledList" || text == "Light" || text == "Lockpick"
         || text == "Miscellaneous" || text == "Probe" || text == "Repair" || text == "Weapon") {
         GenericCreator::setEditorMaxLength(32);
-    } else
+    } else {
         GenericCreator::setEditorMaxLength(32767);
+    }
 }
 
 void CSVWorld::ReferenceableCreator::cloneMode(const std::string& originId, const CSMWorld::UniversalId::Type type) {

@@ -20,8 +20,9 @@ KeyboardManager::KeyboardManager(BindingsManager* bindingsManager, SDL_Window* w
 void KeyboardManager::textInput(const SDL_TextInputEvent& arg) {
     MyGUI::UString ustring(&arg.text[0]);
     MyGUI::UString::utf32string utf32string = ustring.asUTF32();
-    for (char32_t it : utf32string)
+    for (char32_t it : utf32string) {
         MyGUI::InputManager::getInstance().injectKeyPress(MyGUI::KeyCode::None, it);
+    }
 }
 
 void KeyboardManager::keyPressed(const SDL_KeyboardEvent& arg) {
@@ -40,17 +41,20 @@ void KeyboardManager::keyPressed(const SDL_KeyboardEvent& arg) {
 
     bool consumed = SDL_TextInputActive(mWindow) && SDLUtil::typesText(arg.key, arg.mod);
     if (kc != MyGUI::KeyCode::None && !mBindingsManager->isDetectingBindingState()) {
-        if (MWBase::Environment::get().getWindowManager()->injectKeyPress(kc, 0, arg.repeat))
+        if (MWBase::Environment::get().getWindowManager()->injectKeyPress(kc, 0, arg.repeat)) {
             consumed = true;
+        }
         mBindingsManager->setPlayerControlsEnabled(!consumed);
     }
 
-    if (arg.repeat)
+    if (arg.repeat) {
         return;
+    }
 
     MWBase::InputManager* input = MWBase::Environment::get().getInputManager();
-    if (!input->controlsDisabled() && !consumed)
+    if (!input->controlsDisabled() && !consumed) {
         mBindingsManager->keyPressed(arg);
+    }
 
     if (!consumed) {
         MWBase::Environment::get().getLuaManager()->inputEvent({ MWBase::LuaManager::InputEvent::KeyPressed, arg });
@@ -63,8 +67,9 @@ void KeyboardManager::keyReleased(const SDL_KeyboardEvent& arg) {
     MWBase::Environment::get().getInputManager()->setJoystickLastUsed(false);
     auto kc = SDLUtil::sdlKeyToMyGUI(arg.key);
 
-    if (!mBindingsManager->isDetectingBindingState())
+    if (!mBindingsManager->isDetectingBindingState()) {
         mBindingsManager->setPlayerControlsEnabled(!MyGUI::InputManager::getInstance().injectKeyRelease(kc));
+    }
     mBindingsManager->keyReleased(arg);
     MWBase::Environment::get().getLuaManager()->inputEvent({ MWBase::LuaManager::InputEvent::KeyReleased, arg });
 }

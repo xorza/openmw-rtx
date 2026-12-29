@@ -18,15 +18,17 @@ struct Element
     template <class Callback>
     static void forEach(bool menu, Callback callback) {
         auto& container = menu ? sMenuElements : sGameElements;
-        for (auto& [_, element] : container)
+        for (auto& [_, element] : container) {
             callback(element.get());
+        }
     }
 
     template <class Callback>
     static void forEachShared(bool menu, Callback callback) {
         auto& container = menu ? sMenuElements : sGameElements;
-        for (auto& [_, element] : container)
+        for (auto& [_, element] : container) {
             callback(element);
+        }
     }
 
     static const std::vector<std::string_view>& allLayoutProperties();

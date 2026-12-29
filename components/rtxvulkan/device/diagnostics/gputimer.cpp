@@ -36,8 +36,9 @@ GpuTimer::GpuTimer(Graveyard& graveyard, const ZoneCounters* const counters, Fau
     // A period of zero is the driver saying its clock does not advance, which no amount of
     // arithmetic recovers from.
     mTimes = timing && bits > 0 && limits.timestampPeriod > 0.0f;
-    if (!mTimes)
+    if (!mTimes) {
         return;
+    }
 
     mMask = bits >= 64 ? ~std::uint64_t{ 0 } : (std::uint64_t{ 1 } << bits) - 1;
 
@@ -53,8 +54,9 @@ GpuTimer::GpuTimer(Graveyard& graveyard, const ZoneCounters* const counters, Fau
     mHandle = QueryPool::make(graveyard, vkCreateQueryPool, info, "vkCreateQueryPool");
     mDevice.setName(mHandle.get(), "frame timestamps");
 
-    if (counters == nullptr || counters->getIndices().empty())
+    if (counters == nullptr || counters->getIndices().empty()) {
         return;
+    }
 
     mCounters = counters;
     const std::span<const std::uint32_t> indices = counters->getIndices();
@@ -88,10 +90,12 @@ void GpuTimer::beginFrame(const std::uint64_t frame) {
     // **Reset from the host, once a frame, and not by a command a zone**: the slot's last frame was waited
     // for before this one began, so no query here is still the device's, and a command buffer that begins a
     // performance query may not also reset it.
-    if (mTimes)
+    if (mTimes) {
         vkResetQueryPool(mDevice.getHandle(), mHandle.get(), 0, 2 * sMaxGpuZones);
-    if (mCounters != nullptr)
+    }
+    if (mCounters != nullptr) {
         vkResetQueryPool(mDevice.getHandle(), mCounterQueries.get(), 0, sMaxGpuZones);
+    }
 }
 
 void GpuTimer::open(VkCommandBuffer commands, const FrameZone zone) {
@@ -109,9 +113,10 @@ void GpuTimer::open(VkCommandBuffer commands, const FrameZone zone) {
     // written past the pool, and the label above still names it for a capture.
     std::uint8_t& opens = mOpens[static_cast<std::size_t>(zone)];
     if (opens >= frameOpensMax(zone)) {
-        if constexpr (sAssertsOn)
+        if constexpr (sAssertsOn) {
             Crash::fatal(
                 std::format("the GPU timer's {} zone was opened more often in a frame than the zone states", name));
+        }
         return;
     }
     ++opens;
@@ -121,25 +126,30 @@ void GpuTimer::open(VkCommandBuffer commands, const FrameZone zone) {
     mZones.push_back(Zone{ .mZone = zone, .mFirstQuery = first });
     mFaults.checkpoint(commands, Checkpoint{ .mName = name, .mFrame = mFrame });
 
-    if (!mTimes)
+    if (!mTimes) {
         return;
+    }
 
     vkCmdWriteTimestamp2(commands, VK_PIPELINE_STAGE_2_ALL_COMMANDS_BIT, mHandle.get(), first);
-    if (mCounters != nullptr)
+    if (mCounters != nullptr) {
         vkCmdBeginQuery(commands, mCounterQueries.get(), first / 2, 0);
+    }
 }
 
 void GpuTimer::close(VkCommandBuffer commands) {
     mDevice.endLabel(commands);
 
-    if (mOpen == mZones.size())
+    if (mOpen == mZones.size()) {
         return;
+    }
 
-    if (mCounters != nullptr)
+    if (mCounters != nullptr) {
         vkCmdEndQuery(commands, mCounterQueries.get(), mZones[mOpen].mFirstQuery / 2);
-    if (mTimes)
+    }
+    if (mTimes) {
         vkCmdWriteTimestamp2(
             commands, VK_PIPELINE_STAGE_2_ALL_COMMANDS_BIT, mHandle.get(), mZones[mOpen].mFirstQuery + 1);
+    }
     ++mOpen;
 }
 
@@ -147,8 +157,9 @@ void GpuTimer::resolve(GpuZones& into) {
     assert(mOpen == mZones.size() && "a zone was left open when the frame was resolved");
 
     into.clear();
-    if (mZones.empty() || !mTimes)
+    if (mZones.empty() || !mTimes) {
         return;
+    }
 
     // A tick and its availability for each query.
     std::array<std::uint64_t, static_cast<std::size_t>(sMaxGpuZones * 2) * 2> results{};
@@ -161,8 +172,9 @@ void GpuTimer::resolve(GpuZones& into) {
     const VkResult read = vkGetQueryPoolResults(mDevice.getHandle(), mHandle.get(), 0, count,
         static_cast<std::size_t>(count) * 2 * sizeof(std::uint64_t), results.data(), 2 * sizeof(std::uint64_t),
         VK_QUERY_RESULT_64_BIT | VK_QUERY_RESULT_WITH_AVAILABILITY_BIT);
-    if (read != VK_NOT_READY)
+    if (read != VK_NOT_READY) {
         checkVk(mDevice, read, "vkGetQueryPoolResults");
+    }
 
     // The same reasoning for the counters, which a performance query cannot be asked the
     // availability of: every zone's query ran, so a result not ready is this code's fault.
@@ -171,19 +183,22 @@ void GpuTimer::resolve(GpuZones& into) {
         const std::size_t stride = counters * sizeof(VkPerformanceCounterResultKHR);
         const VkResult counted = vkGetQueryPoolResults(mDevice.getHandle(), mCounterQueries.get(), 0,
             static_cast<std::uint32_t>(mZones.size()), mZones.size() * stride, mCounterResults.data(), stride, 0);
-        if (counted == VK_NOT_READY)
+        if (counted == VK_NOT_READY) {
             Crash::fatal("the GPU timer's zone counters were resolved before a submit wrote them");
+        }
         checkVk(mDevice, counted, "vkGetQueryPoolResults");
-        for (std::size_t at = 0; at < mZones.size() * counters; ++at)
+        for (std::size_t at = 0; at < mZones.size() * counters; ++at) {
             mCounterValues[at] = mCounters->valueOf(at % counters, mCounterResults[at]);
+        }
     }
 
     for (const Zone& zone : mZones) {
         const std::uint32_t opened = zone.mFirstQuery * 2;
         const std::uint32_t closed = opened + 2;
-        if (results[opened + 1] == 0 || results[closed + 1] == 0)
+        if (results[opened + 1] == 0 || results[closed + 1] == 0) {
             Crash::fatal(std::format("the GPU timer's {} zone was resolved before a submit wrote its timestamps",
                 sFrameZoneNames.name(zone.mZone)));
+        }
 
         const std::uint64_t began = results[opened] & mMask;
         const std::uint64_t ended = results[closed] & mMask;
@@ -196,8 +211,9 @@ void GpuTimer::resolve(GpuZones& into) {
         into.add(GpuSpan{ .mZone = zone.mZone, .mMs = mDevice.getPhysicalDevice().timestampMs(elapsed) });
     }
 
-    if (counters > 0)
+    if (counters > 0) {
         into.setCounters(
             mCounters->getNames(), std::span<const double>(mCounterValues).first(mZones.size() * counters));
+    }
 }
 } // namespace Rtx

@@ -21,8 +21,9 @@ bool PositionAttitudeTransform::computeLocalToWorldMatrix(osg::Matrix& matrix, o
 }
 
 bool PositionAttitudeTransform::computeWorldToLocalMatrix(osg::Matrix& matrix, osg::NodeVisitor*) const {
-    if (_scale.x() == 0.0 || _scale.y() == 0.0 || _scale.z() == 0.0)
+    if (_scale.x() == 0.0 || _scale.y() == 0.0 || _scale.z() == 0.0) {
         return false;
+    }
 
     if (_referenceFrame == RELATIVE_RF) {
         matrix.postMultTranslate(-_position);

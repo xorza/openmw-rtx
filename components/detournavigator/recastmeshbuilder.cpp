@@ -33,8 +33,9 @@ namespace
 RecastMeshTriangle makeRecastMeshTriangle(const btVector3* vertices, const AreaType areaType) {
     RecastMeshTriangle result;
     result.mAreaType = areaType;
-    for (std::size_t i = 0; i < 3; ++i)
+    for (std::size_t i = 0; i < 3; ++i) {
         result.mVertices[i] = Misc::Convert::toOsg(vertices[i]);
+    }
     return result;
 }
 
@@ -43,10 +44,12 @@ float getHeightfieldScale(std::int32_t cellSize, std::size_t dataSize) {
 }
 
 bool isNan(const RecastMeshTriangle& triangle) {
-    for (std::size_t i = 0; i < 3; ++i)
+    for (std::size_t i = 0; i < 3; ++i) {
         if (std::isnan(triangle.mVertices[i].x()) || std::isnan(triangle.mVertices[i].y())
-            || std::isnan(triangle.mVertices[i].z()))
+            || std::isnan(triangle.mVertices[i].z())) {
             return true;
+        }
+    }
     return false;
 }
 } // namespace
@@ -55,9 +58,11 @@ Mesh makeMesh(std::vector<RecastMeshTriangle>&& triangles, const osg::Vec3f& shi
     std::vector<osg::Vec3f> uniqueVertices;
     uniqueVertices.reserve(3 * triangles.size());
 
-    for (const RecastMeshTriangle& triangle : triangles)
-        for (const osg::Vec3f& vertex : triangle.mVertices)
+    for (const RecastMeshTriangle& triangle : triangles) {
+        for (const osg::Vec3f& vertex : triangle.mVertices) {
             uniqueVertices.push_back(vertex);
+        }
+    }
 
     std::sort(uniqueVertices.begin(), uniqueVertices.end());
     uniqueVertices.erase(std::unique(uniqueVertices.begin(), uniqueVertices.end()), uniqueVertices.end());
@@ -127,22 +132,24 @@ RecastMeshBuilder::RecastMeshBuilder(const TileBounds& bounds) noexcept
 
 void RecastMeshBuilder::addObject(
     const btCollisionShape& shape, const btTransform& transform, const AreaType areaType) {
-    if (shape.isCompound())
+    if (shape.isCompound()) {
         return addObject(static_cast<const btCompoundShape&>(shape), transform, areaType);
-    else if (shape.getShapeType() == TERRAIN_SHAPE_PROXYTYPE)
+    } else if (shape.getShapeType() == TERRAIN_SHAPE_PROXYTYPE) {
         return addObject(static_cast<const btHeightfieldTerrainShape&>(shape), transform, areaType);
-    else if (shape.isConcave())
+    } else if (shape.isConcave()) {
         return addObject(static_cast<const btConcaveShape&>(shape), transform, areaType);
-    else if (shape.getShapeType() == BOX_SHAPE_PROXYTYPE)
+    } else if (shape.getShapeType() == BOX_SHAPE_PROXYTYPE) {
         return addObject(static_cast<const btBoxShape&>(shape), transform, areaType);
+    }
     std::ostringstream message;
     message << "Unsupported shape type: " << BroadphaseNativeTypes(shape.getShapeType());
     throw InvalidArgument(message.str());
 }
 
 void RecastMeshBuilder::addObject(const btCompoundShape& shape, const btTransform& transform, const AreaType areaType) {
-    for (std::int32_t i = 0, num = shape.getNumChildShapes(); i < num; ++i)
+    for (std::int32_t i = 0, num = shape.getNumChildShapes(); i < num; ++i) {
         addObject(*shape.getChildShape(i), transform * shape.getChildTransform(i), areaType);
+    }
 }
 
 void RecastMeshBuilder::addObject(const btConcaveShape& shape, const btTransform& transform, const AreaType areaType) {
@@ -193,15 +200,17 @@ void RecastMeshBuilder::addWater(const osg::Vec2i& cellPosition, const Water& wa
 }
 
 void RecastMeshBuilder::addHeightfield(const osg::Vec2i& cellPosition, std::int32_t cellSize, float height) {
-    if (const auto intersection = getIntersection(mBounds, maxCellTileBounds(cellPosition, cellSize)))
+    if (const auto intersection = getIntersection(mBounds, maxCellTileBounds(cellPosition, cellSize))) {
         mFlatHeightfields.emplace_back(FlatHeightfield{ cellPosition, cellSize, height });
+    }
 }
 
 void RecastMeshBuilder::addHeightfield(const osg::Vec2i& cellPosition, std::int32_t cellSize, const float* heights,
     std::size_t size, float minHeight, float maxHeight) {
     const auto intersection = getIntersection(mBounds, maxCellTileBounds(cellPosition, cellSize));
-    if (!intersection.has_value())
+    if (!intersection.has_value()) {
         return;
+    }
     const osg::Vec3f shift = Misc::Convert::toOsg(
         BulletHelpers::getHeightfieldShift(cellPosition.x(), cellPosition.y(), cellSize, minHeight, maxHeight));
     const float stepSize = getHeightfieldScale(cellSize, size);
@@ -218,13 +227,16 @@ void RecastMeshBuilder::addHeightfield(const osg::Vec2i& cellPosition, std::int3
     const std::size_t endX = std::min(maxX + 1, size);
     const std::size_t endY = std::min(maxY + 1, size);
     const std::size_t sliceSize = (endX - minX) * (endY - minY);
-    if (sliceSize == 0)
+    if (sliceSize == 0) {
         return;
+    }
     std::vector<float> tileHeights;
     tileHeights.reserve(sliceSize);
-    for (std::size_t y = minY; y < endY; ++y)
-        for (std::size_t x = minX; x < endX; ++x)
+    for (std::size_t y = minY; y < endY; ++y) {
+        for (std::size_t x = minX; x < endX; ++x) {
             tileHeights.push_back(heights[x + y * size]);
+        }
+    }
     Heightfield heightfield;
     heightfield.mCellPosition = cellPosition;
     heightfield.mCellSize = cellSize;
@@ -264,10 +276,12 @@ void RecastMeshBuilder::addObject(
     auto wrapper
         = makeProcessTriangleCallback([&](btVector3* triangle, std::int32_t partId, std::int32_t triangleIndex) {
               std::array<btVector3, 3> transformed;
-              for (std::size_t i = 0; i < 3; ++i)
+              for (std::size_t i = 0; i < 3; ++i) {
                   transformed[i] = transform(triangle[i]);
-              if (TestTriangleAgainstAabb2(transformed.data(), boundsMin, boundsMax))
+              }
+              if (TestTriangleAgainstAabb2(transformed.data(), boundsMin, boundsMax)) {
                   callback.processTriangle(transformed.data(), partId, triangleIndex);
+              }
           });
 
     shape.processAllTriangles(&wrapper, aabbMin, aabbMax);
@@ -299,8 +313,9 @@ void RecastMeshBuilder::addObject(
     auto wrapper
         = makeProcessTriangleCallback([&](btVector3* triangle, std::int32_t partId, std::int32_t triangleIndex) {
               std::array<btVector3, 3> transformed;
-              for (std::size_t i = 0; i < 3; ++i)
+              for (std::size_t i = 0; i < 3; ++i) {
                   transformed[i] = transform(triangle[i]);
+              }
               callback.processTriangle(transformed.data(), partId, triangleIndex);
           });
 

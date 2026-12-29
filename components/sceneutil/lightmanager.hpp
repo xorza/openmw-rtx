@@ -74,10 +74,12 @@ public:
     void applyUniforms(std::size_t frame, osg::StateSet* stateset) {
         std::size_t frameId = frame % 2;
 
-        if (!stateset->getUniform("omw_PointLights"))
+        if (!stateset->getUniform("omw_PointLights")) {
             stateset->addUniform(mUniformBuffers[frameId]);
-        if (!stateset->getUniform("omw_PointLightsCount"))
+        }
+        if (!stateset->getUniform("omw_PointLightsCount")) {
             stateset->addUniform(mUniformCount[frameId]);
+        }
 
         mUniformBuffers[frameId]->dirty();
         mUniformCount[frameId]->dirty();
@@ -89,8 +91,9 @@ public:
         std::size_t frameId = frame % 2;
         std::int32_t i = mIndex[frameId];
 
-        if (i >= (sMaxPPLights - 1))
+        if (i >= (sMaxPPLights - 1)) {
             return;
+        }
 
         i *= 3;
 

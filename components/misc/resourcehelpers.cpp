@@ -42,15 +42,18 @@ std::size_t findDirectory(VFS::Path::NormalizedView path, VFS::Path::NormalizedV
     for (std::size_t offset = 0, pathSize = pathValue.size(); offset < pathSize;) {
         const std::size_t position = pathValue.find(directoryValue, offset);
 
-        if (position == std::string_view::npos)
+        if (position == std::string_view::npos) {
             return std::string_view::npos;
+        }
 
-        if (position + directorySize >= pathSize)
+        if (position + directorySize >= pathSize) {
             return std::string_view::npos;
+        }
 
         if ((position == 0 || pathValue[position - 1] == VFS::Path::separator)
-            && pathValue[position + directorySize] == VFS::Path::separator)
+            && pathValue[position + directorySize] == VFS::Path::separator) {
             return position;
+        }
 
         offset = position + directorySize;
     }
@@ -99,15 +102,18 @@ VFS::Path::Normalized Misc::ResourceHelpers::correctResourcePath(
     for (const VFS::Path::Normalized* path : { &correctedPath, &fallback }) {
         VFS::Path::Normalized candidate = *path;
         for (const VFS::Path::ExtensionView ext : exts) {
-            if (!ext.empty() && candidate.changeExtension(ext) && vfs.exists(candidate))
+            if (!ext.empty() && candidate.changeExtension(ext) && vfs.exists(candidate)) {
                 return candidate;
+            }
         }
-        if (vfs.exists(*path))
+        if (vfs.exists(*path)) {
             return *path;
+        }
     }
 
-    if (!exts.empty() && !exts.front().empty())
+    if (!exts.empty() && !exts.front().empty()) {
         correctedPath.changeExtension(exts.front());
+    }
     return correctedPath;
 }
 
@@ -157,17 +163,20 @@ VFS::Path::Normalized Misc::ResourceHelpers::correctActorModelPath(
     VFS::Path::NormalizedView resPath, const VFS::Manager* vfs) {
     std::string mdlname(resPath.value());
     std::string::size_type p = mdlname.find_last_of('/');
-    if (p != std::string::npos)
+    if (p != std::string::npos) {
         mdlname.insert(mdlname.begin() + static_cast<std::string::difference_type>(p) + 1, 'x');
-    else
+    } else {
         mdlname.insert(mdlname.begin(), 'x');
+    }
 
     VFS::Path::Normalized kfname(mdlname);
-    if (kfname.extension() == nif)
+    if (kfname.extension() == nif) {
         kfname.changeExtension(kf);
+    }
 
-    if (!vfs->exists(kfname))
+    if (!vfs->exists(kfname)) {
         return VFS::Path::Normalized(resPath);
+    }
 
     return VFS::Path::Normalized(std::move(mdlname));
 }
@@ -228,8 +237,9 @@ namespace
 {
 VFS::Path::Normalized getLODMeshNameImpl(VFS::Path::NormalizedView resPath, std::string_view pattern) {
     const std::string_view::size_type position = Misc::findExtension(resPath.value());
-    if (position == std::string::npos)
+    if (position == std::string::npos) {
         return VFS::Path::Normalized(resPath);
+    }
     std::string withPattern(resPath.value());
     withPattern.insert(position, pattern);
     return VFS::Path::Normalized(std::move(withPattern));
@@ -237,8 +247,9 @@ VFS::Path::Normalized getLODMeshNameImpl(VFS::Path::NormalizedView resPath, std:
 
 VFS::Path::Normalized getBestLODMeshName(
     VFS::Path::NormalizedView resPath, const VFS::Manager& vfs, std::string_view pattern) {
-    if (VFS::Path::Normalized result = getLODMeshNameImpl(resPath, pattern); vfs.exists(result))
+    if (VFS::Path::Normalized result = getLODMeshNameImpl(resPath, pattern); vfs.exists(result)) {
         return result;
+    }
     return VFS::Path::Normalized(resPath);
 }
 
@@ -270,8 +281,9 @@ VFS::Path::Normalized Misc::ResourceHelpers::getLODMeshName(
         std::stringstream patern;
         patern << distantMeshPattern << "_" << l;
         const VFS::Path::Normalized meshName = getBestLODMeshName(resPath, vfs, patern.view());
-        if (meshName != resPath)
+        if (meshName != resPath) {
             return meshName;
+        }
     }
     return getBestLODMeshName(resPath, vfs, distantMeshPattern);
 }

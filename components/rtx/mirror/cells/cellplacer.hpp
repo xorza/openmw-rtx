@@ -126,8 +126,9 @@ public:
     /// what is further from being seen first.
     template <class TierOf>
     void retierGrounds(TierOf tierOf) {
-        for (HeldCell& cell : mCells)
+        for (HeldCell& cell : mCells) {
             mGrounds.retier(cell.mGround, tierOf(cell.mCell));
+        }
     }
 
     /// `retierGrounds` for the held cell at `cell` alone, as it is adopted: its ground is held `Kept` until this.
@@ -332,8 +333,9 @@ std::size_t CellPlacer::dropHeldUnless(CellRows<Held>& held, Keep keep, LetGo le
         dropSlots(row);
         mAsks.unaskAll(row);
         letGo(row);
-        if constexpr (std::is_same_v<Held, HeldCell>)
+        if constexpr (std::is_same_v<Held, HeldCell>) {
             dropGround(row);
+        }
     });
 }
 } // namespace Rtx

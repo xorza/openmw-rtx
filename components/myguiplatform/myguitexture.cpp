@@ -72,8 +72,9 @@ void OSGTexture::createManual(
         default:
             break;
     }
-    if (glfmt == GL_NONE)
+    if (glfmt == GL_NONE) {
         throw std::runtime_error("Texture format not supported");
+    }
 
     mTexture = new osg::Texture2D();
     mTexture->setTextureSize(width, height);
@@ -103,8 +104,9 @@ void OSGTexture::destroy() {
 }
 
 void OSGTexture::loadFromFile(const std::string& fname) {
-    if (!mImageManager)
+    if (!mImageManager) {
         throw std::runtime_error("No imagemanager set");
+    }
 
     osg::ref_ptr<osg::Image> image(mImageManager->getImage(VFS::Path::Normalized(fname)));
     mTexture = new osg::Texture2D(image);
@@ -126,10 +128,12 @@ void OSGTexture::saveToFile(const std::string& fname) {
 }
 
 void* OSGTexture::lock(MyGUI::TextureUsage /*access*/) {
-    if (!mTexture.valid())
+    if (!mTexture.valid()) {
         throw std::runtime_error("Texture is not created");
-    if (mLockedImage.valid())
+    }
+    if (mLockedImage.valid()) {
         throw std::runtime_error("Texture already locked");
+    }
 
     mLockedImage = new osg::Image();
     mLockedImage->allocateImage(mTexture->getTextureWidth(), mTexture->getTextureHeight(), mTexture->getTextureDepth(),
@@ -139,8 +143,9 @@ void* OSGTexture::lock(MyGUI::TextureUsage /*access*/) {
 }
 
 void OSGTexture::unlock() {
-    if (!mLockedImage.valid())
+    if (!mLockedImage.valid()) {
         throw std::runtime_error("Texture not locked");
+    }
 
     // mTexture might be in use by the draw thread, so create a new texture instead and use that.
     osg::ref_ptr<osg::Texture2D> newTexture = new osg::Texture2D;

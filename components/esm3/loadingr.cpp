@@ -113,10 +113,12 @@ void Ingredient::load(ESMReader& esm, bool& isDeleted) {
         }
     }
 
-    if (!hasName)
+    if (!hasName) {
         esm.fail("Missing NAME subrecord");
-    if (!hasData && !isDeleted)
+    }
+    if (!hasData && !isDeleted) {
         esm.fail("Missing IRDT subrecord");
+    }
 
     if (esm.getFormatVersion() <= MaxIngredientIndexFormatVersion) {
         // horrible hack to fix broken data in records
@@ -159,8 +161,9 @@ void Ingredient::save(ESMWriter& esm, bool isDeleted) const {
         ValueAndWeight bin{ .mWeight = mData.mWeight, .mValue = mData.mValue };
         esm.writeNamedComposite("IRDT", bin);
         std::int32_t max = 4;
-        while (max > 0 && mData.mEffectID[max - 1].empty())
+        while (max > 0 && mData.mEffectID[max - 1].empty()) {
             --max;
+        }
         for (std::int32_t i = 0; i < max; ++i) {
             esm.writeHNRefId("ENID", mData.mEffectID[i]);
             esm.writeHNORefId("ENSK", mData.mSkills[i]);

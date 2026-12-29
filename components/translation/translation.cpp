@@ -28,8 +28,9 @@ void Storage::loadData(ContainerType& container, std::string_view fileNameNoExte
     if (collection.doesExist(fileName)) {
         std::ifstream stream(collection.getPath(fileName));
 
-        if (!stream.is_open())
+        if (!stream.is_open()) {
             throw std::runtime_error("failed to open translation file: " + fileName);
+        }
 
         loadDataFromStream(container, stream);
     }
@@ -39,8 +40,9 @@ void Storage::loadDataFromStream(ContainerType& container, std::istream& stream)
     std::string line;
     while (!stream.eof() && !stream.fail()) {
         std::getline(stream, line);
-        if (!line.empty() && *line.rbegin() == '\r')
+        if (!line.empty() && *line.rbegin() == '\r') {
             line.resize(line.size() - 1);
+        }
 
         if (!line.empty()) {
             const std::string_view utf8 = mEncoder->getUtf8(line);
@@ -50,8 +52,9 @@ void Storage::loadDataFromStream(ContainerType& container, std::istream& stream)
                 const std::string_view key = utf8.substr(0, tabPos);
                 const std::string_view value = utf8.substr(tabPos + 1);
 
-                if (!key.empty() && !value.empty())
+                if (!key.empty() && !value.empty()) {
                     container.emplace(key, value);
+                }
             }
         }
     }
@@ -60,8 +63,9 @@ void Storage::loadDataFromStream(ContainerType& container, std::istream& stream)
 std::string_view Storage::translateCellName(std::string_view cellName) const {
     auto entry = mCellNamesTranslations.find(cellName);
 
-    if (entry == mCellNamesTranslations.end())
+    if (entry == mCellNamesTranslations.end()) {
         return cellName;
+    }
 
     return entry->second;
 }
@@ -69,17 +73,19 @@ std::string_view Storage::translateCellName(std::string_view cellName) const {
 std::string_view Storage::topicStandardForm(std::string_view phrase) const {
     auto phraseFormsIterator = mPhraseForms.find(phrase);
 
-    if (phraseFormsIterator != mPhraseForms.end())
+    if (phraseFormsIterator != mPhraseForms.end()) {
         return phraseFormsIterator->second;
-    else
+    } else {
         return phrase;
+    }
 }
 
 std::string_view Storage::topicKeyword(std::string_view phrase) const {
     auto entry = mKeywords.find(phrase);
 
-    if (entry == mKeywords.end())
+    if (entry == mKeywords.end()) {
         return phrase;
+    }
 
     return entry->second;
 }

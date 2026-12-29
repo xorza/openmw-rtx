@@ -95,8 +95,9 @@ TEST_F(RtxVisibilityTest, theSkyIsTheWeathersOwnColourAndRunsFromHorizonToZenith
     std::vector<float> surface;
     mProbe.readChannel(Channel::Albedo, diffuse);
     mProbe.readChannel(Channel::Surface, surface);
-    for (std::size_t channel = 0; channel < 3; ++channel)
+    for (std::size_t channel = 0; channel < 3; ++channel) {
         EXPECT_EQ(diffuse[middle + channel], 0.0f) << "no albedo, channel " << channel;
+    }
     EXPECT_EQ(surface[centreOf(size) * 2], Shaders::SURFACE_NO_NORMAL) << "no normal";
     EXPECT_EQ(surface[centreOf(size) * 2 + 1], 10000.0f) << "as far away as the camera reaches";
 
@@ -424,9 +425,11 @@ TEST_F(RtxVisibilityTest, theDeckTurnsAboutTheEyeAndOverheadStaysPut) {
     constexpr std::array<std::array<std::uint8_t, 4>, 4> colours{ { { 255, 0, 0, 255 }, { 0, 255, 0, 255 },
         { 0, 0, 255, 255 }, { 255, 255, 255, 255 } } };
     std::array<std::uint8_t, 64> quadrants{};
-    for (std::size_t y = 0; y < 4; ++y)
-        for (std::size_t x = 0; x < 4; ++x)
+    for (std::size_t y = 0; y < 4; ++y) {
+        for (std::size_t x = 0; x < 4; ++x) {
             std::copy_n(colours[(y / 2) * 2 + x / 2].begin(), 4, quadrants.data() + (y * 4 + x) * 4);
+        }
+    }
     const MipLevel level{ 0, 4, 4 };
     const std::array<TextureData, 1> sheets{ TextureData{
         .mFormat = TextureFormat::Rgba8Unorm,
@@ -566,13 +569,14 @@ TEST_F(RtxVisibilityTest, theDisplayPassDrawsTheFieldOnlyOverSky) {
         mRenderer.readPixels(pixels);
 
         std::array<std::uint8_t, 2> halves{ 0, 0 };
-        for (std::uint32_t row = 0; row < size; ++row)
+        for (std::uint32_t row = 0; row < size; ++row) {
             for (std::uint32_t column = 0; column < size; ++column) {
                 const std::size_t at = (std::size_t{ row } * size + column) * 4;
                 const std::size_t half = row < size / 2 ? 0u : 1u;
 
                 halves[half] = std::max(halves[half], pixels[at]);
             }
+        }
 
         return halves;
     };
@@ -650,12 +654,14 @@ TEST_F(RtxVisibilityTest, theSunGlareFaderWashesByWhatTheEyeSeesOfTheSun) {
         SceneDesc scene(identities);
         scene.textures().add(VFS::Path::NormalizedView("white.dds"));
         addQuad(scene, sheetAt(4000.0f, -400.0f));
-        if (walled)
+        if (walled) {
             addQuad(scene, wallAt(500.0f));
-        if (armsDegrees > 0.0f)
+        }
+        if (armsDegrees > 0.0f) {
             scene.addInstance(
                 MeshInstance{ .mMesh = addQuadMesh(scene, uprightQuadAt(4000.0f, -1500.0f, osg::Vec2f(-4000.0f, 0.0f))),
                     .mClass = InstanceClass::FirstPerson });
+        }
 
         Shaders::VisibilityConstants camera = Testing::makeCamera(
             osg::Vec3f(0.0f, -2000.0f, 0.0f), osg::Vec3f(0.0f, 0.0f, 0.0f), 60.0f, size, size, 100000.0f);
@@ -665,8 +671,9 @@ TEST_F(RtxVisibilityTest, theSunGlareFaderWashesByWhatTheEyeSeesOfTheSun) {
 
         const float off = osg::DegreesToRadians(offAxisDegrees);
         camera.mSun = Shaders::sunSource(osg::Vec3f(std::sin(off), std::cos(off), 0.0f), osg::Vec3f(4.0f, 4.0f, 4.0f));
-        if (armsDegrees > 0.0f)
+        if (armsDegrees > 0.0f) {
             camera.mEyes.mArms = cameraAtFieldOfView(camera.mEyes.mWorld, armsDegrees).value();
+        }
 
         const SunGlare fader{
             .mFader = Sky::SunGlareFader{ .mColour = osg::Vec3f(1.0f, 0.0f, 0.0f),
@@ -742,8 +749,9 @@ TEST_F(RtxVisibilityTest, nightEyesLiftIsLightTheCompositeAddsByTheAmbientAlbedo
         addQuad(scene, sheetAt(4000.0f, 0.0f),
             scene.addMaterial(Material{
                 .mDiffuseColour = osg::Vec3f(0.5f, 0.5f, 0.5f), .mAmbientColour = osg::Vec3f(0.25f, 0.25f, 0.25f) }));
-        if (paned)
+        if (paned) {
             addPane(scene, sheetAt(40.0f, 150.0f), osg::Vec4f(1.0f, 1.0f, 1.0f, 0.5f));
+        }
         return scene;
     };
 
@@ -858,8 +866,9 @@ TEST_F(RtxVisibilityTest, theWorldsEdgeClosesOverTheLastCellAndLeavesTheGroundNe
 
     // And with no edge declared the same wall is untouched at every one of those ranges. A
     // room has no ring of cut ground and pays nothing for one.
-    for (const float distance : { 0.5f * reach, 0.75f * reach, reach })
+    for (const float distance : { 0.5f * reach, 0.75f * reach, reach }) {
         EXPECT_EQ(look(distance, false), std::int32_t{ encodeSrgb(0.3f) }) << "with no edge at " << distance;
+    }
 }
 
 /// A ray that climbs leaves the world's edge behind, and one that descends never does. What is missing
@@ -930,8 +939,9 @@ TEST_F(RtxVisibilityTest, theWorldsEdgeLeavesTheSkyExactlyWhereItWas) {
     sky(32768.0f, edged);
 
     ASSERT_EQ(open.size(), edged.size());
-    for (std::size_t at = 0; at < open.size(); ++at)
+    for (std::size_t at = 0; at < open.size(); ++at) {
         ASSERT_NEAR(edged[at], open[at], 1.0e-5f) << "at " << at;
+    }
 
     // And there is a gradient to leave alone: ninety degrees of frame reaches forty-five either side of
     // the horizon, so the bottom row is under it and the top row's middle looks up at `tan e = 47/48`,

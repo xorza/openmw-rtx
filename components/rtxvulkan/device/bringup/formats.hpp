@@ -113,8 +113,9 @@ inline constexpr std::array sStorageFormats{
 /// stays one.
 constexpr const StorageFormatRow& rowOf(const Shaders::StorageFormat format) {
     const StorageFormatRow& row = sStorageFormats.at(static_cast<std::size_t>(format));
-    if (row.mStorage != format)
+    if (row.mStorage != format) {
         Crash::fatal("sStorageFormats is out of Shaders::StorageFormat's order");
+    }
     return row;
 }
 
@@ -126,9 +127,11 @@ constexpr VkFormat toVulkanFormat(const Shaders::StorageFormat format) {
 /// Whether `format` is a storage format that holds words (`Shaders::holdsWords`). False for one
 /// no shader stores in.
 constexpr bool holdsWords(const VkFormat format) {
-    for (const StorageFormatRow& row : sStorageFormats)
-        if (row.mVulkan == format)
+    for (const StorageFormatRow& row : sStorageFormats) {
+        if (row.mVulkan == format) {
             return Shaders::holdsWords(row.mStorage);
+        }
+    }
     return false;
 }
 
@@ -153,18 +156,22 @@ constexpr std::array sCurveTwins{
 /// `format` with its transfer curve taken off: the same bytes, read as the bytes they are.
 /// A format with no curve is its own.
 constexpr VkFormat withoutCurve(const VkFormat format) {
-    for (const CurveTwins& twins : sCurveTwins)
-        if (twins.mEncoded == format)
+    for (const CurveTwins& twins : sCurveTwins) {
+        if (twins.mEncoded == format) {
             return twins.mLinear;
+        }
+    }
     return format;
 }
 
 /// `format` read through a transfer curve, which is how the trace samples a written texture
 /// whose file was display-encoded.
 constexpr VkFormat withCurve(const VkFormat format) {
-    for (const CurveTwins& twins : sCurveTwins)
-        if (twins.mLinear == format)
+    for (const CurveTwins& twins : sCurveTwins) {
+        if (twins.mLinear == format) {
             return twins.mEncoded;
+        }
+    }
     Crash::fatal("a format with no twin under a curve");
 }
 

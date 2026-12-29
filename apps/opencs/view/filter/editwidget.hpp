@@ -49,10 +49,12 @@ struct FilterVisitor
     std::pair<std::string, FilterType> operator()(const QVariant& variantData) {
         FilterType filterType = FilterType::String;
         auto dataType = static_cast<QMetaType::Type>(variantData.typeId());
-        if (dataType == QMetaType::QString || dataType == QMetaType::Bool || dataType == QMetaType::Int)
+        if (dataType == QMetaType::QString || dataType == QMetaType::Bool || dataType == QMetaType::Int) {
             filterType = FilterType::String;
-        if (dataType == QMetaType::Int || dataType == QMetaType::Float)
+        }
+        if (dataType == QMetaType::Int || dataType == QMetaType::Float) {
             filterType = FilterType::Value;
+        }
         return std::make_pair(variantData.toString().toStdString(), filterType);
     }
 };

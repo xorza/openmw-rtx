@@ -169,8 +169,9 @@ struct WriteData
 
 template <class T>
 std::ostream& operator<<(std::ostream& stream, const WriteArray<T>& write) {
-    for (const auto& value : write.mValue)
+    for (const auto& value : write.mValue) {
         stream << write.mPrefix << value;
+    }
     return stream;
 }
 
@@ -217,46 +218,65 @@ void readTypedRecord(const Params& params, ESM4::Reader& reader) {
     T value;
     value.load(reader);
 
-    if (params.mQuiet)
+    if (params.mQuiet) {
         return;
+    }
 
     std::cout << "\n  Record: " << ESM::NAME(reader.hdr().record.typeId).toStringView();
-    if constexpr (ESM::HasId<T>)
+    if constexpr (ESM::HasId<T>) {
         std::cout << "\n  Id: " << value.mId;
-    if constexpr (ESM4::HasFlags<T>)
+    }
+    if constexpr (ESM4::HasFlags<T>) {
         std::cout << "\n  Record flags: " << recordFlags(value.mFlags);
-    if constexpr (ESM4::HasParent<T>)
+    }
+    if constexpr (ESM4::HasParent<T>) {
         std::cout << "\n  Parent: " << value.mParent;
-    if constexpr (ESM4::HasEditorId<T>)
+    }
+    if constexpr (ESM4::HasEditorId<T>) {
         std::cout << "\n  EditorId: " << value.mEditorId;
-    if constexpr (ESM4::HasFullName<T>)
+    }
+    if constexpr (ESM4::HasFullName<T>) {
         std::cout << "\n  FullName: " << value.mFullName;
-    if constexpr (ESM4::HasCellFlags<T>)
+    }
+    if constexpr (ESM4::HasCellFlags<T>) {
         std::cout << "\n  CellFlags: " << WriteCellFlags{ value.mCellFlags };
-    if constexpr (ESM4::HasX<T>)
+    }
+    if constexpr (ESM4::HasX<T>) {
         std::cout << "\n  X: " << value.mX;
-    if constexpr (ESM4::HasY<T>)
+    }
+    if constexpr (ESM4::HasY<T>) {
         std::cout << "\n  Y: " << value.mY;
-    if constexpr (ESM::HasModel<T>)
+    }
+    if constexpr (ESM::HasModel<T>) {
         std::cout << "\n  Model: " << value.mModel.getOriginal();
-    if constexpr (ESM4::HasModelMale<T>)
+    }
+    if constexpr (ESM4::HasModelMale<T>) {
         std::cout << "\n  ModelMale: " << value.mModelMale.getOriginal();
-    if constexpr (ESM4::HasModelMaleWorld<T>)
+    }
+    if constexpr (ESM4::HasModelMaleWorld<T>) {
         std::cout << "\n  ModelMaleWorld: " << value.mModelMaleWorld.getOriginal();
-    if constexpr (ESM4::HasModelFemale<T>)
+    }
+    if constexpr (ESM4::HasModelFemale<T>) {
         std::cout << "\n  ModelFemale: " << value.mModelFemale.getOriginal();
-    if constexpr (ESM4::HasModelFemaleWorld<T>)
+    }
+    if constexpr (ESM4::HasModelFemaleWorld<T>) {
         std::cout << "\n  ModelFemaleWorld: " << value.mModelFemaleWorld.getOriginal();
-    if constexpr (ESM4::HasNif<T>)
+    }
+    if constexpr (ESM4::HasNif<T>) {
         std::cout << "\n  Nif:" << WriteArray("\n  - ", value.mNif);
-    if constexpr (ESM4::HasKf<T>)
+    }
+    if constexpr (ESM4::HasKf<T>) {
         std::cout << "\n  Kf:" << WriteArray("\n  - ", value.mKf);
-    if constexpr (ESM4::HasType<T>)
+    }
+    if constexpr (ESM4::HasType<T>) {
         std::cout << "\n  Type: " << static_cast<std::uint32_t>(value.mType);
-    if constexpr (ESM4::HasValue<T>)
+    }
+    if constexpr (ESM4::HasValue<T>) {
         std::cout << "\n  Value: " << value.mValue;
-    if constexpr (ESM4::HasData<T>)
+    }
+    if constexpr (ESM4::HasData<T>) {
         std::cout << "\n  Data: " << WriteData(value.mData);
+    }
     std::cout << '\n';
 }
 
@@ -598,8 +618,9 @@ bool readRecord(const Params& params, ESM4::Reader& reader) {
             break;
     }
 
-    if (!params.mQuiet)
+    if (!params.mQuiet) {
         std::cout << "\n  Unsupported record: " << ESM::NAME(reader.hdr().record.typeId).toStringView() << '\n';
+    }
     return false;
 }
 
@@ -621,15 +642,16 @@ std::int32_t loadTes4(const Arguments& info, std::unique_ptr<std::ifstream>&& st
 
             if (!masterData.empty()) {
                 std::cout << "Masters:" << '\n';
-                for (const auto& master : masterData)
+                for (const auto& master : masterData) {
                     std::cout << "  " << master.name << ", " << master.size << " bytes\n";
+                }
             }
         }
 
         // Handle game format override or ambiguous version
-        if (info.gameFormat != ESM::GameFormat::Unknown)
+        if (info.gameFormat != ESM::GameFormat::Unknown) {
             reader.setGameFormat(info.gameFormat);
-        else if (reader.esmVersion() == ESM::VER_094) {
+        } else if (reader.esmVersion() == ESM::VER_094) {
             const char* source = ESM::getGameFormatFromMasters(masterData) ? "masters" : "header form version";
             std::cerr << "Warning: ESM version 0.94 is used by both Fallout 3 and Skyrim; assuming "
                       << reader.gameFormat() << " from its " << source
@@ -638,8 +660,9 @@ std::int32_t loadTes4(const Arguments& info, std::unique_ptr<std::ifstream>&& st
 
         auto visitorRec = [&params](ESM4::Reader& r) { return readRecord(params, r); };
         auto visitorGroup = [&params](ESM4::Reader& r) {
-            if (params.mQuiet)
+            if (params.mQuiet) {
                 return;
+            }
             auto groupType = static_cast<ESM4::GroupType>(r.hdr().group.type);
             std::cout << "\nGroup: " << toString(groupType) << " " << ESM::NAME(r.hdr().group.typeId).toStringView()
                       << '\n';

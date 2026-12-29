@@ -32,8 +32,9 @@ HomeKey::HomeKey(std::filesystem::path keys, std::filesystem::path pictures)
     , mPictures(std::move(pictures)) {}
 
 HomeKey::~HomeKey() {
-    if (mWriter.joinable())
+    if (mWriter.joinable()) {
         mMonitor.await([this] { return !anyIn(RoomState::Waiting) && !anyIn(RoomState::Developing); });
+    }
     collect();
 }
 
@@ -42,8 +43,9 @@ void HomeKey::listen() {
     // `keys.lua`, because what they do is turn the world, which only a script may; what this
     // one does is keep the session's own note of the frame, which no script can reach. The
     // state array is the engine's, pumped once a frame on this thread before the host's turn.
-    if (mHome.wentDown(SDL_GetKeyboardState(nullptr)[SDL_SCANCODE_HOME]))
+    if (mHome.wentDown(SDL_GetKeyboardState(nullptr)[SDL_SCANCODE_HOME])) {
         press();
+    }
 }
 
 void HomeKey::answer(const Place* left, const MWRender::FrameReport& report, const Rtx::FrameExtents& extents) {
@@ -58,19 +60,21 @@ void HomeKey::answer(const Place* left, const MWRender::FrameReport& report, con
         if (!mKeys.empty()) {
             // Appended, so a key a film's earlier stops wrote stays (`Platform::AppendFile`).
             const Platform::AppendFile keys = Platform::AppendFile::open(mKeys, Platform::AppendStart::Kept);
-            if (keys.write('\n' + describeKey(*left)))
+            if (keys.write('\n' + describeKey(*left))) {
                 Log(Debug::Info) << "Ray tracing session: a film's key appended to "
                                  << Files::pathToUnicodeString(mKeys);
-            else
+            } else {
                 Log(Debug::Error) << "Ray tracing session: could not append a film's key to "
                                   << Files::pathToUnicodeString(mKeys);
+            }
         }
     }
 
     // A result answers for one frame, a frame or two behind, and in order: one past the asked
     // frame means its copy will not come.
-    if (!mFrame.has_value() || !report.mResult.has_value() || report.mResult->mFrame < *mFrame)
+    if (!mFrame.has_value() || !report.mResult.has_value() || report.mResult->mFrame < *mFrame) {
         return;
+    }
 
     const Rtx::FrameResult& finished = *report.mResult;
     const bool found = finished.mFrame == *mFrame && !finished.mPixels.empty();
@@ -99,8 +103,9 @@ void HomeKey::answer(const Place* left, const MWRender::FrameReport& report, con
         return true;
     });
 
-    if (mWriter.joinable())
+    if (mWriter.joinable()) {
         return;
+    }
 
     mWriter = Platform::startThread("home key", [this](const std::stop_token& stop) {
         mMonitor.serve(
@@ -123,9 +128,11 @@ bool HomeKey::anyIn(const RoomState state) const {
 
 HomeKey::Darkroom* HomeKey::firstIn(const RoomState state) {
     Darkroom* first = nullptr;
-    for (Darkroom& room : mRooms)
-        if (room.mState == state && (first == nullptr || room.mPress < first->mPress))
+    for (Darkroom& room : mRooms) {
+        if (room.mState == state && (first == nullptr || room.mPress < first->mPress)) {
             first = &room;
+        }
+    }
     return first;
 }
 
@@ -154,8 +161,9 @@ void HomeKey::develop(Darkroom& room) {
     // directory keeps the first one's pictures. A file whose existence cannot be asked is taken
     // as free, and the write says what was wrong with it.
     std::filesystem::path path;
-    for (std::uint32_t number = 1; path.empty() || std::filesystem::exists(path, error); ++number)
+    for (std::uint32_t number = 1; path.empty() || std::filesystem::exists(path, error); ++number) {
         path = mPictures / std::format("{}-{}.png", room.mId, number);
+    }
 
     const Result<void, std::string> written = writePng(path, room.mWidth, room.mHeight, room.mPixels, room.mNote);
     room.mSaid = written.isOk() ? std::format("# picture {}\n", Files::pathToUnicodeString(path))

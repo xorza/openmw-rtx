@@ -80,8 +80,9 @@ bool reports(std::span<const GpuSpan> spans, FrameZone zone) {
 
 double totalOf(std::span<const GpuSpan> spans) {
     double sum = 0.0;
-    for (const GpuSpan& span : spans)
+    for (const GpuSpan& span : spans) {
         sum += span.mMs;
+    }
 
     return sum;
 }
@@ -107,8 +108,9 @@ Drawn draw(VulkanRenderer& renderer, Shaders::VisibilityConstants camera, double
     const double wallMs = since(start, std::chrono::steady_clock::now());
 
     EXPECT_TRUE(result.has_value()) << "a frame was submitted and nothing came back";
-    if (!result.has_value())
+    if (!result.has_value()) {
         return Drawn{};
+    }
 
     return Drawn{ .mHits = result->mHits, .mWallMs = wallMs, .mGpu = result->mGpu };
 }
@@ -138,16 +140,18 @@ TEST_F(RtxGpuTimerTest, aFrameAccountsForItsOwnDeviceTimePassByPass) {
     // world; the frame after it places nothing.
     std::ignore = draw(mRenderer, camera);
     const Drawn drawn = draw(mRenderer, camera);
-    if (drawn.mGpu.spans().empty())
+    if (drawn.mGpu.spans().empty()) {
         GTEST_SKIP() << "this device cannot write timestamps";
+    }
 
     // The passes every frame records, whatever it is drawing. `filter` is here too — the
     // shared renderer does not upscale, so the wavelet runs — and is left out of the list
     // because a build without it is not a failure of this. The composite is not: the trace
     // composes a frame nothing filters, and the cascade's last level one it filters, so the
     // composite runs only to add a frame to a sum.
-    for (const FrameZone pass : { FrameZone::Trace, FrameZone::Exposure, FrameZone::Glare, FrameZone::Tone })
+    for (const FrameZone pass : { FrameZone::Trace, FrameZone::Exposure, FrameZone::Glare, FrameZone::Tone }) {
         EXPECT_TRUE(reports(drawn.mGpu.spans(), pass)) << "no zone called " << sFrameZoneNames.name(pass);
+    }
 
     // **And the sea is not among them where the frame has none.** `makeCamera` names no
     // water, so nothing can sample the wave tiles and nothing should synthesise them; a
@@ -176,8 +180,9 @@ TEST_F(RtxGpuTimerTest, aFrameAccountsForItsOwnDeviceTimePassByPass) {
                                     << " took a second, which is a clock read wrong";
         spent[static_cast<std::size_t>(span.mZone)] += span.mMs;
     }
-    for (const FrameZone pass : { FrameZone::Trace, FrameZone::Direct, FrameZone::Exposure, FrameZone::Tone })
+    for (const FrameZone pass : { FrameZone::Trace, FrameZone::Direct, FrameZone::Exposure, FrameZone::Tone }) {
         EXPECT_GT(spent[static_cast<std::size_t>(pass)], 0.0) << sFrameZoneNames.name(pass) << " took no time at all";
+    }
 
     // **The three stages timed as the direct light are one zone and not three**: the paint, the light and
     // the lamp lists, whose counters a zone a stage reported as the middle one's, the lamp lists'.
@@ -298,8 +303,9 @@ TEST_F(RtxGpuTimerTest, aFrameAccountsForItsOwnDeviceTimePassByPass) {
     const std::span<const GpuSpan> stages = traced.mGpu.spans();
     const auto stageAt = [&](FrameZone zone) { return std::ranges::find(stages, zone, &GpuSpan::mZone); };
     for (const FrameZone pass : { FrameZone::Temporal, FrameZone::Clamp, FrameZone::Filter0, FrameZone::Filter1,
-             FrameZone::Filter2, FrameZone::Filter3 })
+             FrameZone::Filter2, FrameZone::Filter3 }) {
         EXPECT_NE(stageAt(pass), stages.end()) << "no zone called " << sFrameZoneNames.name(pass);
+    }
     EXPECT_LT(stageAt(FrameZone::Temporal), stageAt(FrameZone::Clamp));
     EXPECT_LT(stageAt(FrameZone::Clamp), stageAt(FrameZone::Filter0));
     if (stageAt(FrameZone::Shadow) != stages.end()) {
@@ -355,8 +361,9 @@ using RtxGpuTimerReadTest = Testing::DeviceTest;
 /// that is ended and never submitted: what a zone in a discarded batch leaves.
 TEST_F(RtxGpuTimerReadTest, aZoneNoSubmitWroteEndsTheProcessNamingIt) {
     const Device& device = *mHarness.mDevice;
-    if (device.getLogical().getPhysicalDevice().getTimestampBits() == 0)
+    if (device.getLogical().getPhysicalDevice().getTimestampBits() == 0) {
         GTEST_SKIP() << "this device cannot write timestamps";
+    }
 
     GpuTimer timer(device.getGraveyard(), device.getZoneCounters(), device.getFaults(), true);
     device.getPool().submitAndWait(
@@ -415,11 +422,14 @@ TEST_F(RtxGpuTimerReadTest, aZoneOpenedMoreOftenThanItStatesDies) {
 
     const auto openAll = [&](GpuTimer& timer, const VkCommandBuffer commands, const FrameZone again) {
         timer.beginFrame();
-        for (std::size_t zone = 0; zone < sFrameZoneCount; ++zone)
-            for (std::uint32_t open = 0; open < frameOpensMax(static_cast<FrameZone>(zone)); ++open)
+        for (std::size_t zone = 0; zone < sFrameZoneCount; ++zone) {
+            for (std::uint32_t open = 0; open < frameOpensMax(static_cast<FrameZone>(zone)); ++open) {
                 const GpuZone timed(&timer, commands, static_cast<FrameZone>(zone));
-        if (again != FrameZone::Count)
+            }
+        }
+        if (again != FrameZone::Count) {
             const GpuZone timed(&timer, commands, again);
+        }
     };
 
     {
@@ -431,7 +441,7 @@ TEST_F(RtxGpuTimerReadTest, aZoneOpenedMoreOftenThanItStatesDies) {
         std::move(recording).end();
     }
 
-    for (const FrameZone again : { FrameZone::Direct, FrameZone::Tone, FrameZone::Landing })
+    for (const FrameZone again : { FrameZone::Direct, FrameZone::Tone, FrameZone::Landing }) {
         Testing::expectAssertDies(
             [&] {
                 GpuTimer timer(device.getGraveyard(), device.getZoneCounters(), device.getFaults(), false);
@@ -442,23 +452,27 @@ TEST_F(RtxGpuTimerReadTest, aZoneOpenedMoreOftenThanItStatesDies) {
             },
             std::format("the GPU timer's {} zone was opened more often in a frame than the zone states",
                 sFrameZoneNames.name(again)));
+    }
 }
 
 /// **Where asserts are off, the opening past a zone's count is left out of the report**, and the zones
 /// after it are filed as they come: `trace` twice and `direct` once resolve to `trace` and `direct`.
 TEST_F(RtxGpuTimerReadTest, anOpeningPastAZonesCountIsLeftOutWhereAssertsAreOff) {
-    if constexpr (sAssertsOn)
+    if constexpr (sAssertsOn) {
         GTEST_SKIP() << "asserts are on, so the opening dies (`aZoneOpenedMoreOftenThanItStatesDies`)";
+    }
 
     const Device& device = *mHarness.mDevice;
-    if (device.getLogical().getPhysicalDevice().getTimestampBits() == 0)
+    if (device.getLogical().getPhysicalDevice().getTimestampBits() == 0) {
         GTEST_SKIP() << "this device cannot write timestamps";
+    }
 
     GpuTimer timer(device.getGraveyard(), device.getZoneCounters(), device.getFaults(), true);
     timer.beginFrame();
     device.getPool().submitAndWait([&](VkCommandBuffer commands) {
-        for (const FrameZone zone : { FrameZone::Trace, FrameZone::Trace, FrameZone::Direct })
+        for (const FrameZone zone : { FrameZone::Trace, FrameZone::Trace, FrameZone::Direct }) {
             const GpuZone timed(&timer, commands, zone);
+        }
     });
     GpuZones zones;
     timer.resolve(zones);

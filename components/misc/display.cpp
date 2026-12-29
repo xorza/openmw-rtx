@@ -9,8 +9,9 @@ namespace Misc
 {
 std::string getResolutionText(std::int32_t x, std::int32_t y) {
     std::int32_t gcd = std::gcd(x, y);
-    if (gcd == 0)
+    if (gcd == 0) {
         return std::string();
+    }
 
     std::int32_t xaspect = x / gcd;
     std::int32_t yaspect = y / gcd;
@@ -69,8 +70,9 @@ std::string getResolutionText(std::int32_t x, std::int32_t y) {
         }
     }
 
-    if (flipped)
+    if (flipped) {
         std::swap(xaspect, yaspect);
+    }
 
     return std::format("{} × {} ({}:{})", x, y, xaspect, yaspect);
 }

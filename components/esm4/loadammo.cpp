@@ -56,9 +56,9 @@ void ESM4::Ammunition::load(ESM4::Reader& reader) {
                         reader.get(mData.mFlags);
                         mData.mFlags &= 0xFF;
                         reader.get(mData.mValue);
-                        if (subHdr.dataSize == 13)
+                        if (subHdr.dataSize == 13) {
                             reader.get(mData.mClipRounds);
-                        else {
+                        } else {
                             reader.get(mData.mWeight);
                             std::uint16_t damageInt = 0;
                             reader.get(damageInt);
@@ -72,8 +72,9 @@ void ESM4::Ammunition::load(ESM4::Reader& reader) {
                         reader.get(mData.mFlags);
                         reader.get(mData.mDamage);
                         reader.get(mData.mValue);
-                        if (subHdr.dataSize == 20)
+                        if (subHdr.dataSize == 20) {
                             reader.get(mData.mWeight);
+                        }
                         break;
                     case 8:
                         reader.get(mData.mValue);

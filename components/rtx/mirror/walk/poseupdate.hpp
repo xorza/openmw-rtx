@@ -16,8 +16,9 @@ class PoseUpdate : public osgUtil::UpdateVisitor
 {
 public:
     void apply(osg::Node& node) override {
-        if (mKinds.of(node) == NodeKind::LightSource)
+        if (mKinds.of(node) == NodeKind::LightSource) {
             return;
+        }
 
         osgUtil::UpdateVisitor::apply(node);
     }

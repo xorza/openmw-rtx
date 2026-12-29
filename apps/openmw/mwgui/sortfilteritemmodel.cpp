@@ -72,15 +72,17 @@ struct Compare
     Compare()
         : mSortByType(true) {}
     bool operator()(const MWGui::ItemStack& left, const MWGui::ItemStack& right) {
-        if (mSortByType && left.mType != right.mType)
+        if (mSortByType && left.mType != right.mType) {
             return left.mType < right.mType;
+        }
 
         // compare items by type
         auto leftType = left.mBase.getType();
         auto rightType = right.mBase.getType();
 
-        if (leftType != rightType)
+        if (leftType != rightType) {
             return compareType(leftType, rightType);
+        }
 
         // compare items by name
         std::string leftName = Utf8Stream::lowerCaseUtf8(left.mBase.getClass().getName(left.mBase));
@@ -88,8 +90,9 @@ struct Compare
 
         {
             std::int32_t result = leftName.compare(rightName);
-            if (result != 0)
+            if (result != 0) {
                 return result < 0;
+            }
         }
 
         // compare items by enchantment:
@@ -105,11 +108,12 @@ struct Compare
             const ESM::Enchantment* ench
                 = MWBase::Environment::get().getESMStore()->get<ESM::Enchantment>().search(leftNameEnch);
             if (ench) {
-                if (ench->mData.mType == ESM::Enchantment::ConstantEffect)
+                if (ench->mData.mType == ESM::Enchantment::ConstantEffect) {
                     leftChargePercent = 101;
-                else
+                } else {
                     leftChargePercent = static_cast<std::int32_t>(
                         left.mBase.getCellRef().getNormalizedEnchantmentCharge(*ench) * 100);
+                }
             }
         }
 
@@ -117,48 +121,54 @@ struct Compare
             const ESM::Enchantment* ench
                 = MWBase::Environment::get().getESMStore()->get<ESM::Enchantment>().search(rightNameEnch);
             if (ench) {
-                if (ench->mData.mType == ESM::Enchantment::ConstantEffect)
+                if (ench->mData.mType == ESM::Enchantment::ConstantEffect) {
                     rightChargePercent = 101;
-                else
+                } else {
                     rightChargePercent = static_cast<std::int32_t>(
                         right.mBase.getCellRef().getNormalizedEnchantmentCharge(*ench) * 100);
+                }
             }
         }
 
         {
             std::int32_t result = leftChargePercent - rightChargePercent;
-            if (result != 0)
+            if (result != 0) {
                 return result > 0;
+            }
         }
 
         // compare items by condition
         if (left.mBase.getClass().hasItemHealth(left.mBase) && right.mBase.getClass().hasItemHealth(right.mBase)) {
             std::int32_t result
                 = left.mBase.getClass().getItemHealth(left.mBase) - right.mBase.getClass().getItemHealth(right.mBase);
-            if (result != 0)
+            if (result != 0) {
                 return result > 0;
+            }
         }
 
         // compare items by remaining usage time
         {
             float result = left.mBase.getClass().getRemainingUsageTime(left.mBase)
                 - right.mBase.getClass().getRemainingUsageTime(right.mBase);
-            if (result != 0)
+            if (result != 0) {
                 return result > 0;
+            }
         }
 
         // compare items by value
         {
             std::int32_t result
                 = left.mBase.getClass().getValue(left.mBase) - right.mBase.getClass().getValue(right.mBase);
-            if (result != 0)
+            if (result != 0) {
                 return result > 0;
+            }
         }
 
         // compare items by weight
         float result = left.mBase.getClass().getWeight(left.mBase) - right.mBase.getClass().getWeight(right.mBase);
-        if (result != 0)
+        if (result != 0) {
             return result > 0;
+        }
 
         return left.mBase.getCellRef().getRefId() < right.mBase.getCellRef().getRefId();
     }
@@ -217,18 +227,22 @@ bool SortFilterItemModel::filterAccepts(const ItemStack& item) {
             break;
     }
 
-    if (item.mFlags & ItemStack::Flag_Enchanted)
+    if (item.mFlags & ItemStack::Flag_Enchanted) {
         category |= Category_Magic;
+    }
 
-    if (!(category & mCategory))
+    if (!(category & mCategory)) {
         return false;
+    }
 
     if (mFilter & Filter_OnlyIngredients) {
-        if (base.getType() != ESM::Ingredient::sRecordId)
+        if (base.getType() != ESM::Ingredient::sRecordId) {
             return false;
+        }
 
-        if (!mNameFilter.empty() && !mEffectFilter.empty())
+        if (!mNameFilter.empty() && !mEffectFilter.empty()) {
             throw std::logic_error("name and magic effect filter are mutually exclusive");
+        }
 
         if (!mNameFilter.empty()) {
             const auto itemName = Utf8Stream::lowerCaseUtf8(base.getClass().getName(base));
@@ -244,46 +258,55 @@ bool SortFilterItemModel::filterAccepts(const ItemStack& item) {
             for (const auto& effect : effects) {
                 const auto ciEffect = Utf8Stream::lowerCaseUtf8(effect);
 
-                if (ciEffect.find(mEffectFilter) != std::string::npos)
+                if (ciEffect.find(mEffectFilter) != std::string::npos) {
                     return true;
+                }
             }
             return false;
         }
         return true;
     }
 
-    if ((mFilter & Filter_OnlyEnchanted) && !(item.mFlags & ItemStack::Flag_Enchanted))
+    if ((mFilter & Filter_OnlyEnchanted) && !(item.mFlags & ItemStack::Flag_Enchanted)) {
         return false;
+    }
     if ((mFilter & Filter_OnlyChargedSoulstones)
         && (base.getType() != ESM::Miscellaneous::sRecordId || base.getCellRef().getSoul().empty()
-            || !MWBase::Environment::get().getESMStore()->get<ESM::Creature>().search(base.getCellRef().getSoul())))
+            || !MWBase::Environment::get().getESMStore()->get<ESM::Creature>().search(base.getCellRef().getSoul()))) {
         return false;
-    if ((mFilter & Filter_OnlyRepairTools) && (base.getType() != ESM::Repair::sRecordId))
+    }
+    if ((mFilter & Filter_OnlyRepairTools) && (base.getType() != ESM::Repair::sRecordId)) {
         return false;
+    }
     if ((mFilter & Filter_OnlyEnchantable)
         && (item.mFlags & ItemStack::Flag_Enchanted
             || (base.getType() != ESM::Armor::sRecordId && base.getType() != ESM::Clothing::sRecordId
-                && base.getType() != ESM::Weapon::sRecordId && base.getType() != ESM::Book::sRecordId)))
+                && base.getType() != ESM::Weapon::sRecordId && base.getType() != ESM::Book::sRecordId))) {
         return false;
+    }
     if ((mFilter & Filter_OnlyEnchantable) && base.getType() == ESM::Book::sRecordId
-        && !base.get<ESM::Book>()->mBase->mData.mIsScroll)
+        && !base.get<ESM::Book>()->mBase->mData.mIsScroll) {
         return false;
+    }
 
     if ((mFilter & Filter_OnlyUsableItems)) {
         std::unique_ptr<MWWorld::Action> actionOnUse = base.getClass().use(base);
-        if (!actionOnUse || actionOnUse->isNullAction())
+        if (!actionOnUse || actionOnUse->isNullAction()) {
             return false;
+        }
     }
 
     if ((mFilter & Filter_OnlyRepairable)
         && (!base.getClass().hasItemHealth(base)
             || (base.getClass().getItemHealth(base) >= base.getClass().getItemMaxHealth(base))
-            || (base.getType() != ESM::Weapon::sRecordId && base.getType() != ESM::Armor::sRecordId)))
+            || (base.getType() != ESM::Weapon::sRecordId && base.getType() != ESM::Armor::sRecordId))) {
         return false;
+    }
 
     if (mFilter & Filter_OnlyRechargable) {
-        if (!(item.mFlags & ItemStack::Flag_Enchanted))
+        if (!(item.mFlags & ItemStack::Flag_Enchanted)) {
             return false;
+        }
 
         const ESM::RefId& enchId = base.getClass().getEnchantment(base);
         const ESM::Enchantment* ench = MWBase::Environment::get().getESMStore()->get<ESM::Enchantment>().search(enchId);
@@ -294,31 +317,38 @@ bool SortFilterItemModel::filterAccepts(const ItemStack& item) {
         }
 
         if (base.getCellRef().getEnchantmentCharge() == -1
-            || base.getCellRef().getEnchantmentCharge() >= static_cast<float>(MWMechanics::getEnchantmentCharge(*ench)))
+            || base.getCellRef().getEnchantmentCharge()
+                >= static_cast<float>(MWMechanics::getEnchantmentCharge(*ench))) {
             return false;
+        }
     }
 
     if ((mFilter & Filter_OnlyAlchemyTools)) {
-        if (base.getType() != ESM::Apparatus::sRecordId)
+        if (base.getType() != ESM::Apparatus::sRecordId) {
             return false;
+        }
 
         std::int32_t apparatusType = base.get<ESM::Apparatus>()->mBase->mData.mType;
-        if (mApparatusTypeFilter >= 0 && apparatusType != mApparatusTypeFilter)
+        if (mApparatusTypeFilter >= 0 && apparatusType != mApparatusTypeFilter) {
             return false;
+        }
     }
 
     std::string compare = Utf8Stream::lowerCaseUtf8(item.mBase.getClass().getName(item.mBase));
-    if (compare.find(mNameFilter) == std::string::npos)
+    if (compare.find(mNameFilter) == std::string::npos) {
         return false;
+    }
 
     return true;
 }
 
 ItemStack SortFilterItemModel::getItem(ModelIndex index) {
-    if (index < 0)
+    if (index < 0) {
         throw std::runtime_error("Invalid index supplied");
-    if (mItems.size() <= static_cast<std::size_t>(index))
+    }
+    if (mItems.size() <= static_cast<std::size_t>(index)) {
         throw std::runtime_error("Item index out of range");
+    }
     return mItems[static_cast<std::size_t>(index)];
 }
 
@@ -357,14 +387,16 @@ void SortFilterItemModel::update() {
 
         for (const std::pair<MWWorld::Ptr, std::size_t>& drag : mDragItems) {
             if (item.mBase == drag.first) {
-                if (item.mCount < drag.second)
+                if (item.mCount < drag.second) {
                     throw std::runtime_error("Dragging more than present in the model");
+                }
                 item.mCount -= drag.second;
             }
         }
 
-        if (item.mCount > 0 && filterAccepts(item))
+        if (item.mCount > 0 && filterAccepts(item)) {
             mItems.push_back(item);
+        }
     }
 
     Compare cmp;

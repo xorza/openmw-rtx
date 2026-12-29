@@ -29,8 +29,9 @@ public:
     /// would stand behind an entry a wait has not reached, and outlive what it held.
     void hold(const std::uint64_t until, T what) {
         assert((mCount == 0 || at(mCount - 1).mUntil <= until) && "a stamp under one held before it");
-        if (mCount == mHeld.size())
+        if (mCount == mHeld.size()) {
             grow();
+        }
         at(mCount) = Held{ until, std::move(what) };
         ++mCount;
     }
@@ -66,8 +67,9 @@ private:
     void grow() {
         assert(mHeld.size() < mHeldMost && "a ring held past its bound: a stamp no submit passes");
         std::vector<Held> larger(std::max<std::size_t>(16, mHeld.size() * 2));
-        for (std::size_t index = 0; index < mCount; ++index)
+        for (std::size_t index = 0; index < mCount; ++index) {
             larger[index] = std::move(at(index));
+        }
         mHeld = std::move(larger);
         mFirst = 0;
     }

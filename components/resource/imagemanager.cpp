@@ -49,12 +49,14 @@ bool isS3TC(osg::Image* image) {
 
 bool checkSupported(osg::Image* image) {
     // not bothering with checks for other compression formats right now
-    if (!isS3TC(image))
+    if (!isS3TC(image)) {
         return true;
+    }
 
     // hashtag yolo (CS might not have context when loading assets)
-    if (!SceneUtil::glExtensionsReady())
+    if (!SceneUtil::glExtensionsReady()) {
         return true;
+    }
 
     return SceneUtil::getGLExtensions().isTextureCompressionS3TCSupported;
 }
@@ -92,8 +94,9 @@ osg::ref_ptr<osg::Image> ImageManager::readImage(VFS::Path::NormalizedView path,
     std::string ext(Misc::getFileExtension(path.value()));
 
     // Non-standard, but Morrowind supports this
-    if (ext == "targa")
+    if (ext == "targa") {
         ext = "tga";
+    }
 
     osgDB::ReaderWriter* reader = osgDB::Registry::instance()->getReaderWriterForExtension(ext);
     if (!reader) {
@@ -112,10 +115,11 @@ osg::ref_ptr<osg::Image> ImageManager::readImage(VFS::Path::NormalizedView path,
         }
         std::int32_t type = header[2];
         std::int32_t depth = 0;
-        if (type == 1 || type == 9)
+        if (type == 1 || type == 9) {
             depth = header[7];
-        else
+        } else {
             depth = header[16];
+        }
         std::int32_t alphaBPP = header[17] & 0x0F;
         killAlpha = depth == 16 && alphaBPP == 1;
         stream->seekg(0);
@@ -143,13 +147,16 @@ osg::ref_ptr<osg::Image> ImageManager::readImage(VFS::Path::NormalizedView path,
             newImage->setOrigin(image->getOrigin());
             newImage->allocateImage(
                 image->s(), image->t(), image->r(), image->isImageTranslucent() ? GL_RGBA : GL_RGB, GL_UNSIGNED_BYTE);
-            for (std::int32_t s = 0; s < image->s(); ++s)
-                for (std::int32_t t = 0; t < image->t(); ++t)
-                    for (std::int32_t r = 0; r < image->r(); ++r)
+            for (std::int32_t s = 0; s < image->s(); ++s) {
+                for (std::int32_t t = 0; t < image->t(); ++t) {
+                    for (std::int32_t r = 0; r < image->r(); ++r) {
                         newImage->setColor(image->getColor(static_cast<std::uint32_t>(s), static_cast<std::uint32_t>(t),
                                                static_cast<std::uint32_t>(r)),
                             static_cast<std::uint32_t>(s), static_cast<std::uint32_t>(t),
                             static_cast<std::uint32_t>(r));
+                    }
+                }
+            }
             image = newImage;
         }
     } else if (killAlpha) {
@@ -158,18 +165,22 @@ osg::ref_ptr<osg::Image> ImageManager::readImage(VFS::Path::NormalizedView path,
         newImage->setOrigin(image->getOrigin());
         newImage->allocateImage(image->s(), image->t(), image->r(), GL_RGB, GL_UNSIGNED_BYTE);
         // OSG just won't write the alpha as there's nowhere to put it.
-        for (std::int32_t s = 0; s < image->s(); ++s)
-            for (std::int32_t t = 0; t < image->t(); ++t)
-                for (std::int32_t r = 0; r < image->r(); ++r)
+        for (std::int32_t s = 0; s < image->s(); ++s) {
+            for (std::int32_t t = 0; t < image->t(); ++t) {
+                for (std::int32_t r = 0; r < image->r(); ++r) {
                     newImage->setColor(image->getColor(static_cast<std::uint32_t>(s), static_cast<std::uint32_t>(t),
                                            static_cast<std::uint32_t>(r)),
                         static_cast<std::uint32_t>(s), static_cast<std::uint32_t>(t), static_cast<std::uint32_t>(r));
+                }
+            }
+        }
         image = newImage;
     }
 
     // OSG might not set the right origin for DDS
-    if (ext == "dds")
+    if (ext == "dds") {
         image->setOrigin(osg::Image::TOP_LEFT);
+    }
 
     // Convert the image to the convention we expect
     if (image->getOrigin() == osg::Image::BOTTOM_LEFT && !disableFlip) {
@@ -196,21 +207,24 @@ void ImageManager::setModelImages(const ModelImages images, HeaderDeriver* const
 }
 
 osg::ref_ptr<osg::Image> ImageManager::getModelImage(VFS::Path::NormalizedView path) {
-    if (mModelImages == ModelImages::Texels)
+    if (mModelImages == ModelImages::Texels) {
         return getImage(path);
+    }
 
     // **Known with no read where the deriver knows the file as it stands; else derived here, where the file was
     // read, once however many loaders meet it**: the first reads and derives, and the rest wait for its header.
     // The warning image is no file's, and stands for the path as it would.
     return mHeaders.getOrLoad(path, [&] {
         const HeaderLookup lookup = mDeriver->find(path);
-        if (lookup.mFound.has_value())
+        if (lookup.mFound.has_value()) {
             return Loaded<osg::ref_ptr<osg::Image>>{ .mValue
                 = new ImageHeader(lookup.mFound->mShape, std::string(path.value()), *this, lookup.mFound->mDerived),
                 .mBytes = 0 };
+        }
         const osg::ref_ptr<osg::Image> pixels = getImage(path);
-        if (pixels == mWarningImage)
+        if (pixels == mWarningImage) {
             return Loaded<osg::ref_ptr<osg::Image>>{ .mValue = pixels, .mBytes = 0 };
+        }
         const HeaderShape shape = shapeOf(*pixels);
         osg::ref_ptr<const osg::Referenced> derived = mDeriver->derive(
             HeaderDeriver::Read{ .mPath = path, .mStamp = lookup.mStamp, .mShape = shape, .mTexels = *pixels });

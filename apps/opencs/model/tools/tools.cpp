@@ -65,8 +65,9 @@ CSMDoc::OperationHolder* CSMTools::Tools::getVerifier() {
         std::vector<ESM::RefId> mandatoryRefIds;
         {
             auto mandatoryIds = { "Day", "DaysPassed", "GameHour", "Month", "PCRace" };
-            for (auto& id : mandatoryIds)
+            for (auto& id : mandatoryIds) {
                 mandatoryRefIds.push_back(ESM::RefId::stringRefId(id));
+            }
         }
 
         mVerifierOperation->appendStage(new MandatoryIdStage(
@@ -155,8 +156,9 @@ CSMTools::Tools::~Tools() {
     // for the thread to finish, and deletes the operation. The holders are
     // QObject children of Tools and are destroyed automatically.
 
-    for (auto& [_, report] : mReports)
+    for (auto& [_, report] : mReports) {
         delete report;
+    }
 }
 
 CSMWorld::UniversalId CSMTools::Tools::runVerifier(const CSMWorld::UniversalId& reportId) {
@@ -164,8 +166,9 @@ CSMWorld::UniversalId CSMTools::Tools::runVerifier(const CSMWorld::UniversalId& 
         ? reportId.getIndex()
         : mNextReportNumber++;
 
-    if (!mReports.contains(reportNumber))
+    if (!mReports.contains(reportNumber)) {
         mReports.insert(std::make_pair(reportNumber, new ReportModel));
+    }
 
     mActiveReports[CSMDoc::State_Verifying] = reportNumber;
 
@@ -215,8 +218,9 @@ void CSMTools::Tools::runMerge(std::unique_ptr<CSMDoc::Document> target) {
 }
 
 void CSMTools::Tools::abortOperation(std::int32_t type) {
-    if (CSMDoc::OperationHolder* operation = get(type))
+    if (CSMDoc::OperationHolder* operation = get(type)) {
         operation->abort();
+    }
 }
 
 std::int32_t CSMTools::Tools::getRunningOperations() const {
@@ -229,10 +233,13 @@ std::int32_t CSMTools::Tools::getRunningOperations() const {
 
     std::int32_t result = 0;
 
-    for (std::int32_t i = 0; sOperations[i] != -1; ++i)
-        if (const CSMDoc::OperationHolder* operation = get(sOperations[i]))
-            if (operation->isRunning())
+    for (std::int32_t i = 0; sOperations[i] != -1; ++i) {
+        if (const CSMDoc::OperationHolder* operation = get(sOperations[i])) {
+            if (operation->isRunning()) {
                 result |= sOperations[i];
+            }
+        }
+    }
 
     return result;
 }
@@ -240,8 +247,9 @@ std::int32_t CSMTools::Tools::getRunningOperations() const {
 CSMTools::ReportModel* CSMTools::Tools::getReport(const CSMWorld::UniversalId& id) {
     if (id.getType() != CSMWorld::UniversalId::Type_VerificationResults
         && id.getType() != CSMWorld::UniversalId::Type_LoadErrorLog
-        && id.getType() != CSMWorld::UniversalId::Type_Search)
+        && id.getType() != CSMWorld::UniversalId::Type_Search) {
         throw std::logic_error("invalid request for report model: " + id.toString());
+    }
 
     return mReports.at(id.getIndex());
 }
@@ -249,6 +257,7 @@ CSMTools::ReportModel* CSMTools::Tools::getReport(const CSMWorld::UniversalId& i
 void CSMTools::Tools::verifierMessage(const CSMDoc::Message& message, std::int32_t type) {
     auto iter = mActiveReports.find(type);
 
-    if (iter != mActiveReports.end())
+    if (iter != mActiveReports.end()) {
         mReports[iter->second]->add(message);
+    }
 }

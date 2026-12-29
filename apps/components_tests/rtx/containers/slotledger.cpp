@@ -146,8 +146,9 @@ TEST(RtxSlotLedgerTest, aReserveFillsTheFullestSlabAndASlabReturnsAsItsLastSlotI
 
     std::vector<Slot> slots;
     slots.reserve(17);
-    for (std::uint32_t at = 0; at < 17; ++at)
+    for (std::uint32_t at = 0; at < 17; ++at) {
         slots.push_back(ledger.reserve(of, SlotOwner{ at }));
+    }
     EXPECT_EQ(slots[0].mAt, 0u);
     EXPECT_EQ(slots[15].mAt, 15u);
     EXPECT_EQ(slots[16].mAt, 0u);
@@ -166,8 +167,9 @@ TEST(RtxSlotLedgerTest, aReserveFillsTheFullestSlabAndASlabReturnsAsItsLastSlotI
     ledger.collect(epoch(2));
     EXPECT_EQ(ledger.reserve(of, SlotOwner{ 99 }), slots[3]) << "the fuller slab first";
 
-    for (const Slot slot : slots)
+    for (const Slot slot : slots) {
         ledger.commit(slot);
+    }
     for (const Slot slot : slots) {
         ledger.leave(slot);
         ledger.retire(slot, epoch(5));
@@ -298,17 +300,21 @@ TEST(RtxSlotLedgerTest, aDrainIsOfTheFewestLiveBytesThatFitElsewhereAndTakesNoSl
     const BlockIndex full = chunkOf(ledger, sImages);
     std::vector<Slot> held;
     held.reserve(32);
-    for (std::uint32_t at = 0; at < 32; ++at)
+    for (std::uint32_t at = 0; at < 32; ++at) {
         held.push_back(ledger.reserve(of, SlotOwner{ at }));
+    }
     const BlockIndex other = chunkOf(ledger, sImages);
     std::vector<Slot> few;
     few.reserve(3);
-    for (std::uint32_t at = 0; at < 3; ++at)
+    for (std::uint32_t at = 0; at < 3; ++at) {
         few.push_back(ledger.reserve(of, SlotOwner{ 100 + at }));
-    for (const Slot slot : held)
+    }
+    for (const Slot slot : held) {
         ledger.commit(slot);
-    for (const Slot slot : few)
+    }
+    for (const Slot slot : few) {
         ledger.commit(slot);
+    }
     for (std::size_t at = 0; at < 9; ++at) {
         ledger.leave(held[at * 3]);
         ledger.retire(held[at * 3], epoch(1));
@@ -366,8 +372,9 @@ TEST(RtxSlotLedgerTest, aDrainIsOfTheFewestLiveBytesThatFitElsewhereAndTakesNoSl
     EXPECT_EQ(ledger.count().mSlabsDraining, 0u);
     EXPECT_TRUE(ledger.hasRoom(of)) << "the given-up slab's thirteen";
     EXPECT_TRUE(ledger.isConsistent());
-    for (const Slot slot : taking)
+    for (const Slot slot : taking) {
         ledger.unreserve(slot);
+    }
     ASSERT_EQ(ledger.drainFor(sImages, 1, OwnerSet{}), DrainAnswer::Started);
 
     // **A slot left is not moved again** before the epoch it is read in is known: each of the three is the
@@ -383,8 +390,9 @@ TEST(RtxSlotLedgerTest, aDrainIsOfTheFewestLiveBytesThatFitElsewhereAndTakesNoSl
     EXPECT_EQ(ledger.count().mSlotsRetiring, 3u) << "a slot leaving counted as retiring";
     EXPECT_EQ(ledger.drainFor(sImages, 1, OwnerSet{}), DrainAnswer::Pending) << "its room comes at the collect";
     EXPECT_EQ(ledger.count().mSlabsDraining, 1u) << "another slab marked beside one whose slots all moved";
-    for (const Slot slot : few)
+    for (const Slot slot : few) {
         ledger.retire(slot, epoch(2));
+    }
     ledger.collect(epoch(2));
     EXPECT_EQ(ledger.count().mSlabsDraining, 0u);
     EXPECT_EQ(ledger.count().mPiecesFree, 1u);
@@ -408,10 +416,12 @@ TEST(RtxSlotLedgerTest, aSlabHoldingAReservedSlotIsNoDrains) {
     chunkOf(ledger, sImages);
     std::vector<Slot> slots;
     slots.reserve(26);
-    for (std::uint32_t at = 0; at < 26; ++at)
+    for (std::uint32_t at = 0; at < 26; ++at) {
         slots.push_back(ledger.reserve(of, SlotOwner{ at }));
-    for (std::size_t at = 1; at < slots.size(); ++at)
+    }
+    for (std::size_t at = 1; at < slots.size(); ++at) {
         ledger.commit(slots[at]);
+    }
     for (std::size_t at = 2; at < 16; ++at) {
         ledger.leave(slots[at]);
         ledger.retire(slots[at], epoch(1));
@@ -442,14 +452,17 @@ TEST(RtxSlotLedgerTest, aWholeChunkDrainsWhereItsContentFitsElsewhere) {
     chunkOf(ledger, sImages);
     std::vector<Slot> first;
     first.reserve(32);
-    for (std::uint32_t at = 0; at < 32; ++at)
+    for (std::uint32_t at = 0; at < 32; ++at) {
         first.push_back(ledger.reserve(of, SlotOwner{ at }));
+    }
     const BlockIndex second = chunkOf(ledger, sImages);
     std::vector<Slot> two{ ledger.reserve(of, SlotOwner{ 40 }), ledger.reserve(of, SlotOwner{ 41 }) };
-    for (const Slot slot : first)
+    for (const Slot slot : first) {
         ledger.commit(slot);
-    for (const Slot slot : two)
+    }
+    for (const Slot slot : two) {
         ledger.commit(slot);
+    }
     ledger.leave(first[0]);
     ledger.retire(first[0], epoch(1));
     ledger.leave(first[20]);
@@ -486,25 +499,31 @@ TEST(RtxSlotLedgerTest, aChunksSlabsOfOneClassAreWeighedTogether) {
     const BlockIndex first = chunkOf(ledger, sImages);
     std::vector<Slot> slots;
     slots.reserve(64);
-    for (std::uint32_t at = 0; at < 32; ++at)
+    for (std::uint32_t at = 0; at < 32; ++at) {
         slots.push_back(ledger.reserve(of, SlotOwner{ at }));
+    }
     chunkOf(ledger, sImages);
-    for (std::uint32_t at = 32; at < 64; ++at)
+    for (std::uint32_t at = 32; at < 64; ++at) {
         slots.push_back(ledger.reserve(of, SlotOwner{ at }));
-    for (const Slot slot : slots)
+    }
+    for (const Slot slot : slots) {
         ledger.commit(slot);
+    }
     ASSERT_EQ(ledger.getBlockOf(slots[31]), first);
     ASSERT_NE(ledger.getBlockOf(slots[32]), first);
     const auto free = [&](const std::size_t at) {
         ledger.leave(slots[at]);
         ledger.retire(slots[at], epoch(1));
     };
-    for (std::size_t at = 3; at < 16; ++at)
+    for (std::size_t at = 3; at < 16; ++at) {
         free(at);
-    for (std::size_t at = 19; at < 32; ++at)
+    }
+    for (std::size_t at = 19; at < 32; ++at) {
         free(at);
-    for (std::size_t at = 32; at < 36; ++at)
+    }
+    for (std::size_t at = 32; at < 36; ++at) {
         free(at);
+    }
     ledger.collect(epoch(1));
 
     EXPECT_EQ(ledger.drainFor(sImages, 2, OwnerSet{}), DrainAnswer::None);
@@ -550,34 +569,42 @@ TEST(RtxSlotLedgerTest, aPieceWantedDrainsAChunkWhereNoSlabDrainsAndTheFewerByte
         chunkOf(ledger, sImages);
         std::vector<Slot> slabs;
         slabs.reserve(32);
-        for (std::uint32_t slot = 0; slot < 32; ++slot)
+        for (std::uint32_t slot = 0; slot < 32; ++slot) {
             slabs.push_back(ledger.reserve(small, SlotOwner{ slot }));
+        }
         const BlockIndex first = chunkOf(ledger, sImages);
         std::vector<Slot> eight;
         eight.reserve(8);
-        for (std::uint32_t slot = 0; slot < 8; ++slot)
+        for (std::uint32_t slot = 0; slot < 8; ++slot) {
             eight.push_back(ledger.reserve(chunkLong, SlotOwner{ 100 + slot }));
+        }
         const BlockIndex second = chunkOf(ledger, sImages);
         std::vector<Slot> inSecond;
         inSecond.reserve(cases[at].mInSecond);
-        for (std::uint32_t slot = 0; slot < cases[at].mInSecond; ++slot)
+        for (std::uint32_t slot = 0; slot < cases[at].mInSecond; ++slot) {
             inSecond.push_back(ledger.reserve(chunkLong, SlotOwner{ 200 + slot }));
-        for (const std::vector<Slot>* const held : { &slabs, &eight, &inSecond })
-            for (const Slot slot : *held)
+        }
+        for (const std::vector<Slot>* const held : { &slabs, &eight, &inSecond }) {
+            for (const Slot slot : *held) {
                 ledger.commit(slot);
+            }
+        }
         ASSERT_EQ(ledger.getBlockOf(eight[0]), first);
         ASSERT_EQ(ledger.getBlockOf(inSecond[0]), second);
         const auto free = [&](const Slot slot) {
             ledger.leave(slot);
             ledger.retire(slot, epoch(1));
         };
-        for (std::size_t slot = 3; slot < 8; ++slot)
+        for (std::size_t slot = 3; slot < 8; ++slot) {
             free(eight[slot]);
+        }
         if (cases[at].mSlabsOpen) {
-            for (std::size_t slot = 9; slot < 16; ++slot)
+            for (std::size_t slot = 9; slot < 16; ++slot) {
                 free(slabs[slot]);
-            for (std::size_t slot = 23; slot < 32; ++slot)
+            }
+            for (std::size_t slot = 23; slot < 32; ++slot) {
                 free(slabs[slot]);
+            }
         }
         ledger.collect(epoch(1));
         ASSERT_FALSE(ledger.hasRoom(other));
@@ -642,8 +669,9 @@ TEST(RtxSlotLedgerTest, aChunkWantedPacksTheSmallSlabsWhereThatEmptiesOne) {
         chunkOf(ledger, sImages);
         fill(ledger, ledger.classOf(SlotKind::Image, 64 * sKiB, 1), 1);
         fill(ledger, ledger.classOf(SlotKind::Image, 32 * sKiB, 1), 1);
-        if (ninth)
+        if (ninth) {
             fill(ledger, ledger.classOf(SlotKind::Image, 16 * sKiB, 1), 1);
+        }
         free(ledger, quarters, 8, 16);
         free(ledger, quarters, 24, 32);
         free(ledger, eighths, 16, 32);
@@ -713,14 +741,17 @@ TEST(RtxSlotLedgerTest, noNewSlabOpensInARunADrainEmpties) {
         // Three slabs hold the first chunk's other pieces while the second chunk fills, and are given back.
         std::vector<Slot> holding;
         holding.reserve(3);
-        for (std::uint32_t at = 0; at < 3; ++at)
+        for (std::uint32_t at = 0; at < 3; ++at) {
             holding.push_back(ledger.reserve(
                 ledger.classOf(SlotKind::Image, (std::uint64_t{ 4 } << at) * sKiB, 1), SlotOwner{ 50 + at }));
+        }
         const BlockIndex second = chunkOf(ledger, sImages);
-        for (std::uint32_t at = 0; at < 16; ++at)
+        for (std::uint32_t at = 0; at < 16; ++at) {
             ledger.commit(ledger.reserve(half, SlotOwner{ 100 + at }));
-        for (const Slot slot : holding)
+        }
+        for (const Slot slot : holding) {
             ledger.unreserve(slot);
+        }
         ASSERT_EQ(ledger.count().mPiecesFree, 5u);
         ASSERT_FALSE(ledger.hasRoom(chunkLong));
 
@@ -797,12 +828,15 @@ TEST(RtxSlotLedgerTest, aRunShorterThanAChunkEmptiesItsSlabsTogether) {
         std::vector<Slot> eighths = fill(eighth, 32);
         std::vector<Slot> wholes = fill(whole, 8);
         const BlockIndex second = chunkOf(ledger, sImages);
-        for (const Slot slot : fill(quarter, 10))
+        for (const Slot slot : fill(quarter, 10)) {
             quarters.push_back(slot);
-        for (const Slot slot : fill(eighth, 1))
+        }
+        for (const Slot slot : fill(eighth, 1)) {
             eighths.push_back(slot);
-        for (const Slot slot : fill(whole, 3))
+        }
+        for (const Slot slot : fill(whole, 3)) {
             wholes.push_back(slot);
+        }
         ASSERT_EQ(ledger.getBlockOf(wholes[7]), first);
         ASSERT_EQ(ledger.getBlockOf(quarters[16]), second);
         const auto free = [&](const std::vector<Slot>& slots, const std::size_t from, const std::size_t to) {
@@ -811,8 +845,9 @@ TEST(RtxSlotLedgerTest, aRunShorterThanAChunkEmptiesItsSlabsTogether) {
                 ledger.retire(slots[at], epoch(1));
             }
         };
-        if (!full)
+        if (!full) {
             free(quarters, 2, 16);
+        }
         free(eighths, 1, 32);
         free(wholes, 5, 8);
         ledger.collect(epoch(1));

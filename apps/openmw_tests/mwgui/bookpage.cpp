@@ -49,8 +49,9 @@ struct BookPageGui
 
     std::set<std::uint32_t> drawnAgainst() {
         std::set<std::uint32_t> slots;
-        for (const Rtx::GuiBatch& batch : mGui.draw().mBatches)
+        for (const Rtx::GuiBatch& batch : mGui.draw().mBatches) {
             slots.insert(batch.mTexture.at());
+        }
         return slots;
     }
 };

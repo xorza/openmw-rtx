@@ -62,22 +62,26 @@ std::string makeRevision(const Version& version) {
 }
 
 void writeDebugRecastMesh(const Settings& settings, const TilePosition& tilePosition, const RecastMesh& recastMesh) {
-    if (!settings.mEnableWriteRecastMeshToFile)
+    if (!settings.mEnableWriteRecastMeshToFile) {
         return;
+    }
     std::string revision;
-    if (settings.mEnableRecastMeshFileNameRevision)
+    if (settings.mEnableRecastMeshFileNameRevision) {
         revision = makeRevision(recastMesh.getVersion());
+    }
     writeToFile(recastMesh, std::format("{}{}.{}.", settings.mRecastMeshPathPrefix, tilePosition.x(), tilePosition.y()),
         revision, settings.mRecast);
 }
 
 void writeDebugNavMesh(
     const Settings& settings, const GuardedNavMeshCacheItem& navMeshCacheItem, const Version& version) {
-    if (!settings.mEnableWriteNavMeshToFile)
+    if (!settings.mEnableWriteNavMeshToFile) {
         return;
+    }
     std::string revision;
-    if (settings.mEnableNavMeshFileNameRevision)
+    if (settings.mEnableNavMeshFileNameRevision) {
         revision = makeRevision(version);
+    }
     writeToFile(navMeshCacheItem.lockConst()->getImpl(), settings.mNavMeshPathPrefix, revision);
 }
 } // namespace
@@ -120,8 +124,9 @@ void SpatialJobQueue::push(JobIt job) {
         mIndex.insert(IndexValue(point, it));
     }
 
-    if (job->mAbsentTile && std::ranges::none_of(it->second, isOfAbsentTile))
+    if (job->mAbsentTile && std::ranges::none_of(it->second, isOfAbsentTile)) {
         mAbsentIndex.insert(IndexValue(point, it));
+    }
 
     it->second.push_back(job);
 
@@ -136,10 +141,11 @@ JobIt SpatialJobQueue::take(const UpdatingMap::iterator tile, const std::deque<J
 
     --mSize;
 
-    if (tileJobs.empty())
+    if (tileJobs.empty()) {
         erase(tile);
-    else if (result->mAbsentTile && std::ranges::none_of(tileJobs, isOfAbsentTile))
+    } else if (result->mAbsentTile && std::ranges::none_of(tileJobs, isOfAbsentTile)) {
         mAbsentIndex.remove(IndexValue(IndexPoint(tile->first.x(), tile->first.y()), tile));
+    }
 
     return result;
 }
@@ -155,16 +161,18 @@ std::optional<JobIt> SpatialJobQueue::pop(TilePosition playerTile) {
     const IndexPoint point(playerTile.x(), playerTile.y());
     const auto it = mIndex.qbegin(boost::geometry::index::nearest(point, 1));
 
-    if (it == mIndex.qend())
+    if (it == mIndex.qend()) {
         return std::nullopt;
+    }
 
     const auto tile = it->second;
     return take(tile, tile->second.begin());
 }
 
 std::optional<JobIt> SpatialJobQueue::popAbsentCloserThan(TilePosition playerTile, std::int32_t distance) {
-    if (distance <= 0)
+    if (distance <= 0) {
         return std::nullopt;
+    }
 
     // The square the tiles that near lie in, which keeps the query off every tile queued past it; a distance
     // past what a coordinate holds, as a test's is, reaches every tile.
@@ -180,8 +188,9 @@ std::optional<JobIt> SpatialJobQueue::popAbsentCloserThan(TilePosition playerTil
                return getManhattanDistance(playerTile, value.second->first) < distance;
            }));
 
-    if (it == mAbsentIndex.qend())
+    if (it == mAbsentIndex.qend()) {
         return std::nullopt;
+    }
 
     const auto tile = it->second;
     return take(tile, std::ranges::find_if(tile->second, isOfAbsentTile));
@@ -240,14 +249,16 @@ std::optional<JobIt> JobQueue::pop(TilePosition playerTile, std::chrono::steady_
     // A delayed job that is due competes with every other update by its distance to the player. Taken only
     // once no other update was queued, a tile near the player changed twice within the update interval
     // waited behind every farther tile, and on a slow machine a new game queues the whole navmesh.
-    while (const std::optional<JobIt> due = popDue(now))
+    while (const std::optional<JobIt> due = popDue(now)) {
         mUpdating.push(*due);
+    }
 
     // **What a wait would stand on goes before every other update, however near** (`docs/architecture.md`,
     // "The navigator's worker serves what a wait stands on first"): a frame waited behind tiles no wait asked
     // for, taken by the straight line where the wait measures by the sum of the axes.
-    if (const std::optional<JobIt> job = mUpdating.popAbsentCloserThan(playerTile, mRequiredDistance))
+    if (const std::optional<JobIt> job = mUpdating.popAbsentCloserThan(playerTile, mRequiredDistance)) {
         return job;
+    }
 
     return mUpdating.pop(playerTile);
 }
@@ -258,8 +269,9 @@ void JobQueue::hold(JobIt job) {
 }
 
 std::optional<JobIt> JobQueue::popDue(std::chrono::steady_clock::time_point now) {
-    if (mDelayed.empty() || mDelayed.front()->mProcessTime > now)
+    if (mDelayed.empty() || mDelayed.front()->mProcessTime > now) {
         return std::nullopt;
+    }
     std::ranges::pop_heap(mDelayed, isDueLater);
     const JobIt job = mDelayed.back();
     mDelayed.pop_back();
@@ -268,8 +280,9 @@ std::optional<JobIt> JobQueue::popDue(std::chrono::steady_clock::time_point now)
 
 std::optional<JobIt> JobQueue::takeHeld(const MeshTile& tile) {
     const auto held = mHeld.find(tile);
-    if (held == mHeld.end())
+    if (held == mHeld.end()) {
         return std::nullopt;
+    }
     const JobIt job = held->second;
     mHeld.erase(held);
     return job;
@@ -317,8 +330,9 @@ AsyncNavMeshUpdater::AsyncNavMeshUpdater(const Settings& settings, TileCachedRec
     , mNavMeshTilesCache(budget)
     , mStore(std::move(store))
     , mStoreReader(mStore == nullptr ? nullptr : std::make_unique<TileStoreReader>(*this, *mStore)) {
-    for (std::size_t i = 0; i < mSettings.get().mAsyncNavMeshUpdaterThreads; ++i)
+    for (std::size_t i = 0; i < mSettings.get().mAsyncNavMeshUpdaterThreads; ++i) {
         mThreads.emplace_back([&] { process(); });
+    }
 }
 
 // An exception here ends the process, which is what this function means.
@@ -336,8 +350,9 @@ void AsyncNavMeshUpdater::post(const AgentBounds& agentBounds, const SharedNavMe
         *locked = playerTile;
     }
 
-    if (!playerTileChanged && changedTiles.empty())
+    if (!playerTileChanged && changedTiles.empty()) {
         return;
+    }
 
     std::unique_lock lock(mMutex);
     const std::chrono::steady_clock::time_point now = mClock.get().now();
@@ -353,11 +368,13 @@ void AsyncNavMeshUpdater::post(const AgentBounds& agentBounds, const SharedNavMe
         meshTile.mPosition = changedTile;
         if (mPushed.insert(meshTile).second) {
             const std::chrono::steady_clock::time_point processTime = [&] {
-                if (changeType != ChangeType::update)
+                if (changeType != ChangeType::update) {
                     return std::chrono::steady_clock::time_point();
+                }
                 const auto lastUpdate = mLastUpdates.find(meshTile);
-                if (lastUpdate == mLastUpdates.end())
+                if (lastUpdate == mLastUpdates.end()) {
                     return std::chrono::steady_clock::time_point();
+                }
                 return lastUpdate->second + mSettings.get().mMinUpdateInterval;
             }();
 
@@ -372,23 +389,26 @@ void AsyncNavMeshUpdater::post(const AgentBounds& agentBounds, const SharedNavMe
             // taken while that job stood at the store's reader, found the tile locked and was put off by the
             // update interval, a waiting frame with it. No queued job's tile is at work, then, so none comes
             // into the mesh or leaves it under one.
-            if (mProcessingTiles.lockConst()->contains(meshTile))
+            if (mProcessingTiles.lockConst()->contains(meshTile)) {
                 mWaiting.hold(it);
-            else
+            } else {
                 queuePostedJob(it, lacksTile(*navMeshCacheItem->lockConst(), changedTile), now);
+            }
             ++mPostedCount;
         }
     }
 
     Log(Debug::Debug) << "Posted " << mJobs.size() << " navigator jobs";
 
-    if (mWaiting.hasJob(now))
+    if (mWaiting.hasJob(now)) {
         mHasJob.notify_all();
+    }
 
     lock.unlock();
 
-    if (playerTileChanged && mStoreReader != nullptr)
+    if (playerTileChanged && mStoreReader != nullptr) {
         mStoreReader->update(playerTile);
+    }
 }
 
 void AsyncNavMeshUpdater::wait(WaitConditionType waitConditionType, Loading::Listener* listener) {
@@ -404,21 +424,25 @@ void AsyncNavMeshUpdater::wait(WaitConditionType waitConditionType, Loading::Lis
 
 void AsyncNavMeshUpdater::stop() {
     mShouldStop = true;
-    if (mStoreReader != nullptr)
+    if (mStoreReader != nullptr) {
         mStoreReader->stop();
+    }
     std::unique_lock<std::mutex> lock(mMutex);
     mWaiting.clear();
     mHasJob.notify_all();
     lock.unlock();
-    for (auto& thread : mThreads)
-        if (thread.joinable())
+    for (auto& thread : mThreads) {
+        if (thread.joinable()) {
             thread.join();
+        }
+    }
 }
 
 void AsyncNavMeshUpdater::waitUntilJobsDoneForNotPresentTiles(Loading::Listener* listener) {
     const std::int32_t maxDistanceToPlayer = mSettings.get().mWaitUntilMinDistanceToPlayer;
-    if (maxDistanceToPlayer <= 0)
+    if (maxDistanceToPlayer <= 0) {
         return;
+    }
     const TilePosition playerPosition = *mPlayerTile.lockConst();
     // **A wait takes what it stands on out of its delay** (`docs/architecture.md`, "A wait takes the navigator
     // jobs it stands on out of their delay"): the update interval bounds how often a worker builds a tile
@@ -428,15 +452,18 @@ void AsyncNavMeshUpdater::waitUntilJobsDoneForNotPresentTiles(Loading::Listener*
     const auto isDone = [&] {
         tilesLeft = static_cast<std::size_t>(std::ranges::count_if(
             mJobs, [&](const Job& job) { return isRequired(job, playerPosition, maxDistanceToPlayer); }));
-        if (tilesLeft == 0)
+        if (tilesLeft == 0) {
             return true;
-        if (mWaiting.flush(playerPosition))
+        }
+        if (mWaiting.flush(playerPosition)) {
             mHasJob.notify_all();
+        }
         return false;
     };
     std::unique_lock<std::mutex> lock(mMutex);
-    if (isDone())
+    if (isDone()) {
         return;
+    }
     // **Woken by the job that ends** (`removeJob`), so the wait is over with its last tile. The tick is the
     // progress bar's, and a wait with no bar to draw has none.
     if (listener == nullptr) {
@@ -448,8 +475,9 @@ void AsyncNavMeshUpdater::waitUntilJobsDoneForNotPresentTiles(Loading::Listener*
     listener->setLabel("#{OMWEngine:BuildingNavigationMesh}");
     listener->setProgressRange(tilesLeft);
     while (!mDone.wait_for(lock, std::chrono::milliseconds(20), isDone)) {
-        if (prevTilesLeft <= tilesLeft)
+        if (prevTilesLeft <= tilesLeft) {
             continue;
+        }
         listener->increaseProgress(prevTilesLeft - tilesLeft);
         prevTilesLeft = tilesLeft;
     }
@@ -473,8 +501,9 @@ AsyncNavMeshUpdaterStats AsyncNavMeshUpdater::getStats() const {
         result.mPushed = mPushed.size();
     }
     result.mProcessing = mProcessingTiles.lockConst()->size();
-    if (mStoreReader != nullptr)
+    if (mStoreReader != nullptr) {
         result.mStore = mStoreReader->getStats();
+    }
     result.mCache = mNavMeshTilesCache.getStats();
     result.mStoreHits = mStoreHits.load(std::memory_order_relaxed);
     result.mStoreWrites = mStoreWrites.load(std::memory_order_relaxed);
@@ -537,8 +566,9 @@ JobStatus AsyncNavMeshUpdater::processJob(Job& job) {
 
     const auto navMeshCacheItem = job.mNavMeshCacheItem.lock();
 
-    if (!navMeshCacheItem)
+    if (!navMeshCacheItem) {
         return JobStatus::Done;
+    }
 
     const auto playerTile = *mPlayerTile.lockConst();
 
@@ -642,8 +672,9 @@ JobStatus AsyncNavMeshUpdater::processJobWithStoreResult(Job& job, GuardedNavMes
     std::unique_ptr<PreparedNavMeshData> preparedNavMeshData = std::move(job.mStoredNavMeshData);
     bool generatedNavMeshData = false;
 
-    if (preparedNavMeshData != nullptr)
+    if (preparedNavMeshData != nullptr) {
         mStoreHits.fetch_add(1, std::memory_order_relaxed);
+    }
 
     if (preparedNavMeshData == nullptr) {
         preparedNavMeshData = prepareNavMeshTileData(
@@ -681,8 +712,9 @@ JobStatus AsyncNavMeshUpdater::processJobWithStoreResult(Job& job, GuardedNavMes
         return handleUpdateNavMeshStatus(status, navMeshCacheItem);
     }();
 
-    if (result == JobStatus::Done && generatedNavMeshData)
+    if (result == JobStatus::Done && generatedNavMeshData) {
         job.mGeneratedNavMeshData = std::make_unique<PreparedNavMeshData>(*preparedNavMeshDataPtr);
+    }
 
     return result;
 }
@@ -712,35 +744,41 @@ JobIt AsyncNavMeshUpdater::getNextJob() noexcept {
     };
 
     if (!mHasJob.wait_for(lock, std::chrono::milliseconds(10), hasJob)) {
-        if (mJobs.empty())
+        if (mJobs.empty()) {
             mDone.notify_all();
+        }
         return mJobs.end();
     }
 
-    if (shouldStop)
+    if (shouldStop) {
         return mJobs.end();
+    }
 
     const TilePosition playerTile = *mPlayerTile.lockConst();
     const std::chrono::steady_clock::time_point now = mClock.get().now();
 
     auto job = mJobs.end();
 
-    if (const std::optional<JobIt> nextJob = mWaiting.pop(playerTile, now))
+    if (const std::optional<JobIt> nextJob = mWaiting.pop(playerTile, now)) {
         job = *nextJob;
+    }
 
-    if (job == mJobs.end())
+    if (job == mJobs.end()) {
         return job;
+    }
 
     Log(Debug::Debug) << "Pop job " << job->mId << " by thread=" << std::this_thread::get_id();
 
-    if (job->mRecastMesh != nullptr)
+    if (job->mRecastMesh != nullptr) {
         return job;
+    }
 
     [[maybe_unused]] const bool locked = lockTile(*job);
     assert(locked && "a queued job whose tile is at work: one posted while it is is held (`post`)");
 
-    if (job->mChangeType == ChangeType::update)
+    if (job->mChangeType == ChangeType::update) {
         mLastUpdates[getMeshTile(*job)] = now;
+    }
     mPushed.erase(getMeshTile(*job));
 
     return job;
@@ -757,8 +795,9 @@ void AsyncNavMeshUpdater::unlockTile(const Job& job) {
     locked->erase(getMeshTile(job));
     Log(Debug::Debug) << "Unlocked tile by job " << job.mId << " agent=" << job.mAgentBounds << " changedTile=("
                       << job.mChangedTile << ")";
-    if (locked->empty())
+    if (locked->empty()) {
         mProcessed.notify_all();
+    }
 }
 
 void AsyncNavMeshUpdater::cleanupLastUpdates() noexcept {
@@ -767,10 +806,11 @@ void AsyncNavMeshUpdater::cleanupLastUpdates() noexcept {
     const std::scoped_lock lock(mMutex);
 
     for (auto it = mLastUpdates.begin(); it != mLastUpdates.end();) {
-        if (now - it->second > mSettings.get().mMinUpdateInterval)
+        if (now - it->second > mSettings.get().mMinUpdateInterval) {
             it = mLastUpdates.erase(it);
-        else
+        } else {
             ++it;
+        }
     }
 }
 
@@ -815,8 +855,9 @@ void TileStoreJobQueue::push(JobIt job) {
 std::optional<JobIt> TileStoreJobQueue::pop() {
     std::unique_lock lock(mMutex);
     mHasJob.wait(lock, [&] { return mShouldStop || mReading.size() > 0; });
-    if (mShouldStop)
+    if (mShouldStop) {
         return std::nullopt;
+    }
     return mReading.pop(mPlayerTile);
 }
 
@@ -863,8 +904,9 @@ TileStoreStats TileStoreReader::getStats() const {
 void TileStoreReader::stop() {
     mShouldStop = true;
     mQueue.stop();
-    if (mThread.joinable())
+    if (mThread.joinable()) {
         mThread.join();
+    }
 }
 
 // An exception here ends the process, which is what this function means.

@@ -228,8 +228,9 @@ CUSTOM: customdata.lua
 
     std::int32_t getId(VFS::Path::NormalizedView path) const {
         const std::optional<std::int32_t> id = mCfg.findId(path);
-        if (!id.has_value())
+        if (!id.has_value()) {
             throw std::invalid_argument("Script id is not found: " + std::string(path.value()));
+        }
         return *id;
     }
 };
@@ -569,8 +570,9 @@ TEST_F(LuaScriptsContainerTest, TimerSetUpByTimerCallbackShouldRunAtNextUpdate) 
         sol::function callback;
         // The limit makes the test fail instead of hanging if the timers run in a loop
         callback = sol::make_object(mLua.unsafeState(), [&] {
-            if (++calls < 100)
+            if (++calls < 100) {
                 scripts.setupUnsavableTimer(type, 0, testId, callback);
+            }
         });
         scripts.setupUnsavableTimer(type, 0, testId, callback);
 
@@ -615,8 +617,9 @@ TEST_F(LuaScriptsContainerTest, Unload) {
     mLua.protectedCall([&](LuaUtil::LuaView& lua) {
         scripts1.receiveEvent("Set", LuaUtil::serialize(lua.sol().create_table_with("x", 3, "y", 2, "z", 1)));
         testing::internal::CaptureStdout();
-        for (std::int32_t i = 0; i < 600; ++i)
+        for (std::int32_t i = 0; i < 600; ++i) {
             tracker.unloadInactiveScripts(lua);
+        }
         EXPECT_EQ(tracker.size(), 0);
         scripts1.receiveEvent("Set", LuaUtil::serialize(lua.sol().create_table_with("x", 10, "y", 20, "z", 30)));
         EXPECT_EQ(internal::GetCapturedStdout(),
@@ -628,8 +631,9 @@ TEST_F(LuaScriptsContainerTest, Unload) {
     scripts1.save(data);
     EXPECT_EQ(tracker.size(), 1);
     mLua.protectedCall([&](LuaUtil::LuaView& lua) {
-        for (std::int32_t i = 0; i < 600; ++i)
+        for (std::int32_t i = 0; i < 600; ++i) {
             tracker.unloadInactiveScripts(lua);
+        }
     });
     EXPECT_EQ(tracker.size(), 0);
     scripts1.load(data);
@@ -641,10 +645,11 @@ TEST_F(LuaScriptsContainerTest, LoadOrderChange) {
     LuaUtil::ScriptsContainer scripts1(&mLua, "Test", &tracker, false);
     LuaUtil::BasicSerializer serializer1;
     LuaUtil::BasicSerializer serializer2([](std::int32_t contentFileIndex) -> std::int32_t {
-        if (contentFileIndex == 12)
+        if (contentFileIndex == 12) {
             return 34;
-        else if (contentFileIndex == 37)
+        } else if (contentFileIndex == 37) {
             return 12;
+        }
         return contentFileIndex;
     });
     scripts1.setSerializer(&serializer1);
@@ -659,8 +664,9 @@ TEST_F(LuaScriptsContainerTest, LoadOrderChange) {
 
         EXPECT_TRUE(scripts1.addCustomScript(*mCfg.findId(customDataPath), serialized));
         EXPECT_EQ(tracker.size(), 1);
-        for (std::int32_t i = 0; i < 600; ++i)
+        for (std::int32_t i = 0; i < 600; ++i) {
             tracker.unloadInactiveScripts(lua);
+        }
         EXPECT_EQ(tracker.size(), 0);
         scripts1.receiveEvent("WakeUp", {});
         EXPECT_EQ(tracker.size(), 1);

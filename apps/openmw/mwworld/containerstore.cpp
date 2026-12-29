@@ -45,8 +45,9 @@ float getTotalWeight(const MWWorld::CellRefList<T>& cellRefList) {
     float sum = 0;
 
     for (const MWWorld::LiveCellRef<T>& liveCellRef : cellRefList.mList) {
-        if (const std::int32_t count = liveCellRef.mRef.getCount(); count > 0)
+        if (const std::int32_t count = liveCellRef.mRef.getCount(); count > 0) {
             sum += static_cast<float>(count) * liveCellRef.mBase->mData.mWeight;
+        }
     }
 
     return sum;
@@ -79,13 +80,15 @@ MWWorld::ResolutionListener::~ResolutionListener() {
 template <typename T>
 MWWorld::ContainerStoreIterator MWWorld::ContainerStore::getState(
     CellRefList<T>& collection, const ESM::ObjectState& state) {
-    if (!LiveCellRef<T>::checkState(state))
+    if (!LiveCellRef<T>::checkState(state)) {
         return ContainerStoreIterator(this); // not valid anymore with current content files -> skip
+    }
 
     const T* record = MWBase::Environment::get().getESMStore()->get<T>().search(state.mRef.mRefID);
 
-    if (!record)
+    if (!record) {
         return ContainerStoreIterator(this);
+    }
 
     LiveCellRef<T> ref(ESM::makeBlankCellRef(), record);
     ref.load(state);
@@ -98,20 +101,23 @@ MWWorld::ContainerStoreIterator MWWorld::ContainerStore::getState(
 
 void MWWorld::ContainerStore::storeEquipmentState(
     const MWWorld::LiveCellRefBase& ref, std::size_t index, ESM::InventoryState& inventory) const {
-    if (mSelectedEnchantItem.getType() != -1 && mSelectedEnchantItem->getBase() == &ref)
+    if (mSelectedEnchantItem.getType() != -1 && mSelectedEnchantItem->getBase() == &ref) {
         inventory.mSelectedEnchantItem = static_cast<std::uint32_t>(index);
+    }
 }
 
 void MWWorld::ContainerStore::readEquipmentState(
     const MWWorld::ContainerStoreIterator& iter, std::size_t index, const ESM::InventoryState& inventory) {
-    if (index == inventory.mSelectedEnchantItem)
+    if (index == inventory.mSelectedEnchantItem) {
         mSelectedEnchantItem = iter;
+    }
 }
 
 std::ptrdiff_t MWWorld::ContainerStore::index(const ContainerStoreIterator& iter) const {
     // A count of 0 means the item is being removed/teleported by Lua
-    if (iter.getType() == -1 || !iter->getCellRef().getCount())
+    if (iter.getType() == -1 || !iter->getCellRef().getCount()) {
         return -1;
+    }
     return std::distance(cbegin(), ConstContainerStoreIterator(iter));
 }
 
@@ -124,12 +130,14 @@ template <typename T>
 void MWWorld::ContainerStore::storeStates(
     const CellRefList<T>& collection, ESM::InventoryState& inventory, std::size_t& index, bool equipable) const {
     for (const LiveCellRef<T>& liveCellRef : collection.mList) {
-        if (liveCellRef.mRef.getCount() == 0)
+        if (liveCellRef.mRef.getCount() == 0) {
             continue;
+        }
         ESM::ObjectState state;
         storeState(liveCellRef, state);
-        if (equipable)
+        if (equipable) {
             storeEquipmentState(liveCellRef, index, inventory);
+        }
         inventory.mItems.push_back(std::move(state));
         ++index;
     }
@@ -181,8 +189,9 @@ MWWorld::ContainerStore::ContainerStore(MWWorld::ContainerStore&& store) noexcep
 }
 
 MWWorld::ContainerStore& MWWorld::ContainerStore::operator=(const ContainerStore& store) {
-    if (this == &store)
+    if (this == &store) {
         return *this;
+    }
     mListener = store.mListener;
     mLists = store.mLists;
     mCachedWeight = store.mCachedWeight;
@@ -197,8 +206,9 @@ MWWorld::ContainerStore& MWWorld::ContainerStore::operator=(const ContainerStore
     if (distance != -1) {
         mSelectedEnchantItem = begin();
         std::advance(mSelectedEnchantItem, distance);
-    } else
+    } else {
         mSelectedEnchantItem = end();
+    }
     return *this;
 }
 
@@ -219,8 +229,9 @@ MWWorld::ContainerStore& MWWorld::ContainerStore::operator=(ContainerStore&& sto
     if (distance != -1) {
         mSelectedEnchantItem = begin();
         std::advance(mSelectedEnchantItem, distance);
-    } else
+    } else {
         mSelectedEnchantItem = end();
+    }
     return *this;
 }
 
@@ -250,9 +261,11 @@ MWWorld::ContainerStoreIterator MWWorld::ContainerStore::end() {
 
 std::int32_t MWWorld::ContainerStore::count(const ESM::RefId& id) const {
     std::int32_t total = 0;
-    for (const auto&& iter : *this)
-        if (iter.getCellRef().getRefId() == id)
+    for (const auto&& iter : *this) {
+        if (iter.getCellRef().getRefId() == id) {
             total += iter.getCellRef().getCount();
+        }
+    }
     return total;
 }
 
@@ -274,8 +287,9 @@ void MWWorld::ContainerStore::setContListener(MWWorld::ContainerStoreListener* l
 
 MWWorld::ContainerStoreIterator MWWorld::ContainerStore::unstack(const Ptr& ptr, std::int32_t count) {
     resolve();
-    if (ptr.getCellRef().getCount() <= count)
+    if (ptr.getCellRef().getCount() <= count) {
         return end();
+    }
     MWWorld::ContainerStoreIterator it = addNewStack(ptr, subtractItems(ptr.getCellRef().getCount(false), count));
 
     MWWorld::Ptr newPtr = *it;
@@ -284,8 +298,9 @@ MWWorld::ContainerStoreIterator MWWorld::ContainerStore::unstack(const Ptr& ptr,
     MWBase::Environment::get().getWorldModel()->registerPtr(newPtr);
 
     const ESM::RefId& script = it->getClass().getScript(*it);
-    if (!script.empty())
+    if (!script.empty()) {
         MWBase::Environment::get().getWorld()->getLocalScripts().add(script, *it);
+    }
 
     remove(ptr, ptr.getCellRef().getCount() - count);
 
@@ -302,8 +317,9 @@ MWWorld::ContainerStoreIterator MWWorld::ContainerStore::restack(const MWWorld::
         }
     }
 
-    if (retval == end())
+    if (retval == end()) {
         throw std::runtime_error("item is not from this container");
+    }
 
     for (MWWorld::ContainerStoreIterator iter(begin()); iter != end(); ++iter) {
         if (stacks(*iter, item)) {
@@ -321,8 +337,9 @@ bool MWWorld::ContainerStore::stacks(const ConstPtr& ptr1, const ConstPtr& ptr2)
     const MWWorld::Class& cls1 = ptr1.getClass();
     const MWWorld::Class& cls2 = ptr2.getClass();
 
-    if (!(ptr1.getCellRef().getRefId() == ptr2.getCellRef().getRefId()))
+    if (!(ptr1.getCellRef().getRefId() == ptr2.getCellRef().getRefId())) {
         return false;
+    }
 
     // If it has an enchantment, don't stack when some of the charge is already used
     if (!ptr1.getClass().getEnchantment(ptr1).empty()) {
@@ -333,8 +350,9 @@ bool MWWorld::ContainerStore::stacks(const ConstPtr& ptr1, const ConstPtr& ptr2)
             = ptr1.getCellRef().getEnchantmentCharge() == -1 ? maxCharge : ptr1.getCellRef().getEnchantmentCharge();
         float enchantCharge2
             = ptr2.getCellRef().getEnchantmentCharge() == -1 ? maxCharge : ptr2.getCellRef().getEnchantmentCharge();
-        if (enchantCharge1 != maxCharge || enchantCharge2 != maxCharge)
+        if (enchantCharge1 != maxCharge || enchantCharge2 != maxCharge) {
             return false;
+        }
     }
 
     return ptr1 != ptr2 // an item never stacks onto itself
@@ -395,8 +413,9 @@ MWWorld::ContainerStoreIterator MWWorld::ContainerStore::add(
         } else {
             // Set mCell to the cell of the container/actor, so that the scripts are removed properly when
             // the cell of the container/actor goes inactive
-            if (!contPtr.isEmpty())
+            if (!contPtr.isEmpty()) {
                 item.mCell = contPtr.getCell();
+            }
         }
 
         item.mContainerStore = this;
@@ -405,13 +424,15 @@ MWWorld::ContainerStoreIterator MWWorld::ContainerStore::add(
 
         // Set OnPCAdd special variable, if it is declared
         // Make sure to do this *after* we have added the script to LocalScripts
-        if (contPtr == player)
+        if (contPtr == player) {
             item.getRefData().getLocals().setVarByInt(script, "onpcadd", 1);
+        }
     }
 
     // we should not fire event for InventoryStore yet - it has some custom logic
-    if (mListener && typeid(*this) == typeid(ContainerStore))
+    if (mListener && typeid(*this) == typeid(ContainerStore)) {
         mListener->itemAdded(item, count);
+    }
     MWBase::Environment::get().getWindowManager()->inventoryUpdated(contPtr);
 
     return it;
@@ -419,8 +440,9 @@ MWWorld::ContainerStoreIterator MWWorld::ContainerStore::add(
 
 MWWorld::ContainerStoreIterator MWWorld::ContainerStore::addImp(
     const ConstPtr& ptr, std::int32_t count, bool markModified) {
-    if (markModified)
+    if (markModified) {
         resolve();
+    }
     std::int32_t type = getType(ptr);
 
     const MWWorld::ESMStore& esmStore = *MWBase::Environment::get().getESMStore();
@@ -448,9 +470,11 @@ MWWorld::ContainerStoreIterator MWWorld::ContainerStore::addImp(
     // determine whether to stack or not
     for (MWWorld::ContainerStoreIterator iter(begin(type)); iter != end(); ++iter) {
         // Don't stack with equipped items
-        if (auto* inventoryStore = dynamic_cast<InventoryStore*>(this))
-            if (inventoryStore->isEquipped(*iter))
+        if (auto* inventoryStore = dynamic_cast<InventoryStore*>(this)) {
+            if (inventoryStore->isEquipped(*iter)) {
                 continue;
+            }
+        }
 
         if (stacks(*iter, ptr)) {
             // stack
@@ -548,12 +572,14 @@ void MWWorld::ContainerStore::rechargeItems(float duration) {
         mRechargingItemsUpToDate = true;
     }
     for (auto& it : mRechargingItems) {
-        if (!MWMechanics::rechargeItem(*it.first, it.second, duration))
+        if (!MWMechanics::rechargeItem(*it.first, it.second, duration)) {
             continue;
+        }
 
         // attempt to restack when fully recharged
-        if (it.first->getCellRef().getEnchantmentCharge() == it.second)
+        if (it.first->getCellRef().getEnchantmentCharge() == it.second) {
             it.first = restack(*it.first);
+        }
     }
 }
 
@@ -571,21 +597,25 @@ void MWWorld::ContainerStore::updateRechargingItems() {
             }
 
             if (enchantment->mData.mType == ESM::Enchantment::WhenUsed
-                || enchantment->mData.mType == ESM::Enchantment::WhenStrikes)
+                || enchantment->mData.mType == ESM::Enchantment::WhenStrikes) {
                 mRechargingItems.emplace_back(it, static_cast<float>(MWMechanics::getEnchantmentCharge(*enchantment)));
+            }
         }
     }
 }
 
 std::int32_t MWWorld::ContainerStore::remove(
     const ESM::RefId& itemId, std::int32_t count, bool equipReplacement, bool resolveFirst) {
-    if (resolveFirst)
+    if (resolveFirst) {
         resolve();
+    }
     std::int32_t toRemove = count;
 
-    for (ContainerStoreIterator iter(begin()); iter != end() && toRemove > 0; ++iter)
-        if (iter->getCellRef().getRefId() == itemId)
+    for (ContainerStoreIterator iter(begin()); iter != end() && toRemove > 0; ++iter) {
+        if (iter->getCellRef().getRefId() == itemId) {
             toRemove -= remove(*iter, toRemove, equipReplacement, resolveFirst);
+        }
+    }
 
     flagAsModified();
 
@@ -595,11 +625,13 @@ std::int32_t MWWorld::ContainerStore::remove(
 
 bool MWWorld::ContainerStore::hasVisibleItems() const {
     // We can't know if it has visible items before resolution
-    if (!mResolved)
+    if (!mResolved) {
         return true;
+    }
     for (const auto&& iter : *this) {
-        if (iter.getClass().showsInInventory(iter))
+        if (iter.getClass().showsInInventory(iter)) {
             return true;
+        }
     }
 
     return false;
@@ -608,8 +640,9 @@ bool MWWorld::ContainerStore::hasVisibleItems() const {
 std::int32_t MWWorld::ContainerStore::remove(
     const Ptr& item, std::int32_t count, bool equipReplacement, bool resolveFirst) {
     assert(this == item.getContainerStore());
-    if (resolveFirst)
+    if (resolveFirst) {
         resolve();
+    }
 
     std::int32_t toRemove = count;
     CellRef& itemRef = item.getCellRef();
@@ -618,8 +651,9 @@ std::int32_t MWWorld::ContainerStore::remove(
         toRemove -= itemRef.getCount();
         itemRef.setCount(0);
 
-        if (mSelectedEnchantItem != end() && *mSelectedEnchantItem == item)
+        if (mSelectedEnchantItem != end() && *mSelectedEnchantItem == item) {
             mSelectedEnchantItem = end();
+        }
     } else {
         itemRef.setCount(subtractItems(itemRef.getCount(false), toRemove));
         toRemove = 0;
@@ -628,8 +662,9 @@ std::int32_t MWWorld::ContainerStore::remove(
     flagAsModified();
 
     // we should not fire event for InventoryStore yet - it has some custom logic
-    if (mListener && typeid(*this) == typeid(ContainerStore))
+    if (mListener && typeid(*this) == typeid(ContainerStore)) {
         mListener->itemRemoved(item, count - toRemove);
+    }
     MWBase::Environment::get().getWindowManager()->inventoryUpdated(getPtr());
 
     // number of removed items
@@ -659,16 +694,18 @@ void MWWorld::ContainerStore::fillNonRandom(
 
 void MWWorld::ContainerStore::addInitialItem(
     const ESM::RefId& id, const ESM::RefId& owner, std::int32_t count, Misc::Rng::Generator* prng, bool topLevel) {
-    if (count == 0)
+    if (count == 0) {
         return; // Don't restock with nothing.
+    }
     try {
         ManualRef ref(*MWBase::Environment::get().getESMStore(), id, count);
         if (ref.getPtr().getClass().getScript(ref.getPtr()).empty()) {
             addInitialItemImp(ref.getPtr(), owner, count, prng, topLevel);
         } else {
             // Adding just one item per time to make sure there isn't a stack of scripted items
-            for (std::int32_t i = 0; i < std::abs(count); i++)
+            for (std::int32_t i = 0; i < std::abs(count); i++) {
                 addInitialItemImp(ref.getPtr(), owner, count < 0 ? -1 : 1, prng, topLevel);
+            }
         }
     } catch (const std::exception& e) {
         Log(Debug::Warning) << "Warning: MWWorld::ContainerStore::addInitialItem: " << e.what();
@@ -678,18 +715,21 @@ void MWWorld::ContainerStore::addInitialItem(
 void MWWorld::ContainerStore::addInitialItemImp(
     const MWWorld::Ptr& ptr, const ESM::RefId& owner, std::int32_t count, Misc::Rng::Generator* prng, bool topLevel) {
     if (ptr.getType() == ESM::ItemLevList::sRecordId) {
-        if (!prng)
+        if (!prng) {
             return;
+        }
         const ESM::ItemLevList* levItemList = ptr.get<ESM::ItemLevList>()->mBase;
 
         if (topLevel && std::abs(count) > 1 && levItemList->mFlags & ESM::ItemLevList::Each) {
-            for (std::int32_t i = 0; i < std::abs(count); ++i)
+            for (std::int32_t i = 0; i < std::abs(count); ++i) {
                 addInitialItem(ptr.getCellRef().getRefId(), owner, count > 0 ? 1 : -1, prng, true);
+            }
             return;
         } else {
             const auto& itemId = MWMechanics::getLevelledItem(ptr.get<ESM::ItemLevList>()->mBase, false, *prng);
-            if (itemId.empty())
+            if (itemId.empty()) {
                 return;
+            }
             addInitialItem(itemId, owner, count, prng, false);
         }
     } else {
@@ -700,8 +740,9 @@ void MWWorld::ContainerStore::addInitialItemImp(
 }
 
 void MWWorld::ContainerStore::clear() {
-    for (auto&& iter : *this)
+    for (auto&& iter : *this) {
         iter.getCellRef().setCount(0);
+    }
 
     flagAsModified();
     mModified = true;
@@ -719,8 +760,9 @@ bool MWWorld::ContainerStore::isResolved() const {
 void MWWorld::ContainerStore::resolve() {
     const Ptr& container = getPtr();
     if (!mResolved && !container.isEmpty() && container.getType() == ESM::REC_CONT) {
-        for (const auto&& ptr : *this)
+        for (const auto&& ptr : *this) {
             ptr.getCellRef().setCount(0);
+        }
         Misc::Rng::Generator prng{ mSeed };
         fill(container.get<ESM::Container>()->mBase->mInventory, ESM::RefId(), prng);
         addScripts(*this, container.mCell);
@@ -729,8 +771,9 @@ void MWWorld::ContainerStore::resolve() {
 }
 
 MWWorld::ResolutionHandle MWWorld::ContainerStore::resolveTemporarily() {
-    if (mModified)
+    if (mModified) {
         return {};
+    }
     std::shared_ptr<ResolutionListener> listener = mResolutionListener.lock();
     if (!listener) {
         listener = std::make_shared<ResolutionListener>(*this);
@@ -738,8 +781,9 @@ MWWorld::ResolutionHandle MWWorld::ContainerStore::resolveTemporarily() {
     }
     const Ptr& container = getPtr();
     if (!mResolved && !container.isEmpty() && container.getType() == ESM::REC_CONT) {
-        for (const auto&& ptr : *this)
+        for (const auto&& ptr : *this) {
             ptr.getCellRef().setCount(0);
+        }
         Misc::Rng::Generator prng{ mSeed };
         fill(container.get<ESM::Container>()->mBase->mInventory, ESM::RefId(), prng);
         addScripts(*this, container.mCell);
@@ -748,13 +792,15 @@ MWWorld::ResolutionHandle MWWorld::ContainerStore::resolveTemporarily() {
 }
 
 void MWWorld::ContainerStore::unresolve() {
-    if (mModified)
+    if (mModified) {
         return;
+    }
 
     const Ptr& container = getPtr();
     if (mResolved && !container.isEmpty() && container.getType() == ESM::REC_CONT) {
-        for (const auto&& ptr : *this)
+        for (const auto&& ptr : *this) {
             ptr.getCellRef().setCount(0);
+        }
         fillNonRandom(container.get<ESM::Container>()->mBase->mInventory, ESM::RefId(), mSeed);
         addScripts(*this, container.mCell);
         mResolved = false;
@@ -785,44 +831,57 @@ float MWWorld::ContainerStore::getWeight() const {
 }
 
 std::int32_t MWWorld::ContainerStore::getType(const ConstPtr& ptr) {
-    if (ptr.isEmpty())
+    if (ptr.isEmpty()) {
         throw std::runtime_error("can't put a non-existent object into a container");
+    }
 
-    if (ptr.getType() == ESM::Potion::sRecordId)
+    if (ptr.getType() == ESM::Potion::sRecordId) {
         return Type_Potion;
+    }
 
-    if (ptr.getType() == ESM::Apparatus::sRecordId)
+    if (ptr.getType() == ESM::Apparatus::sRecordId) {
         return Type_Apparatus;
+    }
 
-    if (ptr.getType() == ESM::Armor::sRecordId)
+    if (ptr.getType() == ESM::Armor::sRecordId) {
         return Type_Armor;
+    }
 
-    if (ptr.getType() == ESM::Book::sRecordId)
+    if (ptr.getType() == ESM::Book::sRecordId) {
         return Type_Book;
+    }
 
-    if (ptr.getType() == ESM::Clothing::sRecordId)
+    if (ptr.getType() == ESM::Clothing::sRecordId) {
         return Type_Clothing;
+    }
 
-    if (ptr.getType() == ESM::Ingredient::sRecordId)
+    if (ptr.getType() == ESM::Ingredient::sRecordId) {
         return Type_Ingredient;
+    }
 
-    if (ptr.getType() == ESM::Light::sRecordId)
+    if (ptr.getType() == ESM::Light::sRecordId) {
         return Type_Light;
+    }
 
-    if (ptr.getType() == ESM::Lockpick::sRecordId)
+    if (ptr.getType() == ESM::Lockpick::sRecordId) {
         return Type_Lockpick;
+    }
 
-    if (ptr.getType() == ESM::Miscellaneous::sRecordId)
+    if (ptr.getType() == ESM::Miscellaneous::sRecordId) {
         return Type_Miscellaneous;
+    }
 
-    if (ptr.getType() == ESM::Probe::sRecordId)
+    if (ptr.getType() == ESM::Probe::sRecordId) {
         return Type_Probe;
+    }
 
-    if (ptr.getType() == ESM::Repair::sRecordId)
+    if (ptr.getType() == ESM::Repair::sRecordId) {
         return Type_Repair;
+    }
 
-    if (ptr.getType() == ESM::Weapon::sRecordId)
+    if (ptr.getType() == ESM::Weapon::sRecordId) {
         return Type_Weapon;
+    }
 
     throw std::runtime_error("Object " + ptr.getCellRef().getRefId().toDebugString() + " of type "
         + std::string(ptr.getTypeDescription()) + " can not be placed into a container");
@@ -850,74 +909,86 @@ MWWorld::Ptr MWWorld::ContainerStore::search(const ESM::RefId& id) {
     resolve();
     {
         Ptr ptr = searchId(mLists.mPotions, id, this);
-        if (!ptr.isEmpty())
+        if (!ptr.isEmpty()) {
             return ptr;
+        }
     }
 
     {
         Ptr ptr = searchId(mLists.mAppas, id, this);
-        if (!ptr.isEmpty())
+        if (!ptr.isEmpty()) {
             return ptr;
+        }
     }
 
     {
         Ptr ptr = searchId(mLists.mArmors, id, this);
-        if (!ptr.isEmpty())
+        if (!ptr.isEmpty()) {
             return ptr;
+        }
     }
 
     {
         Ptr ptr = searchId(mLists.mBooks, id, this);
-        if (!ptr.isEmpty())
+        if (!ptr.isEmpty()) {
             return ptr;
+        }
     }
 
     {
         Ptr ptr = searchId(mLists.mClothes, id, this);
-        if (!ptr.isEmpty())
+        if (!ptr.isEmpty()) {
             return ptr;
+        }
     }
 
     {
         Ptr ptr = searchId(mLists.mIngreds, id, this);
-        if (!ptr.isEmpty())
+        if (!ptr.isEmpty()) {
             return ptr;
+        }
     }
 
     {
         Ptr ptr = searchId(mLists.mLights, id, this);
-        if (!ptr.isEmpty())
+        if (!ptr.isEmpty()) {
             return ptr;
+        }
     }
 
     {
         Ptr ptr = searchId(mLists.mLockpicks, id, this);
-        if (!ptr.isEmpty())
+        if (!ptr.isEmpty()) {
             return ptr;
+        }
     }
 
     {
         Ptr ptr = searchId(mLists.mMiscItems, id, this);
-        if (!ptr.isEmpty())
+        if (!ptr.isEmpty()) {
             return ptr;
+        }
     }
 
     {
         Ptr ptr = searchId(mLists.mProbes, id, this);
-        if (!ptr.isEmpty())
+        if (!ptr.isEmpty()) {
             return ptr;
+        }
     }
 
     {
         Ptr ptr = searchId(mLists.mRepairs, id, this);
-        if (!ptr.isEmpty())
+        if (!ptr.isEmpty()) {
             return ptr;
+        }
     }
 
     {
         Ptr ptr = searchId(mLists.mWeapons, id, this);
-        if (!ptr.isEmpty())
+        if (!ptr.isEmpty()) {
             return ptr;
+        }
     }
 
     return Ptr();
@@ -925,15 +996,17 @@ MWWorld::Ptr MWWorld::ContainerStore::search(const ESM::RefId& id) {
 
 std::int32_t MWWorld::ContainerStore::addItems(std::int32_t count1, std::int32_t count2) {
     std::int32_t sum = std::abs(count1) + std::abs(count2);
-    if (count1 < 0 || count2 < 0)
+    if (count1 < 0 || count2 < 0) {
         return -sum;
+    }
     return sum;
 }
 
 std::int32_t MWWorld::ContainerStore::subtractItems(std::int32_t count1, std::int32_t count2) {
     std::int32_t sum = std::abs(count1) - std::abs(count2);
-    if (count1 < 0 || count2 < 0)
+    if (count1 < 0 || count2 < 0) {
         return -sum;
+    }
     return sum;
 }
 
@@ -1068,13 +1141,14 @@ void MWWorld::ContainerStoreIteratorBase<PtrType>::copy(const ContainerStoreIter
 
 template <class PtrType>
 void MWWorld::ContainerStoreIteratorBase<PtrType>::incType() {
-    if (mType == 0)
+    if (mType == 0) {
         mType = 1;
-    else if (mType != -1) {
+    } else if (mType != -1) {
         mType <<= 1;
 
-        if (mType > ContainerStore::Type_Last)
+        if (mType > ContainerStore::Type_Last) {
             mType = -1;
+        }
     }
 }
 
@@ -1083,9 +1157,11 @@ void MWWorld::ContainerStoreIteratorBase<PtrType>::nextType() {
     while (mType != -1) {
         incType();
 
-        if ((mType & mMask) && mType > 0)
-            if (resetIterator())
+        if ((mType & mMask) && mType > 0) {
+            if (resetIterator()) {
                 break;
+            }
+        }
     }
 }
 
@@ -1226,11 +1302,13 @@ bool MWWorld::ContainerStoreIteratorBase<PtrType>::incIterator() {
 template <class PtrType>
 template <class T>
 bool MWWorld::ContainerStoreIteratorBase<PtrType>::isEqual(const ContainerStoreIteratorBase<T>& other) const {
-    if (mContainer != other.mContainer)
+    if (mContainer != other.mContainer) {
         return false;
+    }
 
-    if (mType != other.mType)
+    if (mType != other.mType) {
         return false;
+    }
 
     switch (mType) {
         case ContainerStore::Type_Potion:
@@ -1313,8 +1391,9 @@ PtrType MWWorld::ContainerStoreIteratorBase<PtrType>::operator*() const {
             break;
     }
 
-    if (ptr.isEmpty())
+    if (ptr.isEmpty()) {
         throw std::runtime_error("invalid iterator");
+    }
 
     ptr.setContainerStore(mContainer);
 
@@ -1324,8 +1403,9 @@ PtrType MWWorld::ContainerStoreIteratorBase<PtrType>::operator*() const {
 template <class PtrType>
 MWWorld::ContainerStoreIteratorBase<PtrType>& MWWorld::ContainerStoreIteratorBase<PtrType>::operator++() {
     do {
-        if (incIterator())
+        if (incIterator()) {
             nextType();
+        }
     } while (mType != -1 && !(**this).getCellRef().getCount());
 
     return *this;
@@ -1371,8 +1451,9 @@ MWWorld::ContainerStoreIteratorBase<PtrType>::ContainerStoreIteratorBase(
     , mContainer(container) {
     nextType();
 
-    if (mType == -1 || (**this).getCellRef().getCount())
+    if (mType == -1 || (**this).getCellRef().getCount()) {
         return;
+    }
 
     ++*this;
 }

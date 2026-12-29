@@ -51,8 +51,9 @@ DeviceScene::DeviceScene(const Device& device, Batch& batch, const ScenePasses& 
     // bodies stand still would name none.
     Uploads uploads(batch);
     mAcceleration.getPoses().write(mEveryMesh);
-    for (std::uint32_t copy = 0; copy < mAcceleration.getPoses().count(); ++copy)
+    for (std::uint32_t copy = 0; copy < mAcceleration.getPoses().count(); ++copy) {
         mPasses.mSkin.record(batch.getCommands(), skinning(scene, FrameSlot{ copy }), uploads);
+    }
     mAcceleration.build(batch, uploads, scene, mRecords.rows(), mPasses.mTopLevelPack);
 
     mBuiltMeshes = scene.meshes().getRevision();
@@ -108,8 +109,9 @@ void DeviceScene::extend(const Extending& extending, const SceneDesc& scene, std
     Batch& batch = extending.mBatch;
     GpuTimer* const timer = extending.mTimer;
     const bool meshesArrived = scene.meshes().getRevision() != mBuiltMeshes;
-    if (meshesArrived || scene.materials().getRunRevision() != mBuiltStructure.mMaterialRuns)
+    if (meshesArrived || scene.materials().getRunRevision() != mBuiltStructure.mMaterialRuns) {
         mBuffers.extend(batch, scene);
+    }
     if (meshesArrived) {
         mSkinTables.extend(batch, scene);
         mAcceleration.extend(batch, scene);

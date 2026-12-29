@@ -16,14 +16,17 @@ struct GetScope
 
         const std::string::size_type i = v.getValue().find("::");
 
-        if (i != std::string::npos)
+        if (i != std::string::npos) {
             namespaceValue = std::string_view(v.getValue()).substr(0, i);
+        }
 
-        if (Misc::StringUtils::ciEqual(namespaceValue, "project"))
+        if (Misc::StringUtils::ciEqual(namespaceValue, "project")) {
             return Scope_Project;
+        }
 
-        if (Misc::StringUtils::ciEqual(namespaceValue, "session"))
+        if (Misc::StringUtils::ciEqual(namespaceValue, "session")) {
             return Scope_Session;
+        }
 
         return Scope_Content;
     }

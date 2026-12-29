@@ -66,8 +66,9 @@ bool AiTravel::execute(
     auto& stats = actor.getClass().getCreatureStats(actor);
 
     if (!stats.getMovementFlag(CreatureStats::Flag_ForceJump) && !stats.getMovementFlag(CreatureStats::Flag_ForceSneak)
-        && mechMgr->getGreetingState(actor) == GreetingState::InProgress)
+        && mechMgr->getGreetingState(actor) == GreetingState::InProgress) {
         return false;
+    }
 
     const osg::Vec3f actorPos(actor.getRefData().getPosition().asVec3());
     const osg::Vec3f targetPos(mX, mY, mZ);
@@ -76,8 +77,9 @@ bool AiTravel::execute(
     stats.setDrawState(DrawState::Nothing);
 
     // Note: we should cancel internal "return after combat" package, if original location is too far away
-    if (!isWithinMaxRange(targetPos, actorPos))
+    if (!isWithinMaxRange(targetPos, actorPos)) {
         return mHidden;
+    }
 
     if (pathTo(actor, targetPos, duration, characterController.getSupportedMovementDirections())) {
         actor.getClass().getMovementSettings(actor).mPosition[1] = 0;
@@ -102,8 +104,9 @@ bool AiTravel::execute(
     }
 
     mDestinationTimer -= duration;
-    if (mDestinationTimer > 0)
+    if (mDestinationTimer > 0) {
         return false;
+    }
 
     actor.getClass().getMovementSettings(actor).mPosition[1] = 0;
     return true;
@@ -111,8 +114,9 @@ bool AiTravel::execute(
 
 void AiTravel::fastForward(const MWWorld::Ptr& actor, AiState& state) {
     osg::Vec3f pos(mX, mY, mZ);
-    if (!isWithinMaxRange(pos, actor.getRefData().getPosition().asVec3()))
+    if (!isWithinMaxRange(pos, actor.getRefData().getPosition().asVec3())) {
         return;
+    }
     // does not do any validation on the travel target (whether it's in air, inside collision geometry, etc),
     // that is the user's responsibility
     MWBase::Environment::get().getWorld()->moveObject(actor, Misc::WorldPosition(pos));

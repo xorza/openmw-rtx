@@ -29,8 +29,9 @@ public:
     /// every material it reads.
     template <class Read>
     const ImageFacts& of(const osg::Image& image, Read&& read) {
-        if (const ImageFacts* const known = find(image))
+        if (const ImageFacts* const known = find(image)) {
             return *known;
+        }
         return mByFile.emplace(VFS::Path::Normalized(mName), read()).first->second;
     }
 

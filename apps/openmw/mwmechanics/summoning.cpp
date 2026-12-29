@@ -21,8 +21,9 @@ namespace MWMechanics
 {
 
 bool isSummoningEffect(ESM::RefId effectId) {
-    if (effectId.empty())
+    if (effectId.empty()) {
         return false;
+    }
     static const std::array<ESM::RefId, 22> summonEffects{
         ESM::MagicEffect::SummonAncestralGhost,
         ESM::MagicEffect::SummonBonelord,
@@ -55,8 +56,9 @@ namespace
 const std::map<ESM::RefId, ESM::RefId>& getSummonMap() {
     static std::map<ESM::RefId, ESM::RefId> summonMap;
 
-    if (!summonMap.empty())
+    if (!summonMap.empty()) {
         return summonMap;
+    }
 
     const std::map<ESM::RefId, std::string_view> summonMapToGameSetting{
         { ESM::MagicEffect::SummonAncestralGhost, "sMagicAncestralGhostID" },
@@ -86,10 +88,11 @@ const std::map<ESM::RefId, ESM::RefId>& getSummonMap() {
     for (const auto& it : summonMapToGameSetting) {
         const MWWorld::ESMStore& store = *MWBase::Environment::get().getESMStore();
         const ESM::GameSetting* gmst = store.get<ESM::GameSetting>().search(it.second);
-        if (gmst)
+        if (gmst) {
             summonMap[it.first] = ESM::RefId::stringRefId(gmst->mValue.getString());
-        else
+        } else {
             Log(Debug::Error) << "Could not find summoned creature ID for effect " << it.first;
+        }
     }
     return summonMap;
 }
@@ -123,9 +126,10 @@ ESM::RefNum summonCreature(ESM::RefId effectId, const MWWorld::Ptr& summoner) {
             if (anim) {
                 const ESM::Static* fx
                     = world->getStore().get<ESM::Static>().search(ESM::RefId::stringRefId("VFX_Summon_Start"));
-                if (fx)
+                if (fx) {
                     anim->addEffect(
                         Misc::ResourceHelpers::correctMeshPath(fx->mModel.getNormalized()).value(), "", false);
+                }
             }
         } catch (std::exception& e) {
             Log(Debug::Error) << "Failed to spawn summoned creature: " << e.what();
@@ -142,8 +146,9 @@ void updateSummons(const MWWorld::Ptr& summoner, bool cleanup) {
     MWMechanics::CreatureStats& creatureStats = summoner.getClass().getCreatureStats(summoner);
     auto& creatureMap = creatureStats.getSummonedCreatureMap();
 
-    if (!cleanup)
+    if (!cleanup) {
         return;
+    }
 
     for (auto it = creatureMap.begin(); it != creatureMap.end();) {
         if (!it->second.isSet()) {
@@ -157,8 +162,9 @@ void updateSummons(const MWWorld::Ptr& summoner, bool cleanup) {
             auto summon = *it;
             creatureMap.erase(it++);
             purgeSummonEffect(summoner, summon);
-        } else
+        } else {
             ++it;
+        }
     }
 }
 

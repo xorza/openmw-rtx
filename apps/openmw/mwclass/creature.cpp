@@ -121,8 +121,9 @@ void Creature::ensureCustomData(const MWWorld::Ptr& ptr) const {
         MWWorld::LiveCellRef<ESM::Creature>* ref = ptr.get<ESM::Creature>();
 
         // creature stats
-        for (const auto& [attribute, value] : ref->mBase->mData.mAttributes)
+        for (const auto& [attribute, value] : ref->mBase->mData.mAttributes) {
             data->mCreatureStats.setAttribute(attribute, static_cast<float>(value));
+        }
         data->mCreatureStats.setHealth(static_cast<float>(ref->mBase->mData.mHealth));
         data->mCreatureStats.setMagicka(static_cast<float>(ref->mBase->mData.mMana));
         data->mCreatureStats.setFatigue(static_cast<float>(ref->mBase->mData.mFatigue));
@@ -137,20 +138,23 @@ void Creature::ensureCustomData(const MWWorld::Ptr& ptr) const {
         data->mCreatureStats.setAiSetting(MWMechanics::AiSetting::Alarm, ref->mBase->mAiData.mAlarm);
 
         // Persistent actors with 0 health do not play death animation
-        if (data->mCreatureStats.isDead())
+        if (data->mCreatureStats.isDead()) {
             data->mCreatureStats.setDeathAnimationFinished(isPersistent(ptr));
+        }
 
         // spells
         bool spellsInitialised = data->mCreatureStats.getSpells().setSpells(ref->mBase->mId);
-        if (!spellsInitialised)
+        if (!spellsInitialised) {
             data->mCreatureStats.getSpells().addAllToInstance(ref->mBase->mSpells.mList);
+        }
 
         // inventory
         bool hasInventory = hasInventoryStore(ptr);
-        if (hasInventory)
+        if (hasInventory) {
             data->mContainerStore = std::make_unique<MWWorld::InventoryStore>();
-        else
+        } else {
             data->mContainerStore = std::make_unique<MWWorld::ContainerStore>();
+        }
         data->mContainerStore->setPtr(ptr);
 
         data->mCreatureStats.setGoldPool(ref->mBase->mData.mGold);
@@ -160,8 +164,9 @@ void Creature::ensureCustomData(const MWWorld::Ptr& ptr) const {
         auto& prng = MWBase::Environment::get().getWorld()->getPrng();
         getContainerStore(ptr).fill(ref->mBase->mInventory, ptr.getCellRef().getRefId(), prng);
 
-        if (hasInventory)
+        if (hasInventory) {
             getInventoryStore(ptr).autoEquip();
+        }
     }
 }
 
@@ -177,8 +182,9 @@ VFS::Path::NormalizedView Creature::getModel(const MWWorld::ConstPtr& ptr) const
 
 void Creature::getModelsToPreload(const MWWorld::ConstPtr& ptr, std::vector<VFS::Path::NormalizedView>& models) const {
     VFS::Path::NormalizedView model = getModel(ptr);
-    if (!model.empty())
+    if (!model.empty()) {
         models.push_back(model);
+    }
 
     const MWWorld::CustomData* customData = ptr.getRefData().getCustomData();
     if (customData && hasInventoryStore(ptr)) {
@@ -188,8 +194,9 @@ void Creature::getModelsToPreload(const MWWorld::ConstPtr& ptr, std::vector<VFS:
             MWWorld::ConstContainerStoreIterator equipped = invStore.getSlot(slot);
             if (equipped != invStore.end()) {
                 model = equipped->getClass().getModel(*equipped);
-                if (!model.empty())
+                if (!model.empty()) {
                     models.push_back(model);
+                }
             }
         }
     }
@@ -214,16 +221,18 @@ bool Creature::evaluateHit(const MWWorld::Ptr& ptr, MWWorld::Ptr& victim, osg::V
     if (hasInventoryStore(ptr)) {
         MWWorld::InventoryStore& inv = getInventoryStore(ptr);
         MWWorld::ContainerStoreIterator weaponslot = inv.getSlot(MWWorld::InventoryStore::Slot_CarriedRight);
-        if (weaponslot != inv.end() && weaponslot->getType() == ESM::Weapon::sRecordId)
+        if (weaponslot != inv.end() && weaponslot->getType() == ESM::Weapon::sRecordId) {
             weapon = *weaponslot;
+        }
     }
 
     MWBase::World* world = MWBase::Environment::get().getWorld();
 
     const float dist = MWMechanics::getMeleeWeaponReach(ptr, weapon);
     const std::pair<MWWorld::Ptr, osg::Vec3f> result = MWMechanics::getHitContact(ptr, dist);
-    if (result.first.isEmpty()) // Didn't hit anything
+    if (result.first.isEmpty()) { // Didn't hit anything
         return true;
+    }
 
     // Note that earlier we returned true in spite of an apparent failure to hit anything alive.
     // This is because hitting nothing is not a "miss" and should be handled as such character controller-side.
@@ -238,29 +247,34 @@ void Creature::hit(const MWWorld::Ptr& ptr, float attackStrength, float attackWi
     const MWWorld::Ptr& victim, const osg::Vec3f& hitPosition, bool success) const {
     MWMechanics::CreatureStats& stats = getCreatureStats(ptr);
 
-    if (stats.getDrawState() != MWMechanics::DrawState::Weapon)
+    if (stats.getDrawState() != MWMechanics::DrawState::Weapon) {
         return;
+    }
 
     MWWorld::Ptr weapon;
     if (hasInventoryStore(ptr)) {
         MWWorld::InventoryStore& inv = getInventoryStore(ptr);
         MWWorld::ContainerStoreIterator weaponslot = inv.getSlot(MWWorld::InventoryStore::Slot_CarriedRight);
-        if (weaponslot != inv.end() && weaponslot->getType() == ESM::Weapon::sRecordId)
+        if (weaponslot != inv.end() && weaponslot->getType() == ESM::Weapon::sRecordId) {
             weapon = *weaponslot;
+        }
     }
 
     MWMechanics::applyFatigueLoss(ptr, weapon, attackStrength);
 
-    if (victim.isEmpty())
+    if (victim.isEmpty()) {
         return; // Didn't hit anything
+    }
 
     const MWWorld::Class& othercls = victim.getClass();
     MWMechanics::CreatureStats& otherstats = othercls.getCreatureStats(victim);
-    if (otherstats.isDead()) // Can't hit dead actors
+    if (otherstats.isDead()) { // Can't hit dead actors
         return;
+    }
 
-    if (!MWMechanics::isInMeleeReach(ptr, victim, MWMechanics::getMeleeWeaponReach(ptr, weapon)))
+    if (!MWMechanics::isInMeleeReach(ptr, victim, MWMechanics::getMeleeWeaponReach(ptr, weapon))) {
         return;
+    }
 
     if (!success) {
         MWBase::Environment::get().getLuaManager()->onHit(ptr, victim, weapon, MWWorld::Ptr(), type, attackStrength,
@@ -291,12 +305,13 @@ void Creature::hit(const MWWorld::Ptr& ptr, float attackStrength, float attackWi
     bool healthdmg = true;
     if (!weapon.isEmpty()) {
         const std::uint8_t* attack = nullptr;
-        if (type == ESM::Weapon::AT_Chop)
+        if (type == ESM::Weapon::AT_Chop) {
             attack = weapon.get<ESM::Weapon>()->mBase->mData.mChop.data();
-        else if (type == ESM::Weapon::AT_Slash)
+        } else if (type == ESM::Weapon::AT_Slash) {
             attack = weapon.get<ESM::Weapon>()->mBase->mData.mSlash.data();
-        else if (type == ESM::Weapon::AT_Thrust)
+        } else if (type == ESM::Weapon::AT_Thrust) {
             attack = weapon.get<ESM::Weapon>()->mBase->mData.mThrust.data();
+        }
         if (attack) {
             damage = static_cast<float>(attack[0]) + (static_cast<float>((attack[1] - attack[0])) * attackStrength);
             MWMechanics::adjustWeaponDamage(damage, weapon, ptr);
@@ -312,8 +327,9 @@ void Creature::hit(const MWWorld::Ptr& ptr, float attackStrength, float attackWi
 
     MWMechanics::applyElementalShields(ptr, victim);
 
-    if (MWMechanics::blockMeleeAttack(ptr, victim, weapon, damage, attackStrength))
+    if (MWMechanics::blockMeleeAttack(ptr, victim, weapon, damage, attackStrength)) {
         damage = 0;
+    }
 
     MWMechanics::diseaseContact(victim, ptr);
 
@@ -334,10 +350,11 @@ void Creature::onHit(const MWWorld::Ptr& ptr, const std::map<std::string, float>
 
         bool complain = sourceType == MWMechanics::DamageSourceType::Melee;
         bool supportFriendlyFire = sourceType != MWMechanics::DamageSourceType::Ranged;
-        if (supportFriendlyFire && MWMechanics::friendlyHit(attacker, ptr, complain))
+        if (supportFriendlyFire && MWMechanics::friendlyHit(attacker, ptr, complain)) {
             setOnPcHitMe = false;
-        else
+        } else {
             setOnPcHitMe = MWBase::Environment::get().getMechanicsManager()->actorAttacked(ptr, attacker);
+        }
     }
 
     // Attacker and target store each other as hitattemptactor if they have no one stored yet
@@ -345,23 +362,27 @@ void Creature::onHit(const MWWorld::Ptr& ptr, const std::map<std::string, float>
         MWMechanics::CreatureStats& statsAttacker = attacker.getClass().getCreatureStats(attacker);
         // First handle the attacked actor
         if (!stats.getHitAttemptActor().isSet()
-            && (statsAttacker.getAiSequence().isInCombat(ptr) || attacker == MWMechanics::getPlayer()))
+            && (statsAttacker.getAiSequence().isInCombat(ptr) || attacker == MWMechanics::getPlayer())) {
             stats.setHitAttemptActor(attacker.getCellRef().getRefNum());
+        }
 
         // Next handle the attacking actor
         if (!statsAttacker.getHitAttemptActor().isSet()
-            && (statsAttacker.getAiSequence().isInCombat(ptr) || attacker == MWMechanics::getPlayer()))
+            && (statsAttacker.getAiSequence().isInCombat(ptr) || attacker == MWMechanics::getPlayer())) {
             statsAttacker.setHitAttemptActor(ptr.getCellRef().getRefNum());
+        }
     }
 
-    if (!object.empty())
+    if (!object.empty()) {
         stats.setLastHitAttemptObject(object);
+    }
 
     if (setOnPcHitMe && !attacker.isEmpty() && attacker == MWMechanics::getPlayer()) {
         const ESM::RefId& script = ptr.get<ESM::Creature>()->mBase->mScript;
         /* Set the OnPCHitMe script variable. The script is responsible for clearing it. */
-        if (!script.empty())
+        if (!script.empty()) {
             ptr.getRefData().getLocals().setVarByInt(script, "onpchitme", 1);
+        }
     }
 
     if (!successful) {
@@ -369,12 +390,14 @@ void Creature::onHit(const MWWorld::Ptr& ptr, const std::map<std::string, float>
         return;
     }
 
-    if (!object.empty())
+    if (!object.empty()) {
         stats.setLastHitObject(object);
+    }
 
     for (auto& [stat, damage] : damages) {
-        if (damage < 0.001f)
+        if (damage < 0.001f) {
             continue;
+        }
 
         if (stat == "health") {
             MWMechanics::DynamicStat<float> health(getCreatureStats(ptr).getHealth());
@@ -394,24 +417,29 @@ void Creature::onHit(const MWWorld::Ptr& ptr, const std::map<std::string, float>
 
 std::unique_ptr<MWWorld::Action> Creature::activate(const MWWorld::Ptr& ptr, const MWWorld::Ptr& actor) const {
     std::unique_ptr<MWWorld::Action> werewolfAction = getWerewolfRefusalAction(actor);
-    if (werewolfAction)
+    if (werewolfAction) {
         return werewolfAction;
+    }
 
     const MWMechanics::CreatureStats& stats = getCreatureStats(ptr);
     if (stats.isDead()) {
         // by default user can loot non-fighting actors during death animation
-        if (Settings::game().mCanLootDuringDeathAnimation)
+        if (Settings::game().mCanLootDuringDeathAnimation) {
             return std::make_unique<MWWorld::ActionOpen>(ptr);
+        }
 
         // otherwise wait until death animation
-        if (stats.isDeathAnimationFinished())
+        if (stats.isDeathAnimationFinished()) {
             return std::make_unique<MWWorld::ActionOpen>(ptr);
-    } else if (!stats.getKnockedDown())
+        }
+    } else if (!stats.getKnockedDown()) {
         return std::make_unique<MWWorld::ActionTalk>(ptr);
+    }
 
     // Tribunal and some mod companions oddly enough must use open action as fallback
-    if (!getScript(ptr).empty() && ptr.getRefData().getLocals().getIntVar(getScript(ptr), "companion"))
+    if (!getScript(ptr).empty() && ptr.getRefData().getLocals().getIntVar(getScript(ptr), "companion")) {
         return std::make_unique<MWWorld::ActionOpen>(ptr);
+    }
 
     return std::make_unique<MWWorld::FailedAction>();
 }
@@ -422,10 +450,11 @@ MWWorld::ContainerStore& Creature::getContainerStore(const MWWorld::Ptr& ptr) co
 }
 
 MWWorld::InventoryStore& Creature::getInventoryStore(const MWWorld::Ptr& ptr) const {
-    if (hasInventoryStore(ptr))
+    if (hasInventoryStore(ptr)) {
         return static_cast<MWWorld::InventoryStore&>(getContainerStore(ptr));
-    else
+    } else {
         throw std::runtime_error("this creature has no inventory store");
+    }
 }
 
 bool Creature::hasInventoryStore(const MWWorld::ConstPtr& ptr) const {
@@ -445,8 +474,9 @@ bool Creature::isEssential(const MWWorld::ConstPtr& ptr) const {
 float Creature::getMaxSpeed(const MWWorld::Ptr& ptr) const {
     const MWMechanics::CreatureStats& stats = getCreatureStats(ptr);
 
-    if (stats.isParalyzed() || stats.getKnockedDown() || stats.isDead())
+    if (stats.isParalyzed() || stats.getKnockedDown() || stats.isDead()) {
         return 0.f;
+    }
 
     const GMST& gmst = getGmst();
 
@@ -456,9 +486,9 @@ float Creature::getMaxSpeed(const MWWorld::Ptr& ptr) const {
 
     float moveSpeed = NAN;
 
-    if (normalizedEncumbrance > 1.0f)
+    if (normalizedEncumbrance > 1.0f) {
         moveSpeed = 0.0f;
-    else if (canFly(ptr)
+    } else if (canFly(ptr)
         || (mageffects.getOrDefault(ESM::MagicEffect::Levitate).getMagnitude() > 0 && world->isLevitationEnabled())) {
         float flySpeed = 0.01f
             * (stats.getAttribute(ESM::Attribute::Speed).getModified()
@@ -468,10 +498,11 @@ float Creature::getMaxSpeed(const MWWorld::Ptr& ptr) const {
         flySpeed *= 1.0f - gmst.fEncumberedMoveEffect->mValue.getFloat() * normalizedEncumbrance;
         flySpeed = std::max(0.0f, flySpeed);
         moveSpeed = flySpeed;
-    } else if (world->isSwimming(ptr))
+    } else if (world->isSwimming(ptr)) {
         moveSpeed = getSwimSpeed(ptr);
-    else
+    } else {
         moveSpeed = getWalkSpeed(ptr);
+    }
 
     return moveSpeed;
 }
@@ -483,13 +514,15 @@ MWMechanics::Movement& Creature::getMovementSettings(const MWWorld::Ptr& ptr) co
 }
 
 bool Creature::hasToolTip(const MWWorld::ConstPtr& ptr) const {
-    if (!ptr.getRefData().getCustomData() || MWBase::Environment::get().getWindowManager()->isGuiMode())
+    if (!ptr.getRefData().getCustomData() || MWBase::Environment::get().getWindowManager()->isGuiMode()) {
         return true;
+    }
 
     const CreatureCustomData& customData = ptr.getRefData().getCustomData()->asCreatureCustomData();
 
-    if (customData.mCreatureStats.isDeadAndDeathAnimationFinished())
+    if (customData.mCreatureStats.isDeadAndDeathAnimationFinished()) {
         return true;
+    }
 
     const MWMechanics::AiSequence& aiSeq = customData.mCreatureStats.getAiSequence();
     return !aiSeq.isInCombat() || aiSeq.isFleeing();
@@ -502,8 +535,9 @@ MWGui::ToolTipInfo Creature::getToolTipInfo(const MWWorld::ConstPtr& ptr, std::i
     std::string_view name = getName(ptr);
     info.caption = MyGUI::TextIterator::toTagsString(MyGUI::UString(name));
 
-    if (MWBase::Environment::get().getWindowManager()->getFullHelp())
+    if (MWBase::Environment::get().getWindowManager()->getFullHelp()) {
         info.extra += MWGui::ToolTips::getMiscString(ref->mBase->mScript.getRefIdString(), "Script");
+    }
 
     return info;
 }
@@ -529,8 +563,9 @@ bool Creature::isPersistent(const MWWorld::ConstPtr& actor) const {
 
 ESM::RefId Creature::getSoundIdFromSndGen(const MWWorld::Ptr& ptr, std::string_view name) const {
     std::int32_t type = getSndGenTypeFromName(ptr, name);
-    if (type < 0)
+    if (type < 0) {
         return ESM::RefId();
+    }
 
     std::vector<const ESM::SoundGenerator*> sounds;
     std::vector<const ESM::SoundGenerator*> fallbacksounds;
@@ -542,10 +577,12 @@ ESM::RefId Creature::getSoundIdFromSndGen(const MWWorld::Ptr& ptr, std::string_v
     const MWWorld::ESMStore& store = *MWBase::Environment::get().getESMStore();
     auto sound = store.get<ESM::SoundGenerator>().begin();
     while (sound != store.get<ESM::SoundGenerator>().end()) {
-        if (type == sound->mType && !sound->mCreature.empty() && ourId == sound->mCreature)
+        if (type == sound->mType && !sound->mCreature.empty() && ourId == sound->mCreature) {
             sounds.push_back(&*sound);
-        if (type == sound->mType && sound->mCreature.empty())
+        }
+        if (type == sound->mType && sound->mCreature.empty()) {
             fallbacksounds.push_back(&*sound);
+        }
         ++sound;
     }
 
@@ -558,8 +595,9 @@ ESM::RefId Creature::getSoundIdFromSndGen(const MWWorld::Ptr& ptr, std::string_v
                     const ESM::RefId& fallbackId = !creature.mOriginal.empty() ? creature.mOriginal : creature.mId;
                     sound = store.get<ESM::SoundGenerator>().begin();
                     while (sound != store.get<ESM::SoundGenerator>().end()) {
-                        if (type == sound->mType && !sound->mCreature.empty() && fallbackId == sound->mCreature)
+                        if (type == sound->mType && !sound->mCreature.empty() && fallbackId == sound->mCreature) {
                             sounds.push_back(&*sound);
+                        }
                         ++sound;
                     }
                     break;
@@ -569,10 +607,12 @@ ESM::RefId Creature::getSoundIdFromSndGen(const MWWorld::Ptr& ptr, std::string_v
     }
 
     auto& prng = MWBase::Environment::get().getWorld()->getPrng();
-    if (!sounds.empty())
+    if (!sounds.empty()) {
         return sounds[Misc::Rng::rollDice(sounds.size(), prng)]->mSound;
-    if (!fallbacksounds.empty())
+    }
+    if (!fallbacksounds.empty()) {
         return fallbacksounds[Misc::Rng::rollDice(fallbacksounds.size(), prng)]->mSound;
+    }
 
     return ESM::RefId();
 }
@@ -606,38 +646,50 @@ bool Creature::canWalk(const MWWorld::ConstPtr& ptr) const {
 std::int32_t Creature::getSndGenTypeFromName(const MWWorld::Ptr& ptr, std::string_view name) {
     if (name == "left") {
         MWBase::World* world = MWBase::Environment::get().getWorld();
-        if (world->isFlying(ptr))
+        if (world->isFlying(ptr)) {
             return -1;
+        }
         osg::Vec3f pos(ptr.getRefData().getPosition().asVec3());
-        if (world->isUnderwater(ptr.getCell(), pos) || world->isWalkingOnWater(ptr))
+        if (world->isUnderwater(ptr.getCell(), pos) || world->isWalkingOnWater(ptr)) {
             return ESM::SoundGenerator::SwimLeft;
-        if (world->isOnGround(ptr))
+        }
+        if (world->isOnGround(ptr)) {
             return ESM::SoundGenerator::LeftFoot;
+        }
         return -1;
     }
     if (name == "right") {
         MWBase::World* world = MWBase::Environment::get().getWorld();
-        if (world->isFlying(ptr))
+        if (world->isFlying(ptr)) {
             return -1;
+        }
         osg::Vec3f pos(ptr.getRefData().getPosition().asVec3());
-        if (world->isUnderwater(ptr.getCell(), pos) || world->isWalkingOnWater(ptr))
+        if (world->isUnderwater(ptr.getCell(), pos) || world->isWalkingOnWater(ptr)) {
             return ESM::SoundGenerator::SwimRight;
-        if (world->isOnGround(ptr))
+        }
+        if (world->isOnGround(ptr)) {
             return ESM::SoundGenerator::RightFoot;
+        }
         return -1;
     }
-    if (name == "swimleft")
+    if (name == "swimleft") {
         return ESM::SoundGenerator::SwimLeft;
-    if (name == "swimright")
+    }
+    if (name == "swimright") {
         return ESM::SoundGenerator::SwimRight;
-    if (name == "moan")
+    }
+    if (name == "moan") {
         return ESM::SoundGenerator::Moan;
-    if (name == "roar")
+    }
+    if (name == "roar") {
         return ESM::SoundGenerator::Roar;
-    if (name == "scream")
+    }
+    if (name == "scream") {
         return ESM::SoundGenerator::Scream;
-    if (name == "land")
+    }
+    if (name == "land") {
         return ESM::SoundGenerator::Land;
+    }
 
     throw std::runtime_error("Unexpected soundgen type: " + std::string(name));
 }
@@ -660,22 +712,24 @@ float Creature::getSkill(const MWWorld::Ptr& ptr, ESM::RefId id) const {
 }
 
 void Creature::readAdditionalState(const MWWorld::Ptr& ptr, const ESM::ObjectState& state) const {
-    if (!state.mHasCustomState)
+    if (!state.mHasCustomState) {
         return;
+    }
 
     const ESM::CreatureState& creatureState = state.asCreatureState();
 
     if (!ptr.getRefData().getCustomData()) {
-        if (creatureState.mCreatureStats.mMissingACDT)
+        if (creatureState.mCreatureStats.mMissingACDT) {
             ensureCustomData(ptr);
-        else {
+        } else {
             // Create a CustomData, but don't fill it from ESM records (not needed)
             auto data = std::make_unique<CreatureCustomData>();
 
-            if (hasInventoryStore(ptr))
+            if (hasInventoryStore(ptr)) {
                 data->mContainerStore = std::make_unique<MWWorld::InventoryStore>();
-            else
+            } else {
                 data->mContainerStore = std::make_unique<MWWorld::ContainerStore>();
+            }
 
             MWBase::Environment::get().getWorldModel()->registerPtr(ptr);
             data->mContainerStore->setPtr(ptr);
@@ -716,11 +770,13 @@ std::int32_t Creature::getBaseGold(const MWWorld::ConstPtr& ptr) const {
 
 void Creature::respawn(const MWWorld::Ptr& ptr) const {
     const MWMechanics::CreatureStats& creatureStats = getCreatureStats(ptr);
-    if (ptr.getCellRef().getCount() > 0 && !creatureStats.isDead())
+    if (ptr.getCellRef().getCount() > 0 && !creatureStats.isDead()) {
         return;
+    }
 
-    if (!creatureStats.isDeathAnimationFinished())
+    if (!creatureStats.isDeathAnimationFinished()) {
         return;
+    }
 
     const MWWorld::Store<ESM::GameSetting>& gmst = MWBase::Environment::get().getESMStore()->get<ESM::GameSetting>();
     static const float fCorpseRespawnDelay = gmst.find("fCorpseRespawnDelay")->mValue.getFloat();
@@ -735,8 +791,9 @@ void Creature::respawn(const MWWorld::Ptr& ptr) const {
             if (ptr.getCellRef().getCount() == 0) {
                 ptr.getCellRef().setCount(1);
                 const ESM::RefId& script = getScript(ptr);
-                if (!script.empty())
+                if (!script.empty()) {
                     MWBase::Environment::get().getWorld()->getLocalScripts().add(script, ptr);
+                }
             }
 
             MWBase::Environment::get().getWorld()->removeContainerScripts(ptr);

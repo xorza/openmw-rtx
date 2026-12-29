@@ -46,8 +46,9 @@ void ESM4::Outfit::load(ESM4::Reader& reader) {
                 break;
             case ESM::fourCC("INAM"): {
                 mInventory.resize(subHdr.dataSize / sizeof(ESM::FormId32));
-                for (ESM::FormId& formId : mInventory)
+                for (ESM::FormId& formId : mInventory) {
                     reader.getFormId(formId);
+                }
                 break;
             }
             default:

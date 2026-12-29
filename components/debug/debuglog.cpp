@@ -20,50 +20,57 @@ bool Log::sWriteLevel = false;
 Log::Log(Debug::Level level)
     : mShouldLog(level <= sMinDebugLevel) {
     // No need to hold the lock if there will be no logging anyway
-    if (!mShouldLog)
+    if (!mShouldLog) {
         return;
+    }
 
     // Locks a global lock while the object is alive
     sLock.lock();
 
-    if (!sWriteLevel)
+    if (!sWriteLevel) {
         return;
+    }
 
     std::cout << static_cast<char>(level);
 }
 
 Log::~Log() {
-    if (!mShouldLog)
+    if (!mShouldLog) {
         return;
+    }
 
     std::cout << std::endl;
     sLock.unlock();
 }
 
 Log& Log::operator<<(const std::filesystem::path& rhs) {
-    if (mShouldLog)
+    if (mShouldLog) {
         std::cout << Files::pathToUnicodeString(rhs);
+    }
 
     return *this;
 }
 
 Log& Log::operator<<(const std::u8string& rhs) {
-    if (mShouldLog)
+    if (mShouldLog) {
         std::cout << Misc::StringUtils::u8StringToString(rhs);
+    }
 
     return *this;
 }
 
 Log& Log::operator<<(const std::u8string_view rhs) {
-    if (mShouldLog)
+    if (mShouldLog) {
         std::cout << Misc::StringUtils::u8StringToString(rhs);
+    }
 
     return *this;
 }
 
 Log& Log::operator<<(const char8_t* rhs) {
-    if (mShouldLog)
+    if (mShouldLog) {
         std::cout << Misc::StringUtils::u8StringToString(rhs);
+    }
 
     return *this;
 }

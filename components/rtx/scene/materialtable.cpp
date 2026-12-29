@@ -26,8 +26,9 @@ namespace
 /// coordinates on each of the mesh's, `T` the area that scale stretches by: minus infinity where the size is
 /// unknown, which asks level 0 of it.
 float offsetOf(const osg::Image* const image, const float scale) {
-    if (image == nullptr || image->s() <= 0 || image->t() <= 0)
+    if (image == nullptr || image->s() <= 0 || image->t() <= 0) {
         return -std::numeric_limits<float>::infinity();
+    }
     return 0.5f * std::log2(scale * static_cast<float>(image->s()) * static_cast<float>(image->t()));
 }
 
@@ -41,16 +42,19 @@ float stretchOf(const osg::Vec4f& transform) {
 /// diffuse's own companions at its place (`sMaterialMaps`).
 template <class Visit>
 void forEachPlacedMap(const Material& material, Visit visit) {
-    for (const MaterialMapField& map : sMaterialMaps)
-        if (map.mUnit != nullptr)
+    for (const MaterialMapField& map : sMaterialMaps) {
+        if (map.mUnit != nullptr) {
             visit(material.*map.mMap, material.*map.mUnit);
+        }
+    }
 }
 } // namespace
 
 bool MaterialTable::readsAlike(const Material& one, const Material& other) {
     // The layers are not compared: a rewrite keeps the run, which `set` asserts.
-    if (one.mEnvironment != other.mEnvironment)
+    if (one.mEnvironment != other.mEnvironment) {
         return false;
+    }
 
     // Map by map in one order, so the two walks pair each map with the other's in its place.
     std::array<std::pair<TextureIndex, float>, sMaterialMaps.size()> reads;
@@ -86,19 +90,22 @@ void MaterialTable::forEachRead(const TextureTable& textures, const Material& ma
     };
 
     forEachPlacedMap(material, [&](const TextureIndex map, const std::uint8_t unit) {
-        if (map != sNoRow)
+        if (map != sNoRow) {
             visit(map, offsetOf(imageAt(map), stretchOf(material.mUnitTransforms[unit])), sTextureLevels - 1);
+        }
     });
 
-    if (material.mEnvironment != sNoRow)
+    if (material.mEnvironment != sNoRow) {
         visit(material.mEnvironment, none, sTextureLevels - 1);
+    }
 
     for (const MaterialLayer& layer : material.mLayers.in(getLayers())) {
         const float scale = std::abs(layer.mDiffuseTransform.x() * layer.mDiffuseTransform.y());
         for (const std::uint32_t at :
             { static_cast<std::uint32_t>(layer.mDiffuse), static_cast<std::uint32_t>(layer.mNormal) }) {
-            if (at >= TextureTable::sCapacity)
+            if (at >= TextureTable::sCapacity) {
                 continue;
+            }
             const TextureIndex map(at);
 
             // The bake's level, `groundLod`: the layer's texels across the chunk along its wider axis against
@@ -124,18 +131,22 @@ void MaterialTable::moveAsk(TextureTable& textures, const TextureRead& read, con
         = before.has_value() ? std::optional(levelAsked(*before, read.mOffset, read.mCeiling)) : std::nullopt;
     const std::optional<std::size_t> now
         = after.has_value() ? std::optional(levelAsked(*after, read.mOffset, read.mCeiling)) : std::nullopt;
-    if (was == now)
+    if (was == now) {
         return;
-    if (now.has_value())
+    }
+    if (now.has_value()) {
         textures.ask(read.mSlot, *now);
-    if (was.has_value())
+    }
+    if (was.has_value()) {
         textures.unask(read.mSlot, *was);
+    }
 }
 
 void MaterialTable::askTextures(TextureTable& textures, const Material& material,
     const std::optional<std::uint8_t> before, const std::optional<std::uint8_t> after) const {
-    if (before == after)
+    if (before == after) {
         return;
+    }
 
     forEachRead(textures, material, [&](const TextureIndex slot, const float offset, const std::size_t ceiling) {
         moveAsk(textures, TextureRead{ .mSlot = slot, .mOffset = offset, .mCeiling = ceiling }, before, after);
@@ -144,8 +155,9 @@ void MaterialTable::askTextures(TextureTable& textures, const Material& material
 
 void MaterialTable::askFrames(TextureTable& textures, const Material& row, const Run frames,
     const std::optional<std::uint8_t> before, const std::optional<std::uint8_t> after) const {
-    if (before == after)
+    if (before == after) {
         return;
+    }
 
     const RowSpan<const TextureRow, TextureIndex> rows = textures.getRows();
     for (const MaterialFrame& frame : frames.in(mFramePool.getAll())) {
@@ -158,13 +170,15 @@ void MaterialTable::askFrames(TextureTable& textures, const Material& row, const
 }
 
 void MaterialTable::holdFrames(TextureTable& textures, const Run frames, const HoldTier tier) const {
-    for (const MaterialFrame& frame : frames.in(mFramePool.getAll()))
+    for (const MaterialFrame& frame : frames.in(mFramePool.getAll())) {
         textures.hold(frame.mTexture, tier);
+    }
 }
 
 void MaterialTable::dropFrames(TextureTable& textures, const Run frames, const HoldTier tier) const {
-    for (const MaterialFrame& frame : frames.in(mFramePool.getAll()))
+    for (const MaterialFrame& frame : frames.in(mFramePool.getAll())) {
         textures.drop(frame.mTexture, tier);
+    }
 }
 
 void MaterialTable::setFrames(
@@ -173,8 +187,9 @@ void MaterialTable::setFrames(
     assert(frames.size() <= sFramesMost && "more frames than a material holds ahead");
 
     const Run before = mFrames[material];
-    if (std::ranges::equal(frames, before.in(mFramePool.getAll())))
+    if (std::ranges::equal(frames, before.in(mFramePool.getAll()))) {
         return;
+    }
 
     // The new frames taken and asked before the old are given back, as `set` takes a row's: a flipbook whose
     // controller was replaced by one of the same files keeps every slot it stood in.
@@ -189,8 +204,9 @@ void MaterialTable::setFrames(
     dropFrames(textures, before, tier);
 
     mFrames[material] = after;
-    if (!before.empty())
+    if (!before.empty()) {
         mFramePool.release(before);
+    }
 }
 
 void MaterialTable::ask(TextureTable& textures, const MaterialIndex material, const std::size_t step) {
@@ -213,8 +229,9 @@ void MaterialTable::unask(TextureTable& textures, const MaterialIndex material, 
 
 bool MaterialTable::set(TextureTable& textures, MaterialIndex material, const Material& what) {
     Material& row = rowAt(material);
-    if (row == what)
+    if (row == what) {
         return false;
+    }
 
     // A rewrite keeps the row's layer run, which is what the material's chunk was given and
     // what its composite is checked against; one that named other layers would leak the run
@@ -275,8 +292,9 @@ void MaterialTable::hold(TextureTable& textures, const MaterialIndex material, c
 
 void MaterialTable::retierTextures(TextureTable& textures, const MaterialIndex material, const HoldTier before) {
     const HoldTier after = textureTierOf(material);
-    if (after == before)
+    if (after == before) {
         return;
+    }
     // The new tier held before the old is given back, so no texture passes through no hold at all.
     holdTextures(textures, rowAt(material), after);
     holdFrames(textures, mFrames[material], after);
@@ -365,8 +383,9 @@ void MaterialTable::drop(TextureTable& textures, const MaterialIndex material, c
     // A layer that covers its chunk whole has no mask, a run of nothing at whatever offset it holds.
     for (const MaterialLayer& layer : going.mLayers.in(getLayers())) {
         const Run mask = maskOf(layer);
-        if (mask.empty())
+        if (mask.empty()) {
             continue;
+        }
         mMaskRuns.release(mask);
         std::erase_if(mArrived.mMasks, [&](const ArrivedMask& arrived) { return arrived.mRun == mask; });
         mMaskDigests.erase(mask.mOffset);

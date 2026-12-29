@@ -59,11 +59,13 @@ namespace DetourNavigator
 NavMeshTileConstView asNavMeshTileConstView(const std::uint8_t* data) {
     const auto* header = reinterpret_cast<const dtMeshHeader*>(data);
 
-    if (header->magic != DT_NAVMESH_MAGIC)
+    if (header->magic != DT_NAVMESH_MAGIC) {
         throw std::logic_error("Invalid navmesh magic");
+    }
 
-    if (header->version != DT_NAVMESH_VERSION)
+    if (header->version != DT_NAVMESH_VERSION) {
         throw std::logic_error("Invalid navmesh version");
+    }
 
     // Similar code to
     // https://github.com/recastnavigation/recastnavigation/blob/c5cbd53024c8a9d8d097a4371215e3342d2fdc87/Detour/Source/DetourNavMesh.cpp#L978-L996

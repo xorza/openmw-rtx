@@ -34,8 +34,9 @@ namespace Fg
 Ctl readCtl(Files::IStreamPtr&& stream) {
     Stream ctl(std::move(stream));
 
-    if (ctl.readFileType() != FileType::Ctl)
+    if (ctl.readFileType() != FileType::Ctl) {
         throw std::runtime_error("Fg::readCtl: not a known CTL file type");
+    }
 
     Ctl result;
     result.mGeometryBasisVersion = ctl.read<std::uint32_t>(); // FIXME: assert that it is the same as EGM

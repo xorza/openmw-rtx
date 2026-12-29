@@ -114,8 +114,9 @@ TEST(SettingsMigrationTest, aLayerAheadOfTheUsersIsMigratedAsTheUsersIs) {
     const std::filesystem::path root = TestingOpenMW::currentTestDirPath();
     const std::filesystem::path player = root / "player";
     const std::filesystem::path run = root / "run";
-    for (const std::filesystem::path& folder : { player, run })
+    for (const std::filesystem::path& folder : { player, run }) {
         std::filesystem::create_directories(folder);
+    }
     std::ofstream(player / "settings.cfg") << "[RTX]\nupscale = off\n";
 
     namespace bpo = boost::program_options;

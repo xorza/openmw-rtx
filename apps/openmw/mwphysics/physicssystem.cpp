@@ -48,10 +48,12 @@
 namespace
 {
 void handleJump(const MWWorld::Ptr& ptr) {
-    if (!ptr.getClass().isActor())
+    if (!ptr.getClass().isActor()) {
         return;
-    if (ptr.getClass().getMovementSettings(ptr).mPosition[2] == 0)
+    }
+    if (ptr.getClass().getMovementSettings(ptr).mPosition[2] == 0) {
         return;
+    }
     const bool isPlayer = (ptr == MWMechanics::getPlayer());
     // Advance acrobatics and set flag for GetPCJumping
     if (isPlayer) {
@@ -123,8 +125,9 @@ PhysicsSystem::PhysicsSystem(Resource::ResourceSystem* resourceSystem, std::uniq
 PhysicsSystem::~PhysicsSystem() {
     mResourceSystem->removeResourceManager(mShapeManager.get());
 
-    if (mWaterCollisionObject)
+    if (mWaterCollisionObject) {
         mTaskScheduler->removeCollisionObject(mWaterCollisionObject.get());
+    }
 
     mTaskScheduler->releaseSharedStates();
     mHeightFields.clear();
@@ -147,27 +150,32 @@ bool PhysicsSystem::toggleDebugRendering() {
 
 void PhysicsSystem::markAsNonSolid(const MWWorld::ConstPtr& ptr) {
     auto found = mObjects.find(ptr.mRef);
-    if (found == mObjects.end())
+    if (found == mObjects.end()) {
         return;
+    }
 
     found->second->setSolid(false);
 }
 
 bool PhysicsSystem::isOnSolidGround(const MWWorld::Ptr& actor) const {
     const Actor* physactor = getActor(actor);
-    if (!physactor || !physactor->getOnGround() || !physactor->getCollisionMode())
+    if (!physactor || !physactor->getOnGround() || !physactor->getCollisionMode()) {
         return false;
+    }
 
     const auto obj = physactor->getStandingOnPtr();
-    if (obj.isEmpty())
+    if (obj.isEmpty()) {
         return true; // assume standing on terrain (which is a non-object, so not collision tracked)
+    }
 
     auto foundObj = mObjects.find(obj.mRef);
-    if (foundObj == mObjects.end())
+    if (foundObj == mObjects.end()) {
         return false;
+    }
 
-    if (!foundObj->second->isSolid())
+    if (!foundObj->second->isSolid()) {
         return false;
+    }
 
     return true;
 }
@@ -189,12 +197,13 @@ RayCastingResult PhysicsSystem::castRay(const osg::Vec3f& from, const osg::Vec3f
     for (const auto& ptr : ignore) {
         if (!ptr.isEmpty()) {
             const Actor* actor = getActor(ptr);
-            if (actor)
+            if (actor) {
                 ignoreList.push_back(actor->getCollisionObject());
-            else {
+            } else {
                 const Object* object = getObject(ptr);
-                if (object)
+                if (object) {
                     ignoreList.push_back(object->getCollisionObject());
+                }
             }
         }
     }
@@ -202,8 +211,9 @@ RayCastingResult PhysicsSystem::castRay(const osg::Vec3f& from, const osg::Vec3f
     if (!targets.empty()) {
         for (const MWWorld::Ptr& target : targets) {
             const Actor* actor = getActor(target);
-            if (actor)
+            if (actor) {
                 targetCollisionObjects.push_back(actor->getCollisionObject());
+            }
         }
     }
 
@@ -218,8 +228,9 @@ RayCastingResult PhysicsSystem::castRay(const osg::Vec3f& from, const osg::Vec3f
     if (resultCallback.hasHit()) {
         result.mHitPos = Misc::Convert::toOsg(resultCallback.m_hitPointWorld);
         result.mHitNormal = Misc::Convert::toOsg(resultCallback.m_hitNormalWorld);
-        if (auto* ptrHolder = static_cast<PtrHolder*>(resultCallback.m_collisionObject->getUserPointer()))
+        if (auto* ptrHolder = static_cast<PtrHolder*>(resultCallback.m_collisionObject->getUserPointer())) {
             result.mHitObject = ptrHolder->getPtr();
+        }
     }
     return result;
 }
@@ -241,20 +252,23 @@ RayCastingResult PhysicsSystem::castSphere(
     if (result.mHit) {
         result.mHitPos = Misc::Convert::toOsg(callback.m_hitPointWorld);
         result.mHitNormal = Misc::Convert::toOsg(callback.m_hitNormalWorld);
-        if (auto* ptrHolder = static_cast<PtrHolder*>(callback.m_hitCollisionObject->getUserPointer()))
+        if (auto* ptrHolder = static_cast<PtrHolder*>(callback.m_hitCollisionObject->getUserPointer())) {
             result.mHitObject = ptrHolder->getPtr();
+        }
     }
     return result;
 }
 
 bool PhysicsSystem::getLineOfSight(const MWWorld::ConstPtr& actor1, const MWWorld::ConstPtr& actor2) const {
-    if (actor1 == actor2)
+    if (actor1 == actor2) {
         return true;
+    }
 
     const auto it1 = mActors.find(actor1.mRef);
     const auto it2 = mActors.find(actor2.mRef);
-    if (it1 == mActors.end() || it2 == mActors.end())
+    if (it1 == mActors.end() || it2 == mActors.end()) {
         return false;
+    }
 
     return mTaskScheduler->getLineOfSight(it1->second, it2->second);
 }
@@ -271,31 +285,35 @@ bool PhysicsSystem::canMoveToWaterSurface(const MWWorld::ConstPtr& actor, const 
 
 osg::Vec3f PhysicsSystem::getHalfExtents(const MWWorld::ConstPtr& actor) const {
     const Actor* physactor = getActor(actor);
-    if (physactor)
+    if (physactor) {
         return physactor->getHalfExtents();
-    else
+    } else {
         return osg::Vec3f();
+    }
 }
 
 osg::Vec3f PhysicsSystem::getOriginalHalfExtents(const MWWorld::ConstPtr& actor) const {
-    if (const Actor* physactor = getActor(actor))
+    if (const Actor* physactor = getActor(actor)) {
         return physactor->getOriginalHalfExtents();
-    else
+    } else {
         return osg::Vec3f();
+    }
 }
 
 osg::Vec3f PhysicsSystem::getRenderingHalfExtents(const MWWorld::ConstPtr& actor) const {
     const Actor* physactor = getActor(actor);
-    if (physactor)
+    if (physactor) {
         return physactor->getRenderingHalfExtents();
-    else
+    } else {
         return osg::Vec3f();
+    }
 }
 
 osg::BoundingBox PhysicsSystem::getBoundingBox(const MWWorld::ConstPtr& object) const {
     const Object* physobject = getObject(object);
-    if (!physobject)
+    if (!physobject) {
         return osg::BoundingBox();
+    }
     btVector3 min, max;
     mTaskScheduler->getAabb(physobject->getCollisionObject(), min, max);
     return osg::BoundingBox(Misc::Convert::toOsg(min), Misc::Convert::toOsg(max));
@@ -303,10 +321,11 @@ osg::BoundingBox PhysicsSystem::getBoundingBox(const MWWorld::ConstPtr& object) 
 
 osg::Vec3f PhysicsSystem::getCollisionObjectPosition(const MWWorld::ConstPtr& actor) const {
     const Actor* physactor = getActor(actor);
-    if (physactor)
+    if (physactor) {
         return osg::Vec3f(physactor->getCollisionObjectPosition());
-    else
+    } else {
         return osg::Vec3f();
+    }
 }
 
 std::vector<ContactPoint> PhysicsSystem::getCollisionsPoints(
@@ -314,10 +333,11 @@ std::vector<ContactPoint> PhysicsSystem::getCollisionsPoints(
     btCollisionObject* me = nullptr;
 
     auto found = mObjects.find(ptr.mRef);
-    if (found != mObjects.end())
+    if (found != mObjects.end()) {
         me = found->second->getCollisionObject();
-    else
+    } else {
         return {};
+    }
 
     ContactTestResultCallback resultCallback(me);
     resultCallback.m_collisionFilterGroup = collisionGroup;
@@ -329,16 +349,18 @@ std::vector<ContactPoint> PhysicsSystem::getCollisionsPoints(
 std::vector<MWWorld::Ptr> PhysicsSystem::getCollisions(
     const MWWorld::ConstPtr& ptr, std::int32_t collisionGroup, std::int32_t collisionMask) const {
     std::vector<MWWorld::Ptr> actors;
-    for (auto& [actor, point, normal] : getCollisionsPoints(ptr, collisionGroup, collisionMask))
+    for (auto& [actor, point, normal] : getCollisionsPoints(ptr, collisionGroup, collisionMask)) {
         actors.emplace_back(actor);
+    }
     return actors;
 }
 
 Misc::WorldPosition PhysicsSystem::traceDown(
     const MWWorld::Ptr& ptr, const Misc::WorldPosition& position, float maxHeight) {
     auto found = mActors.find(ptr.mRef);
-    if (found == mActors.end())
+    if (found == mActors.end()) {
         return ptr.getRefData().getWorldPosition();
+    }
     return MovementSolver::traceDown(ptr, position, found->second.get(), mCollisionWorld.get(), maxHeight);
 }
 
@@ -350,28 +372,32 @@ void PhysicsSystem::addHeightField(const float* heights, std::int32_t x, std::in
 
 void PhysicsSystem::removeHeightField(std::int32_t x, std::int32_t y) {
     auto heightfield = mHeightFields.find(std::make_pair(x, y));
-    if (heightfield != mHeightFields.end())
+    if (heightfield != mHeightFields.end()) {
         mHeightFields.erase(heightfield);
+    }
 }
 
 const HeightField* PhysicsSystem::getHeightField(std::int32_t x, std::int32_t y) const {
     const auto heightField = mHeightFields.find(std::make_pair(x, y));
-    if (heightField == mHeightFields.end())
+    if (heightField == mHeightFields.end()) {
         return nullptr;
+    }
     return heightField->second.get();
 }
 
 void PhysicsSystem::addObject(
     const MWWorld::Ptr& ptr, VFS::Path::NormalizedView mesh, const osg::Quat& rotation, std::int32_t collisionType) {
-    if (ptr.mRef->mData.mPhysicsPostponed)
+    if (ptr.mRef->mData.mPhysicsPostponed) {
         return;
+    }
 
     const VFS::Path::Normalized animationMesh = ptr.getClass().useAnim()
         ? Misc::ResourceHelpers::correctActorModelPath(mesh, mResourceSystem->getVFS())
         : VFS::Path::Normalized(mesh);
     std::shared_ptr<Resource::BulletShapeInstance> shapeInstance = mShapeManager->getInstance(animationMesh);
-    if (!shapeInstance || !shapeInstance->mCollisionShape)
+    if (!shapeInstance || !shapeInstance->mCollisionShape) {
         return;
+    }
 
     assert(!getObject(ptr));
 
@@ -390,8 +416,9 @@ void PhysicsSystem::addObject(
     auto obj = std::make_shared<Object>(ptr, shapeInstance, rotation, collisionType, mTaskScheduler.get());
     mObjects.emplace(ptr.mRef, obj);
 
-    if (obj->isAnimated())
+    if (obj->isAnimated()) {
         mAnimatedObjects.emplace(obj.get(), false);
+    }
 }
 
 void PhysicsSystem::remove(const MWWorld::Ptr& ptr) {
@@ -406,52 +433,60 @@ void PhysicsSystem::remove(const MWWorld::Ptr& ptr) {
 
 void PhysicsSystem::removeProjectile(const std::int32_t projectileId) {
     auto foundProjectile = mProjectiles.find(projectileId);
-    if (foundProjectile != mProjectiles.end())
+    if (foundProjectile != mProjectiles.end()) {
         mProjectiles.erase(foundProjectile);
+    }
 }
 
 void PhysicsSystem::updatePtr(const MWWorld::Ptr& old, const MWWorld::Ptr& updated) {
-    if (auto foundObject = mObjects.find(old.mRef); foundObject != mObjects.end())
+    if (auto foundObject = mObjects.find(old.mRef); foundObject != mObjects.end()) {
         foundObject->second->updatePtr(updated);
-    else if (auto foundActor = mActors.find(old.mRef); foundActor != mActors.end())
+    } else if (auto foundActor = mActors.find(old.mRef); foundActor != mActors.end()) {
         foundActor->second->updatePtr(updated);
+    }
 
     for (auto& [_, actor] : mActors) {
-        if (actor->getStandingOnPtr() == old)
+        if (actor->getStandingOnPtr() == old) {
             actor->setStandingOnPtr(updated);
+        }
     }
 
     for (auto& [_, projectile] : mProjectiles) {
-        if (projectile->getCaster() == old)
+        if (projectile->getCaster() == old) {
             projectile->setCaster(updated);
+        }
     }
 }
 
 Actor* PhysicsSystem::getActor(const MWWorld::Ptr& ptr) {
     auto found = mActors.find(ptr.mRef);
-    if (found != mActors.end())
+    if (found != mActors.end()) {
         return found->second.get();
+    }
     return nullptr;
 }
 
 const Actor* PhysicsSystem::getActor(const MWWorld::ConstPtr& ptr) const {
     auto found = mActors.find(ptr.mRef);
-    if (found != mActors.end())
+    if (found != mActors.end()) {
         return found->second.get();
+    }
     return nullptr;
 }
 
 const Object* PhysicsSystem::getObject(const MWWorld::ConstPtr& ptr) const {
     auto found = mObjects.find(ptr.mRef);
-    if (found != mObjects.end())
+    if (found != mObjects.end()) {
         return found->second.get();
+    }
     return nullptr;
 }
 
 Projectile* PhysicsSystem::getProjectile(std::int32_t projectileId) const {
     auto found = mProjectiles.find(projectileId);
-    if (found != mProjectiles.end())
+    if (found != mProjectiles.end()) {
         return found->second.get();
+    }
     return nullptr;
 }
 
@@ -501,8 +536,9 @@ void PhysicsSystem::addActor(const MWWorld::Ptr& ptr, VFS::Path::NormalizedView 
         }
     }
 
-    if (!shape)
+    if (!shape) {
         return;
+    }
 
     // check if Actor should spawn above water
     const MWMechanics::MagicEffects& effects = ptr.getClass().getCreatureStats(ptr).getMagicEffects();
@@ -551,8 +587,9 @@ bool PhysicsSystem::toggleCollisionMode() {
 
 void PhysicsSystem::queueObjectMovement(const MWWorld::Ptr& ptr, const osg::Vec3f& velocity) {
     auto found = mActors.find(ptr.mRef);
-    if (found != mActors.end())
+    if (found != mActors.end()) {
         found->second->setVelocity(velocity);
+    }
 }
 
 void PhysicsSystem::clearQueuedMovement() {
@@ -567,12 +604,14 @@ void PhysicsSystem::prepareSimulation(bool willSimulate, std::vector<Simulation>
     simulations.reserve(mActors.size() + mProjectiles.size());
     const MWBase::World* world = MWBase::Environment::get().getWorld();
     for (const auto& [ref, physicActor] : mActors) {
-        if (!physicActor->isActive())
+        if (!physicActor->isActive()) {
             continue;
+        }
 
         auto ptr = physicActor->getPtr();
-        if (!ptr.getClass().isMobile(ptr))
+        if (!ptr.getClass().isMobile(ptr)) {
             continue;
+        }
 
         const MWWorld::CellStore& cell = *ptr.getCell();
         const auto& stats = ptr.getClass().getCreatureStats(ptr);
@@ -582,8 +621,9 @@ void PhysicsSystem::prepareSimulation(bool willSimulate, std::vector<Simulation>
         bool waterCollision = false;
         if (cell.getCell()->hasWater()) {
             waterlevel = cell.getWaterLevel();
-            if (physicActor->getCollisionMode())
+            if (physicActor->getCollisionMode()) {
                 waterCollision = static_cast<bool>(effects.getOrDefault(ESM::MagicEffect::WaterWalking).getMagnitude());
+            }
         }
 
         physicActor->setCanWaterWalk(waterCollision);
@@ -600,8 +640,9 @@ void PhysicsSystem::prepareSimulation(bool willSimulate, std::vector<Simulation>
             physicActor, ActorFrameData{ *physicActor, inert, waterCollision, slowFall, waterlevel, isPlayer } });
 
         // if the simulation will run, a jump request will be fulfilled. Update mechanics accordingly.
-        if (willSimulate)
+        if (willSimulate) {
             handleJump(ptr);
+        }
     }
 
     for (const auto& [id, projectile] : mProjectiles) {
@@ -626,9 +667,9 @@ void PhysicsSystem::stepSimulation(float dt, bool skipSimulation, Misc::FrameClo
 
     mTimeAccum += dt;
 
-    if (skipSimulation)
+    if (skipSimulation) {
         mTaskScheduler->resetSimulation(mActors);
-    else {
+    } else {
         std::vector<Simulation>& simulations = mSimulations[mSimulationsCounter++ % mSimulations.size()];
         prepareSimulation(mTimeAccum >= mPhysicsDt, simulations);
         // modifies mTimeAccum
@@ -643,51 +684,61 @@ void PhysicsSystem::moveActors() {
     // copy new ptr position in temporary vector. player is handled separately as its movement might change active
     // cell.
     mActorsPositions.clear();
-    if (!mActors.empty())
+    if (!mActors.empty()) {
         mActorsPositions.reserve(mActors.size() - 1);
+    }
     for (const auto& [ptr, physicActor] : mActors) {
-        if (physicActor.get() == player)
+        if (physicActor.get() == player) {
             continue;
+        }
         mActorsPositions.emplace_back(physicActor->getPtr(), physicActor->getSimulationPosition());
     }
 
-    for (const auto& [ptr, pos] : mActorsPositions)
+    for (const auto& [ptr, pos] : mActorsPositions) {
         world->moveObject(ptr, pos, false, false);
+    }
 
-    if (player != nullptr)
+    if (player != nullptr) {
         world->moveObject(player->getPtr(), player->getSimulationPosition(), false, false);
+    }
 }
 
 void PhysicsSystem::updateAnimatedCollisionShape(const MWWorld::Ptr& object) {
     auto found = mObjects.find(object.mRef);
-    if (found != mObjects.end())
-        if (found->second->animateCollisionShapes(mGetNodeTransformRelativeToBase))
+    if (found != mObjects.end()) {
+        if (found->second->animateCollisionShapes(mGetNodeTransformRelativeToBase)) {
             mTaskScheduler->updateSingleAabb(found->second);
+        }
+    }
 }
 
 void PhysicsSystem::debugDraw() {
-    if (mDebugDrawEnabled)
+    if (mDebugDrawEnabled) {
         mTaskScheduler->debugDraw();
+    }
 }
 
 bool PhysicsSystem::isActorStandingOn(const MWWorld::Ptr& actor, const MWWorld::ConstPtr& object) const {
     const auto physActor = mActors.find(actor.mRef);
-    if (physActor != mActors.end())
+    if (physActor != mActors.end()) {
         return physActor->second->getStandingOnPtr() == object;
+    }
     return false;
 }
 
 void PhysicsSystem::getActorsStandingOn(const MWWorld::ConstPtr& object, std::vector<MWWorld::Ptr>& out) const {
     for (const auto& [_, actor] : mActors) {
-        if (actor->getStandingOnPtr() == object)
+        if (actor->getStandingOnPtr() == object) {
             out.emplace_back(actor->getPtr());
+        }
     }
 }
 
 bool PhysicsSystem::isObjectCollidingWith(const MWWorld::ConstPtr& object, ScriptedCollisionType type) const {
     auto found = mObjects.find(object.mRef);
-    if (found != mObjects.end())
+    if (found != mObjects.end()) {
         return found->second->collidedWith(type);
+    }
     return false;
 }
 
@@ -738,8 +789,9 @@ void PhysicsSystem::updateWater() {
 bool PhysicsSystem::isAreaOccupiedByOtherActor(
     const MWWorld::LiveCellRefBase* actor, const osg::Vec3f& position, const float radius) const {
     const btCollisionObject* ignoredObject = nullptr;
-    if (const auto it = mActors.find(actor); it != mActors.end())
+    if (const auto it = mActors.find(actor); it != mActors.end()) {
         ignoredObject = it->second->getCollisionObject();
+    }
     const btVector3 bulletPosition = Misc::Convert::toBullet(position);
     const btVector3 aabbMin = bulletPosition - btVector3(radius, radius, radius);
     const btVector3 aabbMax = bulletPosition + btVector3(radius, radius, radius);
@@ -758,8 +810,9 @@ void PhysicsSystem::reportStats(std::uint32_t frameNumber, Misc::FrameStats& sta
 }
 
 void PhysicsSystem::reportCollision(const btVector3& position, const btVector3& normal) {
-    if (mDebugDrawEnabled)
+    if (mDebugDrawEnabled) {
         mDebugDrawer->drawContactPoint(position, normal, 0, 0, btVector3(1, 0, 0));
+    }
 }
 
 ActorFrameData::ActorFrameData(

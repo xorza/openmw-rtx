@@ -49,8 +49,9 @@ std::string nameOf(const bpo::value_semantic* semantic) {
 TEST(RtxNumberValueTest, aNumberIsTheWholeTextOrNothing) {
     EXPECT_EQ(numberOf<double>("1.5"), 1.5);
     EXPECT_EQ(numberOf<double>("-2e3"), -2000.0);
-    for (const std::string_view spelled : { "1.5x", "1e", "0x10", " 1", "1 ", "inf", "nan", "" })
+    for (const std::string_view spelled : { "1.5x", "1e", "0x10", " 1", "1 ", "inf", "nan", "" }) {
         EXPECT_EQ(numberOf<double>(spelled), std::nullopt) << spelled;
+    }
 
     EXPECT_EQ(numberOf<std::int32_t>("42"), 42);
     EXPECT_EQ(numberOf<std::int32_t>("42px"), std::nullopt);
@@ -66,8 +67,9 @@ TEST(RtxNumberValueTest, aNumberIsTheWholeTextFiniteAndInsideItsRange) {
     EXPECT_EQ(read, 0.25f);
     EXPECT_EQ(readOne(number(between(0.0f, 1.0f)), "1", read), "") << "a closed end is in";
 
-    for (const char* refused : { "nan", "inf", "5", "-0.5", "0.5x", " 0.5", "+0.5", "" })
+    for (const char* refused : { "nan", "inf", "5", "-0.5", "0.5x", " 0.5", "+0.5", "" }) {
         EXPECT_NE(readOne(number(between(0.0f, 1.0f)), refused, read), "") << refused;
+    }
     EXPECT_EQ(
         readOne(number(between(0.0f, 1.0f)), "5", read), "the argument ('5') for option '--x' is not a number 0..1");
 

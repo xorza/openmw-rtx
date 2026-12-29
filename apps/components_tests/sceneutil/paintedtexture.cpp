@@ -74,8 +74,9 @@ TEST(SceneUtilPaintedTextureTest, aReaderTooFarBehindIsHandedTheWholePicture) {
     osg::ref_ptr<PaintedTexture> texture = new PaintedTexture(image);
 
     // Nine one-texel paints along the bottom row, at x = 0 to 8.
-    for (std::int32_t x = 0; x < 9; ++x)
+    for (std::int32_t x = 0; x < 9; ++x) {
         texture->paint(ImageRegion{ x, 0, 1, 1 });
+    }
 
     EXPECT_EQ(texture->since(0).mRegion, texture->whole()) << "nine back is past the eight remembered";
     EXPECT_EQ(texture->since(1).mRegion, (ImageRegion{ 1, 0, 8, 1 })) << "eight back is the last eight";

@@ -11,8 +11,9 @@ namespace
 {
 QString getStyleSheetPath() {
     QString qssPath(":/dark/dark_win10.qss");
-    if (QOperatingSystemVersion::current() >= QOperatingSystemVersion::Windows11)
+    if (QOperatingSystemVersion::current() >= QOperatingSystemVersion::Windows11) {
         qssPath = ":/dark/dark_win11.qss";
+    }
 
     return qssPath;
 }
@@ -46,8 +47,9 @@ void Application::followSystemLook() {
 }
 
 void Application::updateStyle(bool isDark) {
-    if (mInitialStyle != "windowsvista")
+    if (mInitialStyle != "windowsvista") {
         return;
+    }
 
     if (isDark) {
         mCurrentStyle = "windows";
@@ -69,8 +71,9 @@ void Application::updateStyle(bool isDark) {
 
 bool Application::darkModeTurned() {
     const bool isDark = systemIsDark();
-    if (isDark == mDarkMode)
+    if (isDark == mDarkMode) {
         return false;
+    }
     mDarkMode = isDark;
     return true;
 }

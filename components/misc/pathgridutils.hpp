@@ -25,8 +25,9 @@ inline float distanceSquared(const ESM::Pathgrid::Point& point, const osg::Vec3f
 // NOTE: pos is expected to be in local coordinates, as is grid->mPoints
 //
 inline std::size_t getClosestPoint(const ESM::Pathgrid& grid, const osg::Vec3f& pos) {
-    if (grid.mPoints.empty())
+    if (grid.mPoints.empty()) {
         throw std::invalid_argument("Pathgrid has no points");
+    }
 
     float minDistance = distanceSquared(grid.mPoints[0], pos);
     std::size_t closestIndex = 0;

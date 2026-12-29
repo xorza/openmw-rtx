@@ -39,8 +39,9 @@ public:
 
 private:
     static MyGUI::ILayer* at(std::size_t index) {
-        if (index >= count())
+        if (index >= count()) {
             throw std::logic_error("Invalid layer index");
+        }
         return MyGUI::LayerManager::getInstance().getLayer(index);
     }
 

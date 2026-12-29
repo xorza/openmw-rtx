@@ -11,25 +11,30 @@ namespace L10n
 
 void Manager::setPreferredLocales(const std::vector<std::string>& langs, bool gmstHasPriority) {
     mPreferredLocales.clear();
-    if (gmstHasPriority)
+    if (gmstHasPriority) {
         mPreferredLocales.push_back(icu::Locale("gmst"));
+    }
     std::set<std::string_view, std::less<>> langSet;
     for (const auto& lang : langs) {
-        if (langSet.contains(lang))
+        if (langSet.contains(lang)) {
             continue;
+        }
         langSet.insert(lang);
         mPreferredLocales.push_back(icu::Locale(lang.c_str()));
     }
-    if (!gmstHasPriority)
+    if (!gmstHasPriority) {
         mPreferredLocales.push_back(icu::Locale("gmst"));
+    }
     {
         Log msg(Debug::Info);
         msg << "Preferred locales:";
-        for (const icu::Locale& l : mPreferredLocales)
+        for (const icu::Locale& l : mPreferredLocales) {
             msg << " " << l.getName();
+        }
     }
-    for (auto& [key, context] : mCache)
+    for (auto& [key, context] : mCache) {
         updateContext(std::get<0>(key), *context);
+    }
 }
 
 void Manager::readLangData(std::string_view name, MessageBundles& ctx, const icu::Locale& lang) {
@@ -42,8 +47,9 @@ void Manager::readLangData(std::string_view name, MessageBundles& ctx, const icu
 
     const Files::IStreamPtr stream = mVFS->find(path);
 
-    if (stream == nullptr)
+    if (stream == nullptr) {
         return;
+    }
 
     try {
         ctx.load(*stream, lang);
@@ -58,20 +64,24 @@ void Manager::updateContext(std::string_view name, MessageBundles& ctx) {
     std::int32_t localeCount = 0;
     bool fallbackLocaleInPreferred = false;
     for (const icu::Locale& loc : ctx.getPreferredLocales()) {
-        if (!ctx.isLoaded(loc))
+        if (!ctx.isLoaded(loc)) {
             readLangData(name, ctx, loc);
+        }
         if (ctx.isLoaded(loc)) {
             localeCount++;
             Log(Debug::Verbose) << "Language file \"l10n/" << name << "/" << loc.getName() << ".yaml\" is enabled";
-            if (loc == ctx.getFallbackLocale())
+            if (loc == ctx.getFallbackLocale()) {
                 fallbackLocaleInPreferred = true;
+            }
         }
     }
-    if (!ctx.isLoaded(ctx.getFallbackLocale()))
+    if (!ctx.isLoaded(ctx.getFallbackLocale())) {
         readLangData(name, ctx, ctx.getFallbackLocale());
-    if (ctx.isLoaded(ctx.getFallbackLocale()) && !fallbackLocaleInPreferred)
+    }
+    if (ctx.isLoaded(ctx.getFallbackLocale()) && !fallbackLocaleInPreferred) {
         Log(Debug::Verbose) << "Fallback language file \"l10n/" << name << "/" << ctx.getFallbackLocale().getName()
                             << ".yaml\" is enabled";
+    }
 
     if (localeCount == 0) {
         Log(Debug::Warning) << "No language files for the preferred languages found in \"l10n/" << name << "\"";
@@ -82,15 +92,18 @@ std::shared_ptr<const MessageBundles> Manager::getContext(
     std::string_view contextName, const std::string& fallbackLocaleName) {
     std::tuple<std::string_view, std::string_view> key(contextName, fallbackLocaleName);
     auto it = mCache.find(key);
-    if (it != mCache.end())
+    if (it != mCache.end()) {
         return it->second;
+    }
     auto allowedChar
         = [](char c) { return (c >= 'A' && c <= 'Z') || (c >= 'a' && c <= 'z') || (c >= '0' && c <= '9') || c == '_'; };
     bool valid = !contextName.empty();
-    for (char c : contextName)
+    for (char c : contextName) {
         valid = valid && allowedChar(c);
-    if (!valid)
+    }
+    if (!valid) {
         throw std::runtime_error("Invalid l10n context name: " + std::string(contextName));
+    }
     icu::Locale fallbackLocale(fallbackLocaleName.c_str());
     std::shared_ptr<MessageBundles> ctx = std::make_shared<MessageBundles>(mPreferredLocales, fallbackLocale);
     ctx->setGmstLoader(mGmstLoader);

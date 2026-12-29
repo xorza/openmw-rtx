@@ -23,14 +23,16 @@ TEST(RtxReleasedTest, aTakeHandsOverWhatWasKeptAndTheSinkKeepsItsRoom) {
     EXPECT_TRUE(released.take().empty());
 
     std::vector<osg::ref_ptr<osg::Node>> nodes;
-    for (std::int32_t at = 0; at < 100; ++at)
+    for (std::int32_t at = 0; at < 100; ++at) {
         released.keep(nodes.emplace_back(new osg::Node));
+    }
     const std::vector<osg::ref_ptr<const osg::Referenced>> busy = released.take();
     EXPECT_EQ(busy.size(), 100u);
     EXPECT_EQ(busy.capacity(), 100u);
     EXPECT_TRUE(released.isEmpty());
-    for (std::size_t at = 0; at < nodes.size(); ++at)
+    for (std::size_t at = 0; at < nodes.size(); ++at) {
         EXPECT_EQ(busy[at].get(), nodes[at].get());
+    }
     EXPECT_EQ(nodes.front()->referenceCount(), 2) << "the node and the buffer, and the sink holds none";
 
     released.keep(nodes.front());

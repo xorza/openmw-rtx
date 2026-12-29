@@ -35,12 +35,14 @@ void decodeBc3Alpha(const std::span<const std::byte, 8> alpha, BlockAlpha& into)
     const auto second = std::to_integer<std::uint32_t>(alpha[1]);
 
     std::array<std::uint8_t, 8> palette{ static_cast<std::uint8_t>(first), static_cast<std::uint8_t>(second) };
-    if (first > second)
-        for (std::uint32_t i = 1; i < 7; ++i)
+    if (first > second) {
+        for (std::uint32_t i = 1; i < 7; ++i) {
             palette[i + 1] = static_cast<std::uint8_t>(((7 - i) * first + i * second + 3) / 7);
-    else {
-        for (std::uint32_t i = 1; i < 5; ++i)
+        }
+    } else {
+        for (std::uint32_t i = 1; i < 5; ++i) {
             palette[i + 1] = static_cast<std::uint8_t>(((5 - i) * first + i * second + 2) / 5);
+        }
 
         palette[6] = 0;
         palette[7] = 255;
@@ -48,11 +50,13 @@ void decodeBc3Alpha(const std::span<const std::byte, 8> alpha, BlockAlpha& into)
 
     // Forty-eight bits, little-endian across the six bytes that follow the endpoints.
     std::uint64_t indices = 0;
-    for (std::size_t i = 0; i < 6; ++i)
+    for (std::size_t i = 0; i < 6; ++i) {
         indices |= std::to_integer<std::uint64_t>(alpha[2 + i]) << (i * 8);
+    }
 
-    for (std::size_t texel = 0; texel < into.size(); ++texel)
+    for (std::size_t texel = 0; texel < into.size(); ++texel) {
         into[texel] = palette[(indices >> (texel * 3)) & 0x7u];
+    }
 }
 
 namespace
@@ -77,9 +81,11 @@ void decodeFourColours(const std::span<const std::byte, 8> colour, Block& into) 
         palette[3][channel] = (c0[channel] + 2 * c1[channel]) / 3;
     }
     const std::uint32_t indices = byteAt(4) | (byteAt(5) << 8) | (byteAt(6) << 16) | (byteAt(7) << 24);
-    for (std::size_t texel = 0; texel < 16; ++texel)
-        for (std::size_t channel = 0; channel < 3; ++channel)
+    for (std::size_t texel = 0; texel < 16; ++texel) {
+        for (std::size_t channel = 0; channel < 3; ++channel) {
             into[texel * 4 + channel] = static_cast<std::uint8_t>(palette[(indices >> (2 * texel)) & 3][channel]);
+        }
+    }
 }
 
 /// A block of eight bytes of alpha and eight of colour, as BC2 and BC3 both lay it, its alpha read by
@@ -89,8 +95,9 @@ void decodeColourUnderAlpha(const std::span<const std::byte, 16> block, Block& i
     decodeFourColours(block.last<8>(), into);
     BlockAlpha alpha;
     decodeAlpha(block.first<8>(), alpha);
-    for (std::size_t texel = 0; texel < alpha.size(); ++texel)
+    for (std::size_t texel = 0; texel < alpha.size(); ++texel) {
         into[texel * 4 + 3] = alpha[texel];
+    }
 }
 
 /// One block of `format` into sixteen texels; false for a format this does not decode. `block` is as long as
@@ -137,29 +144,34 @@ bool decodeBlock(const TextureFormat format, const std::span<const std::byte> bl
 bool decodeBlocks(const TextureFormat format, const std::span<const std::byte> blocks, const std::uint32_t width,
     const std::uint32_t height, const std::span<std::uint8_t> into) {
     // A level of no texels has no first block to tell the format by.
-    if (format == TextureFormat::Unnamed || width == 0 || height == 0)
+    if (format == TextureFormat::Unnamed || width == 0 || height == 0) {
         return false;
+    }
     const std::uint32_t across = (width + 3) / 4;
     const std::uint32_t down = (height + 3) / 4;
     const TexelLayout layout = layoutOf(format);
     const std::size_t blockBytes = layout.mBytes;
     if (layout.mSide != 4 || blocks.size() < layout.levelBytes(width, height)
-        || into.size() < std::size_t{ width } * height * 4)
+        || into.size() < std::size_t{ width } * height * 4) {
         return false;
+    }
 
     Block texels{};
-    for (std::uint32_t by = 0; by < down; ++by)
+    for (std::uint32_t by = 0; by < down; ++by) {
         for (std::uint32_t bx = 0; bx < across; ++bx) {
             // A format this does not decode is refused at the level's first block, before a texel is written.
             if (!decodeBlock(
-                    format, blocks.subspan((std::size_t{ by } * across + bx) * blockBytes, blockBytes), texels))
+                    format, blocks.subspan((std::size_t{ by } * across + bx) * blockBytes, blockBytes), texels)) {
                 return false;
+            }
             const std::uint32_t columns = std::min(4u, width - bx * 4);
-            for (std::uint32_t row = 0; row < 4 && by * 4 + row < height; ++row)
+            for (std::uint32_t row = 0; row < 4 && by * 4 + row < height; ++row) {
                 std::memcpy(
                     into.data() + ((std::size_t{ by } * 4 + row) * width + static_cast<std::size_t>(bx) * 4) * 4,
                     texels.data() + std::size_t{ row } * 16, std::size_t{ columns } * 4);
+            }
         }
+    }
     return true;
 }
 } // namespace Rtx

@@ -25,25 +25,30 @@ AiPursue::AiPursue(const ESM::AiSequence::AiPursue* pursue) {
 
 bool AiPursue::execute(
     const MWWorld::Ptr& actor, CharacterController& characterController, AiState& state, float duration) {
-    if (actor.getClass().getCreatureStats(actor).isDead())
+    if (actor.getClass().getCreatureStats(actor).isDead()) {
         return true;
+    }
 
     const MWWorld::Ptr target = getTarget(); // The target to follow
 
     // Stop if the target doesn't exist
     if (target.isEmpty() || !target.getCellRef().getCount() || !target.getRefData().isEnabled()
-        || !target.getRefData().getBaseNode())
+        || !target.getRefData().getBaseNode()) {
         return true;
+    }
 
     if (isTargetMagicallyHidden(target)
-        && !MWBase::Environment::get().getMechanicsManager()->awarenessCheck(target, actor, false))
+        && !MWBase::Environment::get().getMechanicsManager()->awarenessCheck(target, actor, false)) {
         return false;
+    }
 
-    if (target.getClass().getCreatureStats(target).isDead())
+    if (target.getClass().getCreatureStats(target).isDead()) {
         return true;
+    }
 
-    if (target.getClass().getNpcStats(target).getBounty() <= 0)
+    if (target.getClass().getNpcStats(target).getBounty() <= 0) {
         return true;
+    }
 
     actor.getClass().getCreatureStats(actor).setDrawState(DrawState::Nothing);
 
@@ -59,8 +64,9 @@ bool AiPursue::execute(
         && std::abs(dest.z() - actorPos.z()) < pathTolerance;
 
     if (reached) {
-        if (!MWBase::Environment::get().getWorld()->getLOS(target, actor))
+        if (!MWBase::Environment::get().getWorld()->getLOS(target, actor)) {
             return false;
+        }
         MWBase::Environment::get().getWindowManager()->pushGuiMode(
             MWGui::GM_Dialogue, actor); // Arrest player when reached
         return true;

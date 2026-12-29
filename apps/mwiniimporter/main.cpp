@@ -48,8 +48,9 @@ int main(std::int32_t argc, char* argv[]) {
         // The command line as UTF-8, which `argv` is not on Windows, and without the program's name, as the parser
         // takes it.
         std::vector<std::string> arguments = Platform::Process::commandLine(argc, argv);
-        if (!arguments.empty())
+        if (!arguments.empty()) {
             arguments.erase(arguments.begin());
+        }
         bpo::parsed_options parsed = bpo::command_line_parser(arguments).options(desc).positional(positionalDesc).run();
         bpo::store(parsed, vm);
 
@@ -83,8 +84,9 @@ int main(std::int32_t argc, char* argv[]) {
             std::cerr << "ini file does not exist" << std::endl;
             return -3;
         }
-        if (!std::filesystem::exists(cfgFile))
+        if (!std::filesystem::exists(cfgFile)) {
             std::cerr << "cfg file does not exist" << std::endl;
+        }
 
         MwIniImporter importer;
         importer.setVerbose(vm.contains("verbose"));
@@ -93,9 +95,9 @@ int main(std::int32_t argc, char* argv[]) {
 
         // Font encoding settings
         std::string encoding;
-        if (vm["encoding"].defaulted() && cfg.contains("encoding") && !cfg["encoding"].empty())
+        if (vm["encoding"].defaulted() && cfg.contains("encoding") && !cfg["encoding"].empty()) {
             encoding = cfg["encoding"].back();
-        else {
+        } else {
             encoding = vm["encoding"].as<std::string>();
             cfg["encoding"] = { encoding };
         }

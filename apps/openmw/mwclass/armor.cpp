@@ -88,11 +88,12 @@ std::pair<std::vector<std::int32_t>, bool> Armor::getEquipmentSlots(const MWWorl
         { ESM::Armor::LBracer, MWWorld::InventoryStore::Slot_LeftGauntlet },
         { ESM::Armor::RBracer, MWWorld::InventoryStore::Slot_RightGauntlet } };
 
-    for (auto entry : sMapping)
+    for (auto entry : sMapping) {
         if (entry[0] == ref->mBase->mData.mType) {
             slots.push_back((entry[1]));
             break;
         }
+    }
 
     return std::make_pair(slots, false);
 }
@@ -106,8 +107,9 @@ ESM::RefId Armor::getEquipmentSkill(const MWWorld::ConstPtr& ptr, bool useLuaInt
             const_cast<MWWorld::LiveCellRefBase*>(ptr.mRef), const_cast<MWWorld::CellStore*>(ptr.mCell));
         auto res = MWLua::LocalScripts::callPlayerInterface<std::string>(
             "Combat", "getArmorSkill", MWLua::LObject(mutablePtr));
-        if (res)
+        if (res) {
             return ESM::RefId::deserializeText(res.value());
+        }
     }
 
     // Fallback to the old engine implementation when actors don't have their scripts attached yet.
@@ -148,8 +150,9 @@ ESM::RefId Armor::getEquipmentSkill(const MWWorld::ConstPtr& ptr, bool useLuaInt
             break;
     }
 
-    if (typeGmst.empty())
+    if (typeGmst.empty()) {
         return {};
+    }
 
     const MWWorld::Store<ESM::GameSetting>& gmst = MWBase::Environment::get().getESMStore()->get<ESM::GameSetting>();
 
@@ -157,14 +160,17 @@ ESM::RefId Armor::getEquipmentSkill(const MWWorld::ConstPtr& ptr, bool useLuaInt
 
     float epsilon = 0.0005f;
 
-    if (ref->mBase->mData.mWeight <= iWeight * gmst.find("fLightMaxMod")->mValue.getFloat() + epsilon)
+    if (ref->mBase->mData.mWeight <= iWeight * gmst.find("fLightMaxMod")->mValue.getFloat() + epsilon) {
         return ESM::Skill::LightArmor;
+    }
 
-    if (ref->mBase->mData.mWeight <= iWeight * gmst.find("fMedMaxMod")->mValue.getFloat() + epsilon)
+    if (ref->mBase->mData.mWeight <= iWeight * gmst.find("fMedMaxMod")->mValue.getFloat() + epsilon) {
         return ESM::Skill::MediumArmor;
+    }
 
-    else
+    else {
         return ESM::Skill::HeavyArmor;
+    }
 }
 
 std::int32_t Armor::getValue(const MWWorld::ConstPtr& ptr) const {
@@ -179,12 +185,13 @@ const ESM::RefId& Armor::getUpSoundId(const MWWorld::ConstPtr& ptr) const {
     static const ESM::RefId mediumUp = ESM::RefId::stringRefId("Item Armor Medium Up");
     static const ESM::RefId heavyUp = ESM::RefId::stringRefId("Item Armor Heavy Up");
 
-    if (es == ESM::Skill::LightArmor)
+    if (es == ESM::Skill::LightArmor) {
         return lightUp;
-    else if (es == ESM::Skill::MediumArmor)
+    } else if (es == ESM::Skill::MediumArmor) {
         return mediumUp;
-    else
+    } else {
         return heavyUp;
+    }
 }
 
 const ESM::RefId& Armor::getDownSoundId(const MWWorld::ConstPtr& ptr) const {
@@ -192,12 +199,13 @@ const ESM::RefId& Armor::getDownSoundId(const MWWorld::ConstPtr& ptr) const {
     static const ESM::RefId lightDown = ESM::RefId::stringRefId("Item Armor Light Down");
     static const ESM::RefId mediumDown = ESM::RefId::stringRefId("Item Armor Medium Down");
     static const ESM::RefId heavyDown = ESM::RefId::stringRefId("Item Armor Heavy Down");
-    if (es == ESM::Skill::LightArmor)
+    if (es == ESM::Skill::LightArmor) {
         return lightDown;
-    else if (es == ESM::Skill::MediumArmor)
+    } else if (es == ESM::Skill::MediumArmor) {
         return mediumDown;
-    else
+    } else {
         return heavyDown;
+    }
 }
 
 VFS::Path::NormalizedView Armor::getInventoryIcon(const MWWorld::ConstPtr& ptr) const {
@@ -222,16 +230,18 @@ MWGui::ToolTipInfo Armor::getToolTipInfo(const MWWorld::ConstPtr& ptr, std::int3
         // no type
     } else {
         const ESM::RefId armorType = getEquipmentSkill(ptr, true);
-        if (armorType == ESM::Skill::LightArmor)
+        if (armorType == ESM::Skill::LightArmor) {
             typeText = "#{sLight}";
-        else if (armorType == ESM::Skill::MediumArmor)
+        } else if (armorType == ESM::Skill::MediumArmor) {
             typeText = "#{sMedium}";
-        else if (armorType == ESM::Skill::HeavyArmor)
+        } else if (armorType == ESM::Skill::HeavyArmor) {
             typeText = "#{sHeavy}";
+        }
         // For other skills, just subtitute the skill name
         // Normally you would never see this case, but modding allows getEquipmentSkill() to return any skill.
-        else
+        else {
             typeText = "#{sSkill" + armorType.toString() + "}";
+        }
     }
 
     text += "\n#{sArmorRating}: "
@@ -256,8 +266,9 @@ MWGui::ToolTipInfo Armor::getToolTipInfo(const MWWorld::ConstPtr& ptr, std::int3
     }
 
     info.enchant = ref->mBase->mEnchant;
-    if (!info.enchant.empty())
+    if (!info.enchant.empty()) {
         info.remainingEnchantCharge = static_cast<std::int32_t>(ptr.getCellRef().getEnchantmentCharge());
+    }
 
     info.text = std::move(text);
 
@@ -291,8 +302,9 @@ float Armor::getSkillAdjustedArmorRating(
             const_cast<MWWorld::LiveCellRefBase*>(ptr.mRef), const_cast<MWWorld::CellStore*>(ptr.mCell));
         auto res = MWLua::LocalScripts::callPlayerInterface<float>(
             "Combat", "getSkillAdjustedArmorRating", MWLua::LObject(mutablePtr), MWLua::LObject(actor));
-        if (res)
+        if (res) {
             return res.value();
+        }
     }
 
     // Fallback to the old engine implementation when actors don't have their scripts attached yet.
@@ -308,24 +320,27 @@ float Armor::getSkillAdjustedArmorRating(
                                        .find("iBaseArmorSkill")
                                        ->mValue.getInteger();
 
-    if (ref->mBase->mData.mWeight == 0)
+    if (ref->mBase->mData.mWeight == 0) {
         return static_cast<float>(ref->mBase->mData.mArmor);
-    else
+    } else {
         return static_cast<float>(ref->mBase->mData.mArmor) * armorSkill / static_cast<float>(iBaseArmorSkill);
+    }
 }
 
 std::pair<std::int32_t, std::string_view> Armor::canBeEquipped(
     const MWWorld::ConstPtr& ptr, const MWWorld::Ptr& npc) const {
     const MWWorld::InventoryStore& invStore = npc.getClass().getInventoryStore(npc);
 
-    if (getItemHealth(ptr) == 0)
+    if (getItemHealth(ptr) == 0) {
         return { 0, "#{sInventoryMessage1}" };
+    }
 
     // slots that this item can be equipped in
     std::pair<std::vector<std::int32_t>, bool> slots = getEquipmentSlots(ptr);
 
-    if (slots.first.empty())
+    if (slots.first.empty()) {
         return { 0, {} };
+    }
 
     if (npc.getClass().isNpc()) {
         const ESM::RefId& npcRace = npc.get<ESM::NPC>()->mBase->mRace;
@@ -336,10 +351,12 @@ std::pair<std::int32_t, std::string_view> Armor::canBeEquipped(
             std::vector<ESM::PartReference> parts = ptr.get<ESM::Armor>()->mBase->mParts.mParts;
 
             for (auto& part : parts) {
-                if (part.mPart == ESM::PRT_Head)
+                if (part.mPart == ESM::PRT_Head) {
                     return { 0, "#{sNotifyMessage13}" };
-                if (part.mPart == ESM::PRT_LFoot || part.mPart == ESM::PRT_RFoot)
+                }
+                if (part.mPart == ESM::PRT_LFoot || part.mPart == ESM::PRT_RFoot) {
                     return { 0, "#{sNotifyMessage14}" };
+                }
             }
         }
     }
@@ -350,8 +367,9 @@ std::pair<std::int32_t, std::string_view> Armor::canBeEquipped(
             MWWorld::ConstContainerStoreIterator weapon = invStore.getSlot(MWWorld::InventoryStore::Slot_CarriedRight);
             if (weapon != invStore.end() && weapon->getType() == ESM::Weapon::sRecordId) {
                 const MWWorld::LiveCellRef<ESM::Weapon>* ref = weapon->get<ESM::Weapon>();
-                if (MWMechanics::getWeaponType(ref->mBase->mData.mType)->mFlags & ESM::WeaponType::TwoHanded)
+                if (MWMechanics::getWeaponType(ref->mBase->mData.mType)->mFlags & ESM::WeaponType::TwoHanded) {
                     return { 3, {} };
+                }
             }
 
             return { 1, {} };

@@ -39,8 +39,9 @@ class TestErrorHandler : public Compiler::ErrorHandler
     std::vector<std::pair<std::string, Compiler::TokenLoc>> mErrors;
 
     void report(const std::string& message, const Compiler::TokenLoc& loc, Compiler::ErrorHandler::Type type) override {
-        if (type == Compiler::ErrorHandler::ErrorMessage)
+        if (type == Compiler::ErrorHandler::ErrorMessage) {
             mErrors.emplace_back(message, loc);
+        }
     }
 
     void report(const std::string& message, Compiler::ErrorHandler::Type type) override { report(message, {}, type); }
@@ -62,15 +63,17 @@ class LocalVariables
 
     template <class T>
     T getLocal(std::size_t index, const std::vector<T>& vector) const {
-        if (index < vector.size())
+        if (index < vector.size()) {
             return vector[index];
+        }
         return {};
     }
 
     template <class T>
     void setLocal(T value, std::size_t index, std::vector<T>& vector) {
-        if (index >= vector.size())
+        if (index >= vector.size()) {
             vector.resize(index + 1);
+        }
         vector[index] = value;
     }
 
@@ -103,8 +106,9 @@ class GlobalVariables
     template <class T>
     T getGlobal(std::string_view name, const std::map<std::string, T, std::less<>>& map) const {
         auto it = map.find(name);
-        if (it != map.end())
+        if (it != map.end()) {
             return it->second;
+        }
         return {};
     }
 
@@ -216,22 +220,25 @@ public:
 
     std::int32_t getMemberShort(ESM::RefId id, std::string_view name, bool global) const override {
         auto it = mMembers.find(id);
-        if (it != mMembers.end())
+        if (it != mMembers.end()) {
             return it->second.getShort(name);
+        }
         return {};
     }
 
     std::int32_t getMemberLong(ESM::RefId id, std::string_view name, bool global) const override {
         auto it = mMembers.find(id);
-        if (it != mMembers.end())
+        if (it != mMembers.end()) {
             return it->second.getLong(name);
+        }
         return {};
     }
 
     float getMemberFloat(ESM::RefId id, std::string_view name, bool global) const override {
         auto it = mMembers.find(id);
-        if (it != mMembers.end())
+        if (it != mMembers.end()) {
             return it->second.getFloat(name);
+        }
         return {};
     }
 

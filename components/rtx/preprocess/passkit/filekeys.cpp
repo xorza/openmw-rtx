@@ -41,8 +41,9 @@ ContentStore::Key hashFile(const osg::Image& texels, TexelScratch& scratch) {
         digest.add(texels.getDataType());
         digest.add(texels.getPacking());
         digest.add(std::span<const std::uint32_t>(texels.getMipmapLevels()));
-        if (texels.data() != nullptr)
+        if (texels.data() != nullptr) {
             digest.add(std::span<const std::uint8_t>(texels.data(), texels.getTotalSizeInBytesIncludingMipmaps()));
+        }
     } else {
         const TextureData& file = read.value();
         assert(file.levelsFit() && "a key of a description short of its bytes");
@@ -60,8 +61,9 @@ ContentStore::Key hashFile(const osg::Image& texels, TexelScratch& scratch) {
 }
 
 ContentStore::Key FileKeys::of(const osg::Image& image) {
-    if (const auto* const header = dynamic_cast<const Resource::ImageHeader*>(&image))
+    if (const auto* const header = dynamic_cast<const Resource::ImageHeader*>(&image)) {
         return header->derived<HeaderDerived>().getFacts().mFile;
+    }
 
     ++mCounted.mAsked;
     mCounted.mKeyBytes += image.getTotalSizeInBytesIncludingMipmaps();

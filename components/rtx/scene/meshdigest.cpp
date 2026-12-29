@@ -42,8 +42,9 @@ void addCorner(Misc::HashState& digest, const Corner& corner) {
     digest.add(corner.mColour);
 
     // Only where there is one, so a corner with none digests to the words on record.
-    if (corner.mTangent != 0)
+    if (corner.mTangent != 0) {
         digest.add(corner.mTangent);
+    }
 }
 
 Misc::DigestWords digestTriangles(const MeshGeometry& geometry) {
@@ -62,8 +63,9 @@ Misc::DigestWords digestTriangles(const MeshGeometry& geometry) {
         const auto least = static_cast<std::size_t>(std::min_element(corners.begin(), corners.end()) - corners.begin());
 
         Misc::HashState triangle;
-        for (std::size_t corner = 0; corner < 3; ++corner)
+        for (std::size_t corner = 0; corner < 3; ++corner) {
             addCorner(triangle, corners[(least + corner) % 3]);
+        }
         triangles[0] += triangle.getWords()[0];
         triangles[1] += triangle.getWords()[1];
     }
@@ -81,13 +83,15 @@ Misc::DigestWords wordsOf(const std::span<const T> values) {
 MeshDigest digestMesh(const MeshGeometry& geometry) {
     Misc::HashState normals;
     normals.add(geometry.mNormals);
-    if (std::ranges::any_of(geometry.mTangents, [](const std::uint32_t word) { return word != 0; }))
+    if (std::ranges::any_of(geometry.mTangents, [](const std::uint32_t word) { return word != 0; })) {
         normals.add(geometry.mTangents);
+    }
 
     Misc::HashState texCoords;
     texCoords.add(geometry.mTexCoords);
-    if (!geometry.mExtraTexCoords.empty())
+    if (!geometry.mExtraTexCoords.empty()) {
         texCoords.add(geometry.mExtraTexCoords);
+    }
 
     return MeshDigest{
         .mPositions = wordsOf(geometry.mPositions),

@@ -168,10 +168,12 @@ GlMapOverlay::GlMapOverlay(
 GlMapOverlay::~GlMapOverlay() {
     mRenderer.setMapOverlay(nullptr);
 
-    for (auto& camera : mCamerasPendingRemoval)
+    for (auto& camera : mCamerasPendingRemoval) {
         removeCamera(camera);
-    for (auto& camera : mActiveCameras)
+    }
+    for (auto& camera : mActiveCameras) {
         removeCamera(camera);
+    }
 
     mRoot->getParent(0)->removeChild(mRoot);
 }
@@ -192,8 +194,9 @@ void GlMapOverlay::requestOverlayTextureUpdate(std::int32_t x, std::int32_t y, s
     if (clear) {
         camera->setClearMask(GL_COLOR_BUFFER_BIT);
         camera->setClearColor(osg::Vec4(0, 0, 0, 0));
-    } else
+    } else {
         camera->setClearMask(GL_NONE);
+    }
 
     camera->setUpdateCallback(new CameraUpdateGlobalCallback(this));
 
@@ -304,12 +307,13 @@ MyGUI::ITexture& GlMapOverlay::getTexture() {
 
 bool GlMapOverlay::copyResult(osg::Camera* camera, std::uint32_t frame) {
     auto it = mPendingImageDest.find(camera);
-    if (it == mPendingImageDest.end())
+    if (it == mPendingImageDest.end()) {
         return true;
-    else {
+    } else {
         ImageDest& imageDest = it->second;
-        if (imageDest.mFrameDone == 0)
+        if (imageDest.mFrameDone == 0) {
             imageDest.mFrameDone = frame + 2; // wait an extra frame to ensure the draw thread has completed its frame.
+        }
         if (imageDest.mFrameDone > frame) {
             ++it;
             return false;
@@ -332,8 +336,9 @@ void GlMapOverlay::markForRemoval(osg::Camera* camera) {
 }
 
 void GlMapOverlay::cleanupCameras() {
-    for (auto& camera : mCamerasPendingRemoval)
+    for (auto& camera : mCamerasPendingRemoval) {
         removeCamera(camera);
+    }
 
     mCamerasPendingRemoval.clear();
 }

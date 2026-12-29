@@ -39,8 +39,9 @@ public:
 
     /// Closes the handle, where one is held, and holds nothing.
     void reset() noexcept {
-        if (isOpen())
+        if (isOpen()) {
             Traits::close(std::exchange(mHandle, Traits::sNone));
+        }
     }
 
 private:

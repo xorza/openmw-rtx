@@ -20,8 +20,9 @@ void CSVTools::Merge::keyPressEvent(QKeyEvent* event) {
     if (event->key() == Qt::Key_Escape) {
         event->accept();
         cancel();
-    } else
+    } else {
         QWidget::keyPressEvent(event);
+    }
 }
 
 CSVTools::Merge::Merge(CSMDoc::DocumentManager& documentManager, QWidget* parent)
@@ -92,13 +93,15 @@ void CSVTools::Merge::configure(CSMDoc::Document* document) {
     mNewFile->setName("");
 
     // content files
-    while (mFiles->count())
+    while (mFiles->count()) {
         delete mFiles->takeItem(0);
+    }
 
     std::vector<std::filesystem::path> files = document->getContentFiles();
 
-    for (const auto& file : files)
+    for (const auto& file : files) {
         mFiles->addItem(Files::pathToQString(file.filename()));
+    }
 }
 
 void CSVTools::Merge::setLocalData(const std::filesystem::path& localData) {

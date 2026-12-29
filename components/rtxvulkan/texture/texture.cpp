@@ -120,8 +120,9 @@ ImageDescription describeImage(const ImageShape& shape) {
 std::optional<ImageDescription> describeBeside(const ImageShape& shape) {
     // A normal map's spread, `NormalSpreadPass`'s: a byte a texel from half the map's sides down to one
     // texel, sampled and written by the pass a level at a time.
-    if (shape.mCompanion != TextureCompanion::Spread)
+    if (shape.mCompanion != TextureCompanion::Spread) {
         return std::nullopt;
+    }
     const std::uint32_t across = std::max(shape.mWidth / 2, 1u);
     const std::uint32_t down = std::max(shape.mHeight / 2, 1u);
     return ImageDescription{ .mWidth = across,
@@ -135,8 +136,9 @@ std::optional<ImageDescription> describeBeside(const ImageShape& shape) {
 std::optional<TextureLayout> Texture::layOut(const Device& device, const ImageShape& shape) {
     const std::uint32_t side
         = std::min(device.getLogical().getPhysicalDevice().getTextureSide(), Shaders::TEXTURE_SIDE_MOST);
-    if (shape.mFormat == TextureFormat::Unnamed || shape.mLevels == 0 || shape.mWidth > side || shape.mHeight > side)
+    if (shape.mFormat == TextureFormat::Unnamed || shape.mLevels == 0 || shape.mWidth > side || shape.mHeight > side) {
         return std::nullopt;
+    }
 
     TextureLayout layout{ .mImage = describeImage(shape), .mCompanion = std::nullopt, .mPrice = {} };
     const VkMemoryRequirements image = Image::requirementsFor(device.getLogical(), layout.mImage);
@@ -173,21 +175,24 @@ void Texture::make(const Device& device, const ImageShape& shape, std::string_vi
     assert(laid.has_value() && "a texture made of a shape the device takes no image of");
     const TextureLayout& layout = *laid;
     std::string companionName;
-    if constexpr (sDebugNames)
+    if constexpr (sDebugNames) {
         companionName = std::string(name) + " spread";
+    }
 
     // **At the slot residency reserved**, which this layout's price sized: the companion where the layout
     // stands it after the image. A slot begins at the price's alignment, which is the companion's at least.
     if (place.mMemory != nullptr) {
         assert(place.mOffset % layout.mPrice.mAlignment == 0 && "a texture's slot begun off its alignment");
         mImage = Image(device.getGraveyard(), layout.mImage, *place.mMemory, place.mOffset, name);
-        if (layout.mCompanion.has_value())
+        if (layout.mCompanion.has_value()) {
             mCompanion = Image(device.getGraveyard(), layout.mCompanion->mImage, *place.mMemory,
                 place.mOffset + layout.mCompanion->mOffset, companionName);
+        }
     } else {
         mImage = Image(MemoryUse::Essential, device.getMakers(), layout.mImage, name);
-        if (layout.mCompanion.has_value())
+        if (layout.mCompanion.has_value()) {
             mCompanion = Image(MemoryUse::Essential, device.getMakers(), layout.mCompanion->mImage, companionName);
+        }
     }
     mShape = shape;
     mBytes = layout.mPrice.mBytes;
@@ -215,12 +220,14 @@ void Texture::standFile(const Device& device, Batch& batch, TextureArrival& arri
     mWrap = data.mWrap;
 
     const StagingLend staged = batch.reserve(laid, StagedFor::Image);
-    for (std::uint32_t level = 0; level < levels; ++level)
+    for (std::uint32_t level = 0; level < levels; ++level) {
         std::ranges::copy(data.bytesOf(first + level),
             staged.mBytes.begin() + static_cast<std::ptrdiff_t>(regions[level].bufferOffset));
+    }
     arrival.upload(staged.mRun, mImage, regions);
-    if (hasCompanion())
+    if (hasCompanion()) {
         arrival.spread(mImage, mCompanion);
+    }
 }
 
 void Texture::standMovedDown(const Device& device, TextureArrival& arrival, const Texture& from,
@@ -230,15 +237,17 @@ void Texture::standMovedDown(const Device& device, TextureArrival& arrival, cons
     make(device, from.mShape.from(static_cast<std::uint8_t>(dropped)), name, place);
     mWrap = from.mWrap;
     arrival.copyLevels(from.mImage, dropped, mImage);
-    if (!hasCompanion())
+    if (!hasCompanion()) {
         return;
+    }
     // **A move keeps every level, and the spread measured of them**: a copy of its bytes, where measuring it again
     // cost each normal map a drain moved its pass. A lowering's is measured again, of the level it now starts at,
     // as an arrival's at that level is.
-    if (dropped == 0)
+    if (dropped == 0) {
         arrival.copyLevels(from.mCompanion, 0, mCompanion);
-    else
+    } else {
         arrival.spread(mImage, mCompanion);
+    }
 }
 
 void Texture::standBake(const Device& device, TextureArrival& arrival, const Texture& source,
@@ -344,8 +353,9 @@ TextureArray::TextureArray(const Device& device, Batch& batch, const SetLayout& 
     // copy and every set from the start: written by the `sync` before the first placement that binds them.
     mTexels.grow(Shaders::TEXTURE_SLOTS);
     mTexels.write(TextureIndex(Shaders::TEXTURE_NEUTRAL)) = 1;
-    for (SlotSet<TextureIndex>& owed : mOwed.live())
+    for (SlotSet<TextureIndex>& owed : mOwed.live()) {
         owed.addMakingRoom(TextureIndex(Shaders::TEXTURE_NEUTRAL));
+    }
 
     writeSamplers();
     reserve(slots);
@@ -354,18 +364,20 @@ TextureArray::TextureArray(const Device& device, Batch& batch, const SetLayout& 
 void TextureArray::reserve(const std::size_t slots) {
     Crash::contract(slots <= Shaders::TEXTURE_NEUTRAL, "a texture slot past what its table may hand out");
     const std::size_t held = mSlots.size();
-    if (slots <= held)
+    if (slots <= held) {
         return;
+    }
     mSlots.resize(slots);
-    for (const TextureIndex at : rowsBetween<TextureIndex>(held, slots))
+    for (const TextureIndex at : rowsBetween<TextureIndex>(held, slots)) {
         owe(at);
+    }
 }
 
 void TextureArray::execute(const Executing& executing, std::span<const ResidencyOp> ops) {
     for (const ResidencyOp& op : ops) {
-        if (const auto* standing = std::get_if<StandImage>(&op))
+        if (const auto* standing = std::get_if<StandImage>(&op)) {
             stand(executing, *standing);
-        else if (const auto* dropping = std::get_if<DropImage>(&op)) {
+        } else if (const auto* dropping = std::get_if<DropImage>(&op)) {
             assert(mSlots.holds(dropping->mTexture) && "a texture dropped from a slot the array never had");
             Slot& slot = mSlots[dropping->mTexture];
             assert(!(slot.mTexture == nullptr) && "a texture dropped that stands nothing");
@@ -383,8 +395,9 @@ void TextureArray::execute(const Executing& executing, std::span<const Residency
 
 void TextureArray::replace(Slot& slot) {
     forget(slot);
-    if (slot.mTexture != nullptr)
+    if (slot.mTexture != nullptr) {
         mReplaced.push_back(std::move(slot.mTexture));
+    }
 }
 
 void TextureArray::stand(const Executing& executing, const StandImage& stand) {
@@ -397,8 +410,9 @@ void TextureArray::stand(const Executing& executing, const StandImage& stand) {
 
     // Named only where a capture or a validation message could read it back.
     std::string name;
-    if constexpr (sDebugNames)
+    if constexpr (sDebugNames) {
         name = "texture " + std::to_string(stand.mTexture.at());
+    }
 
     const TexturePlace place{ .mMemory = &executing.mArena.getBlock(stand.mTo.mBlock), .mOffset = stand.mTo.mOffset };
 
@@ -480,8 +494,9 @@ void TextureArray::makeCanvas(const TextureSource source) {
 
 void TextureArray::forget(const Slot& slot) {
     // Whether it is there and not its size: a slot stands a texture or it does not.
-    if ((slot.mTexture == nullptr))
+    if ((slot.mTexture == nullptr)) {
         return;
+    }
     assert(mHeld.mCount > 0 && "a slot taken off a count that never counted it");
     assert(mHeld.mBytes >= slot.mTexture->getBytes() && "a slot taken off bytes that never counted it");
     --mHeld.mCount;
@@ -490,8 +505,9 @@ void TextureArray::forget(const Slot& slot) {
 }
 
 void TextureArray::count(const Slot& slot) {
-    if ((slot.mTexture == nullptr))
+    if ((slot.mTexture == nullptr)) {
         return;
+    }
     ++mHeld.mCount;
     mHeld.mBytes += slot.mTexture->getBytes();
     bytesBySource(mHeld, slot) += slot.mTexture->getBytes();
@@ -508,15 +524,17 @@ void TextureArray::owe(const TextureIndex at) {
     mTexels.write(at) = texels | (static_cast<std::uint32_t>(standing.getWrap()) << Shaders::TEXTURE_WRAP_SHIFT)
         | (slot.mTexture == nullptr ? Shaders::TEXTURE_STANDS_IN : 0u);
 
-    for (SlotSet<TextureIndex>& owed : mOwed.live())
+    for (SlotSet<TextureIndex>& owed : mOwed.live()) {
         owed.addMakingRoom(at);
+    }
 }
 
 void TextureArray::checkReads(const PendingComposite& pending) const {
     for (const TextureIndex read : std::span(mPendingReads).subspan(pending.mReadsAt, pending.mReadsCount)) {
         const bool standsIn = read.at() >= mSlots.size() || mSlots[read].mTexture == nullptr;
-        if (!standsIn)
+        if (!standsIn) {
             continue;
+        }
         Log(Debug::Warning) << "Ray tracing baked the ground of material " << pending.mMaterial.at()
                             << " over texture slot " << read.at() << ", which draws the stand-in";
         assert(false && "a ground composite baked over a layer that draws the stand-in");
@@ -541,8 +559,9 @@ void TextureArray::sync(const FrameSlot slot, Uploads& uploads) {
     mTexels.sync(slot, uploads);
 
     SlotSet<TextureIndex>& owed = mOwed.at(slot);
-    if (owed.empty())
+    if (owed.empty()) {
         return;
+    }
 
     assert(mBound.at(slot).isIdle(mDevice.getTimeline()) && "a descriptor written under a submit still bound to it");
 
@@ -567,9 +586,10 @@ void TextureArray::sync(const FrameSlot slot, Uploads& uploads) {
         queueWrite(set, Shaders::TEXTURE_BIND_IMAGES, Shaders::textureImageOf(at.at()),
             VK_DESCRIPTOR_TYPE_SAMPLED_IMAGE, held.describe(), mImageScratch, mWriteScratch);
         // A companion only where a read reaches one, a normal map's: the binding is partially bound.
-        if (held.hasCompanion())
+        if (held.hasCompanion()) {
             queueWrite(set, Shaders::TEXTURE_BIND_IMAGES, Shaders::companionImageOf(at.at()),
                 VK_DESCRIPTOR_TYPE_SAMPLED_IMAGE, held.describeCompanion(), mImageScratch, mWriteScratch);
+        }
     }
 
     updateSets(mDevice.getLogical(), mWriteScratch);
@@ -579,8 +599,9 @@ void TextureArray::sync(const FrameSlot slot, Uploads& uploads) {
 
 bool TextureArray::bakeComposites(const VkCommandBuffer commands, const GroundCompositePass& pass, const FrameSlot slot,
     const Shaders::GpuTables& tables, GpuTimer* const timer) {
-    if (mPendingComposites.empty())
+    if (mPendingComposites.empty()) {
         return false;
+    }
 
     const GpuZone timed(timer, commands, FrameZone::Ground);
 
@@ -604,8 +625,9 @@ bool TextureArray::bakeComposites(const VkCommandBuffer commands, const GroundCo
             // Arrived and since dropped, before any placement baked it: the slot holds nothing,
             // and a bake of nothing is nothing to record.
             const PendingComposite& pending = mPendingComposites[at];
-            if (mSlots[pending.mSlot].mTexture == nullptr)
+            if (mSlots[pending.mSlot].mTexture == nullptr) {
                 continue;
+            }
             const Texture& held = *mSlots[pending.mSlot].mTexture;
 
             checkReads(pending);
@@ -613,8 +635,9 @@ bool TextureArray::bakeComposites(const VkCommandBuffer commands, const GroundCo
             outputs |= pending.mOutput;
         }
 
-        if (outputs == 0)
+        if (outputs == 0) {
             continue;
+        }
 
         assert((albedo == nullptr || mCanvas.mAlbedo.has_value()) && (gloss == nullptr || mCanvas.mGloss.has_value())
             && mCanvas.mBlocks.has_value() && "a composite pending with no canvas to bake it on");
@@ -628,10 +651,12 @@ bool TextureArray::bakeComposites(const VkCommandBuffer commands, const GroundCo
                 .mOutputs = outputs,
                 .mTexels = tables.mTextureTexels,
             });
-        if (albedo != nullptr)
+        if (albedo != nullptr) {
             pass.encode(commands, *mCanvas.mAlbedo, *mCanvas.mBlocks, *albedo);
-        if (gloss != nullptr)
+        }
+        if (gloss != nullptr) {
             pass.encode(commands, *mCanvas.mGloss, *mCanvas.mBlocks, *gloss);
+        }
         baked = true;
     }
 

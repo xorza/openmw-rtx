@@ -74,12 +74,13 @@ CSMTools::ScriptCheckStage::ScriptCheckStage(const CSMDoc::Document& document)
 std::int32_t CSMTools::ScriptCheckStage::setup() {
     std::string warnings = CSMPrefs::get()["Scripts"]["warnings"].toString();
 
-    if (warnings == "Ignore")
+    if (warnings == "Ignore") {
         mWarningMode = Mode_Ignore;
-    else if (warnings == "Normal")
+    } else if (warnings == "Normal") {
         mWarningMode = Mode_Normal;
-    else if (warnings == "Strict")
+    } else if (warnings == "Strict") {
         mWarningMode = Mode_Strict;
+    }
 
     mContext.clear();
     mMessages = nullptr;
@@ -97,8 +98,9 @@ void CSMTools::ScriptCheckStage::perform(std::int32_t stage, CSMDoc::Messages& m
     mId = mDocument.getData().getScripts().getId(stage);
 
     // Skip "Base" records (setting!) and "Deleted" records
-    if ((mIgnoreBaseRecords && record.mState == CSMWorld::RecordBase::State_BaseOnly) || record.isDeleted())
+    if ((mIgnoreBaseRecords && record.mState == CSMWorld::RecordBase::State_BaseOnly) || record.isDeleted()) {
         return;
+    }
 
     mMessages = &messages;
 

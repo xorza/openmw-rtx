@@ -29,9 +29,10 @@ osg::Vec2f Presentation::toFrame(const osg::Vec2f drawable) const {
 
 osg::Vec2f Presentation::toDrawable(const osg::Vec2f frame) const {
     osg::Vec2f drawable;
-    for (std::int32_t axis = 0; axis < 2; ++axis)
+    for (std::int32_t axis = 0; axis < 2; ++axis) {
         drawable[axis] = static_cast<float>(mShownOrigin[axis])
             + frame[axis] * static_cast<float>(mShownSize[axis]) / static_cast<float>(mFrame[axis]);
+    }
     return drawable;
 }
 
@@ -50,8 +51,9 @@ osg::Vec2i FrameBounds::clamp(const osg::Vec2i frame) const {
 }
 
 osg::Vec2i askedFrame(const osg::Vec2i asked, const osg::Vec2i drawable) {
-    if (asked.x() > 0 && asked.y() > 0)
+    if (asked.x() > 0 && asked.y() > 0) {
         return asked;
+    }
     return osg::Vec2i(std::max(drawable.x(), 1), std::max(drawable.y(), 1));
 }
 
@@ -68,12 +70,13 @@ Presentation present(const osg::Vec2i asked, const osg::Vec2i drawable, const Fr
     // The side whose ratio of drawable to frame is the smaller one fills the drawable, and the
     // other follows at the frame's aspect, never under a pixel nor over the drawable.
     osg::Vec2i& shown = presentation.mShownSize;
-    if (drawableX * frameY <= drawableY * frameX)
+    if (drawableX * frameY <= drawableY * frameX) {
         shown = osg::Vec2i(presentation.mDrawable.x(),
             std::clamp(divideRounded(frameY * drawableX, frameX), 1, presentation.mDrawable.y()));
-    else
+    } else {
         shown = osg::Vec2i(std::clamp(divideRounded(frameX * drawableY, frameY), 1, presentation.mDrawable.x()),
             presentation.mDrawable.y());
+    }
 
     presentation.mShownOrigin = (presentation.mDrawable - shown) / 2;
     return presentation;
@@ -106,17 +109,20 @@ osg::Vec2i resolutionPicked(const ResolutionPick pick, const std::string_view li
     // The view is handed on with its size beside it.
     // NOLINTNEXTLINE(bugprone-suspicious-stringview-data-usage)
     const std::from_chars_result first = std::from_chars(listed.data(), end, width);
-    if (first.ec != std::errc() || !std::string_view(first.ptr, end).starts_with(by))
+    if (first.ec != std::errc() || !std::string_view(first.ptr, end).starts_with(by)) {
         return osg::Vec2i();
+    }
     const std::from_chars_result second = std::from_chars(first.ptr + by.size(), end, height);
-    if (second.ec != std::errc() || width <= 0 || height <= 0)
+    if (second.ec != std::errc() || width <= 0 || height <= 0) {
         return osg::Vec2i();
+    }
     return osg::Vec2i(width, height);
 }
 
 ResolutionPick resolutionPickOf(const osg::Vec2i stored, const bool listed) {
-    if (stored.x() == 0 || stored.y() == 0)
+    if (stored.x() == 0 || stored.y() == 0) {
         return ResolutionPick::Native;
+    }
     return listed ? ResolutionPick::Listed : ResolutionPick::Custom;
 }
 } // namespace Misc

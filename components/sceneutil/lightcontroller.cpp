@@ -26,8 +26,9 @@ void LightController::setType(LightController::LightType type) {
 void LightController::operator()(osg::Node* lightNode, osg::NodeVisitor* nv) {
     auto* node = static_cast<SceneUtil::LightSource*>(lightNode);
     double time = nv->getFrameStamp()->getSimulationTime();
-    if (mStartTime == 0)
+    if (mStartTime == 0) {
         mStartTime = time;
+    }
 
     // disabled early out, light state needs to be set every frame regardless of change, due to the double buffering
     // if (time == mLastTime)
@@ -48,16 +49,18 @@ void LightController::operator()(osg::Node* lightNode, osg::NodeVisitor* nv) {
     mLastTime = time - mStartTime;
 
     float speed = (mType == LT_Flicker || mType == LT_Pulse) ? 0.1f : 0.05f;
-    if (mBrightness >= mPhase)
+    if (mBrightness >= mPhase) {
         mBrightness -= mTicksToAdvance * speed;
-    else
+    } else {
         mBrightness += mTicksToAdvance * speed;
+    }
 
     if (std::abs(mBrightness - mPhase) < speed) {
-        if (mType == LT_Flicker || mType == LT_FlickerSlow)
+        if (mType == LT_Flicker || mType == LT_FlickerSlow) {
             mPhase = 0.25f + Misc::Rng::rollClosedProbability() * 0.75f;
-        else // if (mType == LT_Pulse || mType == LT_PulseSlow)
+        } else { // if (mType == LT_Pulse || mType == LT_PulseSlow)
             mPhase = mPhase <= 0.5f ? 1.f : 0.25f;
+        }
     }
 
     const float result = mBrightness * node->getActorFade();

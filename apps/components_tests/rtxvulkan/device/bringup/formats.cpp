@@ -75,12 +75,14 @@ TEST(RtxFormatsTest, anUploadedFormatIsItsFilesBlockWithTheCurveOnlyForAColour) 
     } };
 
     std::size_t uploadable = 0;
-    for (std::size_t at = 0; at < sTextureFormatCount; ++at)
+    for (std::size_t at = 0; at < sTextureFormatCount; ++at) {
         uploadable += isUploadable(static_cast<TextureFormat>(at)) ? 1 : 0;
+    }
     EXPECT_EQ(uploadable, sTable.size()) << "an uploadable format no row above names";
 
-    for (const auto& [format, expected] : sTable)
+    for (const auto& [format, expected] : sTable) {
         EXPECT_EQ(toVulkanFormat(format), expected) << nameOf(format);
+    }
 }
 
 /// **A read-back knows every format it reads, from one table.** The bytes one texel takes size a read-back
@@ -127,9 +129,10 @@ TEST(RtxFormatsTest, aReadBackFormatIsItsTexelSizeAndItsDecode) {
     for (const StorageFormat format : { StorageFormat::Rgba8, StorageFormat::R8, StorageFormat::Rg8, StorageFormat::R16,
              StorageFormat::R16f, StorageFormat::R32f, StorageFormat::R32ui, StorageFormat::Rg16f, StorageFormat::Rg32f,
              StorageFormat::Rg32ui, StorageFormat::Rgba16, StorageFormat::Rgba16f, StorageFormat::Rgba32f,
-             StorageFormat::Rgba32ui, StorageFormat::R8ui })
+             StorageFormat::Rgba32ui, StorageFormat::R8ui }) {
         EXPECT_EQ(formatInfoOf(toVulkanFormat(format)).mTexelBytes, texelBytes(format))
             << static_cast<std::int32_t>(format);
+    }
 
     Testing::expectDies(
         [] { formatInfoOf(VK_FORMAT_BC1_RGBA_SRGB_BLOCK); }, "no read-back is recorded for this image format");

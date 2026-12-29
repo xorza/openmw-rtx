@@ -45,15 +45,18 @@ bool readWhole(const Platform::ProcessHold& game, const SnapshotStamp& stamp,
     // Every thread is attached, and so stopped, as the snapshot reads it, and let go with the
     // connection.
     crashpad::DirectPtraceConnection connection;
-    if (!connection.Initialize(static_cast<pid_t>(game.id())))
+    if (!connection.Initialize(static_cast<pid_t>(game.id()))) {
         return false;
+    }
     crashpad::ProcessSnapshotLinux snapshot;
-    if (!snapshot.Initialize(&connection))
+    if (!snapshot.Initialize(&connection)) {
         return false;
+    }
     snapshot.SetReportID(stamp.mReport);
     snapshot.SetClientID(stamp.mClient);
-    for (const auto& [key, value] : stamp.mAnnotations)
+    for (const auto& [key, value] : stamp.mAnnotations) {
         snapshot.AddAnnotation(key, value);
+    }
     return use(snapshot);
 }
 
@@ -88,8 +91,9 @@ public:
 
 private:
     bool said(bool written) {
-        if (!written)
+        if (!written) {
             mParts.mUnwritten.store(true, std::memory_order_release);
+        }
         return written;
     }
 
@@ -108,9 +112,9 @@ std::int32_t runHandler(std::vector<std::string>& arguments, const HandlerParts&
     bool shared = false;
     for (std::size_t at = 1; at < arguments.size(); ++at) {
         const std::string_view argument = arguments[at];
-        if (const auto path = optionValue(argument, "--database"))
+        if (const auto path = optionValue(argument, "--database")) {
             database = base::FilePath(std::string(*path));
-        else if (const auto annotation = optionValue(argument, "--annotation")) {
+        } else if (const auto annotation = optionValue(argument, "--annotation")) {
             const std::size_t equals = annotation->find('=');
             if (equals == std::string_view::npos) {
                 LOG(ERROR) << "the monitor's handler was given an annotation with no value: " << argument;
@@ -124,9 +128,9 @@ std::int32_t runHandler(std::vector<std::string>& arguments, const HandlerParts&
                 LOG(ERROR) << "the monitor's handler was given no socket it reads: " << argument;
                 return EXIT_FAILURE;
             }
-        } else if (argument == "--shared-client-connection")
+        } else if (argument == "--shared-client-connection") {
             shared = true;
-        else {
+        } else {
             LOG(ERROR) << "the monitor's handler was given what no client of this build gives: " << argument;
             return EXIT_FAILURE;
         }
@@ -137,8 +141,9 @@ std::int32_t runHandler(std::vector<std::string>& arguments, const HandlerParts&
     }
 
     const std::unique_ptr<crashpad::CrashReportDatabase> reports = crashpad::CrashReportDatabase::Initialize(database);
-    if (reports == nullptr)
+    if (reports == nullptr) {
         return EXIT_FAILURE;
+    }
 
     // As `HandlerMain` keeps the database within its default bounds.
     crashpad::PruneCrashReportThread prune(reports.get(), crashpad::PruneCondition::GetDefault());
@@ -151,8 +156,9 @@ std::int32_t runHandler(std::vector<std::string>& arguments, const HandlerParts&
 
     crashpad::ExceptionHandlerServer server;
     const bool served = server.InitializeWithClient(crashpad::ScopedFileHandle(socket), shared);
-    if (served)
+    if (served) {
         server.Run(&held);
+    }
     prune.Stop();
     return served ? EXIT_SUCCESS : EXIT_FAILURE;
 }
@@ -163,13 +169,15 @@ bool isHeld(const Platform::ProcessHold& game) {
     if (Platform::readWhole(folder + "/stat", text, Platform::sUnbounded).isOk()) {
         // `T` stopped, `t` stopped by a tracer.
         const std::optional<Platform::LinuxText::ProcessStat> stat = Platform::LinuxText::processStat(text);
-        if (stat.has_value() && (stat->mState == 'T' || stat->mState == 't'))
+        if (stat.has_value() && (stat->mState == 'T' || stat->mState == 't')) {
             return true;
+        }
     }
 
     // A tracer that lets the game run stands at a breakpoint as often as not.
-    if (!Platform::readWhole(folder + "/status", text, Platform::sUnbounded).isOk())
+    if (!Platform::readWhole(folder + "/status", text, Platform::sUnbounded).isOk()) {
         return false;
+    }
     return Platform::LinuxText::tracerPid(text).value_or(0) != 0;
 }
 
@@ -184,8 +192,9 @@ bool isCrashCode(std::uint32_t) {
 
 std::string describeException(const crashpad::ExceptionSnapshot& exception, std::uint32_t process) {
     const std::uint32_t code = exception.Exception();
-    if (code == 0xFFFFFFFFu)
+    if (code == 0xFFFFFFFFu) {
         return {};
+    }
 
     static constexpr std::array<std::pair<std::uint32_t, std::string_view>, 7> sNames{ {
         { SIGSEGV, "SIGSEGV" },
@@ -203,10 +212,12 @@ std::string describeException(const crashpad::ExceptionSnapshot& exception, std:
     // that carry one: the game's own, as `abort` sends it, says nothing more.
     if (static_cast<std::int32_t>(exception.ExceptionInfo()) <= 0) {
         const std::vector<std::uint64_t>& codes = exception.Codes();
-        if (!codes.empty() && codes[0] != process)
+        if (!codes.empty() && codes[0] != process) {
             text += " sent by process " + std::to_string(codes[0]);
-    } else if (code == SIGSEGV || code == SIGBUS)
+        }
+    } else if (code == SIGSEGV || code == SIGBUS) {
         text += " at " + hex(exception.ExceptionAddress());
+    }
     return text;
 }
 } // namespace Crash::Monitor

@@ -76,8 +76,9 @@ ZoneCounters::ZoneCounters(const LogicalDevice& device)
         }
     }
 
-    if (mIndices.empty())
+    if (mIndices.empty()) {
         return;
+    }
 
     // **Held from here to the destructor**: a command buffer that begins one of these queries
     // must have begun its recording under the lock, and every frame's does. Waited for no
@@ -93,8 +94,9 @@ ZoneCounters::ZoneCounters(const LogicalDevice& device)
 }
 
 ZoneCounters::~ZoneCounters() {
-    if (!mIndices.empty())
+    if (!mIndices.empty()) {
         vkReleaseProfilingLockKHR(mDevice);
+    }
 }
 
 double ZoneCounters::valueOf(const std::size_t counter, const VkPerformanceCounterResultKHR& result) const {

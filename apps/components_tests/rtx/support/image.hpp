@@ -55,12 +55,14 @@ inline osg::ref_ptr<osg::Image> makeBlockChain(std::string_view file, std::uint3
     osg::Image::MipmapDataType offsets;
     std::vector<std::uint8_t> bytes;
     for (std::uint32_t level = 0; level < levels; ++level) {
-        if (level > 0)
+        if (level > 0) {
             offsets.push_back(static_cast<std::uint32_t>(bytes.size()));
+        }
         const std::uint32_t across = (std::max(width >> level, 1u) + 3) / 4;
         const std::uint32_t down = (std::max(height >> level, 1u) + 3) / 4;
-        for (std::uint32_t at = 0; at < across * down; ++at)
+        for (std::uint32_t at = 0; at < across * down; ++at) {
             bytes.insert(bytes.end(), block.begin(), block.end());
+        }
     }
     return makeImageOf(file, width, height, format, bytes, offsets);
 }

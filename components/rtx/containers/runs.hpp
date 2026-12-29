@@ -30,8 +30,9 @@ std::uint64_t splitIntoRuns(const std::size_t count, const std::uint64_t room, B
     bool holds = false;
     for (std::size_t at = 0; at < count; ++at) {
         const std::optional<std::uint64_t> bytes = bytesOf(at);
-        if (!bytes.has_value())
+        if (!bytes.has_value()) {
             continue;
+        }
 
         if (holds && run + *bytes > room) {
             ends.push_back(at);
@@ -44,8 +45,9 @@ std::uint64_t splitIntoRuns(const std::size_t count, const std::uint64_t room, B
         most = std::max(most, run);
     }
 
-    if (holds)
+    if (holds) {
         ends.push_back(count);
+    }
     return most;
 }
 
@@ -139,8 +141,9 @@ public:
     /// whole of it before anything reads it. `allocateZeroed` is the other answer.
     Run allocate(std::uint32_t count) {
         const Run run = mRuns.allocate(count);
-        if (mValues.size() < mRuns.getEnd())
+        if (mValues.size() < mRuns.getEnd()) {
             mValues.resize(mRuns.getEnd());
+        }
 
         return run;
     }

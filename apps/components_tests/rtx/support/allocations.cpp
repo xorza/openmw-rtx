@@ -41,8 +41,9 @@ std::size_t getAllocatedBytes() {
 // The aligned forms free through the platform, whose runtime may pair a freer of its own with them.
 
 void* operator new(std::size_t size) {
-    if (void* const memory = allocate(size))
+    if (void* const memory = allocate(size)) {
         return memory;
+    }
 
     throw std::bad_alloc();
 }
@@ -60,8 +61,9 @@ void* operator new[](std::size_t size, const std::nothrow_t&) noexcept {
 }
 
 void* operator new(std::size_t size, std::align_val_t alignment) {
-    if (void* const memory = allocate(size, alignment))
+    if (void* const memory = allocate(size, alignment)) {
         return memory;
+    }
 
     throw std::bad_alloc();
 }

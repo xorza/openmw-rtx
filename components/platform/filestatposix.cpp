@@ -12,8 +12,9 @@ namespace Platform
 {
 Result<FileStat, std::error_code> statOf(const std::filesystem::path& path) {
     struct stat status = {};
-    if (::stat(path.c_str(), &status) != 0)
+    if (::stat(path.c_str(), &status) != 0) {
         return Err{ std::error_code(errno, std::generic_category()) };
+    }
 
     const auto sinceEpoch = [](const timespec& time) {
         return std::chrono::seconds(time.tv_sec) + std::chrono::nanoseconds(time.tv_nsec);

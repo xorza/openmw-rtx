@@ -62,10 +62,11 @@ std::string CSVWorld::ReferenceCreator::getErrors() const {
 
     const ESM::RefId cell = ESM::RefId::stringRefId(mCell->text().toStdString());
 
-    if (cell.empty())
+    if (cell.empty()) {
         errors += "Missing Cell ID";
-    else if (getData().getCells().searchId(cell) == -1)
+    } else if (getData().getCells().searchId(cell) == -1) {
         errors += "Invalid Cell ID";
+    }
 
     return errors;
 }

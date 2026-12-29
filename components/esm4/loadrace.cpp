@@ -46,16 +46,18 @@
 namespace
 {
 decltype(auto) at(auto& values, std::uint32_t index, std::string_view name, ESM4::Reader& reader) {
-    if (index >= values.size())
+    if (index >= values.size()) {
         reader.fail(std::format("{} index is out of range: {} >= {}", name, index, values.size()));
+    }
     return values[index];
 }
 
 float getFloatOrDefault(ESM4::Reader& reader, float defaultValue) {
     float value = defaultValue;
     reader.get(value);
-    if (!std::isfinite(value))
+    if (!std::isfinite(value)) {
         value = defaultValue;
+    }
     return value;
 }
 } // namespace
@@ -203,8 +205,9 @@ void ESM4::Race::load(ESM4::Reader& reader) {
 
                     // FIXME
                     float dummy = NAN;
-                    for (std::int32_t i = 0; i < 6; ++i)
+                    for (std::int32_t i = 0; i < 6; ++i) {
                         reader.get(dummy); // male, then female default weight: thin, muscular, fat
+                    }
 
                     reader.get(mRaceFlags);
 
@@ -227,8 +230,9 @@ void ESM4::Race::load(ESM4::Reader& reader) {
                     reader.get(dummy2); // flags 2
                     reader.get(dummy); // unknown
                     reader.get(dummy); // unknown
-                    for (std::int32_t i = 0; i < 5; ++i)
+                    for (std::int32_t i = 0; i < 5; ++i) {
                         reader.get(dummy2); // unknown
+                    }
                     reader.get(dummy); // unknown
                     reader.get(dummy2); // unknown
                     reader.get(dummy2); // pipboy biped object
@@ -376,19 +380,21 @@ void ESM4::Race::load(ESM4::Reader& reader) {
                     reader.skipSubRecordData();
                 } else if (currPart == 0) // head part
                 {
-                    if (isMale || mGameFormat == ESM::GameFormat::TES4)
+                    if (isMale || mGameFormat == ESM::GameFormat::TES4) {
                         reader.getZString(at(mHeadParts, *currentIndex, "head parts", reader).mMesh);
-                    else
+                    } else {
                         // TODO: check TES4
                         reader.getZString(at(mHeadPartsFemale, *currentIndex, "head parts female", reader).mMesh);
+                    }
 
                     // TES5 keeps head part formid in mHeadPartIdsMale and mHeadPartIdsFemale
                 } else if (currPart == 1) // body part
                 {
-                    if (isMale)
+                    if (isMale) {
                         reader.getZString(at(mBodyPartsMale, *currentIndex, "body parts male", reader).mMesh);
-                    else
+                    } else {
                         reader.getZString(at(mBodyPartsFemale, *currentIndex, "body parts female", reader).mMesh);
+                    }
 
                     // TES5 seems to have no body parts at all, instead keep EGT models
                 }
@@ -415,19 +421,22 @@ void ESM4::Race::load(ESM4::Reader& reader) {
                     reader.skipSubRecordData();
                 } else if (currPart == 0) // head part
                 {
-                    if (isMale || mGameFormat == ESM::GameFormat::TES4)
+                    if (isMale || mGameFormat == ESM::GameFormat::TES4) {
                         reader.getZString(at(mHeadParts, *currentIndex, "head parts", reader).mTexture);
-                    else
+                    } else {
                         // TODO: check TES4
                         reader.getZString(at(mHeadPartsFemale, *currentIndex, "head parts female", reader).mTexture);
+                    }
                 } else if (currPart == 1) // body part
                 {
-                    if (isMale)
+                    if (isMale) {
                         reader.getZString(at(mBodyPartsMale, *currentIndex, "body parts male", reader).mTexture);
-                    else
+                    } else {
                         reader.getZString(at(mBodyPartsFemale, *currentIndex, "body parts female", reader).mTexture);
-                } else
+                    }
+                } else {
                     reader.skipSubRecordData(); // FIXME TES5
+                }
 
                 break;
                 // NOLINTEND(bugprone-branch-clone)
@@ -466,13 +475,14 @@ void ESM4::Race::load(ESM4::Reader& reader) {
             //
             case ESM::fourCC("HNAM"): {
                 // FIXME: this is a texture name in FO4
-                if (subHdr.dataSize % sizeof(ESM::FormId32) != 0)
+                if (subHdr.dataSize % sizeof(ESM::FormId32) != 0) {
                     reader.skipSubRecordData();
-                else {
+                } else {
                     std::size_t numHairChoices = subHdr.dataSize / sizeof(ESM::FormId32);
                     mHairChoices.resize(numHairChoices);
-                    for (std::uint32_t i = 0; i < numHairChoices; ++i)
+                    for (std::uint32_t i = 0; i < numHairChoices; ++i) {
                         reader.getFormId(mHairChoices.at(i));
+                    }
                 }
 
                 break;
@@ -480,20 +490,23 @@ void ESM4::Race::load(ESM4::Reader& reader) {
             case ESM::fourCC("ENAM"): {
                 std::size_t numEyeChoices = subHdr.dataSize / sizeof(ESM::FormId32);
                 mEyeChoices.resize(numEyeChoices);
-                for (std::uint32_t i = 0; i < numEyeChoices; ++i)
+                for (std::uint32_t i = 0; i < numEyeChoices; ++i) {
                     reader.getFormId(mEyeChoices.at(i));
+                }
 
                 break;
             }
             case ESM::fourCC("FGGS"): {
                 if (isMale || mGameFormat == ESM::GameFormat::TES4) {
                     mSymShapeModeCoefficients.resize(50);
-                    for (std::size_t i = 0; i < 50; ++i)
+                    for (std::size_t i = 0; i < 50; ++i) {
                         reader.get(mSymShapeModeCoefficients.at(i));
+                    }
                 } else {
                     mSymShapeModeCoeffFemale.resize(50);
-                    for (std::size_t i = 0; i < 50; ++i)
+                    for (std::size_t i = 0; i < 50; ++i) {
                         reader.get(mSymShapeModeCoeffFemale.at(i));
+                    }
                 }
 
                 break;
@@ -501,12 +514,14 @@ void ESM4::Race::load(ESM4::Reader& reader) {
             case ESM::fourCC("FGGA"): {
                 if (isMale || mGameFormat == ESM::GameFormat::TES4) {
                     mAsymShapeModeCoefficients.resize(30);
-                    for (std::size_t i = 0; i < 30; ++i)
+                    for (std::size_t i = 0; i < 30; ++i) {
                         reader.get(mAsymShapeModeCoefficients.at(i));
+                    }
                 } else {
                     mAsymShapeModeCoeffFemale.resize(30);
-                    for (std::size_t i = 0; i < 30; ++i)
+                    for (std::size_t i = 0; i < 30; ++i) {
                         reader.get(mAsymShapeModeCoeffFemale.at(i));
+                    }
                 }
 
                 break;
@@ -514,12 +529,14 @@ void ESM4::Race::load(ESM4::Reader& reader) {
             case ESM::fourCC("FGTS"): {
                 if (isMale || mGameFormat == ESM::GameFormat::TES4) {
                     mSymTextureModeCoefficients.resize(50);
-                    for (std::size_t i = 0; i < 50; ++i)
+                    for (std::size_t i = 0; i < 50; ++i) {
                         reader.get(mSymTextureModeCoefficients.at(i));
+                    }
                 } else {
                     mSymTextureModeCoeffFemale.resize(50);
-                    for (std::size_t i = 0; i < 50; ++i)
+                    for (std::size_t i = 0; i < 50; ++i) {
                         reader.get(mSymTextureModeCoeffFemale.at(i));
+                    }
                 }
 
                 break;
@@ -561,10 +578,11 @@ void ESM4::Race::load(ESM4::Reader& reader) {
             //
             case ESM::fourCC("ANAM"): // TES5
             {
-                if (isMale)
+                if (isMale) {
                     reader.getZString(mModelMale);
-                else
+                } else {
                     reader.getZString(mModelFemale);
+                }
                 break;
             }
             case ESM::fourCC("KSIZ"):
@@ -572,10 +590,12 @@ void ESM4::Race::load(ESM4::Reader& reader) {
                 break;
             case ESM::fourCC("KWDA"):
                 if (subHdr.dataSize == sizeof(ESM::FormId32) * mNumKeywords) {
-                    for (std::uint32_t i = 0; i < mNumKeywords; ++i)
+                    for (std::uint32_t i = 0; i < mNumKeywords; ++i) {
                         reader.getFormId(mKeywords.emplace_back());
-                } else
+                    }
+                } else {
                     reader.skipSubRecordData();
+                }
                 break;
             case ESM::fourCC("NAM8"): // TES5, FO4
                 reader.getFormId(mMorphRace);
@@ -641,12 +661,13 @@ void ESM4::Race::load(ESM4::Reader& reader) {
             }
             case ESM::fourCC("TTGP"): // FO4 tint group or layer name (if after TETI)
             {
-                if (lastTypeId != ESM::fourCC("TETI"))
+                if (lastTypeId != ESM::fourCC("TETI")) {
                     reader.getLocalizedString(tintGroups().emplace_back().mName);
-                else if (!tintLayers().empty())
+                } else if (!tintLayers().empty()) {
                     reader.getLocalizedString(tintLayers().back().mName);
-                else
+                } else {
                     reader.skipSubRecordData();
+                }
                 break;
             }
             case ESM::fourCC("TETI"): // FO4 tint layer start
@@ -742,8 +763,9 @@ void ESM4::Race::load(ESM4::Reader& reader) {
                     mBodyTemplate.unknown2 = 0; // probably padding
                     mBodyTemplate.unknown3 = 0; // probably padding
                     mBodyTemplate.type = 0;
-                    if (subHdr.dataSize == 8)
+                    if (subHdr.dataSize == 8) {
                         reader.get(mBodyTemplate.type);
+                    }
                 } else {
                     reader.skipSubRecordData();
                 }
@@ -758,12 +780,14 @@ void ESM4::Race::load(ESM4::Reader& reader) {
                 if (currentIndex.has_value()) {
                     // FIXME: no order? head, mouth, eyes, brow, hair
                     if (isMale) {
-                        if (currentIndex >= mHeadPartIdsMale.size())
+                        if (currentIndex >= mHeadPartIdsMale.size()) {
                             mHeadPartIdsMale.resize(*currentIndex + 1);
+                        }
                         mHeadPartIdsMale[*currentIndex] = formId;
                     } else {
-                        if (currentIndex >= mHeadPartIdsFemale.size())
+                        if (currentIndex >= mHeadPartIdsFemale.size()) {
                             mHeadPartIdsFemale.resize(*currentIndex + 1);
+                        }
                         mHeadPartIdsFemale[*currentIndex] = formId;
                     }
                 }

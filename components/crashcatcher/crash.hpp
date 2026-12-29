@@ -36,16 +36,18 @@ void annotate(std::string_view key, std::string_view value);
 /// calls `fatal` itself. Never for what the world might supply: a contract is the code's, and untrusted input is a
 /// throw.
 inline void contract(const bool held, const char* what) {
-    if (!held)
+    if (!held) {
         fatal(what);
+    }
 }
 
 /// `pointer`, which the code holds is never null, as `contract` holds it: for a getter that may
 /// answer null in general and cannot where it is called.
 template <class T>
 T* notNull(T* pointer, const char* what) {
-    if (pointer == nullptr)
+    if (pointer == nullptr) {
         fatal(what);
+    }
     return pointer;
 }
 } // namespace Crash

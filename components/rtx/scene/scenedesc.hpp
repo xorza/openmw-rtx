@@ -195,8 +195,9 @@ public:
         return MaterialAsk(material, step);
     }
     void unask(MaterialAsk&& ask) {
-        if (!ask.empty())
+        if (!ask.empty()) {
             mMaterials.unask(mTextures, std::exchange(ask.mMaterial, sNoRow), ask.mStep);
+        }
     }
 
     /// The slot `image`, read from `path`, stands in under `wrap` and `encoding`, held for the

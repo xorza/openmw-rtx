@@ -65,8 +65,9 @@ struct SkyState
 
 private:
     static void keepName(VFS::Path::NormalizedView& view, VFS::Path::Normalized& owned) {
-        if (owned != view)
+        if (owned != view) {
             owned = VFS::Path::Normalized(view);
+        }
         view = owned;
     }
 };

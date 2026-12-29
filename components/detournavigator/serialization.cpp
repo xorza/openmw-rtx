@@ -37,16 +37,21 @@ struct Format : Serialization::Format<mode, Format<mode>>
         visitor(*this, value.borderSize);
         visitor(*this, value.maxEdgeError);
         if constexpr (mode == Serialization::Mode::Read) {
-            if (value.verts == nullptr)
+            if (value.verts == nullptr) {
                 permRecastAlloc(value.verts, getVertsLength(value));
-            if (value.polys == nullptr)
+            }
+            if (value.polys == nullptr) {
                 permRecastAlloc(value.polys, getPolysLength(value));
-            if (value.regs == nullptr)
+            }
+            if (value.regs == nullptr) {
                 permRecastAlloc(value.regs, getRegsLength(value));
-            if (value.flags == nullptr)
+            }
+            if (value.flags == nullptr) {
                 permRecastAlloc(value.flags, getFlagsLength(value));
-            if (value.areas == nullptr)
+            }
+            if (value.areas == nullptr) {
                 permRecastAlloc(value.areas, getAreasLength(value));
+            }
         }
         visitor(*this, value.verts, getVertsLength(value));
         visitor(*this, value.polys, getPolysLength(value));
@@ -60,19 +65,25 @@ struct Format : Serialization::Format<mode, Format<mode>>
         requires(std::is_same_v<std::decay_t<T>, rcPolyMeshDetail>)
     {
         visitor(*this, value.nmeshes);
-        if constexpr (mode == Serialization::Mode::Read)
-            if (value.meshes == nullptr)
+        if constexpr (mode == Serialization::Mode::Read) {
+            if (value.meshes == nullptr) {
                 permRecastAlloc(value.meshes, getMeshesLength(value));
+            }
+        }
         visitor(*this, value.meshes, getMeshesLength(value));
         visitor(*this, value.nverts);
-        if constexpr (mode == Serialization::Mode::Read)
-            if (value.verts == nullptr)
+        if constexpr (mode == Serialization::Mode::Read) {
+            if (value.verts == nullptr) {
                 permRecastAlloc(value.verts, getVertsLength(value));
+            }
+        }
         visitor(*this, value.verts, getVertsLength(value));
         visitor(*this, value.ntris);
-        if constexpr (mode == Serialization::Mode::Read)
-            if (value.tris == nullptr)
+        if constexpr (mode == Serialization::Mode::Read) {
+            if (value.tris == nullptr) {
                 permRecastAlloc(value.tris, getTrisLength(value));
+            }
+        }
         visitor(*this, value.tris, getTrisLength(value));
     }
 
@@ -87,12 +98,14 @@ struct Format : Serialization::Format<mode, Format<mode>>
             static_assert(mode == Serialization::Mode::Read);
             char magic[std::size(DetourNavigator::preparedNavMeshDataMagic)];
             visitor(*this, magic);
-            if (std::memcmp(magic, DetourNavigator::preparedNavMeshDataMagic, sizeof(magic)) != 0)
+            if (std::memcmp(magic, DetourNavigator::preparedNavMeshDataMagic, sizeof(magic)) != 0) {
                 throw std::runtime_error("Bad PreparedNavMeshData magic");
+            }
             std::uint32_t version = 0;
             visitor(*this, version);
-            if (version != DetourNavigator::preparedNavMeshDataVersion)
+            if (version != DetourNavigator::preparedNavMeshDataVersion) {
                 throw std::runtime_error("Bad PreparedNavMeshData version");
+            }
         }
         visitor(*this, value.mUserId);
         visitor(*this, value.mCellSize);

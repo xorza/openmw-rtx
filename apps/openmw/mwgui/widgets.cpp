@@ -43,20 +43,22 @@ void MWSkill::setSkillValue(const SkillValue& value) {
 void MWSkill::updateWidgets() {
     if (mSkillNameWidget) {
         const ESM::Skill* skill = MWBase::Environment::get().getESMStore()->get<ESM::Skill>().search(mSkillId);
-        if (skill == nullptr)
+        if (skill == nullptr) {
             mSkillNameWidget->setCaption({});
-        else
+        } else {
             mSkillNameWidget->setCaption(skill->mName);
+        }
     }
     if (mSkillValueWidget) {
         SkillValue::Type modified = mValue.getModified(), base = mValue.getBase();
         mSkillValueWidget->setCaption(MyGUI::utility::toString(modified));
-        if (modified > base)
+        if (modified > base) {
             mSkillValueWidget->_setWidgetState("increased");
-        else if (modified < base)
+        } else if (modified < base) {
             mSkillValueWidget->_setWidgetState("decreased");
-        else
+        } else {
             mSkillValueWidget->_setWidgetState("normal");
+        }
     }
 }
 
@@ -125,12 +127,13 @@ void MWAttribute::updateWidgets() {
         float modified = mValue.getModified();
         float base = mValue.getBase();
         mAttributeValueWidget->setCaption(MyGUI::utility::toString(static_cast<std::int32_t>(modified)));
-        if (modified > base)
+        if (modified > base) {
             mAttributeValueWidget->_setWidgetState("increased");
-        else if (modified < base)
+        } else if (modified < base) {
             mAttributeValueWidget->_setWidgetState("decreased");
-        else
+        } else {
             mAttributeValueWidget->_setWidgetState("normal");
+        }
     }
 }
 
@@ -202,10 +205,11 @@ void MWSpell::updateWidgets() {
         const MWWorld::ESMStore& store = *MWBase::Environment::get().getESMStore();
 
         const ESM::Spell* spell = store.get<ESM::Spell>().search(mId);
-        if (spell)
+        if (spell) {
             mSpellNameWidget->setCaption(spell->mName);
-        else
+        } else {
             mSpellNameWidget->setCaption({});
+        }
     }
 }
 
@@ -342,42 +346,47 @@ void MWSpellEffect::updateWidgets() {
 
             formatter << std::fixed << std::setprecision(1) << " "
                       << (static_cast<float>(mEffectParams.mMagnMin) / 10.0f);
-            if (mEffectParams.mMagnMin != mEffectParams.mMagnMax)
+            if (mEffectParams.mMagnMin != mEffectParams.mMagnMax) {
                 formatter << to << (static_cast<float>(mEffectParams.mMagnMax) / 10.0f);
+            }
             formatter << timesInt;
 
             spellLine += formatter.str();
         } else if (displayType != ESM::MagicEffect::MDT_None) {
             spellLine += " " + MyGUI::utility::toString(mEffectParams.mMagnMin);
-            if (mEffectParams.mMagnMin != mEffectParams.mMagnMax)
+            if (mEffectParams.mMagnMin != mEffectParams.mMagnMax) {
                 spellLine += to + MyGUI::utility::toString(mEffectParams.mMagnMax);
+            }
 
-            if (displayType == ESM::MagicEffect::MDT_Percentage)
+            if (displayType == ESM::MagicEffect::MDT_Percentage) {
                 spellLine += pct;
-            else if (displayType == ESM::MagicEffect::MDT_Feet) {
+            } else if (displayType == ESM::MagicEffect::MDT_Feet) {
                 spellLine += ' ';
                 spellLine += ft;
             } else if (displayType == ESM::MagicEffect::MDT_Level) {
                 spellLine += ' ';
-                if (mEffectParams.mMagnMin == mEffectParams.mMagnMax && std::abs(mEffectParams.mMagnMin) == 1)
+                if (mEffectParams.mMagnMin == mEffectParams.mMagnMax && std::abs(mEffectParams.mMagnMin) == 1) {
                     spellLine += lvl;
-                else
+                } else {
                     spellLine += lvls;
+                }
             } else // ESM::MagicEffect::MDT_Points
             {
                 spellLine += ' ';
-                if (mEffectParams.mMagnMin == mEffectParams.mMagnMax && std::abs(mEffectParams.mMagnMin) == 1)
+                if (mEffectParams.mMagnMin == mEffectParams.mMagnMax && std::abs(mEffectParams.mMagnMin) == 1) {
                     spellLine += pt;
-                else
+                } else {
                     spellLine += pts;
+                }
             }
         }
     }
 
     // constant effects have no duration and no target
     if (!mEffectParams.mIsConstant) {
-        if (!(magicEffect->mData.mFlags & ESM::MagicEffect::AppliedOnce))
+        if (!(magicEffect->mData.mFlags & ESM::MagicEffect::AppliedOnce)) {
             mEffectParams.mDuration = std::max(1, mEffectParams.mDuration);
+        }
 
         if (mEffectParams.mDuration > 0 && !(magicEffect->mData.mFlags & ESM::MagicEffect::NoDuration)) {
             spellLine += ' ';
@@ -395,12 +404,13 @@ void MWSpellEffect::updateWidgets() {
             spellLine += ' ';
             spellLine += windowManager->getGameSettingString("sonword", {});
             spellLine += ' ';
-            if (mEffectParams.mRange == ESM::RT_Self)
+            if (mEffectParams.mRange == ESM::RT_Self) {
                 spellLine += windowManager->getGameSettingString("sRangeSelf", {});
-            else if (mEffectParams.mRange == ESM::RT_Touch)
+            } else if (mEffectParams.mRange == ESM::RT_Touch) {
                 spellLine += windowManager->getGameSettingString("sRangeTouch", {});
-            else if (mEffectParams.mRange == ESM::RT_Target)
+            } else if (mEffectParams.mRange == ESM::RT_Target) {
                 spellLine += windowManager->getGameSettingString("sRangeTarget", {});
+            }
         }
     }
 
@@ -450,8 +460,9 @@ void MWDynamicStat::setValue(std::int32_t cur, std::int32_t max) {
     }
 }
 void MWDynamicStat::setTitle(std::string_view text) {
-    if (mTextWidget)
+    if (mTextWidget) {
         mTextWidget->setCaption(MyGUI::UString(text));
+    }
 }
 
 MWDynamicStat::~MWDynamicStat() {}

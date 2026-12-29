@@ -256,8 +256,9 @@ TEST_F(RtxVisibilityTest, theFilterAndItsHistoryConvergeOnAGrazingSurface) {
         for (std::size_t i = 1; i < values.size(); i += 4) {
             // Only where there is a surface: the sky above the horizon is not being
             // filtered and averages to itself, so counting it would dilute both figures.
-            if (values[i] == reference[i] && values[i] == 0.0f)
+            if (values[i] == reference[i] && values[i] == 0.0f) {
                 continue;
+            }
 
             const float error = values[i] - reference[i];
             squares += error * error;
@@ -311,8 +312,9 @@ TEST_F(RtxVisibilityTest, theFilterAndItsHistoryConvergeOnAGrazingSurface) {
     double referenceMean = 0.0;
     std::size_t counted = 0;
     for (std::size_t i = 1; i < settledPixels.size(); i += 4) {
-        if (settledPixels[i] == reference[i] && settledPixels[i] == 0.0f)
+        if (settledPixels[i] == reference[i] && settledPixels[i] == 0.0f) {
             continue;
+        }
 
         settledMean += static_cast<double>(settledPixels[i]);
         referenceMean += static_cast<double>(reference[i]);
@@ -365,8 +367,9 @@ TEST_F(RtxVisibilityTest, theFilterWillNotMixAFloorIntoTheWallStandingOnIt) {
         std::array<float, size> rows{};
         for (std::uint32_t y = 0; y < size; ++y) {
             float sum = 0.0f;
-            for (std::uint32_t x = 0; x < size; ++x)
+            for (std::uint32_t x = 0; x < size; ++x) {
                 sum += frame.at((std::size_t{ y } * size + x) * 4 + 1);
+            }
 
             rows[y] = sum / size;
         }
@@ -380,9 +383,11 @@ TEST_F(RtxVisibilityTest, theFilterWillNotMixAFloorIntoTheWallStandingOnIt) {
     const std::array<float, size> converged = rowMeans(64, false);
 
     std::uint32_t crease = 0;
-    for (std::uint32_t y = 1; y < size; ++y)
-        if (std::abs(converged[y] - converged[y - 1]) > std::abs(converged[crease + 1] - converged[crease]))
+    for (std::uint32_t y = 1; y < size; ++y) {
+        if (std::abs(converged[y] - converged[y - 1]) > std::abs(converged[crease + 1] - converged[crease])) {
             crease = y - 1;
+        }
+    }
 
     const float truth = std::abs(converged[crease + 1] - converged[crease]);
     const std::array<float, size> filtered = rowMeans(0, true);
@@ -424,11 +429,12 @@ TEST_F(RtxVisibilityTest, theExposureMovesTowardWhatItMeasuresRatherThanSnapping
     const auto meanByte = [&pixels] {
         double sum = 0.0;
         std::size_t counted = 0;
-        for (std::size_t i = 0; i < pixels.size(); i += 4)
+        for (std::size_t i = 0; i < pixels.size(); i += 4) {
             for (std::size_t channel = 0; channel < 3; ++channel) {
                 sum += pixels[i + channel];
                 ++counted;
             }
+        }
 
         return counted > 0 ? sum / static_cast<double>(counted) : 0.0;
     };
@@ -573,8 +579,9 @@ TEST_F(RtxVisibilityTest, aResetSurvivesAFrameThatHasNoHistoryToReset) {
 
     const auto mostTheyDifferBy = [](const std::vector<float>& left, const std::vector<float>& right) {
         float most = 0.0f;
-        for (std::size_t i = 0; i < left.size(); ++i)
+        for (std::size_t i = 0; i < left.size(); ++i) {
             most = std::max(most, std::abs(left[i] - right[i]));
+        }
 
         return most;
     };
@@ -588,8 +595,9 @@ TEST_F(RtxVisibilityTest, aResetSurvivesAFrameThatHasNoHistoryToReset) {
 
     // The same trace with a history behind it, at indices the sampler has not drawn yet so
     // the mean is over genuinely different draws.
-    for (std::uint32_t frame = 0; frame < sBounceHistory; ++frame)
+    for (std::uint32_t frame = 0; frame < sBounceHistory; ++frame) {
         renderOne(frame + 100, true);
+    }
 
     renderOne(measured, true);
     const std::vector<float> accumulated = radiance();
@@ -610,8 +618,9 @@ TEST_F(RtxVisibilityTest, aResetSurvivesAFrameThatHasNoHistoryToReset) {
     // **And an unfiltered frame with no reset ends the history behind it all the same**: the
     // filtered frame after it reads none, rather than the one from the frame before it as if
     // it were the last frame's.
-    for (std::uint32_t frame = 0; frame < sBounceHistory; ++frame)
+    for (std::uint32_t frame = 0; frame < sBounceHistory; ++frame) {
         renderOne(frame + 200, true);
+    }
     renderOne(measured + 2, false);
     renderOne(measured, true);
     const std::vector<float> skipped = radiance();
@@ -639,13 +648,14 @@ TestTexture paintStripes() {
     const auto encoded
         = [](float value) { return static_cast<std::uint8_t>(std::lround((value * 0.5f + 0.5f) * 255.0f)); };
     std::vector<std::uint8_t> texels(std::size_t{ extent } * extent * 4, 255);
-    for (std::uint32_t y = 0; y < extent; ++y)
+    for (std::uint32_t y = 0; y < extent; ++y) {
         for (std::uint32_t x = 0; x < extent; ++x) {
             const std::size_t at = (std::size_t{ y } * extent + x) * 4;
             texels[at] = encoded(x % 2 == 0 ? tilt : -tilt);
             texels[at + 1] = encoded(0.0f);
             texels[at + 2] = encoded(std::sqrt(1.0f - tilt * tilt));
         }
+    }
     TestTexture painted;
     paintFlat(painted, extent, texels, "stripes");
     return painted;
@@ -769,13 +779,14 @@ protected:
             }
         }
         Columns columns{ std::vector<double>(sSize, 0.0), std::vector<double>(sSize, 0.0), draws };
-        for (std::uint32_t y = 0; y < sSize; ++y)
+        for (std::uint32_t y = 0; y < sSize; ++y) {
             for (std::uint32_t x = 0; x < sSize; ++x) {
                 const std::size_t pixel = std::size_t{ y } * sSize + x;
                 const double mean = mSums[pixel] / draws;
                 columns.mVariances[x] += (mSquares[pixel] - draws * mean * mean) / (draws - 1);
                 columns.mSums[x] += mSums[pixel];
             }
+        }
         return columns;
     }
 
@@ -784,8 +795,9 @@ protected:
     static double noiseOf(const Columns& columns) {
         const auto overStrip = [](const std::vector<double>& column, std::uint32_t per) {
             double sum = 0.0;
-            for (std::uint32_t x = sInset; x < sInset + sStrip; ++x)
+            for (std::uint32_t x = sInset; x < sInset + sStrip; ++x) {
                 sum += column[x];
+            }
             return sum / static_cast<double>(sStrip * sSize * per);
         };
         return std::sqrt(overStrip(columns.mVariances, 1)) / overStrip(columns.mSums, columns.mDraws);
@@ -848,11 +860,13 @@ TEST_F(RtxHistoryFixTest, aSettledHistoryKeepsItsLightUnderTheBrightnessTest) {
     const Columns held = columnsOf(sTurn, sTurn, false);
 
     double heldLight = 0.0;
-    for (const double column : held.mSums)
+    for (const double column : held.mSums) {
         heldLight += column;
+    }
     double truthLight = 0.0;
-    for (std::size_t pixel = 0; pixel < std::size_t{ sSize } * sSize; ++pixel)
+    for (std::size_t pixel = 0; pixel < std::size_t{ sSize } * sSize; ++pixel) {
         truthLight += static_cast<double>(reference[pixel * 4 + 1]);
+    }
     const double kept = heldLight / held.mDraws / truthLight;
     EXPECT_GT(kept, 0.985) << "the brightness test took light from a settled history: " << kept;
 }
@@ -961,8 +975,9 @@ TEST_F(RtxSettlingTest, theFloorAMovingBarUncoversStartsWithTheHistoryBesideIt) 
                             .mFilters = { .mAntilag = false, .mDualMotion = dual, .mAntiFirefly = false } },
                         .mExposure = FixedExposure{ 1.0f } });
                 // A frame behind, as `shoot` collects them, and the last before its picture is read.
-                if (at > 0)
+                if (at > 0) {
                     EXPECT_TRUE(mRenderer.finishFrame().has_value());
+                }
             }
             EXPECT_TRUE(mRenderer.finishFrame().has_value());
             mProbe.readComposite(read);
@@ -979,8 +994,9 @@ TEST_F(RtxSettlingTest, theFloorAMovingBarUncoversStartsWithTheHistoryBesideIt) 
         double mean = 0.0;
         std::uint32_t counted = 0;
         for (std::uint32_t x = 0; x < size; ++x) {
-            if (!under(x, last - step, -pixelAtBar) || under(x, last, pixelAtBar))
+            if (!under(x, last - step, -pixelAtBar) || under(x, last, pixelAtBar)) {
                 continue;
+            }
             for (std::uint32_t y = 0; y < size; ++y) {
                 const std::size_t pixel = std::size_t{ y } * size + x;
                 const double average = sums[pixel] / draws;
@@ -1044,8 +1060,9 @@ void drawFromACut(VulkanRenderer& renderer, Shaders::VisibilityConstants camera,
         // **Two frames in flight**, for the reason `RtxBounceTrailTest` gives.
         reported += renderer.collectFrame().has_value() ? 1u : 0u;
     }
-    while (renderer.finishFrame().has_value())
+    while (renderer.finishFrame().has_value()) {
         ++reported;
+    }
     EXPECT_EQ(reported, frames) << "a frame drawn and none given back";
     probe.readComposite(read);
 }
@@ -1072,8 +1089,9 @@ TEST_F(RtxVisibilityTest, theRingHoldsAFreshFireflyToTheLightAroundIt) {
         std::uint32_t count = 0;
         for (std::uint32_t draw = 0; draw < draws; ++draw) {
             drawFromACut(mRenderer, camera, ring, sUnheldExposure, fresh, 1000 + 100 * draw, read);
-            for (std::size_t at = 1; at < read.size(); at += 4)
+            for (std::size_t at = 1; at < read.size(); at += 4) {
                 count += read[at] > 4.0f * reference[at] ? 1u : 0u;
+            }
         }
         return count;
     };
@@ -1110,8 +1128,9 @@ TEST_F(RtxSettlingTest, theRingLeavesASettledMeanItsLight) {
     const auto meanOf = [&](bool ring, float exposure) {
         drawFromACut(mRenderer, camera, ring, exposure, settled, 5000, read);
         double sum = 0.0;
-        for (std::size_t at = 1; at < read.size(); at += 4)
+        for (std::size_t at = 1; at < read.size(); at += 4) {
             sum += static_cast<double>(read[at]);
+        }
         return sum / static_cast<double>(size * size);
     };
     const double unheld = meanOf(false, 1.0f);
@@ -1178,7 +1197,7 @@ TEST_F(RtxVisibilityTest, aFreshPixelIsFilteredTheSameUnderAnyLight) {
         return std::sqrt(std::max(squares / static_cast<double>(size * size) - mean * mean, 0.0)) / mean;
     };
 
-    for (const float level : { 1.0f, 1.0f / 16.0f, 1.0f / 64.0f })
+    for (const float level : { 1.0f, 1.0f / 16.0f, 1.0f / 64.0f }) {
         for (const std::uint32_t frames : { 2u, 4u }) {
             const std::vector<float> dim = run(level, frames, true);
             const std::vector<float> bright = run(level * brighter, frames, true);
@@ -1195,6 +1214,7 @@ TEST_F(RtxVisibilityTest, aFreshPixelIsFilteredTheSameUnderAnyLight) {
             EXPECT_LT(off / sum, 5e-4) << frames << " frames from a cut at " << level
                                        << " of the light are filtered by the light's own level";
         }
+    }
 }
 
 /// What the history is worth where the cascade has nothing to borrow from.
@@ -1221,7 +1241,7 @@ TEST_F(RtxSettlingTest, theHistoryCarriesWhereTheCascadeHasNoNeighboursToBorrow)
     std::vector<osg::Vec3f> positions;
     std::vector<osg::Vec3f> normals;
     std::vector<std::uint32_t> indices;
-    for (std::int32_t y = 0; y < cells; ++y)
+    for (std::int32_t y = 0; y < cells; ++y) {
         for (std::int32_t x = 0; x < cells; ++x) {
             const float lowX = -extent + 2.0f * extent * static_cast<float>(x) / cells;
             const float highX = -extent + 2.0f * extent * static_cast<float>(x + 1) / cells;
@@ -1237,12 +1257,15 @@ TEST_F(RtxSettlingTest, theHistoryCarriesWhereTheCascadeHasNoNeighboursToBorrow)
             // Coplanar, so nothing here is a step in the geometry; only the normal moves.
             const float lean = osg::DegreesToRadians((x + y) % 2 == 0 ? tilt : -tilt);
             const osg::Vec3f leaning(std::sin(lean), 0.0f, std::cos(lean));
-            for (std::int32_t corner = 0; corner < 4; ++corner)
+            for (std::int32_t corner = 0; corner < 4; ++corner) {
                 normals.push_back(leaning);
+            }
 
-            for (const std::uint32_t offset : sQuadIndices)
+            for (const std::uint32_t offset : sQuadIndices) {
                 indices.push_back(base + offset);
+            }
         }
+    }
 
     SceneDesc scene(identities);
     scene.addInstance(MeshInstance{ .mMesh
@@ -1271,17 +1294,19 @@ TEST_F(RtxSettlingTest, theHistoryCarriesWhereTheCascadeHasNoNeighboursToBorrow)
     const auto errorAgainstReference = [&](const std::vector<float>& values) {
         double squares = 0.0;
         std::size_t counted = 0;
-        for (std::size_t i = 0; i < values.size(); i += 4)
+        for (std::size_t i = 0; i < values.size(); i += 4) {
             for (std::size_t channel = 0; channel < 3; ++channel) {
                 const std::size_t at = i + channel;
                 // Only where the grid is: the sky around it is not being filtered.
-                if (values[at] == reference[at] && reference[at] == 0.0f)
+                if (values[at] == reference[at] && reference[at] == 0.0f) {
                     continue;
+                }
 
                 const double error = static_cast<double>(values[at]) - static_cast<double>(reference[at]);
                 squares += error * error;
                 ++counted;
             }
+        }
 
         return std::sqrt(squares / static_cast<double>(counted));
     };
@@ -1316,16 +1341,18 @@ TEST_F(RtxSettlingTest, theHistoryCarriesWhereTheCascadeHasNoNeighboursToBorrow)
     double settledMean = 0.0;
     double referenceMean = 0.0;
     std::size_t counted = 0;
-    for (std::size_t i = 0; i < settledPixels.size(); i += 4)
+    for (std::size_t i = 0; i < settledPixels.size(); i += 4) {
         for (std::size_t channel = 0; channel < 3; ++channel) {
             const std::size_t at = i + channel;
-            if (settledPixels[at] == reference[at] && reference[at] == 0.0f)
+            if (settledPixels[at] == reference[at] && reference[at] == 0.0f) {
                 continue;
+            }
 
             settledMean += static_cast<double>(settledPixels[at]);
             referenceMean += static_cast<double>(reference[at]);
             ++counted;
         }
+    }
 
     ASSERT_GT(counted, 0u);
     settledMean /= static_cast<double>(counted);
@@ -1361,19 +1388,22 @@ TEST_F(RtxVisibilityTest, theWidestLevelsTapsStandOffTheirLattice) {
 
     std::vector<std::vector<float>> frames;
     frames.reserve(draws);
-    for (std::uint32_t draw = 0; draw < draws; ++draw)
+    for (std::uint32_t draw = 0; draw < draws; ++draw) {
         frames.push_back(shoot(scene, {}, camera, size, filteredRun(1, 500 + 37 * draw)).mRadiance);
+    }
 
     std::vector<double> mean(frames.front().size(), 0.0);
-    for (const std::vector<float>& frame : frames)
-        for (std::size_t value = 0; value < frame.size(); ++value)
+    for (const std::vector<float>& frame : frames) {
+        for (std::size_t value = 0; value < frame.size(); ++value) {
             mean[value] += static_cast<double>(frame[value]) / draws;
+        }
+    }
 
     // Green's noise about the mean, against itself `lag` pixels along the row.
     double together = 0.0;
     double alone = 0.0;
-    for (const std::vector<float>& frame : frames)
-        for (std::uint32_t y = 0; y < size; ++y)
+    for (const std::vector<float>& frame : frames) {
+        for (std::uint32_t y = 0; y < size; ++y) {
             for (std::uint32_t x = 0; x + lag < size; ++x) {
                 const std::size_t here = (std::size_t{ y } * size + x) * 4 + 1;
                 const std::size_t there = here + std::size_t{ lag } * 4;
@@ -1381,6 +1411,8 @@ TEST_F(RtxVisibilityTest, theWidestLevelsTapsStandOffTheirLattice) {
                 together += noise * (static_cast<double>(frame[there]) - mean[there]);
                 alone += noise * noise;
             }
+        }
+    }
 
     EXPECT_LT(together / alone, 0.55) << "the noise eight pixels apart moves together";
 }
@@ -1412,8 +1444,9 @@ TEST_F(RtxVisibilityTest, theCompositePutsBackWhatTheTraceDividedOut) {
                     MeshArrays{
                         .mPositions = sheetAt(40000.0f, 0.0f), .mTexCoords = sQuadUv, .mIndices = sQuadIndices }),
                 .mMaterial = scene.addMaterial(Material{ .mDiffuse = diffuse, .mSpecular = map }) });
-        } else
+        } else {
             addQuad(scene, sheetAt(40000.0f, 0.0f));
+        }
 
         addQuad(scene, sheetAt(40000.0f, 100.0f),
             scene.addMaterial(Material{ .mEmissiveColour = osg::Vec3f(0.125f, 0.125f, 0.125f), .mTwoSided = true }));
@@ -1440,11 +1473,13 @@ TEST_F(RtxVisibilityTest, theCompositePutsBackWhatTheTraceDividedOut) {
         // Half floats, the narrowest any of these channels is stored at, hold a value to a
         // part in 2048; the composite multiplies two of them back.
         ASSERT_GT(composed.mean(0), 0.25f) << (metal ? "the metal" : "the grey floor") << " is lit";
-        for (std::size_t value = 0; value < composed.mRadiance.size(); value += 4)
-            for (std::size_t channel = 0; channel < 3; ++channel)
+        for (std::size_t value = 0; value < composed.mRadiance.size(); value += 4) {
+            for (std::size_t channel = 0; channel < 3; ++channel) {
                 ASSERT_NEAR(filtered.mRadiance[value + channel], composed.mRadiance[value + channel],
                     composed.mRadiance[value + channel] * 2e-3f)
                     << (metal ? "the metal" : "the grey floor") << ", value " << value + channel;
+            }
+        }
     }
 }
 } // namespace

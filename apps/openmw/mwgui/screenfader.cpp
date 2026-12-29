@@ -24,8 +24,9 @@ bool FadeOp::isRunning() {
 }
 
 void FadeOp::start() {
-    if (mRunning)
+    if (mRunning) {
         return;
+    }
 
     mRemainingTime = mTargetTime + mDelay;
     mStartAlpha = mFader->getCurrentAlpha();
@@ -33,8 +34,9 @@ void FadeOp::start() {
 }
 
 void FadeOp::update(float dt) {
-    if (!mRunning)
+    if (!mRunning) {
         return;
+    }
 
     if (mStartAlpha == mTargetAlpha) {
         finish();
@@ -102,8 +104,9 @@ ScreenFader::~ScreenFader() {
 
 void ScreenFader::onFrameStart(float dt) {
     if (!mQueue.empty()) {
-        if (!mQueue.front()->isRunning())
+        if (!mQueue.front()->isRunning()) {
             mQueue.front()->start();
+        }
         mQueue.front()->update(dt);
     }
 }
@@ -140,8 +143,9 @@ void ScreenFader::setRepeat(bool repeat) {
 }
 
 void ScreenFader::queue(float time, float targetAlpha, float delay) {
-    if (time < 0.f)
+    if (time < 0.f) {
         return;
+    }
 
     if (time == 0.f && delay == 0.f) {
         mCurrentAlpha = targetAlpha;
@@ -161,23 +165,26 @@ void ScreenFader::clearQueue() {
 }
 
 void ScreenFader::notifyAlphaChanged(float alpha) {
-    if (mCurrentAlpha == alpha)
+    if (mCurrentAlpha == alpha) {
         return;
+    }
 
     mCurrentAlpha = alpha;
 
-    if (1.f - ((1.f - mCurrentAlpha) * mFactor) == 0.f)
+    if (1.f - ((1.f - mCurrentAlpha) * mFactor) == 0.f) {
         mMainWidget->setVisible(false);
-    else
+    } else {
         applyAlpha();
+    }
 }
 
 void ScreenFader::notifyOperationFinished() {
     FadeOp::Ptr op = mQueue.front();
     mQueue.pop_front();
 
-    if (mRepeat)
+    if (mRepeat) {
         mQueue.push_back(std::move(op));
+    }
 }
 
 float ScreenFader::getCurrentAlpha() {

@@ -50,8 +50,9 @@ public:
         MWWorld::Ptr bed = R()(runtime, false);
 
         if (bed.isEmpty()
-            || !MWBase::Environment::get().getMechanicsManager()->sleepInBed(MWMechanics::getPlayer(), bed))
+            || !MWBase::Environment::get().getMechanicsManager()->sleepInBed(MWMechanics::getPlayer(), bed)) {
             MWBase::Environment::get().getWindowManager()->pushGuiMode(MWGui::GM_Rest, bed);
+        }
     }
 };
 
@@ -103,8 +104,9 @@ public:
 
         // In Morrowind, using an empty string either errors out (e.g. console) or kills the game
         // so it should be reasonable to interrupt the script
-        if (cell.empty())
+        if (cell.empty()) {
             throw std::runtime_error("ShowMap substring must not be empty");
+        }
 
         // "Will match complete or partial cells, so ShowMap, "Vivec" will show cells Vivec and Vivec,
         // Fred's House as well." http://www.uesp.net/wiki/Tes3Mod:ShowMap
@@ -115,8 +117,9 @@ public:
 
         for (auto it = cells.extBegin(); it != cells.extEnd(); ++it) {
             const auto& cellName = it->mName;
-            if (Misc::StringUtils::ciStartsWith(cellName, cell))
+            if (Misc::StringUtils::ciStartsWith(cellName, cell)) {
                 winMgr->addVisitedLocation(cellName, it->getGridX(), it->getGridY());
+            }
         }
     }
 };
@@ -129,8 +132,9 @@ public:
 
         for (auto it = cells.extBegin(); it != cells.extEnd(); ++it) {
             const std::string& name = it->mName;
-            if (!name.empty())
+            if (!name.empty()) {
                 MWBase::Environment::get().getWindowManager()->addVisitedLocation(name, it->getGridX(), it->getGridY());
+            }
         }
     }
 };
@@ -149,19 +153,24 @@ public:
             MWGui::GuiMode modes[] = { MWGui::GM_Inventory, MWGui::GM_Container };
 
             for (auto& mode : modes) {
-                if (MWBase::Environment::get().getWindowManager()->containsMode(mode))
+                if (MWBase::Environment::get().getWindowManager()->containsMode(mode)) {
                     MWBase::Environment::get().getWindowManager()->removeGuiMode(mode);
+                }
             }
         } else {
             MWGui::GuiWindow gw = MWGui::GW_None;
-            if (arg == 3)
+            if (arg == 3) {
                 gw = MWGui::GW_Stats;
-            if (arg == 4)
+            }
+            if (arg == 4) {
                 gw = MWGui::GW_Inventory;
-            if (arg == 5)
+            }
+            if (arg == 5) {
                 gw = MWGui::GW_Magic;
-            if (arg == 6)
+            }
+            if (arg == 6) {
                 gw = MWGui::GW_Map;
+            }
 
             MWBase::Environment::get().getWindowManager()->pinWindow(gw);
         }
@@ -178,8 +187,9 @@ public:
 
         if (!state) {
             // don't use isGuiMode, or we get an infinite loop for modal message boxes!
-            while (MWBase::Environment::get().getWindowManager()->getMode() != MWGui::GM_None)
+            while (MWBase::Environment::get().getWindowManager()->getMode() != MWGui::GM_None) {
                 MWBase::Environment::get().getWindowManager()->popGuiMode();
+            }
         }
     }
 };

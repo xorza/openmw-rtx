@@ -52,8 +52,9 @@ AiCombat::AiCombat(const ESM::AiSequence::AiCombat* combat) {
 
 MWWorld::Ptr AiCombat::getTarget() const {
     const MWWorld::Ptr target = AiPackage::getTarget();
-    if (!target.isEmpty() && !target.getClass().isActor())
+    if (!target.isEmpty() && !target.getClass().isActor()) {
         return {};
+    }
     return target;
 }
 
@@ -112,24 +113,28 @@ bool AiCombat::execute(
     auto& storage = state.get<AiCombatStorage>();
 
     const MWWorld::Class& actorClass = actor.getClass();
-    if (!actorClass.isActor())
+    if (!actorClass.isActor()) {
         return true;
+    }
 
     MWMechanics::CreatureStats& actorStats = actorClass.getCreatureStats(actor);
 
     // No combat for dead creatures
-    if (actorStats.isDead())
+    if (actorStats.isDead()) {
         return true;
+    }
 
     const MWWorld::Ptr target = getTarget(); // The target to follow
 
     // Stop if the target doesn't exist
     if (target.isEmpty() || !target.getCellRef().getCount() || !target.getRefData().isEnabled()
-        || target.getClass().getCreatureStats(target).isDead() || !target.getRefData().getBaseNode())
+        || target.getClass().getCreatureStats(target).isDead() || !target.getRefData().getBaseNode()) {
         return true;
+    }
 
-    if (actor == target) // This should never happen.
+    if (actor == target) { // This should never happen.
         return true;
+    }
 
     // No actions for totally static creatures
     if (!actorClass.isMobile(actor)) {
@@ -137,8 +142,9 @@ bool AiCombat::execute(
         return false;
     }
 
-    if (actorStats.isParalyzed() || actorStats.getKnockedDown())
+    if (actorStats.isParalyzed() || actorStats.getKnockedDown()) {
         return false;
+    }
 
     if (!storage.isFleeing()) {
         bool isRangedCombat = false;
@@ -153,8 +159,9 @@ bool AiCombat::execute(
                                                                          : target.getRefData().getPosition().asVec3();
             const bool isTargetReached = pathTo(actor, destination, duration,
                 characterController.getSupportedMovementDirections(), targetReachedTolerance);
-            if (isTargetReached)
+            if (isTargetReached) {
                 storage.mReadyToAttack = true;
+            }
 
             storage.mCurrentAction->getCombatRange(isRangedCombat);
             if (!isRangedCombat && storage.mShouldApproach && storage.mReadyToAttack) {
@@ -179,8 +186,9 @@ bool AiCombat::execute(
             // using targetRelativePos results in spastic movements since the head is animated
             storage.mMovement.mRotation[2] = getZAngleToDir(targetPos - actorPos);
             updateActorsMovement(actor, duration, storage);
-            if (storage.mRotateMove)
+            if (storage.mRotateMove) {
                 return false;
+            }
         }
 
         storage.updateAttack(actor, characterController);
@@ -189,8 +197,9 @@ bool AiCombat::execute(
     }
     storage.mActionCooldown -= duration;
 
-    if (storage.mReaction.update(duration) == Misc::TimerStatus::Waiting)
+    if (storage.mReaction.update(duration) == Misc::TimerStatus::Waiting) {
         return false;
+    }
 
     return attack(actor, target, storage, characterController);
 }
@@ -218,10 +227,11 @@ bool AiCombat::attack(const MWWorld::Ptr& actor, const MWWorld::Ptr& target, AiC
             = (std::find(playerFollowersAndEscorters.begin(), playerFollowersAndEscorters.end(), target)
                 != playerFollowersAndEscorters.end());
         if ((target == MWMechanics::getPlayer() || targetSidesWithPlayer)
-            && (hitAttemptMatchesTarget(actor, target) || hitAttemptMatchesTarget(target, actor)))
+            && (hitAttemptMatchesTarget(actor, target) || hitAttemptMatchesTarget(target, actor))) {
             forceFlee = true;
-        else // Otherwise end combat
+        } else { // Otherwise end combat
             return true;
+        }
     }
 
     stats.setMovementFlag(CreatureStats::Flag_Run, true);
@@ -229,8 +239,9 @@ bool AiCombat::attack(const MWWorld::Ptr& actor, const MWWorld::Ptr& target, AiC
     std::unique_ptr<Action>& currentAction = storage.mCurrentAction;
 
     if (!forceFlee) {
-        if (actionCooldown > 0)
+        if (actionCooldown > 0) {
             return false;
+        }
 
         if (characterController.readyToPrepareAttack()) {
             currentAction = prepareNextAction(actor, target);
@@ -241,16 +252,18 @@ bool AiCombat::attack(const MWWorld::Ptr& actor, const MWWorld::Ptr& target, AiC
         actionCooldown = currentAction->getActionCooldown();
     }
 
-    if (!currentAction)
+    if (!currentAction) {
         return false;
+    }
 
     if (storage.isFleeing() != currentAction->isFleeing()) {
         if (currentAction->isFleeing()) {
             storage.startFleeing();
             MWBase::Environment::get().getDialogueManager()->say(actor, ESM::RefId::stringRefId("flee"));
             return false;
-        } else
+        } else {
             storage.stopFleeing();
+        }
     }
 
     bool isRangedCombat = false;
@@ -332,8 +345,9 @@ void MWMechanics::AiCombat::updateLOS(
     if (storage.mUpdateLOSTimer <= 0.f) {
         storage.mLOS = MWBase::Environment::get().getWorld()->getLOS(actor, target);
         storage.mUpdateLOSTimer = losUpdateDuration;
-    } else
+    } else {
         storage.mUpdateLOSTimer -= duration;
+    }
 }
 
 void MWMechanics::AiCombat::updateFleeing(const MWWorld::Ptr& actor, const MWWorld::Ptr& target, float duration,
@@ -401,8 +415,9 @@ void MWMechanics::AiCombat::updateFleeing(const MWWorld::Ptr& actor, const MWWor
                         target.getRefData().getPosition().asVec3() - actor.getRefData().getPosition().asVec3());
                 storage.mMovement.mPosition[1] = 1;
                 updateActorsMovement(actor, duration, storage);
-            } else
+            } else {
                 state = AiCombatStorage::FleeState_Idle;
+            }
         } break;
 
         case AiCombatStorage::FleeState_RunToDestination: {
@@ -492,8 +507,9 @@ void AiCombatStorage::startCombatMove(bool isDistantCombat, float distToTarget, 
     if (targetClass.hasInventoryStore(target)) {
         ESM::RefId weaponTypeId;
         MWWorld::ContainerStoreIterator weaponSlot = MWMechanics::getActiveWeapon(target, &weaponTypeId);
-        if (isWeaponType(weaponTypeId))
+        if (isWeaponType(weaponTypeId)) {
             targetWeapon = *weaponSlot;
+        }
     }
 
     bool targetUsesRanged = false;
@@ -511,10 +527,11 @@ void AiCombatStorage::startCombatMove(bool isDistantCombat, float distToTarget, 
         // Apply a big side step if enemy tries to get around and come from behind.
         // Otherwise apply a random side step (kind of dodging) with some probability
         // if actor is within range of target's weapon.
-        if (std::abs(angleToTarget) > osg::PI / 4)
+        if (std::abs(angleToTarget) > osg::PI / 4) {
             moveDuration = 0.2f;
-        else if (distToTarget <= rangeAttackOfTarget && Misc::Rng::rollClosedProbability(prng) < 0.25)
+        } else if (distToTarget <= rangeAttackOfTarget && Misc::Rng::rollClosedProbability(prng) < 0.25) {
             moveDuration = 0.1f + 0.1f * Misc::Rng::rollClosedProbability(prng);
+        }
         if (moveDuration > 0) {
             mMovement.mPosition[0] = Misc::Rng::rollProbability(prng) < 0.5 ? 1.0f : -1.0f; // to the left/right
             mTimerCombatMove = moveDuration;
@@ -530,12 +547,14 @@ void AiCombatStorage::startCombatMove(bool isDistantCombat, float distToTarget, 
         // or not at all if opponent is using a ranged weapon
 
         if (targetUsesRanged
-            || distToTarget > rangeAttackOfTarget * 1.5) // Don't back up if the target is wielding ranged weapon
+            || distToTarget > rangeAttackOfTarget * 1.5) { // Don't back up if the target is wielding ranged weapon
             return;
+        }
 
         // actor should not back up into water
-        if (MWBase::Environment::get().getWorld()->isUnderwater(MWWorld::ConstPtr(actor), 0.5f))
+        if (MWBase::Environment::get().getWorld()->isUnderwater(MWWorld::ConstPtr(actor), 0.5f)) {
             return;
+        }
 
         std::int32_t mask
             = MWPhysics::CollisionType_World | MWPhysics::CollisionType_HeightMap | MWPhysics::CollisionType_Door;
@@ -551,8 +570,9 @@ void AiCombatStorage::startCombatMove(bool isDistantCombat, float distToTarget, 
 
         const auto* rayCasting = MWBase::Environment::get().getWorld()->getRayCasting();
         bool isObstacleDetected = rayCasting->castRay(source, destination, mask).mHit;
-        if (isObstacleDetected)
+        if (isObstacleDetected) {
             return;
+        }
 
         // Check if there is nothing behind - probably actor is near cliff.
         // A current approach: cast ray 1.5-yard ray down in 1.5 yard behind actor from 35% of actor's height.
@@ -560,8 +580,9 @@ void AiCombatStorage::startCombatMove(bool isDistantCombat, float distToTarget, 
         source = pos + osg::Vec3f(0, 0, 0.75f * halfExtents.z()) + fallbackDirection * (halfExtents.y() + 96);
         destination = source - osg::Vec3f(0, 0, 0.75f * halfExtents.z() + 96);
         bool isCliffDetected = !rayCasting->castRay(source, destination, mask).mHit;
-        if (isCliffDetected)
+        if (isCliffDetected) {
             return;
+        }
 
         mMovement.mPosition[1] = -1;
     }
@@ -589,8 +610,9 @@ void AiCombatStorage::startAttackIfReady(const MWWorld::Ptr& actor, CharacterCon
             mAttack = true; // attack starts just now
             actor.getClass().getCreatureStats(actor).setAttackingOrSpell(true);
 
-            if (!distantCombat)
+            if (!distantCombat) {
                 characterController.setAIAttackType(chooseBestAttack(weapon));
+            }
 
             auto& prng = MWBase::Environment::get().getWorld()->getPrng();
             mStrength = Misc::Rng::rollClosedProbability(prng);
@@ -601,8 +623,9 @@ void AiCombatStorage::startAttackIfReady(const MWWorld::Ptr& actor, CharacterCon
             ESM::RefId spellId = mCurrentAction->getSpell();
             if (!spellId.empty()) {
                 const ESM::Spell* spell = store.get<ESM::Spell>().find(spellId);
-                if (spell->mEffects.mList.empty() || spell->mEffects.mList[0].mData.mRange != ESM::RT_Target)
+                if (spell->mEffects.mList.empty() || spell->mEffects.mList[0].mData.mRange != ESM::RT_Target) {
                     canShout = false;
+                }
             }
 
             if (canShout) {
@@ -618,8 +641,9 @@ void AiCombatStorage::startAttackIfReady(const MWWorld::Ptr& actor, CharacterCon
             const float baseDelay = store.get<ESM::GameSetting>().find(delayGmst)->mValue.getFloat();
             mAttackCooldown
                 = std::min(baseDelay + 0.01f * static_cast<float>(Misc::Rng::roll0to99(prng)), baseDelay + 0.9f);
-        } else
+        } else {
             mAttackCooldown -= AI_REACTION_TIME;
+        }
     }
 }
 
@@ -669,12 +693,13 @@ std::string_view chooseBestAttack(const ESM::Weapon* weapon) {
 
         auto& prng = MWBase::Environment::get().getWorld()->getPrng();
         float roll = Misc::Rng::rollClosedProbability(prng) * static_cast<float>((slash + chop + thrust));
-        if (roll <= static_cast<float>(slash))
+        if (roll <= static_cast<float>(slash)) {
             return "slash";
-        else if (roll <= static_cast<float>((slash + thrust)))
+        } else if (roll <= static_cast<float>((slash + thrust))) {
             return "thrust";
-        else
+        } else {
             return "chop";
+        }
     }
     return MWMechanics::CharacterController::getRandomAttackType();
 }

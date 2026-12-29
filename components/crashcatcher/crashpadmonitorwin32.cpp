@@ -55,22 +55,25 @@ bool isHeld(const Platform::ProcessHold& game) {
 std::optional<std::uint32_t> exitCode(const Platform::ProcessHold& game) {
     DWORD code = 0;
     const HANDLE handle = handleOf(game.native());
-    if (handle == nullptr || GetExitCodeProcess(handle, &code) == FALSE || code == STILL_ACTIVE)
+    if (handle == nullptr || GetExitCodeProcess(handle, &code) == FALSE || code == STILL_ACTIVE) {
         return std::nullopt;
+    }
     return static_cast<std::uint32_t>(code);
 }
 
 bool readWhole(const Platform::ProcessHold& game, const SnapshotStamp& stamp,
     const std::function<bool(const crashpad::ProcessSnapshot&)>& use) {
     const HANDLE handle = handleOf(game.native());
-    if (handle == nullptr)
+    if (handle == nullptr) {
         return false;
+    }
 
     // Suspensions count, so a crash's dump that suspends the game meanwhile nests with this one.
     const crashpad::ScopedProcessSuspend suspended(handle);
     crashpad::ProcessSnapshotWin snapshot;
-    if (!snapshot.Initialize(handle, crashpad::ProcessSuspensionState::kSuspended, 0, 0))
+    if (!snapshot.Initialize(handle, crashpad::ProcessSuspensionState::kSuspended, 0, 0)) {
         return false;
+    }
     snapshot.SetReportID(stamp.mReport);
     snapshot.SetClientID(stamp.mClient);
     snapshot.SetAnnotationsSimpleMap(stamp.mAnnotations);
@@ -80,8 +83,9 @@ bool readWhole(const Platform::ProcessHold& game, const SnapshotStamp& stamp,
 std::int32_t runHandler(std::vector<std::string>& arguments, const HandlerParts& parts) {
     std::vector<char*> argv;
     argv.reserve(arguments.size() + 1);
-    for (std::string& argument : arguments)
+    for (std::string& argument : arguments) {
         argv.push_back(argument.data());
+    }
     argv.push_back(nullptr);
     return crashpad::HandlerMain(static_cast<std::int32_t>(argv.size() - 1), argv.data(), &parts.mSources);
 }
@@ -97,14 +101,16 @@ bool isCrashCode(std::uint32_t code) {
 
 std::string describeException(const crashpad::ExceptionSnapshot& exception, std::uint32_t) {
     const std::uint32_t code = exception.Exception();
-    if (code == sSimulatedException)
+    if (code == sSimulatedException) {
         return {};
+    }
 
     std::string text = nameOf(sExceptionNames, code, "exception " + hex(code));
 
     const std::vector<std::uint64_t>& codes = exception.Codes();
-    if ((code == EXCEPTION_ACCESS_VIOLATION || code == EXCEPTION_IN_PAGE_ERROR) && codes.size() >= 2)
+    if ((code == EXCEPTION_ACCESS_VIOLATION || code == EXCEPTION_IN_PAGE_ERROR) && codes.size() >= 2) {
         text += std::string(codes[0] == 0 ? " reading " : codes[0] == 1 ? " writing " : " executing ") + hex(codes[1]);
+    }
     return text;
 }
 } // namespace Crash::Monitor

@@ -25,8 +25,9 @@ constexpr std::array<VkDescriptorSetLayoutBinding, Shaders::NORMALSPREAD_BINDING
 /// Where `level` of `spread`'s means starts, counted from the first's.
 std::uint32_t levelAt(const Image& spread, const std::uint32_t level) {
     std::uint32_t at = 0;
-    for (std::uint32_t before = 0; before < level; ++before)
+    for (std::uint32_t before = 0; before < level; ++before) {
         at += spread.getWidthAt(before) * spread.getHeightAt(before);
+    }
     return at;
 }
 } // namespace

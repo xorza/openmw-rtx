@@ -21,10 +21,11 @@ public:
     // NOLINTNEXTLINE(google-explicit-constructor)
     consteval CStringView(const char (&literal)[size])
         : mView(literal, size - 1) {
-        if (mView.find('\0') != std::string_view::npos || literal[size - 1] != '\0')
+        if (mView.find('\0') != std::string_view::npos || literal[size - 1] != '\0') {
             // A plain value thrown on purpose, which stops the compile.
             // NOLINTNEXTLINE(bugprone-std-exception-baseclass)
             throw "a CStringView's literal holds a nought before its end";
+        }
     }
 
     /// A string's text, which `std::string` keeps terminated.

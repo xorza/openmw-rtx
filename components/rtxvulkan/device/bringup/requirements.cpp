@@ -199,9 +199,11 @@ constexpr std::array sOptionalExtensions{
 
 /// A table out of `DeviceOption`'s order is an option read as another.
 constexpr bool everyOptionInItsPlace() {
-    for (std::size_t at = 0; at < sOptionalExtensions.size(); ++at)
-        if (static_cast<std::size_t>(sOptionalExtensions[at].mOption) != at)
+    for (std::size_t at = 0; at < sOptionalExtensions.size(); ++at) {
+        if (static_cast<std::size_t>(sOptionalExtensions[at].mOption) != at) {
             return false;
+        }
+    }
 
     return sOptionalExtensions.size() == sDeviceOptions;
 }
@@ -316,12 +318,15 @@ constexpr std::array<StoredFor, sOptionalStorageCount> sStoredFor = [] {
     std::array<StoredFor, sOptionalStorageCount> all{};
     std::size_t at = 0;
     for (const StorageFormatRow& row : sStorageFormats) {
-        if (row.mSupport != StorageSupport::Optional)
+        if (row.mSupport != StorageSupport::Optional) {
             continue;
+        }
         StoredFor& one = all.at(at++);
-        for (const std::string_view part : { StoredFor::sWords, row.mQualifier })
-            for (const char letter : part)
+        for (const std::string_view part : { StoredFor::sWords, row.mQualifier }) {
+            for (const char letter : part) {
                 one.mChars.at(one.mLength++) = letter;
+            }
+        }
     }
     return all;
 }();
@@ -332,8 +337,9 @@ constexpr std::array<RequiredFormat, sOptionalStorageCount> sRequiredFormats = [
     std::array<RequiredFormat, sOptionalStorageCount> required{};
     std::size_t at = 0;
     for (const StorageFormatRow& row : sStorageFormats) {
-        if (row.mSupport != StorageSupport::Optional)
+        if (row.mSupport != StorageSupport::Optional) {
             continue;
+        }
         required.at(at) = RequiredFormat{ row.mVulkan, VK_FORMAT_FEATURE_STORAGE_IMAGE_BIT,
             std::string_view(sStoredFor.at(at).mChars.data(), sStoredFor.at(at).mLength) };
         ++at;
@@ -353,14 +359,16 @@ std::span<const RequiredImage> getRequiredTextureImages() {
             const bool held = std::ranges::any_of(made, [&](const RequiredImage& image) {
                 return image.mFormat == format && image.mUsage == usage && image.mFlags == flags;
             });
-            if (!held)
+            if (!held) {
                 made.push_back(RequiredImage{ format, usage, flags, std::move(what) });
+            }
         };
 
         for (std::size_t at = 0; at < sTextureFormatCount; ++at) {
             const auto format = static_cast<TextureFormat>(at);
-            if (!isUploadable(format))
+            if (!isUploadable(format)) {
                 continue;
+            }
             const std::string named(traitsOf(format).mName);
             add(toVulkanFormat(format), sUploadedTextureUsage, 0, "files in " + named);
         }
@@ -385,22 +393,30 @@ DeviceFeatures::DeviceFeatures(const std::span<const std::string> offered, const
     const auto has
         = [&](const char* extension) { return every || std::ranges::find(offered, extension) != offered.end(); };
     void* next = nullptr;
-    if (has(VK_KHR_SHADER_MAXIMAL_RECONVERGENCE_EXTENSION_NAME))
+    if (has(VK_KHR_SHADER_MAXIMAL_RECONVERGENCE_EXTENSION_NAME)) {
         chain(next, mMaximalReconvergence, VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_SHADER_MAXIMAL_RECONVERGENCE_FEATURES_KHR);
-    if (has(VK_KHR_SHADER_CLOCK_EXTENSION_NAME))
+    }
+    if (has(VK_KHR_SHADER_CLOCK_EXTENSION_NAME)) {
         chain(next, mShaderClock, VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_SHADER_CLOCK_FEATURES_KHR);
-    if (has(VK_KHR_PIPELINE_EXECUTABLE_PROPERTIES_EXTENSION_NAME))
+    }
+    if (has(VK_KHR_PIPELINE_EXECUTABLE_PROPERTIES_EXTENSION_NAME)) {
         chain(next, mPipelineExecutable, VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_PIPELINE_EXECUTABLE_PROPERTIES_FEATURES_KHR);
-    if (has(VK_KHR_RAY_TRACING_PIPELINE_EXTENSION_NAME))
+    }
+    if (has(VK_KHR_RAY_TRACING_PIPELINE_EXTENSION_NAME)) {
         chain(next, mRayTracingPipeline, VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_RAY_TRACING_PIPELINE_FEATURES_KHR);
-    if (has(VK_KHR_RAY_TRACING_MAINTENANCE_1_EXTENSION_NAME))
+    }
+    if (has(VK_KHR_RAY_TRACING_MAINTENANCE_1_EXTENSION_NAME)) {
         chain(next, mRayTracingMaintenance1, VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_RAY_TRACING_MAINTENANCE_1_FEATURES_KHR);
-    if (has(VK_KHR_RAY_TRACING_POSITION_FETCH_EXTENSION_NAME))
+    }
+    if (has(VK_KHR_RAY_TRACING_POSITION_FETCH_EXTENSION_NAME)) {
         chain(next, mPositionFetch, VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_RAY_TRACING_POSITION_FETCH_FEATURES_KHR);
-    if (has(VK_KHR_RAY_QUERY_EXTENSION_NAME))
+    }
+    if (has(VK_KHR_RAY_QUERY_EXTENSION_NAME)) {
         chain(next, mRayQuery, VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_RAY_QUERY_FEATURES_KHR);
-    if (has(VK_KHR_ACCELERATION_STRUCTURE_EXTENSION_NAME))
+    }
+    if (has(VK_KHR_ACCELERATION_STRUCTURE_EXTENSION_NAME)) {
         chain(next, mAccelerationStructure, VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_ACCELERATION_STRUCTURE_FEATURES_KHR);
+    }
     chain(next, mVulkan14, VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_VULKAN_1_4_FEATURES);
     chain(next, mVulkan13, VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_VULKAN_1_3_FEATURES);
     chain(next, mVulkan12, VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_VULKAN_1_2_FEATURES);
@@ -409,9 +425,11 @@ DeviceFeatures::DeviceFeatures(const std::span<const std::string> offered, const
 
 std::string describeTaken(const std::span<const bool> taken) {
     std::string said;
-    for (std::size_t at = 0; at < taken.size(); ++at)
-        if (taken[at])
+    for (std::size_t at = 0; at < taken.size(); ++at) {
+        if (taken[at]) {
             said += (said.empty() ? "" : ", ") + std::string(sDeviceOptionNames.name(static_cast<DeviceOption>(at)));
+        }
+    }
     return said.empty() ? "none" : said;
 }
 
@@ -438,10 +456,12 @@ DeviceProperties::DeviceProperties(const std::span<const std::string> offered, c
     const auto has
         = [&](const char* extension) { return every || std::ranges::find(offered, extension) != offered.end(); };
     void* next = nullptr;
-    if (has(VK_KHR_RAY_TRACING_PIPELINE_EXTENSION_NAME))
+    if (has(VK_KHR_RAY_TRACING_PIPELINE_EXTENSION_NAME)) {
         chain(next, mRayTracingPipeline, VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_RAY_TRACING_PIPELINE_PROPERTIES_KHR);
-    if (has(VK_KHR_ACCELERATION_STRUCTURE_EXTENSION_NAME))
+    }
+    if (has(VK_KHR_ACCELERATION_STRUCTURE_EXTENSION_NAME)) {
         chain(next, mAccelerationStructure, VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_ACCELERATION_STRUCTURE_PROPERTIES_KHR);
+    }
     chain(next, mVulkan13, VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_VULKAN_1_3_PROPERTIES);
     chain(next, mVulkan12, VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_VULKAN_1_2_PROPERTIES);
     chain(next, mVulkan11, VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_VULKAN_1_1_PROPERTIES);
@@ -466,13 +486,16 @@ std::span<const RequiredFeature> getRequiredDeviceFeatures() {
 }
 
 void requestRequiredFeatures(DeviceFeatures& features) {
-    for (const RequiredFeature& required : sRequiredDeviceFeatures)
+    for (const RequiredFeature& required : sRequiredDeviceFeatures) {
         required.mField(features) = VK_TRUE;
+    }
 }
 
 void findMissingFeatures(DeviceFeatures& supported, std::vector<std::string_view>& missing) {
-    for (const RequiredFeature& required : sRequiredDeviceFeatures)
-        if (required.mField(supported) == VK_FALSE)
+    for (const RequiredFeature& required : sRequiredDeviceFeatures) {
+        if (required.mField(supported) == VK_FALSE) {
             missing.push_back(required.mName);
+        }
+    }
 }
 } // namespace Rtx

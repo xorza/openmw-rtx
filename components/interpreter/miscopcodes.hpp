@@ -31,55 +31,66 @@ protected:
             mRuntime.pop();
 
             std::string_view value = mRuntime.getStringLiteral(index);
-            if (precision >= 0)
+            if (precision >= 0) {
                 value = value.substr(0, static_cast<std::size_t>(precision));
-            if (width < 0)
+            }
+            if (width < 0) {
                 mFormattedMessage += value;
-            else {
+            } else {
                 formatString = "{:";
-                if (flags & PrependZero)
+                if (flags & PrependZero) {
                     formatString += '0';
-                if (flags & AlignLeft)
+                }
+                if (flags & AlignLeft) {
                     formatString += '<';
-                else
+                } else {
                     formatString += '>';
+                }
                 formatString += "{}}";
                 std::vformat_to(
                     std::back_inserter(mFormattedMessage), formatString, std::make_format_args(value, width));
             }
         } else {
             formatString = "{:";
-            if (flags & AlignLeft)
+            if (flags & AlignLeft) {
                 formatString += '<';
-            if (flags & PositiveSign)
+            }
+            if (flags & PositiveSign) {
                 formatString += '+';
-            else if (flags & PositiveSpace)
+            } else if (flags & PositiveSpace) {
                 formatString += ' ';
-            if (flags & AlternateForm)
+            }
+            if (flags & AlternateForm) {
                 formatString += '#';
-            if (flags & PrependZero)
+            }
+            if (flags & PrependZero) {
                 formatString += '0';
-            if (width >= 0)
+            }
+            if (width >= 0) {
                 formatString += "{}";
+            }
             if (placeholder == FloatPlaceholder) {
-                if (precision >= 0)
+                if (precision >= 0) {
                     formatString += ".{}";
+                }
                 formatString += static_cast<char>(notation);
-            } else
+            } else {
                 precision = -1;
+            }
             formatString += '}';
             const auto appendMessage = [&](auto value) {
-                if (width >= 0 && precision >= 0)
+                if (width >= 0 && precision >= 0) {
                     std::vformat_to(std::back_inserter(mFormattedMessage), formatString,
                         std::make_format_args(value, width, precision));
-                else if (width >= 0)
+                } else if (width >= 0) {
                     std::vformat_to(
                         std::back_inserter(mFormattedMessage), formatString, std::make_format_args(value, width));
-                else if (precision >= 0)
+                } else if (precision >= 0) {
                     std::vformat_to(
                         std::back_inserter(mFormattedMessage), formatString, std::make_format_args(value, precision));
-                else
+                } else {
                     std::vformat_to(std::back_inserter(mFormattedMessage), formatString, std::make_format_args(value));
+                }
             };
             if (placeholder == FloatPlaceholder) {
                 float value = mRuntime[0].mFloat;

@@ -48,7 +48,8 @@ std::optional<Rtx::Viewpoint> EyeReader::read(
 }
 
 void EyeReader::refuse(const std::string_view why) {
-    if (!std::exchange(mRefused, true))
+    if (!std::exchange(mRefused, true)) {
         Log(Debug::Warning) << "Ray tracing skipped a frame: " << why;
+    }
 }
 } // namespace MWRender

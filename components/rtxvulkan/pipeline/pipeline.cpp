@@ -22,8 +22,9 @@ Specialization::Specialization(
 
     const NotFiniteCensus* const census = device.getCensus();
     mEntries.reserve(words.size() + (census != nullptr ? 1 : 0));
-    for (std::uint32_t at = 0; at < words.size(); ++at)
+    for (std::uint32_t at = 0; at < words.size(); ++at) {
         mEntries.push_back(entry(at, at));
+    }
     if (census != nullptr) {
         mEntries.push_back(entry(Shaders::SPEC_CENSUS_KERNEL, mWords.size()));
         mWords.push_back(census->kernelOf(module));
@@ -56,13 +57,14 @@ const void* PipelineCreation::chain(const void* next) {
 
 void PipelineCreation::finish(const VkPipeline pipeline) const {
     PipelineFeedback feedback;
-    if ((mFeedback.flags & VK_PIPELINE_CREATION_FEEDBACK_VALID_BIT) != 0)
+    if ((mFeedback.flags & VK_PIPELINE_CREATION_FEEDBACK_VALID_BIT) != 0) {
         feedback = PipelineFeedback{
             .mSource = (mFeedback.flags & VK_PIPELINE_CREATION_FEEDBACK_APPLICATION_PIPELINE_CACHE_HIT_BIT) != 0
                 ? PipelineSource::Cached
                 : PipelineSource::Compiled,
             .mDurationMs = static_cast<double>(mFeedback.duration) / 1e6,
         };
+    }
 
     mDevice.getLogical().setName(pipeline, mName);
     mDevice.getPipelineReport().report(pipeline, mName, mPoint, feedback);

@@ -67,10 +67,12 @@ std::uint64_t textKeyBytes(const SceneUtil::TextKeyMap& keys) {
     using Groups = std::remove_cvref_t<decltype(keys.getGroups())>;
     const std::uint64_t keyBytes = treeNodeBytes<Keys>();
     std::uint64_t bytes = std::uint64_t{ keys.getGroups().size() } * treeNodeBytes<Groups>();
-    for (const auto& [time, text] : keys)
+    for (const auto& [time, text] : keys) {
         bytes += keyBytes + textBytes(text);
-    for (const std::string& group : keys.getGroups())
+    }
+    for (const std::string& group : keys.getGroups()) {
         bytes += textBytes(group);
+    }
     return bytes;
 }
 
@@ -79,11 +81,13 @@ std::uint64_t skinBytes(const SceneUtil::RigGeometry::InfluenceData& skin) {
     std::uint64_t bytes = sizeof(skin) + textBytes(skin.mRootBone)
         + std::uint64_t{ skin.mBones.capacity() } * sizeof(SceneUtil::RigGeometry::BoneInfo)
         + std::uint64_t{ skin.mInfluences.capacity() } * sizeof(Influence);
-    for (const SceneUtil::RigGeometry::BoneInfo& bone : skin.mBones)
+    for (const SceneUtil::RigGeometry::BoneInfo& bone : skin.mBones) {
         bytes += textBytes(bone.mName);
-    for (const auto& [weights, vertices] : skin.mInfluences)
+    }
+    for (const auto& [weights, vertices] : skin.mInfluences) {
         bytes += std::uint64_t{ weights.capacity() } * sizeof(SceneUtil::RigGeometry::BoneWeight)
             + std::uint64_t{ vertices.capacity() } * sizeof(SceneUtil::RigGeometry::VertexList::value_type);
+    }
     return bytes;
 }
 
@@ -129,11 +133,13 @@ public:
     /// emitter a particle of its own.
     void apply(osg::Node& node) override {
         addObject(node);
-        if (const auto* const program = dynamic_cast<const osgParticle::ModularProgram*>(&node))
-            for (std::int32_t at = 0; at < program->numOperators(); ++at)
+        if (const auto* const program = dynamic_cast<const osgParticle::ModularProgram*>(&node)) {
+            for (std::int32_t at = 0; at < program->numOperators(); ++at) {
                 addOwned(program->getOperator(at));
-        else if (const auto* const emitter = dynamic_cast<const osgParticle::Emitter*>(&node))
+            }
+        } else if (const auto* const emitter = dynamic_cast<const osgParticle::Emitter*>(&node)) {
             addCurves(emitter->getParticleTemplate());
+        }
         traverse(node);
     }
 
@@ -144,18 +150,21 @@ public:
 
     void apply(osg::Drawable& drawable) override {
         addObject(drawable);
-        if (const osg::Geometry* const geometry = drawable.asGeometry())
+        if (const osg::Geometry* const geometry = drawable.asGeometry()) {
             add(*geometry);
-        else if (const auto* const rig = dynamic_cast<const SceneUtil::RigGeometry*>(&drawable)) {
+        } else if (const auto* const rig = dynamic_cast<const SceneUtil::RigGeometry*>(&drawable)) {
             addSource(rig->getSourceGeometry());
-            if (const SceneUtil::RigGeometry::InfluenceData* const skin = rig->getInfluenceData())
+            if (const SceneUtil::RigGeometry::InfluenceData* const skin = rig->getInfluenceData()) {
                 mBytes.mGeometry += skinBytes(*skin);
+            }
         } else if (const auto* const morph = dynamic_cast<const SceneUtil::MorphGeometry*>(&drawable)) {
             addSource(morph->getSourceGeometry());
-            for (const SceneUtil::MorphGeometry::MorphTarget& target : morph->getMorphTargetList())
+            for (const SceneUtil::MorphGeometry::MorphTarget& target : morph->getMorphTargetList()) {
                 addArray(target.getOffsets());
-        } else if (const auto* const particles = dynamic_cast<const osgParticle::ParticleSystem*>(&drawable))
+            }
+        } else if (const auto* const particles = dynamic_cast<const osgParticle::ParticleSystem*>(&drawable)) {
             add(*particles);
+        }
     }
 
     TemplateBytes mBytes;
@@ -165,11 +174,13 @@ private:
         for (; callback != nullptr; callback = callback->getNestedCallback()) {
             addOwned(callback);
             // The loader gathers a state set's controllers under one updater, which shows them itself.
-            if (auto* const composite = dynamic_cast<SceneUtil::CompositeStateSetUpdater*>(callback))
-                for (std::size_t at = 0; at < composite->getNumControllers(); ++at)
+            if (auto* const composite = dynamic_cast<SceneUtil::CompositeStateSetUpdater*>(callback)) {
+                for (std::size_t at = 0; at < composite->getNumControllers(); ++at) {
                     addOwned(composite->getController(at));
-            else if (const auto* const manager = dynamic_cast<const osgAnimation::AnimationManagerBase*>(callback))
+                }
+            } else if (const auto* const manager = dynamic_cast<const osgAnimation::AnimationManagerBase*>(callback)) {
                 add(*manager);
+            }
         }
     }
 
@@ -190,15 +201,17 @@ private:
                 const osg::Object* const object = user->getUserObject(at);
                 addOwned(object);
                 // A model's text keys ride its root as a plain value, which states nothing itself.
-                if (const auto* const keys = dynamic_cast<const SceneUtil::UserData<SceneUtil::TextKeyMap>*>(object))
+                if (const auto* const keys = dynamic_cast<const SceneUtil::UserData<SceneUtil::TextKeyMap>*>(object)) {
                     mBytes.mHeld += textKeyBytes(keys->mValue);
+                }
             }
         }
     }
 
     void addSource(const osg::ref_ptr<osg::Geometry>& source) {
-        if (source == nullptr)
+        if (source == nullptr) {
             return;
+        }
         addObject(*source);
         add(*source);
     }
@@ -209,8 +222,9 @@ private:
         const osgAnimation::AnimationList& animations = manager.getAnimationList();
         mBytes.mHeld += std::uint64_t{ animations.capacity() } * sizeof(osgAnimation::AnimationList::value_type);
         for (const osg::ref_ptr<osgAnimation::Animation>& animation : animations) {
-            if (animation == nullptr)
+            if (animation == nullptr) {
                 continue;
+            }
             const osgAnimation::ChannelList& channels = animation->getChannels();
             mBytes.mHeld += objectBytes(animation.get())
                 + std::uint64_t{ channels.capacity() } * sizeof(osgAnimation::ChannelList::value_type);
@@ -219,8 +233,9 @@ private:
                 const osgAnimation::Sampler* const sampler = channel->getSampler();
                 const osgAnimation::KeyframeContainer* const keys
                     = sampler == nullptr ? nullptr : sampler->getKeyframeContainer();
-                if (mSeen.meets(keys))
+                if (mSeen.meets(keys)) {
                     mBytes.mHeld += containerBytes(*keys);
+                }
             }
         }
     }
@@ -229,29 +244,34 @@ private:
     void add(const osgParticle::ParticleSystem& particles) {
         mBytes.mGeometry += static_cast<std::uint64_t>(particles.numParticles()) * sizeof(osgParticle::Particle);
         addCurves(particles.getDefaultParticleTemplate());
-        for (std::int32_t at = 0; at < particles.numParticles(); ++at)
+        for (std::int32_t at = 0; at < particles.numParticles(); ++at) {
             addCurves(*particles.getParticle(at));
+        }
     }
 
     /// A particle shares its three curves with the one it was copied from.
     void addCurves(const osgParticle::Particle& particle) {
         for (const osgParticle::Interpolator* const curve :
-            { particle.getSizeInterpolator(), particle.getAlphaInterpolator(), particle.getColorInterpolator() })
-            if (mSeen.meets(curve))
+            { particle.getSizeInterpolator(), particle.getAlphaInterpolator(), particle.getColorInterpolator() }) {
+            if (mSeen.meets(curve)) {
                 mBytes.mObjects += objectBytes(curve);
+            }
+        }
     }
 
     /// A buffer object stands under every array and index list that names it, and is counted where the
     /// first of them is met.
     void addBuffer(const osg::BufferData& data) {
         const osg::BufferObject* const buffer = data.getBufferObject();
-        if (buffer != nullptr && buffer->getBufferData(0) == &data)
+        if (buffer != nullptr && buffer->getBufferData(0) == &data) {
             mBytes.mObjects += objectBytes(buffer);
+        }
     }
 
     void addArray(const osg::Array* array) {
-        if (array == nullptr)
+        if (array == nullptr) {
             return;
+        }
         mBytes.mGeometry += array->getTotalDataSize();
         mBytes.mObjects += objectBytes(array);
         addBuffer(*array);
@@ -263,15 +283,18 @@ private:
         addArray(geometry.getColorArray());
         addArray(geometry.getSecondaryColorArray());
         addArray(geometry.getFogCoordArray());
-        for (const osg::ref_ptr<osg::Array>& array : geometry.getTexCoordArrayList())
+        for (const osg::ref_ptr<osg::Array>& array : geometry.getTexCoordArrayList()) {
             addArray(array.get());
-        for (const osg::ref_ptr<osg::Array>& array : geometry.getVertexAttribArrayList())
+        }
+        for (const osg::ref_ptr<osg::Array>& array : geometry.getVertexAttribArrayList()) {
             addArray(array.get());
+        }
         for (const osg::ref_ptr<osg::PrimitiveSet>& primitives : geometry.getPrimitiveSetList()) {
             mBytes.mObjects += objectBytes(primitives.get());
             addBuffer(*primitives);
-            if (const osg::DrawElements* const elements = primitives->getDrawElements())
+            if (const osg::DrawElements* const elements = primitives->getDrawElements()) {
                 mBytes.mGeometry += elements->getTotalDataSize();
+            }
         }
     }
 
@@ -286,10 +309,12 @@ std::uint64_t collisionBytes(btCollisionShape& shape) {
             const auto children = static_cast<std::uint64_t>(compound.getNumChildShapes());
             std::uint64_t bytes = sizeof(btCompoundShape) + children * sizeof(btCompoundShapeChild);
             // The tree over its children holds a leaf a child and a node over every two.
-            if (compound.getDynamicAabbTree() != nullptr && children > 0)
+            if (compound.getDynamicAabbTree() != nullptr && children > 0) {
                 bytes += sizeof(btDbvt) + (2 * children - 1) * sizeof(btDbvtNode);
-            for (std::int32_t child = 0; child < compound.getNumChildShapes(); ++child)
+            }
+            for (std::int32_t child = 0; child < compound.getNumChildShapes(); ++child) {
                 bytes += collisionBytes(*compound.getChildShape(child));
+            }
             return bytes;
         }
         case SCALED_TRIANGLE_MESH_SHAPE_PROXYTYPE:
@@ -314,8 +339,9 @@ std::uint64_t collisionBytes(btCollisionShape& shape) {
                     + static_cast<std::uint64_t>(triangleCount) * static_cast<std::uint64_t>(indexStride);
                 mesh.unLockReadOnlyVertexBase(part);
             }
-            if (const btOptimizedBvh* const tree = triangles.getOptimizedBvh())
+            if (const btOptimizedBvh* const tree = triangles.getOptimizedBvh()) {
                 bytes += tree->calculateSerializeBufferSize();
+            }
             return bytes;
         }
         default:
@@ -332,8 +358,9 @@ TemplateBytes templateBytes(osg::Node& node) {
 
 std::uint64_t recordBytes(const Nif::NIFFile& file) {
     std::uint64_t bytes = 0;
-    for (const std::unique_ptr<Nif::Record>& record : file.mRecords)
+    for (const std::unique_ptr<Nif::Record>& record : file.mRecords) {
         bytes += blockOf(record.get());
+    }
     return bytes;
 }
 
@@ -341,8 +368,9 @@ std::uint64_t trackBytes(const Animation& track) {
     const std::vector<osg::ref_ptr<osgAnimation::Channel>>& channels = track.getChannels();
     std::uint64_t bytes
         = objectBytes(&track) + std::uint64_t{ channels.capacity() } * sizeof(osg::ref_ptr<osgAnimation::Channel>);
-    for (const osg::ref_ptr<osgAnimation::Channel>& channel : channels)
+    for (const osg::ref_ptr<osgAnimation::Channel>& channel : channels) {
         bytes += channelBytes(*channel);
+    }
     return bytes;
 }
 
@@ -351,16 +379,19 @@ std::uint64_t keyframeBytes(const SceneUtil::KeyframeHolder& holder) {
     SeenBlocks seen;
     std::uint64_t bytes = textKeyBytes(holder.mTextKeys)
         + std::uint64_t{ holder.mKeyframeControllers.size() } * treeNodeBytes<Controllers>();
-    for (const auto& [node, controller] : holder.mKeyframeControllers)
+    for (const auto& [node, controller] : holder.mKeyframeControllers) {
         bytes += textBytes(node) + wholeBytes(controller.get(), seen);
+    }
     return bytes;
 }
 
 std::uint64_t shapeBytes(BulletShape& shape) {
     std::uint64_t bytes = sizeof(BulletShape);
-    for (const CollisionShapePtr* part : { &shape.mCollisionShape, &shape.mAvoidCollisionShape })
-        if (*part != nullptr)
+    for (const CollisionShapePtr* part : { &shape.mCollisionShape, &shape.mAvoidCollisionShape }) {
+        if (*part != nullptr) {
             bytes += collisionBytes(**part);
+        }
+    }
     return bytes;
 }
 } // namespace Resource

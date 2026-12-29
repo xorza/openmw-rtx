@@ -42,15 +42,18 @@ LogicalDevice::LogicalDevice(const Instance& instance, PhysicalDevice&& physical
 
     const std::span<const char* const> required = getRequiredDeviceExtensions();
     std::vector<const char*> extensions(required.begin(), required.end());
-    for (const std::string& extension : askedExtensions)
-        if (std::ranges::none_of(extensions, [&](const char* held) { return std::string_view(held) == extension; }))
+    for (const std::string& extension : askedExtensions) {
+        if (std::ranges::none_of(extensions, [&](const char* held) { return std::string_view(held) == extension; })) {
             extensions.push_back(extension.c_str());
+        }
+    }
 
     // The swapchain rests on the surface, which the instance loads for a window and never
     // headless: one fact, stated where the instance was made, and read here rather than said
     // to the device a second time.
-    if (instance.hasExtension(VK_KHR_SURFACE_EXTENSION_NAME))
+    if (instance.hasExtension(VK_KHR_SURFACE_EXTENSION_NAME)) {
         extensions.push_back(VK_KHR_SWAPCHAIN_EXTENSION_NAME);
+    }
 
     // **An option is taken whole or not at all**: where the device offers every extension of it, has
     // the feature it is no use without, and every extension it needs is enabled. Its needs are settled before
@@ -58,10 +61,11 @@ LogicalDevice::LogicalDevice(const Instance& instance, PhysicalDevice&& physical
     // offered without its feature enables nothing and takes down what rests on it. What a driver offers is not
     // what a device may enable: a present fence is offered to a device with no window, and rests on a
     // swapchain it has none of.
-    for (const OptionalExtensions& option : getOptionalExtensions())
+    for (const OptionalExtensions& option : getOptionalExtensions()) {
         mTaken[static_cast<std::size_t>(option.mOption)]
             = std::all_of(option.mExtensions.begin(), option.mExtensions.end(),
                 [&](const char* const name) { return mPhysicalDevice.hasOptionalExtension(name); });
+    }
     mTaken[static_cast<std::size_t>(DeviceOption::PerformanceQuery)] &= report.mCounters;
     mTaken[static_cast<std::size_t>(DeviceOption::Checkpoints)] &= report.mBreadcrumbs;
     const auto settle = [&] {
@@ -81,9 +85,11 @@ LogicalDevice::LogicalDevice(const Instance& instance, PhysicalDevice&& physical
         asked = &structure;
     };
 
-    for (const OptionalExtensions& option : getOptionalExtensions())
-        if (option.mFeature != nullptr && has(option.mOption))
+    for (const OptionalExtensions& option : getOptionalExtensions()) {
+        if (option.mFeature != nullptr && has(option.mOption)) {
             chain(option.mFeature->mStructure(optional));
+        }
+    }
 
     if (asked != nullptr) {
         VkPhysicalDeviceFeatures2 offered{
@@ -96,14 +102,18 @@ LogicalDevice::LogicalDevice(const Instance& instance, PhysicalDevice&& physical
         optional.mFault.deviceFaultVendorBinary = VK_FALSE;
     }
 
-    for (const OptionalExtensions& option : getOptionalExtensions())
-        if (option.mFeature != nullptr && has(option.mOption) && option.mFeature->mField(optional) != VK_TRUE)
+    for (const OptionalExtensions& option : getOptionalExtensions()) {
+        if (option.mFeature != nullptr && has(option.mOption) && option.mFeature->mField(optional) != VK_TRUE) {
             mTaken[static_cast<std::size_t>(option.mOption)] = false;
+        }
+    }
     settle();
 
-    for (const OptionalExtensions& option : getOptionalExtensions())
-        if (has(option.mOption))
+    for (const OptionalExtensions& option : getOptionalExtensions()) {
+        if (has(option.mOption)) {
             extensions.insert(extensions.end(), option.mExtensions.begin(), option.mExtensions.end());
+        }
+    }
     // What was taken, where `PhysicalDevice::describe` says what was offered.
     Log(Debug::Info) << "Device options taken: " << describeTaken(mTaken);
 
@@ -112,9 +122,11 @@ LogicalDevice::LogicalDevice(const Instance& instance, PhysicalDevice&& physical
 
     // The same chain again, of what was taken, in front of the features the renderer requires.
     asked = reinterpret_cast<VkBaseOutStructure*>(&features.mFeatures2);
-    for (const OptionalExtensions& option : getOptionalExtensions())
-        if (option.mFeature != nullptr && has(option.mOption))
+    for (const OptionalExtensions& option : getOptionalExtensions()) {
+        if (option.mFeature != nullptr && has(option.mOption)) {
             chain(option.mFeature->mStructure(optional));
+        }
+    }
 
     const float priority = 1.0f;
     const VkDeviceQueueCreateInfo queue{
@@ -158,8 +170,9 @@ LogicalDevice::LogicalDevice(const Instance& instance, PhysicalDevice&& physical
              "vkGetAccelerationStructureDeviceAddressKHR", "vkCreateRayTracingPipelinesKHR",
              "vkGetRayTracingShaderGroupHandlesKHR", "vkCmdTraceRaysKHR", "vkGetRayTracingShaderGroupStackSizeKHR",
              "vkGetPipelineExecutablePropertiesKHR", "vkGetPipelineExecutableStatisticsKHR",
-             "vkGetPipelineExecutableInternalRepresentationsKHR" })
+             "vkGetPipelineExecutableInternalRepresentationsKHR" }) {
         loadEntry(name);
+    }
 
     if (instance.hasDebugUtils()) {
         mSetObjectName = reinterpret_cast<PFN_vkSetDebugUtilsObjectNameEXT>(
@@ -173,9 +186,10 @@ LogicalDevice::LogicalDevice(const Instance& instance, PhysicalDevice&& physical
 
 PFN_vkVoidFunction LogicalDevice::loadEntry(const char* const name) const {
     const PFN_vkVoidFunction entry = vkGetDeviceProcAddr(mHandle.get(), name);
-    if (entry == nullptr)
+    if (entry == nullptr) {
         throw Unsupported(
             std::string("the driver advertises the extension providing ") + name + " but does not dispatch it");
+    }
     return entry;
 }
 
@@ -200,8 +214,9 @@ LogicalDevice::Reporting::~Reporting() {
 }
 
 void LogicalDevice::setNameImpl(VkObjectType type, std::uint64_t handle, const char* name) const {
-    if (mSetObjectName == nullptr)
+    if (mSetObjectName == nullptr) {
         return;
+    }
 
     const VkDebugUtilsObjectNameInfoEXT info{
         .sType = VK_STRUCTURE_TYPE_DEBUG_UTILS_OBJECT_NAME_INFO_EXT,
@@ -230,19 +245,22 @@ void LogicalDevice::beginLabelImpl(VkCommandBuffer commands, const char* name) c
 }
 
 void checkVk(const LogicalDevice& device, VkResult result, const char* call) {
-    if (result == VK_SUCCESS)
+    if (result == VK_SUCCESS) {
         return;
+    }
 
     std::string message = describeFailure(result, call);
-    if (result == VK_ERROR_DEVICE_LOST)
+    if (result == VK_ERROR_DEVICE_LOST) {
         deviceFailed(message + device.describeLoss());
+    }
 
     throw DeviceError(message);
 }
 
 void checkVkWait(const LogicalDevice& device, const VkResult result, const char* what, const std::uint64_t patience) {
-    if (result == VK_TIMEOUT)
+    if (result == VK_TIMEOUT) {
         deviceFailed(timedOut(what, patience) + device.describeStall());
+    }
 
     checkVk(device, result, what);
 }

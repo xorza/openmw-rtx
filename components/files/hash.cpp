@@ -19,8 +19,9 @@ std::array<std::uint64_t, 2> getHash(std::string_view fileName, std::istream& st
             std::array<char, 4096> value{};
             stream.read(value.data(), value.size());
             const std::streamsize read = stream.gcount();
-            if (read == 0)
+            if (read == 0) {
                 break;
+            }
             std::array<std::uint64_t, 2> blockHash{ 0, 0 };
             MurmurHash3_x64_128(value.data(), static_cast<std::int32_t>(read), hash.data(), blockHash.data());
             hash = blockHash;

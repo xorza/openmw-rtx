@@ -112,11 +112,12 @@ TEST_F(RtxMipChainPassTest, eachLevelIsTheBoxMeanOfTheOneAboveIt) {
     // Four halves a texel.
     const auto texels = [](std::uint32_t side, auto red, auto green) {
         std::vector<std::uint16_t> halves(std::size_t{ side } * side * 4, 0);
-        for (std::uint32_t y = 0; y < side; ++y)
+        for (std::uint32_t y = 0; y < side; ++y) {
             for (std::uint32_t x = 0; x < side; ++x) {
                 halves[(std::size_t{ y } * side + x) * 4] = toHalf(static_cast<float>(red(x, y)));
                 halves[(std::size_t{ y } * side + x) * 4 + 1] = toHalf(static_cast<float>(green(x, y)));
             }
+        }
         return halves;
     };
     const std::vector<std::uint16_t> largeTexels = texels(
@@ -140,12 +141,13 @@ TEST_F(RtxMipChainPassTest, eachLevelIsTheBoxMeanOfTheOneAboveIt) {
             const std::vector<float> ys = halvesAt(image, level, 1 - across);
             ASSERT_EQ(xs.size(), std::size_t{ side } * side) << name << " level " << level;
             std::size_t wrong = 0;
-            for (std::uint32_t j = 0; j < side; ++j)
+            for (std::uint32_t j = 0; j < side; ++j) {
                 for (std::uint32_t i = 0; i < side; ++i) {
                     const std::size_t at = std::size_t{ j } * side + i;
                     wrong += xs[at] != run * static_cast<float>(i) + (run - 1.0f) / 2.0f ? 1 : 0;
                     wrong += ys[at] != run * static_cast<float>(j) + (run - 1.0f) / 2.0f ? 1 : 0;
                 }
+            }
             EXPECT_EQ(wrong, 0u) << name << " level " << level << ", whose first texel holds " << xs[0] << ", "
                                  << ys[0];
         }

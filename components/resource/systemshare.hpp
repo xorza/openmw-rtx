@@ -54,8 +54,9 @@ public:
     /// What the device claims of the caches: how far the average of what it held stands above what it holds,
     /// what it gave back lately; nought where it holds more than its average, and before the first reading.
     std::uint64_t getClaim() const {
-        if (!mHeldAverage.has_value())
+        if (!mHeldAverage.has_value()) {
             return 0;
+        }
         const double over = *mHeldAverage - static_cast<double>(mHeld);
         return over > 0.0 ? static_cast<std::uint64_t>(over) : 0;
     }

@@ -127,8 +127,9 @@ void EnchantingDialog::updateLabels() {
 }
 
 void EnchantingDialog::setPtr(const MWWorld::Ptr& ptr) {
-    if (ptr.isEmpty() || (ptr.getType() != ESM::REC_MISC && !ptr.getClass().isActor()))
+    if (ptr.isEmpty() || (ptr.getType() != ESM::REC_MISC && !ptr.getClass().isActor())) {
         throw std::runtime_error("Invalid argument in EnchantingDialog::setPtr");
+    }
 
     mName->setCaption({});
 
@@ -334,18 +335,19 @@ void EnchantingDialog::onBuyButtonClicked(MyGUI::Widget* /*sender*/) {
 }
 
 bool EnchantingDialog::onControllerButtonEvent(const SDL_GamepadButtonEvent& arg) {
-    if (arg.button == SDL_GAMEPAD_BUTTON_EAST)
+    if (arg.button == SDL_GAMEPAD_BUTTON_EAST) {
         onCancelButtonClicked(mCancelButton);
-    else if (arg.button == SDL_GAMEPAD_BUTTON_WEST)
+    } else if (arg.button == SDL_GAMEPAD_BUTTON_WEST) {
         onBuyButtonClicked(mBuyButton);
-    else if (arg.button == SDL_GAMEPAD_BUTTON_NORTH)
+    } else if (arg.button == SDL_GAMEPAD_BUTTON_NORTH) {
         onTypeButtonClicked(mTypeButton);
-    else if (arg.button == SDL_GAMEPAD_BUTTON_LEFT_SHOULDER)
+    } else if (arg.button == SDL_GAMEPAD_BUTTON_LEFT_SHOULDER) {
         onSelectItem(mItemBox);
-    else if (arg.button == SDL_GAMEPAD_BUTTON_RIGHT_SHOULDER)
+    } else if (arg.button == SDL_GAMEPAD_BUTTON_RIGHT_SHOULDER) {
         onSelectSoul(mSoulBox);
-    else
+    } else {
         return EffectEditorBase::onControllerButtonEvent(arg);
+    }
 
     return true;
 }

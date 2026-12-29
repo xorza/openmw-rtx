@@ -31,8 +31,9 @@ namespace
 /// Whether this process is the application a keeper forked: its parent runs the command line
 /// a fork copies, and the variable the keeper sets stands.
 bool kept() {
-    if (std::getenv("OPENMW_IMAGE_KEPT") == nullptr)
+    if (std::getenv("OPENMW_IMAGE_KEPT") == nullptr) {
         return false;
+    }
     const std::optional<std::string> parent = contentsOf("/proc/" + std::to_string(getppid()) + "/cmdline");
     return parent.has_value() && parent == contentsOf("/proc/self/cmdline");
 }
@@ -158,8 +159,9 @@ void prepareModeOfThisSystem(std::string_view mode) {
         Platform::Process::setEnvironment("APPIMAGE", "crash-tests: no image, kept all the same");
         Platform::Process::setEnvironmentPath("APPDIR", std::filesystem::read_symlink("/proc/self/exe").parent_path());
     }
-    if (mode == "kept-ignoring-children")
+    if (mode == "kept-ignoring-children") {
         static_cast<void>(signal(SIGCHLD, SIG_IGN));
+    }
     // Read-only where Crashpad writes: the database's own folder, which it cannot then make its
     // folders in, or the folder a new report is written to.
     if (mode == "folder-unopened" || mode == "report-unwritable") {
@@ -183,8 +185,9 @@ void prepareModeOfThisSystem(std::string_view mode) {
 }
 
 std::optional<std::int32_t> runModeOfThisSystem(std::string_view mode) {
-    if (mode == "folder-unopened" || mode == "report-unwritable" || mode == "configured-folder")
+    if (mode == "folder-unopened" || mode == "report-unwritable" || mode == "configured-folder") {
         return livedOn();
+    }
     if (mode == "unkept-disabled") {
         if (kept()) {
             Log(Debug::Error) << "crash-tests is kept with no catcher to keep it for";
@@ -198,10 +201,12 @@ std::optional<std::int32_t> runModeOfThisSystem(std::string_view mode) {
             return 3;
         }
         Log(Debug::Info) << "crash-tests kept";
-        if (mode == "kept-abort")
+        if (mode == "kept-abort") {
             std::abort();
-        if (mode == "kept-ignoring-children")
+        }
+        if (mode == "kept-ignoring-children") {
             return livedOn();
+        }
         if (mode == "kept-leaves") {
             // Long enough that a keeper waiting for it outlasts the matrix's check of it; and with
             // every descriptor the application lets it inherit, as a program the game starts has
@@ -210,14 +215,16 @@ std::optional<std::int32_t> runModeOfThisSystem(std::string_view mode) {
             char seconds[] = "60";
             char* arguments[] = { sleep, seconds, nullptr };
             pid_t left = 0;
-            if (posix_spawn(&left, "/bin/sleep", nullptr, nullptr, arguments, environ) != 0)
+            if (posix_spawn(&left, "/bin/sleep", nullptr, nullptr, arguments, environ) != 0) {
                 return 3;
+            }
             Log(Debug::Info) << sLeft << left;
             return livedOn();
         }
         kill(getppid(), SIGTERM);
-        for (;;)
+        for (;;) {
             pause();
+        }
     }
     if (mode == "dump-unwritten") {
         // After the monitor probed it, which it must pass to watch at all.
@@ -234,25 +241,30 @@ std::optional<std::int32_t> runModeOfThisSystem(std::string_view mode) {
         // last thread has ended, and with it the monitor's end of the connection.
         const std::optional<std::string> log = contentsOf(
             std::filesystem::path(std::getenv("OPENMW_CRASH_REPORTS")).parent_path().parent_path() / "crash-tests.log");
-        if (!log.has_value())
+        if (!log.has_value()) {
             return 3;
+        }
         constexpr std::string_view named = "The crash catcher's monitor is process ";
         const std::size_t at = log->find(named);
-        if (at == std::string::npos)
+        if (at == std::string::npos) {
             return 3;
+        }
         std::uint32_t id = 0;
         const char* const digits = log->data() + at + named.size();
-        if (std::from_chars(digits, log->data() + log->size(), id).ec != std::errc{})
+        if (std::from_chars(digits, log->data() + log->size(), id).ec != std::errc{}) {
             return 3;
+        }
         const Platform::ProcessHold monitor(id);
         if (!monitor.isOpen() || monitor.end() != Platform::ProcessEnd::Ended
-            || !monitor.waitForEnd(std::chrono::seconds(10)))
+            || !monitor.waitForEnd(std::chrono::seconds(10))) {
             return 3;
+        }
         Crash::fatal("crash-tests gave up alone");
     }
     if (mode == "hook-lost") {
-        if (!Crash::lostHooks().empty())
+        if (!Crash::lostHooks().empty()) {
             return 3;
+        }
         struct sigaction ignored{};
         ignored.sa_handler = SIG_IGN;
         sigemptyset(&ignored.sa_mask);
@@ -260,8 +272,9 @@ std::optional<std::int32_t> runModeOfThisSystem(std::string_view mode) {
         sigaction(SIGSEGV, &ignored, &kept);
         const std::vector<std::string_view> lost = Crash::lostHooks();
         sigaction(SIGSEGV, &kept, nullptr);
-        if (lost == std::vector<std::string_view>{ "SIGSEGV" } && Crash::lostHooks().empty())
+        if (lost == std::vector<std::string_view>{ "SIGSEGV" } && Crash::lostHooks().empty()) {
             Log(Debug::Info) << "crash-tests lost SIGSEGV alone";
+        }
         return livedOn();
     }
     if (mode == "killed-from-outside") {
@@ -284,8 +297,9 @@ std::optional<std::int32_t> runModeOfThisSystem(std::string_view mode) {
         std::string line = resume;
         char* arguments[] = { shell, command, line.data(), nullptr };
         pid_t continuer = 0;
-        if (posix_spawn(&continuer, "/bin/sh", nullptr, nullptr, arguments, environ) != 0)
+        if (posix_spawn(&continuer, "/bin/sh", nullptr, nullptr, arguments, environ) != 0) {
             return 3;
+        }
         static_cast<void>(raise(SIGSTOP));
 
         for (std::int32_t i = 0; i < 20; ++i) {
@@ -298,11 +312,12 @@ std::optional<std::int32_t> runModeOfThisSystem(std::string_view mode) {
 }
 
 std::optional<std::string> checkModeOfThisSystem(std::string_view mode, const std::filesystem::path& folder) {
-    if (mode != "kept-leaves")
+    if (mode != "kept-leaves") {
         return std::nullopt;
+    }
 
     std::ifstream log(folder / "crash-tests.log");
-    for (std::string line; std::getline(log, line);)
+    for (std::string line; std::getline(log, line);) {
         if (const std::size_t at = line.find(sLeft); at != std::string::npos) {
             const pid_t left = std::stoi(line.substr(at + sLeft.size()));
             // By the name it was started as, `comm`, and not its executable: where coreutils is one program
@@ -310,12 +325,14 @@ std::optional<std::string> checkModeOfThisSystem(std::string_view mode, const st
             std::ifstream comm("/proc/" + std::to_string(left) + "/comm");
             std::string name;
             std::getline(comm, name);
-            if (name != "sleep")
+            if (name != "sleep") {
                 return "the run lasted as long as the process it left, which neither the keeper nor the monitor "
                        "may wait for";
+            }
             kill(left, SIGKILL);
             return std::nullopt;
         }
+    }
     return "the mode named no process it left";
 }
 

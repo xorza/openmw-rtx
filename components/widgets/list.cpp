@@ -22,8 +22,9 @@ void MWList::initialiseOverride() {
     Base::initialiseOverride();
 
     assignWidget(mClient, "Client");
-    if (mClient == nullptr)
+    if (mClient == nullptr) {
         mClient = this;
+    }
 
     mScrollView = mClient->createWidgetReal<MyGUI::ScrollView>("MW_ScrollView", MyGUI::FloatCoord(0.0, 0.0, 1.0, 1.0),
         MyGUI::Align::Top | MyGUI::Align::Left | MyGUI::Align::Stretch, getName() + "_ScrollView");
@@ -54,8 +55,9 @@ void MWList::redraw(bool scrollbarShown) {
     for (const auto& item : mItems) {
         mItemHeight += item.mVPadding;
         if (!item.mName.empty()) {
-            if (mListItemSkin.empty())
+            if (mListItemSkin.empty()) {
                 return;
+            }
             auto* button = mScrollView->createWidget<MyGUI::Button>(mListItemSkin,
                 MyGUI::IntCoord(0, mItemHeight, mScrollView->getSize().width - scrollBarWidth - 2, 24),
                 MyGUI::Align::Left | MyGUI::Align::Top, getName() + "_item_" + item.mName);
@@ -88,8 +90,9 @@ void MWList::redraw(bool scrollbarShown) {
     mScrollView->setCanvasSize(mClient->getSize().width, std::max(mItemHeight, mClient->getSize().height));
     mScrollView->setVisibleVScroll(true);
 
-    if (!scrollbarShown && mItemHeight > mClient->getSize().height)
+    if (!scrollbarShown && mItemHeight > mClient->getSize().height) {
         redraw(true);
+    }
 
     std::int32_t viewRange = mScrollView->getCanvasSize().height;
     viewPosition = std::min(viewPosition, viewRange);
@@ -97,10 +100,11 @@ void MWList::redraw(bool scrollbarShown) {
 }
 
 void MWList::setPropertyOverride(std::string_view key, std::string_view value) {
-    if (key == "ListItemSkin")
+    if (key == "ListItemSkin") {
         mListItemSkin = value;
-    else
+    } else {
         Base::setPropertyOverride(key, value);
+    }
 }
 
 std::size_t MWList::getItemCount() {
@@ -130,11 +134,12 @@ void MWList::clear() {
 
 void MWList::onMouseWheelMoved(MyGUI::Widget* /*sender*/, std::int32_t rel) {
     // NB view offset is negative
-    if (static_cast<float>(mScrollView->getViewOffset().top) + static_cast<float>(rel) * 0.3f > 0)
+    if (static_cast<float>(mScrollView->getViewOffset().top) + static_cast<float>(rel) * 0.3f > 0) {
         mScrollView->setViewOffset(MyGUI::IntPoint(0, 0));
-    else
+    } else {
         mScrollView->setViewOffset(
             MyGUI::IntPoint(0, static_cast<std::int32_t>(mScrollView->getViewOffset().top + rel * 0.3)));
+    }
 }
 
 void MWList::onItemSelected(MyGUI::Widget* sender) {
@@ -150,8 +155,9 @@ MyGUI::Button* MWList::getItemWidgetAt(std::size_t index) {
 MyGUI::Button* MWList::getItemWidget(std::string_view name) {
     std::string search = getName() + "_item_";
     search += name;
-    if (MyGUI::Widget* found = mScrollView->findWidget(search))
+    if (MyGUI::Widget* found = mScrollView->findWidget(search)) {
         return found->castType<MyGUI::Button>();
+    }
     return nullptr;
 }
 

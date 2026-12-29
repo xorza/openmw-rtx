@@ -40,26 +40,31 @@ std::int32_t numEffectsToDispel(
         if (effectFilter.empty()) {
             const ESM::Spell* spell
                 = MWBase::Environment::get().getESMStore()->get<ESM::Spell>().search(activeSpell.getSourceSpellId());
-            if (!spell || spell->mData.mType != ESM::Spell::ST_Spell)
+            if (!spell || spell->mData.mType != ESM::Spell::ST_Spell) {
                 continue;
+            }
         }
 
         const MWMechanics::ActiveSpells::ActiveSpellParams& params = activeSpell;
         for (const auto& effect : params.getEffects()) {
             ESM::RefId effectId = effect.mEffectId;
-            if (!effectFilter.empty() && effectId != effectFilter)
+            if (!effectFilter.empty() && effectId != effectFilter) {
                 continue;
+            }
             const ESM::MagicEffect* magicEffect
                 = MWBase::Environment::get().getESMStore()->get<ESM::MagicEffect>().find(effectId);
 
-            if (effect.mDuration <= 3) // Don't attempt to dispel if effect runs out shortly anyway
+            if (effect.mDuration <= 3) { // Don't attempt to dispel if effect runs out shortly anyway
                 continue;
+            }
 
-            if (negative && magicEffect->mData.mFlags & ESM::MagicEffect::Harmful)
+            if (negative && magicEffect->mData.mFlags & ESM::MagicEffect::Harmful) {
                 ++toCure;
+            }
 
-            if (!negative && !(magicEffect->mData.mFlags & ESM::MagicEffect::Harmful))
+            if (!negative && !(magicEffect->mData.mFlags & ESM::MagicEffect::Harmful)) {
                 ++toCure;
+            }
         }
     }
     return toCure;
@@ -69,8 +74,9 @@ float getSpellDuration(const MWWorld::Ptr& actor, const ESM::RefId& spellId) {
     float duration = 0;
     const MWMechanics::ActiveSpells& activeSpells = actor.getClass().getCreatureStats(actor).getActiveSpells();
     for (const auto& activeSpell : activeSpells) {
-        if (activeSpell.getSourceSpellId() != spellId)
+        if (activeSpell.getSourceSpellId() != spellId) {
             continue;
+        }
 
         const MWMechanics::ActiveSpells::ActiveSpellParams& params = activeSpell;
         for (const auto& effect : params.getEffects()) {
@@ -92,11 +98,13 @@ float getRestoreMagickaPriority(const MWWorld::Ptr& actor) {
     const MWMechanics::CreatureStats& stats = actor.getClass().getCreatureStats(actor);
     const MWMechanics::DynamicStat<float>& current = stats.getMagicka();
     for (const ESM::Spell* spell : stats.getSpells()) {
-        if (spell->mData.mType != ESM::Spell::ST_Spell)
+        if (spell->mData.mType != ESM::Spell::ST_Spell) {
             continue;
+        }
         std::int32_t cost = MWMechanics::calcSpellCost(*spell);
-        if (static_cast<float>(cost) > current.getCurrent() && static_cast<float>(cost) < current.getModified())
+        if (static_cast<float>(cost) > current.getCurrent() && static_cast<float>(cost) < current.getModified()) {
             return 2.f;
+        }
     }
     return 0.f;
 }
@@ -107,19 +115,21 @@ namespace MWMechanics
 std::int32_t getRangeTypes(const ESM::EffectList& effects) {
     std::int32_t types = 0;
     for (const ESM::IndexedENAMstruct& effect : effects.mList) {
-        if (effect.mData.mRange == ESM::RT_Self)
+        if (effect.mData.mRange == ESM::RT_Self) {
             types |= RangeTypes::Self;
-        else if (effect.mData.mRange == ESM::RT_Touch)
+        } else if (effect.mData.mRange == ESM::RT_Touch) {
             types |= RangeTypes::Touch;
-        else if (effect.mData.mRange == ESM::RT_Target)
+        } else if (effect.mData.mRange == ESM::RT_Target) {
             types |= RangeTypes::Target;
+        }
     }
     return types;
 }
 
 float ratePotion(const MWWorld::Ptr& item, const MWWorld::Ptr& actor) {
-    if (item.getType() != ESM::Potion::sRecordId)
+    if (item.getType() != ESM::Potion::sRecordId) {
         return 0.f;
+    }
 
     const ESM::Potion* potion = item.get<ESM::Potion>()->mBase;
     return rateEffects(potion->mEffects, actor, MWWorld::Ptr());
@@ -127,33 +137,39 @@ float ratePotion(const MWWorld::Ptr& item, const MWWorld::Ptr& actor) {
 
 float rateSpell(const ESM::Spell* spell, const MWWorld::Ptr& actor, const MWWorld::Ptr& enemy, bool checkMagicka) {
     float successChance = MWMechanics::getSpellSuccessChance(spell, actor, nullptr, true, checkMagicka);
-    if (successChance == 0.f)
+    if (successChance == 0.f) {
         return 0.f;
+    }
 
-    if (spell->mData.mType != ESM::Spell::ST_Spell)
+    if (spell->mData.mType != ESM::Spell::ST_Spell) {
         return 0.f;
+    }
 
     // Don't make use of racial bonus spells, like MW. Can be made optional later
     if (actor.getClass().isNpc()) {
         const ESM::RefId& raceid = actor.get<ESM::NPC>()->mBase->mRace;
         const ESM::Race* race = MWBase::Environment::get().getESMStore()->get<ESM::Race>().find(raceid);
-        if (race->mPowers.exists(spell->mId))
+        if (race->mPowers.exists(spell->mId)) {
             return 0.f;
+        }
     }
 
     // Spells don't stack, so early out if the spell is still active on the target
     std::int32_t types = getRangeTypes(spell->mEffects);
-    if ((types & Self) && isSpellActive(actor, actor, spell->mId))
+    if ((types & Self) && isSpellActive(actor, actor, spell->mId)) {
         return 0.f;
-    if (((types & Touch) || (types & Target)) && !enemy.isEmpty() && isSpellActive(actor, enemy, spell->mId))
+    }
+    if (((types & Touch) || (types & Target)) && !enemy.isEmpty() && isSpellActive(actor, enemy, spell->mId)) {
         return 0.f;
+    }
 
     return rateEffects(spell->mEffects, actor, enemy) * (successChance / 100.f);
 }
 
 float rateMagicItem(const MWWorld::Ptr& ptr, const MWWorld::Ptr& actor, const MWWorld::Ptr& enemy) {
-    if (ptr.getClass().getEnchantment(ptr).empty())
+    if (ptr.getClass().getEnchantment(ptr).empty()) {
         return 0.f;
+    }
 
     const ESM::Enchantment* enchantment
         = MWBase::Environment::get().getESMStore()->get<ESM::Enchantment>().find(ptr.getClass().getEnchantment(ptr));
@@ -161,24 +177,28 @@ float rateMagicItem(const MWWorld::Ptr& ptr, const MWWorld::Ptr& actor, const MW
     // Spells don't stack, so early out if the spell is still active on the target
     std::int32_t types = getRangeTypes(enchantment->mEffects);
     if ((types & Self)
-        && actor.getClass().getCreatureStats(actor).getActiveSpells().isSpellActive(ptr.getCellRef().getRefId()))
+        && actor.getClass().getCreatureStats(actor).getActiveSpells().isSpellActive(ptr.getCellRef().getRefId())) {
         return 0.f;
+    }
 
-    if (types & (Touch | Target) && getSpellDuration(enemy, ptr.getCellRef().getRefId()) > 3)
+    if (types & (Touch | Target) && getSpellDuration(enemy, ptr.getCellRef().getRefId()) > 3) {
         return 0.f;
+    }
 
     if (enchantment->mData.mType == ESM::Enchantment::CastOnce) {
         return rateEffects(enchantment->mEffects, actor, enemy);
     } else if (enchantment->mData.mType == ESM::Enchantment::WhenUsed) {
         // Creatures can not wear armor/clothing, so allow creatures to use non-equipped items,
-        if (actor.getClass().isNpc() && !actor.getClass().getInventoryStore(actor).isEquipped(ptr))
+        if (actor.getClass().isNpc() && !actor.getClass().getInventoryStore(actor).isEquipped(ptr)) {
             return 0.f;
+        }
 
         std::int32_t castCost = getEffectiveEnchantmentCastCost(*enchantment, actor);
 
         if (ptr.getCellRef().getEnchantmentCharge() != -1
-            && ptr.getCellRef().getEnchantmentCharge() < static_cast<float>(castCost))
+            && ptr.getCellRef().getEnchantmentCharge() < static_cast<float>(castCost)) {
             return 0.f;
+        }
 
         float rating = rateEffects(enchantment->mEffects, actor, enemy);
 
@@ -223,66 +243,77 @@ float rateEffect(const ESM::ENAMstruct& effect, const MWWorld::Ptr& actor, const
         || effect.mEffectID == ESM::MagicEffect::Vampirism || effect.mEffectID == ESM::MagicEffect::StuntedMagicka
         || effect.mEffectID == ESM::MagicEffect::ExtraSpell || effect.mEffectID == ESM::MagicEffect::RemoveCurse
         || effect.mEffectID == ESM::MagicEffect::CommandCreature
-        || effect.mEffectID == ESM::MagicEffect::CommandHumanoid)
+        || effect.mEffectID == ESM::MagicEffect::CommandHumanoid) {
         return 0.f;
-    else if (effect.mEffectID == ESM::MagicEffect::Chameleon) {
+    } else if (effect.mEffectID == ESM::MagicEffect::Chameleon) {
         const MWWorld::Store<ESM::GameSetting>& gmst
             = MWBase::Environment::get().getESMStore()->get<ESM::GameSetting>();
         static const float fCombatInvisoMult = gmst.find("fCombatInvisoMult")->mValue.getFloat();
         rating *= fCombatInvisoMult;
     } else if (effect.mEffectID == ESM::MagicEffect::Blind) {
-        if (enemy.isEmpty())
+        if (enemy.isEmpty()) {
             return 0.f;
+        }
 
         const CreatureStats& stats = enemy.getClass().getCreatureStats(enemy);
 
         // Enemy can't attack
-        if (stats.isParalyzed() || stats.getKnockedDown())
+        if (stats.isParalyzed() || stats.getKnockedDown()) {
             return 0.f;
+        }
 
         // Enemy doesn't attack
-        if (stats.getDrawState() != MWMechanics::DrawState::Weapon)
+        if (stats.getDrawState() != MWMechanics::DrawState::Weapon) {
             return 0.f;
+        }
     } else if (effect.mEffectID == ESM::MagicEffect::Sound) {
-        if (enemy.isEmpty())
+        if (enemy.isEmpty()) {
             return 0.f;
+        }
 
         const CreatureStats& stats = enemy.getClass().getCreatureStats(enemy);
 
         // Enemy can't cast spells
-        if (stats.getMagicEffects().getOrDefault(ESM::MagicEffect::Silence).getMagnitude() > 0)
+        if (stats.getMagicEffects().getOrDefault(ESM::MagicEffect::Silence).getMagnitude() > 0) {
             return 0.f;
+        }
 
-        if (stats.isParalyzed() || stats.getKnockedDown())
+        if (stats.isParalyzed() || stats.getKnockedDown()) {
             return 0.f;
+        }
 
         // Enemy doesn't cast spells
-        if (stats.getDrawState() != MWMechanics::DrawState::Spell)
+        if (stats.getDrawState() != MWMechanics::DrawState::Spell) {
             return 0.f;
+        }
     } else if (effect.mEffectID == ESM::MagicEffect::Silence) {
-        if (enemy.isEmpty())
+        if (enemy.isEmpty()) {
             return 0.f;
+        }
 
         const CreatureStats& stats = enemy.getClass().getCreatureStats(enemy);
 
         // Enemy can't cast spells
-        if (stats.isParalyzed() || stats.getKnockedDown())
+        if (stats.isParalyzed() || stats.getKnockedDown()) {
             return 0.f;
+        }
 
         // Enemy doesn't cast spells
-        if (stats.getDrawState() != MWMechanics::DrawState::Spell)
+        if (stats.getDrawState() != MWMechanics::DrawState::Spell) {
             return 0.f;
-    } else if (effect.mEffectID == ESM::MagicEffect::RestoreAttribute)
+        }
+    } else if (effect.mEffectID == ESM::MagicEffect::RestoreAttribute) {
         return 0.f; // TODO: implement based on attribute damage
-    else if (effect.mEffectID == ESM::MagicEffect::RestoreSkill)
+    } else if (effect.mEffectID == ESM::MagicEffect::RestoreSkill) {
         return 0.f; // TODO: implement based on skill damage
-    else if (effect.mEffectID == ESM::MagicEffect::ResistFire || effect.mEffectID == ESM::MagicEffect::ResistFrost
+    } else if (effect.mEffectID == ESM::MagicEffect::ResistFire || effect.mEffectID == ESM::MagicEffect::ResistFrost
         || effect.mEffectID == ESM::MagicEffect::ResistMagicka
         || effect.mEffectID == ESM::MagicEffect::ResistNormalWeapons
         || effect.mEffectID == ESM::MagicEffect::ResistParalysis || effect.mEffectID == ESM::MagicEffect::ResistPoison
         || effect.mEffectID == ESM::MagicEffect::ResistShock || effect.mEffectID == ESM::MagicEffect::SpellAbsorption
-        || effect.mEffectID == ESM::MagicEffect::Reflect)
+        || effect.mEffectID == ESM::MagicEffect::Reflect) {
         return 0.f; // probably useless since we don't know in advance what the enemy will cast
+    }
 
     // don't cast these for now as they would make the NPC cast the same effect over and over again, especially
     // when they have potions
@@ -290,73 +321,85 @@ float rateEffect(const ESM::ENAMstruct& effect, const MWWorld::Ptr& actor, const
         || effect.mEffectID == ESM::MagicEffect::FortifyHealth || effect.mEffectID == ESM::MagicEffect::FortifyMagicka
         || effect.mEffectID == ESM::MagicEffect::FortifyFatigue || effect.mEffectID == ESM::MagicEffect::FortifySkill
         || effect.mEffectID == ESM::MagicEffect::FortifyMaximumMagicka
-        || effect.mEffectID == ESM::MagicEffect::FortifyAttack)
+        || effect.mEffectID == ESM::MagicEffect::FortifyAttack) {
         return 0.f;
-    else if (effect.mEffectID == ESM::MagicEffect::Burden) {
-        if (enemy.isEmpty())
+    } else if (effect.mEffectID == ESM::MagicEffect::Burden) {
+        if (enemy.isEmpty()) {
             return 0.f;
+        }
 
         // Ignore enemy without inventory
-        if (!enemy.getClass().hasInventoryStore(enemy))
+        if (!enemy.getClass().hasInventoryStore(enemy)) {
             return 0.f;
+        }
 
         // burden makes sense only to overburden an enemy
         float burden = enemy.getClass().getEncumbrance(enemy) - enemy.getClass().getCapacity(enemy);
-        if (burden > 0)
+        if (burden > 0) {
             return 0.f;
+        }
 
-        if (static_cast<float>((effect.mMagnMin + effect.mMagnMax)) / 2.f > -burden)
+        if (static_cast<float>((effect.mMagnMin + effect.mMagnMax)) / 2.f > -burden) {
             rating *= 3;
-        else
+        } else {
             return 0.f;
+        }
     } else if (effect.mEffectID == ESM::MagicEffect::Feather) {
         // Ignore actors without inventory
-        if (!actor.getClass().hasInventoryStore(actor))
+        if (!actor.getClass().hasInventoryStore(actor)) {
             return 0.f;
+        }
 
         // feather makes sense only for overburden actors
         float burden = actor.getClass().getEncumbrance(actor) - actor.getClass().getCapacity(actor);
-        if (burden <= 0)
+        if (burden <= 0) {
             return 0.f;
+        }
 
-        if (static_cast<float>((effect.mMagnMin + effect.mMagnMax)) / 2.f >= burden)
+        if (static_cast<float>((effect.mMagnMin + effect.mMagnMax)) / 2.f >= burden) {
             rating *= 3;
-        else
+        } else {
             return 0.f;
-    } else if (effect.mEffectID == ESM::MagicEffect::Levitate)
+        }
+    } else if (effect.mEffectID == ESM::MagicEffect::Levitate) {
         return 0.f; // AI isn't designed to take advantage of this, and could be perceived as unfair anyway
-    else if (effect.mEffectID == ESM::MagicEffect::BoundBoots || effect.mEffectID == ESM::MagicEffect::BoundHelm) {
+    } else if (effect.mEffectID == ESM::MagicEffect::BoundBoots || effect.mEffectID == ESM::MagicEffect::BoundHelm) {
         if (actor.getClass().isNpc()) {
             // Beast races can't wear helmets or boots
             const ESM::RefId& raceid = actor.get<ESM::NPC>()->mBase->mRace;
             // NOLINTEND(bugprone-branch-clone)
             const ESM::Race* race = MWBase::Environment::get().getESMStore()->get<ESM::Race>().find(raceid);
-            if (race->mData.mFlags & ESM::Race::Beast)
+            if (race->mData.mFlags & ESM::Race::Beast) {
                 return 0.f;
-        } else
+            }
+        } else {
             return 0.f;
+        }
     } else if (effect.mEffectID == ESM::MagicEffect::BoundShield) {
-        if (!actor.getClass().hasInventoryStore(actor))
+        if (!actor.getClass().hasInventoryStore(actor)) {
             return 0.f;
-        else if (!actor.getClass().isNpc()) {
+        } else if (!actor.getClass().isNpc()) {
             // If the actor is an NPC they can benefit from the armor rating, otherwise check if we've got a
             // one-handed weapon to use with the shield
             const auto& store = actor.getClass().getInventoryStore(actor);
             auto oneHanded = std::find_if(
                 store.cbegin(MWWorld::ContainerStore::Type_Weapon), store.cend(), [](const MWWorld::ConstPtr& weapon) {
-                    if (static_cast<float>(weapon.getClass().getItemHealth(weapon)) <= 0.f)
+                    if (static_cast<float>(weapon.getClass().getItemHealth(weapon)) <= 0.f) {
                         return false;
+                    }
                     const ESM::RefId type = weapon.get<ESM::Weapon>()->mBase->mData.mType;
                     return !(MWMechanics::getWeaponType(type)->mFlags & ESM::WeaponType::TwoHanded);
                 });
-            if (oneHanded == store.cend())
+            if (oneHanded == store.cend()) {
                 return 0.f;
+            }
         }
     }
     // Creatures cannot wear armor
     else if (effect.mEffectID == ESM::MagicEffect::BoundCuirass || effect.mEffectID == ESM::MagicEffect::BoundGloves) {
-        if (!actor.getClass().isNpc())
+        if (!actor.getClass().isNpc()) {
             return 0.f;
+        }
     } else if (effect.mEffectID == ESM::MagicEffect::AbsorbMagicka) {
         if (!enemy.isEmpty() && enemy.getClass().getCreatureStats(enemy).getMagicka().getCurrent() <= 0.f) {
             rating = 0.5f;
@@ -367,10 +410,11 @@ float rateEffect(const ESM::ENAMstruct& effect, const MWWorld::Ptr& actor, const
         || effect.mEffectID == ESM::MagicEffect::RestoreFatigue) {
         if (effect.mRange == ESM::RT_Self) {
             auto targetStat = Stats::Health;
-            if (effect.mEffectID == ESM::MagicEffect::RestoreMagicka)
+            if (effect.mEffectID == ESM::MagicEffect::RestoreMagicka) {
                 targetStat = Stats::Magicka;
-            else if (effect.mEffectID == ESM::MagicEffect::RestoreFatigue)
+            } else if (effect.mEffectID == ESM::MagicEffect::RestoreFatigue) {
                 targetStat = Stats::Fatigue;
+            }
 
             const MWMechanics::CreatureStats& stats = actor.getClass().getCreatureStats(actor);
             const DynamicStat<float>& current = stats.getDynamic(targetStat);
@@ -379,12 +423,13 @@ float rateEffect(const ESM::ENAMstruct& effect, const MWWorld::Ptr& actor, const
             const float toHeal = magnitude * static_cast<float>(std::max(1, effect.mDuration));
             const float damage = std::max(current.getModified() - current.getCurrent(), 0.f);
             float priority = 0.f;
-            if (effect.mEffectID == ESM::MagicEffect::RestoreHealth)
+            if (effect.mEffectID == ESM::MagicEffect::RestoreHealth) {
                 priority = 4.f;
-            else if (effect.mEffectID == ESM::MagicEffect::RestoreMagicka)
+            } else if (effect.mEffectID == ESM::MagicEffect::RestoreMagicka) {
                 priority = getRestoreMagickaPriority(actor);
-            else if (effect.mEffectID == ESM::MagicEffect::RestoreFatigue)
+            } else if (effect.mEffectID == ESM::MagicEffect::RestoreFatigue) {
                 priority = 2.f;
+            }
             float overheal = 0.f;
             float heal = toHeal;
             if (damage < toHeal && current.getCurrent() > current.getModified() * 0.5) {
@@ -407,8 +452,9 @@ float rateEffect(const ESM::ENAMstruct& effect, const MWWorld::Ptr& actor, const
 
             diff = numNegative - numPositive;
         } else {
-            if (enemy.isEmpty())
+            if (enemy.isEmpty()) {
                 return 0.f;
+            }
 
             numPositive = numEffectsToDispel(enemy, ESM::RefId(), false);
             numNegative = numEffectsToDispel(enemy);
@@ -419,24 +465,27 @@ float rateEffect(const ESM::ENAMstruct& effect, const MWWorld::Ptr& actor, const
             rating *= -1;
         }
 
-        if (diff <= 0)
+        if (diff <= 0) {
             return 0.f;
+        }
 
         rating *= static_cast<float>((diff)) / 5.f;
     }
 
     // Prefer Cure effects over Dispel, because Dispel also removes positive effects
-    else if (effect.mEffectID == ESM::MagicEffect::CureParalyzation)
+    else if (effect.mEffectID == ESM::MagicEffect::CureParalyzation) {
         return 1001.f * static_cast<float>(numEffectsToDispel(actor, ESM::MagicEffect::Paralyze));
-    else if (effect.mEffectID == ESM::MagicEffect::CurePoison)
+    } else if (effect.mEffectID == ESM::MagicEffect::CurePoison) {
         return 1001.f * static_cast<float>(numEffectsToDispel(actor, ESM::MagicEffect::Poison));
-    else if (effect.mEffectID == ESM::MagicEffect::DisintegrateArmor) {
-        if (enemy.isEmpty())
+    } else if (effect.mEffectID == ESM::MagicEffect::DisintegrateArmor) {
+        if (enemy.isEmpty()) {
             return 0.f;
+        }
 
         // Ignore enemy without inventory
-        if (!enemy.getClass().hasInventoryStore(enemy))
+        if (!enemy.getClass().hasInventoryStore(enemy)) {
             return 0.f;
+        }
 
         MWWorld::InventoryStore& inv = enemy.getClass().getInventoryStore(enemy);
 
@@ -465,28 +514,33 @@ float rateEffect(const ESM::ENAMstruct& effect, const MWWorld::Ptr& actor, const
             }
         }
 
-        if (!enemyHasArmor)
+        if (!enemyHasArmor) {
             return 0.f;
+        }
     } else if (effect.mEffectID == ESM::MagicEffect::DisintegrateWeapon) {
-        if (enemy.isEmpty())
+        if (enemy.isEmpty()) {
             return 0.f;
+        }
 
         // Ignore enemy without inventory
-        if (!enemy.getClass().hasInventoryStore(enemy))
+        if (!enemy.getClass().hasInventoryStore(enemy)) {
             return 0.f;
+        }
 
         MWWorld::InventoryStore& inv = enemy.getClass().getInventoryStore(enemy);
         MWWorld::ContainerStoreIterator item = inv.getSlot(MWWorld::InventoryStore::Slot_CarriedRight);
 
         // Ignore enemy without weapons
-        if (item == inv.end() || (item.getType() != MWWorld::ContainerStore::Type_Weapon))
+        if (item == inv.end() || (item.getType() != MWWorld::ContainerStore::Type_Weapon)) {
             return 0.f;
+        }
     } else if (effect.mEffectID == ESM::MagicEffect::AbsorbAttribute
         || effect.mEffectID == ESM::MagicEffect::DamageAttribute
         || effect.mEffectID == ESM::MagicEffect::DrainAttribute) {
         if (!enemy.isEmpty()
-            && enemy.getClass().getCreatureStats(enemy).getAttribute(effect.mAttribute).getModified() <= 0)
+            && enemy.getClass().getCreatureStats(enemy).getAttribute(effect.mAttribute).getModified() <= 0) {
             return 0.f;
+        }
         {
             std::int32_t attributeIdx = ESM::Attribute::refIdToIndex(effect.mAttribute);
             if (attributeIdx >= 0 && attributeIdx < ESM::Attribute::Length) {
@@ -505,18 +559,21 @@ float rateEffect(const ESM::ENAMstruct& effect, const MWWorld::Ptr& actor, const
         }
     } else if (effect.mEffectID == ESM::MagicEffect::AbsorbSkill || effect.mEffectID == ESM::MagicEffect::DamageSkill
         || effect.mEffectID == ESM::MagicEffect::DrainSkill) {
-        if (enemy.isEmpty() || !enemy.getClass().isNpc())
+        if (enemy.isEmpty() || !enemy.getClass().isNpc()) {
             return 0.f;
-        if (enemy.getClass().getSkill(enemy, effect.mSkill) <= 0)
+        }
+        if (enemy.getClass().getSkill(enemy, effect.mSkill) <= 0) {
             return 0.f;
+        }
     }
 
     // Allow only one summoned creature at time
     if (isSummoningEffect(effect.mEffectID)) {
         MWMechanics::CreatureStats& creatureStats = actor.getClass().getCreatureStats(actor);
 
-        if (!creatureStats.getSummonedCreatureMap().empty())
+        if (!creatureStats.getSummonedCreatureMap().empty()) {
             return 0.f;
+        }
         // But rate summons higher than other effects
         rating = 3.f;
     }
@@ -550,24 +607,27 @@ float rateEffect(const ESM::ENAMstruct& effect, const MWWorld::Ptr& actor, const
         // FIXME: This code assumes the summoned item is of the usual type (i.e. a mod hasn't changed Bound Bow to
         // summon an Axe instead)
         if (std::ranges::find(boundWeapons, effect.mEffectID) != boundWeapons.end()) {
-            for (const auto e : boundWeapons)
+            for (const auto e : boundWeapons) {
                 if (actor.getClass().getCreatureStats(actor).getMagicEffects().getOrDefault(e).getMagnitude() > 0.f
                     && (e != ESM::MagicEffect::BoundLongbow || effect.mEffectID == e
-                        || rateAmmo(actor, enemy, getWeaponType(ESM::WeaponType::MarksmanBow)->mAmmoType) <= 0.f))
+                        || rateAmmo(actor, enemy, getWeaponType(ESM::WeaponType::MarksmanBow)->mAmmoType) <= 0.f)) {
                     return 0.f;
+                }
+            }
             ESM::RefId skill = ESM::Skill::ShortBlade;
-            if (effect.mEffectID == ESM::MagicEffect::BoundLongsword)
+            if (effect.mEffectID == ESM::MagicEffect::BoundLongsword) {
                 skill = ESM::Skill::LongBlade;
-            else if (effect.mEffectID == ESM::MagicEffect::BoundMace)
+            } else if (effect.mEffectID == ESM::MagicEffect::BoundMace) {
                 skill = ESM::Skill::BluntWeapon;
-            else if (effect.mEffectID == ESM::MagicEffect::BoundBattleAxe)
+            } else if (effect.mEffectID == ESM::MagicEffect::BoundBattleAxe) {
                 skill = ESM::Skill::Axe;
-            else if (effect.mEffectID == ESM::MagicEffect::BoundSpear)
+            } else if (effect.mEffectID == ESM::MagicEffect::BoundSpear) {
                 skill = ESM::Skill::Spear;
-            else if (effect.mEffectID == ESM::MagicEffect::BoundLongbow) {
+            } else if (effect.mEffectID == ESM::MagicEffect::BoundLongbow) {
                 // AI should not summon the bow if there is no suitable ammo.
-                if (rateAmmo(actor, enemy, getWeaponType(ESM::WeaponType::MarksmanBow)->mAmmoType) <= 0.f)
+                if (rateAmmo(actor, enemy, getWeaponType(ESM::WeaponType::MarksmanBow)->mAmmoType) <= 0.f) {
                     return 0.f;
+                }
                 skill = ESM::Skill::Marksman;
             }
             // Prefer summoning items we know how to use
@@ -577,20 +637,24 @@ float rateEffect(const ESM::ENAMstruct& effect, const MWWorld::Ptr& actor, const
                        .getMagicEffects()
                        .getOrDefault(effect.mEffectID)
                        .getMagnitude()
-            > 0.f)
+            > 0.f) {
             return 0.f;
+        }
     }
 
     // Underwater casting not possible
     if (effect.mRange == ESM::RT_Target) {
-        if (MWBase::Environment::get().getWorld()->isUnderwater(MWWorld::ConstPtr(actor), 0.75f))
+        if (MWBase::Environment::get().getWorld()->isUnderwater(MWWorld::ConstPtr(actor), 0.75f)) {
             return 0.f;
+        }
 
-        if (enemy.isEmpty())
+        if (enemy.isEmpty()) {
             return 0.f;
+        }
 
-        if (MWBase::Environment::get().getWorld()->isUnderwater(MWWorld::ConstPtr(enemy), 0.75f))
+        if (MWBase::Environment::get().getWorld()->isUnderwater(MWWorld::ConstPtr(enemy), 0.75f)) {
             return 0.f;
+        }
     }
 
     const ESM::MagicEffect* magicEffect
@@ -598,8 +662,9 @@ float rateEffect(const ESM::ENAMstruct& effect, const MWWorld::Ptr& actor, const
     if (magicEffect->mData.mFlags & ESM::MagicEffect::Harmful) {
         rating *= -1.f;
 
-        if (enemy.isEmpty())
+        if (enemy.isEmpty()) {
             return 0.f;
+        }
 
         // Check resistance for harmful effects
         CreatureStats& stats = enemy.getClass().getCreatureStats(enemy);
@@ -615,13 +680,15 @@ float rateEffect(const ESM::ENAMstruct& effect, const MWWorld::Ptr& actor, const
         if (magicEffect->mData.mFlags & ESM::MagicEffect::Harmful) {
             CreatureStats& stats = enemy.getClass().getCreatureStats(enemy);
 
-            if (stats.getMagicEffects().getOrDefault(effect.mEffectID).getMagnitude() > 0)
+            if (stats.getMagicEffects().getOrDefault(effect.mEffectID).getMagnitude() > 0) {
                 return 0.f;
+            }
         } else {
             CreatureStats& stats = actor.getClass().getCreatureStats(actor);
 
-            if (stats.getMagicEffects().getOrDefault(effect.mEffectID).getMagnitude() > 0)
+            if (stats.getMagicEffects().getOrDefault(effect.mEffectID).getMagnitude() > 0) {
                 return 0.f;
+            }
         }
     }
 
@@ -629,8 +696,9 @@ float rateEffect(const ESM::ENAMstruct& effect, const MWWorld::Ptr& actor, const
 
     // Currently treating all "on target" or "on touch" effects to target the enemy actor.
     // Combat AI is egoistic, so doesn't consider applying positive effects to friendly actors.
-    if (effect.mRange != ESM::RT_Self)
+    if (effect.mRange != ESM::RT_Self) {
         rating *= -1.f;
+    }
 
     return rating;
 }
@@ -648,10 +716,11 @@ float rateEffects(
     for (const ESM::IndexedENAMstruct& effect : list.mList) {
         float effectRating = rateEffect(effect.mData, actor, enemy);
         if (useSpellMult) {
-            if (effect.mData.mRange == ESM::RT_Target)
+            if (effect.mData.mRange == ESM::RT_Target) {
                 effectRating *= fAIRangeMagicSpellMult;
-            else
+            } else {
                 effectRating *= fAIMagicSpellMult;
+            }
         }
         rating += effectRating;
     }
@@ -668,10 +737,11 @@ float vanillaRateSpell(const ESM::Spell* spell, const MWWorld::Ptr& actor, const
 
     for (const auto& effectIt : spell->mEffects.mList) {
         if (effectIt.mData.mRange == ESM::RT_Target) {
-            if (!MWBase::Environment::get().getWorld()->isSwimming(enemy))
+            if (!MWBase::Environment::get().getWorld()->isSwimming(enemy)) {
                 mult = fAIRangeMagicSpellMult;
-            else
+            } else {
                 mult = 0.0f;
+            }
             break;
         }
     }

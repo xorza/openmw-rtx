@@ -32,26 +32,30 @@ void CSMTools::BirthsignCheckStage::perform(std::int32_t stage, CSMDoc::Messages
     const CSMWorld::Record<ESM::BirthSign>& record = mBirthsigns.getRecord(stage);
 
     // Skip "Base" records (setting!) and "Deleted" records
-    if ((mIgnoreBaseRecords && record.mState == CSMWorld::RecordBase::State_BaseOnly) || record.isDeleted())
+    if ((mIgnoreBaseRecords && record.mState == CSMWorld::RecordBase::State_BaseOnly) || record.isDeleted()) {
         return;
+    }
 
     const ESM::BirthSign& birthsign = record.get();
 
     CSMWorld::UniversalId id(CSMWorld::UniversalId::Type_Birthsign, birthsign.mId);
 
-    if (birthsign.mName.empty())
+    if (birthsign.mName.empty()) {
         messages.add(id, "Name is missing", "", CSMDoc::Message::Severity_Error);
+    }
 
-    if (birthsign.mDescription.empty())
+    if (birthsign.mDescription.empty()) {
         messages.add(id, "Description is missing", "", CSMDoc::Message::Severity_Warning);
+    }
 
-    if (birthsign.mTexture.empty())
+    if (birthsign.mTexture.empty()) {
         messages.add(id, "Image is missing", "", CSMDoc::Message::Severity_Error);
-    else if (mTextures.searchId(birthsign.mTexture.getOriginal()) == -1) {
+    } else if (mTextures.searchId(birthsign.mTexture.getOriginal()) == -1) {
         std::string ddsTexture = birthsign.mTexture.getOriginal();
-        if (!(Misc::ResourceHelpers::changeExtensionToDds(ddsTexture) && mTextures.searchId(ddsTexture) != -1))
+        if (!(Misc::ResourceHelpers::changeExtensionToDds(ddsTexture) && mTextures.searchId(ddsTexture) != -1)) {
             messages.add(id, std::format("Image '{}' does not exist", birthsign.mTexture.getOriginal()), "",
                 CSMDoc::Message::Severity_Error);
+        }
     }
 
     /// \todo check data members that can't be edited in the table view

@@ -17,16 +17,19 @@ template <class T, class FlagStrings>
 std::ostream& writeFlags(std::ostream& stream, const T& value, const FlagStrings& flagStrings) {
     bool first = true;
     for (const auto& v : flagStrings) {
-        if ((value & v.mValue) == 0)
+        if ((value & v.mValue) == 0) {
             continue;
-        if (first)
+        }
+        if (first) {
             first = false;
-        else
+        } else {
             stream << " | ";
+        }
         stream << v.mString;
     }
-    if (first)
+    if (first) {
         stream << "[None]";
+    }
     return stream << " (0x" << std::hex << value << std::resetiosflags(std::ios_base::hex) << ')';
 }
 } // namespace Debug

@@ -21,8 +21,9 @@ constexpr std::size_t sPerLine = 12;
 
 void spell(std::string& out, float value) {
     assert(std::isfinite(value));
-    if (std::signbit(value))
+    if (std::signbit(value)) {
         out += '-';
+    }
 
     std::array<char, 32> digits{};
     const auto [end, error]
@@ -60,15 +61,17 @@ void write(
         text += at % sPerLine == 0 ? "        " : " ";
         spell(text, values[at]);
         text += ',';
-        if (at % sPerLine == sPerLine - 1 || at + 1 == values.size())
+        if (at % sPerLine == sPerLine - 1 || at + 1 == values.size()) {
             text += '\n';
+        }
     }
     text += "    } };\n}\n";
 
     // The filesystem's own error, which carries the path as it stands.
     const Result<void, Platform::IoError> written = Platform::writeWhole(to, text, Platform::Durability::Whole);
-    if (!written.isOk())
+    if (!written.isOk()) {
         throw std::filesystem::filesystem_error("could not write the table", to, written.error().mCode);
+    }
 }
 } // namespace
 

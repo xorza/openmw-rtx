@@ -56,12 +56,13 @@ TEST(RtxShadowTest, theDrawnAndTheClearPenumbraStandPastEveryReach) {
 /// of nought among them: closed at nought is `-0.0`, which reads closed, where `+0.0` would
 /// have read open.
 TEST(RtxShadowTest, aShadowAlphaCarriesTheBitInItsSignAndThePenumbraWhole) {
-    for (const float penumbra : { 0.0f, 0.375f, Shaders::SHADOW_PENUMBRA_DRAWN, Shaders::SHADOW_PENUMBRA_CLEAR })
+    for (const float penumbra : { 0.0f, 0.375f, Shaders::SHADOW_PENUMBRA_DRAWN, Shaders::SHADOW_PENUMBRA_CLEAR }) {
         for (const bool open : { false, true }) {
             const float alpha = Shaders::packShadowAlpha(open, penumbra);
             EXPECT_EQ(Testing::shadowOpen(alpha), open) << penumbra;
             EXPECT_EQ(Shaders::shadowPenumbra(alpha), penumbra) << penumbra << (open ? " open" : " closed");
         }
+    }
     EXPECT_TRUE(std::signbit(Shaders::packShadowAlpha(false, 0.0f))) << "a closed ray at nought";
 }
 
@@ -76,8 +77,9 @@ TEST(RtxShadowTest, theLampsShareIsHeldWholeAtNoughtAndOneAndBelowNoughtWhereASu
             static_cast<float>(stepOf(Shaders::packLampedShare(share, lobed))) / 65535.0f, lobed);
     };
 
-    for (const float share : { 0.0f, 0.25f, 1.0f })
+    for (const float share : { 0.0f, 0.25f, 1.0f }) {
         EXPECT_EQ(Shaders::packLampedShare(share, false), share);
+    }
 
     EXPECT_EQ(stepOf(Shaders::packLampedShare(0.0f, true)), 61166);
     EXPECT_EQ(stepOf(Shaders::packLampedShare(1.0f, true)), 65535);

@@ -23,8 +23,9 @@ void CSVWorld::RefIdTypeProxyModel::setSourceModel(QAbstractItemModel* model) {
 }
 
 void CSVWorld::RefIdTypeProxyModel::setIdFilter(const QString& text) {
-    if (text == mIdFilter)
+    if (text == mIdFilter) {
         return;
+    }
 
     beginFilterChange();
     mIdFilter = text;
@@ -32,22 +33,25 @@ void CSVWorld::RefIdTypeProxyModel::setIdFilter(const QString& text) {
 }
 
 bool CSVWorld::RefIdTypeProxyModel::rowMatchesType(std::int32_t sourceRow) const {
-    if (mRecordType == CSMWorld::UniversalId::Type_None || mTypeColumn == -1)
+    if (mRecordType == CSMWorld::UniversalId::Type_None || mTypeColumn == -1) {
         return true;
+    }
 
     return mSourceModel->data(mSourceModel->index(sourceRow, mTypeColumn)).toInt() == mRecordType;
 }
 
 bool CSVWorld::RefIdTypeProxyModel::filterAcceptsRow(std::int32_t sourceRow, const QModelIndex& sourceParent) const {
     if (!sourceParent.isValid()) {
-        if (!rowMatchesType(sourceRow))
+        if (!rowMatchesType(sourceRow)) {
             return false;
+        }
 
         if (!mIdFilter.isEmpty() && mIdColumn != -1) {
             const QString id = mSourceModel->data(mSourceModel->index(sourceRow, mIdColumn)).toString();
 
-            if (!id.contains(mIdFilter, Qt::CaseInsensitive))
+            if (!id.contains(mIdFilter, Qt::CaseInsensitive)) {
                 return false;
+            }
         }
     }
 
@@ -57,8 +61,9 @@ bool CSVWorld::RefIdTypeProxyModel::filterAcceptsRow(std::int32_t sourceRow, con
 void CSVWorld::RefIdTypeProxyModel::sourceRowsInserted(
     const QModelIndex& parent, std::int32_t start, std::int32_t end) {
     // When we add records of types which we do not display, we do not bother to rebuld a table widget
-    if (!parent.isValid() && !rowMatchesType(end))
+    if (!parent.isValid() && !rowMatchesType(end)) {
         return;
+    }
 
     IdTableProxyModel::sourceRowsInserted(parent, start, end);
 }

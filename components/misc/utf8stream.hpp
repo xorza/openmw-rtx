@@ -42,14 +42,16 @@ public:
     Point current() const { return mCur; }
 
     UnicodeChar peek() {
-        if (mCur == mNxt)
+        if (mCur == mNxt) {
             next();
+        }
         return mVal;
     }
 
     UnicodeChar consume() {
-        if (mCur == mNxt)
+        if (mCur == mNxt) {
             next();
+        }
         mCur = mNxt;
         return mVal;
     }
@@ -72,17 +74,20 @@ public:
     }
 
     static std::pair<UnicodeChar, Point> decode(Point cur, Point end, UnicodeChar chr, std::size_t octets) {
-        if (octets > 5)
+        if (octets > 5) {
             return std::make_pair(sBadChar(), cur);
+        }
 
         Point eoc = cur + octets;
 
-        if (eoc > end)
+        if (eoc > end) {
             return std::make_pair(sBadChar(), cur);
+        }
 
         while (cur != eoc) {
-            if ((*cur & 0xC0) != 0x80) // check continuation mark
+            if ((*cur & 0xC0) != 0x80) { // check continuation mark
                 return std::make_pair(sBadChar(), cur);
+            }
 
             chr = (chr << 6) | static_cast<UnicodeChar>((*cur++) & 0x3F);
         }
@@ -92,22 +97,27 @@ public:
 
     static UnicodeChar toLowerUtf8(UnicodeChar ch) {
         // Russian alphabet
-        if (ch >= 0x0410 && ch < 0x0430)
+        if (ch >= 0x0410 && ch < 0x0430) {
             return ch + 0x20;
+        }
 
         // Cyrillic IO character
-        if (ch == 0x0401)
+        if (ch == 0x0401) {
             return ch + 0x50;
+        }
 
         // Latin alphabet
-        if (ch >= 0x41 && ch < 0x60)
+        if (ch >= 0x41 && ch < 0x60) {
             return ch + 0x20;
+        }
 
         // German characters
-        if (ch == 0xc4 || ch == 0xd6 || ch == 0xdc)
+        if (ch == 0xc4 || ch == 0xd6 || ch == 0xdc) {
             return ch + 0x20;
-        if (ch == 0x1e9e)
+        }
+        if (ch == 0x1e9e) {
             return 0xdf;
+        }
 
         // TODO: probably we will need to support characters from other languages
 
@@ -115,8 +125,9 @@ public:
     }
 
     static std::string lowerCaseUtf8(std::string_view str) {
-        if (str.empty())
+        if (str.empty()) {
             return std::string{ str };
+        }
 
         // Decode string as utf8 characters, convert to lower case and pack them to string
         std::string out;
@@ -125,9 +136,9 @@ public:
         while (!stream.eof()) {
             UnicodeChar character = toLowerUtf8(stream.peek());
 
-            if (character <= 0x7f)
+            if (character <= 0x7f) {
                 out.append(1, static_cast<char>(character));
-            else if (character <= 0x7ff) {
+            } else if (character <= 0x7ff) {
                 out.append(1, static_cast<char>(0xc0 | ((character >> 6) & 0x1f)));
                 out.append(1, static_cast<char>(0x80 | (character & 0x3f)));
             } else if (character <= 0xffff) {
@@ -154,8 +165,9 @@ public:
         std::uint8_t mask = 0xE0;
 
         for (octets = 1; octets <= 5; ++octets) {
-            if ((octet & mask) == mark)
+            if ((octet & mask) == mark) {
                 break;
+            }
 
             mark = (mark >> 1) | 0x80;
             mask = (mask >> 1) | 0x80;

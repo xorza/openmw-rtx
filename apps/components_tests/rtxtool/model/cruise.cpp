@@ -28,10 +28,12 @@ TEST(RtxCruiseTest, aLegTakesItsLengthAtTheSpeedAndHalfOfEachEase) {
     EXPECT_DOUBLE_EQ(cruise.timeFor(sShort, 10.0), 2.0);
     EXPECT_DOUBLE_EQ(cruise.timeFor(CruiseLeg{ .mLength = 10.0, .mFromRest = true }, 10.0), 2.0);
 
-    for (const CruiseLeg& leg : { sOpen, sFromRest, sBetweenRests, sShort })
-        for (const double speed : { 0.5, 10.0, 80.0 })
+    for (const CruiseLeg& leg : { sOpen, sFromRest, sBetweenRests, sShort }) {
+        for (const double speed : { 0.5, 10.0, 80.0 }) {
             EXPECT_NEAR(cruise.speedFor(leg, cruise.timeFor(leg, speed)), speed, 1e-12 * speed)
                 << leg.mLength << " units from " << leg.getRests() << " rests at " << speed;
+        }
+    }
 
     EXPECT_DOUBLE_EQ(Cruise{}.timeFor(sBetweenRests, 10.0), 10.0) << "no ease, no rest to ease from";
 }

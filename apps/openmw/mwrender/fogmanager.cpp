@@ -32,8 +32,9 @@ void FogManager::configure(float viewDistance, const MWWorld::Cell& cell) {
         mUnderwaterFogStart = Settings::fog().mDistantUnderwaterFogStart;
         mUnderwaterFogEnd = Settings::fog().mDistantUnderwaterFogEnd;
         mFogColor = color;
-    } else
+    } else {
         configure(viewDistance, fogDensity, mUnderwaterIndoorFog, 1.0f, 0.0f, color);
+    }
 }
 
 void FogManager::configure(

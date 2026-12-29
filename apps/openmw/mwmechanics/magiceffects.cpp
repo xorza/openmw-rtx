@@ -30,8 +30,9 @@ EffectKey::EffectKey(const ESM::ENAMstruct& effect) {
     mArg = effect.mSkill;
 
     if (!effect.mAttribute.empty()) {
-        if (!mArg.empty())
+        if (!mArg.empty()) {
             throw std::runtime_error("magic effect can't have both a skill and an attribute argument");
+        }
 
         mArg = effect.mAttribute;
     }
@@ -151,20 +152,22 @@ std::string getMagicEffectString(
     auto windowManager = MWBase::Environment::get().getWindowManager();
 
     if (targetsSkill || targetsAttribute) {
-        if (effect.mId == ESM::MagicEffect::AbsorbAttribute || effect.mId == ESM::MagicEffect::AbsorbSkill)
+        if (effect.mId == ESM::MagicEffect::AbsorbAttribute || effect.mId == ESM::MagicEffect::AbsorbSkill) {
             spellLine = windowManager->getGameSettingString("sAbsorb", {});
-        else if (effect.mId == ESM::MagicEffect::DamageAttribute || effect.mId == ESM::MagicEffect::DamageSkill)
+        } else if (effect.mId == ESM::MagicEffect::DamageAttribute || effect.mId == ESM::MagicEffect::DamageSkill) {
             spellLine = windowManager->getGameSettingString("sDamage", {});
-        else if (effect.mId == ESM::MagicEffect::DrainAttribute || effect.mId == ESM::MagicEffect::DrainSkill)
+        } else if (effect.mId == ESM::MagicEffect::DrainAttribute || effect.mId == ESM::MagicEffect::DrainSkill) {
             spellLine = windowManager->getGameSettingString("sDrain", {});
-        else if (effect.mId == ESM::MagicEffect::FortifyAttribute || effect.mId == ESM::MagicEffect::FortifySkill)
+        } else if (effect.mId == ESM::MagicEffect::FortifyAttribute || effect.mId == ESM::MagicEffect::FortifySkill) {
             spellLine = windowManager->getGameSettingString("sFortify", {});
-        else if (effect.mId == ESM::MagicEffect::RestoreAttribute || effect.mId == ESM::MagicEffect::RestoreSkill)
+        } else if (effect.mId == ESM::MagicEffect::RestoreAttribute || effect.mId == ESM::MagicEffect::RestoreSkill) {
             spellLine = windowManager->getGameSettingString("sRestore", {});
+        }
     }
 
-    if (spellLine.empty())
+    if (spellLine.empty()) {
         spellLine = effect.mName;
+    }
 
     if (targetsSkill) {
         spellLine += ' ';

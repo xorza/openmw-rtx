@@ -31,8 +31,9 @@ osg::ref_ptr<osg::Image> makeGrey(
     for (std::int32_t y = 0; y < height; ++y) {
         for (std::int32_t x = 0; x < width; ++x) {
             std::uint8_t* texel = image->data(static_cast<std::uint32_t>(x), static_cast<std::uint32_t>(y));
-            for (std::int32_t channel = 0; channel < 4; ++channel)
+            for (std::int32_t channel = 0; channel < 4; ++channel) {
                 texel[channel] = static_cast<std::uint8_t>(value(x, y));
+            }
         }
     }
 
@@ -52,8 +53,9 @@ TEST(MWRenderPixelsTest, aTapBetweenFourTexelsWeighsThemByDistance) {
     std::uint8_t sampled[4];
     sampleBilinear(*image, 0.5f, 0.5f, sampled);
 
-    for (std::int32_t channel = 0; channel < 4; ++channel)
+    for (std::int32_t channel = 0; channel < 4; ++channel) {
         EXPECT_EQ(sampled[channel], 139) << "channel " << channel;
+    }
 }
 
 /// A tap on a texel's own centre is that texel and nothing of its neighbours.
@@ -139,9 +141,11 @@ TEST(MWRenderPixelsTest, aTilePaintsThroughTheLandAlphaAndReportsAChange) {
         = makeGrey(2, 2, [](std::int32_t x, std::int32_t y) { return 50 + x * 100 + y * 20; });
 
     osg::ref_ptr<osg::Image> land = Rtx::Testing::makeImage("", 4, 4, GL_ALPHA, GL_UNSIGNED_BYTE);
-    for (std::int32_t y = 0; y < 4; ++y)
-        for (std::int32_t x = 0; x < 4; ++x)
+    for (std::int32_t y = 0; y < 4; ++y) {
+        for (std::int32_t x = 0; x < 4; ++x) {
             texelAt(*land, x, y) = x < 3 ? 255 : 0;
+        }
+    }
     texelAt(*land, 2, 2) = 200;
 
     const osg::ref_ptr<osg::Image> overlay = makeGrey(4, 4, [](std::int32_t, std::int32_t) { return 0; });

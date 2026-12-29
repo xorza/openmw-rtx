@@ -58,24 +58,27 @@ struct Pinned
 
     static Vec3 mix(const Vec3& x, const Vec3& y, float a) {
         Vec3 mixed{};
-        for (std::size_t at = 0; at < 3; ++at)
+        for (std::size_t at = 0; at < 3; ++at) {
             mixed[at] = x[at] * (1.0f - a) + y[at] * a;
+        }
         return mixed;
     }
 
     /// The matrix whose columns are `a`, `b` and `c`, times `v`.
     static Vec3 turn(const Vec3& a, const Vec3& b, const Vec3& c, const Vec3& v) {
         Vec3 turned{};
-        for (std::size_t row = 0; row < 3; ++row)
+        for (std::size_t row = 0; row < 3; ++row) {
             turned[row] = a[row] * v[0] + b[row] * v[1] + c[row] * v[2];
+        }
         return turned;
     }
 
     static Vec3 reflect(const Vec3& incident, const Vec3& normal) {
         const float twice = 2.0f * dot(normal, incident);
         Vec3 reflected{};
-        for (std::size_t at = 0; at < 3; ++at)
+        for (std::size_t at = 0; at < 3; ++at) {
             reflected[at] = incident[at] - twice * normal[at];
+        }
         return reflected;
     }
 
@@ -94,12 +97,14 @@ struct Pinned
     static Vec3 refract(const Vec3& incident, const Vec3& normal, float eta, float root) {
         const float cosine = dot(normal, incident);
         const float k = 1.0f - (eta * eta) * (1.0f - cosine * cosine);
-        if (k < 0.0f)
+        if (k < 0.0f) {
             return { 0.0f, 0.0f, 0.0f };
+        }
         const float bend = eta * cosine + root;
         Vec3 refracted{};
-        for (std::size_t at = 0; at < 3; ++at)
+        for (std::size_t at = 0; at < 3; ++at) {
             refracted[at] = eta * incident[at] - bend * normal[at];
+        }
         return refracted;
     }
 
@@ -175,8 +180,9 @@ std::vector<Shaders::PinningCase> makeCases() {
     cases.reserve(sCount);
     while (cases.size() < sCount) {
         const Shaders::PinningCase one{ .mA = vector(), .mB = vector(), .mC = vector() };
-        if (one.mA.x() != one.mB.x() && one.mB.y() != 0.0f)
+        if (one.mA.x() != one.mB.x() && one.mB.y() != 0.0f) {
             cases.push_back(one);
+        }
     }
     return cases;
 }
@@ -235,11 +241,14 @@ TEST_F(RtxPinningTest, theDeviceComputesThePinnedOrderToTheBit) {
     for (const auto& [slot, vector] : { std::pair{ Shaders::PINNING_CROSS, "cross" },
              std::pair{ Shaders::PINNING_MIX, "mix" }, std::pair{ Shaders::PINNING_MATRIX, "matrix" },
              std::pair{ Shaders::PINNING_REFLECT, "reflect" }, std::pair{ Shaders::PINNING_FACEFORWARD, "faceforward" },
-             std::pair{ Shaders::PINNING_NORMALIZE, "normalize" }, std::pair{ Shaders::PINNING_REFRACT, "refract" } })
-        for (std::uint32_t axis = 0; axis < 3; ++axis)
+             std::pair{ Shaders::PINNING_NORMALIZE, "normalize" }, std::pair{ Shaders::PINNING_REFRACT, "refract" } }) {
+        for (std::uint32_t axis = 0; axis < 3; ++axis) {
             names[slot + axis] = std::string(vector) + "." + "xyz"[axis];
-    for (std::uint32_t slot = 0; slot < Shaders::PINNING_RESULTS; ++slot)
+        }
+    }
+    for (std::uint32_t slot = 0; slot < Shaders::PINNING_RESULTS; ++slot) {
         ASSERT_FALSE(names[slot].empty()) << "slot " << slot << " has no name";
+    }
 
     // Counted, with the first few named: a device that differs at all differs on thousands.
     constexpr std::size_t sNamed = 8;
@@ -253,21 +262,26 @@ TEST_F(RtxPinningTest, theDeviceComputesThePinnedOrderToTheBit) {
                 results.data() + static_cast<std::size_t>(at) * Shaders::PINNING_RESULTS, Shaders::PINNING_RESULTS));
         for (std::uint32_t result = 0; result < Shaders::PINNING_RESULTS; ++result) {
             const float got = results[at * Shaders::PINNING_RESULTS + result];
-            if (std::bit_cast<std::uint32_t>(got) == std::bit_cast<std::uint32_t>(want[result]))
+            if (std::bit_cast<std::uint32_t>(got) == std::bit_cast<std::uint32_t>(want[result])) {
                 continue;
-            if (++differing <= sNamed)
+            }
+            if (++differing <= sNamed) {
                 ADD_FAILURE() << names[result] << " of case " << at << ": the device wrote " << got
                               << " and the pinned order " << want[result];
+            }
         }
 
         const Vec3 a = xyz(cases[at].mA);
         const Vec3 b = xyz(cases[at].mB);
-        if (a[2] * b[2] + a[1] * b[1] + a[0] * b[0] != want[0])
+        if (a[2] * b[2] + a[1] * b[1] + a[0] * b[0] != want[0]) {
             ++reversed;
-        if (std::fma(a[2], b[2], std::fma(a[1], b[1], a[0] * b[0])) != want[0])
+        }
+        if (std::fma(a[2], b[2], std::fma(a[1], b[1], a[0] * b[0])) != want[0]) {
             ++fused;
-        if (results[static_cast<std::size_t>(at) * Shaders::PINNING_RESULTS + Shaders::PINNING_ROOT] > 0.0f)
+        }
+        if (results[static_cast<std::size_t>(at) * Shaders::PINNING_RESULTS + Shaders::PINNING_ROOT] > 0.0f) {
             ++bent;
+        }
     }
 
     EXPECT_EQ(differing, 0u) << "results the device computed otherwise than the pinned order";

@@ -12,8 +12,9 @@ class Duration
 {
 public:
     static Duration fromHours(double hours) {
-        if (hours < 0)
+        if (hours < 0) {
             throw std::runtime_error("Negative hours is not supported Duration");
+        }
 
         return Duration(
             static_cast<std::int32_t>(hours / 24), static_cast<float>(std::min(std::fmod(hours, 24), maxFloatHour)));

@@ -26,8 +26,9 @@ public:
 
     /// Queues `view` for the next flush. Asked twice in one frame is drawn once.
     void redraw(View& view) {
-        if (std::find(mDeferred.begin(), mDeferred.end(), &view) == mDeferred.end())
+        if (std::find(mDeferred.begin(), mDeferred.end(), &view) == mDeferred.end()) {
             mDeferred.push_back(&view);
+        }
     }
 
     /// Draws the pictures asked for since the last flush: every subject's and up to `worldViews`
@@ -43,16 +44,18 @@ public:
 
         std::uint32_t world = 0;
         for (View* view : mDrawing) {
-            if (view == nullptr)
+            if (view == nullptr) {
                 continue;
+            }
 
             if (view->isOfWorld() && (world == worldViews || view->waitsForGround(ground))) {
                 mDeferred.push_back(view);
                 continue;
             }
 
-            if (view->isOfWorld())
+            if (view->isOfWorld()) {
                 ++world;
+            }
 
             view->draw(ground, drawn...);
         }
@@ -79,9 +82,11 @@ public:
         const auto flushed = [&](View* const view) {
             return follows == Follows::Flush && std::find(mDeferred.begin(), mDeferred.end(), view) != mDeferred.end();
         };
-        for (View* view : alive)
-            if (view->holdsRoom() && !flushed(view))
+        for (View* view : alive) {
+            if (view->holdsRoom() && !flushed(view)) {
                 view->handOver(handed...);
+            }
+        }
     }
 
     /// Whether a flush is in progress, which a flush inside a flush must not be.
@@ -95,8 +100,9 @@ public:
         assert(!isDrawing() && "a scene left inside a flush");
 
         std::erase_if(mDeferred, [](View* view) {
-            if (!view->isOfWorld())
+            if (!view->isOfWorld()) {
                 return false;
+            }
 
             view->abandon();
             return true;

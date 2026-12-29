@@ -15,10 +15,11 @@ void BackgroundImage::setBackgroundImage(const std::string& image, bool fixedRat
     if (!stretch) {
         setImageTexture("black");
 
-        if (fixedRatio)
+        if (fixedRatio) {
             mAspect = 4.0 / 3.0;
-        else
+        } else {
             mAspect = 0; // TODO
+        }
 
         mChild = createWidgetReal<MyGUI::ImageBox>("ImageBox", MyGUI::FloatCoord(0, 0, 1, 1), MyGUI::Align::Default);
         mChild->setImageTexture(image);
@@ -31,8 +32,9 @@ void BackgroundImage::setBackgroundImage(const std::string& image, bool fixedRat
 }
 
 void BackgroundImage::adjustSize() {
-    if (mAspect == 0)
+    if (mAspect == 0) {
         return;
+    }
 
     MyGUI::IntSize screenSize = getSize();
 

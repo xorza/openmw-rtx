@@ -39,8 +39,9 @@ ColourBlock ColourBlock::read(std::span<const std::byte, 8> bytes, bool punchThr
         block.mPalette[3] = c0 * (1.0f / 3.0f) + c1 * (2.0f / 3.0f);
     }
 
-    for (std::size_t row = 0; row < 4; ++row)
+    for (std::size_t row = 0; row < 4; ++row) {
         block.mIndices |= std::to_integer<std::uint32_t>(bytes[4 + row]) << (row * 8);
+    }
 
     return block;
 }

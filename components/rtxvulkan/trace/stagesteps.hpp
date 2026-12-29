@@ -30,8 +30,9 @@ public:
     /// ambient's stage stands in for the rays' and never beside them.
     static constexpr std::size_t sMax = [] {
         std::size_t most = 0;
-        for (const StageRow& row : sStages)
+        for (const StageRow& row : sStages) {
             most += row.mWhen == StageWhen::EachBounceRay ? Shaders::MAX_BOUNCE_RAYS : 1;
+        }
         return most;
     }();
 
@@ -53,18 +54,22 @@ constexpr StageSteps stepsOf(const StageFrame& frame) {
     StageSteps steps;
     for (std::size_t row = 0; row < sStages.size();) {
         if (sStages[row].mWhen != StageWhen::EachBounceRay) {
-            if (recordsIn(sStages[row].mWhen, frame))
+            if (recordsIn(sStages[row].mWhen, frame)) {
                 steps.add(StageStep{ .mStage = static_cast<Stage>(row), .mRay = 0 });
+            }
             ++row;
             continue;
         }
 
         std::size_t end = row;
-        while (end < sStages.size() && sStages[end].mWhen == StageWhen::EachBounceRay)
+        while (end < sStages.size() && sStages[end].mWhen == StageWhen::EachBounceRay) {
             ++end;
-        for (std::uint32_t ray = 0; ray < frame.mBounceRays; ++ray)
-            for (std::size_t each = row; each < end; ++each)
+        }
+        for (std::uint32_t ray = 0; ray < frame.mBounceRays; ++ray) {
+            for (std::size_t each = row; each < end; ++each) {
                 steps.add(StageStep{ .mStage = static_cast<Stage>(each), .mRay = ray });
+            }
+        }
         row = end;
     }
     return steps;
@@ -76,8 +81,9 @@ constexpr std::size_t zoneRunEnd(const std::span<const StageStep> steps, const s
     assert(at < steps.size());
 
     std::size_t end = at + 1;
-    while (end < steps.size() && rowOf(steps[end].mStage).mZone == rowOf(steps[at].mStage).mZone)
+    while (end < steps.size() && rowOf(steps[end].mStage).mZone == rowOf(steps[at].mStage).mZone) {
         ++end;
+    }
     return end;
 }
 
@@ -89,8 +95,9 @@ constexpr bool opensZonesAsStated(const StageFrame& frame) {
     const std::span<const StageStep> steps = recorded.get();
     for (std::size_t at = 0; at < steps.size(); at = zoneRunEnd(steps, at)) {
         const FrameZone zone = rowOf(steps[at].mStage).mZone;
-        if (++opens[static_cast<std::size_t>(zone)] > frameOpensMax(zone))
+        if (++opens[static_cast<std::size_t>(zone)] > frameOpensMax(zone)) {
             return false;
+        }
     }
     return true;
 }
@@ -98,12 +105,16 @@ constexpr bool opensZonesAsStated(const StageFrame& frame) {
 // A row timed in a zone apart from the zone's other rows opens it again, a second query under one name.
 static_assert(
     [] {
-        for (std::uint32_t tuple = 0; tuple < TraceTuple::sCount; ++tuple)
-            for (const bool sunUp : { false, true })
-                for (std::uint32_t rays = 0; rays <= Shaders::MAX_BOUNCE_RAYS; ++rays)
+        for (std::uint32_t tuple = 0; tuple < TraceTuple::sCount; ++tuple) {
+            for (const bool sunUp : { false, true }) {
+                for (std::uint32_t rays = 0; rays <= Shaders::MAX_BOUNCE_RAYS; ++rays) {
                     if (!opensZonesAsStated(
-                            StageFrame{ .mTuple = TraceTuple::at(tuple), .mSunUp = sunUp, .mBounceRays = rays }))
+                            StageFrame{ .mTuple = TraceTuple::at(tuple), .mSunUp = sunUp, .mBounceRays = rays })) {
                         return false;
+                    }
+                }
+            }
+        }
         return true;
     }(),
     "a frame's stages open a zone more often than the zone states");

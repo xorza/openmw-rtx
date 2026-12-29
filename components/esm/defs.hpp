@@ -44,25 +44,27 @@ enum RangeType
 constexpr std::uint32_t sEsm4RecnameFlag = 0x00800000;
 
 constexpr std::uint32_t esm3Recname(const char (&name)[5]) {
-    if ((fourCC(name) & sEsm4RecnameFlag) == 0)
+    if ((fourCC(name) & sEsm4RecnameFlag) == 0) {
         return fourCC(name);
-    else
+    } else {
         throw std::logic_error(
             "there must be no collision between esm3 records and esm4 records"); // The throw errors ensures at
                                                                                  // compile time that no collision
                                                                                  // between ESM4 and ESM3 is
                                                                                  // possible
+    }
 }
 
 constexpr std::uint32_t esm4Recname(const ESM4::RecordTypes recType) {
-    if ((recType & sEsm4RecnameFlag) == 0)
+    if ((recType & sEsm4RecnameFlag) == 0) {
         return (recType | sEsm4RecnameFlag);
-    else
+    } else {
         throw std::logic_error(
             "there must be no collision between esm3 records and esm4 records"); // The throw errors ensures at
                                                                                  // compile time that no collision
                                                                                  // between ESM4 and ESM3 is
                                                                                  // possible
+    }
 }
 
 enum RecNameInts : std::uint32_t
@@ -308,8 +310,9 @@ constexpr inline FixedString<6> getRecNameString(ESM::RecNameInts recName) {
     name.mData[5] = '\0';
 
     ESM::NAME fourCCName(recName & ~ESM::sEsm4RecnameFlag);
-    for (std::int32_t i = 0; i < 4; i++)
+    for (std::int32_t i = 0; i < 4; i++) {
         name.mData[i] = fourCCName.mData[i];
+    }
 
     name.mData[4] = ESM::isESM4Rec(recName) ? '4' : '\0';
     return name;

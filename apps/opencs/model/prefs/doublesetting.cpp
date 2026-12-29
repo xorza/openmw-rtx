@@ -66,8 +66,9 @@ CSMPrefs::SettingWidgets CSMPrefs::DoubleSetting::makeWidgets(QWidget* parent) {
 }
 
 void CSMPrefs::DoubleSetting::updateWidget() {
-    if (mWidget)
+    if (mWidget) {
         mWidget->setValue(getValue());
+    }
 }
 
 void CSMPrefs::DoubleSetting::valueChanged(double value) {

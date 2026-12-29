@@ -77,8 +77,9 @@ bool ScriptManager::compile(const ESM::RefId& name) {
 
             scanner.scan(mParser);
 
-            if (!mErrorHandler.isGood())
+            if (!mErrorHandler.isGood()) {
                 success = false;
+            }
         } catch (const Compiler::SourceException&) {
             // error has already been reported via error handler
             success = false;
@@ -151,10 +152,12 @@ void ScriptManager::buildVisibilityGates() {
 
         std::optional<GateScript> compiled(const ESM::RefId& script) override {
             auto found = mManager.mScripts.find(script);
-            if (found == mManager.mScripts.end() && mManager.compile(script))
+            if (found == mManager.mScripts.end() && mManager.compile(script)) {
                 found = mManager.mScripts.find(script);
-            if (found == mManager.mScripts.end())
+            }
+            if (found == mManager.mScripts.end()) {
                 return std::nullopt;
+            }
 
             return GateScript{ .mProgram = &found->second.mProgram, .mLocals = &found->second.mLocals };
         }
@@ -172,15 +175,17 @@ void ScriptManager::buildVisibilityGates() {
 void ScriptManager::updateVisibilityGates() {
     mGateChanges.clear();
     mVisibilityGates.update(GameReads(), mGateChanges);
-    if (mGateChanges.empty())
+    if (mGateChanges.empty()) {
         return;
+    }
 
     std::size_t open = 0;
     std::vector<std::uint32_t> undecided;
     for (const GateChange& change : mGateChanges) {
         open += change.mState == Terrain::GateState::Open ? 1 : 0;
-        if (change.mState == Terrain::GateState::Undecided)
+        if (change.mState == Terrain::GateState::Undecided) {
             undecided.push_back(change.mGate);
+        }
         MWBase::Environment::get().getWorld()->setVisibilityGate(change.mGate, change.mState);
     }
 
@@ -198,8 +203,9 @@ std::pair<std::int32_t, std::int32_t> ScriptManager::compileAll() {
     for (auto& script : mStore.get<ESM::Script>()) {
         ++count;
 
-        if (compile(script.mId))
+        if (compile(script.mId)) {
             ++success;
+        }
     }
 
     return std::make_pair(count, success);
@@ -209,15 +215,17 @@ const Compiler::Locals& ScriptManager::getLocals(const ESM::RefId& name) {
     {
         auto iter = mScripts.find(name);
 
-        if (iter != mScripts.end())
+        if (iter != mScripts.end()) {
             return iter->second.mLocals;
+        }
     }
 
     {
         auto iter = mOtherLocals.find(name);
 
-        if (iter != mOtherLocals.end())
+        if (iter != mOtherLocals.end()) {
             return iter->second;
+        }
     }
 
     if (const ESM::Script* script = mStore.get<ESM::Script>().search(name)) {

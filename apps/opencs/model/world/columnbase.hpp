@@ -233,10 +233,11 @@ struct NestedParentColumn : public Column<ESXRecordT>
 
     QVariant get(const Record<ESXRecordT>& record) const override {
         // by default editable; also see IdTree::hasChildren()
-        if (mFixedRows)
+        if (mFixedRows) {
             return QVariant::fromValue(ColumnBase::TableEdit_FixedRows);
-        else
+        } else {
             return QVariant::fromValue(ColumnBase::TableEdit_Full);
+        }
     }
 
     bool isEditable() const override { return true; }

@@ -38,8 +38,9 @@ void fillCache(std::output_iterator<Key> auto out, auto& random, NavMeshTilesCac
         cache.set(key, std::make_unique<PreparedNavMeshData>());
         *out++ = key;
         const std::size_t newSize = cache.getStats().mNavMeshCacheSize;
-        if (size >= newSize)
+        if (size >= newSize) {
             break;
+        }
         size = newSize;
     }
 }

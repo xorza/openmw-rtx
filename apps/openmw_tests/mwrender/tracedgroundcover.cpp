@@ -55,8 +55,9 @@ ESM::CellRef makeRef(const Plant& plant) {
 void saveCell(ESM::ESMWriter& writer, const ESM::Cell& cell, std::span<const Plant> plants) {
     writer.startRecord(ESM::REC_CELL);
     cell.save(writer);
-    for (const Plant& plant : plants)
+    for (const Plant& plant : plants) {
         makeRef(plant).save(writer, false, false, plant.mDeleted);
+    }
     writer.endRecord(ESM::REC_CELL);
 }
 
@@ -134,8 +135,9 @@ protected:
 
         std::vector<std::uint32_t> numbers;
         numbers.reserve(refs.size());
-        for (const Terrain::PagedCellRef& ref : refs)
+        for (const Terrain::PagedCellRef& ref : refs) {
             numbers.push_back(ref.mRefNum.mIndex);
+        }
         return numbers;
     }
 

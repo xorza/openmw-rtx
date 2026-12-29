@@ -80,8 +80,9 @@ namespace
 bool declines(Interpreter::Runtime& runtime, MWRender::RenderMode mode, std::string_view what) {
     const std::string_view declined
         = MWBase::Environment::get().getWorld()->getRenderingManager()->getRenderer().support().declinedMode(mode);
-    if (declined.empty())
+    if (declined.empty()) {
         return false;
+    }
 
     runtime.getContext().report(MWRender::notAvailable(what, declined));
     return true;
@@ -89,8 +90,9 @@ bool declines(Interpreter::Runtime& runtime, MWRender::RenderMode mode, std::str
 
 void addToLevList(ESM::LevelledListBase* list, const ESM::RefId& itemId, std::uint16_t level) {
     for (auto& levelItem : list->mList) {
-        if (levelItem.mLevel == level && itemId == levelItem.mId)
+        if (levelItem.mLevel == level && itemId == levelItem.mId) {
             return;
+        }
     }
 
     ESM::LevelledListBase::LevelItem item;
@@ -106,10 +108,11 @@ void removeFromLevList(ESM::LevelledListBase* list, const ESM::RefId& itemId, st
             ++it;
             continue;
         }
-        if (itemId == it->mId)
+        if (itemId == it->mId) {
             it = list->mList.erase(it);
-        else
+        } else {
             ++it;
+        }
     }
 }
 } // namespace
@@ -135,8 +138,9 @@ public:
         Interpreter::Type_Integer limit = runtime[0].mInteger;
         runtime.pop();
 
-        if (limit < 0)
+        if (limit < 0) {
             throw std::runtime_error("random: argument out of range (Don't be so negative!)");
+        }
 
         auto& prng = MWBase::Environment::get().getWorld()->getPrng();
         runtime.push(static_cast<Interpreter::Type_Float>(::Misc::Rng::rollDice(limit, prng))); // [o, limit)
@@ -307,8 +311,9 @@ public:
 
         MWWorld::Ptr ptr = R()(runtime);
 
-        if (ptr.getRefData().activateByScript() || ptr.getContainerStore())
+        if (ptr.getRefData().activateByScript() || ptr.getContainerStore()) {
             context.executeActivation(ptr, MWMechanics::getPlayer());
+        }
     }
 };
 
@@ -345,8 +350,9 @@ class OpUnlock : public Interpreter::Opcode0
 public:
     void execute(Interpreter::Runtime& runtime) override {
         MWWorld::Ptr ptr = R()(runtime);
-        if (ptr.getCellRef().isLocked())
+        if (ptr.getCellRef().isLocked()) {
             ptr.getCellRef().unlock();
+        }
     }
 };
 
@@ -354,8 +360,9 @@ class OpToggleCollisionDebug : public Interpreter::Opcode0
 {
 public:
     void execute(Interpreter::Runtime& runtime) override {
-        if (declines(runtime, MWRender::Render_CollisionDebug, "Collision Mesh Rendering"))
+        if (declines(runtime, MWRender::Render_CollisionDebug, "Collision Mesh Rendering")) {
             return;
+        }
 
         bool enabled = MWBase::Environment::get().getWorld()->toggleRenderMode(MWRender::Render_CollisionDebug);
 
@@ -367,8 +374,9 @@ class OpToggleCollisionBoxes : public Interpreter::Opcode0
 {
 public:
     void execute(Interpreter::Runtime& runtime) override {
-        if (declines(runtime, MWRender::Render_CollisionDebug, "Collision Mesh Rendering"))
+        if (declines(runtime, MWRender::Render_CollisionDebug, "Collision Mesh Rendering")) {
             return;
+        }
 
         bool enabled = MWBase::Environment::get().getWorld()->toggleRenderMode(MWRender::Render_CollisionDebug);
 
@@ -380,8 +388,9 @@ class OpToggleWireframe : public Interpreter::Opcode0
 {
 public:
     void execute(Interpreter::Runtime& runtime) override {
-        if (declines(runtime, MWRender::Render_Wireframe, "Wireframe Rendering"))
+        if (declines(runtime, MWRender::Render_Wireframe, "Wireframe Rendering")) {
             return;
+        }
 
         bool enabled = MWBase::Environment::get().getWorld()->toggleRenderMode(MWRender::Render_Wireframe);
 
@@ -403,8 +412,9 @@ class OpTogglePathgrid : public Interpreter::Opcode0
 {
 public:
     void execute(Interpreter::Runtime& runtime) override {
-        if (declines(runtime, MWRender::Render_Pathgrid, "Path Grid Rendering"))
+        if (declines(runtime, MWRender::Render_Pathgrid, "Path Grid Rendering")) {
             return;
+        }
 
         bool enabled = MWBase::Environment::get().getWorld()->toggleRenderMode(MWRender::Render_Pathgrid);
 
@@ -479,16 +489,18 @@ class OpPcForce1stPerson : public Interpreter::Opcode0
 {
 public:
     void execute(Interpreter::Runtime& runtime) override {
-        if (!MWBase::Environment::get().getWorld()->isFirstPerson())
+        if (!MWBase::Environment::get().getWorld()->isFirstPerson()) {
             MWBase::Environment::get().getWorld()->togglePOV(true);
+        }
     }
 };
 
 class OpPcForce3rdPerson : public Interpreter::Opcode0
 {
     void execute(Interpreter::Runtime& runtime) override {
-        if (MWBase::Environment::get().getWorld()->isFirstPerson())
+        if (MWBase::Environment::get().getWorld()->isFirstPerson()) {
             MWBase::Environment::get().getWorld()->togglePOV(true);
+        }
     }
 };
 
@@ -551,10 +563,11 @@ public:
         ESM::RefId key;
 
         if (const auto k = ::Misc::StringUtils::toNumeric<std::int64_t>(effectName);
-            k.has_value() && *k >= 0 && *k <= 32767)
+            k.has_value() && *k >= 0 && *k <= 32767) {
             key = ESM::MagicEffect::indexToRefId(static_cast<std::int32_t>(*k));
-        else
+        } else {
             key = ESM::MagicEffect::effectGmstIdToRefId(effectName);
+        }
 
         const MWMechanics::CreatureStats& stats = ptr.getClass().getCreatureStats(ptr);
         for (const auto& spell : stats.getActiveSpells()) {
@@ -582,8 +595,9 @@ public:
         ESM::RefId gem = ESM::RefId::stringRefId(runtime.getStringLiteral(runtime[0].mInteger));
         runtime.pop();
 
-        if (!ptr.getClass().isActor())
+        if (!ptr.getClass().isActor()) {
             return;
+        }
 
         const MWWorld::ESMStore& store = *MWBase::Environment::get().getESMStore();
         store.get<ESM::Creature>().find(creature); // This line throws an exception if it can't find the creature
@@ -610,11 +624,13 @@ public:
         runtime.pop();
 
         // throw away additional arguments
-        for (std::uint32_t i = 0; i < arg0; ++i)
+        for (std::uint32_t i = 0; i < arg0; ++i) {
             runtime.pop();
+        }
 
-        if (!ptr.getClass().isActor())
+        if (!ptr.getClass().isActor()) {
             return;
+        }
 
         MWWorld::ContainerStore& store = ptr.getClass().getContainerStore(ptr);
         for (MWWorld::ContainerStoreIterator it = store.begin(); it != store.end(); ++it) {
@@ -640,15 +656,18 @@ public:
         Interpreter::Type_Integer amount = runtime[0].mInteger;
         runtime.pop();
 
-        if (amount < 0)
+        if (amount < 0) {
             throw std::runtime_error("amount must be non-negative");
+        }
 
         // no-op
-        if (amount == 0)
+        if (amount == 0) {
             return;
+        }
 
-        if (!ptr.getClass().isActor())
+        if (!ptr.getClass().isActor()) {
             return;
+        }
 
         MWWorld::InventoryStore* invStorePtr = nullptr;
         if (ptr.getClass().hasInventoryStore(ptr)) {
@@ -682,8 +701,9 @@ public:
 
                 amount -= removed;
 
-                if (amount <= 0)
+                if (amount <= 0) {
                     break;
+                }
             }
         }
 
@@ -694,8 +714,9 @@ public:
                 MWBase::Environment::get().getWorld()->dropObjectOnGround(ptr, itemPtr, amount);
             } else {
                 // Dropping one item per time to prevent making stacks of scripted items
-                for (std::int32_t i = 0; i < amount; i++)
+                for (std::int32_t i = 0; i < amount; i++) {
                     MWBase::Environment::get().getWorld()->dropObjectOnGround(ptr, itemPtr, 1);
+                }
             }
         }
 
@@ -715,8 +736,9 @@ public:
         ESM::RefId soul = ESM::RefId::stringRefId(runtime.getStringLiteral(runtime[0].mInteger));
         runtime.pop();
 
-        if (!ptr.getClass().isActor())
+        if (!ptr.getClass().isActor()) {
             return;
+        }
 
         MWWorld::ContainerStore& store = ptr.getClass().getContainerStore(ptr);
 
@@ -810,12 +832,13 @@ public:
         std::int32_t parameter = runtime[0].mInteger;
         runtime.pop();
 
-        if (parameter == 1)
+        if (parameter == 1) {
             MWBase::Environment::get().getWorld()->deleteObject(ptr);
-        else if (parameter == 0)
+        } else if (parameter == 0) {
             MWBase::Environment::get().getWorld()->undeleteObject(ptr);
-        else
+        } else {
             throw std::runtime_error("SetDelete: unexpected parameter");
+        }
     }
 };
 
@@ -826,8 +849,9 @@ public:
         float param = runtime[0].mFloat;
         runtime.pop();
 
-        if (param < 0)
+        if (param < 0) {
             throw std::runtime_error("square root of negative number (we aren't that imaginary)");
+        }
 
         runtime.push(std::sqrt(param));
     }
@@ -927,8 +951,9 @@ public:
         MWMechanics::CreatureStats& stats = ptr.getClass().getCreatureStats(ptr);
         bool hit = objectID == stats.getLastHitObject();
         runtime.push(hit);
-        if (hit)
+        if (hit) {
             stats.clearLastHitObject();
+        }
     }
 };
 
@@ -945,8 +970,9 @@ public:
         MWMechanics::CreatureStats& stats = ptr.getClass().getCreatureStats(ptr);
         bool hit = objectID == stats.getLastHitAttemptObject();
         runtime.push(hit);
-        if (hit)
+        if (hit) {
             stats.clearLastHitAttemptObject();
+        }
     }
 };
 
@@ -987,8 +1013,9 @@ public:
                 const Compiler::Locals& locals = MWBase::Environment::get().getScriptManager()->getLocals(script);
                 char type = locals.getType(var);
                 std::string refId = ptr.getCellRef().getRefId().getRefIdString();
-                if (refId.find(' ') != std::string::npos)
+                if (refId.find(' ') != std::string::npos) {
                     refId = '"' + refId + '"';
+                }
                 switch (type) {
                     case 'l':
                     case 's':
@@ -1039,9 +1066,9 @@ class OpShowVars : public Interpreter::Opcode0
             }
         };
 
-        if (script.empty())
+        if (script.empty()) {
             str << ptr.getCellRef().getRefId() << " does not have a script.";
-        else {
+        } else {
             str << "Local variables for " << ptr.getCellRef().getRefId();
 
             const Locals& locals = ptr.getRefData().getLocals();
@@ -1082,8 +1109,9 @@ class OpShowVars : public Interpreter::Opcode0
             }
         };
 
-        for (const auto& name : names)
+        for (const auto& name : names) {
             printVariable(name, world->getGlobalVariableType(name));
+        }
 
         context.report(str.str());
     }
@@ -1107,17 +1135,18 @@ class OpShowVars : public Interpreter::Opcode0
 
         for (const auto& [refId, script] : globalScripts) {
             // Skip dormant global scripts
-            if (!script->mRunning)
+            if (!script->mRunning) {
                 continue;
+            }
 
             std::string_view scptName = refId.getRefIdString();
 
             const Compiler::Locals& complocals = MWBase::Environment::get().getScriptManager()->getLocals(refId);
             const Locals& locals = MWBase::Environment::get().getScriptManager()->getGlobalScripts().getLocals(refId);
 
-            if (locals.isEmpty())
+            if (locals.isEmpty()) {
                 str << "\n No variables in script " << scptName;
-            else {
+            } else {
                 printVariables(scptName, complocals.get('s'), locals.mShorts, "short");
                 printVariables(scptName, complocals.get('l'), locals.mLongs, "long");
                 printVariables(scptName, complocals.get('f'), locals.mFloats, "float");
@@ -1130,9 +1159,9 @@ class OpShowVars : public Interpreter::Opcode0
 public:
     void execute(Interpreter::Runtime& runtime) override {
         MWWorld::Ptr ptr = R()(runtime, false);
-        if (!ptr.isEmpty())
+        if (!ptr.isEmpty()) {
             printLocalVars(runtime, ptr);
-        else {
+        } else {
             // No reference, no problem.
             printGlobalVars(runtime);
             printGlobalScriptsVars(runtime);
@@ -1193,8 +1222,9 @@ public:
         }
 
         MWWorld::Ptr target = MWBase::Environment::get().getWorld()->searchPtr(targetId, false, false);
-        if (target.isEmpty())
+        if (target.isEmpty()) {
             return;
+        }
 
         MWMechanics::CastSpell cast(ptr, target, false, true);
         cast.playSpellCastingEffects(spell);
@@ -1305,9 +1335,9 @@ public:
 
         msg << "Content file: " << ptr.getCellRef().getRefNum().mContentFile;
 
-        if (!ptr.getCellRef().hasContentFile())
+        if (!ptr.getCellRef().hasContentFile()) {
             msg << " [None]" << std::endl;
-        else {
+        } else {
             std::vector<std::string> contentFiles = MWBase::Environment::get().getWorld()->getContentFiles();
 
             msg << " [" << contentFiles.at(static_cast<std::size_t>(ptr.getCellRef().getRefNum().mContentFile)) << "]"
@@ -1316,10 +1346,12 @@ public:
 
         msg << "RefNum: " << ptr.getCellRef().getRefNum().mIndex << std::endl;
 
-        if (ptr.getRefData().isDeletedByContentFile())
+        if (ptr.getRefData().isDeletedByContentFile()) {
             msg << "[Deleted by content file]" << std::endl;
-        if (!ptr.getCellRef().getCount())
+        }
+        if (!ptr.getCellRef().getCount()) {
             msg << "[Deleted]" << std::endl;
+        }
 
         msg << "RefID: " << ptr.getCellRef().getRefId() << std::endl;
         msg << "Memory address: " << ptr.getBase() << std::endl;
@@ -1327,8 +1359,9 @@ public:
         if (ptr.isInCell()) {
             MWWorld::CellStore* cell = ptr.getCell();
             msg << "Cell: " << MWBase::Environment::get().getWorld()->getCellName(cell) << std::endl;
-            if (cell->getCell()->isExterior())
+            if (cell->getCell()->isExterior()) {
                 msg << "Grid: " << cell->getCell()->getGridX() << " " << cell->getCell()->getGridY() << std::endl;
+            }
             osg::Vec3f pos(ptr.getRefData().getPosition().asVec3());
             msg << "Coordinates: " << pos.x() << " " << pos.y() << " " << pos.z() << std::endl;
             auto vfs = MWBase::Environment::get().getResourceSystem()->getVFS();
@@ -1337,19 +1370,22 @@ public:
             msg << "Model: " << model.value() << std::endl;
             if (!model.empty()) {
                 const std::string archive = vfs->getArchive(model);
-                if (!archive.empty())
+                if (!archive.empty()) {
                     msg << "(" << archive << ")" << std::endl;
+                }
                 MWRender::reportTextures(msg, ptr, model);
             }
-            if (!ptr.getClass().getScript(ptr).empty())
+            if (!ptr.getClass().getScript(ptr).empty()) {
                 msg << "Script: " << ptr.getClass().getScript(ptr) << std::endl;
+            }
         }
 
         while (arg0 > 0) {
             std::string_view notes = runtime.getStringLiteral(runtime[0].mInteger);
             runtime.pop();
-            if (!notes.empty())
+            if (!notes.empty()) {
                 msg << "Notes: " << notes << std::endl;
+            }
             --arg0;
         }
 
@@ -1442,11 +1478,11 @@ public:
             runtime.pop();
         }
 
-        if (ptr.isEmpty() && !confirmed)
+        if (ptr.isEmpty() && !confirmed) {
             runtime.getContext().report(
                 "Exporting the entire scene graph will result in a large file. Confirm this action using "
                 "'showscenegraph 1' or select an object instead.");
-        else {
+        } else {
             const auto filename = MWBase::Environment::get().getWorld()->exportSceneGraph(ptr);
             runtime.getContext().report("Wrote '" + Files::pathToUnicodeString(filename) + "'");
         }
@@ -1457,8 +1493,9 @@ class OpToggleNavMesh : public Interpreter::Opcode0
 {
 public:
     void execute(Interpreter::Runtime& runtime) override {
-        if (declines(runtime, MWRender::Render_NavMesh, "Navigation Mesh Rendering"))
+        if (declines(runtime, MWRender::Render_NavMesh, "Navigation Mesh Rendering")) {
             return;
+        }
 
         bool enabled = MWBase::Environment::get().getWorld()->toggleRenderMode(MWRender::Render_NavMesh);
 
@@ -1470,8 +1507,9 @@ class OpToggleActorsPaths : public Interpreter::Opcode0
 {
 public:
     void execute(Interpreter::Runtime& runtime) override {
-        if (declines(runtime, MWRender::Render_ActorsPaths, "Agents Paths Rendering"))
+        if (declines(runtime, MWRender::Render_ActorsPaths, "Agents Paths Rendering")) {
             return;
+        }
 
         bool enabled = MWBase::Environment::get().getWorld()->toggleRenderMode(MWRender::Render_ActorsPaths);
 
@@ -1509,8 +1547,9 @@ class OpToggleRecastMesh : public Interpreter::Opcode0
 {
 public:
     void execute(Interpreter::Runtime& runtime) override {
-        if (declines(runtime, MWRender::Render_RecastMesh, "Recast Mesh Rendering"))
+        if (declines(runtime, MWRender::Render_RecastMesh, "Recast Mesh Rendering")) {
             return;
+        }
 
         bool enabled = MWBase::Environment::get().getWorld()->toggleRenderMode(MWRender::Render_RecastMesh);
 
@@ -1526,8 +1565,9 @@ public:
         message << MWBase::Environment::get().getWindowManager()->getVersionDescription() << "\n\n";
         std::vector<std::string> commands;
         MWBase::Environment::get().getScriptManager()->getExtensions().listKeywords(commands);
-        for (const auto& command : commands)
+        for (const auto& command : commands) {
             message << command << "\n";
+        }
         runtime.getContext().report(message.str());
     }
 };

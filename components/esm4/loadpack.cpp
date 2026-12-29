@@ -49,40 +49,44 @@ void ESM4::AIPackage::load(ESM4::Reader& reader) {
                     // std::cout << "skip fallout" << mEditorId << std::endl; // FIXME
                     reader.get(mData.flags);
                     mData.type = 0; // FIXME
-                } else if (subHdr.dataSize != sizeof(mData))
+                } else if (subHdr.dataSize != sizeof(mData)) {
                     reader.skipSubRecordData(); // FIXME: FO3
-                else
+                } else {
                     reader.get(mData);
+                }
 
                 break;
             }
             case ESM::fourCC("PSDT"): // reader.get(mSchedule); break;
             {
-                if (subHdr.dataSize != sizeof(mSchedule))
+                if (subHdr.dataSize != sizeof(mSchedule)) {
                     reader.skipSubRecordData(); // FIXME:
-                else
+                } else {
                     reader.get(mSchedule); // TES4
+                }
 
                 break;
             }
             case ESM::fourCC("PLDT"): {
-                if (subHdr.dataSize != sizeof(mLocation))
+                if (subHdr.dataSize != sizeof(mLocation)) {
                     reader.skipSubRecordData(); // FIXME:
-                else {
+                } else {
                     reader.get(mLocation); // TES4
-                    if (mLocation.type != 5)
+                    if (mLocation.type != 5) {
                         reader.adjustFormId(mLocation.location);
+                    }
                 }
 
                 break;
             }
             case ESM::fourCC("PTDT"): {
-                if (subHdr.dataSize != sizeof(mTarget))
+                if (subHdr.dataSize != sizeof(mTarget)) {
                     reader.skipSubRecordData(); // FIXME: FO3
-                else {
+                } else {
                     reader.get(mTarget); // TES4
-                    if (mLocation.type != 2)
+                    if (mLocation.type != 2) {
                         reader.adjustFormId(mTarget.target);
+                    }
                 }
 
                 break;

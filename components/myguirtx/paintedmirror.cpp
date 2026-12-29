@@ -31,8 +31,9 @@ void PaintedMirror::refresh() {
     const SceneUtil::Painted pending = mSource->since(mSeen);
     const SceneUtil::ImageRegion region = mSent ? pending.mRegion : mSource->whole();
     mSeen = pending.mPaints;
-    if (region.empty())
+    if (region.empty()) {
         return;
+    }
 
     const Rtx::GuiRegion rows{ static_cast<std::uint32_t>(region.mX), static_cast<std::uint32_t>(region.mY),
         static_cast<std::uint32_t>(region.mWidth), static_cast<std::uint32_t>(region.mHeight) };
@@ -40,10 +41,11 @@ void PaintedMirror::refresh() {
     // asserts, so a row is one copy.
     write(rows, [&](const std::span<std::uint8_t> into) {
         const std::size_t rowBytes = static_cast<std::size_t>(region.mWidth) * 4;
-        for (std::int32_t row = 0; row < region.mHeight; ++row)
+        for (std::int32_t row = 0; row < region.mHeight; ++row) {
             std::memcpy(into.data() + rowBytes * static_cast<std::size_t>(row),
                 image.data(static_cast<std::uint32_t>(region.mX), static_cast<std::uint32_t>(region.mY + row)),
                 rowBytes);
+        }
     });
     mSent = true;
 }

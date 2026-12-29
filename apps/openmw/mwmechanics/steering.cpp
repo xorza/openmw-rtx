@@ -21,16 +21,19 @@ bool smoothTurn(const MWWorld::Ptr& actor, float targetAngleRadians, std::int32_
 
     // The turning animation actually moves you slightly, so the angle will be wrong again.
     // Use epsilon to prevent jerkiness.
-    if (absDiff < epsilonRadians)
+    if (absDiff < epsilonRadians) {
         return true;
+    }
 
     float limit
         = getAngularVelocity(actor.getClass().getMaxSpeed(actor)) * MWBase::Environment::get().getFrameDuration();
-    if (Settings::game().mSmoothMovement)
+    if (Settings::game().mSmoothMovement) {
         limit *= std::min(absDiff / osg::PIf + 0.1f, 0.5f);
+    }
 
-    if (absDiff > limit)
+    if (absDiff > limit) {
         diff = osg::sign(diff) * limit;
+    }
 
     movement.mRotation[axis] = diff;
     return false;

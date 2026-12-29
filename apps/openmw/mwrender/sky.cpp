@@ -77,10 +77,11 @@ public:
             {
                 osg::Vec3 pos = p->getPosition();
 
-                if (pos[j] < -mHalfWrapRange[j])
+                if (pos[j] < -mHalfWrapRange[j]) {
                     pos[j] = mHalfWrapRange[j] + fmod(pos[j] - mHalfWrapRange[j], mWrapRange[j]);
-                else if (pos[j] > mHalfWrapRange[j])
+                } else if (pos[j] > mHalfWrapRange[j]) {
                     pos[j] = fmod(pos[j] + mHalfWrapRange[j], mWrapRange[j]) - mHalfWrapRange[j];
+                }
 
                 p->setPosition(pos);
             }
@@ -161,18 +162,20 @@ public:
 
                 while (callback) {
                     composite = dynamic_cast<SceneUtil::CompositeStateSetUpdater*>(callback);
-                    if (composite)
+                    if (composite) {
                         break;
+                    }
 
                     callback = callback->getNestedCallback();
                 }
 
                 osg::ref_ptr<AlphaFader> alphaFader = new AlphaFader(mAlpha);
 
-                if (composite)
+                if (composite) {
                     composite->addController(alphaFader);
-                else
+                } else {
                     node.addUpdateCallback(alphaFader);
+                }
             }
         }
 
@@ -261,10 +264,11 @@ void SkyManager::create() {
     mEarlyRenderBinRoot->addChild(mAtmosphereNightNode);
 
     osg::ref_ptr<osg::Node> atmosphereNight;
-    if (mSceneManager->getVFS()->exists(Settings::models().mSkynight02.get()))
+    if (mSceneManager->getVFS()->exists(Settings::models().mSkynight02.get())) {
         atmosphereNight = mSceneManager->getInstance(Settings::models().mSkynight02.get(), mAtmosphereNightNode);
-    else
+    } else {
         atmosphereNight = mSceneManager->getInstance(Settings::models().mSkynight01.get(), mAtmosphereNightNode);
+    }
 
     ModVertexAlphaVisitor modStars(ModVertexAlphaVisitor::Stars);
     atmosphereNight->accept(modStars);
@@ -352,8 +356,9 @@ Precipitation::~Precipitation() {
 }
 
 void Precipitation::createRain() {
-    if (mRainNode)
+    if (mRainNode) {
         return;
+    }
 
     mRainNode = new osg::Group;
 
@@ -441,8 +446,9 @@ void Precipitation::createRain() {
 }
 
 void Precipitation::destroyRain() {
-    if (!mRainNode)
+    if (!mRainNode) {
         return;
+    }
 
     mRoot->removeChild(mRainNode);
     mRainNode = nullptr;
@@ -473,15 +479,17 @@ float Precipitation::getRainOnWater() const {
 }
 
 void Precipitation::update() {
-    if (!mEnabled)
+    if (!mEnabled) {
         return;
+    }
 
     switchUnderwaterRain();
 }
 
 void SkyManager::update(float duration) {
-    if (!mEnabled)
+    if (!mEnabled) {
         return;
+    }
 
     const MWWorld::DateTimeManager& timeManager = *MWBase::Environment::get().getWorld()->getTimeManager();
 
@@ -501,13 +509,15 @@ void SkyManager::update(float duration) {
         mNextCloudMesh->setAttitude(rotation);
     }
 
-    if (mAtmosphereNightNode->getNodeMask() != 0)
+    if (mAtmosphereNightNode->getNodeMask() != 0) {
         mAtmosphereNightNode->setAttitude(osg::Quat(Sky::starRoll(timeManager.getGameTime()), osg::Vec3f(0, 0, 1)));
+    }
 }
 
 void SkyManager::setEnabled(bool enabled) {
-    if (enabled && !mCreated)
+    if (enabled && !mCreated) {
         create();
+    }
 
     const osg::Node::NodeMask mask = enabled ? Mask_Sky : 0u;
 
@@ -531,8 +541,9 @@ void Precipitation::setEnabled(bool enabled) {
 }
 
 void SkyManager::setMoonColour(bool red) {
-    if (!mCreated)
+    if (!mCreated) {
         return;
+    }
     mSecunda->setColor(red ? mMoonScriptColor : osg::Vec4f(1, 1, 1, 1));
 }
 
@@ -555,8 +566,9 @@ void Precipitation::updateRainParameters() {
 }
 
 void Precipitation::switchUnderwaterRain() {
-    if (!mRainParticleSystem)
+    if (!mRainParticleSystem) {
         return;
+    }
 
     bool freeze = mUnderwaterSwitch->isUnderwater();
     mRainParticleSystem->setFrozen(freeze);
@@ -633,8 +645,9 @@ void Precipitation::setWeather(const SkyState& sky) {
                 auto* ps = static_cast<osgParticle::ParticleSystem*>(foundNode);
 
                 osg::ref_ptr<osgParticle::ModularProgram> program = new osgParticle::ModularProgram;
-                if (mParticleOcclusion)
+                if (mParticleOcclusion) {
                     program->addOperator(new WrapAroundOperator(mCamera, defaultWrapRange));
+                }
                 program->addOperator(new WeatherAlphaOperator(mPrecipitationAlpha, false));
                 program->setParticleSystem(ps);
                 mParticleNode->addChild(program);
@@ -647,8 +660,9 @@ void Precipitation::setWeather(const SkyState& sky) {
 
                 ps->setUserValue("simpleLighting", true);
 
-                if (mParticleOcclusion)
+                if (mParticleOcclusion) {
                     ps->setUserValue("particleOcclusion", true);
+                }
             }
 
             mSceneManager->recreateShaders(mParticleNode);
@@ -670,13 +684,15 @@ void Precipitation::setWeather(const SkyState& sky) {
 }
 
 void SkyManager::setWeather(const WeatherResult& weather) {
-    if (!mCreated)
+    if (!mCreated) {
         return;
+    }
 
     mIsStorm = weather.getIsStorm();
 
-    if (mIsStorm)
+    if (mIsStorm) {
         mStormDirection = weather.mStormDirection;
+    }
 
     if (mClouds != weather.mCloudTexture) {
         mClouds = weather.mCloudTexture;
@@ -688,11 +704,13 @@ void SkyManager::setWeather(const WeatherResult& weather) {
         mCloudUpdater->setTexture(cloudTex);
     }
 
-    if (mStormDirection != weather.mStormDirection)
+    if (mStormDirection != weather.mStormDirection) {
         mStormDirection = weather.mStormDirection;
+    }
 
-    if (mNextStormDirection != weather.mNextStormDirection)
+    if (mNextStormDirection != weather.mNextStormDirection) {
         mNextStormDirection = weather.mNextStormDirection;
+    }
 
     if (mNextClouds != weather.mNextCloudTexture) {
         mNextClouds = weather.mNextCloudTexture;
@@ -760,41 +778,47 @@ void SkyManager::setWeather(const WeatherResult& weather) {
 void SkyManager::setSunglare(bool enabled) {
     mSunglareEnabled = enabled;
 
-    if (mSun)
+    if (mSun) {
         mSun->setSunglare(mSunglareEnabled);
+    }
 }
 
 void SkyManager::sunEnable() {
-    if (!mCreated)
+    if (!mCreated) {
         return;
+    }
 
     mSun->setVisible(true);
 }
 
 void SkyManager::sunDisable() {
-    if (!mCreated)
+    if (!mCreated) {
         return;
+    }
 
     mSun->setVisible(false);
 }
 
 void SkyManager::setSunDirection(const osg::Vec3f& direction) {
-    if (!mCreated)
+    if (!mCreated) {
         return;
+    }
 
     mSun->setDirection(direction);
 }
 
 void SkyManager::setMasserState(const MoonState& state) {
-    if (!mCreated)
+    if (!mCreated) {
         return;
+    }
 
     mMasser->setState(state);
 }
 
 void SkyManager::setSecundaState(const MoonState& state) {
-    if (!mCreated)
+    if (!mCreated) {
         return;
+    }
 
     mSecunda->setState(state);
 }
@@ -810,8 +834,9 @@ void Precipitation::setWaterHeight(float height) {
 void SkyManager::listAssetsToPreload(
     std::vector<VFS::Path::Normalized>& models, std::vector<VFS::Path::Normalized>& textures) {
     models.push_back(Settings::models().mSkyatmosphere);
-    if (mSceneManager->getVFS()->exists(Settings::models().mSkynight02.get()))
+    if (mSceneManager->getVFS()->exists(Settings::models().mSkynight02.get())) {
         models.push_back(Settings::models().mSkynight02);
+    }
     models.push_back(Settings::models().mSkynight01);
     models.push_back(Settings::models().mSkyclouds);
 

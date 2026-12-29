@@ -19,11 +19,12 @@ namespace
 std::string formatMagic(const char (&value)[std::size(messageMagic)]) {
     std::ostringstream stream;
     for (const char v : value) {
-        if (std::isprint(static_cast<std::uint8_t>(v)) && !std::isspace(static_cast<std::uint8_t>(v)))
+        if (std::isprint(static_cast<std::uint8_t>(v)) && !std::isspace(static_cast<std::uint8_t>(v))) {
             stream << '\'' << v << '\'';
-        else
+        } else {
             stream << "0x" << std::hex << std::uppercase << std::setfill('0') << std::setw(2)
                    << static_cast<std::int32_t>(v);
+        }
         stream << ' ';
     }
     return stream.str();
@@ -38,21 +39,23 @@ struct Format : Serialization::Format<mode, Format<mode>>
     auto operator()(Visitor&& visitor, T& value) const -> void
         requires(std::is_same_v<std::decay_t<T>, Message>)
     {
-        if constexpr (mode == Serialization::Mode::Write)
+        if constexpr (mode == Serialization::Mode::Write) {
             visitor(*this, messageMagic);
-        else {
+        } else {
             static_assert(mode == Serialization::Mode::Read);
             char magic[std::size(messageMagic)];
             visitor(*this, magic);
-            if (std::memcmp(magic, messageMagic, sizeof(magic)) != 0)
+            if (std::memcmp(magic, messageMagic, sizeof(magic)) != 0) {
                 throw std::runtime_error("Bad navmeshtool message magic: " + formatMagic(magic));
+            }
         }
         visitor(*this, value.mType);
         visitor(*this, value.mSize);
-        if constexpr (mode == Serialization::Mode::Write)
+        if constexpr (mode == Serialization::Mode::Write) {
             visitor(*this, value.mData, value.mSize);
-        else
+        } else {
             visitor(*this, value.mData);
+        }
     }
 
     template <class Visitor, class T>

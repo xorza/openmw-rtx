@@ -65,8 +65,9 @@ public:
 
     /// Ends the handle, where there is one.
     void reset() {
-        if (mHandle != VK_NULL_HANDLE)
+        if (mHandle != VK_NULL_HANDLE) {
             mEnding.end(mHandle);
+        }
         mHandle = VK_NULL_HANDLE;
     }
 

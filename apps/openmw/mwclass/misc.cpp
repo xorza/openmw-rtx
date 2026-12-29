@@ -64,8 +64,9 @@ std::int32_t Miscellaneous::getValue(const MWWorld::ConstPtr& ptr) const {
     const MWWorld::LiveCellRef<ESM::Miscellaneous>* ref = ptr.get<ESM::Miscellaneous>();
 
     std::int32_t value = ref->mBase->mData.mValue;
-    if (isGold(ptr) && ptr.getCellRef().getCount() != 1)
+    if (isGold(ptr) && ptr.getCellRef().getCount() != 1) {
         value = 1;
+    }
 
     if (!ptr.getCellRef().getSoul().empty()) {
         const ESM::Creature* creature
@@ -77,12 +78,14 @@ std::int32_t Miscellaneous::getValue(const MWWorld::ConstPtr& ptr) const {
                 double soulValue = 0.0001 * std::pow(soul, 3) + 2 * soul;
 
                 // for Azura's star add the unfilled value
-                if (ptr.getCellRef().getRefId() == "Misc_SoulGem_Azura")
+                if (ptr.getCellRef().getRefId() == "Misc_SoulGem_Azura") {
                     value += static_cast<std::int32_t>(soulValue);
-                else
+                } else {
                     value = static_cast<std::int32_t>(soulValue);
-            } else
+                }
+            } else {
                 value *= soul;
+            }
         }
     }
 
@@ -92,8 +95,9 @@ std::int32_t Miscellaneous::getValue(const MWWorld::ConstPtr& ptr) const {
 const ESM::RefId& Miscellaneous::getUpSoundId(const MWWorld::ConstPtr& ptr) const {
     static const ESM::RefId soundGold = ESM::RefId::stringRefId("Item Gold Up");
     static const ESM::RefId soundMisc = ESM::RefId::stringRefId("Item Misc Up");
-    if (isGold(ptr))
+    if (isGold(ptr)) {
         return soundGold;
+    }
 
     return soundMisc;
 }
@@ -101,8 +105,9 @@ const ESM::RefId& Miscellaneous::getUpSoundId(const MWWorld::ConstPtr& ptr) cons
 const ESM::RefId& Miscellaneous::getDownSoundId(const MWWorld::ConstPtr& ptr) const {
     static const ESM::RefId soundGold = ESM::RefId::stringRefId("Item Gold Down");
     static const ESM::RefId soundMisc = ESM::RefId::stringRefId("Item Misc Down");
-    if (isGold(ptr))
+    if (isGold(ptr)) {
         return soundGold;
+    }
     return soundMisc;
 }
 
@@ -118,14 +123,16 @@ MWGui::ToolTipInfo Miscellaneous::getToolTipInfo(const MWWorld::ConstPtr& ptr, s
     MWGui::ToolTipInfo info;
 
     bool gold = isGold(ptr);
-    if (gold)
+    if (gold) {
         count *= getValue(ptr);
+    }
 
     std::string countString;
-    if (!gold)
+    if (!gold) {
         countString = MWGui::ToolTips::getCountString(count);
-    else // gold displays its count also if it's 1.
+    } else { // gold displays its count also if it's 1.
         countString = " (" + std::to_string(count) + ")";
+    }
 
     std::string_view name = getName(ptr);
     info.caption = MyGUI::TextIterator::toTagsString(MyGUI::UString(name)) + MWGui::ToolTips::getCountString(count)
@@ -135,8 +142,9 @@ MWGui::ToolTipInfo Miscellaneous::getToolTipInfo(const MWWorld::ConstPtr& ptr, s
     std::string text;
 
     text += MWGui::ToolTips::getWeightString(ref->mBase->mData.mWeight, "#{sWeight}");
-    if (!gold && !(ref->mBase->mData.mFlags & ESM::Miscellaneous::Key))
+    if (!gold && !(ref->mBase->mData.mFlags & ESM::Miscellaneous::Key)) {
         text += MWGui::ToolTips::getValueString(getValue(ptr), "#{sValue}");
+    }
 
     if (MWBase::Environment::get().getWindowManager()->getFullHelp()) {
         info.extra += MWGui::ToolTips::getCellRefString(ptr.getCellRef());
@@ -152,14 +160,15 @@ namespace
 {
 MWWorld::Ptr createGold(MWWorld::CellStore& cell, std::int32_t goldAmount) {
     std::string_view base = "gold_001";
-    if (goldAmount >= 100)
+    if (goldAmount >= 100) {
         base = "gold_100";
-    else if (goldAmount >= 25)
+    } else if (goldAmount >= 25) {
         base = "gold_025";
-    else if (goldAmount >= 10)
+    } else if (goldAmount >= 10) {
         base = "gold_010";
-    else if (goldAmount >= 5)
+    } else if (goldAmount >= 5) {
         base = "gold_005";
+    }
 
     const MWWorld::ESMStore& store = *MWBase::Environment::get().getESMStore();
     MWWorld::ManualRef newRef(store, ESM::RefId::stringRefId(base));
@@ -204,8 +213,9 @@ MWWorld::Ptr Miscellaneous::moveToCell(const MWWorld::Ptr& ptr, MWWorld::CellSto
 }
 
 std::unique_ptr<MWWorld::Action> Miscellaneous::use(const MWWorld::Ptr& ptr, bool force) const {
-    if (isSoulGem(ptr))
+    if (isSoulGem(ptr)) {
         return std::make_unique<MWWorld::ActionSoulgem>(ptr);
+    }
 
     return std::make_unique<MWWorld::NullAction>();
 }

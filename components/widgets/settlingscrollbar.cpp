@@ -13,12 +13,15 @@ void SettlingScrollBar::initialiseOverride() {
     // After MyGUI's own handlers, which the base subscribed first: the position is moved by then.
     const std::array<MyGUI::Widget*, 5> parts{ mWidgetStart, mWidgetEnd, mWidgetTrack, mWidgetFirstPart,
         mWidgetSecondPart };
-    for (MyGUI::Widget* const part : parts)
-        if (part != nullptr)
+    for (MyGUI::Widget* const part : parts) {
+        if (part != nullptr) {
             part->eventMouseButtonReleased += MyGUI::newDelegate(this, &SettlingScrollBar::notifyReleased);
+        }
+    }
 
-    if (mWidgetTrack != nullptr)
+    if (mWidgetTrack != nullptr) {
         mWidgetTrack->eventMouseWheel += MyGUI::newDelegate(this, &SettlingScrollBar::notifyWheel);
+    }
 }
 
 void SettlingScrollBar::onMouseWheel(std::int32_t rel) {

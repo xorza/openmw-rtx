@@ -95,8 +95,9 @@ void GuiTextures::send(const GuiSlot slot) {
     const GuiRegion region = mLentRegion;
     mLentSlot = GuiSlot();
 
-    if (region.mWidth == 0 || region.mHeight == 0)
+    if (region.mWidth == 0 || region.mHeight == 0) {
         return;
+    }
 
     // The two transitions are what order this against the write before it: copies into one
     // image are otherwise unordered within a submit, and a picture written twice in a frame
@@ -172,8 +173,9 @@ bool GuiTextures::takeCopy(const GuiSlot slot, const std::span<std::uint8_t> int
     assert(holds(slot) && "a copy of a slot nothing holds");
 
     const Copy& copy = mEntries[slot.at()].mCopy;
-    if (copy.mRides == Copy::sNever || !mDevice.getTimeline().hasFinished(copy.mRides))
+    if (copy.mRides == Copy::sNever || !mDevice.getTimeline().hasFinished(copy.mRides)) {
         return false;
+    }
 
     const std::size_t bytes = std::min<std::size_t>(into.size(), copy.mBuffer.get().getSize());
     std::memcpy(into.data(), copy.mBuffer.get().map(), bytes);

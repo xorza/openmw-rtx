@@ -55,41 +55,48 @@ constexpr std::int32_t sDefaultLevel = 5;
 
 template <class LevelledRecord, class TargetRecord>
 const TargetRecord* resolveLevelled(const ESM::RefId& id, std::int32_t level = sDefaultLevel) {
-    if (id.empty())
+    if (id.empty()) {
         return nullptr;
+    }
     const MWWorld::ESMStore* esmStore = MWBase::Environment::get().getESMStore();
     const auto& targetStore = esmStore->get<TargetRecord>();
     const TargetRecord* res = targetStore.search(id);
-    if (res)
+    if (res) {
         return res;
+    }
     const LevelledRecord* lvlRec = esmStore->get<LevelledRecord>().search(id);
-    if (!lvlRec)
+    if (!lvlRec) {
         return nullptr;
+    }
     for (const ESM4::LVLO& obj : lvlRec->mLvlObject) {
         ESM::RefId candidateId = ESM::FormId::fromUint32(obj.item);
-        if (candidateId == id)
+        if (candidateId == id) {
             continue;
+        }
         const TargetRecord* candidate = resolveLevelled<LevelledRecord, TargetRecord>(candidateId, level);
-        if (candidate && (!res || obj.level <= level))
+        if (candidate && (!res || obj.level <= level)) {
             res = candidate;
+        }
     }
     return res;
 }
 
 template <typename Record>
 bool isFlaggedHasDistantLOD(const Record& record) {
-    if constexpr (requires { record.isFlaggedHasDistantLOD(); })
+    if constexpr (requires { record.isFlaggedHasDistantLOD(); }) {
         return record.isFlaggedHasDistantLOD();
-    else
+    } else {
         return false;
+    }
 }
 
 template <typename Record>
 bool isFlaggedMarker(const Record& record) {
-    if constexpr (requires { record.isFlaggedMarker(); })
+    if constexpr (requires { record.isFlaggedMarker(); }) {
         return record.isFlaggedMarker();
-    else
+    } else {
         return false;
+    }
 }
 
 inline bool isMarkerModel(std::string_view model) {
@@ -135,13 +142,15 @@ public:
     std::string_view getName(const MWWorld::ConstPtr& ptr) const override { return {}; }
 
     VFS::Path::NormalizedView getModel(const MWWorld::ConstPtr& ptr) const override {
-        if (ptr.isEmpty() || ESM4Impl::isFlaggedMarker(*ptr.get<Record>()->mBase))
+        if (ptr.isEmpty() || ESM4Impl::isFlaggedMarker(*ptr.get<Record>()->mBase)) {
             return {};
+        }
         const VFS::Path::NormalizedView model = getClassModel<Record>(ptr);
 
         // TODO: There should be a better way to hide unflagged markers
-        if (ESM4Impl::isMarkerModel(model.value()) || ESM4Impl::isLodModel(model.value()))
+        if (ESM4Impl::isMarkerModel(model.value()) || ESM4Impl::isLodModel(model.value())) {
             return {};
+        }
 
         return model;
     }

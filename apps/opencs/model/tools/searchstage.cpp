@@ -17,8 +17,9 @@ CSMTools::SearchStage::SearchStage(const CSMWorld::IdTableBase* model)
     , mOperation(nullptr) {}
 
 std::int32_t CSMTools::SearchStage::setup() {
-    if (mOperation)
+    if (mOperation) {
         mSearch = mOperation->getSearch();
+    }
 
     mSearch.configure(mModel);
 

@@ -16,8 +16,9 @@ QStringList Wizard::IniSettings::findKeys(const QString& text) {
 
     for (const QString& key : mSettings.keys()) {
 
-        if (key.startsWith(text))
+        if (key.startsWith(text)) {
             result << key;
+        }
     }
 
     return result;
@@ -48,8 +49,9 @@ bool Wizard::IniSettings::readFile(std::ifstream& stream, ToUTF8::FromType encod
         }
 
         const QString line = QString::fromStdString(std::string(lineBuffer));
-        if (line.isEmpty() || line.startsWith(QLatin1Char(';')))
+        if (line.isEmpty() || line.startsWith(QLatin1Char(';'))) {
             continue;
+        }
 
         QRegularExpressionMatch sectionMatch = sectionRe.match(line);
         if (sectionMatch.hasMatch()) {
@@ -63,8 +65,9 @@ bool Wizard::IniSettings::readFile(std::ifstream& stream, ToUTF8::FromType encod
             QString value = match.captured(2).trimmed();
 
             // Append the section, but only if there is one
-            if (!currentSection.isEmpty())
+            if (!currentSection.isEmpty()) {
                 key = currentSection + QLatin1Char('/') + key;
+            }
 
             mSettings[key] = QVariant(value);
         }
@@ -118,8 +121,9 @@ bool Wizard::IniSettings::writeFile(const QString& path, std::ifstream& stream, 
             QString lookupKey(key);
 
             // Append the section, but only if there is one
-            if (!currentSection.isEmpty())
+            if (!currentSection.isEmpty()) {
                 lookupKey = currentSection + QLatin1Char('/') + key;
+            }
 
             buffer.append(key + QLatin1Char('=') + mSettings[lookupKey].toString() + QStringLiteral("\n"));
             mSettings.remove(lookupKey);
@@ -161,8 +165,9 @@ bool Wizard::IniSettings::writeFile(const QString& path, std::ifstream& stream, 
 
     const auto iniPath = Files::pathFromQString(path);
     std::ofstream file(iniPath, std::ios::out);
-    if (file.fail())
+    if (file.fail()) {
         return false;
+    }
 
     file << encoder.getLegacyEnc(buffer.toStdString());
     file.close();
@@ -182,8 +187,9 @@ bool Wizard::IniSettings::parseInx(const QString& path) {
         while ((i = static_cast<std::int32_t>(data.indexOf(pattern, i))) != -1) {
 
             auto next = static_cast<std::int32_t>(data.indexOf(pattern, i + 1));
-            if (next == -1)
+            if (next == -1) {
                 break;
+            }
 
             QByteArray array(data.mid(i, (next - i)));
 

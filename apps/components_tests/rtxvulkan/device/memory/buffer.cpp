@@ -251,8 +251,9 @@ TEST_F(RtxBufferTest, aTableGrownOnTheQueueKeepsWhatItHeld) {
     getPool().awaitRead(table.get().getReadStamp(), "the growth read back");
 
     const auto* read = static_cast<const std::uint32_t*>(table.get().map());
-    for (std::uint32_t at = 0; at < 6; ++at)
+    for (std::uint32_t at = 0; at < 6; ++at) {
         EXPECT_EQ(read[at], at + 1) << "word " << at;
+    }
 }
 
 /// A copy names both of its ends for the submit it rides, and a host write of either waits for that submit and
@@ -270,8 +271,9 @@ TEST_F(RtxBufferTest, aCopyNamesBothEndsAndAHostWriteWaitsForIt) {
     const Buffer target = Buffer::readBack(device.getMakers(), 64, copyable, "test");
 
     std::array<std::uint32_t, 16> counted{};
-    for (std::size_t at = 0; at < counted.size(); ++at)
+    for (std::size_t at = 0; at < counted.size(); ++at) {
         counted[at] = static_cast<std::uint32_t>(at + 1);
+    }
     source.write(std::span<const std::uint32_t>(counted));
 
     EXPECT_TRUE(source.isIdle()) << "a buffer nothing has named";
@@ -298,8 +300,9 @@ TEST_F(RtxBufferTest, aCopyNamesBothEndsAndAHostWriteWaitsForIt) {
     EXPECT_TRUE(source.isIdle()) << "one submit carried both ends";
 
     const auto* landed = static_cast<const std::uint32_t*>(target.map());
-    for (std::size_t at = 0; at < counted.size(); ++at)
+    for (std::size_t at = 0; at < counted.size(); ++at) {
         EXPECT_EQ(landed[at], counted[at]) << at;
+    }
 
     // And idle is a state a wait need not leave for: nothing names the buffer now.
     getPool().awaitRead(target.getReadStamp(), "test");

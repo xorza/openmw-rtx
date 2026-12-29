@@ -16,19 +16,23 @@ namespace RtxTool
 namespace
 {
 std::optional<LegKind> legKindNamed(const std::string_view name) {
-    if (name == "land")
+    if (name == "land") {
         return LegKind::Land;
-    if (name == "rooms")
+    }
+    if (name == "rooms") {
         return LegKind::Room;
-    if (name == "closing")
+    }
+    if (name == "closing") {
         return LegKind::Closing;
+    }
     return std::nullopt;
 }
 } // namespace
 
 Result<LegSelection, std::string> LegSelection::parse(const std::string_view legs, const std::uint32_t every) {
-    if (every == 0)
+    if (every == 0) {
         return Err{ std::string("--every=0 flies no leg: every leg is --every=1") };
+    }
 
     LegSelection selection;
     selection.mEvery = every;
@@ -49,13 +53,16 @@ Result<LegSelection, std::string> LegSelection::parse(const std::string_view leg
             = dash == std::string_view::npos ? item : item.substr(std::min(dash + 1, item.size()));
         const std::optional<std::size_t> last
             = dash == std::string_view::npos ? first : (after.empty() ? std::nullopt : numberOf<std::size_t>(after));
-        if (!first.has_value() || (dash != std::string_view::npos && !after.empty() && !last.has_value()))
+        if (!first.has_value() || (dash != std::string_view::npos && !after.empty() && !last.has_value())) {
             return Err{ std::format(
                 "--legs names \"{}\", which is no land, rooms or closing, no leg's number and no run of them", item) };
-        if (*first == 0)
+        }
+        if (*first == 0) {
             return Err{ std::format("--legs names leg 0 in \"{}\": a tour's legs are counted from one", item) };
-        if (last.has_value() && *last < *first)
+        }
+        if (last.has_value() && *last < *first) {
             return Err{ std::format("--legs names \"{}\", a run that ends before it begins", item) };
+        }
         selection.mRuns.push_back(Run{ .mFirst = *first, .mLast = last });
     }
     return selection;
@@ -63,10 +70,12 @@ Result<LegSelection, std::string> LegSelection::parse(const std::string_view leg
 
 Result<std::vector<std::size_t>, std::string> LegSelection::pick(const TourPlan& plan) const {
     const std::size_t legs = plan.mLegs.size();
-    for (const Run& run : mRuns)
-        if (std::max(run.mFirst, run.mLast.value_or(run.mFirst)) > legs)
+    for (const Run& run : mRuns) {
+        if (std::max(run.mFirst, run.mLast.value_or(run.mFirst)) > legs) {
             return Err{ std::format("--legs names leg {}, past the tour's last, {}",
                 std::max(run.mFirst, run.mLast.value_or(run.mFirst)), legs) };
+        }
+    }
 
     const bool everyLeg = mKinds.empty() && mRuns.empty();
     std::vector<std::size_t> picked;
@@ -77,19 +86,22 @@ Result<std::vector<std::size_t>, std::string> LegSelection::pick(const TourPlan&
         const bool kinded = std::ranges::find(mKinds, kind) != mKinds.end();
         const bool ranged = std::ranges::any_of(
             mRuns, [&](const Run& run) { return number + 1 >= run.mFirst && number + 1 <= run.mLast.value_or(legs); });
-        if (!everyLeg && !kinded && !ranged)
+        if (!everyLeg && !kinded && !ranged) {
             continue;
+        }
 
         // The land and the rooms sampled apart, so a sample holds both whatever their counts; the closing leg
         // whole, as the soak's second pass over the first land leg every sample flies.
         switch (kind) {
             case LegKind::Land:
-                if (landNamed++ % mEvery == 0)
+                if (landNamed++ % mEvery == 0) {
                     picked.push_back(number);
+                }
                 break;
             case LegKind::Room:
-                if (roomsNamed++ % mEvery == 0)
+                if (roomsNamed++ % mEvery == 0) {
                     picked.push_back(number);
+                }
                 break;
             case LegKind::Closing:
                 picked.push_back(number);

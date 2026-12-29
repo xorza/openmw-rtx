@@ -62,8 +62,9 @@ CSMDoc::Operation::Operation(State type, bool finalAlways)
     , mDefaultSeverity(Message::Severity_Error) {}
 
 CSMDoc::Operation::~Operation() {
-    for (auto& [stage, _] : mStages)
+    for (auto& [stage, _] : mStages) {
         delete stage;
+    }
 }
 
 void CSMDoc::Operation::run() {
@@ -85,8 +86,9 @@ bool CSMDoc::Operation::hasError() const {
 }
 
 void CSMDoc::Operation::abort() {
-    if (!mStart.has_value())
+    if (!mStart.has_value()) {
         return;
+    }
 
     mError = true;
 
@@ -97,8 +99,9 @@ void CSMDoc::Operation::abort() {
             mCurrentStep = 0;
             mCurrentStage = --mStages.end();
         }
-    } else
+    } else {
         mCurrentStage = mStages.end();
+    }
 }
 
 void CSMDoc::Operation::executeStage() {
@@ -127,15 +130,17 @@ void CSMDoc::Operation::executeStage() {
 
             ++mCurrentStepTotal;
 
-            if (std::chrono::steady_clock::now() - batchStart >= batchBudget)
+            if (std::chrono::steady_clock::now() - batchStart >= batchBudget) {
                 break;
+            }
         }
     }
 
     emit progress(mCurrentStepTotal, mTotalSteps ? mTotalSteps : 1, mType);
 
-    for (const auto& message : messages)
+    for (const auto& message : messages) {
         emit reportMessage(message, mType);
+    }
 
     if (mCurrentStage == mStages.end()) {
         if (mStart.has_value()) {

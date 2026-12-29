@@ -53,10 +53,11 @@ public:
                     failed = std::current_exception();
                 }
 
-                if (failed != nullptr)
+                if (failed != nullptr) {
                     promise.set_exception(failed);
-                else
+                } else {
                     promise.set_value();
+                }
             });
     }
 
@@ -71,8 +72,9 @@ public:
     /// it, and the steps made so far, short of the count, where it did not.
     JobProgress waitFor(const std::chrono::milliseconds patience) const {
         const bool finished = mDone.wait_for(patience) == std::future_status::ready;
-        if (finished)
+        if (finished) {
             wait();
+        }
         return JobProgress::of(mMade.load(std::memory_order_relaxed), mCount, finished);
     }
 

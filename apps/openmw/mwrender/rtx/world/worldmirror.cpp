@@ -78,8 +78,9 @@ Rtx::NightDayMode nightDayOf(const WorldState& world) {
         && static_cast<std::uint32_t>(Rtx::NightDayMode::ExteriorNight) == MWWorld::ExteriorNight
         && static_cast<std::uint32_t>(Rtx::NightDayMode::InteriorDay) == MWWorld::InteriorDay);
 
-    if (!world.mNightDayMode.has_value())
+    if (!world.mNightDayMode.has_value()) {
         return Rtx::NightDayMode::Authored;
+    }
 
     assert(*world.mNightDayMode <= MWWorld::InteriorDay && "a day-night mode the ring has no name for");
     return static_cast<Rtx::NightDayMode>(*world.mNightDayMode);
@@ -115,8 +116,9 @@ WorldMirror::WorldMirror(const MirrorKnobs& knobs, ContentStore::Store* const st
     , mExtractor(mScene, mWalk, Rtx::sWorldExtractorRoom, Rtx::HoldTier::Near)
     , mTraversal(worldTraversal(~0u)) {
     mRing.setMinSize(knobs.mMinSize);
-    if (knobs.mDigests)
+    if (knobs.mDigests) {
         mScene.keepDigests();
+    }
     // The sky is not mirrored: the engine rebuilds it every frame, so walking it churns the identity maps
     // and makes every frame a full rebuild. The simple water is the local map's copy of the sea, which
     // would be placed twice. Only the one hidden bit is excluded, so the update traversal still reaches a
@@ -140,9 +142,11 @@ WorldMirror::WorldMirror(const MirrorKnobs& knobs, ContentStore::Store* const st
 
     // The roots the game marks, so a camera's cull mask can keep or leave out what stands
     // under them — `describeView` reads the same table the other way.
-    for (const ClassMask& held : sClassMasks)
-        if (held.mClass != Rtx::InstanceClass::Static)
+    for (const ClassMask& held : sClassMasks) {
+        if (held.mClass != Rtx::InstanceClass::Static) {
             mExtractor.setClassMask(held.mClass, held.mNodes);
+        }
+    }
 }
 
 void WorldMirror::attach(Resource::ResourceSystem& resources, SceneUtil::UnrefQueue& released) {
@@ -153,8 +157,9 @@ void WorldMirror::attach(Resource::ResourceSystem& resources, SceneUtil::UnrefQu
     // the frame that meets one more: one walk of the directory, at load.
     std::size_t textures = 0;
     for ([[maybe_unused]] const VFS::Path::Normalized& file :
-        resources.getVFS()->getRecursiveDirectoryIterator(VFS::Path::NormalizedView("textures/")))
+        resources.getVFS()->getRecursiveDirectoryIterator(VFS::Path::NormalizedView("textures/"))) {
         ++textures;
+    }
     mWalk.mContent.mFacts.reserve(textures);
 }
 
@@ -166,8 +171,9 @@ void WorldMirror::release(Rtx::Released& released) {
 
     // One handover for the whole batch, so a frame that lets go of many objects allocates the
     // batch and its share alone.
-    if (!released.isEmpty())
+    if (!released.isEmpty()) {
         mReleasing->push(std::make_shared<std::vector<osg::ref_ptr<const osg::Referenced>>>(released.take()));
+    }
 }
 
 WorldMirror::~WorldMirror() {
@@ -178,9 +184,9 @@ void WorldMirror::detach() {
     // The ring's thread reads the storages the world owns, so it is stopped either way. On the way out of an
     // exception a frame threw the scene is whatever the throw left, and nothing of it is dropped: the asserts of
     // the ring's drops and of the retire would stand between the throw and its message.
-    if (std::uncaught_exceptions() > 0)
+    if (std::uncaught_exceptions() > 0) {
         mRing.stop();
-    else {
+    } else {
         // A world with nothing in it stops the thread.
         mRing.follow(Rtx::WorldAround{});
         mExtractor.openDetach();
@@ -197,9 +203,10 @@ void WorldMirror::detach() {
 void WorldMirror::growGroundcover(const MWWorld::GroundcoverStore& store) {
     assert(mGroundcover == nullptr && "the default worldspace's ground made twice for one world");
 
-    if (mKnobs.mGroundcoverReach > 0.0f)
+    if (mKnobs.mGroundcoverReach > 0.0f) {
         mGroundcover
             = std::make_unique<TracedGroundcover>(store, mKnobs.mGroundcoverDensity, mKnobs.mGroundcoverLampLit);
+    }
 }
 
 Rtx::ContentMemory WorldMirror::getContentMemory() {
@@ -339,8 +346,9 @@ Rtx::ExtractionStats WorldMirror::mirror(const SceneFrame& frame, const osg::Mat
 }
 
 void WorldMirror::addRipples(const std::span<const WaterRing> rings) {
-    for (const WaterRing& ring : rings)
+    for (const WaterRing& ring : rings) {
         mScene.addRipple(Rtx::RippleImpulse{ .mAt = ring.mAt, .mSize = ring.mSize });
+    }
 }
 
 Rtx::SceneUpload WorldMirror::hand(

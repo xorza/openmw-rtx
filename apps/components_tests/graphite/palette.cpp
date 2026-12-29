@@ -62,9 +62,11 @@ std::vector<Pair> pairsOf(const Palette& p) {
 
 std::vector<std::string> missesOf(const Palette& p) {
     std::vector<std::string> misses;
-    for (const Pair& pair : pairsOf(p))
-        if (contrast(pair.mInk, pair.mGround) < pair.mFloor)
+    for (const Pair& pair : pairsOf(p)) {
+        if (contrast(pair.mInk, pair.mGround) < pair.mFloor) {
             misses.push_back(pair.mWhat);
+        }
+    }
     return misses;
 }
 
@@ -133,8 +135,9 @@ TEST(GraphitePaletteTest, qtsRolesCarryTheTable) {
     EXPECT_EQ(at(QPalette::Disabled, QPalette::Window), sDark.mWindow);
     EXPECT_EQ(at(QPalette::Disabled, QPalette::Button), sDark.mElement);
     for (const QPalette::ColorRole ink : { QPalette::WindowText, QPalette::Text, QPalette::ButtonText,
-             QPalette::HighlightedText, QPalette::PlaceholderText })
+             QPalette::HighlightedText, QPalette::PlaceholderText }) {
         EXPECT_EQ(at(QPalette::Disabled, ink), sDark.mTextDisabled) << ink;
+    }
 }
 } // namespace
 } // namespace Graphite

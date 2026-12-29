@@ -135,19 +135,24 @@ void ContentSelectorView::ContentSelector::setProfileContent(
 
     setContentList(enabledFiles);
 
-    if (order.isEmpty())
+    if (order.isEmpty()) {
         return;
+    }
 
     // files added since the order was saved go after the ones the user placed
     const QStringList current = userFilesInOrder();
     QStringList complete;
     complete.reserve(current.size());
-    for (const QString& file : order)
-        if (current.contains(file, Qt::CaseInsensitive) && !complete.contains(file, Qt::CaseInsensitive))
+    for (const QString& file : order) {
+        if (current.contains(file, Qt::CaseInsensitive) && !complete.contains(file, Qt::CaseInsensitive)) {
             complete.append(file);
-    for (const QString& file : current)
-        if (!complete.contains(file, Qt::CaseInsensitive))
+        }
+    }
+    for (const QString& file : current) {
+        if (!complete.contains(file, Qt::CaseInsensitive)) {
             complete.append(file);
+        }
+    }
     setContentList(complete, true);
 }
 
@@ -183,13 +188,15 @@ QStringList ContentSelectorView::ContentSelector::userFilesInOrder() const {
 void ContentSelectorView::ContentSelector::setContentList(const QStringList& list, bool orderOnly) {
     if (list.isEmpty() && !orderOnly) {
         slotCurrentGameFileIndexChanged(ui->gameFileView->currentIndex());
-    } else
+    } else {
         mContentModel->setContentList(list, orderOnly);
+    }
 }
 
 ContentSelectorModel::ContentFileList ContentSelectorView::ContentSelector::selectedFiles() const {
-    if (!mContentModel)
+    if (!mContentModel) {
         return ContentSelectorModel::ContentFileList();
+    }
 
     return mContentModel->checkedItems();
 }
@@ -204,8 +211,9 @@ void ContentSelectorView::ContentSelector::addFiles(const QString& path, bool ne
         }
     }
 
-    if (ui->gameFileView->currentIndex() != 0)
+    if (ui->gameFileView->currentIndex() != 0) {
         ui->gameFileView->setCurrentIndex(0);
+    }
 
     mContentModel->uncheckAll();
 }
@@ -225,8 +233,9 @@ void ContentSelectorView::ContentSelector::clearFiles() {
 QString ContentSelectorView::ContentSelector::currentFile() const {
     QModelIndex currentIdx = ui->addonView->currentIndex();
 
-    if (!currentIdx.isValid() && ui->gameFileView->currentIndex() > 0)
+    if (!currentIdx.isValid() && ui->gameFileView->currentIndex() > 0) {
         return ui->gameFileView->currentText();
+    }
 
     QModelIndex idx = mContentModel->index(mAddonProxyModel->mapToSource(currentIdx).row(), 0, QModelIndex());
     return mContentModel->data(idx, Qt::DisplayRole).toString();
@@ -262,13 +271,15 @@ void ContentSelectorView::ContentSelector::slotAddonTableItemActivated(const QMo
     // toggles check state when an AddOn file is double clicked or activated by keyboard
     QModelIndex sourceIndex = mAddonProxyModel->mapToSource(index);
 
-    if (!mContentModel->isEnabled(sourceIndex))
+    if (!mContentModel->isEnabled(sourceIndex)) {
         return;
+    }
 
     Qt::CheckState checkState = Qt::Unchecked;
 
-    if (mContentModel->data(sourceIndex, Qt::CheckStateRole).toInt() == Qt::Unchecked)
+    if (mContentModel->data(sourceIndex, Qt::CheckStateRole).toInt() == Qt::Unchecked) {
         checkState = Qt::Checked;
+    }
 
     mContentModel->setData(sourceIndex, checkState, Qt::CheckStateRole);
 }
@@ -289,8 +300,9 @@ void ContentSelectorView::ContentSelector::setCheckStateForMultiSelectedItems(Qt
     for (qsizetype i = 0, n = selectedIndexes.size(); i < n; ++i) {
         const QModelIndex sourceIndex = mAddonProxyModel->mapToSource(selectedIndexes[i]);
 
-        if (mContentModel->data(sourceIndex, Qt::CheckStateRole).toInt() != checkState)
+        if (mContentModel->data(sourceIndex, Qt::CheckStateRole).toInt() != checkState) {
             mContentModel->setData(sourceIndex, checkState, Qt::CheckStateRole);
+        }
 
         progressDialog.setValue(static_cast<std::int32_t>(i + 1));
     }

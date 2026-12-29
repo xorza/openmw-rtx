@@ -19,8 +19,9 @@ std::vector<std::byte> compress(const std::vector<std::byte>& data) {
     const std::int32_t size = LZ4_compress_default(reinterpret_cast<const char*>(data.data()),
         reinterpret_cast<char*>(result.data()) + sizeof(originalSize), static_cast<std::int32_t>(data.size()),
         static_cast<std::int32_t>(result.size() - sizeof(originalSize)));
-    if (size == 0)
+    if (size == 0) {
         throw std::runtime_error("Failed to compress");
+    }
     std::memcpy(result.data(), &originalSize, sizeof(originalSize));
     result.resize(static_cast<std::size_t>(size) + sizeof(originalSize));
     return result;
@@ -33,11 +34,13 @@ std::vector<std::byte> decompress(const std::vector<std::byte>& data) {
     const std::int32_t size = LZ4_decompress_safe(reinterpret_cast<const char*>(data.data()) + sizeof(originalSize),
         reinterpret_cast<char*>(result.data()), static_cast<std::int32_t>(data.size() - sizeof(originalSize)),
         static_cast<std::int32_t>(result.size()));
-    if (size < 0)
+    if (size < 0) {
         throw std::runtime_error("Failed to decompress");
-    if (std::cmp_not_equal(originalSize, size))
+    }
+    if (std::cmp_not_equal(originalSize, size)) {
         throw std::runtime_error("Size of decompressed data (" + std::to_string(size) + ") doesn't match stored ("
             + std::to_string(originalSize) + ")");
+    }
     return result;
 }
 } // namespace Misc

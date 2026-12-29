@@ -9,8 +9,9 @@ namespace Nif
 
 void NiParticleModifier::read(NIFStream* nif) {
     mNext.read(nif);
-    if (nif->getVersion() >= NIFStream::generateVersion(3, 3, 0, 13))
+    if (nif->getVersion() >= NIFStream::generateVersion(3, 3, 0, 13)) {
         mController.read(nif);
+    }
 }
 
 void NiParticleModifier::post(Reader& nif) {
@@ -39,8 +40,9 @@ void NiParticleColorModifier::post(Reader& nif) {
 void NiGravity::read(NIFStream* nif) {
     NiParticleModifier::read(nif);
 
-    if (nif->getVersion() >= NIFStream::generateVersion(3, 3, 0, 13))
+    if (nif->getVersion() >= NIFStream::generateVersion(3, 3, 0, 13)) {
         nif->read(mDecay);
+    }
     nif->read(mForce);
     mType = static_cast<ForceType>(nif->get<std::uint32_t>());
     nif->read(mPosition);
@@ -101,33 +103,40 @@ void NiParticlesData::read(NIFStream* nif) {
 
     // Should always match the number of vertices in theory, but doesn't:
     // see mist.nif in Mistify mod (https://www.nexusmods.com/morrowind/mods/48112).
-    if (nif->getVersion() <= NIFFile::NIFVersion::VER_MW)
+    if (nif->getVersion() <= NIFFile::NIFVersion::VER_MW) {
         nif->read(mNumParticles);
+    }
     bool isBs202 = nif->getVersion() == NIFFile::NIFVersion::VER_BGS && nif->getBethVersion() != 0;
 
     std::uint16_t numRadii = 1;
-    if (nif->getVersion() > NIFStream::generateVersion(10, 0, 1, 0))
+    if (nif->getVersion() > NIFStream::generateVersion(10, 0, 1, 0)) {
         numRadii = (nif->get<bool>() && !isBs202) ? mNumVertices : 0;
+    }
     nif->readVector(mRadii, numRadii);
     nif->read(mActiveCount);
-    if (nif->get<bool>() && !isBs202)
+    if (nif->get<bool>() && !isBs202) {
         nif->readVector(mSizes, mNumVertices);
+    }
 
     if (nif->getVersion() >= NIFStream::generateVersion(10, 0, 1, 0)) {
-        if (nif->get<bool>() && !isBs202)
+        if (nif->get<bool>() && !isBs202) {
             nif->readVector(mRotations, mNumVertices);
+        }
         if (nif->getVersion() >= NIFStream::generateVersion(20, 0, 0, 4)) {
-            if (nif->get<bool>() && !isBs202)
+            if (nif->get<bool>() && !isBs202) {
                 nif->readVector(mRotationAngles, mNumVertices);
-            if (nif->get<bool>() && !isBs202)
+            }
+            if (nif->get<bool>() && !isBs202) {
                 nif->readVector(mRotationAxes, mNumVertices);
+            }
             if (isBs202) {
                 nif->read(mHasTextureIndices);
                 std::uint32_t numSubtextureOffsets = 0;
-                if (nif->getBethVersion() <= NIFFile::BethVersion::BETHVER_FO3)
+                if (nif->getBethVersion() <= NIFFile::BethVersion::BETHVER_FO3) {
                     numSubtextureOffsets = nif->get<std::uint8_t>();
-                else
+                } else {
                     nif->read(numSubtextureOffsets);
+                }
                 nif->readVector(mSubtextureOffsets, numSubtextureOffsets);
                 if (nif->getBethVersion() > NIFFile::BethVersion::BETHVER_FO3) {
                     nif->read(mAspectRatio);
@@ -144,8 +153,9 @@ void NiParticlesData::read(NIFStream* nif) {
 void NiRotatingParticlesData::read(NIFStream* nif) {
     NiParticlesData::read(nif);
 
-    if (nif->getVersion() <= NIFStream::generateVersion(4, 2, 2, 0) && nif->get<bool>())
+    if (nif->getVersion() <= NIFStream::generateVersion(4, 2, 2, 0) && nif->get<bool>()) {
         nif->readVector(mRotations, mNumVertices);
+    }
 }
 
 void BSMasterParticleSystem::read(NIFStream* nif) {
@@ -163,16 +173,17 @@ void BSMasterParticleSystem::post(Reader& nif) {
 
 void NiParticleSystem::read(NIFStream* nif) {
     // Weird loading to account for inheritance differences starting from SSE
-    if (nif->getBethVersion() < NIFFile::BethVersion::BETHVER_SSE)
+    if (nif->getBethVersion() < NIFFile::BethVersion::BETHVER_SSE) {
         NiParticles::read(nif);
-    else {
+    } else {
         // Calls past its parent's override on purpose.
         // NOLINTNEXTLINE(bugprone-parent-virtual-call)
         NiAVObject::read(nif);
 
         nif->read(mBoundingSphere);
-        if (nif->getBethVersion() >= NIFFile::BethVersion::BETHVER_F76)
+        if (nif->getBethVersion() >= NIFFile::BethVersion::BETHVER_F76) {
             nif->readArray(mBoundMinMax);
+        }
 
         mSkin.read(nif);
         mShaderProperty.read(nif);
@@ -182,8 +193,9 @@ void NiParticleSystem::read(NIFStream* nif) {
 
     if (nif->getBethVersion() >= NIFFile::BethVersion::BETHVER_SKY) {
         nif->readArray(mNearFar);
-        if (nif->getBethVersion() >= NIFFile::BethVersion::BETHVER_SSE)
+        if (nif->getBethVersion() >= NIFFile::BethVersion::BETHVER_SSE) {
             mData.read(nif);
+        }
     }
 
     if (nif->getVersion() >= NIFStream::generateVersion(10, 1, 0, 0)) {
@@ -202,14 +214,17 @@ void NiPSysData::read(NIFStream* nif) {
     NiParticlesData::read(nif);
 
     bool hasData = nif->getBethVersion() < NIFFile::BethVersion::BETHVER_FO3;
-    if (hasData)
+    if (hasData) {
         nif->readVectorOfRecords(mNumVertices, mParticles);
+    }
 
-    if (nif->getBethVersion() > NIFFile::BethVersion::BETHVER_FO4)
+    if (nif->getBethVersion() > NIFFile::BethVersion::BETHVER_FO4) {
         nif->skip(12); // Unknown
+    }
 
-    if (nif->getVersion() >= NIFStream::generateVersion(20, 0, 0, 2) && nif->get<bool>() && hasData)
+    if (nif->getVersion() >= NIFStream::generateVersion(20, 0, 0, 2) && nif->get<bool>() && hasData) {
         nif->readVector(mRotationSpeeds, mNumVertices);
+    }
 
     if (nif->getVersion() != NIFStream::generateVersion(20, 2, 0, 7) || nif->getBethVersion() == 0) {
         nif->read(mNumAddedParticles);
@@ -329,8 +344,9 @@ void NiPSysGravityModifier::read(NIFStream* nif) {
     nif->read(mTurbulence);
     nif->read(mTurbulenceScale);
 
-    if (nif->getBethVersion() >= 17)
+    if (nif->getBethVersion() >= 17) {
         nif->read(mWorldAligned);
+    }
 }
 
 void NiPSysGravityModifier::post(Reader& nif) {
@@ -346,8 +362,10 @@ void NiPSysGrowFadeModifier::read(NIFStream* nif) {
     nif->read(mGrowGeneration);
     nif->read(mFadeTime);
     nif->read(mFadeGeneration);
-    if (nif->getVersion() == NIFFile::NIFVersion::VER_BGS && nif->getBethVersion() >= NIFFile::BethVersion::BETHVER_FO3)
+    if (nif->getVersion() == NIFFile::NIFVersion::VER_BGS
+        && nif->getBethVersion() >= NIFFile::BethVersion::BETHVER_FO3) {
         nif->read(mBaseScale);
+    }
 }
 
 void NiPSysMeshUpdateModifier::read(NIFStream* nif) {
@@ -370,8 +388,9 @@ void NiPSysRotationModifier::read(NIFStream* nif) {
     if (nif->getVersion() >= NIFStream::generateVersion(20, 0, 0, 2)) {
         nif->read(mRotationSpeedVariation);
 
-        if (nif->getBethVersion() > NIFFile::BethVersion::BETHVER_FO4)
+        if (nif->getBethVersion() > NIFFile::BethVersion::BETHVER_FO4) {
             nif->skip(17); // Unknown
+        }
 
         nif->read(mRotationAngle);
         nif->read(mRotationAngleVariation);
@@ -467,8 +486,9 @@ void BSPSysSimpleColorModifier::read(NIFStream* nif) {
     nif->read(mColor2EndPercent);
     nif->read(mColor2StartPercent);
     nif->readVector(mColors, 3);
-    if (nif->getBethVersion() >= NIFFile::BethVersion::BETHVER_F76)
+    if (nif->getBethVersion() >= NIFFile::BethVersion::BETHVER_F76) {
         nif->skip(52); // Unknown
+    }
 }
 
 void BSPSysStripUpdateModifier::read(NIFStream* nif) {
@@ -506,8 +526,9 @@ void NiPSysEmitter::read(NIFStream* nif) {
     nif->read(mPlanarAngleVariation);
     nif->read(mInitialColor);
     nif->read(mInitialRadius);
-    if (nif->getVersion() >= NIFStream::generateVersion(10, 4, 0, 1))
+    if (nif->getVersion() >= NIFStream::generateVersion(10, 4, 0, 1)) {
         nif->read(mRadiusVariation);
+    }
     nif->read(mLifespan);
     nif->read(mLifespanVariation);
 }
@@ -515,8 +536,9 @@ void NiPSysEmitter::read(NIFStream* nif) {
 void NiPSysVolumeEmitter::read(NIFStream* nif) {
     NiPSysEmitter::read(nif);
 
-    if (nif->getVersion() >= NIFStream::generateVersion(10, 1, 0, 0))
+    if (nif->getVersion() >= NIFStream::generateVersion(10, 1, 0, 0)) {
         mEmitterObject.read(nif);
+    }
 }
 
 void NiPSysVolumeEmitter::post(Reader& nif) {
@@ -571,10 +593,11 @@ void NiPSysModifierCtlr::read(NIFStream* nif) {
 void NiPSysEmitterCtlr::read(NIFStream* nif) {
     NiPSysModifierCtlr::read(nif);
 
-    if (nif->getVersion() <= NIFStream::generateVersion(10, 1, 0, 103))
+    if (nif->getVersion() <= NIFStream::generateVersion(10, 1, 0, 103)) {
         mData.read(nif);
-    else
+    } else {
         mVisInterpolator.read(nif);
+    }
 }
 
 void NiPSysEmitterCtlr::post(Reader& nif) {

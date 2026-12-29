@@ -352,10 +352,11 @@ void MultiviewFramebuffer::attachColorComponent(GLint sourceFormat, GLint source
     if (mMultiview) {
     } else {
         for (std::uint32_t i = 0; i < 2; i++) {
-            if (mSamples > 1)
+            if (mSamples > 1) {
                 mLayerMsaaFbo[i]->setAttachment(osg::Camera::COLOR_BUFFER,
                     osg::FrameBufferAttachment(
                         new osg::RenderBuffer(mWidth, mHeight, static_cast<GLenum>(internalFormat), mSamples)));
+            }
             mColorTexture[i] = createTexture(sourceFormat, sourceType, internalFormat);
             mLayerFbo[i]->setAttachment(osg::Camera::COLOR_BUFFER, osg::FrameBufferAttachment(mColorTexture[i]));
         }
@@ -366,10 +367,11 @@ void MultiviewFramebuffer::attachDepthComponent(GLint sourceFormat, GLint source
     if (mMultiview) {
     } else {
         for (std::uint32_t i = 0; i < 2; i++) {
-            if (mSamples > 1)
+            if (mSamples > 1) {
                 mLayerMsaaFbo[i]->setAttachment(osg::Camera::PACKED_DEPTH_STENCIL_BUFFER,
                     osg::FrameBufferAttachment(
                         new osg::RenderBuffer(mWidth, mHeight, static_cast<GLenum>(internalFormat), mSamples)));
+            }
             mDepthTexture[i] = createTexture(sourceFormat, sourceType, internalFormat);
             mLayerFbo[i]->setAttachment(
                 osg::Camera::PACKED_DEPTH_STENCIL_BUFFER, osg::FrameBufferAttachment(mDepthTexture[i]));
@@ -407,15 +409,17 @@ osg::Texture2D* MultiviewFramebuffer::layerDepthBuffer(std::int32_t i) {
 void MultiviewFramebuffer::attachTo(osg::Camera* camera) {
     camera->setRenderTargetImplementation(osg::Camera::FRAME_BUFFER_OBJECT);
 
-    if (!mCullCallback)
+    if (!mCullCallback) {
         mCullCallback = new UpdateRenderStagesCallback(this);
+    }
     camera->addCullCallback(mCullCallback);
 }
 
 void MultiviewFramebuffer::detachFrom(osg::Camera* camera) {
     camera->setRenderTargetImplementation(osg::Camera::FRAME_BUFFER);
-    if (mCullCallback)
+    if (mCullCallback) {
         camera->removeCullCallback(mCullCallback);
+    }
 }
 
 osg::Texture2D* MultiviewFramebuffer::createTexture(GLint sourceFormat, GLint sourceType, GLint internalFormat) {
@@ -453,8 +457,9 @@ osg::FrameBufferAttachment makeSingleLayerAttachmentFromMultilayerAttachment(
     osg::FrameBufferAttachment attachment, std::int32_t layer) {
     osg::Texture* tex = attachment.getTexture();
 
-    if (tex->getTextureTarget() == GL_TEXTURE_2D_ARRAY)
+    if (tex->getTextureTarget() == GL_TEXTURE_2D_ARRAY) {
         return osg::FrameBufferAttachment(static_cast<osg::Texture2DArray*>(tex), static_cast<std::uint32_t>(layer), 0);
+    }
 
     Log(Debug::Error) << "Attempted to extract a layer from an unlayered texture";
 
@@ -469,29 +474,34 @@ MultiviewFramebufferResolve::MultiviewFramebufferResolve(
     , mBlitMask(blitMask) {}
 
 void MultiviewFramebufferResolve::setResolveFbo(osg::FrameBufferObject* resolveFbo) {
-    if (resolveFbo != mResolveFbo)
+    if (resolveFbo != mResolveFbo) {
         dirty();
+    }
     mResolveFbo = resolveFbo;
 }
 
 void MultiviewFramebufferResolve::setMsaaFbo(osg::FrameBufferObject* msaaFbo) {
-    if (msaaFbo != mMsaaFbo)
+    if (msaaFbo != mMsaaFbo) {
         dirty();
+    }
     mMsaaFbo = msaaFbo;
 }
 
 void MultiviewFramebufferResolve::releaseGLObjects(osg::State* state) const {
     osg::releaseGLObjects(mResolveFbo, state);
     osg::releaseGLObjects(mMsaaFbo, state);
-    for (const auto& layer : mResolveLayers)
+    for (const auto& layer : mResolveLayers) {
         osg::releaseGLObjects(layer, state);
-    for (const auto& layer : mMsaaLayers)
+    }
+    for (const auto& layer : mMsaaLayers) {
         osg::releaseGLObjects(layer, state);
+    }
 }
 
 void MultiviewFramebufferResolve::resolveImplementation(osg::State& state) {
-    if (mDirtyLayers)
+    if (mDirtyLayers) {
         setupLayers();
+    }
 
     osg::GLExtensions* ext = state.get<osg::GLExtensions>();
 
@@ -505,10 +515,12 @@ void MultiviewFramebufferResolve::resolveImplementation(osg::State& state) {
 void MultiviewFramebufferResolve::setupLayers() {
     mDirtyLayers = false;
     std::vector<osg::FrameBufferObject::BufferComponent> components;
-    if (mBlitMask & GL_DEPTH_BUFFER_BIT)
+    if (mBlitMask & GL_DEPTH_BUFFER_BIT) {
         components.push_back(osg::FrameBufferObject::BufferComponent::PACKED_DEPTH_STENCIL_BUFFER);
-    if (mBlitMask & GL_COLOR_BUFFER_BIT)
+    }
+    if (mBlitMask & GL_COLOR_BUFFER_BIT) {
         components.push_back(osg::FrameBufferObject::BufferComponent::COLOR_BUFFER);
+    }
 
     mMsaaLayers = { new osg::FrameBufferObject, new osg::FrameBufferObject };
     mResolveLayers = { new osg::FrameBufferObject, new osg::FrameBufferObject };

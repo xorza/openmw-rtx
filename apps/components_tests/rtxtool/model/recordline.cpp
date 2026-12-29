@@ -123,8 +123,9 @@ TEST(RtxRecordLineTest, aFigureThatIsNotFiniteIsWrittenAsNull) {
     EXPECT_NE(json.find(R"("wallSeconds": null, "hitPercentLeast": null, )"), std::string::npos) << json;
     EXPECT_NE(json.find(R"("travelled": 0.5000, )"), std::string::npos) << json;
     EXPECT_NE(json.find(R"("hugePageShare": null})"), std::string::npos) << json;
-    for (const std::string_view word : { ": nan", ": -nan", ": inf", ": -inf" })
+    for (const std::string_view word : { ": nan", ": -nan", ": inf", ": -inf" }) {
         EXPECT_EQ(json.find(word), std::string::npos) << word << " in " << json;
+    }
 }
 
 /// **The record writes the place's scene, its memory and its content whole**: every count of

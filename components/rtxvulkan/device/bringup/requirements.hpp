@@ -292,9 +292,11 @@ void settleOptions(const std::span<const OptionalExtensions> options, const std:
         }
     }
 
-    for (const OptionalExtensions& option : options)
-        if (option.mYieldsTo.has_value() && taken[static_cast<std::size_t>(*option.mYieldsTo)])
+    for (const OptionalExtensions& option : options) {
+        if (option.mYieldsTo.has_value() && taken[static_cast<std::size_t>(*option.mYieldsTo)]) {
             taken[static_cast<std::size_t>(option.mOption)] = false;
+        }
+    }
 }
 
 /// The table itself, so a test can prove its entries address distinct fields.

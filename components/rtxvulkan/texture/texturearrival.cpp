@@ -86,8 +86,9 @@ void TextureArrival::record(Batch& batch, const TexturePasses& passes, GpuTimer*
 
         // **Means grown past the room for one map are given back**, buried under the submit that reads them:
         // kept, one PBR load's 85 MiB stood for the session where the room is 64.
-        if (mMeans.get().getSize() > mMeansRoom)
+        if (mMeans.get().getSize() > mMeansRoom) {
             mMeans.letGo(batch);
+        }
     }
 
     mRegions.clear();
@@ -99,20 +100,22 @@ void TextureArrival::record(Batch& batch, const TexturePasses& passes, GpuTimer*
 
 void TextureArrival::recordWrites(const VkCommandBuffer commands, Barriers& barriers) {
     // Nothing before them: the head of every command buffer orders it after the last frame.
-    for (const Upload& upload : mUploads)
+    for (const Upload& upload : mUploads) {
         upload.mImage->addTransition(barriers, Use::sUndefined, Use::sCopyWrite);
+    }
     for (const Move& move : mMoves) {
         move.mFrom->addTransition(barriers, Use::sTextureSample, Use::sCopyRead);
         move.mTo->addTransition(barriers, Use::sUndefined, Use::sCopyWrite);
     }
     barriers.flush();
 
-    for (const Upload& upload : mUploads)
+    for (const Upload& upload : mUploads) {
         vkCmdCopyBufferToImage(commands, upload.mStaged.mBuffer, upload.mImage->getHandle(),
             VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, upload.mCount, &mRegions[upload.mFirst]);
+    }
     for (const Move& move : mMoves) {
         mMoveRegions.clear();
-        for (std::uint32_t level = 0; level < move.mTo->getMipLevels(); ++level)
+        for (std::uint32_t level = 0; level < move.mTo->getMipLevels(); ++level) {
             mMoveRegions.push_back(
                 VkImageCopy{ .srcSubresource = { VK_IMAGE_ASPECT_COLOR_BIT, move.mDropped + level, 0, 1 },
                     .srcOffset = {},
@@ -120,28 +123,33 @@ void TextureArrival::recordWrites(const VkCommandBuffer commands, Barriers& barr
                     .dstOffset = {},
                     .extent = { std::max(move.mTo->getWidth() >> level, 1u),
                         std::max(move.mTo->getHeight() >> level, 1u), 1 } });
+        }
         vkCmdCopyImage(commands, move.mFrom->getHandle(), VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL, move.mTo->getHandle(),
             VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, static_cast<std::uint32_t>(mMoveRegions.size()), mMoveRegions.data());
     }
 
     // What was written, as the textures they are, and what a dispatch writes next, out of
     // `UNDEFINED`; what a move read, back as the texture a frame in flight may still sample.
-    for (const Upload& upload : mUploads)
+    for (const Upload& upload : mUploads) {
         upload.mImage->addTransition(barriers, Use::sCopyWrite, Use::sTextureSample);
+    }
     for (const Move& move : mMoves) {
         move.mFrom->addTransition(barriers, Use::sCopyRead, Use::sTextureSample);
         move.mTo->addTransition(barriers, Use::sCopyWrite, Use::sTextureSample);
     }
-    for (const Spread& spread : mSpreads)
+    for (const Spread& spread : mSpreads) {
         spread.mSpread->addTransition(barriers, Use::sUndefined, Use::sComputeWrite);
-    for (const Bake& bake : mBakes)
+    }
+    for (const Bake& bake : mBakes) {
         bake.mBake->addTransition(barriers, Use::sUndefined, Use::sComputeReadWrite);
+    }
 }
 
 void TextureArrival::recordSpreads(
     const VkCommandBuffer commands, Barriers& barriers, const TexturePasses& passes, GpuTimer* const timer) {
-    if (mSpreads.empty())
+    if (mSpreads.empty()) {
         return;
+    }
     const GpuZone timed(timer, commands, FrameZone::Spread);
 
     // **In groups whose means fit the room**, each over the room the group before worked in, in
@@ -166,53 +174,63 @@ void TextureArrival::recordSpreads(
     std::size_t begin = 0;
     for (const std::size_t end : mGroupEnds) {
         std::uint32_t deepest = 0;
-        for (std::size_t at = begin; at < end; ++at)
+        for (std::size_t at = begin; at < end; ++at) {
             deepest = std::max(deepest, mSpreads[at].mSpread->getMipLevels());
+        }
 
         for (std::uint32_t level = 0; level < deepest; ++level) {
             // Each level reads the means of the one before, and a group's first works in the
             // means the group before used. One memory barrier
             // either way, which the first group's first level needs none of.
-            if (level > 0 || begin > 0)
+            if (level > 0 || begin > 0) {
                 barriers.add(memoryBarrier(readWrite, readWrite));
+            }
             barriers.flush();
 
             std::uint32_t meansAt = 0;
             for (std::size_t at = begin; at < end; ++at) {
                 const Spread& spread = mSpreads[at];
-                if (level < spread.mSpread->getMipLevels())
+                if (level < spread.mSpread->getMipLevels()) {
                     passes.mSpread.recordLevel(commands, *spread.mMap, *spread.mSpread, level, means, meansAt);
+                }
                 meansAt += NormalSpreadPass::meansTexels(*spread.mSpread);
             }
         }
         begin = end;
     }
 
-    for (const Spread& spread : mSpreads)
+    for (const Spread& spread : mSpreads) {
         spread.mSpread->addTransition(barriers, Use::sComputeWrite, Use::sTextureSample);
+    }
 }
 
 void TextureArrival::recordBakes(
     const VkCommandBuffer commands, Barriers& barriers, const TexturePasses& passes, GpuTimer* const timer) {
-    if (mBakes.empty())
+    if (mBakes.empty()) {
         return;
+    }
     const GpuZone timed(timer, commands, FrameZone::Bake);
 
     // After the copies, because a bake's source may have arrived in this run. A stage of every
     // level of every bake at once, and the next after a barrier, since it reads back what this
     // one wrote.
     for (std::uint32_t stage = 0; stage < Shaders::SPRITE_LIGHT_STAGES; ++stage) {
-        if (stage > 0)
-            for (const Bake& bake : mBakes)
+        if (stage > 0) {
+            for (const Bake& bake : mBakes) {
                 bake.mBake->addTransition(barriers, Use::sComputeReadWrite, Use::sComputeReadWrite);
+            }
+        }
         barriers.flush();
 
-        for (const Bake& bake : mBakes)
-            for (std::uint32_t level = 0; level < bake.mBake->getMipLevels(); ++level)
+        for (const Bake& bake : mBakes) {
+            for (std::uint32_t level = 0; level < bake.mBake->getMipLevels(); ++level) {
                 passes.mBake.recordStage(commands, *bake.mSource, *bake.mBake, level, stage);
+            }
+        }
     }
 
-    for (const Bake& bake : mBakes)
+    for (const Bake& bake : mBakes) {
         bake.mBake->addTransition(barriers, Use::sComputeReadWrite, Use::sTextureSample);
+    }
 }
 } // namespace Rtx

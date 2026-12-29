@@ -29,25 +29,30 @@ void CSMWorld::Resources::recreate(const VFS::Manager* vfs, const char* const* e
 
     for (const auto& filepath : vfs->getRecursiveDirectoryIterator()) {
         const std::string_view view = filepath.view();
-        if (view.size() < baseSize + 1 || !view.starts_with(mBaseDirectory) || view[baseSize] != '/')
+        if (view.size() < baseSize + 1 || !view.starts_with(mBaseDirectory) || view[baseSize] != '/') {
             continue;
+        }
 
         if (extensions) {
             const auto extensionIndex = view.find_last_of('.');
 
-            if (extensionIndex == std::string_view::npos)
+            if (extensionIndex == std::string_view::npos) {
                 continue;
+            }
 
             std::string_view extension = view.substr(extensionIndex + 1);
 
             std::int32_t i = 0;
 
-            for (; extensions[i]; ++i)
-                if (extensions[i] == extension)
+            for (; extensions[i]; ++i) {
+                if (extensions[i] == extension) {
                     break;
+                }
+            }
 
-            if (!extensions[i])
+            if (!extensions[i]) {
                 continue;
+            }
         }
 
         std::string file(view.substr(baseSize + 1));
@@ -84,8 +89,9 @@ std::int32_t CSMWorld::Resources::searchId(std::string_view id) const {
 
     auto iter = mIndex.find(id2);
 
-    if (iter == mIndex.end())
+    if (iter == mIndex.end()) {
         return -1;
+    }
 
     return iter->second;
 }

@@ -570,12 +570,14 @@ osg::ref_ptr<osg::Geometry> patchOf(const osg::ref_ptr<osg::Image>& image) {
     const float edge = std::sin(osg::DegreesToRadians(5.0f));
     osg::ref_ptr<osg::Vec3Array> vertices = new osg::Vec3Array;
     for (const osg::Vec3f& corner : { osg::Vec3f(-edge, -edge, 1.0f), osg::Vec3f(edge, -edge, 1.0f),
-             osg::Vec3f(edge, edge, 1.0f), osg::Vec3f(-edge, edge, 1.0f) })
+             osg::Vec3f(edge, edge, 1.0f), osg::Vec3f(-edge, edge, 1.0f) }) {
         vertices->push_back(corner);
+    }
     osg::ref_ptr<osg::Vec2Array> coords = new osg::Vec2Array;
     for (const osg::Vec2f& coord :
-        { osg::Vec2f(0.0f, 0.0f), osg::Vec2f(1.0f, 0.0f), osg::Vec2f(1.0f, 1.0f), osg::Vec2f(0.0f, 1.0f) })
+        { osg::Vec2f(0.0f, 0.0f), osg::Vec2f(1.0f, 0.0f), osg::Vec2f(1.0f, 1.0f), osg::Vec2f(0.0f, 1.0f) }) {
         coords->push_back(coord);
+    }
 
     osg::ref_ptr<osg::Geometry> patch = new osg::Geometry;
     patch->setVertexArray(vertices);
@@ -653,8 +655,9 @@ TEST(RtxSkyBuilderTest, aSkyMeshTheArchivesDoNotHoldIsNamedAndTheSkyGoesOnWithou
     EXPECT_EQ(content.mAtmosphere.mZenithShare, 0.0f) << "no atmosphere: the fog colour everywhere";
     EXPECT_EQ(content.mShell.mTiles, osg::Vec2f()) << "no layer to hang a deck on";
     EXPECT_EQ(content.mNight.mField, sNoRow) << "and no stars";
-    for (const NightSky::Patch& patch : content.mNight.mPatches)
+    for (const NightSky::Patch& patch : content.mNight.mPatches) {
         EXPECT_EQ(patch.mTexture, sNoRow);
+    }
     EXPECT_TRUE(holds.empty()) << "a hold taken for a sky that is not there";
     EXPECT_TRUE(scene.isEmpty());
 }

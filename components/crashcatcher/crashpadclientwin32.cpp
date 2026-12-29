@@ -104,8 +104,9 @@ bool namesAMovedCopy(const std::wstring& value, const std::filesystem::path& wer
     const std::wstring theirs = named.filename().wstring();
     if (CompareStringOrdinal(theirs.c_str(), static_cast<std::int32_t>(theirs.size()), ours.c_str(),
             static_cast<std::int32_t>(ours.size()), TRUE)
-        != CSTR_EQUAL)
+        != CSTR_EQUAL) {
         return false;
+    }
 
     std::error_code unread;
     return !std::filesystem::exists(named, unread) && !unread;
@@ -120,16 +121,19 @@ void forgetMovedCopies(HKEY key, const std::filesystem::path& wer) {
     for (DWORD index = 0;; ++index) {
         auto length = static_cast<DWORD>(name.size());
         const LSTATUS read = RegEnumValueW(key, index, name.data(), &length, nullptr, nullptr, nullptr, nullptr);
-        if (read != ERROR_SUCCESS)
+        if (read != ERROR_SUCCESS) {
             break;
+        }
         const std::wstring value(name.data(), length);
-        if (namesAMovedCopy(value, wer))
+        if (namesAMovedCopy(value, wer)) {
             moved.push_back(value);
+        }
     }
     // Apart from the walk, which an index into a key whose values are being removed would
     // skip through.
-    for (const std::wstring& value : moved)
+    for (const std::wstring& value : moved) {
         RegDeleteValueW(key, value.c_str());
+    }
 }
 
 /// Whether `root` turns WER off by its `Disabled` value ("WER Settings"): Group Policy's, where
@@ -140,8 +144,9 @@ bool disablesWer(HKEY root) {
         DWORD disabled = 0;
         DWORD size = sizeof(disabled);
         if (RegGetValueW(root, key, L"Disabled", RRF_RT_REG_DWORD | RRF_SUBKEY_WOW6464KEY, nullptr, &disabled, &size)
-            == ERROR_SUCCESS)
+            == ERROR_SUCCESS) {
             return disabled != 0;
+        }
     }
     return false;
 }
@@ -149,8 +154,9 @@ bool disablesWer(HKEY root) {
 /// Whether WER's service, which a fail-fast is handed to, cannot start.
 bool werServiceDisabled() {
     const SC_HANDLE manager = OpenSCManagerW(nullptr, nullptr, SC_MANAGER_CONNECT);
-    if (manager == nullptr)
+    if (manager == nullptr) {
         return false;
+    }
     bool disabled = false;
     if (const SC_HANDLE service = OpenServiceW(manager, L"WerSvc", SERVICE_QUERY_CONFIG); service != nullptr) {
         DWORD needed = 0;
@@ -197,9 +203,11 @@ void hookEveryEnd() {
 void lostHooks(std::vector<std::string_view>& into) {
     const std::array<std::uintptr_t, 8> now = currentHooks();
     const std::array<std::uintptr_t, 8>& hooks = systemState().mHooks;
-    for (std::size_t at = 0; at < sHooked.size(); ++at)
-        if (now[at] != hooks[at])
+    for (std::size_t at = 0; at < sHooked.size(); ++at) {
+        if (now[at] != hooks[at]) {
             into.push_back(sHooked[at]);
+        }
+    }
 }
 
 std::string describeReading() {
@@ -218,8 +226,9 @@ bool monitorRuns() {
 }
 
 void watchMonitor(std::uint32_t process) {
-    if (const HANDLE handle = OpenProcess(SYNCHRONIZE, FALSE, static_cast<DWORD>(process)); handle != nullptr)
+    if (const HANDLE handle = OpenProcess(SYNCHRONIZE, FALSE, static_cast<DWORD>(process)); handle != nullptr) {
         systemState().mMonitor = reinterpret_cast<std::intptr_t>(handle);
+    }
 }
 
 std::string_view letMonitorRead(std::uint32_t) {
@@ -230,27 +239,31 @@ std::string_view letMonitorRead(std::uint32_t) {
 std::string_view catchPastTheProcess(crashpad::CrashpadClient& client, const std::filesystem::path& executable) {
     const std::filesystem::path wer = executable.parent_path() / sWerModule;
     std::error_code unread;
-    if (!std::filesystem::is_regular_file(wer, unread))
+    if (!std::filesystem::is_regular_file(wer, unread)) {
         return "a fail-fast's dump: the WER module is not beside the executable";
+    }
 
     // The player's key, which needs no administrator: the package is a folder and has no
     // installer to write the machine's.
     HKEY key = nullptr;
     if (RegCreateKeyExW(
             HKEY_CURRENT_USER, sWerModules, 0, nullptr, 0, KEY_QUERY_VALUE | KEY_SET_VALUE, nullptr, &key, nullptr)
-        != ERROR_SUCCESS)
+        != ERROR_SUCCESS) {
         return "a fail-fast's dump: WER's list of modules could not be opened";
+    }
 
     forgetMovedCopies(key, wer);
     const DWORD ignored = 1;
     const LSTATUS listed
         = RegSetValueExW(key, wer.c_str(), 0, REG_DWORD, reinterpret_cast<const BYTE*>(&ignored), sizeof(ignored));
     RegCloseKey(key);
-    if (listed != ERROR_SUCCESS)
+    if (listed != ERROR_SUCCESS) {
         return "a fail-fast's dump: the WER module could not be listed";
+    }
 
-    if (!client.RegisterWerModule(wer.wstring()))
+    if (!client.RegisterWerModule(wer.wstring())) {
         return "a fail-fast's dump: WER refused the module";
+    }
 
     // **WER calls no module for a process whose error mode asks for no fault box**, and a
     // process inherits its parent's mode: started from Git Bash, the game lost every
@@ -260,10 +273,12 @@ std::string_view catchPastTheProcess(crashpad::CrashpadClient& client, const std
 
     // **Listed all the same where WER is off**, where the listing costs nothing: off, a fail-fast
     // ends the process with no module called, and the log says why its dump is missing.
-    if (disablesWer(HKEY_LOCAL_MACHINE) || disablesWer(HKEY_CURRENT_USER))
+    if (disablesWer(HKEY_LOCAL_MACHINE) || disablesWer(HKEY_CURRENT_USER)) {
         return "a fail-fast's dump: Windows Error Reporting's Disabled setting is on";
-    if (werServiceDisabled())
+    }
+    if (werServiceDisabled()) {
         return "a fail-fast's dump: Windows Error Reporting's service is disabled";
+    }
     return {};
 }
 

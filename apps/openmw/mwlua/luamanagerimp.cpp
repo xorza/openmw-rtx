@@ -60,8 +60,9 @@ struct BoolScopeGuard
 
 LocalScripts* asLocal(const LuaUtil::ScriptsContainerWeakPtr& ptr) {
     auto scripts = static_cast<LocalScripts*>(*ptr);
-    if (scripts == nullptr)
+    if (scripts == nullptr) {
         Log(Debug::Warning) << "Found local Lua script that outlived its object";
+    }
     return scripts;
 }
 
@@ -76,8 +77,9 @@ auto findActive(std::vector<LuaUtil::ScriptsContainerWeakPtr>& scripts, const Lu
 
 void insertActive(std::vector<LuaUtil::ScriptsContainerWeakPtr>& scripts, LuaUtil::ScriptsContainerWeakPtr ptr) {
     const auto it = findActive(scripts, *ptr);
-    if (it == scripts.end() || *(*it) != *ptr)
+    if (it == scripts.end() || *(*it) != *ptr) {
         scripts.insert(it, std::move(ptr));
+    }
 }
 
 // By index, not iterator: the bodies run script handlers, and a handler reaching
@@ -85,14 +87,16 @@ void insertActive(std::vector<LuaUtil::ScriptsContainerWeakPtr>& scripts, LuaUti
 template <class F>
 void forEachActive(std::vector<LuaUtil::ScriptsContainerWeakPtr>& scripts, F&& f) {
     [[maybe_unused]] const std::size_t before = scripts.size();
-    for (const auto& script : scripts)
+    for (const auto& script : scripts) {
         f(asLocal(script));
+    }
     assert(scripts.size() == before && "active local scripts changed while iterating");
 }
 
 LuaUtil::LuaStateSettings createLuaStateSettings() {
-    if (!Settings::lua().mLuaProfiler)
+    if (!Settings::lua().mLuaProfiler) {
         LuaUtil::LuaState::disableProfiler();
+    }
     return { .mInstructionLimit = Settings::lua().mInstructionLimitPerCall,
         .mMemoryLimit = Settings::lua().mMemoryLimit,
         .mSmallAllocMaxSize = Settings::lua().mSmallAllocMaxSize,
@@ -120,8 +124,9 @@ LuaManager::~LuaManager() {
 void LuaManager::initConfiguration(bool reload) {
     mConfiguration.init(MWBase::Environment::get().getESMStore()->getLuaScriptsCfg(), reload);
     Log(Debug::Verbose) << "Lua scripts configuration (" << mConfiguration.size() << " scripts):";
-    for (std::size_t i = 0; i < mConfiguration.size(); ++i)
+    for (std::size_t i = 0; i < mConfiguration.size(); ++i) {
         Log(Debug::Verbose) << "#" << i << " " << LuaUtil::scriptCfgToString(mConfiguration[i]);
+    }
     mMenuScripts.setAutoStartConf(mConfiguration.getMenuConf());
     mGlobalScripts.setAutoStartConf(mConfiguration.getGlobalConf());
 }
@@ -133,11 +138,13 @@ void LuaManager::initPreLoad() {
         context.mLuaManager = this;
         context.mLua = &mLua;
 
-        for (const auto& [name, package] : initCommonPackages(context))
+        for (const auto& [name, package] : initCommonPackages(context)) {
             mLua.addCommonPackage(name, package);
+        }
 
-        for (const auto& [name, package] : initLoadPackages(context))
+        for (const auto& [name, package] : initLoadPackages(context)) {
             mLoadScripts.addPackage(name, package);
+        }
 
         mLoadScripts.addPackage("openmw.storage", LuaUtil::LuaStorage::initLoadPackage(view, &mPlayerStorage));
 
@@ -170,10 +177,12 @@ void LuaManager::initPostLoad() {
         Context menuContext = globalContext;
         menuContext.mType = Context::Menu;
 
-        for (const auto& [name, package] : initGlobalPackages(globalContext))
+        for (const auto& [name, package] : initGlobalPackages(globalContext)) {
             mGlobalScripts.addPackage(name, package);
-        for (const auto& [name, package] : initMenuPackages(menuContext))
+        }
+        for (const auto& [name, package] : initMenuPackages(menuContext)) {
             mMenuScripts.addPackage(name, package);
+        }
 
         mLocalPackages = initLocalPackages(localContext);
 
@@ -202,17 +211,20 @@ void LuaManager::loadPermanentStorage(const std::filesystem::path& userConfigPat
     const auto playerPath = userConfigPath / "player_storage.bin";
 
     mLua.protectedCall([&](LuaUtil::LuaView& view) {
-        if (std::filesystem::exists(globalPath))
+        if (std::filesystem::exists(globalPath)) {
             mGlobalStorage.load(view.sol(), globalPath);
-        if (std::filesystem::exists(playerPath))
+        }
+        if (std::filesystem::exists(playerPath)) {
             mPlayerStorage.load(view.sol(), playerPath);
+        }
     });
 }
 
 void LuaManager::savePermanentStorage(const std::filesystem::path& userConfigPath) {
     mLua.protectedCall([&](LuaUtil::LuaView& view) {
-        if (mGlobalScriptsStarted)
+        if (mGlobalScriptsStarted) {
             mGlobalStorage.save(view.sol(), userConfigPath / "global_storage.bin");
+        }
         mPlayerStorage.save(view.sol(), userConfigPath / "player_storage.bin");
     });
 }
@@ -227,12 +239,14 @@ void LuaManager::sendLocalEvent(
 }
 
 void LuaManager::update() {
-    if (mPlayer.isEmpty())
+    if (mPlayer.isEmpty()) {
         return; // The game is not started yet.
+    }
 
     MWWorld::Ptr newPlayerPtr = MWBase::Environment::get().getWorld()->getPlayerPtr();
-    if (!(getId(mPlayer) == getId(newPlayerPtr)))
+    if (!(getId(mPlayer) == getId(newPlayerPtr))) {
         throw std::logic_error("Player RefNum was changed unexpectedly");
+    }
     if (!mPlayer.isInCell() || !newPlayerPtr.isInCell() || mPlayer.getCell() != newPlayerPtr.getCell()) {
         mPlayer = newPlayerPtr; // player was moved to another cell, update ptr in registry
         MWBase::Environment::get().getWorldModel()->registerPtr(mPlayer);
@@ -241,8 +255,9 @@ void LuaManager::update() {
     mObjectLists.update();
 
     for (const LuaUtil::ScriptsContainerWeakPtr& ptr : mQueuedAutoStartedScripts) {
-        if (LocalScripts* scripts = asLocal(ptr))
+        if (LocalScripts* scripts = asLocal(ptr)) {
             scripts->addAutoStartedScripts();
+        }
     }
     mQueuedAutoStartedScripts.clear();
 
@@ -275,8 +290,9 @@ void LuaManager::update() {
 
     mLua.protectedCall([&](LuaUtil::LuaView& lua) {
         // Run queued callbacks
-        for (CallbackWithData& c : mQueuedCallbacks)
+        for (CallbackWithData& c : mQueuedCallbacks) {
             c.mCallback.tryCall(c.mArg);
+        }
         mQueuedCallbacks.clear();
 
         // Run engine handlers
@@ -301,15 +317,18 @@ void LuaManager::objectTeleported(const MWWorld::Ptr& ptr) {
         // For player run the onTeleported handler immediately,
         // so it can adjust camera position after teleporting.
         auto* playerScripts = dynamic_cast<PlayerScripts*>(mPlayer.getRefData().getLuaScripts());
-        if (playerScripts)
+        if (playerScripts) {
             playerScripts->onTeleported();
-    } else
+        }
+    } else {
         mEngineEvents.addToQueue(EngineEvents::OnTeleported{ getId(ptr) });
+    }
 }
 
 void LuaManager::questUpdated(const ESM::RefId& questId, std::int32_t stage) {
-    if (mPlayer.isEmpty())
+    if (mPlayer.isEmpty()) {
         return; // The game is not started yet.
+    }
     auto* playerScripts = dynamic_cast<PlayerScripts*>(mPlayer.getRefData().getLuaScripts());
     if (playerScripts) {
         playerScripts->onQuestUpdate(questId.serializeText(), stage);
@@ -336,12 +355,14 @@ void LuaManager::synchronizedUpdateUnsafe() {
     {
         BoolScopeGuard processingGuard(mProcessingInputEvents);
 
-        for (const auto& event : mMenuInputEvents)
+        for (const auto& event : mMenuInputEvents) {
             mMenuScripts.processInputEvent(event);
+        }
         mMenuInputEvents.clear();
         if (playerScripts && !windowManager->containsMode(MWGui::GM_MainMenu)) {
-            for (const auto& event : mInputEvents)
+            for (const auto& event : mInputEvents) {
                 playerScripts->processInputEvent(event);
+            }
         }
         mInputEvents.clear();
         mLuaEvents.callMenuEventHandlers();
@@ -350,15 +371,18 @@ void LuaManager::synchronizedUpdateUnsafe() {
             : MWBase::Environment::get().getFrameDuration();
         mInputActions.update(frameDuration);
         mMenuScripts.onFrame(frameDuration);
-        if (playerScripts)
+        if (playerScripts) {
             playerScripts->onFrame(frameDuration);
+        }
     }
 
-    for (const auto& [message, mode] : mUIMessages)
+    for (const auto& [message, mode] : mUIMessages) {
         windowManager->messageBox(message, mode);
+    }
     mUIMessages.clear();
-    for (auto& [msg, color] : mInGameConsoleMessages)
+    for (auto& [msg, color] : mInGameConsoleMessages) {
         windowManager->printToConsole(msg, "#" + color.toHex());
+    }
     mInGameConsoleMessages.clear();
 
     applyDelayedActions();
@@ -370,20 +394,23 @@ void LuaManager::synchronizedUpdateUnsafe() {
     }
 
     if (mDelayedUiModeChangedArg) {
-        if (playerScripts)
+        if (playerScripts) {
             playerScripts->uiModeChanged(*mDelayedUiModeChangedArg);
+        }
         mDelayedUiModeChangedArg = std::nullopt;
     }
 }
 
 void LuaManager::applyDelayedActions() {
     BoolScopeGuard applyingGuard(mApplyingDelayedActions);
-    for (DelayedAction& action : mActionQueue)
+    for (DelayedAction& action : mActionQueue) {
         action.apply();
+    }
     mActionQueue.clear();
 
-    if (mTeleportPlayerAction)
+    if (mTeleportPlayerAction) {
         mTeleportPlayerAction->apply();
+    }
     mTeleportPlayerAction.reset();
 }
 
@@ -391,8 +418,9 @@ void LuaManager::clear() {
     mActionQueue.clear();
     mTeleportPlayerAction.reset();
     LuaUi::clearGameInterface();
-    for (const std::string& name : mUiResourceManager.gameCursorNames())
+    for (const std::string& name : mUiResourceManager.gameCursorNames()) {
         MWBase::Environment::get().getWindowManager()->removeLuaCursor(name);
+    }
     mUiResourceManager.clearGameResources();
     MWBase::Environment::get().getWorld()->getRenderingManager()->getRenderer().forgetScriptState();
     mActiveLocalScripts.clear();
@@ -419,15 +447,18 @@ void LuaManager::clear() {
     mQueuedAutoStartedScripts.clear();
     clearObjectCaches(mLua.unsafeState());
     expireDynamicRecords(mLua.unsafeState());
-    for (std::int32_t i = 0; i < 5; ++i)
+    for (std::int32_t i = 0; i < 5; ++i) {
         lua_gc(mLua.unsafeState(), LUA_GCCOLLECT, 0);
+    }
 }
 
 void LuaManager::setupPlayer(const MWWorld::Ptr& ptr) {
-    if (!mInitialized)
+    if (!mInitialized) {
         return;
-    if (!mPlayer.isEmpty())
+    }
+    if (!mPlayer.isEmpty()) {
         throw std::logic_error("Player is initialized twice");
+    }
     mObjectLists.objectAddedToScene(ptr);
     mObjectLists.setPlayer(ptr);
     mPlayer = ptr;
@@ -450,8 +481,9 @@ void LuaManager::newGameStarted() {
 
 void LuaManager::gameLoaded() {
     mGlobalStorage.setActive(true);
-    if (!mGlobalScriptsStarted)
+    if (!mGlobalScriptsStarted) {
         mGlobalScripts.addAutoStartedScripts();
+    }
     mGlobalScriptsStarted = true;
     mMenuScripts.stateChanged();
 }
@@ -468,23 +500,26 @@ void LuaManager::noGame() {
 }
 
 void LuaManager::uiModeChanged(const MWWorld::Ptr& arg) {
-    if (mPlayer.isEmpty())
+    if (mPlayer.isEmpty()) {
         return;
+    }
     ObjectId argId = arg.isEmpty() ? ObjectId() : getId(arg);
     if (mApplyingDelayedActions) {
         mDelayedUiModeChangedArg = argId;
         return;
     }
     auto* playerScripts = dynamic_cast<PlayerScripts*>(mPlayer.getRefData().getLuaScripts());
-    if (playerScripts)
+    if (playerScripts) {
         playerScripts->uiModeChanged(argId);
+    }
 }
 
 void LuaManager::viewportResized(std::int32_t width, std::int32_t height) {
     if (!mPlayer.isEmpty()) {
         auto* playerScripts = dynamic_cast<PlayerScripts*>(mPlayer.getRefData().getLuaScripts());
-        if (playerScripts)
+        if (playerScripts) {
             playerScripts->onViewportResized(width, height);
+        }
     }
 
     mMenuScripts.onViewportResized(width, height);
@@ -493,16 +528,18 @@ void LuaManager::viewportResized(std::int32_t width, std::int32_t height) {
 void LuaManager::fontSizeChanged(std::int32_t size) {
     if (!mPlayer.isEmpty()) {
         auto* playerScripts = dynamic_cast<PlayerScripts*>(mPlayer.getRefData().getLuaScripts());
-        if (playerScripts)
+        if (playerScripts) {
             playerScripts->onFontSizeChanged(size);
+        }
     }
 
     mMenuScripts.onFontSizeChanged(size);
 }
 
 void LuaManager::actorDied(const MWWorld::Ptr& actor) {
-    if (actor.isEmpty())
+    if (actor.isEmpty()) {
         return;
+    }
     mLuaEvents.addLocalEvent({ getId(actor), "Died", {} });
 }
 
@@ -510,16 +547,17 @@ void LuaManager::onDialogueResponse(const MWWorld::Ptr& actor, const ESM::DialIn
     mLua.protectedCall([&](LuaUtil::LuaView& view) {
         sol::table data = view.newTable();
         data["actor"] = LObject(actor);
-        if (record.mType == ESM::Dialogue::Type::Greeting)
+        if (record.mType == ESM::Dialogue::Type::Greeting) {
             data["type"] = "greeting";
-        else if (record.mType == ESM::Dialogue::Type::Journal)
+        } else if (record.mType == ESM::Dialogue::Type::Journal) {
             data["type"] = "journal";
-        else if (record.mType == ESM::Dialogue::Type::Persuasion)
+        } else if (record.mType == ESM::Dialogue::Type::Persuasion) {
             data["type"] = "persuasion";
-        else if (record.mType == ESM::Dialogue::Type::Topic)
+        } else if (record.mType == ESM::Dialogue::Type::Topic) {
             data["type"] = "topic";
-        else if (record.mType == ESM::Dialogue::Type::Voice)
+        } else if (record.mType == ESM::Dialogue::Type::Voice) {
             data["type"] = "voice";
+        }
         data["infoId"] = info.mId.serializeText();
         data["recordId"] = record.mId.serializeText();
         sendLocalEvent(mPlayer, "DialogueResponse", data);
@@ -533,14 +571,17 @@ void LuaManager::applyMagicEffects(ESM::RefId id, const MWWorld::Ptr& caster, ES
         mLua.protectedCall([&](LuaUtil::LuaView& view) {
             // Preserve calculated magnitudes and durations, e.g. when consuming an ingredient.
             sol::table luaEffects = view.newTable();
-            for (const ESM::IndexedENAMstruct& enam : effects)
+            for (const ESM::IndexedENAMstruct& enam : effects) {
                 luaEffects.add(view.sol().create_table_with("index", enam.mIndex, "magnitudeMin", enam.mData.mMagnMin,
                     "magnitudeMax", enam.mData.mMagnMax, "duration", enam.mData.mDuration));
+            }
             sol::table data = view.newTable();
-            if (!caster.isEmpty())
+            if (!caster.isEmpty()) {
                 data["caster"] = LObject(caster);
-            if (!item.isZeroOrUnset())
+            }
+            if (!item.isZeroOrUnset()) {
                 data["item"] = LObject(item);
+            }
             data["id"] = id.serializeText();
             data["target"] = LObject(target);
             data["effects"] = luaEffects;
@@ -562,13 +603,16 @@ void LuaManager::magicProjectileHit(ESM::RefId spellId, const MWWorld::Ptr& cast
         hitResult["hit"] = true;
         hitResult["hitPos"] = Misc::Convert::toGlm(position);
         hitResult["hitNormal"] = Misc::Convert::toGlm(normal);
-        if (!victim.isEmpty())
+        if (!victim.isEmpty()) {
             hitResult["hitObject"] = GObject(victim);
+        }
         spellcast["id"] = spellId.serializeText();
-        if (!caster.isEmpty())
+        if (!caster.isEmpty()) {
             spellcast["caster"] = GObject(caster);
-        if (item.isSet())
+        }
+        if (item.isSet()) {
             spellcast["item"] = GObject(item);
+        }
         projectile["type"] = "Magic";
         projectile["userData"] = spellcast;
 
@@ -597,9 +641,10 @@ void LuaManager::objectPlaced(
 
 void LuaManager::animationTextKey(const MWWorld::Ptr& actor, const std::string& key) {
     auto pos = key.find(": ");
-    if (pos != std::string::npos)
+    if (pos != std::string::npos) {
         mEngineEvents.addToQueue(
             EngineEvents::OnAnimationTextKey{ getId(actor), key.substr(0, pos), key.substr(pos + 2) });
+    }
 }
 
 void LuaManager::playAnimation(const MWWorld::Ptr& actor, const std::string& groupname,
@@ -617,22 +662,27 @@ void LuaManager::playAnimation(const MWWorld::Ptr& actor, const std::string& gro
         options["forceLoop"] = loopfallback;
 
         bool priorityAsTable = false;
-        for (std::uint32_t i = 1; i < MWRender::sNumBlendMasks; i++)
-            if (priority[static_cast<MWRender::BoneGroup>(i)] != priority[static_cast<MWRender::BoneGroup>(0)])
+        for (std::uint32_t i = 1; i < MWRender::sNumBlendMasks; i++) {
+            if (priority[static_cast<MWRender::BoneGroup>(i)] != priority[static_cast<MWRender::BoneGroup>(0)]) {
                 priorityAsTable = true;
+            }
+        }
         if (priorityAsTable) {
             sol::table priorityTable = view.newTable();
-            for (std::uint32_t i = 0; i < MWRender::sNumBlendMasks; i++)
+            for (std::uint32_t i = 0; i < MWRender::sNumBlendMasks; i++) {
                 priorityTable[static_cast<MWRender::BoneGroup>(i)] = priority[static_cast<MWRender::BoneGroup>(i)];
+            }
             options["priority"] = priorityTable;
-        } else
+        } else {
             options["priority"] = priority[MWRender::BoneGroup_LowerBody];
+        }
 
         // mEngineEvents.addToQueue(event);
         //  Has to be called immediately, otherwise engine details that depend on animations playing immediately
         //  break.
-        if (auto* scripts = actor.getRefData().getLuaScripts())
+        if (auto* scripts = actor.getRefData().getLuaScripts()) {
             scripts->onPlayAnimation(groupname, options);
+        }
     });
 }
 
@@ -660,18 +710,22 @@ void LuaManager::onHit(const MWWorld::Ptr& attacker, const MWWorld::Ptr& victim,
     bool isHealth, const osg::Vec3f& hitPos, bool successful, MWMechanics::DamageSourceType sourceType) {
     mLua.protectedCall([&](LuaUtil::LuaView& view) {
         sol::table damageTable = view.newTable();
-        if (isHealth)
+        if (isHealth) {
             damageTable["health"] = damage;
-        else
+        } else {
             damageTable["fatigue"] = damage;
+        }
 
         sol::table data = view.newTable();
-        if (!attacker.isEmpty())
+        if (!attacker.isEmpty()) {
             data["attacker"] = LObject(attacker);
-        if (!weapon.isEmpty())
+        }
+        if (!weapon.isEmpty()) {
             data["weapon"] = LObject(weapon);
-        if (!ammo.isEmpty())
+        }
+        if (!ammo.isEmpty()) {
             data["ammo"] = ammo.getCellRef().getRefId().serializeText();
+        }
         data["type"] = attackType;
         data["strength"] = attackStrength;
         data["windUp"] = attackWindUp;
@@ -710,8 +764,9 @@ void LuaManager::objectAddedToScene(const MWWorld::Ptr& ptr) {
             mQueuedAutoStartedScripts.push_back(localScripts->getWeakPointer());
         }
     }
-    if (localScripts)
+    if (localScripts) {
         insertActive(mActiveLocalScripts, localScripts->getWeakPointer());
+    }
 }
 
 void LuaManager::objectRemovedFromScene(const MWWorld::Ptr& ptr) {
@@ -719,10 +774,12 @@ void LuaManager::objectRemovedFromScene(const MWWorld::Ptr& ptr) {
     LocalScripts* localScripts = ptr.getRefData().getLuaScripts();
     if (localScripts) {
         const auto it = findActive(mActiveLocalScripts, localScripts);
-        if (it != mActiveLocalScripts.end() && *(*it) == localScripts)
+        if (it != mActiveLocalScripts.end() && *(*it) == localScripts) {
             mActiveLocalScripts.erase(it);
-        if (!MWBase::Environment::get().getWorldModel()->getPtr(getId(ptr)).isEmpty())
+        }
+        if (!MWBase::Environment::get().getWorldModel()->getPtr(getId(ptr)).isEmpty()) {
             mEngineEvents.addToQueue(EngineEvents::OnInactive{ getId(ptr) });
+        }
     }
 }
 
@@ -736,8 +793,9 @@ void LuaManager::inputEvent(const InputEvent& event) {
 
 MWBase::LuaManager::ActorControls* LuaManager::getActorControls(const MWWorld::Ptr& ptr) const {
     LocalScripts* localScripts = ptr.getRefData().getLuaScripts();
-    if (!localScripts)
+    if (!localScripts) {
         return nullptr;
+    }
     return localScripts->getActorControls();
 }
 
@@ -759,20 +817,23 @@ LocalScripts* LuaManager::createLocalScripts(
     assert(mInitialized);
     std::shared_ptr<LocalScripts> scripts;
     const std::uint32_t type = getLiveCellRefType(ptr.mRef);
-    if (type == ESM::REC_STAT)
+    if (type == ESM::REC_STAT) {
         throw std::runtime_error("Lua scripts on static objects are not allowed");
-    else if (type == ESM::REC_INTERNAL_PLAYER) {
+    } else if (type == ESM::REC_INTERNAL_PLAYER) {
         scripts = std::make_shared<PlayerScripts>(&mLua, LObject(getId(ptr)));
         scripts->setAutoStartConf(mConfiguration.getPlayerConf());
-        for (const auto& [name, package] : mPlayerPackages)
+        for (const auto& [name, package] : mPlayerPackages) {
             scripts->addPackage(name, package);
+        }
     } else {
         scripts = std::make_shared<LocalScripts>(&mLua, LObject(getId(ptr)), &mScriptTracker);
-        if (!autoStartConf.has_value())
+        if (!autoStartConf.has_value()) {
             autoStartConf = mConfiguration.getLocalConf(type, ptr.getCellRef().getRefId(), getId(ptr));
+        }
         scripts->setAutoStartConf(std::move(*autoStartConf));
-        for (const auto& [name, package] : mLocalPackages)
+        for (const auto& [name, package] : mLocalPackages) {
             scripts->addPackage(name, package);
+        }
     }
     scripts->setSerializer(mLocalSerializer.get());
 
@@ -796,15 +857,17 @@ void LuaManager::write(ESM::ESMWriter& writer, Loading::Listener& progress) {
 }
 
 void LuaManager::readRecord(ESM::ESMReader& reader, std::uint32_t type) {
-    if (type != ESM::REC_LUAM)
+    if (type != ESM::REC_LUAM) {
         throw std::runtime_error("ESM::REC_LUAM is expected");
+    }
 
     double simulationTime = NAN;
     reader.getHNT(simulationTime, "LUAW");
     MWBase::Environment::get().getWorld()->getTimeManager()->setSimulationTime(simulationTime);
     ESM::FormId lastGenerated = reader.getFormId(true);
-    if (lastGenerated.hasContentFile())
+    if (lastGenerated.hasContentFile()) {
         throw std::runtime_error("Last generated RefNum is invalid");
+    }
     MWBase::Environment::get().getWorldModel()->setLastGeneratedRefNum(lastGenerated);
 
     mConfiguration.read(reader);
@@ -824,16 +887,18 @@ void LuaManager::readRecord(ESM::ESMReader& reader, std::uint32_t type) {
 }
 
 void LuaManager::saveLocalScripts(const MWWorld::Ptr& ptr, ESM::LuaScripts& data) {
-    if (ptr.getRefData().getLuaScripts())
+    if (ptr.getRefData().getLuaScripts()) {
         ptr.getRefData().getLuaScripts()->save(data);
-    else
+    } else {
         data.mScripts.clear();
+    }
 }
 
 void LuaManager::loadLocalScripts(const MWWorld::Ptr& ptr, const ESM::LuaScripts& data) {
     if (data.mScripts.empty()) {
-        if (ptr.getRefData().getLuaScripts())
+        if (ptr.getRefData().getLuaScripts()) {
             ptr.getRefData().setLuaScripts(nullptr);
+        }
         return;
     }
 
@@ -853,8 +918,9 @@ void LuaManager::reloadAllScriptsImpl() {
     LuaUi::clearSettings();
     MWBase::Environment::get().getWindowManager()->setConsoleMode("");
     MWBase::Environment::get().getL10nManager()->dropCache();
-    for (const std::string& name : mUiResourceManager.cursorNames())
+    for (const std::string& name : mUiResourceManager.cursorNames()) {
         MWBase::Environment::get().getWindowManager()->removeLuaCursor(name);
+    }
     mUiResourceManager.clear();
     mLua.dropScriptCache();
     mInputActions.clear(true);
@@ -872,8 +938,9 @@ void LuaManager::reloadAllScriptsImpl() {
 
     for (const auto& [id, ptr] : MWBase::Environment::get().getWorldModel()->getPtrRegistryView()) {
         LocalScripts* scripts = ptr.getRefData().getLuaScripts();
-        if (scripts == nullptr)
+        if (scripts == nullptr) {
             continue;
+        }
         scripts->setSavedDataDeserializer(mLocalSerializer.get());
         ESM::LuaScripts data;
         scripts->save(data);
@@ -890,14 +957,16 @@ void LuaManager::reloadAllScriptsImpl() {
 
     for (const auto& [id, ptr] : MWBase::Environment::get().getWorldModel()->getPtrRegistryView()) {
         LocalScripts* scripts = ptr.getRefData().getLuaScripts();
-        if (scripts == nullptr)
+        if (scripts == nullptr) {
             continue;
+        }
         scripts->load(localData[id]);
     }
 
     for (const LuaUtil::ScriptsContainerWeakPtr& ptr : mActiveLocalScripts) {
-        if (LocalScripts* scripts = asLocal(ptr))
+        if (LocalScripts* scripts = asLocal(ptr)) {
             scripts->setActive(true);
+        }
     }
 
     if (mGlobalScriptsStarted) {
@@ -908,27 +977,32 @@ void LuaManager::reloadAllScriptsImpl() {
 void LuaManager::handleConsoleCommand(
     const std::string& consoleMode, const std::string& command, const MWWorld::Ptr& selectedPtr) {
     PlayerScripts* playerScripts = nullptr;
-    if (!mPlayer.isEmpty())
+    if (!mPlayer.isEmpty()) {
         playerScripts = dynamic_cast<PlayerScripts*>(mPlayer.getRefData().getLuaScripts());
+    }
     bool processed = mMenuScripts.consoleCommand(consoleMode, command);
     if (playerScripts) {
         sol::object selected = sol::nil;
-        if (!selectedPtr.isEmpty())
+        if (!selectedPtr.isEmpty()) {
             mLua.protectedCall(
                 [&](LuaUtil::LuaView& view) { selected = sol::make_object(view.sol(), LObject(getId(selectedPtr))); });
-        if (playerScripts->consoleCommand(consoleMode, command, selected))
+        }
+        if (playerScripts->consoleCommand(consoleMode, command, selected)) {
             processed = true;
+        }
     }
-    if (!processed)
+    if (!processed) {
         MWBase::Environment::get().getWindowManager()->printToConsole(
             "No Lua handlers for console\n", MWBase::WindowManager::sConsoleColor_Error);
+    }
 }
 
 LuaManager::DelayedAction::DelayedAction(LuaUtil::LuaState* state, std::function<void()> fn, std::string_view name)
     : mFn(std::move(fn))
     , mName(name) {
-    if (Settings::lua().mLuaDebug)
+    if (Settings::lua().mLuaDebug) {
         mCallerTraceback = state->debugTraceback();
+    }
 }
 
 void LuaManager::DelayedAction::apply() const {
@@ -937,16 +1011,18 @@ void LuaManager::DelayedAction::apply() const {
     } catch (const std::exception& e) {
         Log(Debug::Error) << "Error in DelayedAction " << mName << ": " << e.what();
 
-        if (mCallerTraceback.empty())
+        if (mCallerTraceback.empty()) {
             Log(Debug::Error) << "Set 'lua debug=true' in settings.cfg to enable action tracebacks";
-        else
+        } else {
             Log(Debug::Error) << "Caller " << mCallerTraceback;
+        }
     }
 }
 
 void LuaManager::addAction(std::function<void()> action, std::string_view name) {
-    if (mApplyingDelayedActions)
+    if (mApplyingDelayedActions) {
         throw std::runtime_error("DelayedAction is not allowed to create another DelayedAction");
+    }
     mActionQueue.emplace_back(&mLua, std::move(action), name);
 }
 
@@ -959,8 +1035,9 @@ void LuaManager::reportStats(std::uint32_t frameNumber, Misc::FrameStats& stats)
 }
 
 std::string LuaManager::formatResourceUsageStats() const {
-    if (!LuaUtil::LuaState::isProfilerEnabled())
+    if (!LuaUtil::LuaState::isProfilerEnabled()) {
         return "Lua profiler is disabled";
+    }
 
     std::stringstream out;
 
@@ -970,14 +1047,15 @@ std::string LuaManager::formatResourceUsageStats() const {
     auto outMemSize = [&](std::size_t bytes) {
         constexpr std::size_t limit = 10000;
         out << std::right << std::setw(valueW - 3);
-        if (bytes < limit)
+        if (bytes < limit) {
             out << bytes << " B ";
-        else if (bytes < limit * 1024)
+        } else if (bytes < limit * 1024) {
             out << (bytes / 1024) << " KB";
-        else if (bytes < limit * 1024 * 1024)
+        } else if (bytes < limit * 1024 * 1024) {
             out << (bytes / (1024 * 1024)) << " MB";
-        else
+        } else {
             out << (bytes / (1024 * 1024 * 1024)) << " GB";
+        }
     };
 
     const std::uint64_t smallAllocSize = Settings::lua().mSmallAllocMaxSize;
@@ -1000,8 +1078,9 @@ std::string LuaManager::formatResourceUsageStats() const {
     std::vector<Stats> activeStats;
     mGlobalScripts.collectStats(activeStats);
     for (const LuaUtil::ScriptsContainerWeakPtr& ptr : mActiveLocalScripts) {
-        if (LocalScripts* scripts = asLocal(ptr))
+        if (LocalScripts* scripts = asLocal(ptr)) {
             scripts->collectStats(activeStats);
+        }
     }
 
     std::vector<Stats> selectedStats;
@@ -1009,11 +1088,13 @@ std::string LuaManager::formatResourceUsageStats() const {
     LocalScripts* selectedScripts = nullptr;
     if (!selectedPtr.isEmpty()) {
         selectedScripts = selectedPtr.getRefData().getLuaScripts();
-        if (selectedScripts)
+        if (selectedScripts) {
             selectedScripts->collectStats(selectedStats);
+        }
         out << "Profiled object (selected in the in-game console): " << selectedPtr.toString() << "\n";
-    } else
+    } else {
         out << "No selected object. Use the in-game console to select an object for detailed profile.\n";
+    }
     out << "\n";
 
     out << "Legend\n";
@@ -1047,23 +1128,24 @@ std::string LuaManager::formatResourceUsageStats() const {
 
         out << std::left;
         out << " " << std::setw(nameW) << mConfiguration[i].mScriptPath.value();
-        if (mConfiguration[i].mScriptPath.value().size() > nameW)
+        if (mConfiguration[i].mScriptPath.value().size() > nameW) {
             out << "\n " << std::setw(nameW) << ""; // if path is too long, break line
+        }
         out << std::right;
         out << std::setw(valueW) << static_cast<std::int64_t>(activeStats[i].mAvgInstructionCount);
         outMemSize(static_cast<std::size_t>(activeStats[i].mMemoryUsage));
         outMemSize(mLua.getMemoryUsageByScriptIndex(static_cast<std::uint32_t>(i))
             - static_cast<std::uint64_t>(activeStats[i].mMemoryUsage));
 
-        if (isGlobal)
+        if (isGlobal) {
             out << std::setw(valueW * 2) << "NA (global script)";
-        else if (isMenu && (!selectedScripts || !selectedScripts->hasScript(static_cast<std::int32_t>(i))))
+        } else if (isMenu && (!selectedScripts || !selectedScripts->hasScript(static_cast<std::int32_t>(i)))) {
             out << std::setw(valueW * 2) << "NA (menu script)";
-        else if (selectedPtr.isEmpty())
+        } else if (selectedPtr.isEmpty()) {
             out << std::setw(valueW * 2) << "NA (not selected) ";
-        else if (!selectedScripts || !selectedScripts->hasScript(static_cast<std::int32_t>(i)))
+        } else if (!selectedScripts || !selectedScripts->hasScript(static_cast<std::int32_t>(i))) {
             out << std::setw(valueW * 2) << "NA";
-        else {
+        } else {
             out << std::setw(valueW) << static_cast<std::int64_t>(selectedStats[i].mAvgInstructionCount);
             outMemSize(static_cast<std::size_t>(selectedStats[i].mMemoryUsage));
         }

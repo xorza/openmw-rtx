@@ -30,9 +30,10 @@ struct AddSpan : AddContent
         MWGui::BookTypesetter::Style* style = mBodyStyle;
 
         const MWGui::TextColours& textColours = MWBase::Environment::get().getWindowManager()->getTextColours();
-        if (topic)
+        if (topic) {
             style = mTypesetter->createHotStyle(mBodyStyle, textColours.journalLink, textColours.journalLinkOver,
                 textColours.journalLinkPressed, reinterpret_cast<MWGui::TypesetBook::InteractiveId>(topic));
+        }
 
         mTypesetter->write(style, begin, end);
     }
@@ -221,8 +222,9 @@ std::shared_ptr<BookTypesetter> JournalBooks::createLatinJournalIndex() {
         BookTypesetter::Style* style = typesetter->createHotStyle(body, textColours.journalTopic,
             textColours.journalTopicOver, textColours.journalTopicPressed, static_cast<Utf8Stream::UnicodeChar>(ch));
 
-        if (i == 13)
+        if (i == 13) {
             typesetter->sectionBreak();
+        }
 
         typesetter->write(style, buffer);
         typesetter->lineBreak();
@@ -266,11 +268,13 @@ std::shared_ptr<BookTypesetter> JournalBooks::createCyrillicJournalIndex() {
         ch[1]++;
 
         // Words can not be started with these characters
-        if (i == 26 || i == 28)
+        if (i == 26 || i == 28) {
             continue;
+        }
 
-        if (i % sectionBreak == 0)
+        if (i % sectionBreak == 0) {
             typesetter->sectionBreak();
+        }
 
         typesetter->write(style, buffer);
         typesetter->lineBreak();

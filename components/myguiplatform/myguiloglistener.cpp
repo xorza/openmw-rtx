@@ -9,18 +9,21 @@ namespace MyGUIPlatform
 {
 void CustomLogListener::open() {
     mStream.open(mFileName, std::ios_base::out);
-    if (!mStream.is_open())
+    if (!mStream.is_open()) {
         Log(Debug::Error) << "Unable to create MyGUI log with path " << mFileName;
+    }
 }
 
 void CustomLogListener::close() {
-    if (mStream.is_open())
+    if (mStream.is_open()) {
         mStream.close();
+    }
 }
 
 void CustomLogListener::flush() {
-    if (mStream.is_open())
+    if (mStream.is_open()) {
         mStream.flush();
+    }
 }
 
 void CustomLogListener::log(std::string_view section, MyGUI::LogLevel level, const tm* time, std::string_view message,

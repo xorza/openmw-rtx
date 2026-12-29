@@ -106,8 +106,9 @@ std::string genBigScript() {
     std::stringstream buf;
     buf << "return function()\n";
     buf << "  x = {}\n";
-    for (std::int32_t i = 0; i < 1000; ++i)
+    for (std::int32_t i = 0; i < 1000; ++i) {
         buf << "  x[" << i * 2 << "] = " << i << "\n";
+    }
     buf << "  return x\n";
     buf << "end\n";
     return buf.str();
@@ -159,8 +160,9 @@ TEST_F(LuaStateTest, OnlyTheHostSeedsMathRandom) {
     const auto draws = [&] {
         std::vector<std::int32_t> drawn;
         drawn.reserve(3);
-        for (std::int32_t i = 0; i < 3; ++i)
+        for (std::int32_t i = 0; i < 3; ++i) {
             drawn.push_back(LuaUtil::call(script["draw"]).get<std::int32_t>());
+        }
         return drawn;
     };
 
@@ -318,8 +320,9 @@ TEST_F(LuaStateTest, GetLuaVersion) {
 
 TEST_F(LuaStateTest, RemovedScriptsGarbageCollecting) {
     auto getMem = [&] {
-        for (std::int32_t i = 0; i < 5; ++i)
+        for (std::int32_t i = 0; i < 5; ++i) {
             lua_gc(mLua.unsafeState(), LUA_GCCOLLECT, 0);
+        }
         return mLua.getTotalMemoryUsage();
     };
     std::int64_t memWithScript = 0;
@@ -328,8 +331,9 @@ TEST_F(LuaStateTest, RemovedScriptsGarbageCollecting) {
         sol::object s = mLua.runInNewSandbox(path);
         memWithScript = static_cast<std::int64_t>(getMem());
     }
-    for (std::int32_t i = 0; i < 100; ++i) // run many times to make small memory leaks visible
+    for (std::int32_t i = 0; i < 100; ++i) { // run many times to make small memory leaks visible
         mLua.runInNewSandbox(path);
+    }
     auto memWithoutScript = static_cast<std::int64_t>(getMem());
     // At this moment all instances of the script should be garbage-collected.
     EXPECT_LT(memWithoutScript, memWithScript);

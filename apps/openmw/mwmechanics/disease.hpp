@@ -23,8 +23,9 @@ namespace MWMechanics
 /// @param actor The actor that will potentially catch diseases. Actors cannot catch diseases from the player.
 /// @param carrier The disease carrier.
 inline void diseaseContact(const MWWorld::Ptr& actor, const MWWorld::Ptr& carrier) {
-    if (!carrier.getClass().isActor() || carrier == getPlayer())
+    if (!carrier.getClass().isActor() || carrier == getPlayer()) {
         return;
+    }
 
     float fDiseaseXferChance = MWBase::Environment::get()
                                    .getESMStore()
@@ -36,27 +37,29 @@ inline void diseaseContact(const MWWorld::Ptr& actor, const MWWorld::Ptr& carrie
 
     Spells& spells = carrier.getClass().getCreatureStats(carrier).getSpells();
     for (const ESM::Spell* spell : spells) {
-        if (actor.getClass().getCreatureStats(actor).getSpells().hasSpell(spell->mId))
+        if (actor.getClass().getCreatureStats(actor).getSpells().hasSpell(spell->mId)) {
             continue;
+        }
 
         float resist = 0.f;
-        if (Spells::hasCorprusEffect(spell))
+        if (Spells::hasCorprusEffect(spell)) {
             resist = 1.f
                 - 0.01f
                     * (actorEffects.getOrDefault(ESM::MagicEffect::ResistCorprusDisease).getMagnitude()
                         - actorEffects.getOrDefault(ESM::MagicEffect::WeaknessToCorprusDisease).getMagnitude());
-        else if (spell->mData.mType == ESM::Spell::ST_Disease)
+        } else if (spell->mData.mType == ESM::Spell::ST_Disease) {
             resist = 1.f
                 - 0.01f
                     * (actorEffects.getOrDefault(ESM::MagicEffect::ResistCommonDisease).getMagnitude()
                         - actorEffects.getOrDefault(ESM::MagicEffect::WeaknessToCommonDisease).getMagnitude());
-        else if (spell->mData.mType == ESM::Spell::ST_Blight)
+        } else if (spell->mData.mType == ESM::Spell::ST_Blight) {
             resist = 1.f
                 - 0.01f
                     * (actorEffects.getOrDefault(ESM::MagicEffect::ResistBlightDisease).getMagnitude()
                         - actorEffects.getOrDefault(ESM::MagicEffect::WeaknessToBlightDisease).getMagnitude());
-        else
+        } else {
             continue;
+        }
 
         auto x = static_cast<std::int32_t>(fDiseaseXferChance * 100 * resist);
         auto& prng = MWBase::Environment::get().getWorld()->getPrng();

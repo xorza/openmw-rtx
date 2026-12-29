@@ -60,16 +60,19 @@ Result<void, IoError> read(const std::filesystem::path& path, const Sink sink, c
     const UniqueHold<FileHandle> file(
         CreateFileW(path.c_str(), GENERIC_READ, FILE_SHARE_READ | FILE_SHARE_WRITE | FILE_SHARE_DELETE, nullptr,
             OPEN_EXISTING, FILE_ATTRIBUTE_NORMAL, nullptr));
-    if (!file.isOpen())
+    if (!file.isOpen()) {
         return lastError();
+    }
 
     LARGE_INTEGER size{};
-    if (!GetFileSizeEx(file.get(), &size))
+    if (!GetFileSizeEx(file.get(), &size)) {
         return lastError();
+    }
 
     const auto stated = static_cast<std::size_t>(std::max<LONGLONG>(size.QuadPart, 0));
-    if (stated > most)
+    if (stated > most) {
         return tooLarge();
+    }
 
     // Sized to what the system states and one more, so a file that ends where it said is read to
     // its end by one read past it; grown by half where it runs on.
@@ -84,13 +87,16 @@ Result<void, IoError> read(const std::filesystem::path& path, const Sink sink, c
 
         DWORD got = 0;
         const auto asked = static_cast<DWORD>(std::min(capacity - filled, sMostAtOnce));
-        if (!ReadFile(file.get(), data + filled, asked, &got, nullptr))
+        if (!ReadFile(file.get(), data + filled, asked, &got, nullptr)) {
             return lastError();
-        if (got == 0)
+        }
+        if (got == 0) {
             break;
+        }
         filled += got;
-        if (filled > most)
+        if (filled > most) {
             return tooLarge();
+        }
     }
 
     sink.mGrow(sink.mBuffer, filled);
@@ -102,26 +108,31 @@ Result<void, IoError> create(const std::filesystem::path& path, const std::span<
     // A replaced file's permissions are its folder's on Windows, which the rename keeps.
     const HANDLE handle
         = CreateFileW(path.c_str(), GENERIC_WRITE, 0, nullptr, CREATE_NEW, FILE_ATTRIBUTE_NORMAL, nullptr);
-    if (handle == INVALID_HANDLE_VALUE)
+    if (handle == INVALID_HANDLE_VALUE) {
         return lastError();
+    }
 
     const auto writeAll = [&]() -> Result<void, IoError> {
-        for (std::span<const std::byte> part : parts)
+        for (std::span<const std::byte> part : parts) {
             while (!part.empty()) {
                 DWORD written = 0;
                 const auto asked = static_cast<DWORD>(std::min(part.size(), sMostAtOnce));
-                if (!WriteFile(handle, part.data(), asked, &written, nullptr))
+                if (!WriteFile(handle, part.data(), asked, &written, nullptr)) {
                     return lastError();
+                }
                 part = part.subspan(written);
             }
-        if (synced && !FlushFileBuffers(handle))
+        }
+        if (synced && !FlushFileBuffers(handle)) {
             return lastError();
+        }
         return {};
     };
 
     Result<void, IoError> written = writeAll();
-    if (!CloseHandle(handle) && written.isOk())
+    if (!CloseHandle(handle) && written.isOk()) {
         written = lastError();
+    }
     return written;
 }
 
@@ -130,13 +141,15 @@ Result<void, IoError> replace(const std::filesystem::path& from, const std::file
     // which is what a folder's sync gives on POSIX, and Windows has no folder sync.
     const DWORD flags = MOVEFILE_REPLACE_EXISTING | (synced ? MOVEFILE_WRITE_THROUGH : 0);
     for (std::int32_t tried = 1;; ++tried) {
-        if (MoveFileExW(from.c_str(), to.c_str(), flags))
+        if (MoveFileExW(from.c_str(), to.c_str(), flags)) {
             return {};
+        }
 
         const DWORD code = GetLastError();
         const bool held = code == ERROR_ACCESS_DENIED || code == ERROR_SHARING_VIOLATION;
-        if (!held || tried == sReplaceTries)
+        if (!held || tried == sReplaceTries) {
             return Err<IoError>{ errorOf(code) };
+        }
         Sleep(sReplaceWaitMs);
     }
 }

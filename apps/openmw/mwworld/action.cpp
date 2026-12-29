@@ -31,18 +31,19 @@ void MWWorld::Action::execute(const Ptr& actor, bool noSound) {
             envType = MWSound::PlayMode::NoEnv;
         }
 
-        if (mKeepSound && actor == MWMechanics::getPlayer())
+        if (mKeepSound && actor == MWMechanics::getPlayer()) {
             MWBase::Environment::get().getSoundManager()->playSound(
                 mSoundId, 1.0, 1.0, MWSound::Type::Sfx, envType, mSoundOffset);
-        else {
+        } else {
             bool local = mTarget.isEmpty() || !mTarget.isInCell(); // no usable target
-            if (mKeepSound)
+            if (mKeepSound) {
                 MWBase::Environment::get().getSoundManager()->playSound3D(
                     Misc::Convert::toGlm((local ? actor : mTarget).getRefData().getPosition().asVec3()), mSoundId, 1.0,
                     1.0, MWSound::Type::Sfx, envType, mSoundOffset);
-            else
+            } else {
                 MWBase::Environment::get().getSoundManager()->playSound3D(
                     local ? actor : mTarget, mSoundId, 1.0, 1.0, MWSound::Type::Sfx, envType, mSoundOffset);
+            }
         }
     }
 

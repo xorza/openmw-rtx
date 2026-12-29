@@ -66,10 +66,11 @@ Buffer uploadTwiddles(const Device& device) {
 /// What a capture calls one of a cascade's objects, or nothing where no build names any:
 /// the formatting is a trip to the heap for a name that goes nowhere.
 std::string tileName([[maybe_unused]] std::string_view what, [[maybe_unused]] std::size_t cascade) {
-    if constexpr (sDebugNames)
+    if constexpr (sDebugNames) {
         return std::format("wave {} {}", what, cascade);
-    else
+    } else {
         return {};
+    }
 }
 } // namespace
 
@@ -158,8 +159,9 @@ void WavePass::record(VkCommandBuffer commands, const osg::Vec2f& seconds, GpuTi
     }
 
     Barriers opened(commands);
-    for (const Image* image : images)
+    for (const Image* image : images) {
         image->addTransition(opened, Use::sUndefined, Use::sComputeWrite);
+    }
     opened.flush();
 
     // Two dispatches a cascade and one barrier between them: the rows form the spectrum where they transform it, a

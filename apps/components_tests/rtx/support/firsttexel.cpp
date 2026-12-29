@@ -24,19 +24,22 @@ Texel firstTexelOf(const TextureFormat format, const std::span<const std::byte> 
         std::array<std::uint8_t, 64> block{};
         rgbcx::unpack_bc1(bytes.data(), block.data());
         std::memcpy(texel.data(), block.data(), texel.size());
-    } else
+    } else {
         std::memcpy(texel.data(), bytes.data(), texel.size());
+    }
     return texel;
 }
 
 ::testing::AssertionResult isNear(const Texel& got, const Texel& want, const std::int32_t step) {
-    for (std::size_t channel = 0; channel < got.size(); ++channel)
-        if (std::abs(static_cast<std::int32_t>(got[channel]) - static_cast<std::int32_t>(want[channel])) > step)
+    for (std::size_t channel = 0; channel < got.size(); ++channel) {
+        if (std::abs(static_cast<std::int32_t>(got[channel]) - static_cast<std::int32_t>(want[channel])) > step) {
             return ::testing::AssertionFailure()
                 << "channel " << channel << " is " << static_cast<std::int32_t>(got[channel]) << " where "
                 << static_cast<std::int32_t>(want[channel]) << " was asked, within " << step << " ("
                 << static_cast<std::int32_t>(got[0]) << ", " << static_cast<std::int32_t>(got[1]) << ", "
                 << static_cast<std::int32_t>(got[2]) << ", " << static_cast<std::int32_t>(got[3]) << ")";
+        }
+    }
     return ::testing::AssertionSuccess();
 }
 } // namespace Rtx::Testing

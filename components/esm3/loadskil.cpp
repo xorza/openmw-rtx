@@ -51,15 +51,17 @@ struct EsmSKDTstruct
 void toBinary(const Skill::SKDTstruct& src, EsmSKDTstruct& dst) {
     dst.mAttribute = ESM::Attribute::refIdToIndex(src.mAttribute);
     dst.mSpecialization = src.mSpecialization;
-    for (std::size_t i = 0; i < std::size(dst.mUseValue); ++i)
+    for (std::size_t i = 0; i < std::size(dst.mUseValue); ++i) {
         dst.mUseValue[i] = src.mUseValue[i];
+    }
 }
 
 void fromBinary(const EsmSKDTstruct& src, Skill::SKDTstruct& dst) {
     dst.mAttribute = ESM::Attribute::indexToRefId(src.mAttribute);
     dst.mSpecialization = src.mSpecialization;
-    for (std::size_t i = 0; i < std::size(dst.mUseValue); ++i)
+    for (std::size_t i = 0; i < std::size(dst.mUseValue); ++i) {
         dst.mUseValue[i] = src.mUseValue[i];
+    }
 }
 
 template <Misc::SameAsWithoutCvref<EsmSKDTstruct> T>
@@ -96,12 +98,14 @@ void Skill::load(ESMReader& esm, bool& isDeleted) {
                 esm.fail("Unknown subrecord");
         }
     }
-    if (!hasIndex)
+    if (!hasIndex) {
         esm.fail("Missing INDX");
-    else if (index < 0 || index >= Length)
+    } else if (index < 0 || index >= Length) {
         esm.fail("Invalid INDX");
-    if (!hasData)
+    }
+    if (!hasData) {
         esm.fail("Missing SKDT");
+    }
 
     mId = indexToRefId(index);
 }
@@ -153,15 +157,17 @@ static const RefId sSkills[Skill::Length] = {
 };
 
 RefId Skill::indexToRefId(std::int32_t index) {
-    if (index < 0 || index >= Length)
+    if (index < 0 || index >= Length) {
         return RefId();
+    }
     return sSkills[index];
 }
 
 std::int32_t Skill::refIdToIndex(RefId id) {
     for (std::int32_t i = 0; i < Length; ++i) {
-        if (sSkills[i] == id)
+        if (sSkills[i] == id) {
             return i;
+        }
     }
     return -1;
 }
@@ -176,15 +182,17 @@ const std::array<RefId, MagicSchool::Length> sMagicSchools = {
 };
 
 RefId MagicSchool::indexToSkillRefId(std::int32_t index) {
-    if (index < 0 || index >= Length)
+    if (index < 0 || index >= Length) {
         return {};
+    }
     return sMagicSchools[static_cast<std::size_t>(index)];
 }
 
 std::int32_t MagicSchool::skillRefIdToIndex(RefId id) {
     for (std::size_t i = 0; i < sMagicSchools.size(); ++i) {
-        if (id == sMagicSchools[i])
+        if (id == sMagicSchools[i]) {
             return static_cast<std::int32_t>(i);
+        }
     }
     return -1;
 }

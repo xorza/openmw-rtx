@@ -84,10 +84,11 @@ class EditNumber : public EditBase, public MyGUI::Widget
 public:
     void setValue(T value) {
         mValue = value;
-        if constexpr (std::is_floating_point_v<T>)
+        if constexpr (std::is_floating_point_v<T>) {
             mValueLabel->setCaption(std::format("{:.3f}", mValue));
-        else
+        } else {
             mValueLabel->setCaption(std::to_string(mValue));
+        }
 
         float range = 0.f;
         float min = 0.f;
@@ -111,19 +112,21 @@ public:
     void setValueFromUniform() override {
         T value;
 
-        if constexpr (std::is_fundamental_v<UType>)
+        if constexpr (std::is_fundamental_v<UType>) {
             value = mUniform->template getValue<UType>();
-        else
+        } else {
             value = mUniform->template getValue<UType>().ptr()[mIndex];
+        }
 
         setValue(value);
     }
 
     void toDefault() override {
-        if constexpr (std::is_fundamental_v<UType>)
+        if constexpr (std::is_fundamental_v<UType>) {
             setValue(mUniform->template getDefault<UType>());
-        else
+        } else {
             setValue(mUniform->template getDefault<UType>().ptr()[mIndex]);
+        }
     }
 
 private:
@@ -145,16 +148,18 @@ private:
     }
 
     void notifyMouseWheel(MyGUI::Widget* /*sender*/, std::int32_t rel) {
-        if (rel > 0)
+        if (rel > 0) {
             increment(static_cast<T>(mUniform->mStep));
-        else
+        } else {
             increment(static_cast<T>(-mUniform->mStep));
+        }
     }
 
     void notifyMouseButtonDragged(
         MyGUI::Widget* /*sender*/, std::int32_t left, std::int32_t top, MyGUI::MouseButton id) {
-        if (id != MyGUI::MouseButton::Left)
+        if (id != MyGUI::MouseButton::Left) {
             return;
+        }
 
         std::int32_t delta = left - mLastPointerX;
 
@@ -164,42 +169,47 @@ private:
             MyGUI::InputManager::getInstance().isShiftPressed() ? mUniform->mStep / scaling : mUniform->mStep);
 
         if (step == 0) {
-            if constexpr (std::is_integral_v<T>)
+            if constexpr (std::is_integral_v<T>) {
                 step = 1;
-            else
+            } else {
                 step = static_cast<T>(mUniform->mStep);
+            }
         }
 
-        if (delta > 0)
+        if (delta > 0) {
             increment(step);
-        else if (delta < 0)
+        } else if (delta < 0) {
             increment(-step);
+        }
 
         mLastPointerX = left;
     }
 
     void notifyMouseButtonPressed(
         MyGUI::Widget* /*sender*/, std::int32_t left, std::int32_t top, MyGUI::MouseButton id) {
-        if (id != MyGUI::MouseButton::Left)
+        if (id != MyGUI::MouseButton::Left) {
             return;
+        }
 
         mLastPointerX = left;
     }
 
     void increment(T step) {
-        if constexpr (std::is_fundamental_v<UType>)
+        if constexpr (std::is_fundamental_v<UType>) {
             setValue(std::clamp<T>(mUniform->template getValue<UType>() + step, mUniform->template getMin<UType>(),
                 mUniform->template getMax<T>()));
-        else
+        } else {
             setValue(std::clamp<T>(mUniform->template getValue<UType>().ptr()[mIndex] + step,
                 mUniform->template getMin<UType>().ptr()[mIndex], mUniform->template getMax<UType>().ptr()[mIndex]));
+        }
     }
 
     void notifyButtonClicked(MyGUI::Widget* sender) {
-        if (sender == mButtonDecrease)
+        if (sender == mButtonDecrease) {
             increment(static_cast<T>(-mUniform->mStep));
-        else if (sender == mButtonIncrease)
+        } else if (sender == mButtonIncrease) {
             increment(static_cast<T>(mUniform->mStep));
+        }
     }
 
     MyGUI::Button* mButtonDecrease{ nullptr };

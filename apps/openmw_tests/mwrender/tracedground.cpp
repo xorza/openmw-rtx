@@ -37,11 +37,13 @@ TEST(RtxTracedGroundTest, aReferenceIsAwayOnlyInAnotherCellThanItsContentPutsItI
 TEST(RtxTracedGroundTest, anActorsMoveIsNoneTheRingHolds) {
     // As the world hands them over, `MWWorld::ESMStore::find`'s `std::int32_t`.
     const auto asFound = [](const ESM::RecNameInts type) { return static_cast<std::int32_t>(type); };
-    for (const ESM::RecNameInts actor :
-        { ESM::REC_NPC_, ESM::REC_CREA, ESM::REC_LEVC, ESM::REC_NPC_4, ESM::REC_CREA4, ESM::REC_LVLC4, ESM::REC_LVLN4 })
+    for (const ESM::RecNameInts actor : { ESM::REC_NPC_, ESM::REC_CREA, ESM::REC_LEVC, ESM::REC_NPC_4, ESM::REC_CREA4,
+             ESM::REC_LVLC4, ESM::REC_LVLN4 }) {
         EXPECT_FALSE(ringMayHold(asFound(actor))) << actor;
-    for (const ESM::RecNameInts held : { ESM::REC_STAT, ESM::REC_DOOR, ESM::REC_LIGH, ESM::REC_STAT4 })
+    }
+    for (const ESM::RecNameInts held : { ESM::REC_STAT, ESM::REC_DOOR, ESM::REC_LIGH, ESM::REC_STAT4 }) {
         EXPECT_TRUE(ringMayHold(asFound(held))) << held;
+    }
 }
 } // namespace
 } // namespace MWRender

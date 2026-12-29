@@ -24,19 +24,21 @@ bool Compiler::JunkParser::parseName(const std::string& name, const TokenLoc& lo
 }
 
 bool Compiler::JunkParser::parseKeyword(std::int32_t keyword, const TokenLoc& loc, Scanner& scanner) {
-    if (keyword == mIgnoreKeyword)
+    if (keyword == mIgnoreKeyword) {
         reportWarning("Ignoring found junk", loc);
-    else
+    } else {
         scanner.putbackKeyword(keyword, loc);
+    }
 
     return false;
 }
 
 bool Compiler::JunkParser::parseSpecial(std::int32_t code, const TokenLoc& loc, Scanner& scanner) {
-    if (code == Scanner::S_member)
+    if (code == Scanner::S_member) {
         reportWarning("Ignoring found junk", loc);
-    else
+    } else {
         scanner.putbackSpecial(code, loc);
+    }
 
     return false;
 }

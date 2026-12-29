@@ -47,8 +47,9 @@ FramePacer::HoldPlan FramePacer::planHold(const TimePoint now) {
 FramePacer::Duration FramePacer::hold() {
     const TimePoint began = std::chrono::steady_clock::now();
     const HoldPlan plan = planHold(began);
-    if (plan.mWait > Duration::zero())
+    if (plan.mWait > Duration::zero()) {
         SDL_DelayPrecise(static_cast<Uint64>(std::chrono::duration_cast<std::chrono::nanoseconds>(plan.mWait).count()));
+    }
     mLastHold = std::chrono::steady_clock::now() - began;
     return plan.mStood;
 }

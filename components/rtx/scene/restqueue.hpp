@@ -69,14 +69,16 @@ public:
             placeOf(last).mWaitingAt = place.mWaitingAt;
             mWaiting.pop_back();
         } else {
-            if (place.mBefore != sNoRow)
+            if (place.mBefore != sNoRow) {
                 placeOf(place.mBefore).mAfter = place.mAfter;
-            else
+            } else {
                 mFirst = place.mAfter;
-            if (place.mAfter != sNoRow)
+            }
+            if (place.mAfter != sNoRow) {
                 placeOf(place.mAfter).mBefore = place.mBefore;
-            else
+            } else {
                 mLast = place.mBefore;
+            }
         }
         place = RestPlace<I>{};
         assert(mCount > 0 && "a wake where nothing rests");
@@ -92,10 +94,11 @@ public:
             place.mWaitingAt = sNotWaiting;
             place.mBefore = mLast;
             place.mAfter = sNoRow;
-            if (mLast != sNoRow)
+            if (mLast != sNoRow) {
                 placeOf(mLast).mAfter = slot;
-            else
+            } else {
                 mFirst = slot;
+            }
             mLast = slot;
         }
         mWaiting.clear();

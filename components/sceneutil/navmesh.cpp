@@ -26,8 +26,9 @@ float distancePtLine2d(const float* pt, const float* p, const float* q) {
     float dz = pt[2] - p[2];
     float d = pqx * pqx + pqz * pqz;
     float t = pqx * dx + pqz * dz;
-    if (d != 0)
+    if (d != 0) {
         t /= d;
+    }
     dx = p[0] + t * pqx - pt[0];
     dz = p[2] + t * pqz - pt[2];
     return dx * dx + dz * dz;
@@ -44,16 +45,18 @@ void drawPolyBoundaries(
     for (std::int32_t i = 0; i < tile->header->polyCount; ++i) {
         const dtPoly* p = &tile->polys[i];
 
-        if (p->getType() == DT_POLYTYPE_OFFMESH_CONNECTION)
+        if (p->getType() == DT_POLYTYPE_OFFMESH_CONNECTION) {
             continue;
+        }
 
         const dtPolyDetail* pd = &tile->detailMeshes[i];
 
         for (std::int32_t j = 0, nj = static_cast<std::int32_t>(p->vertCount); j < nj; ++j) {
             std::uint32_t c = col;
             if (inner) {
-                if (p->neis[j] == 0)
+                if (p->neis[j] == 0) {
                     continue;
+                }
                 if (p->neis[j] & DT_EXT_LINK) {
                     bool con = false;
                     for (std::uint32_t k = p->firstLink; k != DT_NULL_LINK; k = tile->links[k].next) {
@@ -62,15 +65,18 @@ void drawPolyBoundaries(
                             break;
                         }
                     }
-                    if (con)
+                    if (con) {
                         c = duRGBA(255, 255, 255, 48);
-                    else
+                    } else {
                         c = duRGBA(0, 0, 0, 48);
-                } else
+                    }
+                } else {
                     c = duRGBA(0, 48, 64, 32);
+                }
             } else {
-                if (p->neis[j] != 0)
+                if (p->neis[j] != 0) {
                     continue;
+                }
             }
 
             const float* v0 = &tile->verts[static_cast<std::ptrdiff_t>(p->verts[j] * 3)];
@@ -83,15 +89,17 @@ void drawPolyBoundaries(
                     = &tile->detailTris[(static_cast<std::size_t>(pd->triBase + static_cast<std::uint32_t>(k)) * 4)];
                 const float* tv[3];
                 for (std::int32_t m = 0; m < 3; ++m) {
-                    if (t[m] < p->vertCount)
+                    if (t[m] < p->vertCount) {
                         tv[m] = &tile->verts[static_cast<std::ptrdiff_t>(p->verts[t[m]] * 3)];
-                    else
+                    } else {
                         tv[m]
                             = &tile->detailVerts[(static_cast<std::size_t>(pd->vertBase + (t[m] - p->vertCount)) * 3)];
+                    }
                 }
                 for (std::int32_t m = 0, n = 2; m < 3; n = m++) {
-                    if ((dtGetDetailTriEdgeFlags(t[3], n) & DT_DETAIL_EDGE_BOUNDARY) == 0)
+                    if ((dtGetDetailTriEdgeFlags(t[3], n) & DT_DETAIL_EDGE_BOUNDARY) == 0) {
                         continue;
+                    }
 
                     if (distancePtLine2d(tv[n], v0, v1) < thr && distancePtLine2d(tv[m], v0, v1) < thr) {
                         dd->vertex(tv[n], c);
@@ -105,12 +113,15 @@ void drawPolyBoundaries(
 }
 
 float getHeat(std::uint32_t salt, std::uint32_t minSalt, std::uint32_t maxSalt) {
-    if (salt < minSalt)
+    if (salt < minSalt) {
         return 0;
-    if (salt > maxSalt)
+    }
+    if (salt > maxSalt) {
         return 1;
-    if (maxSalt <= minSalt)
+    }
+    if (maxSalt <= minSalt) {
         return 0.5;
+    }
     return static_cast<float>(salt - minSalt) / static_cast<float>(maxSalt - minSalt);
 }
 
@@ -121,12 +132,15 @@ std::int32_t getRgbaComponent(float v, std::int32_t base) {
 std::uint32_t heatToColor(float heat, std::int32_t alpha) {
     constexpr std::int32_t min = 100;
     constexpr std::int32_t max = 200;
-    if (heat < 0.25f)
+    if (heat < 0.25f) {
         return duRGBA(min, min + getRgbaComponent(4 * heat, max - min), max, alpha);
-    if (heat < 0.5f)
+    }
+    if (heat < 0.5f) {
         return duRGBA(min, max, min + getRgbaComponent(1 - 4 * (heat - 0.5f), max - min), alpha);
-    if (heat < 0.75f)
+    }
+    if (heat < 0.75f) {
         return duRGBA(min + getRgbaComponent(4 * (heat - 0.5f), max - min), max, min, alpha);
+    }
     return duRGBA(max, min + getRgbaComponent(1 - 4 * (heat - 0.75f), max - min), min, alpha);
 }
 
@@ -147,32 +161,35 @@ void drawMeshTile(duDebugDraw* dd, const dtNavMesh& mesh, const dtNavMeshQuery* 
     dd->begin(DU_DRAW_TRIS);
     for (std::int32_t i = 0; i < tile->header->polyCount; ++i) {
         const dtPoly* p = &tile->polys[i];
-        if (p->getType() == DT_POLYTYPE_OFFMESH_CONNECTION) // Skip off-mesh links.
+        if (p->getType() == DT_POLYTYPE_OFFMESH_CONNECTION) { // Skip off-mesh links.
             continue;
+        }
 
         const dtPolyDetail* pd = &tile->detailMeshes[i];
 
         std::uint32_t col = 0;
-        if (query && query->isInClosedList(base | static_cast<dtPolyRef>(i)))
+        if (query && query->isInClosedList(base | static_cast<dtPolyRef>(i))) {
             col = duRGBA(255, 196, 0, static_cast<std::int32_t>(alpha));
-        else {
-            if (flags & NavMeshTileDrawFlagsColorTiles)
+        } else {
+            if (flags & NavMeshTileDrawFlagsColorTiles) {
                 col = duTransCol(tileNumColor, alpha);
-            else if (flags & NavMeshTileDrawFlagsHeat)
+            } else if (flags & NavMeshTileDrawFlagsHeat) {
                 col = heatToColor(heat, static_cast<std::int32_t>(alpha));
-            else
+            } else {
                 col = duTransCol(dd->areaToCol(p->getArea()), alpha);
+            }
         }
 
         for (std::int32_t j = 0; std::cmp_less(j, pd->triCount); ++j) {
             const std::uint8_t* t
                 = &tile->detailTris[(static_cast<std::size_t>(pd->triBase + static_cast<std::uint32_t>(j)) * 4)];
             for (std::int32_t k = 0; k < 3; ++k) {
-                if (t[k] < p->vertCount)
+                if (t[k] < p->vertCount) {
                     dd->vertex(&tile->verts[static_cast<std::ptrdiff_t>(p->verts[t[k]] * 3)], col);
-                else
+                } else {
                     dd->vertex(
                         &tile->detailVerts[(static_cast<std::size_t>(pd->vertBase + t[k] - p->vertCount) * 3)], col);
+                }
             }
         }
     }
@@ -188,14 +205,16 @@ void drawMeshTile(duDebugDraw* dd, const dtNavMesh& mesh, const dtNavMeshQuery* 
         dd->begin(DU_DRAW_LINES, 2.0f);
         for (std::int32_t i = 0; i < tile->header->polyCount; ++i) {
             const dtPoly* p = &tile->polys[i];
-            if (p->getType() != DT_POLYTYPE_OFFMESH_CONNECTION) // Skip regular polys.
+            if (p->getType() != DT_POLYTYPE_OFFMESH_CONNECTION) { // Skip regular polys.
                 continue;
+            }
 
             std::uint32_t col = 0, col2 = 0;
-            if (query && query->isInClosedList(base | static_cast<dtPolyRef>(i)))
+            if (query && query->isInClosedList(base | static_cast<dtPolyRef>(i))) {
                 col = duRGBA(255, 196, 0, 220);
-            else
+            } else {
                 col = duDarkenCol(duTransCol(dd->areaToCol(p->getArea()), 220));
+            }
 
             const dtOffMeshConnection* con = &tile->offMeshCons[i - tile->header->offMeshBase];
             const float* va = &tile->verts[static_cast<std::ptrdiff_t>(p->verts[0] * 3)];
@@ -205,10 +224,12 @@ void drawMeshTile(duDebugDraw* dd, const dtNavMesh& mesh, const dtNavMeshQuery* 
             bool startSet = false;
             bool endSet = false;
             for (std::uint32_t k = p->firstLink; k != DT_NULL_LINK; k = tile->links[k].next) {
-                if (tile->links[k].edge == 0)
+                if (tile->links[k].edge == 0) {
                     startSet = true;
-                if (tile->links[k].edge == 1)
+                }
+                if (tile->links[k].edge == 1) {
                     endSet = true;
+                }
             }
 
             // End points and their on-mesh locations.
@@ -253,8 +274,9 @@ namespace SceneUtil
 osg::ref_ptr<osg::Group> createNavMeshTileGroup(const dtNavMesh& navMesh, const dtMeshTile& meshTile,
     const DetourNavigator::Settings& settings, const osg::ref_ptr<osg::StateSet>& debugDrawStateSet, std::uint8_t flags,
     std::uint32_t minSalt, std::uint32_t maxSalt) {
-    if (meshTile.header == nullptr)
+    if (meshTile.header == nullptr) {
         return nullptr;
+    }
 
     osg::ref_ptr<osg::Group> group(new osg::Group);
     constexpr float shift = 10.0f;

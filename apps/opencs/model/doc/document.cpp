@@ -103,8 +103,9 @@ void CSMDoc::Document::addOptionalGlobals() {
         global.blank();
         global.mValue.setType(ESM::VT_Long);
 
-        if (i == 0)
+        if (i == 0) {
             global.mValue.setInteger(1); // dayspassed starts counting at 1
+        }
 
         addOptionalGlobal(global);
     }
@@ -173,8 +174,9 @@ void CSMDoc::Document::createBase() {
         record.mRecordFlags = 0;
         record.mValue.setType(i == 2 ? ESM::VT_Float : ESM::VT_Long);
 
-        if (i == 0 || i == 1)
+        if (i == 0 || i == 1) {
             record.mValue.setInteger(1);
+        }
 
         getData().getGlobals().add(record);
     }
@@ -280,31 +282,36 @@ CSMDoc::Document::Document(const Files::ConfigurationManager& configuration, std
     , mRunner(mProjectPath)
     , mDirty(false)
     , mIdCompletionManager(mData) {
-    if (mContentFiles.empty())
+    if (mContentFiles.empty()) {
         throw std::runtime_error("Empty content file sequence");
+    }
 
     if (mNew || !std::filesystem::exists(mProjectPath)) {
         auto filtersPath = configuration.getUserDataPath() / "defaultfilters";
 
         std::ofstream destination(mProjectPath, std::ios::out | std::ios::binary);
-        if (!destination.is_open())
+        if (!destination.is_open()) {
             throw std::runtime_error("Can not create project file: " + Files::pathToUnicodeString(mProjectPath));
+        }
         destination.exceptions(std::ios::failbit | std::ios::badbit);
 
-        if (!std::filesystem::exists(filtersPath))
+        if (!std::filesystem::exists(filtersPath)) {
             filtersPath = mResDir / "defaultfilters";
+        }
 
         std::ifstream source(filtersPath, std::ios::in | std::ios::binary);
-        if (!source.is_open())
+        if (!source.is_open()) {
             throw std::runtime_error("Can not read filters file: " + Files::pathToUnicodeString(filtersPath));
+        }
         source.exceptions(std::ios::failbit | std::ios::badbit);
 
         destination << source.rdbuf();
     }
 
     if (mNew) {
-        if (mContentFiles.size() == 1)
+        if (mContentFiles.size() == 1) {
             createBase();
+        }
     }
 
     addOptionalGmsts();
@@ -338,17 +345,21 @@ QUndoStack& CSMDoc::Document::getUndoStack() {
 std::int32_t CSMDoc::Document::getState() const {
     std::int32_t state = 0;
 
-    if (!mUndoStack.isClean() || mDirty)
+    if (!mUndoStack.isClean() || mDirty) {
         state |= State_Modified;
+    }
 
-    if (mSaving->isRunning())
+    if (mSaving->isRunning()) {
         state |= State_Locked | State_Saving | State_Operation;
+    }
 
-    if (mRunner.isRunning())
+    if (mRunner.isRunning()) {
         state |= State_Locked | State_Running;
+    }
 
-    if (std::int32_t operations = mTools.getRunningOperations())
+    if (std::int32_t operations = mTools.getRunningOperations()) {
         state |= State_Locked | State_Operation | operations;
+    }
 
     return state;
 }
@@ -374,8 +385,9 @@ bool CSMDoc::Document::isNew() const {
 }
 
 void CSMDoc::Document::save() {
-    if (mSaving->isRunning())
+    if (mSaving->isRunning()) {
         throw std::logic_error("Failed to initiate save, because a save operation is already running.");
+    }
 
     mSaving->start();
 
@@ -403,10 +415,11 @@ void CSMDoc::Document::runMerge(std::unique_ptr<CSMDoc::Document> target) {
 }
 
 void CSMDoc::Document::abortOperation(std::int32_t type) {
-    if (type == State_Saving)
+    if (type == State_Saving) {
         mSaving->abort();
-    else
+    } else {
         mTools.abortOperation(type);
+    }
 }
 
 void CSMDoc::Document::modificationStateChanged(bool clean) {
@@ -419,8 +432,9 @@ void CSMDoc::Document::reportMessage(const CSMDoc::Message& message, std::int32_
 }
 
 void CSMDoc::Document::operationDone2(std::int32_t type, bool failed) {
-    if (type == CSMDoc::State_Saving && !failed)
+    if (type == CSMDoc::State_Saving && !failed) {
         mDirty = false;
+    }
 
     emit stateChanged(getState(), this);
 }
@@ -456,10 +470,12 @@ void CSMDoc::Document::startRunning(const std::string& profile, const std::strin
 
         new SaveWatcher(&mRunner, mSaving); // no, that is not a memory leak. Qt is weird.
 
-        if (!(state & State_Saving))
+        if (!(state & State_Saving)) {
             save();
-    } else
+        }
+    } else {
         mRunner.start();
+    }
 }
 
 void CSMDoc::Document::stopRunning() {

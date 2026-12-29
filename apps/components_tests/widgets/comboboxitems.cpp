@@ -20,8 +20,9 @@ namespace
 MyGUI::ComboBox& makeComboBox(const std::vector<std::string>& items) {
     auto* const box = MyGUI::Gui::getInstance().createWidget<MyGUI::ComboBox>(
         "TestComboBox", MyGUI::IntCoord(10, 10, 100, 26), MyGUI::Align::Default, "Windows");
-    for (const std::string& item : items)
+    for (const std::string& item : items) {
         box->addItem(item);
+    }
     return *box;
 }
 
@@ -69,8 +70,9 @@ TEST(ComboBoxItemsTest, theSelectedItemStaysSelectedAndTheWheelStepsOnFromIt) {
     MyGUI::ComboBox& forgotten = makeComboBox(effects);
     forgotten.setIndexSelected(1);
     forgotten.removeAllItems();
-    for (const std::string& effect : effects)
+    for (const std::string& effect : effects) {
         forgotten.addItem(effect);
+    }
     EXPECT_EQ(forgotten.getIndexSelected(), MyGUI::ITEM_NONE);
     EXPECT_EQ(forgotten.getCaption(), "Burden");
     wheelDown(forgotten);

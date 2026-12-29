@@ -25,20 +25,24 @@ std::vector<Vendor> vendors() {
     std::vector<Vendor> found;
 
     const std::optional<std::vector<std::filesystem::directory_entry>> cards = listFolder("/sys/class/drm");
-    if (!cards.has_value())
+    if (!cards.has_value()) {
         return found;
+    }
 
     std::string text;
     for (const std::filesystem::directory_entry& entry : *cards) {
         // `card0` is a device; `card0-HDMI-A-1` is one of its connectors.
         const std::string name = entry.path().filename().native();
-        if (!name.starts_with("card") || name.find('-') != std::string::npos)
+        if (!name.starts_with("card") || name.find('-') != std::string::npos) {
             continue;
+        }
 
-        if (!readWhole(entry.path() / "device" / "vendor", text, sIdFileBytesMax).isOk())
+        if (!readWhole(entry.path() / "device" / "vendor", text, sIdFileBytesMax).isOk()) {
             continue;
-        if (const std::optional<std::uint16_t> vendor = LinuxText::pciId(text); vendor.has_value())
+        }
+        if (const std::optional<std::uint16_t> vendor = LinuxText::pciId(text); vendor.has_value()) {
             found.push_back(vendorOf(*vendor));
+        }
     }
 
     std::ranges::sort(found);

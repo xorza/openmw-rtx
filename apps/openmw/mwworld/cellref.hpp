@@ -232,8 +232,9 @@ public:
             std::int32_t operator()(const ESM4::ActorCharacter& ref) { return ref.mCount; }
         };
         std::int32_t count = std::visit(Visitor(), mCellRef.mVariant);
-        if (absolute)
+        if (absolute) {
             return std::abs(count);
+        }
         return count;
     }
 

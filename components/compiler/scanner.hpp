@@ -35,16 +35,17 @@ public:
 
     static std::int32_t getCharLength(const char ch) {
         auto c = static_cast<std::uint8_t>(ch);
-        if (c <= 127)
+        if (c <= 127) {
             return 0;
-        else if ((c & 0xE0) == 0xC0)
+        } else if ((c & 0xE0) == 0xC0) {
             return 1;
-        else if ((c & 0xF0) == 0xE0)
+        } else if ((c & 0xF0) == 0xE0) {
             return 2;
-        else if ((c & 0xF8) == 0xF0)
+        } else if ((c & 0xF8) == 0xF0) {
             return 3;
-        else
+        } else {
             return -1;
+        }
     }
 
     bool operator==(const char ch) const { return mData[0] == ch && mData[1] == 0 && mData[2] == 0 && mData[3] == 0; }
@@ -65,27 +66,31 @@ public:
     }
 
     bool isMinusSign() const {
-        if (mData[0] == '-' && mData[1] == 0 && mData[2] == 0 && mData[3] == 0)
+        if (mData[0] == '-' && mData[1] == 0 && mData[2] == 0 && mData[3] == 0) {
             return true;
+        }
 
         return mData[0] == '\xe2' && mData[1] == '\x80' && mData[2] == '\x93' && mData[3] == 0;
     }
 
     bool isAlpha() const {
-        if (isMinusSign())
+        if (isMinusSign()) {
             return false;
+        }
 
         return std::isalpha(static_cast<std::uint8_t>(mData[0])) || mData[1] != 0 || mData[2] != 0 || mData[3] != 0;
     }
 
     void appendTo(std::string& str) const {
-        for (std::int32_t i = 0; i <= mLength; i++)
+        for (std::int32_t i = 0; i <= mLength; i++) {
             str += mData[i];
+        }
     }
 
     void putback(std::istream& in) const {
-        for (std::int32_t i = mLength; i >= 0; i--)
+        for (std::int32_t i = mLength; i >= 0; i--) {
             in.putback(mData[i]);
+        }
     }
 
     bool getFrom(std::istream& in) {
@@ -93,18 +98,21 @@ public:
 
         char ch = static_cast<char>(in.peek());
 
-        if (!in.good())
+        if (!in.good()) {
             return false;
+        }
 
         std::int32_t length = getCharLength(ch);
-        if (length < 0)
+        if (length < 0) {
             return false;
+        }
 
         for (std::int32_t i = 0; i <= length; i++) {
             in.get(ch);
 
-            if (!in.good())
+            if (!in.good()) {
                 return false;
+            }
 
             mData[i] = ch;
         }
@@ -119,18 +127,21 @@ public:
 
         char ch = static_cast<char>(in.peek());
 
-        if (!in.good())
+        if (!in.good()) {
             return false;
+        }
 
         std::int32_t length = getCharLength(ch);
-        if (length < 0)
+        if (length < 0) {
             return false;
+        }
 
         for (std::int32_t i = 0; i <= length; i++) {
             in.get(ch);
 
-            if (!in.good())
+            if (!in.good()) {
                 return false;
+            }
 
             mData[i] = ch;
         }

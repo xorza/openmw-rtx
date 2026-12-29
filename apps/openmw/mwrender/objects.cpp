@@ -30,8 +30,9 @@ Objects::Objects(Resource::ResourceSystem* resourceSystem, const osg::ref_ptr<os
 Objects::~Objects() {
     mObjects.clear();
 
-    for (auto& cellSceneNode : mCellSceneNodes)
+    for (auto& cellSceneNode : mCellSceneNodes) {
         cellSceneNode.second->getParent(0)->removeChild(cellSceneNode.second);
+    }
     mCellSceneNodes.clear();
 }
 
@@ -78,8 +79,9 @@ void Objects::insertModel(const MWWorld::Ptr& ptr, const std::string& mesh, bool
     if (animated && !mesh.empty()) {
         animationMesh
             = Misc::ResourceHelpers::correctActorModelPath(VFS::Path::toNormalized(mesh), mResourceSystem->getVFS());
-        if (animationMesh == mesh && Misc::StringUtils::ciEndsWith(animationMesh, ".nif"))
+        if (animationMesh == mesh && Misc::StringUtils::ciEndsWith(animationMesh, ".nif")) {
             animated = false;
+        }
     }
 
     mObjects.emplace(
@@ -93,20 +95,23 @@ void Objects::insertCreature(const MWWorld::Ptr& ptr, const std::string& mesh, b
     bool animated = true;
     std::string animationMesh
         = Misc::ResourceHelpers::correctActorModelPath(VFS::Path::toNormalized(mesh), mResourceSystem->getVFS());
-    if (animationMesh == mesh && Misc::StringUtils::ciEndsWith(animationMesh, ".nif"))
+    if (animationMesh == mesh && Misc::StringUtils::ciEndsWith(animationMesh, ".nif")) {
         animated = false;
+    }
 
     // CreatureAnimation
     std::unique_ptr<ActorAnimation> anim;
 
-    if (weaponsShields)
+    if (weaponsShields) {
         anim = std::make_unique<CreatureWeaponAnimation>(ptr, animationMesh, mResourceSystem, animated);
-    else
+    } else {
         anim = std::make_unique<CreatureAnimation>(ptr, animationMesh, mResourceSystem, animated);
+    }
 
     ActorAnimation* listener = anim.get();
-    if (mObjects.emplace(ptr.mRef, std::move(anim)).second)
+    if (mObjects.emplace(ptr.mRef, std::move(anim)).second) {
         ptr.getClass().getContainerStore(ptr).setContListener(listener);
+    }
 }
 
 void Objects::insertNPC(const MWWorld::Ptr& ptr) {
@@ -130,8 +135,9 @@ void Objects::insertNPC(const MWWorld::Ptr& ptr) {
 }
 
 bool Objects::removeObject(const MWWorld::Ptr& ptr) {
-    if (!ptr.getRefData().getBaseNode())
+    if (!ptr.getRefData().getBaseNode()) {
         return true;
+    }
 
     const auto iter = mObjects.find(ptr.mRef);
     if (iter != mObjects.end()) {
@@ -140,8 +146,9 @@ bool Objects::removeObject(const MWWorld::Ptr& ptr) {
         mObjects.erase(iter);
 
         if (ptr.getClass().isActor()) {
-            if (ptr.getClass().hasInventoryStore(ptr))
+            if (ptr.getClass().hasInventoryStore(ptr)) {
                 ptr.getClass().getInventoryStore(ptr).setInvListener(nullptr);
+            }
 
             ptr.getClass().getContainerStore(ptr).setContListener(nullptr);
         }
@@ -159,16 +166,18 @@ void Objects::removeCell(const MWWorld::CellStore* store) {
         MWWorld::Ptr ptr = iter->second->getPtr();
         if (ptr.getCell() == store) {
             if (ptr.getClass().isActor() && ptr.getRefData().getCustomData()) {
-                if (ptr.getClass().hasInventoryStore(ptr))
+                if (ptr.getClass().hasInventoryStore(ptr)) {
                     ptr.getClass().getInventoryStore(ptr).setInvListener(nullptr);
+                }
                 ptr.getClass().getContainerStore(ptr).setContListener(nullptr);
             }
 
             iter->second->removeFromScene();
             mUnrefQueue.push(std::move(iter->second));
             iter = mObjects.erase(iter);
-        } else
+        } else {
             ++iter;
+        }
     }
 
     auto cell = mCellSceneNodes.find(store);
@@ -180,37 +189,43 @@ void Objects::removeCell(const MWWorld::CellStore* store) {
 
 void Objects::updatePtr(const MWWorld::Ptr& old, const MWWorld::Ptr& cur) {
     osg::ref_ptr<osg::Node> objectNode = cur.getRefData().getBaseNode();
-    if (!objectNode)
+    if (!objectNode) {
         return;
+    }
 
     MWWorld::CellStore* newCell = cur.getCell();
 
     osg::Group* cellnode = &cellRootOf(newCell);
 
-    if (auto* ptr = SceneUtil::findUserData<MWWorld::Ptr>(*objectNode))
+    if (auto* ptr = SceneUtil::findUserData<MWWorld::Ptr>(*objectNode)) {
         *ptr = cur;
+    }
 
-    if (objectNode->getNumParents())
+    if (objectNode->getNumParents()) {
         objectNode->getParent(0)->removeChild(objectNode);
+    }
     cellnode->addChild(objectNode);
 
     auto iter = mObjects.find(old.mRef);
-    if (iter != mObjects.end())
+    if (iter != mObjects.end()) {
         iter->second->updatePtr(cur);
+    }
 }
 
 Animation* Objects::getAnimation(const MWWorld::Ptr& ptr) {
     auto iter = mObjects.find(ptr.mRef);
-    if (iter != mObjects.end())
+    if (iter != mObjects.end()) {
         return iter->second.get();
+    }
 
     return nullptr;
 }
 
 const Animation* Objects::getAnimation(const MWWorld::ConstPtr& ptr) const {
     auto iter = mObjects.find(ptr.mRef);
-    if (iter != mObjects.end())
+    if (iter != mObjects.end()) {
         return iter->second.get();
+    }
 
     return nullptr;
 }

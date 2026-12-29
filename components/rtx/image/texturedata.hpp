@@ -195,9 +195,11 @@ struct TextureData
     /// The levels halve, so every level after it is within the side too (`docs/architecture.md`, "A texture stands
     /// from the level its nearest user asks").
     std::optional<std::uint32_t> topLevel(std::uint32_t side) const {
-        for (std::uint32_t level = 0; level < mLevels.size(); ++level)
-            if (std::max(mLevels[level].mWidth, mLevels[level].mHeight) <= side)
+        for (std::uint32_t level = 0; level < mLevels.size(); ++level) {
+            if (std::max(mLevels[level].mWidth, mLevels[level].mHeight) <= side) {
                 return std::max(level, std::min<std::uint32_t>(mWant, static_cast<std::uint32_t>(mLevels.size() - 1)));
+            }
+        }
 
         return std::nullopt;
     }

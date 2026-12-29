@@ -66,20 +66,23 @@ void appendCompanionPaths(const AutoMapRules& rules, std::string_view diffuse, s
         into.push_back(companionPath(std::string(diffuse), rules.mNormalHeightMapPattern).value());
         into.push_back(companionPath(std::string(diffuse), rules.mNormalMapPattern).value());
     }
-    if (rules.mSpecularMaps)
+    if (rules.mSpecularMaps) {
         into.push_back(companionPath(std::string(diffuse), rules.mSpecularMapPattern).value());
+    }
 }
 
 std::string_view textureNameAt(const osg::StateSet& stateSet, const osg::Texture& texture, std::uint32_t unit) {
     const std::string_view name = SceneUtil::getTextureType(stateSet, texture, unit);
-    if ((name.empty() || !isTextureNameRecognized(name)) && unit == 0)
+    if ((name.empty() || !isTextureNameRecognized(name)) && unit == 0) {
         return "diffuseMap";
+    }
     return name;
 }
 
 osg::StateSet* getWritableStateSet(osg::Node& node) {
-    if (!node.getStateSet())
+    if (!node.getStateSet()) {
         return node.getOrCreateStateSet();
+    }
 
     osg::ref_ptr<osg::StateSet> newStateSet = new osg::StateSet(*node.getStateSet(), osg::CopyOp::SHALLOW_COPY);
     node.setStateSet(newStateSet);
@@ -92,8 +95,9 @@ AttachedMaps attachAutoMaps(const AutoMapRules& rules, Resource::ImageManager& i
     AttachedMaps attached;
 
     const osg::Image* const diffuseImage = diffuseMap.getImage(0);
-    if (diffuseImage == nullptr)
+    if (diffuseImage == nullptr) {
         return attached;
+    }
 
     const VFS::Manager& vfs = *images.getVFS();
 
@@ -108,8 +112,9 @@ AttachedMaps attachAutoMaps(const AutoMapRules& rules, Resource::ImageManager& i
         } else {
             const VFS::Path::Normalized normalPath
                 = companionPath(diffuseImage->getFileName(), rules.mNormalMapPattern);
-            if (vfs.exists(normalPath))
+            if (vfs.exists(normalPath)) {
                 image = images.getModelImage(normalPath);
+            }
         }
 
         // A normal map already bound as the bump map is the same file, and probably not a
@@ -120,8 +125,9 @@ AttachedMaps attachAutoMaps(const AutoMapRules& rules, Resource::ImageManager& i
         if (!hasNamesakeBumpMap && image) {
             osg::ref_ptr<osg::Texture2D> texture = companionTexture(*image, diffuseMap);
 
-            if (!writable)
+            if (!writable) {
                 writable = getWritableStateSet(node);
+            }
             const std::int32_t unit = nextFreeUnit(units, *writable);
             writable->setTextureAttribute(static_cast<std::uint32_t>(unit), texture, osg::StateAttribute::ON);
             writable->setTextureAttribute(static_cast<std::uint32_t>(unit),
@@ -141,8 +147,9 @@ AttachedMaps attachAutoMaps(const AutoMapRules& rules, Resource::ImageManager& i
             osg::ref_ptr<osg::Texture2D> texture = companionTexture(*image, diffuseMap);
 
             // After the normal map, which the state set written to now lists.
-            if (!writable)
+            if (!writable) {
                 writable = getWritableStateSet(node);
+            }
             const std::int32_t unit = nextFreeUnit(units, *writable);
             writable->setTextureAttribute(static_cast<std::uint32_t>(unit), texture, osg::StateAttribute::ON);
             writable->setTextureAttribute(
@@ -158,15 +165,17 @@ AttachedMaps attachAutoMaps(const AutoMapRules& rules, Resource::ImageManager& i
 bool adjustSourceGeometry(osg::Drawable& drawable, const std::function<bool(osg::Geometry&)>& adjust) {
     if (auto* rig = dynamic_cast<SceneUtil::RigGeometry*>(&drawable)) {
         osg::ref_ptr<osg::Geometry> source = rig->getSourceGeometry();
-        if (source != nullptr && adjust(*source))
+        if (source != nullptr && adjust(*source)) {
             rig->setSourceGeometry(source);
+        }
         return true;
     }
 
     if (auto* morph = dynamic_cast<SceneUtil::MorphGeometry*>(&drawable)) {
         osg::ref_ptr<osg::Geometry> source = morph->getSourceGeometry();
-        if (source != nullptr && adjust(*source))
+        if (source != nullptr && adjust(*source)) {
             morph->setSourceGeometry(source);
+        }
         return true;
     }
 
@@ -203,8 +212,9 @@ void MapVisitor::apply(osg::Drawable& drawable) {
     // poses them from there.
     if (mNormalUnit >= 0
         && !adjustSourceGeometry(drawable, [this](osg::Geometry& source) { return buildTangents(source); })) {
-        if (osg::Geometry* geometry = drawable.asGeometry())
+        if (osg::Geometry* geometry = drawable.asGeometry()) {
             buildTangents(*geometry);
+        }
     }
 
     mNormalUnit = above;
@@ -212,8 +222,9 @@ void MapVisitor::apply(osg::Drawable& drawable) {
 
 void MapVisitor::attach(osg::Node& node) {
     osg::StateSet* const stateSet = node.getStateSet();
-    if (stateSet == nullptr)
+    if (stateSet == nullptr) {
         return;
+    }
 
     const osg::Texture* diffuseMap = nullptr;
     const osg::Texture* normalMap = nullptr;
@@ -225,19 +236,21 @@ void MapVisitor::attach(osg::Node& node) {
     for (std::uint32_t unit = 0; unit < units.size(); ++unit) {
         const osg::StateAttribute* attribute = stateSet->getTextureAttribute(unit, osg::StateAttribute::TEXTURE);
         const osg::Texture* texture = attribute != nullptr ? attribute->asTexture() : nullptr;
-        if (texture == nullptr)
+        if (texture == nullptr) {
             continue;
+        }
 
         const std::string_view name = textureNameAt(*stateSet, *texture, unit);
-        if (name == "diffuseMap")
+        if (name == "diffuseMap") {
             diffuseMap = texture;
-        else if (name == "normalMap" || name == "normalHeightMap") {
+        } else if (name == "normalMap" || name == "normalHeightMap") {
             normalMap = texture;
             normalUnit = static_cast<std::int32_t>(unit);
-        } else if (name == "specularMap")
+        } else if (name == "specularMap") {
             specularMap = texture;
-        else if (name == "bumpMap")
+        } else if (name == "bumpMap") {
             bumpMap = texture;
+        }
     }
 
     if (diffuseMap != nullptr) {
@@ -245,33 +258,40 @@ void MapVisitor::attach(osg::Node& node) {
         osg::StateSet* writable = stateSet;
         const AttachedMaps attached
             = attachAutoMaps(mRules, mImages, *diffuseMap, normalMap, specularMap, bumpMap, units, writable, node);
-        if (attached.mNormalMap != nullptr)
+        if (attached.mNormalMap != nullptr) {
             normalUnit = attached.mNormalUnit;
+        }
     }
 
-    if (normalUnit >= 0)
+    if (normalUnit >= 0) {
         mNormalUnit = normalUnit;
+    }
 }
 
 bool MapVisitor::buildTangents(osg::Geometry& geometry) const {
     const std::optional<std::uint32_t> unit = coordinatesFor(geometry, static_cast<std::uint32_t>(mNormalUnit));
-    if (!unit.has_value())
+    if (!unit.has_value()) {
         return false;
+    }
 
     generateTangents(geometry, *unit);
     return true;
 }
 
 std::optional<std::uint32_t> coordinatesFor(const osg::Geometry& geometry, const std::uint32_t unit) {
-    if (geometry.getTexCoordArray(unit) != nullptr)
+    if (geometry.getTexCoordArray(unit) != nullptr) {
         return unit;
-    if (geometry.getTexCoordArray(0) != nullptr)
+    }
+    if (geometry.getTexCoordArray(0) != nullptr) {
         return 0u;
+    }
 
     const osg::Geometry::ArrayList& arrays = geometry.getTexCoordArrayList();
-    for (std::uint32_t found = 0; found < arrays.size(); ++found)
-        if (found != sTangentUnit && arrays[found] != nullptr)
+    for (std::uint32_t found = 0; found < arrays.size(); ++found) {
+        if (found != sTangentUnit && arrays[found] != nullptr) {
             return found;
+        }
+    }
     return std::nullopt;
 }
 

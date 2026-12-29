@@ -46,11 +46,13 @@ CreatureAnimation::CreatureAnimation(
     if (!model.empty()) {
         setObjectRoot(model, false, false, true);
 
-        if ((ref->mBase->mFlags & ESM::Creature::Bipedal))
+        if ((ref->mBase->mFlags & ESM::Creature::Bipedal)) {
             addAnimSource(Settings::models().mXbaseanim.get(), model);
+        }
 
-        if (animated)
+        if (animated) {
             addAnimSource(model, model);
+        }
     }
 }
 
@@ -64,11 +66,13 @@ CreatureWeaponAnimation::CreatureWeaponAnimation(
     if (!model.empty()) {
         setObjectRoot(model, true, false, true);
 
-        if ((ref->mBase->mFlags & ESM::Creature::Bipedal))
+        if ((ref->mBase->mFlags & ESM::Creature::Bipedal)) {
             addAnimSource(Settings::models().mXbaseanim.get(), model);
+        }
 
-        if (animated)
+        if (animated) {
             addAnimSource(model, model);
+        }
 
         mPtr.getClass().getInventoryStore(mPtr).setInvListener(this);
 
@@ -101,15 +105,18 @@ void CreatureWeaponAnimation::updateParts() {
     updateQuiver();
     updateHolsteredShield(mShowCarriedLeft);
 
-    if (mShowWeapons)
+    if (mShowWeapons) {
         updatePart(mWeapon, MWWorld::InventoryStore::Slot_CarriedRight);
-    if (mShowCarriedLeft)
+    }
+    if (mShowCarriedLeft) {
         updatePart(mShield, MWWorld::InventoryStore::Slot_CarriedLeft);
+    }
 }
 
 void CreatureWeaponAnimation::updatePart(PartHolderPtr& scene, std::int32_t slot) {
-    if (!mObjectRoot)
+    if (!mObjectRoot) {
         return;
+    }
 
     const MWWorld::InventoryStore& inv = mPtr.getClass().getInventoryStore(mPtr);
     MWWorld::ConstContainerStoreIterator it = inv.getSlot(slot);
@@ -129,11 +136,13 @@ void CreatureWeaponAnimation::updatePart(PartHolderPtr& scene, std::int32_t slot
             if (bonename != "Weapon Bone") {
                 const NodeMap& nodeMap = getNodeMap();
                 auto found = nodeMap.find(bonename);
-                if (found == nodeMap.end())
+                if (found == nodeMap.end()) {
                     bonename = "Weapon Bone";
+                }
             }
-        } else
+        } else {
             bonename = "Weapon Bone";
+        }
     } else {
         bonename = "Shield Bone";
         if (item.getType() == ESM::Armor::sRecordId) {
@@ -147,9 +156,10 @@ void CreatureWeaponAnimation::updatePart(PartHolderPtr& scene, std::int32_t slot
 
         scene = std::make_unique<PartHolder>(attached, itemModel);
 
-        if (!item.getClass().getEnchantment(item).empty())
+        if (!item.getClass().getEnchantment(item).empty()) {
             mGlowUpdater
                 = SceneUtil::addEnchantedGlow(attached, mResourceSystem, item.getClass().getEnchantmentColor(item));
+        }
 
         // Crossbows start out with a bolt attached
         // FIXME: code duplicated from NpcAnimation
@@ -157,25 +167,29 @@ void CreatureWeaponAnimation::updatePart(PartHolderPtr& scene, std::int32_t slot
             && item.get<ESM::Weapon>()->mBase->mData.mType == ESM::WeaponType::MarksmanCrossbow) {
             const ESM::WeaponType* weaponInfo = MWMechanics::getWeaponType(ESM::WeaponType::MarksmanCrossbow);
             MWWorld::ConstContainerStoreIterator ammo = inv.getSlot(MWWorld::InventoryStore::Slot_Ammunition);
-            if (ammo != inv.end() && ammo->get<ESM::Weapon>()->mBase->mData.mType == weaponInfo->mAmmoType)
+            if (ammo != inv.end() && ammo->get<ESM::Weapon>()->mBase->mData.mType == weaponInfo->mAmmoType) {
                 attachArrow();
-            else
+            } else {
                 mAmmunition.reset();
-        } else
+            }
+        } else {
             mAmmunition.reset();
+        }
 
         std::shared_ptr<SceneUtil::ControllerSource> source;
 
-        if (slot == MWWorld::InventoryStore::Slot_CarriedRight)
+        if (slot == MWWorld::InventoryStore::Slot_CarriedRight) {
             source = mWeaponAnimationTime;
-        else
+        } else {
             source = mAnimationTimePtr[0];
+        }
 
         SceneUtil::AssignControllerSourcesVisitor assignVisitor(std::move(source));
         attached->accept(assignVisitor);
 
-        if (item.getType() == ESM::Light::sRecordId)
+        if (item.getType() == ESM::Light::sRecordId) {
             addExtraLight(scene->getNode()->asGroup(), SceneUtil::LightCommon(*item.get<ESM::Light>()->mBase));
+        }
     } catch (std::exception& e) {
         Log(Debug::Error) << "Can not add creature part: " << e.what();
     }
@@ -197,9 +211,10 @@ void CreatureWeaponAnimation::attachArrow() {
     MWWorld::ConstContainerStoreIterator ammo = inv.getSlot(MWWorld::InventoryStore::Slot_Ammunition);
     if (ammo != inv.end() && !ammo->getClass().getEnchantment(*ammo).empty()) {
         osg::Group* bone = getArrowBone();
-        if (bone != nullptr && bone->getNumChildren())
+        if (bone != nullptr && bone->getNumChildren()) {
             SceneUtil::addEnchantedGlow(
                 bone->getChild(0), mResourceSystem, ammo->getClass().getEnchantmentColor(*ammo));
+        }
     }
 
     updateQuiver();
@@ -211,21 +226,25 @@ void CreatureWeaponAnimation::releaseArrow(float attackStrength, float attackWin
 }
 
 osg::Group* CreatureWeaponAnimation::getArrowBone() {
-    if (!mWeapon)
+    if (!mWeapon) {
         return nullptr;
+    }
 
-    if (!mPtr.getClass().hasInventoryStore(mPtr))
+    if (!mPtr.getClass().hasInventoryStore(mPtr)) {
         return nullptr;
+    }
 
     const MWWorld::InventoryStore& inv = mPtr.getClass().getInventoryStore(mPtr);
     MWWorld::ConstContainerStoreIterator weapon = inv.getSlot(MWWorld::InventoryStore::Slot_CarriedRight);
-    if (weapon == inv.end() || weapon->getType() != ESM::Weapon::sRecordId)
+    if (weapon == inv.end() || weapon->getType() != ESM::Weapon::sRecordId) {
         return nullptr;
+    }
 
     const ESM::RefId type = weapon->get<ESM::Weapon>()->mBase->mData.mType;
     const ESM::RefId ammoType = MWMechanics::getWeaponType(type)->mAmmoType;
-    if (ammoType.empty())
+    if (ammoType.empty()) {
         return nullptr;
+    }
 
     // Try to find and attachment bone in actor's skeleton, otherwise fall back to the ArrowBone in weapon's mesh
     osg::Group* bone = getBoneByName(MWMechanics::getWeaponType(ammoType)->mAttachBone);
@@ -247,8 +266,9 @@ Resource::ResourceSystem* CreatureWeaponAnimation::getResourceSystem() {
 
 void CreatureWeaponAnimation::addControllers() {
     Animation::addControllers();
-    if (mObjectRoot)
+    if (mObjectRoot) {
         WeaponAnimation::addControllers(mNodeMap, mActiveControllers, mObjectRoot.get());
+    }
 }
 
 osg::Vec3f CreatureWeaponAnimation::runAnimation(float duration) {

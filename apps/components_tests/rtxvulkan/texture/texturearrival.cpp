@@ -32,8 +32,9 @@ struct RtxTextureArrivalTest : Testing::DeviceTest
         // Sized before anything stands, so no texture moves under the work naming it.
         std::vector<Texture> textures(count);
         std::vector<VkBufferImageCopy> regions;
-        for (Texture& texture : textures)
+        for (Texture& texture : textures) {
             texture.standFile(device, upload, arrival, file, 0, "arrival test", regions, TexturePlace{});
+        }
 
         arrival.record(upload, passes, nullptr);
         upload.flush();

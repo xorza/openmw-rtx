@@ -72,8 +72,9 @@ public:
 
     osg::Vec3f getDestination() const override {
         MWWorld::Ptr target = getTarget();
-        if (target.isEmpty())
+        if (target.isEmpty()) {
             return osg::Vec3f(0, 0, 0);
+        }
 
         return target.getRefData().getPosition().asVec3();
     }

@@ -100,17 +100,20 @@ CharacterCreation::CharacterCreation()
 
     // Setup player stats
     const auto& store = MWBase::Environment::get().getWorld()->getStore();
-    for (const ESM::Attribute& attribute : store.get<ESM::Attribute>())
+    for (const ESM::Attribute& attribute : store.get<ESM::Attribute>()) {
         mPlayerAttributes.emplace(attribute.mId, MWMechanics::AttributeValue());
+    }
 
-    for (const auto& skill : store.get<ESM::Skill>())
+    for (const auto& skill : store.get<ESM::Skill>()) {
         mPlayerSkillValues.emplace(skill.mId, MWMechanics::SkillValue());
+    }
 }
 
 void CharacterCreation::setAttribute(ESM::RefId id, const MWMechanics::AttributeValue& value) {
     mPlayerAttributes[id] = value;
-    if (mReviewDialog)
+    if (mReviewDialog) {
         mReviewDialog->setAttribute(id, value);
+    }
 }
 
 void CharacterCreation::setValue(std::string_view id, const MWMechanics::DynamicStat<float>& value) {
@@ -127,30 +130,35 @@ void CharacterCreation::setValue(std::string_view id, const MWMechanics::Dynamic
 
 void CharacterCreation::setValue(ESM::RefId id, const MWMechanics::SkillValue& value) {
     mPlayerSkillValues[id] = value;
-    if (mReviewDialog)
+    if (mReviewDialog) {
         mReviewDialog->setSkillValue(id, value);
+    }
 }
 
 void CharacterCreation::configureSkills(std::span<const ESM::RefId> major, std::span<const ESM::RefId> minor) {
     mPlayerMajorSkills.assign(major.begin(), major.end());
     mPlayerMinorSkills.assign(minor.begin(), minor.end());
 
-    if (mReviewDialog)
+    if (mReviewDialog) {
         mReviewDialog->configureSkills(mPlayerMajorSkills, mPlayerMinorSkills);
+    }
 }
 
 void CharacterCreation::onFrame(float duration) {
-    if (mReviewDialog)
+    if (mReviewDialog) {
         mReviewDialog->onFrame(duration);
+    }
 }
 
 void CharacterCreation::refitText() {
     const std::array<WindowBase*, 9> dialogs{ mNameDialog.get(), mRaceDialog.get(), mClassChoiceDialog.get(),
         mGenerateClassQuestionDialog.get(), mGenerateClassResultDialog.get(), mPickClassDialog.get(),
         mCreateClassDialog.get(), mBirthSignDialog.get(), mReviewDialog.get() };
-    for (WindowBase* const dialog : dialogs)
-        if (dialog != nullptr)
+    for (WindowBase* const dialog : dialogs) {
+        if (dialog != nullptr) {
             dialog->refitText();
+        }
+    }
 }
 
 void CharacterCreation::spawnDialog(const GuiMode id) {
@@ -319,8 +327,9 @@ void CharacterCreation::onReviewActivateDialog(std::int32_t parDialog) {
 void CharacterCreation::selectPickedClass() {
     if (mPickClassDialog) {
         const ESM::RefId& classId = mPickClassDialog->getClassId();
-        if (!classId.empty())
+        if (!classId.empty()) {
             MWBase::Environment::get().getMechanicsManager()->setPlayerClass(classId);
+        }
 
         const ESM::Class* pickedClass = MWBase::Environment::get().getESMStore()->get<ESM::Class>().find(classId);
         if (pickedClass) {
@@ -406,8 +415,9 @@ void CharacterCreation::onRaceDialogDone(WindowBase* parWindow) {
 void CharacterCreation::selectBirthSign() {
     if (mBirthSignDialog) {
         mPlayerBirthSignId = mBirthSignDialog->getBirthId();
-        if (!mPlayerBirthSignId.empty())
+        if (!mPlayerBirthSignId.empty()) {
             MWBase::Environment::get().getMechanicsManager()->setPlayerBirthsign(mPlayerBirthSignId);
+        }
         MWBase::Environment::get().getWindowManager()->removeDialog(std::move(mBirthSignDialog));
     }
 }
@@ -437,17 +447,20 @@ void CharacterCreation::selectCreatedClass() {
 
         std::vector<ESM::RefId> attributes = mCreateClassDialog->getFavoriteAttributes();
         assert(attributes.size() >= createdClass.mData.mAttribute.size());
-        for (std::size_t i = 0; i < createdClass.mData.mAttribute.size(); ++i)
+        for (std::size_t i = 0; i < createdClass.mData.mAttribute.size(); ++i) {
             createdClass.mData.mAttribute[i] = attributes[i];
+        }
 
         std::vector<ESM::RefId> majorSkills = mCreateClassDialog->getMajorSkills();
         std::vector<ESM::RefId> minorSkills = mCreateClassDialog->getMinorSkills();
         assert(majorSkills.size() >= createdClass.mData.mMajorSkills.size());
         assert(minorSkills.size() >= createdClass.mData.mMinorSkills.size());
-        for (std::size_t i = 0; i < createdClass.mData.mMajorSkills.size(); ++i)
+        for (std::size_t i = 0; i < createdClass.mData.mMajorSkills.size(); ++i) {
             createdClass.mData.mMajorSkills[i] = majorSkills[i];
-        for (std::size_t i = 0; i < createdClass.mData.mMinorSkills.size(); ++i)
+        }
+        for (std::size_t i = 0; i < createdClass.mData.mMinorSkills.size(); ++i) {
             createdClass.mData.mMinorSkills[i] = minorSkills[i];
+        }
 
         MWBase::Environment::get().getMechanicsManager()->setPlayerClass(createdClass);
         mPlayerClass = std::move(createdClass);
@@ -483,12 +496,13 @@ void CharacterCreation::onClassQuestionChosen(std::int32_t index) {
     }
 
     ESM::Class::Specialization specialization = mGenerateClassResponses[index];
-    if (specialization == ESM::Class::Combat)
+    if (specialization == ESM::Class::Combat) {
         ++mGenerateClassSpecializations[0];
-    else if (specialization == ESM::Class::Magic)
+    } else if (specialization == ESM::Class::Magic) {
         ++mGenerateClassSpecializations[1];
-    else if (specialization == ESM::Class::Stealth)
+    } else if (specialization == ESM::Class::Stealth) {
         ++mGenerateClassSpecializations[2];
+    }
     ++mGenerateClassStep;
     showClassQuestionDialog();
 }
@@ -511,18 +525,20 @@ void CharacterCreation::showClassQuestionDialog() {
                     className = "Rogue";
                     break;
                 case 5:
-                    if (stealth == 3)
+                    if (stealth == 3) {
                         className = "Scout";
-                    else
+                    } else {
                         className = "Archer";
+                    }
                     break;
                 case 6:
-                    if (stealth == 1)
+                    if (stealth == 1) {
                         className = "Barbarian";
-                    else if (stealth == 3)
+                    } else if (stealth == 3) {
                         className = "Crusader";
-                    else
+                    } else {
                         className = "Knight";
+                    }
                     break;
                 case 7:
                     className = "Warrior";
@@ -536,12 +552,13 @@ void CharacterCreation::showClassQuestionDialog() {
                             className = "Witchhunter";
                             break;
                         case 6:
-                            if (combat == 2)
+                            if (combat == 2) {
                                 className = "Sorcerer";
-                            else if (combat == 3)
+                            } else if (combat == 3) {
                                 className = "Healer";
-                            else
+                            } else {
                                 className = "Battlemage";
+                            }
                             break;
                         case 7:
                             className = "Mage";
@@ -549,24 +566,27 @@ void CharacterCreation::showClassQuestionDialog() {
                         default:
                             switch (stealth) {
                                 case 3:
-                                    if (magic == 3)
+                                    if (magic == 3) {
                                         className = "Bard"; // unreachable
-                                    else
+                                    } else {
                                         className = "Warrior";
+                                    }
                                     break;
                                 case 5:
-                                    if (magic == 3)
+                                    if (magic == 3) {
                                         className = "Monk";
-                                    else
+                                    } else {
                                         className = "Pilgrim";
+                                    }
                                     break;
                                 case 6:
-                                    if (magic == 1)
+                                    if (magic == 1) {
                                         className = "Agent";
-                                    else if (magic == 3)
+                                    } else if (magic == 3) {
                                         className = "Assassin";
-                                    else
+                                    } else {
                                         className = "Acrobat";
+                                    }
                                     break;
                                 case 7:
                                     className = "Thief";

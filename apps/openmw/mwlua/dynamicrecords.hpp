@@ -38,8 +38,9 @@ struct unqualified_pusher<const T*>
 {
     static std::int32_t push(lua_State* state, const T* record) {
         const std::int32_t pushed = stack::push<detail::as_pointer_tag<const T>>(state, record);
-        if (record != nullptr && MWLua::isDynamicRecord(*record))
+        if (record != nullptr && MWLua::isDynamicRecord(*record)) {
             MWLua::expireWhenGameEnds(state, -1);
+        }
         return pushed;
     }
 };

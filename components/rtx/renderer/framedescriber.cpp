@@ -41,8 +41,9 @@ Shaders::VisibilityConstants FrameDescriber::describePicture(
 FramePast FrameDescriber::takePast(const HistoryLoss loss) {
     FramePast past = std::exchange(mPast, FramePast{});
     past |= FramePast::of(loss);
-    if (past.mEyeLost)
+    if (past.mEyeLost) {
         mPast = FramePast::afterEyeLost();
+    }
     mShowsTaken = !past.mEyeLost || !mShowsTaken;
     assert((past.mReprojectionLost || mPrevious.has_value()) && "a past with no camera to reproject");
     return past;
@@ -50,8 +51,9 @@ FramePast FrameDescriber::takePast(const HistoryLoss loss) {
 
 std::optional<FrameBefore> FrameDescriber::reprojectingFrom(
     const FramePast& past, const Shaders::VisibilityConstants& stated, const SceneOrigin& origin) const {
-    if (past.mReprojectionLost)
+    if (past.mReprojectionLost) {
         return std::nullopt;
+    }
 
     // **The two floats first and the corners' whole tiles after, never either eye in the world**: a double
     // holds both differences where the sum of a float and a far corner would round, so two frames about one

@@ -22,14 +22,16 @@ constexpr VFS::Path::NormalizedView sStreamed("sound/vo/a.wav");
 
 std::string makeContent(std::size_t size) {
     std::string content(size, '\0');
-    for (std::size_t i = 0; i < size; ++i)
+    for (std::size_t i = 0; i < size; ++i) {
         content[i] = static_cast<char>('a' + i % 26);
+    }
     return content;
 }
 
 void appendLe(std::string& out, std::uint32_t value, std::size_t bytes) {
-    for (std::size_t i = 0; i < bytes; ++i)
+    for (std::size_t i = 0; i < bytes; ++i) {
         out.push_back(static_cast<char>((value >> (8 * i)) & 0xff));
+    }
 }
 
 // Exercise full decoder initialization.
@@ -46,16 +48,18 @@ std::string makeWav(std::size_t samples) {
     appendLe(wav, 16, 2); // bits per sample
     wav += "data";
     appendLe(wav, static_cast<std::uint32_t>(samples * 2), 4);
-    for (std::size_t i = 0; i < samples; ++i)
+    for (std::size_t i = 0; i < samples; ++i) {
         appendLe(wav, static_cast<std::uint32_t>(i * 137), 2);
+    }
     return wav;
 }
 
 // Wait for background completion.
 template <class Predicate>
 bool waitFor(Predicate predicate) {
-    for (std::int32_t i = 0; i < 500 && !predicate(); ++i)
+    for (std::int32_t i = 0; i < 500 && !predicate(); ++i) {
         std::this_thread::sleep_for(std::chrono::milliseconds(10));
+    }
     return predicate();
 }
 

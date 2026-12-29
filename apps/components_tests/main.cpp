@@ -24,7 +24,8 @@ int main(std::int32_t argc, char** argv) {
     testing::UnitTest::GetInstance()->listeners().Append(new TestingOpenMW::FreshTestDirs);
 
     const std::int32_t result = RUN_ALL_TESTS();
-    if (result == 0)
+    if (result == 0) {
         std::filesystem::remove_all(TestingOpenMW::outputDir());
+    }
     return result;
 }

@@ -71,25 +71,30 @@ bool SharedStateButton::_setState(const std::string& value) {
 void SharedStateButton::updateButtonState() {
     if (getStateSelected()) {
         if (!getInheritedEnabled()) {
-            if (!_setState("disabled_checked"))
+            if (!_setState("disabled_checked")) {
                 _setState("disabled");
+            }
         } else if (mIsMousePressed) {
-            if (!_setState("pushed_checked"))
+            if (!_setState("pushed_checked")) {
                 _setState("pushed");
+            }
         } else if (mIsMouseFocus) {
-            if (!_setState("highlighted_checked"))
+            if (!_setState("highlighted_checked")) {
                 _setState("pushed");
-        } else
+            }
+        } else {
             _setState("normal_checked");
+        }
     } else {
-        if (!getInheritedEnabled())
+        if (!getInheritedEnabled()) {
             _setState("disabled");
-        else if (mIsMousePressed)
+        } else if (mIsMousePressed) {
             _setState("pushed");
-        else if (mIsMouseFocus)
+        } else if (mIsMouseFocus) {
             _setState("highlighted");
-        else
+        } else {
             _setState("normal");
+        }
     }
 }
 

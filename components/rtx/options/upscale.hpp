@@ -172,8 +172,9 @@ constexpr float upscaleRatio(Upscale mode) {
 /// image can be made at.
 inline constexpr std::uint32_t sSmallestFrameSide = [] {
     float largest = 1.0f;
-    for (const Upscale mode : sUpscaleMenu)
+    for (const Upscale mode : sUpscaleMenu) {
         largest = std::max(largest, upscaleRatio(mode));
+    }
     const auto whole = static_cast<std::uint32_t>(largest);
     return static_cast<float>(whole) < largest ? whole + 1 : whole;
 }();

@@ -30,9 +30,9 @@ class SceneToolbar;
 void CSVWidget::SceneToolRun::adjustToolTips() {
     QString toolTip = mToolTip;
 
-    if (mSelected == mProfiles.end())
+    if (mSelected == mProfiles.end()) {
         toolTip += "<p>No debug profile selected (function disabled)";
-    else {
+    } else {
         toolTip += "<p>Debug profile: " + QString::fromStdString(*mSelected);
         toolTip += "<p>(right click to switch to a different profile)";
     }
@@ -81,8 +81,9 @@ void CSVWidget::SceneToolRun::showPanel(const QPoint& position) {
 }
 
 void CSVWidget::SceneToolRun::activate() {
-    if (mSelected != mProfiles.end())
+    if (mSelected != mProfiles.end()) {
         emit runRequest(*mSelected);
+    }
 }
 
 void CSVWidget::SceneToolRun::addProfile(const std::string& profile) {
@@ -100,19 +101,22 @@ void CSVWidget::SceneToolRun::updateProfiles() {
     for (std::int32_t row = 0; row < mDebugProfiles.rowCount(); ++row) {
         // Project profiles are removed without getting a Deleted state.
         // Keep this guard for possible content-scoped profiles.
-        if (mDebugProfiles.getData(row, stateColumn).toInt() == CSMWorld::RecordBase::State_Deleted)
+        if (mDebugProfiles.getData(row, stateColumn).toInt() == CSMWorld::RecordBase::State_Deleted) {
             continue;
+        }
 
         const std::string id = CSMWorld::getString(mDebugProfiles.getData(row, idColumn));
         const auto manual = mManualProfiles.find(id);
         if (manual == mManualProfiles.end()) {
             // If automatically added profile has a Default flag, make it available for selection
-            if (mDebugProfiles.getData(row, defaultColumn).toBool())
+            if (mDebugProfiles.getData(row, defaultColumn).toBool()) {
                 profiles.insert(id);
+            }
         } else {
             // If manually handled profile is enabled, make it available for selection
-            if (manual->second)
+            if (manual->second) {
                 profiles.insert(id);
+            }
         }
     }
 
@@ -122,17 +126,20 @@ void CSVWidget::SceneToolRun::updateProfiles() {
     // If we removed a currently selected profile, select a closest one
     if (mSelected == mProfiles.end()) {
         mSelected = mProfiles.lower_bound(selected);
-        if (mSelected != mProfiles.begin() && !selected.empty())
+        if (mSelected != mProfiles.begin() && !selected.empty()) {
             --mSelected;
+        }
 
-        if (mSelected == mProfiles.end())
+        if (mSelected == mProfiles.end()) {
             mSelected = mProfiles.begin();
+        }
     }
 
     updateIcon();
     adjustToolTips();
-    if (mPanel->isVisible())
+    if (mPanel->isVisible()) {
         updatePanel();
+    }
 }
 
 void CSVWidget::SceneToolRun::selectRow(std::int32_t row) {

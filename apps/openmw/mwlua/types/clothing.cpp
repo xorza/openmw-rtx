@@ -22,17 +22,21 @@ namespace
 // Populates a clothing struct from a Lua table.
 ESM::Clothing tableToClothing(const sol::table& rec) {
     ESM::Clothing clothing;
-    if (rec["template"] != sol::nil)
+    if (rec["template"] != sol::nil) {
         clothing = LuaUtil::cast<ESM::Clothing>(rec["template"]);
-    else
+    } else {
         clothing.blank();
+    }
 
-    if (rec["name"] != sol::nil)
+    if (rec["name"] != sol::nil) {
         clothing.mName = rec["name"];
-    if (rec["model"] != sol::nil)
+    }
+    if (rec["model"] != sol::nil) {
         clothing.mModel = Misc::ResourceHelpers::meshPathForESM3(rec["model"].get<std::string_view>());
-    if (rec["icon"] != sol::nil)
+    }
+    if (rec["icon"] != sol::nil) {
         clothing.mIcon = rec["icon"].get<std::string_view>();
+    }
     if (rec["mwscript"] != sol::nil) {
         std::string_view scriptId = rec["mwscript"].get<std::string_view>();
         clothing.mScript = ESM::RefId::deserializeText(scriptId);
@@ -42,19 +46,23 @@ ESM::Clothing tableToClothing(const sol::table& rec) {
         std::string_view enchantId = rec["enchant"].get<std::string_view>();
         clothing.mEnchant = ESM::RefId::deserializeText(enchantId);
     }
-    if (rec["enchantCapacity"] != sol::nil)
+    if (rec["enchantCapacity"] != sol::nil) {
         clothing.mData.mEnchant = static_cast<std::uint16_t>(
             static_cast<std::int16_t>(std::round(rec["enchantCapacity"].get<float>() * 10)));
-    if (rec["weight"] != sol::nil)
+    }
+    if (rec["weight"] != sol::nil) {
         clothing.mData.mWeight = rec["weight"].get<Misc::FiniteFloat>();
-    if (rec["value"] != sol::nil)
+    }
+    if (rec["value"] != sol::nil) {
         clothing.mData.mValue = rec["value"];
+    }
     if (rec["type"] != sol::nil) {
         std::int32_t clothingType = rec["type"].get<std::int32_t>();
-        if (clothingType >= 0 && clothingType <= ESM::Clothing::Amulet)
+        if (clothingType >= 0 && clothingType <= ESM::Clothing::Amulet) {
             clothing.mData.mType = clothingType;
-        else
+        } else {
             throw std::runtime_error("Invalid Clothing Type provided: " + std::to_string(clothingType));
+        }
     }
     return clothing;
 }

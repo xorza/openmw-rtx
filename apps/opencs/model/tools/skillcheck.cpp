@@ -28,18 +28,21 @@ void CSMTools::SkillCheckStage::perform(std::int32_t stage, CSMDoc::Messages& me
     const CSMWorld::Record<ESM::Skill>& record = mSkills.getRecord(stage);
 
     // Skip "Base" records (setting!) and "Deleted" records
-    if ((mIgnoreBaseRecords && record.mState == CSMWorld::RecordBase::State_BaseOnly) || record.isDeleted())
+    if ((mIgnoreBaseRecords && record.mState == CSMWorld::RecordBase::State_BaseOnly) || record.isDeleted()) {
         return;
+    }
 
     const ESM::Skill& skill = record.get();
 
     CSMWorld::UniversalId id(CSMWorld::UniversalId::Type_Skill, skill.mId);
 
-    if (skill.mDescription.empty())
+    if (skill.mDescription.empty()) {
         messages.add(id, "Description is missing", "", CSMDoc::Message::Severity_Warning);
+    }
 
-    for (std::int32_t i = 0; i < 4; ++i)
+    for (std::int32_t i = 0; i < 4; ++i) {
         if (skill.mData.mUseValue[static_cast<std::size_t>(i)] < 0) {
             messages.add(id, "Use value #" + std::to_string(i) + " is negative", "", CSMDoc::Message::Severity_Error);
         }
+    }
 }

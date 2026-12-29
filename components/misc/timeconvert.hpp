@@ -25,8 +25,9 @@ inline std::time_t toTimeT(std::filesystem::file_time_type tp) {
 
 inline std::string timeTToString(const std::time_t tp, const char* fmt) {
     const std::optional<std::tm> local = Platform::localTime(tp);
-    if (!local.has_value())
+    if (!local.has_value()) {
         throw std::system_error(EOVERFLOW, std::generic_category());
+    }
     const std::tm timeInfo = *local;
     std::stringstream out;
     out << std::put_time(&timeInfo, fmt);

@@ -46,12 +46,15 @@ public:
     /// `visit` over every scene a slot holds and its slot, the world's first.
     template <std::invocable<SceneSlot, DeviceScene&> Visit>
     void forEach(Visit&& visit) {
-        if (mWorld != nullptr)
+        if (mWorld != nullptr) {
             visit(SceneSlot::world(), *mWorld);
+        }
         const auto views = mViews.getRows();
-        for (std::uint32_t at = 0; at < views.size(); ++at)
-            if (views[ViewRow(at)] != nullptr)
+        for (std::uint32_t at = 0; at < views.size(); ++at) {
+            if (views[ViewRow(at)] != nullptr) {
                 visit(SceneSlot::view(at), *views[ViewRow(at)]);
+            }
+        }
     }
 
 private:

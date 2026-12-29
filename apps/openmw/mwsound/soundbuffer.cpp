@@ -45,8 +45,9 @@ float calculateVolumeFromStaticAttenuation(std::int32_t staticAttenuation) {
 }
 
 std::pair<float, float> calculateESM4Distances(float minDistance, float maxDistance) {
-    if (maxDistance <= 0)
+    if (maxDistance <= 0) {
         return { esm4DefaultMinDistance, esm4DefaultMaxDistance };
+    }
     const float min = std::max(minDistance, 1.f);
     return { min, std::max(maxDistance * 0.85f, min) }; // HACK: Remove 0.85f when we have attenuation curves
 }
@@ -58,18 +59,21 @@ VFS::Path::Normalized correctESM4SoundPath(std::string_view file) {
 
 // TES4/FO3/FNV sound paths can be folders of variations instead of single files
 VFS::Path::Normalized getESM4SoundPath(std::string_view fileOrFolder) {
-    if (!fileOrFolder.ends_with('/') && !fileOrFolder.ends_with('\\'))
+    if (!fileOrFolder.ends_with('/') && !fileOrFolder.ends_with('\\')) {
         return correctESM4SoundPath(fileOrFolder);
+    }
 
     const VFS::Path::Normalized folder = soundDir / VFS::Path::toNormalized(fileOrFolder);
     const VFS::Manager& vfs = *MWBase::Environment::get().getResourceSystem()->getVFS();
     std::vector<VFS::Path::Normalized> variations;
     for (const VFS::Path::Normalized& path : vfs.getRecursiveDirectoryIterator(VFS::Path::NormalizedView(folder))) {
-        if (path.view().find('/', folder.size()) == std::string_view::npos && hasAudioExtension(path))
+        if (path.view().find('/', folder.size()) == std::string_view::npos && hasAudioExtension(path)) {
             variations.push_back(path);
+        }
     }
-    if (variations.empty())
+    if (variations.empty()) {
         return {};
+    }
     return variations[Misc::Rng::rollDice(variations.size())];
 }
 
@@ -92,8 +96,9 @@ AudioParams makeAudioParams(const MWWorld::Store<ESM::GameSetting>& settings) {
 } // namespace
 
 const ESM4::SoundReference* findSoundRefDescriptor(const ESM4::SoundReference& soundRef, std::int32_t depth) {
-    if (soundRef.mDescriptorType == ESM4::SNDR_Type_Standard) // Single list of variants
+    if (soundRef.mDescriptorType == ESM4::SNDR_Type_Standard) { // Single list of variants
         return soundRef.mAlternateSoundFiles.empty() ? nullptr : &soundRef;
+    }
 
     // Compounds are sets of descriptors that resolve to Standard-types.
     // Each descriptor represents a part of the overall compound sound.
@@ -105,8 +110,9 @@ const ESM4::SoundReference* findSoundRefDescriptor(const ESM4::SoundReference& s
             if (const ESM4::SoundReference* child = store.search(childId)) {
                 // FIXME: We need to play one ref from each child simultaneously. We can't do that
                 // right now, so we just take the first standard-type child we find instead.
-                if (const ESM4::SoundReference* played = findSoundRefDescriptor(*child, depth + 1))
+                if (const ESM4::SoundReference* played = findSoundRefDescriptor(*child, depth + 1)) {
                     return played;
+                }
             }
         }
     }
@@ -128,8 +134,9 @@ SoundBuffer* SoundBufferPool::lookup(const ESM::RefId& soundId) const {
     const auto it = mBufferNameMap.find(soundId);
     if (it != mBufferNameMap.end()) {
         SoundBuffer* sfx = it->second;
-        if (sfx->getHandle() != nullptr)
+        if (sfx->getHandle() != nullptr) {
             return sfx;
+        }
     }
     return nullptr;
 }
@@ -138,27 +145,31 @@ SoundBuffer* SoundBufferPool::lookup(VFS::Path::NormalizedView fileName) const {
     const auto it = mBufferFileNameMap.find(fileName);
     if (it != mBufferFileNameMap.end()) {
         SoundBuffer* sfx = it->second;
-        if (sfx->getHandle() != nullptr)
+        if (sfx->getHandle() != nullptr) {
             return sfx;
+        }
     }
     return nullptr;
 }
 
 SoundBuffer* SoundBufferPool::loadSfx(SoundBuffer* sfx) {
-    if (sfx->getHandle() != nullptr)
+    if (sfx->getHandle() != nullptr) {
         return sfx;
+    }
 
     auto [handle, size] = mOutput->loadSound(sfx->getResourceName());
-    if (handle == nullptr)
+    if (handle == nullptr) {
         return {};
+    }
 
     sfx->mHandle = handle;
 
     mBufferCacheSize += size;
     if (mBufferCacheSize > mBufferCacheMax) {
         unloadUnused();
-        if (!mUnusedBuffers.empty() && mBufferCacheSize > mBufferCacheMax)
+        if (!mUnusedBuffers.empty() && mBufferCacheSize > mBufferCacheMax) {
             Log(Debug::Warning) << "No unused sound buffers to free, using " << mBufferCacheSize << " bytes!";
+        }
     }
     mUnusedBuffers.push_front(sfx);
 
@@ -168,22 +179,26 @@ SoundBuffer* SoundBufferPool::loadSfx(SoundBuffer* sfx) {
 SoundBuffer* SoundBufferPool::load(const ESM::RefId& soundId) {
     if (mBufferNameMap.empty()) {
         const MWWorld::ESMStore* esmstore = MWBase::Environment::get().getESMStore();
-        for (const ESM::Sound& sound : esmstore->get<ESM::Sound>())
+        for (const ESM::Sound& sound : esmstore->get<ESM::Sound>()) {
             insertSound(sound.mId, sound);
-        for (const ESM4::Sound& sound : esmstore->get<ESM4::Sound>())
+        }
+        for (const ESM4::Sound& sound : esmstore->get<ESM4::Sound>()) {
             insertSound(sound.mId, sound);
-        for (const ESM4::SoundReference& sound : esmstore->get<ESM4::SoundReference>())
+        }
+        for (const ESM4::SoundReference& sound : esmstore->get<ESM4::SoundReference>()) {
             insertSound(sound.mId, sound);
+        }
     }
 
     SoundBuffer* sfx = nullptr;
     const auto it = mBufferNameMap.find(soundId);
-    if (it != mBufferNameMap.end())
+    if (it != mBufferNameMap.end()) {
         sfx = it->second;
-    else {
+    } else {
         const ESM::Sound* sound = MWBase::Environment::get().getESMStore()->get<ESM::Sound>().search(soundId);
-        if (sound == nullptr)
+        if (sound == nullptr) {
             return {};
+        }
         sfx = insertSound(soundId, *sound);
     }
 
@@ -193,18 +208,20 @@ SoundBuffer* SoundBufferPool::load(const ESM::RefId& soundId) {
 SoundBuffer* SoundBufferPool::load(VFS::Path::NormalizedView fileName) {
     SoundBuffer* sfx = nullptr;
     const auto it = mBufferFileNameMap.find(fileName);
-    if (it != mBufferFileNameMap.end())
+    if (it != mBufferFileNameMap.end()) {
         sfx = it->second;
-    else
+    } else {
         sfx = insertSound(fileName);
+    }
 
     return loadSfx(sfx);
 }
 
 void SoundBufferPool::clear() {
     for (auto& sfx : mSoundBuffers) {
-        if (sfx.mHandle)
+        if (sfx.mHandle) {
             mOutput->unloadSound(sfx.mHandle);
+        }
         sfx.mHandle = nullptr;
     }
 
@@ -258,8 +275,9 @@ SoundBuffer* SoundBufferPool::insertSound(const ESM::RefId& soundId, const ESM4:
     // TES5, FO4
     if (sound.mSoundDescriptor.mIndex != 0) {
         const auto& soundRefs = MWBase::Environment::get().getESMStore()->get<ESM4::SoundReference>();
-        if (const ESM4::SoundReference* soundRef = soundRefs.search(sound.mSoundDescriptor))
+        if (const ESM4::SoundReference* soundRef = soundRefs.search(sound.mSoundDescriptor)) {
             return insertSound(soundId, *soundRef);
+        }
     }
 
     // TES4, FO3, FNV

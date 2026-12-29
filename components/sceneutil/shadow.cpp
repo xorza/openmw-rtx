@@ -19,20 +19,22 @@ using namespace osgShadow;
 ShadowManager* ShadowManager::sInstance = nullptr;
 
 const ShadowManager& ShadowManager::instance() {
-    if (sInstance)
+    if (sInstance) {
         return *sInstance;
-    else
+    } else {
         throw std::logic_error("No ShadowManager exists yet");
+    }
 }
 
 void ShadowManager::setupShadowSettings(
     const Settings::ShadowsCategory& settings, Shader::ShaderManager& shaderManager) {
     mEnableShadows = settings.mEnableShadows;
 
-    if (mEnableShadows)
+    if (mEnableShadows) {
         mShadowTechnique->enableShadows();
-    else
+    } else {
         mShadowTechnique->disableShadows();
+    }
 
     mShadowSettings->setReceivesShadowTraversalMask(~0u);
 
@@ -55,12 +57,13 @@ void ShadowManager::setupShadowSettings(
     mShadowSettings->setMinimumShadowMapNearFarRatio(settings.mMinimumLispsmNearFarRatio);
 
     const std::string& computeSceneBounds = settings.mComputeSceneBounds;
-    if (Misc::StringUtils::ciEqual(computeSceneBounds, "primitives"))
+    if (Misc::StringUtils::ciEqual(computeSceneBounds, "primitives")) {
         mShadowSettings->setComputeNearFarModeOverride(osg::CullSettings::COMPUTE_NEAR_FAR_USING_PRIMITIVES);
-    else if (Misc::StringUtils::ciEqual(computeSceneBounds, "bounds"))
+    } else if (Misc::StringUtils::ciEqual(computeSceneBounds, "bounds")) {
         mShadowSettings->setComputeNearFarModeOverride(osg::CullSettings::COMPUTE_NEAR_FAR_USING_BOUNDING_VOLUMES);
-    else
+    } else {
         mShadowSettings->setComputeNearFarModeOverride(osg::CullSettings::DO_NOT_COMPUTE_NEAR_FAR);
+    }
 
     const auto mapres = static_cast<std::int16_t>(settings.mShadowMapResolution);
     mShadowSettings->setTextureSize(osg::Vec2s(mapres, mapres));
@@ -70,17 +73,19 @@ void ShadowManager::setupShadowSettings(
 
     mShadowTechnique->setPolygonOffset(settings.mPolygonOffsetFactor, settings.mPolygonOffsetUnits);
 
-    if (settings.mUseFrontFaceCulling)
+    if (settings.mUseFrontFaceCulling) {
         mShadowTechnique->enableFrontFaceCulling();
-    else
+    } else {
         mShadowTechnique->disableFrontFaceCulling();
+    }
 
     mShadowSettings->setMultipleShadowMapHint(osgShadow::ShadowSettings::CASCADED);
 
-    if (mEnableShadows && settings.mEnableDebugHud)
+    if (mEnableShadows && settings.mEnableDebugHud) {
         mShadowTechnique->enableDebugHUD();
-    else
+    } else {
         mShadowTechnique->disableDebugHUD();
+    }
 }
 
 void ShadowManager::setOutdoorShadowCastingMask(std::uint32_t mask) {
@@ -123,13 +128,15 @@ ShadowManager::ShadowManager(const osg::ref_ptr<osg::Group>& sceneRoot, const os
     , mShadowTechnique(new MWShadowTechnique)
     , mOutdoorShadowCastingMask(outdoorShadowCastingMask)
     , mIndoorShadowCastingMask(indoorShadowCastingMask) {
-    if (sInstance)
+    if (sInstance) {
         throw std::logic_error("A ShadowManager already exists");
+    }
 
     mShadowedScene->setShadowTechnique(mShadowTechnique);
 
-    if (Stereo::getStereo())
+    if (Stereo::getStereo()) {
         Stereo::Manager::instance().setShadowTechnique(mShadowTechnique);
+    }
 
     mShadowedScene->addChild(sceneRoot);
     rootNode->addChild(mShadowedScene);
@@ -146,20 +153,23 @@ ShadowManager::ShadowManager(const osg::ref_ptr<osg::Group>& sceneRoot, const os
 }
 
 ShadowManager::~ShadowManager() {
-    if (Stereo::getStereo())
+    if (Stereo::getStereo()) {
         Stereo::Manager::instance().setShadowTechnique(nullptr);
+    }
 }
 
 Shader::ShaderManager::DefineMap ShadowManager::getShadowDefines(const Settings::ShadowsCategory& settings) const {
-    if (!settings.mEnableShadows)
+    if (!settings.mEnableShadows) {
         return getShadowsDisabledDefines();
+    }
 
     Shader::ShaderManager::DefineMap definesWithShadows;
 
     definesWithShadows["shadows_enabled"] = "1";
 
-    for (std::uint32_t i = 0; i < mShadowSettings->getNumShadowMapsPerLight(); ++i)
+    for (std::uint32_t i = 0; i < mShadowSettings->getNumShadowMapsPerLight(); ++i) {
         definesWithShadows["shadow_texture_unit_list"] += std::to_string(i) + ",";
+    }
     // remove extra comma
     definesWithShadows["shadow_texture_unit_list"] = definesWithShadows["shadow_texture_unit_list"].substr(
         0, definesWithShadows["shadow_texture_unit_list"].length() - 1);
@@ -200,15 +210,17 @@ Shader::ShaderManager::DefineMap ShadowManager::getShadowsDisabledDefines() {
 }
 
 void ShadowManager::enableIndoorMode(const Settings::ShadowsCategory& settings) {
-    if (settings.mEnableIndoorShadows)
+    if (settings.mEnableIndoorShadows) {
         mShadowSettings->setCastsShadowTraversalMask(mIndoorShadowCastingMask);
-    else
+    } else {
         mShadowTechnique->disableShadows(true);
+    }
 }
 
 void ShadowManager::enableOutdoorMode() {
-    if (mEnableShadows)
+    if (mEnableShadows) {
         mShadowTechnique->enableShadows();
+    }
     mShadowSettings->setCastsShadowTraversalMask(mOutdoorShadowCastingMask);
 }
 } // namespace SceneUtil

@@ -13,8 +13,9 @@
 namespace Rtx::Testing
 {
 Result<std::unique_ptr<Instance>, std::string> makeInstance(const ValidationOptions& options) {
-    if (Instance::getLoaderVersion() < sApiVersion)
+    if (Instance::getLoaderVersion() < sApiVersion) {
         return Err{ std::string("the Vulkan loader is absent or older than this renderer requires") };
+    }
 
     try {
         return std::make_unique<Instance>(options, std::span<const char* const>{});

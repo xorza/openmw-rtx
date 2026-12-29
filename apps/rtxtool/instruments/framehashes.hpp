@@ -33,8 +33,9 @@ inline constexpr std::size_t sTracedColumns = Rtx::Shaders::DIGEST_IMAGES + 1;
 inline constexpr std::size_t sReconstructionColumn = Rtx::Shaders::DIGEST_IMAGES;
 
 constexpr std::string_view tracedName(const std::size_t column) {
-    if (column < Rtx::sChannelCount)
+    if (column < Rtx::sChannelCount) {
         return Rtx::channelName(static_cast<Rtx::Channel>(column));
+    }
 
     return "reconstruction";
 }

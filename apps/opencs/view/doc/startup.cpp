@@ -50,8 +50,9 @@ QWidget* CSVDoc::StartupDialogue::createButtons() {
     QPushButton* createGame = addButton("Create A New Game", ":startup/create-game");
     connect(createGame, &QPushButton::clicked, this, &StartupDialogue::createGame);
 
-    for (std::int32_t i = 0; i < 3; ++i)
+    for (std::int32_t i = 0; i < 3; ++i) {
         mLayout->setColumnMinimumWidth(i, mWidth);
+    }
 
     mLayout->setRowMinimumHeight(0, mWidth);
 

@@ -117,8 +117,9 @@ void Cell::loadNameAndData(ESMReader& esm, bool& isDeleted) {
         }
     }
 
-    if (!hasData)
+    if (!hasData) {
         esm.fail("Missing DATA subrecord");
+    }
 
     updateId();
 }
@@ -143,12 +144,14 @@ void Cell::loadCell(ESMReader& esm, bool saveContext) {
                 esm.getHT(waterLevel);
                 mHasWaterHeightSub = true;
                 if (!std::isfinite(waterLevel)) {
-                    if (!overriding)
+                    if (!overriding) {
                         mWater = std::numeric_limits<float>::max();
+                    }
                     Log(Debug::Warning) << "Warning: Encountered invalid water level in cell " << mName
                                         << " defined in " << esm.getContext().filename;
-                } else
+                } else {
                     mWater = waterLevel;
+                }
                 break;
             }
             case fourCC("AMBI"):
@@ -196,22 +199,26 @@ void Cell::save(ESMWriter& esm, bool isDeleted) const {
         // Try to avoid saving ambient information when it's unnecessary.
         // This is to fix black lighting and flooded water
         // in resaved cell records that lack this information.
-        if (mHasWaterHeightSub)
+        if (mHasWaterHeightSub) {
             esm.writeHNT("WHGT", mWater);
-        if (mData.mFlags & QuasiEx)
+        }
+        if (mData.mFlags & QuasiEx) {
             esm.writeHNOCRefId("RGNN", mRegion);
-        else if (mHasAmbi)
+        } else if (mHasAmbi) {
             esm.writeNamedComposite("AMBI", mAmbi);
+        }
     } else {
         esm.writeHNOCRefId("RGNN", mRegion);
-        if (mMapColor != 0)
+        if (mMapColor != 0) {
             esm.writeHNT("NAM5", mMapColor);
+        }
     }
 }
 
 void Cell::saveTempMarker(ESMWriter& esm, std::int32_t tempCount) const {
-    if (tempCount != 0)
+    if (tempCount != 0) {
         esm.writeHNT("NAM0", tempCount);
+    }
 }
 
 void Cell::restore(ESMReader& esm, std::size_t iCtx) const {
@@ -220,12 +227,14 @@ void Cell::restore(ESMReader& esm, std::size_t iCtx) const {
 
 std::string Cell::getDescription() const {
     const auto& nameString = mName;
-    if (mData.mFlags & Interior)
+    if (mData.mFlags & Interior) {
         return nameString;
+    }
 
     std::string cellGrid = "(" + std::to_string(mData.mX) + ", " + std::to_string(mData.mY) + ")";
-    if (!mName.empty())
+    if (!mName.empty()) {
         return nameString + ' ' + cellGrid;
+    }
     // FIXME: should use sDefaultCellname GMST instead, but it's not available in this scope
     std::string region = !mRegion.empty() ? mRegion.getRefIdString() : "Wilderness";
 
@@ -238,8 +247,9 @@ bool Cell::getNextRef(ESMReader& esm, CellRef& ref, bool& isDeleted) {
         isDeleted = false;
 
         // TODO: Try and document reference numbering, I don't think this has been done anywhere else.
-        if (!esm.hasMoreSubs())
+        if (!esm.hasMoreSubs()) {
             return false;
+        }
 
         // MVRF are FRMR are present in pairs. MVRF indicates that following FRMR describes moved CellRef.
         // This function has to skip all moved CellRefs therefore read all such pairs to ignored values.
@@ -248,22 +258,25 @@ bool Cell::getNextRef(ESMReader& esm, CellRef& ref, bool& isDeleted) {
             esm.getHT(movedCellRef.mRefNum.mIndex);
             esm.getHNOT(movedCellRef.mTarget, "CNDT");
             CellRef skippedCellRef;
-            if (!esm.peekNextSub("FRMR"))
+            if (!esm.peekNextSub("FRMR")) {
                 return false;
+            }
             bool skippedDeleted = false;
             skippedCellRef.load(esm, skippedDeleted);
         }
 
-        if (!esm.peekNextSub("FRMR"))
+        if (!esm.peekNextSub("FRMR")) {
             return false;
+        }
 
         ref.load(esm, isDeleted);
 
         // TODO: should count the number of temp refs and validate the number
 
         // Identify references belonging to a parent file and adapt the ID accordingly.
-        if (adjustRefNum(ref.mRefNum, esm))
+        if (adjustRefNum(ref.mRefNum, esm)) {
             return true;
+        }
     }
 }
 
@@ -274,8 +287,9 @@ bool Cell::getNextRef(
         deleted = false;
         moved = false;
 
-        if (!esm.hasMoreSubs())
+        if (!esm.hasMoreSubs()) {
             return false;
+        }
 
         bool numbered = true;
         if (esm.isNextSub("MVRF")) {
@@ -283,8 +297,9 @@ bool Cell::getNextRef(
             numbered = getNextMVRF(esm, movedCellRef);
         }
 
-        if (!esm.peekNextSub("FRMR"))
+        if (!esm.peekNextSub("FRMR")) {
             return false;
+        }
 
         if ((!moved && mode == GetNextRefMode::LoadOnlyMoved) || (moved && mode == GetNextRefMode::LoadOnlyNotMoved)) {
             skipLoadCellRef(esm);
@@ -297,8 +312,9 @@ bool Cell::getNextRef(
         }
 
         cellRef.load(esm, deleted);
-        if (adjustRefNum(cellRef.mRefNum, esm))
+        if (adjustRefNum(cellRef.mRefNum, esm)) {
             return true;
+        }
     }
 }
 

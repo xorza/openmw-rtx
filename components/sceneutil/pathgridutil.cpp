@@ -90,8 +90,9 @@ void addPathgridToGeometry(const std::size_t vertexCount, const std::size_t poin
     std::uint32_t lineIndex = 0;
 
     for (const ESM::Pathgrid::Edge& edge : pathgrid.mEdges) {
-        if (edge.mV0 == edge.mV1 || edge.mV0 >= pathgrid.mPoints.size() || edge.mV1 >= pathgrid.mPoints.size())
+        if (edge.mV0 == edge.mV1 || edge.mV0 >= pathgrid.mPoints.size() || edge.mV1 >= pathgrid.mPoints.size()) {
             continue;
+        }
 
         const ESM::Pathgrid::Point& from = pathgrid.mPoints[edge.mV0];
         const ESM::Pathgrid::Point& to = pathgrid.mPoints[edge.mV1];
@@ -108,17 +109,19 @@ void addPathgridToGeometry(const std::size_t vertexCount, const std::size_t poin
         std::uint16_t diamondIndex = 0;
         // Each branch states its own case, kept apart to be read and changed as its own.
         // NOLINTBEGIN(bugprone-branch-clone)
-        if (dir.isNaN())
+        if (dir.isNaN()) {
             diamondIndex = 0;
-        else if (dir.y() >= 0 && dir.x() > 0)
+        } else if (dir.y() >= 0 && dir.x() > 0) {
             diamondIndex = 3;
-        else if (dir.x() <= 0 && dir.y() > 0)
+        } else if (dir.x() <= 0 && dir.y() > 0) {
             diamondIndex = 1;
-        else if (dir.y() <= 0 && dir.x() < 0)
+        } else if (dir.y() <= 0 && dir.x() < 0) {
             diamondIndex = 0;
+        }
         // NOLINTEND(bugprone-branch-clone)
-        else if (dir.x() >= 0 && dir.y() < 0)
+        else if (dir.x() >= 0 && dir.y() < 0) {
             diamondIndex = 2;
+        }
 
         auto fromIndex = static_cast<std::uint32_t>(edge.mV0);
         auto toIndex = static_cast<std::uint32_t>(edge.mV1);
@@ -131,10 +134,12 @@ void addPathgridToGeometry(const std::size_t vertexCount, const std::size_t poin
 
     gridGeometry->setVertexArray(vertices);
     gridGeometry->setColorArray(colors, osg::Array::BIND_PER_VERTEX);
-    if (!pointIndices->empty())
+    if (!pointIndices->empty()) {
         gridGeometry->addPrimitiveSet(pointIndices);
-    if (!lineIndices->empty())
+    }
+    if (!lineIndices->empty()) {
         gridGeometry->addPrimitiveSet(lineIndices);
+    }
 }
 
 template <class T>
@@ -163,10 +168,11 @@ void addWireFrameGeometry(const std::size_t vertexCount, const std::size_t index
         for (std::uint16_t i = 0; i < DiamondVertexCount; ++i) {
             (*vertices)[vertexOffset + i] = position + DiamondPoints[i] * DiamondWireframeScalar;
 
-            if (it == selected.size() - 1)
+            if (it == selected.size() - 1) {
                 (*colors)[vertexOffset + i] = DiamondFocusWireColor;
-            else
+            } else {
                 (*colors)[vertexOffset + i] = DiamondWireColor;
+            }
         }
 
         for (std::uint16_t i = 0; i < DiamondWireframeIndexCount; ++i) {
@@ -191,18 +197,19 @@ osg::ref_ptr<osg::Geometry> createPathgridGeometry(const ESM::Pathgrid& pathgrid
     if (pointIndexCount || edgeIndexCount) {
         const bool useIntPoints = pointIndexCount > std::numeric_limits<std::uint16_t>::max();
         const bool useIntVertices = vertexCount > std::numeric_limits<std::uint16_t>::max();
-        if (useIntPoints && useIntVertices)
+        if (useIntPoints && useIntVertices) {
             addPathgridToGeometry<osg::DrawElementsUInt, osg::DrawElementsUInt>(
                 vertexCount, pointIndexCount, edgeIndexCount, gridGeometry, pathgrid);
-        else if (useIntPoints)
+        } else if (useIntPoints) {
             addPathgridToGeometry<osg::DrawElementsUInt, osg::DrawElementsUShort>(
                 vertexCount, pointIndexCount, edgeIndexCount, gridGeometry, pathgrid);
-        else if (useIntVertices)
+        } else if (useIntVertices) {
             addPathgridToGeometry<osg::DrawElementsUShort, osg::DrawElementsUInt>(
                 vertexCount, pointIndexCount, edgeIndexCount, gridGeometry, pathgrid);
-        else
+        } else {
             addPathgridToGeometry<osg::DrawElementsUShort, osg::DrawElementsUShort>(
                 vertexCount, pointIndexCount, edgeIndexCount, gridGeometry, pathgrid);
+        }
     }
 
     osg::ref_ptr<SceneUtil::Material> material = new SceneUtil::Material;
@@ -220,11 +227,12 @@ osg::ref_ptr<osg::Geometry> createPathgridSelectedWireframe(
     osg::ref_ptr<osg::Geometry> wireframeGeometry = new osg::Geometry();
 
     if (indexCount) {
-        if (vertexCount > std::numeric_limits<std::uint16_t>::max())
+        if (vertexCount > std::numeric_limits<std::uint16_t>::max()) {
             addWireFrameGeometry<osg::DrawElementsUInt>(vertexCount, indexCount, wireframeGeometry, pathgrid, selected);
-        else
+        } else {
             addWireFrameGeometry<osg::DrawElementsUShort>(
                 vertexCount, indexCount, wireframeGeometry, pathgrid, selected);
+        }
     }
     return wireframeGeometry;
 }

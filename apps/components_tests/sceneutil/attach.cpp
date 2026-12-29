@@ -36,13 +36,15 @@ TEST(SceneUtilAttachTest, aSkinnedPartsPiecesJoinInTheOrderThePartListsThem) {
     Resource::ResourceSystem resources(&vfs, 1.0, &encoder.getStatelessEncoder());
 
     std::vector<osg::ref_ptr<SceneUtil::RigGeometry>> pieces;
-    for (const char* name : { "gauntlet a", "gauntlet b", "gauntlet c", "gauntlet d", "gauntlet e" })
+    for (const char* name : { "gauntlet a", "gauntlet b", "gauntlet c", "gauntlet d", "gauntlet e" }) {
         pieces.push_back(rigNamed(name));
+    }
     std::ranges::sort(pieces, [](const auto& left, const auto& right) { return left.get() > right.get(); });
 
     osg::ref_ptr<SceneUtil::Skeleton> part = new SceneUtil::Skeleton;
-    for (const osg::ref_ptr<SceneUtil::RigGeometry>& piece : pieces)
+    for (const osg::ref_ptr<SceneUtil::RigGeometry>& piece : pieces) {
         part->addChild(piece);
+    }
 
     osg::ref_ptr<osg::Group> master = new SceneUtil::Skeleton;
     const osg::ref_ptr<osg::Node> attached
@@ -50,7 +52,8 @@ TEST(SceneUtilAttachTest, aSkinnedPartsPiecesJoinInTheOrderThePartListsThem) {
     const osg::Group* handle = attached->asGroup();
     ASSERT_NE(handle, nullptr);
     ASSERT_EQ(handle->getNumChildren(), pieces.size());
-    for (std::uint32_t at = 0; at < handle->getNumChildren(); ++at)
+    for (std::uint32_t at = 0; at < handle->getNumChildren(); ++at) {
         EXPECT_EQ(handle->getChild(at)->getName(), pieces[at]->getName()) << "piece " << at;
+    }
 }
 } // namespace

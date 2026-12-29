@@ -68,14 +68,16 @@ static void decompose(T&& v, const auto& f) {
 // NOLINTEND(misc-use-anonymous-namespace)
 
 ESM::RefId& Class::CLDTstruct::getSkill(std::size_t index, bool major) {
-    if (major)
+    if (major) {
         return mMajorSkills.at(index);
+    }
     return mMinorSkills.at(index);
 }
 
 ESM::RefId Class::CLDTstruct::getSkill(std::size_t index, bool major) const {
-    if (major)
+    if (major) {
         return mMajorSkills.at(index);
+    }
     return mMinorSkills.at(index);
 }
 
@@ -102,12 +104,15 @@ void Class::load(ESMReader& esm, bool& isDeleted) {
                     fromBinary(data, mData);
                 } else {
                     esm.getSubComposite(mData);
-                    for (RefId& id : mData.mAttribute)
+                    for (RefId& id : mData.mAttribute) {
                         id = esm.getHNRefId("ATTR");
-                    for (RefId& id : mData.mMajorSkills)
+                    }
+                    for (RefId& id : mData.mMajorSkills) {
                         id = esm.getHNRefId("MASK");
-                    for (RefId& id : mData.mMinorSkills)
+                    }
+                    for (RefId& id : mData.mMinorSkills) {
                         id = esm.getHNRefId("MISK");
+                    }
                 }
                 hasData = true;
                 break;
@@ -125,10 +130,12 @@ void Class::load(ESMReader& esm, bool& isDeleted) {
         }
     }
 
-    if (!hasName)
+    if (!hasName) {
         esm.fail("Missing NAME subrecord");
-    if (!hasData && !isDeleted)
+    }
+    if (!hasData && !isDeleted) {
         esm.fail("Missing CLDT subrecord");
+    }
 }
 void Class::save(ESMWriter& esm, bool isDeleted) const {
     esm.writeHNCRefId("NAME", mId);
@@ -145,12 +152,15 @@ void Class::save(ESMWriter& esm, bool isDeleted) const {
         esm.writeNamedComposite("CLDT", data);
     } else {
         esm.writeNamedComposite("CLDT", mData);
-        for (const ESM::RefId& id : mData.mAttribute)
+        for (const ESM::RefId& id : mData.mAttribute) {
             esm.writeHNRefId("ATTR", id);
-        for (const ESM::RefId& id : mData.mMajorSkills)
+        }
+        for (const ESM::RefId& id : mData.mMajorSkills) {
             esm.writeHNRefId("MASK", id);
-        for (const ESM::RefId& id : mData.mMinorSkills)
+        }
+        for (const ESM::RefId& id : mData.mMinorSkills) {
             esm.writeHNRefId("MISK", id);
+        }
     }
     esm.writeHNOString("DESC", mDescription);
 }

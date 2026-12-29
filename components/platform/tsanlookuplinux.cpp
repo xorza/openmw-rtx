@@ -27,19 +27,22 @@ extern "C"
 
         constexpr const char* prefix = "pthread_";
         bool threads = true;
-        for (std::size_t at = 0; prefix[at] != '\0' && threads; ++at)
+        for (std::size_t at = 0; prefix[at] != '\0' && threads; ++at) {
             threads = name[at] == prefix[at];
+        }
 
         // **Jumped to and not called**, so the C library reads the asker's address and not this function's: `next`
         // is the definition after the asker.
-        if (handle == RTLD_NEXT || handle == RTLD_DEFAULT || !threads) [[clang::musttail]]
-            return next(handle, name, version);
+        if (handle == RTLD_NEXT || handle == RTLD_DEFAULT || !threads) {
+            [[clang::musttail]] return next(handle, name, version);
+        }
 
         // Only where the version asked is the library's default, which the global scope's definition then stands
         // for: an older version's is another function, and stays the library's own.
         void* const asked = next(handle, name, version);
-        if (asked == nullptr || asked != dlsym(handle, name))
+        if (asked == nullptr || asked != dlsym(handle, name)) {
             return asked;
+        }
 
         void* const bound = dlsym(RTLD_DEFAULT, name);
         return bound != nullptr ? bound : asked;

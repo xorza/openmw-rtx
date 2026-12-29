@@ -37,8 +37,9 @@ Misc::DigestWords hashOf(const std::uint64_t seed) {
 /// with its neighbour.
 ScenePartDigests partsOf(const std::uint64_t seed) {
     ScenePartDigests parts{};
-    for (std::size_t at = 0; at < parts.size(); ++at)
+    for (std::size_t at = 0; at < parts.size(); ++at) {
         parts[at] = hashOf(seed + at);
+    }
 
     return parts;
 }
@@ -47,13 +48,15 @@ ScenePartDigests partsOf(const std::uint64_t seed) {
 /// numbers handed to the reconstruction fixed unless a test moves one.
 Rtx::FrameDigest digestOf(const std::uint64_t seed) {
     Rtx::FrameDigest digest;
-    for (std::size_t at = 0; at < digest.mImages.size(); ++at)
+    for (std::size_t at = 0; at < digest.mImages.size(); ++at) {
         digest.mImages[at] = hashOf(seed + 1000 + at);
+    }
     // Every denoiser image but the pane filter's, which a frame with no layers leaves.
     for (std::size_t at = 0; at < digest.mDenoiser.size(); ++at) {
         const auto image = static_cast<Rtx::DenoiserImage>(at);
-        if (image == Rtx::DenoiserImage::PaneMean || image == Rtx::DenoiserImage::PaneFast)
+        if (image == Rtx::DenoiserImage::PaneMean || image == Rtx::DenoiserImage::PaneFast) {
             continue;
+        }
         digest.mDenoiser[at] = hashOf(seed + 2000 + at);
         digest.mDenoiserTaken |= 1u << at;
     }
@@ -129,12 +132,13 @@ TEST(RtxFrameHashesTest, onlyThePartThatMovedIsNamed) {
     EXPECT_TRUE(difference.mLayoutDiffering.empty()) << "the content moved with it";
     EXPECT_FALSE(difference.same());
 
-    for (std::size_t at = 0; at < difference.mPartsDiffering.size(); ++at)
+    for (std::size_t at = 0; at < difference.mPartsDiffering.size(); ++at) {
         EXPECT_EQ(difference.mPartsDiffering[at],
             at == static_cast<std::size_t>(ScenePart::Textures) || at == static_cast<std::size_t>(ScenePart::Content)
                 ? 1u
                 : 0u)
             << nameOf(static_cast<ScenePart>(at));
+    }
 
     const std::string report = describeDifference(difference);
     EXPECT_NE(report.find("the scene differs on 1 frames"), std::string::npos) << report;
@@ -328,10 +332,11 @@ TEST(RtxFrameHashesTest, aComposedFrameThatMovedAloneUnderTheDenoiserIsReportedA
     EXPECT_EQ(withTrace.mTraceDiffering, std::vector<std::uint32_t>{ 1u });
     EXPECT_TRUE(withTrace.mDiffering.empty());
     EXPECT_FALSE(withTrace.same());
-    for (std::size_t column = 0; column < sTracedColumns; ++column)
+    for (std::size_t column = 0; column < sTracedColumns; ++column) {
         EXPECT_EQ(withTrace.mTracedDiffering[column],
             column == Rtx::indexOf(Rtx::Channel::Albedo) || column == Rtx::indexOf(Rtx::Channel::Direct) ? 1u : 0u)
             << tracedName(column);
+    }
 
     const FrameHashes::ViewDifference unfiltered
         = onlyView(runOf(partsOf(100), sOtherPixels, composed).against(plainRun()));
@@ -359,9 +364,10 @@ TEST(RtxFrameHashesTest, aTraceThatMovedIsTheVerdictWhateverThePictureDid) {
     EXPECT_TRUE(difference.mReconstructedDiffering.empty());
     EXPECT_FALSE(difference.same());
 
-    for (std::size_t column = 0; column < sTracedColumns; ++column)
+    for (std::size_t column = 0; column < sTracedColumns; ++column) {
         EXPECT_EQ(difference.mTracedDiffering[column], column == Rtx::indexOf(Rtx::Channel::Albedo) ? 1u : 0u)
             << tracedName(column);
+    }
 
     const std::string report = describeDifference(difference);
     EXPECT_NE(report.find("the trace differs on 1 of 1 frames, at 1 — g-albedo 1"), std::string::npos) << report;
@@ -482,8 +488,9 @@ TEST(RtxFrameHashesTest, aRunSurvivesTheFileItIsWrittenTo) {
         std::getline(in, row);
         std::getline(in, row);
         std::size_t unwritten = 0;
-        for (std::size_t at = row.find(",-,"); at != std::string::npos; at = row.find(",-,", at + 1))
+        for (std::size_t at = row.find(",-,"); at != std::string::npos; at = row.find(",-,", at + 1)) {
             ++unwritten;
+        }
         EXPECT_EQ(unwritten, 2u) << "the pane filter's two, spelled as unwritten: " << row;
     }
 
@@ -549,10 +556,12 @@ TEST(RtxFrameHashesTest, aRowIsNotedAtTheFrameAndPicturedWhenItComesBack) {
     // of 5 to 14 shares six, and each side has four the other lacks.
     FrameHashes early;
     FrameHashes late;
-    for (std::uint32_t frame = 1; frame <= 10; ++frame)
+    for (std::uint32_t frame = 1; frame <= 10; ++frame) {
         add(early, frame, sPixels, partsOf(100));
-    for (std::uint32_t frame = 5; frame <= 14; ++frame)
+    }
+    for (std::uint32_t frame = 5; frame <= 14; ++frame) {
         add(late, frame, sPixels, partsOf(100));
+    }
     EXPECT_EQ(onlyView(late.against(early)).mUnmatched, 8u);
 
     FrameHashes half;
@@ -602,8 +611,9 @@ TEST(RtxFrameHashesTest, aFileWithAPartialNumberIsRefused) {
 
     const auto field = [&](std::size_t at) {
         std::size_t from = 0;
-        for (std::size_t skipped = 0; skipped < at; ++skipped)
+        for (std::size_t skipped = 0; skipped < at; ++skipped) {
             from = row.find(',', from) + 1;
+        }
         return std::pair(from, row.find(',', from) - from);
     };
     const auto [frameAt, frameLength] = field(1);
@@ -615,10 +625,11 @@ TEST(RtxFrameHashesTest, aFileWithAPartialNumberIsRefused) {
     std::string partialHash = row;
     partialHash[pictureAt + pictureLength - 1] = 'g';
 
-    for (const std::string& written : { partialFrame, partialHash })
+    for (const std::string& written : { partialFrame, partialHash }) {
         EXPECT_EQ(Rtx::Testing::refusalOf(
                       [&] { FrameHashes::parse(std::format("{}\n{}\n", header, written), "hashes.csv"); }),
             "cannot read hashes.csv: " + written);
+    }
 }
 
 TEST(RtxFrameHashesTest, aFileWhoseColumnsAreNotThisBuildsIsRefused) {

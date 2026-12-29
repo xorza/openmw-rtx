@@ -92,8 +92,9 @@ private:
 };
 
 std::string describeSession(const std::optional<Platform::Process::DesktopSession>& session) {
-    if (!session.has_value())
+    if (!session.has_value()) {
         return "session not said";
+    }
     return std::format("session {}{}", sSessionNames.name(*session),
         *session == Platform::Process::DesktopSession::Remote ? ", not one to quote" : "");
 }
@@ -111,21 +112,24 @@ std::string_view describeUse(const FrameUse use) {
 }
 
 std::string describeExposure(const Rtx::ExposureRule& exposure) {
-    if (const Rtx::FixedExposure* fixed = std::get_if<Rtx::FixedExposure>(&exposure))
+    if (const Rtx::FixedExposure* fixed = std::get_if<Rtx::FixedExposure>(&exposure)) {
         return std::format("exposure fixed at {:.3f}", fixed->mScale);
+    }
     return std::holds_alternative<Rtx::HeldExposure>(exposure) ? "exposure held" : "exposure adapted";
 }
 
 /// The rule as one word, or the scale a fixed one states.
 std::string exposureAsJson(const Rtx::ExposureRule& exposure) {
-    if (const Rtx::FixedExposure* fixed = std::get_if<Rtx::FixedExposure>(&exposure))
+    if (const Rtx::FixedExposure* fixed = std::get_if<Rtx::FixedExposure>(&exposure)) {
         return jsonNumber(fixed->mScale, 4);
+    }
     return jsonString(std::holds_alternative<Rtx::HeldExposure>(exposure) ? "held" : "adapted");
 }
 
 std::string_view describeSettled(const std::optional<bool>& settled) {
-    if (!settled.has_value())
+    if (!settled.has_value()) {
         return "as the step says";
+    }
     return *settled ? "settled" : "streamed";
 }
 
@@ -139,8 +143,9 @@ void gather(const RunIdentity& identity, Gathered& into) {
     into.run("census", std::format("{}", census));
 
     std::string files = "[";
-    for (const std::string& file : content)
+    for (const std::string& file : content) {
         files += std::format("{}{}", files.size() == 1 ? "" : ", ", jsonString(file));
+    }
     // Counted in the report, since a mod list is hundreds of names, and named in the record.
     into.run("content", files + ']',
         content.empty() ? std::string()
@@ -244,8 +249,9 @@ void gather(const MWRender::RunSetup& setup, Gathered& into) {
     into.run("everyKernel", std::format("{}", kernels == Rtx::KernelSet::Every));
 
     std::string reserved = "[";
-    for (const Rtx::Upscale upscale : reservedUpscales)
+    for (const Rtx::Upscale upscale : reservedUpscales) {
         reserved += (reserved.size() == 1 ? "" : ", ") + jsonString(Rtx::sUpscaleNames.name(upscale));
+    }
     into.line("reservedUpscales", reserved + ']');
     into.line("pipelineCode", std::format("{}", !pipelineCode.empty()),
         pipelineCode.empty() ? "" : "the pipelines' code written");
@@ -297,8 +303,9 @@ std::string describeHeader(const BenchHeader& header) {
     std::size_t column = 5;
     std::string_view separator;
     for (const Premise& premise : premisesOf(header)) {
-        if (premise.mShown.empty())
+        if (premise.mShown.empty()) {
             continue;
+        }
 
         out += separator;
         column += separator.size();
@@ -318,14 +325,16 @@ std::string recordHeaderLine(const BenchHeader& header) {
     const std::vector<Premise> premises = premisesOf(header);
     std::string line = std::format(R"({{"header": {{"record": {}, "shared": [)", sRecordVersion);
     std::string_view separator;
-    for (const Premise& premise : premises)
+    for (const Premise& premise : premises) {
         if (premise.mScope == PremiseScope::Run) {
             line += std::format("{}\"{}\"", separator, premise.mKey);
             separator = ", ";
         }
+    }
     line += ']';
-    for (const Premise& premise : premises)
+    for (const Premise& premise : premises) {
         line += std::format(", \"{}\": {}", premise.mKey, premise.mValueJson);
+    }
     return line + "}}\n";
 }
 } // namespace RtxTool

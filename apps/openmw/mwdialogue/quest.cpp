@@ -28,9 +28,11 @@ Quest::Quest(const ESM::QuestState& state)
 std::string_view Quest::getName() const {
     const ESM::Dialogue* dialogue = MWBase::Environment::get().getESMStore()->get<ESM::Dialogue>().find(mTopic);
 
-    for (const auto& entry : dialogue->mInfo)
-        if (entry.mQuestStatus == ESM::DialInfo::QS_Name)
+    for (const auto& entry : dialogue->mInfo) {
+        if (entry.mQuestStatus == ESM::DialInfo::QS_Name) {
             return entry.mResponse;
+        }
+    }
 
     return {};
 }
@@ -59,20 +61,24 @@ bool Quest::addEntry(const JournalEntry& entry) {
     auto info = std::find_if(
         dialogue->mInfo.begin(), dialogue->mInfo.end(), [&](const auto& i) { return i.mId == entry.mInfoId; });
 
-    if (info == dialogue->mInfo.end() || info->mData.mJournalIndex == -1)
+    if (info == dialogue->mInfo.end() || info->mData.mJournalIndex == -1) {
         throw std::runtime_error("unknown journal entry for topic " + mTopic.toDebugString());
+    }
 
-    if (info->mQuestStatus == ESM::DialInfo::QS_Finished || info->mQuestStatus == ESM::DialInfo::QS_Restart)
+    if (info->mQuestStatus == ESM::DialInfo::QS_Finished || info->mQuestStatus == ESM::DialInfo::QS_Restart) {
         mFinished = info->mQuestStatus == ESM::DialInfo::QS_Finished;
+    }
 
     if (info->mData.mJournalIndex > mIndex) {
         mIndex = info->mData.mJournalIndex;
         MWBase::Environment::get().getLuaManager()->questUpdated(mTopic, mIndex);
     }
 
-    for (const auto& eachEntry : mEntries)
-        if (eachEntry.mInfoId == entry.mInfoId)
+    for (const auto& eachEntry : mEntries) {
+        if (eachEntry.mInfoId == entry.mInfoId) {
             return info->mQuestStatus == ESM::DialInfo::QS_Restart;
+        }
+    }
 
     mEntries.push_back(entry); // we want slicing here
     return info->mQuestStatus == ESM::DialInfo::QS_Restart;

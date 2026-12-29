@@ -21,11 +21,13 @@ bool CSMFilter::TextNode::test(
     const CSMWorld::IdTableBase& table, std::int32_t row, const std::map<std::int32_t, std::int32_t>& columns) const {
     const auto iter = columns.find(mColumnId);
 
-    if (iter == columns.end())
+    if (iter == columns.end()) {
         throw std::logic_error("invalid column in text node test");
+    }
 
-    if (iter->second == -1)
+    if (iter->second == -1) {
         return true;
+    }
 
     QModelIndex index = table.index(row, iter->second);
 
@@ -42,14 +44,16 @@ bool CSMFilter::TextNode::test(
         std::vector<std::pair<std::int32_t, std::string>> enums
             = CSMWorld::Columns::getEnums(static_cast<CSMWorld::Columns::ColumnId>(mColumnId));
 
-        if (value >= 0 && std::cmp_less(value, enums.size()))
+        if (value >= 0 && std::cmp_less(value, enums.size())) {
             string = QString::fromUtf8(enums[static_cast<std::size_t>(value)].second.c_str());
+        }
     } else if (data.typeId() == QMetaType::Bool) {
         string = data.toBool() ? "true" : "false";
-    } else if (mText.empty() && !data.isValid())
+    } else if (mText.empty() && !data.isValid()) {
         return true;
-    else
+    } else {
         return false;
+    }
 
     /// \todo make pattern syntax configurable
     QRegularExpressionMatch match = mRegExp.match(string);
@@ -66,10 +70,11 @@ std::string CSMFilter::TextNode::toString(bool numericColumns) const {
 
     stream << "text (";
 
-    if (numericColumns)
+    if (numericColumns) {
         stream << mColumnId;
-    else
+    } else {
         stream << "\"" << CSMWorld::Columns::getName(static_cast<CSMWorld::Columns::ColumnId>(mColumnId)) << "\"";
+    }
 
     stream << ", \"" << mText << "\")";
 

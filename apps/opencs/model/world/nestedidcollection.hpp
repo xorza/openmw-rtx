@@ -81,8 +81,9 @@ template <typename ESXRecordT>
 const NestedColumnAdapter<ESXRecordT>& NestedIdCollection<ESXRecordT>::getAdapter(const ColumnBase& column) const {
     auto iter = mAdapters.find(&column);
 
-    if (iter == mAdapters.end())
+    if (iter == mAdapters.end()) {
         throw std::logic_error("No such column in the nestedidadapter");
+    }
 
     return *iter->second;
 }
