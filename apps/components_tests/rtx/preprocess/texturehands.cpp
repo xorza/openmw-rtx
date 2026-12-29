@@ -505,11 +505,13 @@ TEST(RtxTextureHandsTest, aRequestDeferredReadsNothingAndAFailedOneLeavesNoTexel
     EXPECT_EQ(pool.getHeld().mCharged, 0u);
 }
 
-/// **A file whose texels are more than the pool's largest buffer fails its request, with no room taken**: a
-/// header of 32,768 a side in four bytes a texel stands as it is, since no chain is built at that side, and
-/// lays four gibibytes where the largest class is one. The size is the content's, read off the file's
-/// header: the pool's own assert on a size past its classes is no check of it, and without one the class
-/// indexed past the pool's lists.
+/// **A file whose texels are more than the pool's largest buffer fails its request, admitted with the least room
+/// there is**, as a file the scene refuses is: a header of 32,768 a side in four bytes a texel stands as it is,
+/// since no chain is built at that side, and lays four gibibytes where the largest class is one. The size is the
+/// content's, read off the file's header: the pool's own assert on a size past its classes is no check of it, and
+/// without one the class indexed past the pool's lists. The room is read off what is admitted, in a pool of two of
+/// the least class: refused with both held, so it takes some, and admitted with one held, so it takes no more than
+/// the other. The charge itself is gone as soon as the hand fails the request, which may be before `ask` returns.
 TEST(RtxTextureHandsTest, aFilePastThePoolsLargestBufferFailsItsRequest) {
     osg::ref_ptr<osg::Image> stated = new osg::Image;
     stated->setFileName("textures/huge.tga");
@@ -517,11 +519,16 @@ TEST(RtxTextureHandsTest, aFilePastThePoolsLargestBufferFailsItsRequest) {
     const osg::ref_ptr<const osg::Image> huge = stated;
     ASSERT_GT(pooledBytesOf(requestOf(huge, 1, 0)), BufferPool::sClassMost);
 
-    BufferPool pool(TextureHands::sPoolBytes);
+    BufferPool pool(2 * BufferPool::sClassLeast);
+    const std::optional<PoolCredit> kept = pool.reserve(BufferPool::sClassLeast);
+    std::optional<PoolCredit> last = pool.reserve(BufferPool::sClassLeast);
+    ASSERT_TRUE(kept.has_value());
+    ASSERT_TRUE(last.has_value());
     TextureHands hands(nullptr, pool, 1, nullptr);
-    ASSERT_EQ(hands.ask(requestOf(huge, 1, 0), FeedRoom::Open), FeedAdmission::Admitted);
-    EXPECT_EQ(pool.getHeld().mCharged, BufferPool::sClassLeast)
-        << "the least there is, as a file the scene refuses takes";
+    EXPECT_EQ(hands.ask(requestOf(huge, 1, 0), FeedRoom::Open), FeedAdmission::NoRoom) << "admitted with no room";
+    last.reset();
+    ASSERT_EQ(hands.ask(requestOf(huge, 1, 0), FeedRoom::Open), FeedAdmission::Admitted)
+        << "asked more than the least there is";
     hands.flush();
     const std::vector<FeedArrival> taken = takeAll(hands);
     ASSERT_EQ(taken.size(), 1u);
@@ -529,7 +536,7 @@ TEST(RtxTextureHandsTest, aFilePastThePoolsLargestBufferFailsItsRequest) {
     ASSERT_NE(failed, nullptr);
     EXPECT_EQ(failed->mWhy, "its texels are more than a buffer of the pool holds");
     EXPECT_EQ(failed->mCause, Refused::Texture);
-    EXPECT_EQ(pool.getHeld().mCharged, 0u);
+    EXPECT_EQ(pool.getHeld().mCharged, BufferPool::sClassLeast) << "the room of the failed request kept";
 }
 
 /// **A file that no longer reads as its header fails its request, and nothing is made of what was read**: an
