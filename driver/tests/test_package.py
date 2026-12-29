@@ -130,6 +130,7 @@ class ReleaseBaseTest(unittest.TestCase):
                 self.assertEqual(command[command.index("--workdir") + 1], str(ROOT))
                 self.assertEqual(command[-5:], [RELEASE_IMAGE, "python3", "omw", "archive", "v1"])
 
+    @unittest.skipIf(WINDOWS, "the container is Linux's, and a volume parts its two paths at the colon of a drive")
     def test_every_folder_the_container_mounts_stands_before_docker_runs(self):
         out = Path(tempfile.mkdtemp())
         self.addCleanup(shutil.rmtree, out)

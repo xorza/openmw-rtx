@@ -606,7 +606,8 @@ class WindowsHostTest(unittest.TestCase):
             f"schtasks /delete /tn omw-remote-{RUN} /f",
             f"type {folder}\\log.txt",
             f"if exist {folder}\\files\\0\\tour (exit 0) else (exit 1)",
-            f"scp -q {' '.join(remotehost.SSH)} -r win:C:/Users/me/.cache/omw-remote/{RUN}/files/0/tour /desk",
+            f"scp -q {' '.join(remotehost.SSH)} -r win:C:/Users/me/.cache/omw-remote/{RUN}/files/0/tour "
+            f"{Path('/desk')}",
             f"rmdir /s /q {folder}"])
         # The folders no run waits on are swept before this run's is made.
         self.assertLess(there.lines.index(sweep_line(PureWindowsPath("C:/Users/me/.cache/omw-remote"))),
