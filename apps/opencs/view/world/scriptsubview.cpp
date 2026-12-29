@@ -109,8 +109,7 @@ CSVWorld::ScriptSubView::ScriptSubView(const CSMWorld::UniversalId& id, CSMDoc::
     , mCommandDispatcher(document, CSMWorld::UniversalId::getParentType(id.getType()))
     , mErrorHeight(CSMPrefs::get()["Scripts"]["error-height"].toInt())
 {
-    std::vector<std::string> selection(1, id.getId());
-    mCommandDispatcher.setSelection(selection);
+    mCommandDispatcher.setSelection(std::vector<std::string>(1, id.getId()));
 
     mMain = new QSplitter(this);
     mMain->setOrientation(Qt::Vertical);
@@ -391,8 +390,7 @@ void CSVWorld::ScriptSubView::switchToRow(std::int32_t row)
     mEditor->setPlainText(mModel->getData(row, mColumn).toString());
     mEditor->blockSignals(oldSignalsState);
 
-    std::vector<std::string> selection(1, id);
-    mCommandDispatcher.setSelection(selection);
+    mCommandDispatcher.setSelection(std::vector<std::string>(1, id));
 
     updateDeletedState();
 }

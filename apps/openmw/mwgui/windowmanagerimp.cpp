@@ -602,7 +602,8 @@ namespace MWGui
             return; // UI not created yet
 
         mHud->setVisible(mHudEnabled && !loading);
-        mToolTips->setVisible(mHudEnabled && !loading);
+        mHud->setWorldInputVisible(!mHudEnabled && !loading);
+        mToolTips->setVisible(!loading);
 
         // A refit under a load, drawn once the load's cells stand.
         redrawMaps();
