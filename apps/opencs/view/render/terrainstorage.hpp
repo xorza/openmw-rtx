@@ -13,6 +13,7 @@ namespace CSMWorld
 {
 class Data;
 }
+
 namespace osg
 {
 class Vec4ub;
@@ -31,6 +32,7 @@ public:
     void resetHeights();
 
     bool useAlteration() const override { return true; }
+
     float getSumOfAlteredAndTrueHeight(
         std::int32_t cellX,
         std::int32_t cellY,

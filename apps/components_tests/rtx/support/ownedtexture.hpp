@@ -38,6 +38,7 @@ public:
     const MipPyramid& getShape() const { return mShape; }
 
     std::uint32_t getWidth() const { return mShape.getWidth(); }
+
     std::uint32_t getHeight() const { return mShape.getHeight(); }
 
     /// The four bytes of one texel, to read or to write.

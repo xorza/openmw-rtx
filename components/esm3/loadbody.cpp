@@ -13,6 +13,7 @@ template <Misc::SameAsWithoutCvref<BodyPart::BYDTstruct> T>
 static void decompose(T&& v, const auto& f) {
     f(v.mPart, v.mVampire, v.mFlags, v.mType);
 }
+
 // NOLINTEND(misc-use-anonymous-namespace)
 
 void BodyPart::load(ESMReader& esm, bool& isDeleted) {

@@ -57,6 +57,7 @@ public:
         : mWidth(width)
         , mHeight(height)
         , mImage(image) {}
+
     void drawImplementation(osg::RenderInfo& renderInfo, const osg::Drawable* /*drawable*/) const override {
         auto screenW = static_cast<std::int32_t>(renderInfo.getCurrentCamera()->getViewport()->width());
         auto screenH = static_cast<std::int32_t>(renderInfo.getCurrentCamera()->getViewport()->height());

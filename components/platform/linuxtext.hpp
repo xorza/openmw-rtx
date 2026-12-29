@@ -39,6 +39,7 @@ struct SwappedPages
 
     bool operator==(const SwappedPages&) const = default;
 };
+
 std::optional<SwappedPages> swappedPages(std::string_view vmstat);
 
 /// How long tasks stood stalled on one resource, from its pressure file as `/proc/pressure/memory` and
@@ -52,6 +53,7 @@ struct PressureStalls
 
     bool operator==(const PressureStalls&) const = default;
 };
+
 std::optional<PressureStalls> pressureStalls(std::string_view pressure);
 
 /// What a process's read and write calls moved and what of it reached storage, from its I/O accounting as
@@ -65,6 +67,7 @@ struct IoCounts
 
     bool operator==(const IoCounts&) const = default;
 };
+
 IoCounts ioCounts(std::string_view io);
 
 /// The bytes the kernel estimates it can hand out without swapping, from `/proc/meminfo`

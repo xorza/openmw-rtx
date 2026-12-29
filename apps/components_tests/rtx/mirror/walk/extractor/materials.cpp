@@ -699,6 +699,7 @@ TEST_F(RtxSceneExtractorTest, theCompanionMapsReachTheMaterialAsDataAndTheSpecul
         std::vector<TextureRow> mRows;
         std::vector<std::string> mPaths;
     };
+
     Rtx::SceneIdentities identities;
     const auto extractOne
         = [&identities](

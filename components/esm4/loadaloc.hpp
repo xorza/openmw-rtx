@@ -42,6 +42,7 @@ class Reader;
 class Writer;
 
 #pragma pack(push, 1)
+
 struct MLC_Flags
 {
     // use day/night transition:  0 = loop, 1 = random, 2 = retrigger, 3 = none
@@ -51,6 +52,7 @@ struct MLC_Flags
     std::uint8_t factionNotFound; // WARN: overwriting whatever is in this
     std::uint16_t unknown; // padding?
 };
+
 #pragma pack(pop)
 
 struct MediaLocationController

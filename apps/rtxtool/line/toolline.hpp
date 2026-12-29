@@ -135,6 +135,7 @@ struct ToolLine
             bool mIndirect = false;
             bool mBounceRays = false;
         };
+
         BouncesNamed mBouncesNamed;
     };
 

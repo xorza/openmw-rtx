@@ -87,6 +87,7 @@ TEST(RtxPipelineTallyTest, aStretchIsSaidInALineAndItsSpillsInAnother) {
     EXPECT_EQ(describePipelines(second), "1 made over 0.75 s: 0 compiled and 1 found in the pipeline cache");
     EXPECT_EQ(describeSpills(second), "") << "nothing spills, so nothing is warned of";
 }
+
 VkPipelineExecutableStatisticKHR statistic(const char* name, VkPipelineExecutableStatisticFormatKHR format) {
     VkPipelineExecutableStatisticKHR made{};
     made.sType = VK_STRUCTURE_TYPE_PIPELINE_EXECUTABLE_STATISTIC_KHR;

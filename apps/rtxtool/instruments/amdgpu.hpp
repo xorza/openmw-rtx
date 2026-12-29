@@ -36,8 +36,11 @@ public:
 
     /// Why the report names no holder of an AMD card: amdgpu keeps no samples, so the three below say so.
     std::string_view describeUnsampled() const { return "amdgpu keeps no process samples for a card"; }
+
     bool hasSamples() const { return false; }
+
     void readSamples(std::vector<CardSample>& into) const { into.clear(); }
+
     void nameProcess(std::uint32_t /*pid*/, std::string& into) const { into.clear(); }
 
     /// One reading of the clocks and the temperature, or one that answered nothing where a file

@@ -243,6 +243,7 @@ public:
             }
         }
     }
+
     void write(ESM::ESMWriter& esm) const override {
         esm.startRecord(ESM::REC_ASPL);
         esm.writeHNRefId("ID__", mSelectedSpell);
@@ -270,6 +271,7 @@ public:
             mLevitationEnabled, mContext->mControlsState
         );
     }
+
     void write(ESM::ESMWriter& esm) const override {
         esm.startRecord(ESM::REC_ENAB);
         esm.writeHNT("TELE", mTeleportingEnabled);
@@ -398,6 +400,7 @@ public:
             }
         }
     }
+
     void write(ESM::ESMWriter& esm) const override {
         ESM::StolenItems items;
         for (const auto& stolenItem : mStolenItems) {
@@ -456,6 +459,7 @@ public:
             mDials[id] = dial;
         }
     }
+
     void write(ESM::ESMWriter& esm) const override {
         for (const auto& dial : mDials) {
             esm.startRecord(ESM::REC_QUES);
@@ -544,6 +548,7 @@ public:
         convertSCPT(script, out);
         mScripts.push_back(std::move(out));
     }
+
     void write(ESM::ESMWriter& esm) const override {
         for (const auto& script : mScripts) {
             esm.startRecord(ESM::REC_GSCR);
@@ -561,6 +566,7 @@ class ConvertPROJ : public Converter
 {
 public:
     std::int32_t getStage() const override { return 2; }
+
     void read(ESM::ESMReader& esm) override;
     void write(ESM::ESMWriter& esm) const override;
 

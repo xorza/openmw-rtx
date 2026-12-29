@@ -73,6 +73,7 @@ public:
     // Read by the tests and by nothing else.
     /// How many barrier commands the last `record` emitted.
     std::size_t getRecordedBarriers() const { return mRecordedBarriers; }
+
     const Buffer& getMeans() const { return mMeans.get(); }
 
 private:

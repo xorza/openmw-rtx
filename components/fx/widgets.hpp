@@ -243,18 +243,22 @@ class EditNumberFloat4 : public EditNumber<float, osg::Vec4f>
 {
     MYGUI_RTTI_DERIVED(EditNumberFloat4)
 };
+
 class EditNumberFloat3 : public EditNumber<float, osg::Vec3f>
 {
     MYGUI_RTTI_DERIVED(EditNumberFloat3)
 };
+
 class EditNumberFloat2 : public EditNumber<float, osg::Vec2f>
 {
     MYGUI_RTTI_DERIVED(EditNumberFloat2)
 };
+
 class EditNumberFloat : public EditNumber<float, float>
 {
     MYGUI_RTTI_DERIVED(EditNumberFloat)
 };
+
 class EditNumberInt : public EditNumber<std::int32_t, std::int32_t>
 {
     MYGUI_RTTI_DERIVED(EditNumberInt)

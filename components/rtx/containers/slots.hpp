@@ -256,6 +256,7 @@ public:
     }
 
     std::span<const I> getArrived() const { return mArrived.getSlots(); }
+
     std::span<const I> getFreed() const { return mFreed.getSlots(); }
 
     /// Empties both sets.
@@ -360,9 +361,13 @@ class CountedRows
 {
 public:
     std::size_t size() const { return mRows.size(); }
+
     std::size_t getLiveCount() const { return mRows.getLiveCount(); }
+
     std::uint64_t getFreedCount() const { return mRows.getFreedCount(); }
+
     bool isLive(const I slot) const { return mRows.isLive(slot); }
+
     RowSpan<const Row, I> getRows() const { return mRows.getRows(); }
 
     std::uint32_t getHolds(const I slot) const {
@@ -372,6 +377,7 @@ public:
 
 protected:
     const Row& rowAt(const I slot) const { return mRows.at(slot); }
+
     Row& rowAt(const I slot) { return mRows.at(slot); }
 
     /// `SlotRows::reserve`, and the holds beside the rows.
@@ -430,9 +436,13 @@ class HeldRows
 {
 public:
     std::size_t size() const { return mRows.size(); }
+
     std::size_t getLiveCount() const { return mRows.getLiveCount(); }
+
     std::uint64_t getFreedCount() const { return mRows.getFreedCount(); }
+
     bool isLive(const I slot) const { return mRows.isLive(slot); }
+
     RowSpan<const Row, I> getRows() const { return mRows.getRows(); }
 
     /// How many things hold `slot`, at every tier together.
@@ -459,6 +469,7 @@ public:
 
 protected:
     const Row& rowAt(const I slot) const { return mRows.at(slot); }
+
     Row& rowAt(const I slot) { return mRows.at(slot); }
 
     /// `SlotRows::reserve`, and the tiers beside the rows.

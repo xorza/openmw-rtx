@@ -684,6 +684,7 @@ TEST_F(RtxSettlingTest, aTranslucentOccluderDimsTheSunRatherThanStoppingIt) {
         std::size_t mDraws = 0;
         std::size_t mOpen = 0;
     };
+
     const auto drawnUnder = [&](const SceneDesc& scene, std::span<const TextureData> textures) {
         constexpr std::uint32_t frames = 64;
         Drawn drawn;
@@ -1409,6 +1410,7 @@ TEST_F(RtxVisibilityTest, aSpecularMapsBlueOccludesTheIndirectLightAndNothingEls
         std::vector<float> mLamped;
         std::vector<float> mLift;
     };
+
     const auto shot = [&](std::uint8_t blue) {
         const std::array<std::uint8_t, 4> mapTexel{ 0, 128, blue, 255 };
         const std::array<TextureData, 2> textures{ describeTexel(baseTexel, TextureIndex(0)),
@@ -3652,6 +3654,7 @@ TEST_F(RtxVisibilityTest, aLampsOwnModelIsNotLitPastItsFlameAndItsFootIsLitAsIts
         float mExposure = 1.0f;
         std::uint32_t mKind = Shaders::LIGHT_LAMP;
     };
+
     const auto seen = [&](const Case& at) {
         SceneDesc scene(identities);
         Material worn;
@@ -4038,6 +4041,7 @@ TEST_F(RtxVisibilityTest, aGlossyFloorUnderAnEvenSkyGivesBackWhatItReflects) {
         bool mCeiling;
         std::uint32_t mRays;
     };
+
     for (const Lit lit : { Lit{ false, 1 }, Lit{ true, 1 }, Lit{ true, 2 } }) {
         SCOPED_TRACE(
             testing::Message() << (lit.mCeiling ? "the ceiling" : "the sky") << " over " << lit.mRays << " bounce rays"

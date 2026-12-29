@@ -65,6 +65,7 @@ struct CreatureStats
         Block = 0x0800,
         RecalcDynamicStats = 0x1000
     };
+
     bool mDead{};
     bool mDeathAnimationFinished{};
     bool mDied{};

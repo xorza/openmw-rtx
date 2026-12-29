@@ -90,6 +90,7 @@ private:
     osg::ref_ptr<osg::Node> mNode;
     VFS::Path::Normalized mModel;
 };
+
 using PartHolderPtr = std::unique_ptr<PartHolder>;
 
 struct EffectParams
@@ -142,6 +143,7 @@ protected:
 
     public:
         void setTimePtr(std::shared_ptr<float> time) { mTimePtr = std::move(time); }
+
         std::shared_ptr<float> getTimePtr() const { return mTimePtr; }
 
         float getValue(osg::NodeVisitor* nv) override;
@@ -179,9 +181,13 @@ protected:
         std::string mStopKey;
 
         float getCompletion() const;
+
         float getTime() const { return *mTime; }
+
         void setTime(float time) { *mTime = time; }
+
         bool blendMaskContains(std::size_t blendMask) const { return (mBlendMask & (1 << blendMask)); }
+
         bool shouldLoop() const { return getTime() >= mLoopStopTime && mLoopingEnabled && mLoopCount > 0; }
     };
 
@@ -508,21 +514,35 @@ public:
     MWWorld::MovementDirectionFlags getSupportedMovementDirections(std::span<const std::string_view> prefixes) const;
 
     bool getPlayScriptedOnly() const { return mPlayScriptedOnly; }
+
     void setPlayScriptedOnly(bool playScriptedOnly) { mPlayScriptedOnly = playScriptedOnly; }
 
     virtual bool useShieldAnimations() const { return false; }
+
     virtual bool getWeaponsShown() const { return false; }
+
     virtual void showWeapons(bool showWeapon) {}
+
     virtual bool getCarriedLeftShown() const { return false; }
+
     virtual void showCarriedLeft(bool show) {}
+
     virtual void setWeaponGroup(const std::string& group, bool relativeDuration) {}
+
     virtual void setVampire(bool vampire) {}
+
     void setAlpha(float actorFade, float alpha);
+
     virtual void setPitchFactor(float factor) {}
+
     virtual void attachArrow() {}
+
     virtual void detachArrow() {}
+
     virtual void releaseArrow(float attackStrength, float attackWindUp) {}
+
     virtual void enableHeadAnimation(bool enable) {}
+
     // TODO: move outside of this class
     /// Makes this object glow, by placing a Light in its center.
     /// @param effect Controls the radius and intensity of the light.
@@ -534,14 +554,21 @@ public:
     virtual float getHeadYaw() const;
 
     virtual void setUpperBodyYawRadians(float v) { mUpperBodyYawRadians = v; }
+
     virtual void setLegsYawRadians(float v) { mLegsYawRadians = v; }
+
     virtual float getUpperBodyYawRadians() const { return mUpperBodyYawRadians; }
+
     virtual float getLegsYawRadians() const { return mLegsYawRadians; }
+
     virtual void setBodyPitchRadians(float v) { mBodyPitchRadians = v; }
+
     virtual float getBodyPitchRadians() const { return mBodyPitchRadians; }
 
     virtual void setAccurateAiming(bool enabled) {}
+
     virtual bool canBeHarvested() const { return false; }
+
     virtual void harvest(const MWWorld::Ptr& ptr) {}
 
     virtual void removeFromScene();

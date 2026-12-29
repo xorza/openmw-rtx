@@ -43,10 +43,12 @@ class Writer;
 struct Eyes
 {
 #pragma pack(push, 1)
+
     struct Data
     {
         std::uint8_t flags; // 0x01 = playable?
     };
+
 #pragma pack(pop)
 
     ESM::FormId mId; // from the header

@@ -46,6 +46,7 @@ public:
 
     MWWorld::Ptr getCaster() const;
     void setCaster(const MWWorld::Ptr& caster);
+
     const btCollisionObject* getCasterCollisionObject() const { return mCasterColObj; }
 
     void setHitWater() { mHitWater = true; }
@@ -58,6 +59,7 @@ public:
     bool isValidTarget(const btCollisionObject* target) const;
 
     btVector3 getHitPosition() const { return mHitPosition; }
+
     btVector3 getHitNormal() const { return mHitNormal; }
 
 private:

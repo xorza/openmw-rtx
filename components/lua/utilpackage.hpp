@@ -19,6 +19,7 @@ struct TransformM
 {
     glm::mat4 mM;
 };
+
 struct TransformQ
 {
     glm::quat mQ;
@@ -27,6 +28,7 @@ struct TransformQ
 inline TransformM asTransform(const glm::mat4& m) {
     return { m };
 }
+
 inline TransformQ asTransform(const glm::quat& q) {
     return { q };
 }

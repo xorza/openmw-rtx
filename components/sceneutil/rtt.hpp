@@ -87,14 +87,18 @@ public:
 
     /// Apply any state specific to the Left view. Default implementation does nothing. Called after apply()
     virtual void applyLeft(osg::Camera* camera) {}
+
     /// Apply any state specific to the Right view. Default implementation does nothing. Called after apply()
     virtual void applyRight(osg::Camera* camera) {}
 
     void cull(osgUtil::CullVisitor* cv);
 
     std::uint32_t width() const { return mTextureWidth; }
+
     std::uint32_t height() const { return mTextureHeight; }
+
     std::uint32_t samples() const { return mSamples; }
+
     bool generatesMipmaps() const { return mGenerateMipmaps; }
 
     void setColorBufferInternalFormat(GLint internalFormat);

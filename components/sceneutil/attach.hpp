@@ -10,6 +10,7 @@ class Node;
 class Group;
 class Quat;
 } // namespace osg
+
 namespace Resource
 {
 class SceneManager;

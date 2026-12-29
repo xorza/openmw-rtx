@@ -15,6 +15,7 @@ enum BlendMask
 
     BlendMask_All = BlendMask_LowerBody | BlendMask_UpperBody
 };
+
 /* This is the number of *discrete* blend masks. */
 static constexpr std::size_t sNumBlendMasks = 4;
 } // namespace MWRender

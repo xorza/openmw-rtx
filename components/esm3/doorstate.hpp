@@ -16,6 +16,7 @@ struct DoorState final : public ObjectState
     void save(ESMWriter& esm, bool inInventory = false) const override;
 
     DoorState& asDoorState() override { return *this; }
+
     const DoorState& asDoorState() const override { return *this; }
 };
 } // namespace ESM

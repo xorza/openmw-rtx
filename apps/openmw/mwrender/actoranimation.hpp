@@ -41,7 +41,9 @@ public:
 
     void itemAdded(const MWWorld::ConstPtr& item, std::int32_t count) override;
     void itemRemoved(const MWWorld::ConstPtr& item, std::int32_t count) override;
+
     virtual bool isArrowAttached() const { return false; }
+
     bool useShieldAnimations() const override;
     bool updateCarriedLeftVisible(ESM::RefId weaptype) const override;
 

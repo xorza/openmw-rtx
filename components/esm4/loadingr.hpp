@@ -46,6 +46,7 @@ class Writer;
 struct Ingredient
 {
 #pragma pack(push, 1)
+
     struct Data
     {
         std::uint32_t value;
@@ -57,6 +58,7 @@ struct Ingredient
         std::uint32_t value;
         std::uint32_t flags;
     };
+
 #pragma pack(pop)
 
     ESM::FormId mId; // from the header

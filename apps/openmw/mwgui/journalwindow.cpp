@@ -584,14 +584,17 @@ struct JournalWindowImpl : MWGui::JournalBooks, MWGui::JournalWindow
             : mList(list) {}
 
         Gui::MWList* mList;
+
         void operator()(std::string_view name, bool finished = false) { mList->addItem(name); }
     };
+
     struct SetNamesInactive
     {
         explicit SetNamesInactive(Gui::MWList* list)
             : mList(list) {}
 
         Gui::MWList* mList;
+
         void operator()(std::string_view name, bool finished) {
             if (finished) {
                 mList->getItemWidget(name)->setStateSelected(true);

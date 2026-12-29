@@ -29,20 +29,27 @@ public:
     std::string formatTimeOfDay(float hour) const;
     TimeStamp getTimeStamp() const;
     ESM::EpochTimeStamp getEpochTimeStamp() const;
+
     double getGameTime() const {
         return (static_cast<double>(mDaysPassed) * 24 + static_cast<double>(mGameHour)) * 3600.0;
     }
+
     float getGameTimeScale() const { return mGameTimeScale; }
+
     void setGameTimeScale(float scale); // game time to simulation time ratio
 
     // Rendering simulation time (summary simulation time of rendering frames since application start).
     double getRenderingSimulationTime() const { return mRenderingSimulationTime; }
+
     void setRenderingSimulationTime(double t) { mRenderingSimulationTime = t; }
 
     // World simulation time (the number of seconds passed from the beginning of the game).
     double getSimulationTime() const { return mSimulationTime; }
+
     void setSimulationTime(double t) { mSimulationTime = t; }
+
     float getSimulationTimeScale() const { return mSimulationTimeScale; }
+
     void setSimulationTimeScale(float scale); // simulation time to real time ratio
 
     // Whether the game is paused in the current frame.
@@ -50,7 +57,9 @@ public:
 
     // Pauses the game starting from the next frame until `unpause` is called with the same tag.
     void pause(std::string_view tag) { mPausedTags.emplace(tag); }
+
     void unpause(std::string_view tag);
+
     const std::set<std::string, std::less<>>& getPausedTags() const { return mPausedTags; }
 
     // Updates mPaused; should be called once a frame.

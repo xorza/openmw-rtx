@@ -32,6 +32,7 @@ template <>
 struct is_automagical<MWBase::LuaManager::ActorControls> : std::false_type
 {
 };
+
 template <>
 struct is_automagical<MWLua::SelfObject> : std::false_type
 {

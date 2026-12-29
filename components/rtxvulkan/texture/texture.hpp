@@ -101,6 +101,7 @@ public:
 
     /// The shape a file stands as from level `first`, and what the image a texture stands holds.
     static ImageShape shapeOf(const TextureData& data, std::uint32_t first);
+
     ImageShape getShape() const { return mShape; }
 
     /// Stands a texture from its file's bytes in this one, which is empty, from level `first` on, uploaded level by
@@ -192,6 +193,7 @@ public:
     // Read by the tests, the interface's pass, which draws with one, and the array, which hands a composite's image
     // to the bake.
     VkImageView getView() const { return mImage.getView(); }
+
     const Image& getImage() const { return mImage; }
 
     /// Its companion, empty where nothing is measured beside it.
@@ -404,6 +406,7 @@ private:
         std::optional<Image> mGloss;
         std::optional<Buffer> mBlocks;
     };
+
     CompositeCanvas mCanvas;
 
     /// Writes both sampler bindings into every set: at the making, and at a change of anisotropy.
@@ -450,6 +453,7 @@ private:
         std::size_t mReadsAt = 0;
         std::size_t mReadsCount = 0;
     };
+
     std::vector<PendingComposite> mPendingComposites;
     std::vector<TextureIndex> mPendingReads;
 

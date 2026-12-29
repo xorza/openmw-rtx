@@ -48,6 +48,7 @@ class Writer;
 struct Navigation
 {
 #pragma pack(push, 1)
+
     struct DoorRef
     {
         std::uint32_t crc; // CRC hash of "PathingDoor"
@@ -60,6 +61,7 @@ struct Navigation
         std::uint16_t vertexIndex1;
         std::uint16_t vertexIndex2;
     };
+
 #pragma pack(pop)
 
     struct IslandInfo

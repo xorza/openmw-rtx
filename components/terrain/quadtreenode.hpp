@@ -19,6 +19,7 @@ enum ChildDirection
 };
 
 class QuadTreeNode;
+
 class LodCallback
 {
 public:
@@ -30,6 +31,7 @@ public:
         StopTraversal,
         StopTraversalAndUse
     };
+
     virtual ReturnValue isSufficientDetail(QuadTreeNode* node, float dist) = 0;
 };
 
@@ -46,9 +48,11 @@ public:
     QuadTreeNode& operator=(const QuadTreeNode&) = delete;
 
     inline QuadTreeNode* getParent() { return mParent; }
+
     // Hides the base's member on purpose: it is called through the derived type.
     // NOLINTNEXTLINE(bugprone-derived-method-shadowing-base-method)
     inline QuadTreeNode* getChild(std::uint32_t i) { return static_cast<QuadTreeNode*>(Group::getChild(i)); }
+
     inline std::uint32_t getNumChildren() const override { return static_cast<std::uint32_t>(_children.size()); }
 
     // osg::Group::addChild() does a lot of unrelated stuff, but we just really want to add a child node.
@@ -73,6 +77,7 @@ public:
 
     void setBoundingBox(const osg::BoundingBox& boundingBox);
     const osg::BoundingBox& getBoundingBox() const;
+
     bool hasValidBounds() const { return mValidBounds; }
 
     /// size in cell coordinates

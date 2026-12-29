@@ -248,6 +248,7 @@ public:
     void updateActivatedQuickKey() override;
 
     const ESM::RefId& getSelectedSpell() override { return mSelectedSpell; }
+
     void setSelectedSpell(const ESM::RefId& spellId, std::int32_t successChancePercent) override;
     void setSelectedEnchantItem(const MWWorld::Ptr& item) override;
     const MWWorld::Ptr& getSelectedEnchantItem() const override;
@@ -262,6 +263,7 @@ public:
 
     /// Turn visibility of HUD on or off
     bool setHudVisibility(bool show) override;
+
     bool isHudVisible() const override { return mHudEnabled; }
 
     void disallowMouse() override;
@@ -329,6 +331,7 @@ public:
     void executeInConsole(const std::filesystem::path& path) override;
 
     void enableRest() override { mRestAllowed = true; }
+
     bool getRestEnabled() override;
 
     bool getJournalAllowed() override { return (mAllowed & GW_Magic) != 0; }
@@ -437,15 +440,20 @@ public:
     std::int32_t getControllerMenuHeight() override;
     void cycleActiveControllerWindow(bool next) override;
     void setActiveControllerWindow(GuiMode mode, std::size_t activeIndex) override;
+
     bool getControllerTooltipVisible() const override { return mControllerTooltipVisible; }
+
     void setControllerTooltipVisible(bool visible) override;
+
     bool getControllerTooltipEnabled() const override { return mControllerTooltipEnabled; }
+
     void setControllerTooltipEnabled(bool enabled) override;
     void restoreControllerTooltips() override;
     void updateControllerButtonsOverlay() override;
 
     // Used in Lua bindings
     const std::vector<GuiMode>& getGuiModeStack() const override { return mGuiModes; }
+
     void setDisabledByLua(std::string_view windowId, bool disabled) override;
     bool isWindowVisible(std::string_view windowId) const override;
     std::vector<std::string_view> getAllWindowIds() const override;
@@ -539,14 +547,17 @@ private:
     struct GuiModeState
     {
         explicit GuiModeState(WindowBase* window) { mWindows.push_back(window); }
+
         explicit GuiModeState(const std::vector<WindowBase*>& windows)
             : mWindows(windows) {}
+
         GuiModeState() {}
 
         void update(bool visible);
 
         std::vector<WindowBase*> mWindows;
     };
+
     // Defines the windows that should be shown in a particular GUI mode.
     std::map<GuiMode, GuiModeState> mGuiModeStates;
     // The currently active stack of GUI modes (top mode is the one we are in).
@@ -574,6 +585,7 @@ private:
         MyGUI::IntPoint mHotspot;
         double mRotation;
     };
+
     std::map<std::string, LuaCursor, std::less<>> mLuaCursors;
 
     std::vector<std::unique_ptr<Layout>> mGarbageDialogs;
@@ -626,6 +638,7 @@ private:
 
         bool operator==(const CursorFit& other) const = default;
     };
+
     CursorFit mCursorFit;
 
     struct ScheduledMessageBox

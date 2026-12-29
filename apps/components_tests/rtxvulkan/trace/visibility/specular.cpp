@@ -173,6 +173,7 @@ TEST_F(RtxVisibilityTest, aGlossyFloorsLampsAreEachShadowedByTheirOwnShareOfTheL
         std::vector<double> mSum = std::vector<double>(pixels);
         std::vector<double> mSquares = std::vector<double>(pixels);
     };
+
     const auto gather = [&](const std::uint32_t lamps, const std::uint32_t count) {
         GlossyFloor floor(96, 0, 255, lamps);
         addSquareUnderLamps(floor.mScene);

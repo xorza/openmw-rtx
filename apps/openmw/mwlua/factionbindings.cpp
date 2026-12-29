@@ -85,30 +85,37 @@ template <>
 struct is_automagical<ESM::Faction> : std::false_type
 {
 };
+
 template <>
 struct is_automagical<FactionRank> : std::false_type
 {
 };
+
 template <>
 struct is_automagical<MWWorld::Store<FactionRank>> : std::false_type
 {
 };
+
 template <>
 struct is_automagical<MutableFactionRanks> : std::false_type
 {
 };
+
 template <>
 struct is_automagical<MutableFactionRank> : std::false_type
 {
 };
+
 template <>
 struct is_automagical<MutableFactionRankAttributes> : std::false_type
 {
 };
+
 template <>
 struct is_automagical<MutableFactionReactions> : std::false_type
 {
 };
+
 template <std::size_t T>
 struct is_automagical<MutableFactionArray<T>> : std::false_type
 {

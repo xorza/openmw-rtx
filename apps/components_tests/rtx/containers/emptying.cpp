@@ -25,13 +25,16 @@ struct Noted
     Emptying<std::int32_t> mName;
 
     Noted() = default;
+
     Noted(std::vector<std::int32_t>& ended, const std::int32_t name)
         : mEnded(&ended)
         , mName(name) {}
+
     Noted(const Noted&) = delete;
     Noted& operator=(const Noted&) = delete;
     Noted(Noted&&) noexcept = default;
     Noted& operator=(Noted&&) = delete;
+
     ~Noted() {
         if (mName != 0) {
             mEnded->push_back(mName);
@@ -46,17 +49,21 @@ struct Owner final
     Emptying<std::uint64_t> mSize;
 
     Owner() = default;
+
     Owner(std::vector<std::int32_t>& ended, const std::int32_t memory, const std::int32_t handle)
         : mMemory(ended, memory)
         , mHandle(ended, handle)
         , mSize(64) {}
+
     Owner(const Owner&) = delete;
     Owner& operator=(const Owner&) = delete;
     Owner(Owner&&) noexcept = default;
+
     Owner& operator=(Owner&& other) noexcept {
         takeOver(*this, std::move(other));
         return *this;
     }
+
     ~Owner() = default;
 };
 

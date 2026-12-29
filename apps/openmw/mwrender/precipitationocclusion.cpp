@@ -29,6 +29,7 @@ private:
         stateset->addUniform(new osg::Uniform("orthoDepthMap", 3));
         stateset->addUniform(new osg::Uniform("depthSpaceMatrix", mDepthSpaceMatrix));
     }
+
     void apply(osg::StateSet* stateset, osg::NodeVisitor* nv) override {
         osg::Camera* camera = nv->asCullVisitor()->getCurrentCamera();
         stateset->getUniform("depthSpaceMatrix")->set(camera->getViewMatrix() * camera->getProjectionMatrix());
@@ -62,6 +63,7 @@ private:
             osg::StateSet::OPAQUE_BIN, "RenderBin", osg::StateSet::OVERRIDE_PROTECTED_RENDERBIN_DETAILS
         );
     }
+
     void apply(osg::StateSet* stateset, osg::NodeVisitor* nv) override {
         osg::Camera* camera = nv->asCullVisitor()->getCurrentCamera();
         stateset->getUniform("projectionMatrix")->set(camera->getProjectionMatrix());

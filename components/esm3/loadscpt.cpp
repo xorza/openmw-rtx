@@ -21,6 +21,7 @@ template <Misc::SameAsWithoutCvref<Script::SCHD> T>
 static void decompose(T&& v, const auto& f) {
     f(v.mNumShorts, v.mNumLongs, v.mNumFloats, v.mScriptDataSize, v.mStringTableSize);
 }
+
 // NOLINTEND(misc-use-anonymous-namespace)
 
 namespace

@@ -67,6 +67,7 @@ struct Catcher
 {
     std::optional<std::filesystem::path> mNamedReports;
 };
+
 std::optional<Catcher> sCatcher;
 
 /// The folder under the user data folder that the reports go to, both before the configuration

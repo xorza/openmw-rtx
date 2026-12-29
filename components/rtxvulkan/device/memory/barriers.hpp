@@ -64,7 +64,9 @@ public:
 
     // Read by the tests and by nothing else.
     std::size_t getImageCount() const { return mImageCount; }
+
     std::size_t getEmitted() const { return mEmitted; }
+
     const VkMemoryBarrier2* getMemory() const { return mHasMemory ? &mMemory : nullptr; }
 
 private:

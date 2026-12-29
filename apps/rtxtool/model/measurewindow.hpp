@@ -172,7 +172,9 @@ public:
     WorldStands getStands() const { return mStands; }
 
     double getStalledMs() const { return mStalledMs; }
+
     std::uint32_t getWarmup() const { return mWarmup; }
+
     std::uint32_t getWarmedPaused() const { return mWarmedPaused; }
 
 private:

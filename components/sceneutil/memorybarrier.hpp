@@ -13,6 +13,7 @@ struct MemoryBarrier : public osg::Drawable::DrawCallback
         drawable->drawImplementation(renderInfo);
         renderInfo.getState()->get<osg::GLExtensions>()->glMemoryBarrier(mBarriers);
     }
+
     GLbitfield mBarriers;
 };
 } // namespace SceneUtil

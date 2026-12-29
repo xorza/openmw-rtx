@@ -61,6 +61,7 @@ public:
     }
 
     const std::shared_ptr<Resource::BulletShapeInstance>& getShapeInstance() const noexcept { return mShapeInstance; }
+
     btCollisionObject& getCollisionObject() const noexcept { return *mCollisionObject; }
 
 private:

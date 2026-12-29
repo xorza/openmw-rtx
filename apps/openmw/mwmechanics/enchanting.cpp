@@ -329,6 +329,7 @@ std::int32_t Enchanting::getMaxEnchantValue() const {
         * store.get<ESM::GameSetting>().find("fEnchantmentMult")->mValue.getFloat()
     );
 }
+
 bool Enchanting::soulEmpty() const {
     return mSoulGemPtr.isEmpty();
 }

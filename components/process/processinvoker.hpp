@@ -27,6 +27,7 @@ public:
     inline bool startProcess(const QString& name, bool detached = false) {
         return startProcess(name, QStringList(), detached);
     }
+
     bool startProcess(const QString& name, const QStringList& arguments, bool detached = false);
 
     void killProcess();

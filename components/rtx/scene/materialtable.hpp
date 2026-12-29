@@ -126,6 +126,7 @@ public:
     /// The footprints `material` is asked at (`FootprintAsks`): what its textures are asked at, each by its own
     /// size and transform (`docs/architecture.md`, "A texture stands from the level its nearest user asks").
     const FootprintAsks& getAsks(const MaterialIndex material) const { return mAsks[material]; }
+
     const ArrivedRuns& getArrivedRuns() const { return mArrived; }
 
     /// How many runs have been placed, ever. What a backend checks it staged the arrivals

@@ -16,6 +16,7 @@
 namespace LuaUi
 {
 class ResourceManager;
+
 /*
  * extends MyGUI::Widget and its child classes
  * memory ownership is controlled by MyGUI
@@ -37,26 +38,34 @@ public:
     MyGUI::Widget* widget() const { return mWidget; }
 
     bool isRoot() const { return mElementRoot; }
+
     bool isMenu() const { return mMenu; }
+
     ResourceManager* resourceManager() const { return mResources; }
+
     WidgetExtension* getParent() const { return mParent; }
+
     void detachFromParent();
 
     void detachChildrenIf(auto&& predicate) { detachChildrenIf(predicate, mChildren); }
+
     void detachTemplateChildrenIf(auto&& predicate) { detachChildrenIf(predicate, mTemplateChildren); }
 
     void reset();
 
     const std::vector<WidgetExtension*>& children() { return mChildren; }
+
     void setChildren(const std::vector<WidgetExtension*>&);
 
     const std::vector<WidgetExtension*>& templateChildren() { return mTemplateChildren; }
+
     void setTemplateChildren(const std::vector<WidgetExtension*>&);
 
     void setCallback(const std::string&, const LuaUtil::Callback&);
     void clearCallbacks();
 
     void setProperties(const sol::main_object& props);
+
     void setTemplateProperties(const sol::main_object& props) { mTemplateProperties = props; }
 
     void setExternal(const sol::main_object& external) { mExternal = external; }
@@ -72,6 +81,7 @@ public:
     static void refreshCursor();
 
     const sol::main_table& getLayout() { return mLayout; }
+
     void setLayout(const sol::table& layout) { mLayout = layout; }
 
     template <typename T>
@@ -85,6 +95,7 @@ public:
     void mouseWheel(MyGUI::Widget*, float, float, float, float);
 
     virtual bool isTextInput() { return false; }
+
     bool collectWarnings(Warnings& warnings, std::int32_t depth, bool generateWarningStrings) const;
     std::string diagnosticName() const;
 
@@ -120,6 +131,7 @@ protected:
 
     virtual void updateTemplate();
     virtual void updateProperties();
+
     virtual void updateChildren() {}
 
     template <class Lambda>
@@ -128,6 +140,7 @@ protected:
     }
 
     void triggerEvent(std::string_view name, const sol::object& argument) const;
+
     template <class ArgFactory>
     void propagateEvent(std::string_view name, const ArgFactory& argumentFactory) const {
         const WidgetExtension* w = this;

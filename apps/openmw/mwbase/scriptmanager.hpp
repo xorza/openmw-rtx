@@ -39,6 +39,7 @@ class ScriptManager
 public:
     ScriptManager(const ScriptManager&) = delete;
     ScriptManager& operator=(const ScriptManager&) = delete;
+
     ScriptManager() {}
 
     virtual ~ScriptManager() {}

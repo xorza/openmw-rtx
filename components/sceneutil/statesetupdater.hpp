@@ -50,6 +50,7 @@ public:
     /// Apply any state specific to the Left view. Default implementation does nothing. Called after apply() \note
     /// requires the updater be a cull callback
     virtual void applyLeft(osg::StateSet* stateset, osgUtil::CullVisitor* nv) {}
+
     /// Apply any state specific to the Right view. Default implementation does nothing. Called after apply() \note
     /// requires the updater be a cull callback
     virtual void applyRight(osg::StateSet* stateset, osgUtil::CullVisitor* nv) {}

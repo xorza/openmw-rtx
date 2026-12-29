@@ -68,7 +68,9 @@ public:
     bool hasSkeleton() const { return mSkeleton != nullptr; }
 
     void accept(osg::NodeVisitor& nv) override;
+
     bool supports(const osg::PrimitiveFunctor&) const override { return true; }
+
     void accept(osg::PrimitiveFunctor&) const override;
 
     struct CopyBoundingBoxCallback : osg::Drawable::ComputeBoundingBoxCallback
@@ -103,6 +105,7 @@ private:
 
 public:
     using VertexList = std::vector<std::uint16_t>;
+
     struct InfluenceData
     {
         std::vector<BoneInfo> mBones;
@@ -113,9 +116,11 @@ public:
 
     /// Null until the influences have been set
     const InfluenceData* getInfluenceData() const { return mData.get(); }
+
     /// The skeleton's bone for each entry of InfluenceData::mBones. Empty until the first update traversal
     /// found the skeleton, and null for a bone the skeleton has not got.
     std::span<Bone* const> getBones() const { return mNodes; }
+
     /// Null for the identity. Recomputed by the update traversal while the skeleton is active.
     const osg::RefMatrix* getSkinToSkelMatrix() const { return mSkinToSkelMatrix.get(); }
 

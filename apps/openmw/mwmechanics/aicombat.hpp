@@ -49,6 +49,7 @@ struct AiCombatStorage : AiTemporaryBase
         FleeState_RunBlindly,
         FleeState_RunToDestination
     };
+
     FleeState mFleeState;
     bool mLOS;
     float mUpdateLOSTimer;

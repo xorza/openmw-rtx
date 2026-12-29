@@ -265,6 +265,7 @@ public:
     ViewDistanceCallback(float dist, const osg::BoundingBox& box)
         : mViewDistance(dist)
         , mBox(box) {}
+
     void operator()(osg::Node* node, osg::NodeVisitor* nv) {
         if (Terrain::distance(mBox, nv->getEyePoint()) <= mViewDistance) {
             traverse(node, nv);

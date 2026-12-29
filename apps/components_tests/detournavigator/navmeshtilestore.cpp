@@ -360,7 +360,9 @@ struct HeldTiles final : NavMeshTileConsumer
     }
 
     void provide(ESM::RefId) override { ++mProvided; }
+
     void cancel(std::string_view reason) override { ADD_FAILURE() << "cancelled: " << reason; }
+
     void updateStats(const NavMeshTileConsumerStats&) override {}
 };
 

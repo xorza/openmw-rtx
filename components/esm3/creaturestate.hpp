@@ -20,6 +20,7 @@ struct CreatureState final : public ObjectState
     void save(ESMWriter& esm, bool inInventory = false) const override;
 
     CreatureState& asCreatureState() override { return *this; }
+
     const CreatureState& asCreatureState() const override { return *this; }
 };
 } // namespace ESM

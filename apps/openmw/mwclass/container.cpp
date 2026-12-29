@@ -48,6 +48,7 @@ ContainerCustomData::ContainerCustomData(const ESM::InventoryState& inventory) {
 ContainerCustomData& ContainerCustomData::asContainerCustomData() {
     return *this;
 }
+
 const ContainerCustomData& ContainerCustomData::asContainerCustomData() const {
     return *this;
 }

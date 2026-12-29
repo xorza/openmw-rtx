@@ -21,6 +21,7 @@ TEST(FilesPathInsideTest, aNameThatLeadsOutOfTheFolderHasNoPlace) {
         std::string_view mName;
         std::optional<std::string_view> mPlace;
     };
+
     constexpr std::array sCases{
         Case{ "a.wav", "out/a.wav" },
         Case{ "Data\\Sound/Fx\\a.wav", "out/Data/Sound/Fx/a.wav" },

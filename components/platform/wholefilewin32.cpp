@@ -15,6 +15,7 @@ struct FileHandle
 {
     using Handle = HANDLE;
     static inline const Handle sNone = INVALID_HANDLE_VALUE;
+
     static void close(Handle handle) noexcept { CloseHandle(handle); }
 };
 

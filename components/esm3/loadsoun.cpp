@@ -13,6 +13,7 @@ template <Misc::SameAsWithoutCvref<SOUNstruct> T>
 static void decompose(T&& v, const auto& f) {
     f(v.mVolume, v.mMinRange, v.mMaxRange);
 }
+
 // NOLINTEND(misc-use-anonymous-namespace)
 
 void Sound::load(ESMReader& esm, bool& isDeleted) {

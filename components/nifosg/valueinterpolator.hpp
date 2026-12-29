@@ -150,6 +150,7 @@ private:
                 return static_cast<ValueType>(a.mValue + ((b.mValue - a.mValue) * fraction));
         }
     }
+
     osg::Quat interpolate(
         const Nif::KeyT<osg::Quat>& a,
         const Nif::KeyT<osg::Quat>& b,

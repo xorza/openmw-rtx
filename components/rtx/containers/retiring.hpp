@@ -57,6 +57,7 @@ private:
     };
 
     Held& at(const std::size_t index) { return mHeld[(mFirst + index) % mHeld.size()]; }
+
     const Held& at(const std::size_t index) const { return mHeld[(mFirst + index) % mHeld.size()]; }
 
     /// **The most a ring holds at once** where its owner names no other: what two frames in flight retire, a

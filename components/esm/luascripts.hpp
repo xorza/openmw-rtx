@@ -43,6 +43,7 @@ struct LuaScriptCfg
         // Initialization data for this specific record. If empty than LuaScriptCfg::mInitializationData is used.
         std::string mInitializationData;
     };
+
     std::vector<PerRecordCfg> mRecords;
 
     // Auto attach as a local script to specific objects by their Refnums. The reference must be defined in the same
@@ -55,6 +56,7 @@ struct LuaScriptCfg
         // Initialization data for this specific refnum. If empty than LuaScriptCfg::mInitializationData is used.
         std::string mInitializationData;
     };
+
     std::vector<PerRefCfg> mRefs;
 };
 

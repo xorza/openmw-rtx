@@ -14,6 +14,7 @@ class IdTableBase;
 namespace CSMFilter
 {
 class Node;
+
 class NotNode : public UnaryNode
 {
 public:

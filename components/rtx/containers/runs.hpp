@@ -64,6 +64,7 @@ struct Run
     std::uint32_t mCount = 0;
 
     std::uint32_t getEnd() const { return mOffset + mCount; }
+
     bool empty() const { return mCount == 0; }
 
     /// The part of `all` this run names.

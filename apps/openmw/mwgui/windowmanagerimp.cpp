@@ -1660,21 +1660,27 @@ void WindowManager::executeInConsole(const std::filesystem::path& path) {
 std::vector<MWGui::WindowBase*> WindowManager::getGuiModeWindows(GuiMode mode) {
     return mGuiModeStates[mode].mWindows;
 }
+
 MWGui::InventoryWindow* WindowManager::getInventoryWindow() {
     return mInventoryWindow;
 }
+
 MWGui::CountDialog* WindowManager::getCountDialog() {
     return mCountDialog;
 }
+
 MWGui::ConfirmationDialog* WindowManager::getConfirmationDialog() {
     return mConfirmationDialog;
 }
+
 MWGui::HUD* WindowManager::getHud() {
     return mHud;
 }
+
 MWGui::TradeWindow* WindowManager::getTradeWindow() {
     return mTradeWindow;
 }
+
 MWGui::PostProcessorHud* WindowManager::getPostProcessorHud() {
     return mPostProcessorHud;
 }

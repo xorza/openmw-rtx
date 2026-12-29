@@ -154,6 +154,7 @@ protected:
         std::int32_t mCellX;
         std::int32_t mCellY;
     };
+
     std::vector<MapEntry> mMaps;
 
     // Keep track of created marker widgets, just to easily remove them later.
@@ -182,9 +183,11 @@ protected:
     void updateMarkerCoordinates(MyGUI::Widget* widget, std::uint16_t markerSize) const;
 
     virtual void notifyPlayerUpdate() {}
+
     virtual void centerView();
 
     virtual void customMarkerCreated(MyGUI::Widget* marker) {}
+
     virtual void doorMarkerCreated(MyGUI::Widget* marker) {}
 
     void updateRequiredMaps();

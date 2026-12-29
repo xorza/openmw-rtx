@@ -174,6 +174,7 @@ public:
     /// rasterizer's cull skips both nodes by freezes the drops where they stand, and walked
     /// anyway they hang in the air. Both are camera-relative.
     osg::Group* getRainNode() const { return isShown() ? mRainNode.get() : nullptr; }
+
     osg::PositionAttitudeTransform* getParticleNode() const { return isShown() ? mParticleNode.get() : nullptr; }
 
     /// The root everything here hangs under, for a renderer that wants state on it.
@@ -191,6 +192,7 @@ public:
     /// and not a function of what is falling, because those calls were not one: rain that
     /// stops under snow leaves the snow unoccluded until the effect changes.
     bool isOccluded() const { return mShelters && mOccluded; }
+
     const osg::Vec3f& getOcclusionRange() const { return mOcclusionRange; }
 
 private:

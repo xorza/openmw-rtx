@@ -35,6 +35,7 @@ struct Bar
     }
 
     void moved(MyGUI::ScrollBar*, std::size_t position) { mMoved.push_back(position); }
+
     void settled(MyGUI::ScrollBar*, std::size_t position) { mSettled.push_back(position); }
 };
 

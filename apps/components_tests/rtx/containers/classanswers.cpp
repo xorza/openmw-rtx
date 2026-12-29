@@ -12,12 +12,15 @@ struct Base
 {
     virtual ~Base() = default;
 };
+
 struct First : Base
 {
 };
+
 struct Second : Base
 {
 };
+
 struct Third : Base
 {
 };

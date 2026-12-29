@@ -22,6 +22,7 @@ public:
     ) override;
 
     void setFBO(const osg::ref_ptr<osg::FrameBufferObject>& fbo, std::size_t frameId) { mFBO[frameId] = fbo; }
+
     void setOriginalFBO(const osg::ref_ptr<osg::FrameBufferObject>& fbo, std::size_t frameId) {
         mOriginalFBO[frameId] = fbo;
     }

@@ -132,9 +132,11 @@ public:
         takeOver(*this, std::move(other));
         return *this;
     }
+
     ~Buffer() = default;
 
     VkBuffer getHandle() const { return mHandle.get(); }
+
     VkDeviceSize getSize() const { return mSize; }
 
     /// The range the buffer was placed in.

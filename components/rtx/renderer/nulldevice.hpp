@@ -41,7 +41,9 @@ public:
 
     /// The last epoch handed out: nothing reads a slot here but a hand-over.
     DeviceEpoch retireEpoch() const override { return getLastEpoch(); }
+
     void awaitBlocks() override {}
+
     void acquireBlock(BlockIndex block, ArenaIndex arena, std::uint64_t bytes) override;
     void releaseBlock(BlockIndex block) override;
 
@@ -63,10 +65,12 @@ public:
 
     /// What it was handed, for a test to read.
     std::span<const ResidencyOp> getLastOps() const { return mLastOps; }
+
     std::size_t getBlocksHeld() const { return mBlocks.size(); }
 
     /// How many blocks it was ever asked, refused ones among them.
     std::uint32_t getBlocksAsked() const { return mBlocksAsked; }
+
     DeviceEpoch getLastEpoch() const { return DeviceEpoch{ .mValue = mEpoch }; }
 
 private:

@@ -64,6 +64,7 @@ public:
 
     /// Every key with its records, in no order.
     const_iterator begin() const { return mByKey.begin(); }
+
     const_iterator end() const { return mByKey.end(); }
 
     /// How many records it holds, over every key.

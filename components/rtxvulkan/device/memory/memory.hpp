@@ -281,6 +281,7 @@ public:
         /// as its block goes, and a staging block on a heap of its own was never in it.
         VkDeviceSize mLetGoBytes = 0;
     };
+
     VideoHeap readVideoHeap() const;
 
     /// What `use` holds on `heap`, the ranges and not the blocks around them.

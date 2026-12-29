@@ -157,8 +157,10 @@ private:
 struct OMWScriptsLoader : public ContentLoader
 {
     ESMStore& mStore;
+
     explicit OMWScriptsLoader(ESMStore& store)
         : mStore(store) {}
+
     void
     load(const std::filesystem::path& filepath, std::int32_t& /*index*/, Loading::Listener* /*listener*/) override {
         mStore.addOMWScripts(filepath);
@@ -3183,6 +3185,7 @@ MWWorld::ConstPtr World::getClosestMarkerFromExteriorPosition(const osg::Vec3f& 
         Ptr mPtr;
         std::int32_t mColumn, mRow; // Local coordinates in the valid marker grid
     };
+
     std::vector<MarkerInfo> validMarkers;
     validMarkers.reserve(markers.size());
 

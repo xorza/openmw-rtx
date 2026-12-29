@@ -27,10 +27,13 @@ class TestCompilerContext : public Compiler::Context
 {
 public:
     bool canDeclareLocals() const override { return true; }
+
     char getGlobalType(const std::string& name) const override { return ' '; }
+
     std::pair<char, bool> getMemberType(const std::string& name, const ESM::RefId& id) const override {
         return { ' ', false };
     }
+
     bool isId(const ESM::RefId& name) const override { return name == "player"; }
 };
 

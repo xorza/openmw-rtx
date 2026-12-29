@@ -34,8 +34,11 @@ public:
     constexpr bool holds(const I row) const { return !row.isNone() && row.at() < mItems.size(); }
 
     constexpr std::size_t size() const { return mItems.size(); }
+
     constexpr bool empty() const { return mItems.empty(); }
+
     constexpr auto begin() const { return mItems.begin(); }
+
     constexpr auto end() const { return mItems.end(); }
 
     /// The span as it lies, row after row.

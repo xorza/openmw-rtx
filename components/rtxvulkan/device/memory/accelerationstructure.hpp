@@ -47,7 +47,9 @@ public:
 
     /// Null for an empty slot.
     VkAccelerationStructureKHR getHandle() const { return mHandle.get(); }
+
     VkDeviceAddress getAddress() const { return mAddress; }
+
     bool isEmpty() const { return mHandle.get() == VK_NULL_HANDLE; }
 
 private:

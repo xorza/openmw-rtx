@@ -93,27 +93,49 @@ public:
     using Renderer::presentIn;
 
     void configureResources(Resource::ResourceSystem&) override {}
+
     SDL_Window* getWindow() const override { return nullptr; }
+
     std::string_view functionKey(std::int32_t, SDLUtil::KeyChange) override { return {}; }
+
     std::string_view reloadShaders() override { return {}; }
+
     std::string_view setLiveShaderReload(bool) override { return {}; }
+
     std::unique_ptr<Ground> createGround(const GroundSpec&) override { return nullptr; }
+
     float getGroundReach() const override { return 0.0f; }
+
     osg::ref_ptr<osg::Group> createSceneRoot() override { return new osg::Group; }
+
     void advance(double simulationTime) override { mAdvanced.push_back(simulationTime); }
+
     void updateTraversal() override {}
+
     std::unique_ptr<OffscreenView> createWorldView(const OffscreenViewSpec&) override { return nullptr; }
+
     std::unique_ptr<SubjectView> createSubjectView(const OffscreenViewSpec&) override { return nullptr; }
+
     std::unique_ptr<MapOverlay> createMapOverlay(const MapOverlaySpec&) override { return nullptr; }
+
     MyGUI::ITexture& freezeFrame() override { throw std::logic_error("not asked"); }
+
     void renderGui() override { ++mGuiDrawn; }
+
     void capture(osg::Image&, std::int32_t, std::int32_t) override {}
+
     void saveScreenshot() override {}
+
     void setVSync(SDLUtil::VSyncMode) override {}
+
     osg::Timer_t getStartTick() const override { return 0; }
+
     const RenderSupport& support() const override { return sSupport; }
+
     std::span<const Rtx::UpscalerChoice> getUpscalers() const override { return Rtx::offeredUpscalers(false); }
+
     bool offersHdr() const override { return false; }
+
     std::unique_ptr<MyGUIPlatform::Platform> createGuiPlatform(
         float,
         VFS::Path::NormalizedView,
@@ -124,12 +146,19 @@ public:
 
 protected:
     void drawFrame(const SceneFrame&, const AsideSpan&) override {}
+
     void onAttachWorld(RenderingManager&, osg::Group&, SceneUtil::UnrefQueue&) override { ++mAttached; }
+
     void onDetachWorld() override { ++mDetached; }
+
     void adoptTraversalRoot(osg::Group&) override {}
+
     void applyViewMask() override {}
+
     void applyWorldShown() override { mApplied.push_back(isWorldShown() ? worldViewMask() : 0u); }
+
     void applyPresentation() override { ++mPresented; }
+
     void applyChangedSettings(const Settings::CategorySettingVector& honoured) override {
         mHonoured.push_back(honoured);
     }
@@ -299,6 +328,7 @@ TEST(RendererTest, thePresentationIsAppliedWhenItMovesAndOnlyThen) {
 union UnbuiltWorld
 {
     UnbuiltWorld() {}
+
     ~UnbuiltWorld() {}
 
     RenderingManager mWorld;
@@ -323,6 +353,7 @@ TEST(RendererTest, aWorldIsDetachedOnceByWhateverEndsItsAttachment) {
             throw std::runtime_error("after the attach");
         }
     };
+
     EXPECT_THROW({ const Throwing owner(renderer, unbuilt.mWorld, *root, queue); }, std::runtime_error);
     EXPECT_EQ(renderer.mAttached, 1u);
     EXPECT_EQ(renderer.mDetached, 1u) << "a constructor that threw after the attach";

@@ -47,6 +47,7 @@ class Writer;
 struct NavMesh
 {
 #pragma pack(push, 1)
+
     struct Triangle
     {
         std::uint16_t vertexIndex0;
@@ -72,6 +73,7 @@ struct NavMesh
         std::uint32_t unknown;
         ESM::FormId32 doorRef;
     };
+
 #pragma pack(pop)
 
     struct NVNMstruct

@@ -398,6 +398,7 @@ struct SaveFormatVersionError : public std::exception
         , mErrorMessage(std::move(message)) {}
 
     const char* what() const noexcept override { return mErrorMessage.c_str(); }
+
     ESM::FormatVersion getFormatVersion() const { return mSavegameFormat; }
 
 protected:

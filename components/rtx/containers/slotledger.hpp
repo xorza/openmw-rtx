@@ -193,6 +193,7 @@ public:
     /// How many pieces a slab of the class takes, nought for a large one, and how many slots it holds.
     std::uint32_t getSlabPieces(ClassIndex of) const;
     std::uint32_t getSlotsPerSlab(ClassIndex of) const;
+
     std::size_t getClassCount() const { return mClasses.size(); }
 
     /// Names a block to be acquired: a chunk, or the one a large class's resource stands in.
@@ -388,6 +389,7 @@ private:
         std::uint32_t mPieces = 0;
 
         std::uint32_t end() const { return mPiece + mPieces; }
+
         bool overlaps(const Run& other) const {
             return mBlock == other.mBlock && mPiece < other.end() && other.mPiece < end();
         }

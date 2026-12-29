@@ -33,6 +33,7 @@ template <Misc::SameAsWithoutCvref<AiSequence::AiEscortData> T>
 static void decompose(T&& v, const auto& f) {
     f(v.mX, v.mY, v.mZ, v.mDuration);
 }
+
 // NOLINTEND(misc-use-anonymous-namespace)
 
 namespace

@@ -177,6 +177,7 @@ void Weapon::load(ESMReader& esm, bool& isDeleted) {
         esm.fail("Missing WPDT subrecord");
     }
 }
+
 void Weapon::save(ESMWriter& esm, bool isDeleted) const {
     esm.writeHNCRefId("NAME", mId);
 

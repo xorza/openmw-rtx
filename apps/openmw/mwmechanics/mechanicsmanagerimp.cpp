@@ -773,6 +773,7 @@ bool MechanicsManager::playAnimationGroup(
         return mObjects.playAnimationGroup(ptr, groupName, mode, number, scripted);
     }
 }
+
 bool MechanicsManager::playAnimationGroupLua(
     const MWWorld::Ptr& ptr,
     std::string_view groupName,
@@ -788,6 +789,7 @@ bool MechanicsManager::playAnimationGroupLua(
         return mObjects.playAnimationGroupLua(ptr, groupName, loops, speed, startKey, stopKey, forceLoop);
     }
 }
+
 void MechanicsManager::enableLuaAnimations(const MWWorld::Ptr& ptr, bool enable) {
     if (ptr.getClass().isActor()) {
         mActors.enableLuaAnimations(ptr, enable);
@@ -795,6 +797,7 @@ void MechanicsManager::enableLuaAnimations(const MWWorld::Ptr& ptr, bool enable)
         mObjects.enableLuaAnimations(ptr, enable);
     }
 }
+
 void MechanicsManager::skipAnimation(const MWWorld::Ptr& ptr) {
     if (ptr.getClass().isActor()) {
         mActors.skipAnimation(ptr);

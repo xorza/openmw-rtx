@@ -14,6 +14,7 @@ std::string describe(const PastRoom& past) {
         std::string_view mName;
         std::uint32_t mPast;
     };
+
     const std::array tables{ Table{ "placements", past.mPlacements }, Table{ "meshes", past.mMeshes },
         Table{ "materials", past.mMaterials }, Table{ "emitters", past.mEmitters }, Table{ "frozen", past.mFrozen },
         Table{ "chain keys", past.mChainKeys }, Table{ "glows", past.mGlows },

@@ -113,20 +113,25 @@ public:
         readLocal('s', index);
         return mWay.mShorts.at(static_cast<std::size_t>(index));
     }
+
     std::int32_t getLocalLong(std::int32_t index) const override {
         readLocal('l', index);
         return mWay.mLongs.at(static_cast<std::size_t>(index));
     }
+
     float getLocalFloat(std::int32_t index) const override {
         readLocal('f', index);
         return mWay.mFloats.at(static_cast<std::size_t>(index));
     }
+
     void setLocalShort(std::int32_t index, std::int32_t value) override {
         mWay.mShorts.at(static_cast<std::size_t>(index)) = value;
     }
+
     void setLocalLong(std::int32_t index, std::int32_t value) override {
         mWay.mLongs.at(static_cast<std::size_t>(index)) = value;
     }
+
     void setLocalFloat(std::int32_t index, float value) override {
         mWay.mFloats.at(static_cast<std::size_t>(index)) = value;
     }
@@ -134,43 +139,67 @@ public:
     // A message, a report: nothing the reference's standing rests on, and nothing a run may
     // show anyone.
     void messageBox(std::string_view, const std::vector<std::string>&) override {}
+
     void report(const std::string&) override {}
 
     std::int32_t getGlobalShort(std::string_view name) const override {
         return static_cast<std::int32_t>(readGlobal(name));
     }
+
     std::int32_t getGlobalLong(std::string_view name) const override {
         return static_cast<std::int32_t>(readGlobal(name));
     }
+
     float getGlobalFloat(std::string_view name) const override { return static_cast<float>(readGlobal(name)); }
+
     void setGlobalShort(std::string_view name, std::int32_t value) override { writeGlobal(name, value); }
+
     void setGlobalLong(std::string_view name, std::int32_t value) override { writeGlobal(name, value); }
+
     void setGlobalFloat(std::string_view name, float value) override { writeGlobal(name, value); }
 
     std::vector<std::string> getGlobals() const override { throw Undecided(); }
+
     char getGlobalType(std::string_view name) const override { return mReads.getGlobalType(name); }
 
     // Names and ranks for a message's substitutions; a message goes nowhere.
     std::string getActionBinding(std::string_view) const override { return {}; }
+
     std::string_view getActorName() const override { return {}; }
+
     std::string_view getNPCRace() const override { return {}; }
+
     std::string_view getNPCClass() const override { return {}; }
+
     std::string_view getNPCFaction() const override { return {}; }
+
     std::string_view getNPCRank() const override { return {}; }
+
     std::string_view getPCName() const override { return {}; }
+
     std::string_view getPCRace() const override { return {}; }
+
     std::string_view getPCClass() const override { return {}; }
+
     std::string_view getPCRank() const override { return {}; }
+
     std::string_view getPCNextRank() const override { return {}; }
+
     std::int32_t getPCBounty() const override { return 0; }
+
     std::string_view getCurrentCellName() const override { return {}; }
 
     // Another script's variables: a state the run has no inputs for.
     std::int32_t getMemberShort(ESM::RefId, std::string_view, bool) const override { throw Undecided(); }
+
     std::int32_t getMemberLong(ESM::RefId, std::string_view, bool) const override { throw Undecided(); }
+
     float getMemberFloat(ESM::RefId, std::string_view, bool) const override { throw Undecided(); }
+
     void setMemberShort(ESM::RefId, std::string_view, std::int32_t, bool) override { throw Undecided(); }
+
     void setMemberLong(ESM::RefId, std::string_view, std::int32_t, bool) override { throw Undecided(); }
+
     void setMemberFloat(ESM::RefId, std::string_view, float, bool) override { throw Undecided(); }
 
 private:

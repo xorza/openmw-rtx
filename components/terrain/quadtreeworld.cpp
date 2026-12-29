@@ -85,9 +85,11 @@ public:
             ? StopTraversalAndUse
             : Deeper;
     }
+
     static std::uint32_t getNativeLodLevel(const QuadTreeNode* node, float minSize) {
         return Log2(static_cast<std::uint32_t>(node->getSize() / minSize));
     }
+
     static std::uint32_t convertDistanceToLodLevel(float dist, float minSize, float factor, std::int32_t cellSize) {
         return Log2(static_cast<std::uint32_t>(dist / (static_cast<float>(cellSize) * minSize * factor)));
     }
@@ -272,6 +274,7 @@ public:
         , mSceneManager(sceneManager)
         , mStorage(storage)
         , mNodeMask(nodeMask) {}
+
     osg::ref_ptr<osg::Node> getChunk(
         float size,
         const osg::Vec2f& chunkCenter,
@@ -291,6 +294,7 @@ public:
         pat->addChild(chunkBorder);
         return pat;
     }
+
     std::uint32_t getNodeMask() override { return mNodeMask; }
 
 private:

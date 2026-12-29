@@ -36,6 +36,7 @@ public:
     bool isEnabled() const { return mEnabled; }
 
     void enable() { mEnabled = true; }
+
     void disable() { mEnabled = false; }
 
     void dirty(std::int32_t w, std::int32_t h);

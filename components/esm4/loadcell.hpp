@@ -110,8 +110,11 @@ struct Cell
     static constexpr ESM::RecNameInts sRecordId = ESM::REC_CELL4;
 
     std::int32_t getGridX() const { return mX; }
+
     std::int32_t getGridY() const { return mY; }
+
     bool isExterior() const { return !(mCellFlags & CELL_Interior); }
+
     ESM::ExteriorCellLocation getExteriorCellLocation() const {
         return ESM::ExteriorCellLocation(mX, mY, isExterior() ? mParent : mId);
     }

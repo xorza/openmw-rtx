@@ -25,6 +25,7 @@ struct Point
 {
     std::uint8_t mConnectionNum;
     std::vector<std::size_t> mOtherIndex;
+
     Point()
         : mConnectionNum(0)
         , mOtherIndex(0) {}

@@ -32,12 +32,14 @@ namespace
 /// ones to quote, or that the system did not say, on the report's first line and in the record.
 TEST(RtxPremisesTest, theHeaderNamesTheSession) {
     using Platform::Process::DesktopSession;
+
     struct Case
     {
         std::optional<DesktopSession> mSession;
         std::string_view mReport;
         std::string_view mJson;
     };
+
     constexpr std::array cases{
         Case{ std::nullopt, "\nrun  a release build, layers off, session not said, not measured, ",
             R"("session": null, )" },

@@ -23,6 +23,7 @@ public:
         : mAnimation(animation)
         , mStartTime(0)
         , mRelativeTime(false) {}
+
     void setGroup(const std::string& group, bool relativeTime);
     void updateStartTime();
 

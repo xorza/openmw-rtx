@@ -13,6 +13,7 @@ template <Misc::SameAsWithoutCvref<Spell::SPDTstruct> T>
 static void decompose(T&& v, const auto& f) {
     f(v.mType, v.mCost, v.mFlags);
 }
+
 // NOLINTEND(misc-use-anonymous-namespace)
 
 void Spell::load(ESMReader& esm, bool& isDeleted) {

@@ -126,11 +126,17 @@ public:
 
     /// The layout the pipeline was made against, which the pass that made it owns.
     const PipelineLayout& getPipelineLayout() const { return mLayout; }
+
     VkPipelineLayout getLayout() const { return mLayout.getHandle(); }
+
     VkPipelineBindPoint getBindPoint() const { return mBindPoint; }
+
     const VkPushConstantRange& getPushRange() const { return mLayout.getPushRange(); }
+
     std::uint32_t getSetCount() const { return mLayout.getSetCount(); }
+
     const BindingTable& getBindings() const { return mLayout.getBindings(); }
+
     const NotFiniteCensus* getCensus() const { return mLayout.getCensus(); }
 
 protected:

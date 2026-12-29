@@ -102,7 +102,9 @@ protected:
     void highlightCurrentResolution();
 
     void onPrimaryLanguageChanged(MyGUI::ComboBox* sender, std::size_t pos) { onLanguageChanged(0, sender, pos); }
+
     void onSecondaryLanguageChanged(MyGUI::ComboBox* sender, std::size_t pos) { onLanguageChanged(1, sender, pos); }
+
     void onLanguageChanged(std::size_t langPriority, MyGUI::ComboBox* sender, std::size_t pos);
     void onGmstOverridesL10nChanged(MyGUI::Widget* sender);
 

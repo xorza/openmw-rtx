@@ -10,6 +10,7 @@ class SourceException : public std::exception
 {
 public:
     const char* what() const noexcept override { return "Compile error"; }
+
     ///< Return error message
 };
 
@@ -19,6 +20,7 @@ class FileException : public SourceException
 {
 public:
     const char* what() const noexcept override { return "Can't read file"; }
+
     ///< Return error message
 };
 
@@ -28,6 +30,7 @@ class EOFException : public SourceException
 {
 public:
     const char* what() const noexcept override { return "End of file"; }
+
     ///< Return error message
 };
 } // namespace Compiler

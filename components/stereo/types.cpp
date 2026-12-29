@@ -33,6 +33,7 @@ Pose Pose::operator/(float scalar) {
     pose.position /= scalar;
     return pose;
 }
+
 const Pose& Pose::operator/=(float scalar) {
     *this = *this / scalar;
     return *this;

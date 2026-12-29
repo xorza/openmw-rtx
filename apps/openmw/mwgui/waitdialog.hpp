@@ -42,6 +42,7 @@ public:
     bool onControllerButtonEvent(const SDL_GamepadButtonEvent& arg) override;
 
     bool getSleeping() { return mTimeAdvancer.isRunning() && mSleeping; }
+
     void wakeUp();
     void autosave();
 

@@ -26,11 +26,13 @@ private:
         btVector3 mOrig;
         btVector3 mEnd;
         std::chrono::time_point<std::chrono::steady_clock> mCreated;
+
         CollisionView(btVector3 orig, btVector3 normal)
             : mOrig(orig)
             , mEnd(orig + normal * 20)
             , mCreated(std::chrono::steady_clock::now()) {}
     };
+
     std::vector<CollisionView> mCollisionViews;
     osg::ref_ptr<osg::Group> mShapesRoot;
 
@@ -80,6 +82,7 @@ public:
     ) override {
         mCollisionViews.emplace_back(pointOnB, normalOnB);
     }
+
     void drawSphere(btScalar radius, const btTransform& transform, const btVector3& color) override;
 
     void reportErrorWarning(const char* warningString) override;

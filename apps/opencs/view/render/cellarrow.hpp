@@ -35,6 +35,7 @@ class CellArrow
 public:
     CellArrow(const CellArrow&) = delete;
     CellArrow& operator=(const CellArrow&) = delete;
+
     enum Direction
     {
         Direction_North = 1,

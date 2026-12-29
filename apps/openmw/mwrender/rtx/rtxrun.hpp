@@ -110,14 +110,23 @@ class PlayedRun final : public RtxRun
 {
 public:
     std::optional<std::uint32_t> getSampleFrame() const override { return std::nullopt; }
+
     std::uint32_t getAccumulated() const override { return 0; }
+
     std::optional<Rtx::ReconstructionRequest> getReconstruction() const override { return std::nullopt; }
+
     std::optional<Rtx::ExposureRule> getExposure() const override { return std::nullopt; }
+
     std::optional<Rtx::Upscale> getUpscale() const override { return std::nullopt; }
+
     bool wantsSecondWalk() const override { return false; }
+
     bool wantsFrameCopy() const override { return false; }
+
     std::optional<Rtx::AirClock> getHeldAir() const override { return std::nullopt; }
+
     void frame(const FrameContext& context, const FrameReport& report) override {}
+
     std::string_view describeTitle() override { return {}; }
 };
 

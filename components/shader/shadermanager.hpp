@@ -23,6 +23,7 @@ class Viewer;
 namespace Shader
 {
 struct HotReloadManager;
+
 /// @brief Reads shader template files and turns them into a concrete shader, based on a list of define's.
 /// @par Shader templates can get the value of a define with the syntax @define.
 class ShaderManager
@@ -66,6 +67,7 @@ public:
     );
 
     const osg::Program* getProgramTemplate() const { return mProgramTemplate; }
+
     void setProgramTemplate(const osg::Program* program) { mProgramTemplate = program; }
 
     /// Clone an osg::Program including bindUniformBlocks that osg::Program::clone does not copy for some reason.
@@ -91,7 +93,9 @@ public:
     );
 
     void setMaxTextureUnits(std::int32_t maxTextureUnits) { mMaxTextureUnits = maxTextureUnits; }
+
     std::int32_t getMaxTextureUnits() const { return mMaxTextureUnits; }
+
     std::int32_t getAvailableTextureUnits() const { return mMaxTextureUnits - mReservedTextureUnits; }
 
     enum class Slot
@@ -149,11 +153,13 @@ private:
     std::int32_t mMaxTextureUnits = 0;
     std::int32_t mReservedTextureUnits = 0;
     std::unique_ptr<HotReloadManager> mHotReloadManager;
+
     struct ReservedTextureUnits
     {
         std::int32_t index = -1;
         std::int32_t count = 0;
     };
+
     std::array<ReservedTextureUnits, static_cast<std::int32_t>(Slot::SLOT_COUNT)> mReservedTextureUnitsBySlot = {};
 };
 

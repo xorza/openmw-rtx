@@ -92,6 +92,7 @@ public:
     virtual void enable(bool enabled) {}
 
     virtual void setBordersVisible(bool visible);
+
     virtual bool getBordersVisible() { return mBorderVisible; }
 
     /// Create a View to use with preload feature.

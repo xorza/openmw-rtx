@@ -20,6 +20,7 @@ enum SampleType
     SampleType_Int16,
     SampleType_Float32
 };
+
 const char* getSampleTypeName(SampleType type);
 
 enum ChannelConfig
@@ -30,6 +31,7 @@ enum ChannelConfig
     ChannelConfig_5point1,
     ChannelConfig_7point1
 };
+
 const char* getChannelConfigName(ChannelConfig config);
 
 std::size_t framesToBytes(std::size_t frames, ChannelConfig config, SampleType type);
@@ -54,6 +56,7 @@ public:
 
     explicit SoundDecoder(const VFS::Manager* resourceMgr)
         : mResourceMgr(resourceMgr) {}
+
     virtual ~SoundDecoder() {}
 
 private:

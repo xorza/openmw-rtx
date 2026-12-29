@@ -42,9 +42,13 @@ public:
 
     /// How many it holds, the consumed front included until the next `settle`: what its bound is stated of.
     std::size_t getHeld() const { return mItems.size(); }
+
     bool empty() const { return size() == 0; }
+
     const T& at(std::size_t offset) const { return mItems[mRead + offset]; }
+
     void push(const T& item) { mItems.push_back(item); }
+
     void pop(const std::size_t count) {
         assert(count <= size() && "more popped off a backlog than is outstanding");
         mRead += count;
@@ -113,6 +117,7 @@ public:
 
     /// The meshes `execute` made, moved or dropped a structure of since the last `clearChanged`.
     std::span<const MeshIndex> getChanged() const { return mChanged.getSlots(); }
+
     void clearChanged() { mChanged.clear(); }
 
     /// A row for every mesh slot of a scene of `meshes`, which never shrinks: a smaller table would drop the
@@ -127,7 +132,9 @@ public:
     /// Whether `mesh` has a structure: not where its slot is free, where it holds no triangle, or where
     /// residency stands none of it.
     bool stands(const MeshIndex mesh) const { return mRows.holds(mesh) && !mRows[mesh].mStructure.isEmpty(); }
+
     VkAccelerationStructureKHR getStructure(const MeshIndex mesh) const { return mRows[mesh].mStructure.getHandle(); }
+
     /// Nought where none stands.
     VkDeviceAddress getAddress(const MeshIndex mesh) const { return mRows[mesh].mStructure.getAddress(); }
 
@@ -165,6 +172,7 @@ public:
     /// says what compaction has left to give back. The answers already read, and not a question of its own:
     /// `VK_QUERY_RESULT_WAIT_BIT` would stand the CPU still on the frame a cell arrives in.
     VkDeviceSize getCompactableBytes() const { return mCompactableTight; }
+
     VkDeviceSize getCompactableNowBytes() const { return mCompactableNow; }
 
     /// What every structure answered so far came to tight against as first built, by its triangles.

@@ -76,19 +76,23 @@ private:
     float mMinSizeCostMultiplier;
 
     std::mutex mRefTrackerMutex;
+
     struct RefTracker
     {
         std::set<ESM::RefNum> mDisabled;
         std::set<ESM::RefNum> mBlacklist;
+
         bool operator==(const RefTracker& other) const {
             return mDisabled == other.mDisabled && mBlacklist == other.mBlacklist;
         }
     };
+
     RefTracker mRefTracker;
     RefTracker mRefTrackerNew;
     bool mRefTrackerLocked;
 
     const RefTracker& getRefTracker() const { return mRefTracker; }
+
     RefTracker& getWritableRefTracker() { return mRefTrackerLocked ? mRefTrackerNew : mRefTracker; }
 
     std::mutex mSizeCacheMutex;

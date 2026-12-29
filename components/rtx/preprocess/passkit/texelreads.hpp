@@ -40,6 +40,7 @@ struct TexelReads
     std::uint32_t mCancelled = 0;
 
     std::uint32_t count(TexelRead why) const { return mCounts[static_cast<std::size_t>(why)]; }
+
     std::uint64_t bytes(TexelRead why) const { return mBytes[static_cast<std::size_t>(why)]; }
 
     bool operator==(const TexelReads&) const = default;

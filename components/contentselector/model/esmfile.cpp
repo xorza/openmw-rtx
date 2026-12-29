@@ -91,6 +91,7 @@ QVariant ContentSelectorModel::EsmFile::fileProperty(const FileProperty prop) co
     }
     return QVariant();
 }
+
 void ContentSelectorModel::EsmFile::setFileProperty(const FileProperty prop, const QString& value) {
     switch (prop) {
         case FileProperty_FileName:

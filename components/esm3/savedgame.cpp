@@ -20,6 +20,7 @@ template <Misc::SameAsWithoutCvref<EpochTimeStamp> T>
 static void decompose(T&& v, const auto& f) {
     f(v.mGameHour, v.mDay, v.mMonth, v.mYear);
 }
+
 // NOLINTEND(misc-use-anonymous-namespace)
 
 void SavedGame::load(ESMReader& esm) {

@@ -94,6 +94,7 @@ TEST(RtxReconstructionTest, theUpscalerFiltersTheLightWhereItTakesItNoisy) {
         bool mDenoise;
         LightFilter mFilter;
     };
+
     constexpr std::array<Cell, 10> sCells{ {
         { Upscale::Off, UpscalerInput::Filtered, false, LightFilter::None },
         { Upscale::Off, UpscalerInput::Filtered, true, LightFilter::Renderer },
@@ -262,6 +263,7 @@ TEST(RtxReconstructionTest, theUpscalersExtentsAndPhasesAreFsrsArithmetic) {
         std::uint32_t mHeight;
         std::uint32_t mPhases;
     };
+
     constexpr std::array<Row, 5> sTable{ {
         { Upscale::UltraPerformance, 640, 360, 72 },
         { Upscale::Performance, 960, 540, 32 },

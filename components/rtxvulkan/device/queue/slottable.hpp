@@ -268,6 +268,7 @@ public:
     /// copy whole and then says so with `settle`. Per-frame writes go through `write` and
     /// `sync`.
     Blocks& at(FrameSlot slot) { return mCopies.at(slot); }
+
     const Blocks& at(FrameSlot slot) const { return mCopies.at(slot); }
 
     VkDeviceSize getBytes() const {

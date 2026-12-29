@@ -15,6 +15,7 @@ struct CreatureLevListState final : public ObjectState
     void save(ESMWriter& esm, bool inInventory = false) const override;
 
     CreatureLevListState& asCreatureLevListState() override { return *this; }
+
     const CreatureLevListState& asCreatureLevListState() const override { return *this; }
 };
 } // namespace ESM

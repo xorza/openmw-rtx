@@ -65,6 +65,7 @@ public:
         : osg::Depth(copy, copyop) {}
 
     osg::Object* cloneType() const override { return new AutoDepth; }
+
     osg::Object* clone(const osg::CopyOp& copyop) const override { return new AutoDepth(*this, copyop); }
 
     void apply(osg::State& state) const override {

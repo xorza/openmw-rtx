@@ -42,12 +42,14 @@ class Reader;
 class Writer;
 
 #pragma pack(push, 1)
+
 struct Data
 {
     ESM::ESMVersion version; // File format version.
     std::int32_t records; // Number of records
     std::uint32_t nextObjectId;
 };
+
 #pragma pack(pop)
 
 struct Header

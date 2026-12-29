@@ -12,6 +12,7 @@ namespace MWWorld
 class ESMStore;
 class GroundcoverStore;
 } // namespace MWWorld
+
 namespace osg
 {
 class Program;
@@ -20,6 +21,7 @@ class Program;
 namespace MWRender
 {
 typedef std::tuple<osg::Vec2f, float> GroundcoverChunkId; // Center, Size
+
 class Groundcover : public Resource::NodeResourceManager<GroundcoverChunkId>,
                     public Terrain::QuadTreeWorld::ChunkManager
 {

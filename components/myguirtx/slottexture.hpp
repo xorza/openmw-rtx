@@ -31,6 +31,7 @@ public:
     const std::string& getName() const override { return mName; }
 
     std::int32_t getWidth() const override { return mWidth; }
+
     std::int32_t getHeight() const override { return mHeight; }
 
     void saveToFile(const std::string& fname) override;

@@ -224,6 +224,7 @@ public:
     virtual CSVRender::Object* getObjectByReferenceId(const std::string& id) = 0;
 
     ObjectMarker* getSelectionMarker() { return mSelectionMarker.get(); }
+
     const ObjectMarker* getSelectionMarker() const { return mSelectionMarker.get(); }
 
 protected:

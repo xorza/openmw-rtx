@@ -54,6 +54,7 @@ static bool operator==(const dtOffMeshConnection& lhs, const dtOffMeshConnection
     };
     return makeTuple(lhs) == makeTuple(rhs);
 }
+
 // NOLINTEND(misc-use-anonymous-namespace)
 
 namespace DetourNavigator

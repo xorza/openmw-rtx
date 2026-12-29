@@ -26,6 +26,7 @@ class Vec3f;
 namespace CSVRender
 {
 class WorldspaceWidget;
+
 class InstanceSelectionMode : public SelectionMode
 {
     Q_OBJECT

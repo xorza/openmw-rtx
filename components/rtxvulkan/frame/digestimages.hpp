@@ -46,6 +46,7 @@ public:
         bool mWords;
         std::uint32_t mAt;
     };
+
     static constexpr Slot slotOf(const std::size_t image) {
         const auto words = [](const std::size_t at) {
             return at >= Shaders::DIGEST_IMAGES && sDenoiserWords[at - Shaders::DIGEST_IMAGES];

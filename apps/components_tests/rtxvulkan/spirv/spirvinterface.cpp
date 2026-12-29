@@ -323,6 +323,7 @@ TEST(RtxSpirvInterfaceTest, sharedMemoryIsCountedAtEverySpecialization) {
         const char* mModule;
         std::uint64_t mBytes;
     };
+
     for (const Most& held : {
              Most{ "shadowtiles.comp.spv", 4900 },
              Most{ "shadowfilter.comp.spv", 8192 },
@@ -350,6 +351,7 @@ TEST(RtxSpirvInterfaceTest, sharedMemoryOfALengthNotKnownHasNoCount) {
         Pointer,
         Variable,
     };
+
     const auto bytesBy = [](const spv::Op op) {
         std::vector<std::uint32_t> words{ spv::MagicNumber, 0x00010600u, 0u, Variable + 1, 0u };
         for (const std::vector<std::uint32_t>& each :
@@ -404,6 +406,7 @@ TEST(RtxSpirvInterfaceTest, aRowADeviceMayLackIsStoredInByAModule) {
         spv::ImageFormat mSpirv;
         Shaders::StorageFormat mStorage;
     };
+
     constexpr std::array sSpelled{
         Spelled{ spv::ImageFormatRgba8, Shaders::StorageFormat::Rgba8 },
         Spelled{ spv::ImageFormatR8, Shaders::StorageFormat::R8 },
@@ -625,6 +628,7 @@ TEST(RtxSpirvInterfaceTest, aPushBlocksEndIsItsLastByteThroughStructuresArraysAn
         Pointer,
         Variable,
     };
+
     const auto module = [&](const bool rowMajor, const std::uint32_t columns) {
         std::vector<std::uint32_t> words{ spv::MagicNumber, 0x00010600u, 0u, Variable + 1, 0u };
         for (const std::vector<std::uint32_t>& each :
@@ -706,6 +710,7 @@ TEST(RtxSpirvInterfaceTest, aLayoutCppCannotMirrorIsRefused) {
         Pointer,
         Variable,
     };
+
     const auto module = [&](const std::uint32_t after, const std::uint32_t stride) {
         std::vector<std::uint32_t> words{ spv::MagicNumber, 0x00010600u, 0u, Variable + 1, 0u };
         for (const std::vector<std::uint32_t>& each :
@@ -747,6 +752,7 @@ TEST(RtxSpirvInterfaceTest, anInstructionCutShortAndAMemberTheStructureLacksAreR
         Pointer,
         Variable,
     };
+
     const auto module = [&](const std::vector<std::vector<std::uint32_t>>& decorations) {
         std::vector<std::uint32_t> words{ spv::MagicNumber, 0x00010600u, 0u, Variable + 1, 0u };
         const auto add

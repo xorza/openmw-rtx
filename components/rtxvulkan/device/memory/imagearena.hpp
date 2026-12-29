@@ -77,10 +77,12 @@ public:
     /// An assignment buries the images before the memory they are bound to, as the arena's going does
     /// (`takeOver`).
     ImageArena(ImageArena&& other) noexcept = default;
+
     ImageArena& operator=(ImageArena&& other) noexcept {
         takeOver(*this, std::move(other));
         return *this;
     }
+
     ~ImageArena() = default;
 
     /// What an arena of `declared` takes of the device's memory: the allocation's size.

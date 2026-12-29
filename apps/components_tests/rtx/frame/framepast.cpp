@@ -21,6 +21,7 @@ TEST(RtxFramePastTest, eachEventCostsItsOwnColumns) {
         bool mWater{};
         const char* mWhat{};
     };
+
     const Row rows[] = {
         { FramePast::of(HistoryLoss::None), false, false, false, "a frame that follows the last" },
         { FramePast::of(HistoryLoss::Cut), true, true, false, "a cut" },

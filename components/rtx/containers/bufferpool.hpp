@@ -60,6 +60,7 @@ public:
 
     /// The bytes asked for, at the front of the buffer's class.
     std::span<std::byte> bytes() { return { mData.get(), mSize }; }
+
     std::span<const std::byte> bytes() const { return { mData.get(), mSize }; }
 
     bool isEmpty() const { return mData == nullptr; }

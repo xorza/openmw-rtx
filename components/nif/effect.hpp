@@ -99,6 +99,7 @@ struct NiTextureEffect : NiDynamicEffect
     void post(Reader& nif) override;
 
     bool wrapT() const { return mClampMode & 1; }
+
     bool wrapS() const { return mClampMode & 2; }
 };
 

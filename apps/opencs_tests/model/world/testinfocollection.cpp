@@ -20,6 +20,7 @@ namespace CSMWorld
 static std::ostream& operator<<(std::ostream& stream, const Record<Info>* value) {
     return stream << "&Record{.mState=" << value->mState << ", .mId=" << value->get().mId << "}";
 }
+
 // NOLINTEND(misc-use-anonymous-namespace)
 
 namespace

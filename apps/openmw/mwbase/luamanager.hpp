@@ -188,8 +188,10 @@ public:
             MouseButtonReleased,
             MouseWheel,
         } mType{};
+
         std::variant<SDL_KeyboardEvent, std::int32_t, SDLUtil::TouchEvent, WheelChange> mValue;
     };
+
     virtual void inputEvent(const InputEvent& event) = 0;
 
     struct ActorControls
@@ -214,6 +216,7 @@ public:
 
     // Saving
     std::size_t countSavedGameRecords() const { return 1; }
+
     virtual void write(ESM::ESMWriter& writer, Loading::Listener& progress) = 0;
     virtual void saveLocalScripts(const MWWorld::Ptr& ptr, ESM::LuaScripts& data) = 0;
 

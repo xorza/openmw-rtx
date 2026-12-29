@@ -54,6 +54,7 @@ struct MaterialFile
     virtual ~MaterialFile() = default;
 
     bool wrapT() const { return mClamp & 1; }
+
     bool wrapS() const { return mClamp & 2; }
 };
 

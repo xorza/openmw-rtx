@@ -33,20 +33,25 @@ class CellRows
         using reference = Row&;
 
         Walk() = default;
+
         explicit Walk(Held* const* at)
             : mAt(at) {}
 
         Row& operator*() const { return **mAt; }
+
         Row* operator->() const { return *mAt; }
+
         Walk& operator++() {
             ++mAt;
             return *this;
         }
+
         Walk operator++(std::int32_t) {
             const Walk before = *this;
             ++mAt;
             return before;
         }
+
         bool operator==(const Walk&) const = default;
 
     private:
@@ -64,8 +69,11 @@ public:
 
     /// The rows held, by cell: `x` and then `y`, as `osg::Vec2i` orders.
     iterator begin() { return iterator(mHeld.data()); }
+
     iterator end() { return iterator(mHeld.data() + mHeld.size()); }
+
     const_iterator begin() const { return const_iterator(mHeld.data()); }
+
     const_iterator end() const { return const_iterator(mHeld.data() + mHeld.size()); }
 
     std::size_t size() const { return mHeld.size(); }
@@ -75,6 +83,7 @@ public:
         const auto at = lowerBound(cell);
         return at != mHeld.end() && (*at)->mCell == cell ? *at : nullptr;
     }
+
     const Held* find(const osg::Vec2i& cell) const {
         const auto at = lowerBound(cell);
         return at != mHeld.end() && (*at)->mCell == cell ? *at : nullptr;

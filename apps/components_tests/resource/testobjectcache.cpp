@@ -40,6 +40,7 @@ struct Object : osg::Object
 
     Object(const Object& other, const osg::CopyOp& copyOp = osg::CopyOp())
         : osg::Object(other, copyOp) {}
+
     ~Object() override = default;
     Object& operator=(const Object&) = delete;
 

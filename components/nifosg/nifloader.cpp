@@ -243,6 +243,7 @@ std::uint32_t Loader::sHiddenNodeMask = 0;
 void Loader::setHiddenNodeMask(std::uint32_t mask) {
     sHiddenNodeMask = mask;
 }
+
 std::uint32_t Loader::getHiddenNodeMask() {
     return sHiddenNodeMask;
 }

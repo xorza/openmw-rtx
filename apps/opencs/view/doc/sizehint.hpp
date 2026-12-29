@@ -16,6 +16,7 @@ public:
     ~SizeHintWidget() override = default;
 
     QSize sizeHint() const override { return mSize; }
+
     void setSizeHint(const QSize& size) { mSize = size; }
 };
 } // namespace CSVDoc

@@ -13,6 +13,7 @@ template <Misc::SameAsWithoutCvref<Apparatus::AADTstruct> T>
 static void decompose(T&& v, const auto& f) {
     f(v.mType, v.mQuality, v.mWeight, v.mValue);
 }
+
 // NOLINTEND(misc-use-anonymous-namespace)
 
 void Apparatus::load(ESMReader& esm, bool& isDeleted) {

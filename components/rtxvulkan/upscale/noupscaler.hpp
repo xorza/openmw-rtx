@@ -41,16 +41,27 @@ public:
     }
 
     static void prepare(Upscale, VkExtent2D, VkExtent2D) {}
+
     static void measure(Upscale, VkExtent2D, VkExtent2D) {}
+
     static VkDeviceSize getHeldOutside() { return 0; }
+
     static void resize(Upscale, VkExtent2D, VkExtent2D, const ArenaRun&) {}
+
     static void declareShared(VkExtent2D, VkExtent2D, std::vector<ArenaImage>&) {}
+
     static std::size_t getSharedCount() { return 0; }
+
     static VkDeviceSize bytesAt(VkExtent2D, VkExtent2D) { return 0; }
+
     static void release() {}
+
     static bool isBuilt() { return false; }
+
     static bool isAt(VkExtent2D, VkExtent2D) { return false; }
+
     static void reset() {}
+
     static bool isFresh() { return true; }
 
     /// Never called: a frame at `Upscale::Off` records no reconstruction, and there is no image to hand over.

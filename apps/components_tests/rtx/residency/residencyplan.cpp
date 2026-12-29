@@ -204,6 +204,7 @@ TEST(RtxResidencyPlanTest, aRaiseAndALoweringAreHeldApartByTwoWatermarks) {
         std::uint64_t mCapMiB;
         std::array<std::uint8_t, 10> mLevels;
     };
+
     constexpr std::array cases{
         Case{ .mCapMiB = 300, .mLevels = { 0, 1, 1, 0, 0, 0, 0, 0, 0, 0 } },
         Case{ .mCapMiB = 280, .mLevels = { 0, 1, 1, 1, 0, 0, 0, 0, 0, 0 } },
@@ -356,6 +357,7 @@ TEST(RtxResidencyPlanTest, theCacheKeepsWhatADemandedTextureStandsFinerThanItsPl
         rows.mTextures[texture.at()].mLastHeld = lastHeld;
         return texture;
     };
+
     struct Case
     {
         std::uint64_t mCapMiB;

@@ -16,6 +16,7 @@ struct MutableIngredientEffectsList
 {
     MWLua::MutableRecord<ESM::Ingredient> mIngredient;
 };
+
 struct MutableIngredientEffectsListItem
 {
     MWLua::MutableRecord<ESM::Ingredient> mIngredient;
@@ -29,10 +30,12 @@ template <>
 struct is_automagical<ESM::Ingredient> : std::false_type
 {
 };
+
 template <>
 struct is_automagical<MutableIngredientEffectsList> : std::false_type
 {
 };
+
 template <>
 struct is_automagical<MutableIngredientEffectsListItem> : std::false_type
 {

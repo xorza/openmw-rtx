@@ -20,6 +20,7 @@ namespace CSMFilter
 {
 class Node;
 }
+
 namespace CSMWorld
 {
 class Data;

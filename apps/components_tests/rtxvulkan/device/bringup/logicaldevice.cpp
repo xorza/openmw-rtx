@@ -25,6 +25,7 @@ struct RtxLogicalDeviceTest : Testing::DeviceTest
 struct Words final : LossReporter
 {
     std::string describeLoss() const override { return "\nlost"; }
+
     std::string describeStall() const override { return "\nstalled"; }
 };
 

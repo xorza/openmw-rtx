@@ -90,6 +90,7 @@ public:
         WeightsHeights mWeightsHeights;
         RefIdSet mDependencies;
     };
+
     using RaceDataPtr = std::shared_ptr<RaceData>;
 
     /// Contains all the data needed to render an actor. Tracks dependencies
@@ -136,6 +137,7 @@ public:
         ActorPartList mParts;
         RefIdSet mDependencies;
     };
+
     using ActorDataPtr = std::shared_ptr<ActorData>;
 
     explicit ActorAdapter(Data& data);

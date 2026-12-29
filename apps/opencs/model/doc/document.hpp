@@ -43,6 +43,7 @@ struct ConfigurationManager;
 namespace CSMDoc
 {
 struct Message;
+
 class Document : public QObject
 {
     Q_OBJECT

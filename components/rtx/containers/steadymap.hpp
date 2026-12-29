@@ -54,14 +54,18 @@ public:
     }
 
     std::size_t size() const { return mEntries.size(); }
+
     bool empty() const { return mEntries.empty(); }
 
     /// How many entries the slots hold before the next insert doubles them: half of them.
     std::size_t max_load() const { return maxLoad(); }
 
     iterator begin() { return mEntries.data(); }
+
     iterator end() { return mEntries.data() + mEntries.size(); }
+
     const_iterator begin() const { return mEntries.data(); }
+
     const_iterator end() const { return mEntries.data() + mEntries.size(); }
 
     template <class Lookup>
@@ -153,6 +157,7 @@ private:
     static constexpr std::size_t sMinSlots = 16;
 
     std::size_t maxLoad() const { return mSlots.size() / 2; }
+
     std::size_t mask() const { return mSlots.size() - 1; }
 
     /// The hash `Hash` answers, mixed so a key of aligned addresses or small integers spreads over every slot.

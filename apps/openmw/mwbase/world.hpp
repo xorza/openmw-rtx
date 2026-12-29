@@ -123,6 +123,7 @@ class World
 public:
     World(const World&) = delete;
     World& operator=(const World&) = delete;
+
     struct DoorMarker
     {
         std::string name;
@@ -573,6 +574,7 @@ public:
         Detect_Key,
         Detect_Creature
     };
+
     /// List all references (filtered by \a type) detected by \a ptr. The range
     /// is determined by the current magnitude of the "Detect X" magic effect belonging to \a type.
     /// @note This also works for references in containers.

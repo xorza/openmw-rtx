@@ -130,6 +130,7 @@ public:
     const MagicEffects& getMagicEffects() const;
 
     bool getAttackingOrSpell() const { return mAttackingOrSpell; }
+
     std::string_view getAttackType() const { return mAttackType; }
 
     std::int32_t getLevel() const;
@@ -244,6 +245,7 @@ public:
         Flag_ForceJump = 16,
         Flag_ForceMoveJump = 32
     };
+
     enum Stance
     {
         Stance_Run,
@@ -280,9 +282,11 @@ public:
     MWWorld::TimeStamp getTimeOfDeath() const;
 
     float getSideMovementAngle() const { return mSideMovementAngle; }
+
     void setSideMovementAngle(float angle) { mSideMovementAngle = angle; }
 
     bool wasTeleported() const { return mTeleported; }
+
     void setTeleported(bool v) { mTeleported = v; }
 
     const std::map<ESM::RefId, AttributeValue>& getAttributes() const { return mAttributes; }

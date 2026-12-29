@@ -211,6 +211,7 @@ struct TestStruct1
 {
     double a, b;
 };
+
 struct TestStruct2
 {
     std::int32_t a, b;

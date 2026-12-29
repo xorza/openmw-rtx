@@ -28,45 +28,85 @@ class QuietInput final : public MWBase::InputManager
 {
 public:
     void clear() override {}
+
     void update(float, bool, bool) override {}
+
     void changeInputMode(bool) override {}
+
     void setCursorMode(MWBase::CursorMode) override {}
+
     MWBase::CursorMode getCursorMode() const override { return MWBase::CursorMode::Locked; }
+
     void setCursorPosition(const osg::Vec2f&) override {}
+
     osg::Vec2f getCursorPosition() const override { return {}; }
+
     void processChangedSettings(const std::set<std::pair<std::string, std::string>>&) override {}
+
     void setDragDrop(bool) override {}
+
     bool isGamepadGuiCursorEnabled() override { return false; }
+
     void setGamepadGuiCursorEnabled(bool) override {}
+
     void toggleControlSwitch(std::string_view, bool) override {}
+
     bool getControlSwitch(std::string_view) override { return true; }
+
     std::string_view getActionDescription(std::int32_t) const override { return {}; }
+
     std::string getActionKeyBindingName(std::int32_t) const override { return {}; }
+
     std::string getActionControllerBindingName(std::int32_t) const override { return {}; }
+
     bool actionIsActive(std::int32_t) const override { return false; }
+
     float getActionValue(std::int32_t) const override { return 0.0f; }
+
     bool isControllerButtonPressed(SDL_GamepadButton) const override { return false; }
+
     float getControllerAxisValue(SDL_GamepadAxis) const override { return 0.0f; }
+
     float getMouseMoveX() const override { return 0.0f; }
+
     float getMouseMoveY() const override { return 0.0f; }
+
     void warpMouseToWidget(MyGUI::Widget*) override {}
+
     const std::initializer_list<std::int32_t>& getActionKeySorting() override { return mNone; }
+
     const std::initializer_list<std::int32_t>& getActionControllerSorting() override { return mNone; }
+
     std::int32_t getNumActions() override { return A_Last; }
+
     void enableDetectingBindingMode(std::int32_t, bool) override {}
+
     void resetToDefaultKeyBindings() override {}
+
     void resetToDefaultControllerBindings() override {}
+
     bool joystickLastUsed() override { return false; }
+
     void setJoystickLastUsed(bool) override {}
+
     std::string getControllerButtonIcon(std::int32_t) override { return {}; }
+
     std::string getControllerAxisIcon(std::int32_t) override { return {}; }
+
     std::size_t countSavedGameRecords() const override { return 0; }
+
     void write(ESM::ESMWriter&, Loading::Listener&) override {}
+
     void readRecord(ESM::ESMReader&, std::uint32_t) override {}
+
     void resetIdleTime() override {}
+
     bool isIdle() const override { return false; }
+
     void executeAction(std::int32_t) override {}
+
     bool controlsDisabled() override { return false; }
+
     void saveBindings() override {}
 
 private:

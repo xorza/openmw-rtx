@@ -37,6 +37,7 @@ public:
 
     SharedMemory(const SharedMemory&) = delete;
     SharedMemory& operator=(const SharedMemory&) = delete;
+
     ~SharedMemory() { unmap(); }
 
     void* data() const { return mData; }

@@ -80,6 +80,7 @@ public:
 
     /// The live ones, for a write that every copy owes.
     std::span<T> live() { return std::span<T>(mItems.data(), mCount); }
+
     std::span<const T> live() const { return std::span<const T>(mItems.data(), mCount); }
 
 private:
@@ -120,6 +121,7 @@ public:
     void oweEverything() { mEverything = true; }
 
     bool owesEverything() const { return mEverything; }
+
     bool owesAnything() const { return mEverything || !mRows.empty(); }
 
     std::span<const I> getRows() const { return mRows.getSlots(); }

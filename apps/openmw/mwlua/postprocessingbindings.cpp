@@ -88,16 +88,19 @@ struct UniformType
 {
     using Type = T;
 };
+
 template <>
 struct UniformType<glm::vec2>
 {
     using Type = osg::Vec2f;
 };
+
 template <>
 struct UniformType<glm::vec3>
 {
     using Type = osg::Vec3f;
 };
+
 template <>
 struct UniformType<glm::vec4>
 {

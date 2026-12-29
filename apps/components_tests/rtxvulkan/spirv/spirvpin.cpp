@@ -899,12 +899,14 @@ TEST(RtxSpirvPinTest, whatCannotBePinnedIsRefusedByName) {
     sumless.raw(sumless.mBody, spv::OpFAdd, { sumless.mFloat });
     Writer nameless;
     nameless.raw(nameless.mCapabilities, spv::OpCapability, {});
+
     struct Pass
     {
         std::string_view mName;
         std::vector<std::uint32_t> (*mRun)(std::span<const std::uint32_t> module);
         std::vector<std::uint32_t> mModule;
     };
+
     for (const Pass& pass : { Pass{ "the guard", &guardFloatArithmetic, sumless.finish() },
              Pass{ "the reconvergence", &withoutRayQueryReconvergence, nameless.finish() } }) {
         try {

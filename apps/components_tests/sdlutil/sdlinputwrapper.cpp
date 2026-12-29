@@ -27,7 +27,9 @@ struct NoGraphics final : GraphicsListener
 struct Told final : WindowListener
 {
     void windowVisibilityChange(bool visible) override { mTold.push_back(visible); }
+
     void windowSized(std::int32_t width, std::int32_t height) override { mSized.emplace_back(width, height); }
+
     void windowResized(std::int32_t x, std::int32_t y) override { mResized.emplace_back(x, y); }
 
     std::vector<bool> mTold;

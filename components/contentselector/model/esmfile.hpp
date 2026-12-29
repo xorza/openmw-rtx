@@ -45,20 +45,30 @@ public:
     void setFromAnotherConfigFile(bool fromAnotherConfigFile);
 
     void addGameFile(const QString& name) { mGameFiles.append(name); }
+
     QVariant fileProperty(const FileProperty prop) const;
 
     const QString& fileName() const { return mFileName; }
+
     const QString& author() const { return mAuthor; }
+
     QDateTime modified() const { return mModified; }
+
     const QString& formatVersion() const { return mVersion; }
+
     const QString& filePath() const { return mPath; }
+
     bool builtIn() const { return mBuiltIn; }
+
     bool fromAnotherConfigFile() const { return mFromAnotherConfigFile; }
+
     bool isMissing() const { return mPath.isEmpty(); }
 
     /// @note Contains file names, not paths.
     const QStringList& gameFiles() const { return mGameFiles; }
+
     const QString& description() const { return mDescription; }
+
     QString toolTip() const {
         if (isMissing()) {
             return tr("<b>This file is specified in a non-user config file, but does not exist in the VFS.</b>");

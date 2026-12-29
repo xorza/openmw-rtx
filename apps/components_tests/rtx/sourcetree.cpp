@@ -388,6 +388,7 @@ const std::array sLineRules{
 struct RtxSourceTreeTest : ::testing::Test
 {
     static void SetUpTestSuite() { sTree = std::make_unique<SourceTree>(); }
+
     static void TearDownTestSuite() { sTree.reset(); }
 
     static inline std::unique_ptr<SourceTree> sTree;

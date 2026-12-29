@@ -20,6 +20,7 @@ struct PartialBinarySearchTest : public ::testing::Test
 {
 protected:
     std::vector<std::string> mDataVec;
+
     void SetUp() override {
         const char* data[] = { "Head", "Chest", "Tri Head", "Tri Chest", "Bip01", "Tri Bip01" };
         mDataVec = std::vector<std::string>(data, data + sizeof(data) / sizeof(data[0]));

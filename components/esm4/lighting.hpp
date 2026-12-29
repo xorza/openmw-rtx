@@ -77,5 +77,6 @@ struct Lighting_TES5
     float LightFadeEnd;
     std::uint32_t padding;
 };
+
 #pragma pack(pop)
 } // namespace ESM4

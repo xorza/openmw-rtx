@@ -408,6 +408,7 @@ const std::unordered_map<ESM::RefId, std::string_view>& getBoundItemsMap() {
 }
 
 using SpellsPurge = void (MWMechanics::Spells::*)();
+
 void purgePermanent(const MWWorld::Ptr& target, SpellsPurge method, ESM::Spell::SpellType type) {
     MWMechanics::CreatureStats& stats = target.getClass().getCreatureStats(target);
     (stats.getSpells().*method)();

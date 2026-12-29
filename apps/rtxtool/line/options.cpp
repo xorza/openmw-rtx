@@ -128,6 +128,7 @@ constexpr bool readsEverySwitch() {
     }
     return true;
 }
+
 static_assert(readsEverySwitch(), "a switch `--versus` may name that no reader writes, or one out of order");
 
 /// Parses `WIDTHxHEIGHT`.

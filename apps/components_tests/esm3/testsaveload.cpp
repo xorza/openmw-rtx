@@ -93,6 +93,7 @@ static std::ostream& operator<<(std::ostream& stream, const ESM::QuickKeys::Quic
 static bool operator==(const ESM::Path& lhs, const ESM::Path& rhs) {
     return lhs.getOriginal() == rhs.getOriginal();
 }
+
 // NOLINTEND(misc-use-anonymous-namespace)
 
 namespace

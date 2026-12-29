@@ -55,6 +55,7 @@ struct MWScriptRef
             return MWBase::Environment::get().getScriptManager()->getGlobalScripts().getLocals(mId);
         }
     }
+
     bool isRunning() const {
         if (mObj.has_value()) // local script
         {
@@ -65,6 +66,7 @@ struct MWScriptRef
         return MWBase::Environment::get().getScriptManager()->getGlobalScripts().isRunning(mId);
     }
 };
+
 struct MWScriptVariables
 {
     MWScriptRef mRef;
@@ -79,10 +81,12 @@ template <>
 struct is_automagical<MWLua::MWScriptRef> : std::false_type
 {
 };
+
 template <>
 struct is_automagical<MWLua::MWScriptVariables> : std::false_type
 {
 };
+
 template <>
 struct is_automagical<ESM::Global> : std::false_type
 {

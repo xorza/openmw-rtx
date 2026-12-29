@@ -130,6 +130,7 @@ struct ProjectDescription
 struct ApplicationIdentifier
 {
     ApplicationKind IdentifierType;
+
     union
     {
         ProjectDescription Project;
@@ -170,6 +171,7 @@ struct Resource
         ImageViewInfo ImageView;
         BufferInfo Buffer;
     } Content;
+
     ResourceKind Type;
     bool ReadWrite;
 };

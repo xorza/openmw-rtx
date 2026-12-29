@@ -31,6 +31,7 @@ public:
 
     void onClose() override;
     void onFrame(float dt) override;
+
     void clear() override { resetReference(); }
 
     bool exit() override;

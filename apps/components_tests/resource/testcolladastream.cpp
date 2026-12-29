@@ -70,6 +70,7 @@ std::size_t vertexCount(const osg::Node& root) {
 
         std::size_t mCount = 0;
     } counter;
+
     const_cast<osg::Node&>(root).accept(counter);
     return counter.mCount;
 }

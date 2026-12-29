@@ -80,6 +80,7 @@ public:
     std::unique_ptr<MyGUI::ITexture> shareTexture(SceneUtil::PaintedTexture& texture) override;
 
     static RenderManager& getInstance() { return *getInstancePtr(); }
+
     static RenderManager* getInstancePtr() {
         return static_cast<RenderManager*>(MyGUI::RenderManager::getInstancePtr());
     }
@@ -87,7 +88,9 @@ public:
     bool checkTexture(MyGUI::ITexture* texture) override;
 
     const MyGUI::IntSize& getViewSize() const override { return mViewSize; }
+
     MyGUI::VertexColourType getVertexFormat() const override { return mVertexFormat; }
+
     bool isFormatSupported(MyGUI::PixelFormat format, MyGUI::TextureUsage usage) override;
 
     MyGUI::IVertexBuffer* createVertexBuffer() override;

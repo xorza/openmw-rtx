@@ -37,6 +37,7 @@ Answering answeringOf(std::string_view spelled) {
     }
     return AskThePlayer{};
 }
+
 constexpr std::string_view sDatabase = "--database";
 
 /// Crashpad's own annotation of the application's name, which the monitor reads its name off.

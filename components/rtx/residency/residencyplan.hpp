@@ -127,6 +127,7 @@ public:
     /// What every arena's slots stand in: the slabs each class needs, packed into chunks, and a block a large
     /// slot.
     std::uint64_t total() const { return mTotal; }
+
     std::uint64_t totalIn(ArenaIndex arena) const;
 
     /// What of `totalIn` stands in chunks.

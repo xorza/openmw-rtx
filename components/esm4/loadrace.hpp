@@ -50,10 +50,12 @@ class Writer;
 struct Race
 {
 #pragma pack(push, 1)
+
     struct Data
     {
         std::uint8_t mFlags; // 0x01 = not playable, 0x02 = not male, 0x04 = not female, ?? = fixed
     };
+
 #pragma pack(pop)
 
     enum SkillIndex

@@ -25,6 +25,7 @@ struct FogState
 {
     // Only used for interior cells
     float mNorthMarkerAngle{};
+
     struct Bounds
     {
         float mMinX;
@@ -32,6 +33,7 @@ struct FogState
         float mMaxX;
         float mMaxY;
     } mBounds{};
+
     float mCenterX{};
     float mCenterY{};
 

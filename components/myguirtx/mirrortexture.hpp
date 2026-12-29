@@ -26,14 +26,18 @@ public:
         MyGUI::PixelFormat format
     ) override;
     void loadFromFile(const std::string& fname) override;
+
     void destroy() override { drop(); }
 
     void* lock(MyGUI::TextureUsage access) override;
     void unlock() override;
+
     bool isLocked() const override { return false; }
 
     MyGUI::PixelFormat getFormat() const override { return MyGUI::PixelFormat::R8G8B8A8; }
+
     MyGUI::TextureUsage getUsage() const override { return MyGUI::TextureUsage::Static; }
+
     std::size_t getNumElemBytes() const override { return 4; }
 
 protected:

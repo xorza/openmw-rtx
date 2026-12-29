@@ -34,6 +34,7 @@ inline bool ciEqual(std::string_view x, std::string_view y) {
         return toLower(l) == toLower(r);
     });
 }
+
 inline bool ciEqual(std::u8string_view x, std::u8string_view y) {
     if (std::size(x) != std::size(y)) {
         return false;
@@ -108,7 +109,9 @@ struct CiComp
 struct StringHash
 {
     using is_transparent = void;
+
     [[nodiscard]] std::size_t operator()(std::string_view sv) const { return std::hash<std::string_view>{}(sv); }
+
     [[nodiscard]] std::size_t operator()(const std::string& s) const { return std::hash<std::string>{}(s); }
 };
 
@@ -128,6 +131,7 @@ inline std::string& replaceAll(std::string& str, std::string_view what, std::str
     }
     return str;
 }
+
 inline std::u8string& replaceAll(std::u8string& str, std::u8string_view what, std::u8string_view with) {
     std::size_t found = 0;
     std::size_t offset = 0;
@@ -143,6 +147,7 @@ inline bool ciEndsWith(std::string_view s, std::string_view suffix) {
         return toLower(l) == toLower(r);
     });
 }
+
 inline bool ciEndsWith(std::u8string_view s, std::u8string_view suffix) {
     return s.size() >= suffix.size() && std::equal(suffix.rbegin(), suffix.rend(), s.rbegin(), [](char l, char r) {
         return toLower(l) == toLower(r);

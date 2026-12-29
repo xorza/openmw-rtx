@@ -52,6 +52,7 @@ class common_config_file_iterator : public boost::eof_iterator<common_config_fil
 {
 public:
     common_config_file_iterator() { found_eof(); }
+
     explicit common_config_file_iterator(const std::set<std::string>& allowed_options, bool allow_unregistered = false);
 
     virtual ~common_config_file_iterator() = default;

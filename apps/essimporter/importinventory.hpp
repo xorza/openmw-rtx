@@ -32,6 +32,7 @@ struct Inventory
         std::int32_t mRelativeEquipmentSlot{};
         SCRI mSCRI;
     };
+
     std::vector<InventoryItem> mItems;
 
     void load(ESM::ESMReader& esm);

@@ -36,6 +36,7 @@ public:
     void drawInto(VkFormat format);
 
     GuiTextures& getTextures() { return mTextures; }
+
     const GuiTextures& getTextures() const { return mTextures; }
 
     /// Takes `batches` of `vertices` for the next draw, replacing a draw taken and never

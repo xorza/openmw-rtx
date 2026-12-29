@@ -13,6 +13,7 @@ template <Misc::SameAsWithoutCvref<Light::LHDTstruct> T>
 static void decompose(T&& v, const auto& f) {
     f(v.mWeight, v.mValue, v.mTime, v.mRadius, v.mColor, v.mFlags);
 }
+
 // NOLINTEND(misc-use-anonymous-namespace)
 
 void Light::load(ESMReader& esm, bool& isDeleted) {
@@ -64,6 +65,7 @@ void Light::load(ESMReader& esm, bool& isDeleted) {
         esm.fail("Missing LHDT subrecord");
     }
 }
+
 void Light::save(ESMWriter& esm, bool isDeleted) const {
     esm.writeHNCRefId("NAME", mId);
 

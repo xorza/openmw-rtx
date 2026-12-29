@@ -24,10 +24,12 @@ namespace Files
 {
 struct ConfigurationManager;
 }
+
 namespace ContentSelectorView
 {
 class ContentSelector;
 }
+
 namespace Config
 {
 class GameSettings;

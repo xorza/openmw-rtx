@@ -45,6 +45,7 @@ struct TraceTuple
     }
 
     constexpr bool hasMaps() const { return mClass >= StageClass::Maps; }
+
     constexpr bool hasRelief() const { return mClass == StageClass::Relief; }
 
     /// Which of a table's `sCount` entries this tuple is.

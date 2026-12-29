@@ -28,6 +28,7 @@ template <Misc::SameAsWithoutCvref<AIActivate> T>
 static void decompose(T&& v, const auto& f) {
     f(v.mName.mData, v.mShouldRepeat);
 }
+
 // NOLINTEND(misc-use-anonymous-namespace)
 
 void AIData::blank() {

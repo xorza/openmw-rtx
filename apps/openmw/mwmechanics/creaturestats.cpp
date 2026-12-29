@@ -378,6 +378,7 @@ bool CreatureStats::getKnockedDownOneFrame() const {
 void CreatureStats::setKnockedDownOverOneFrame(bool value) {
     mKnockdownOverOneFrame = value;
 }
+
 bool CreatureStats::getKnockedDownOverOneFrame() const {
     return mKnockdownOverOneFrame;
 }
@@ -557,6 +558,7 @@ MWWorld::TimeStamp CreatureStats::getLastRestockTime() const {
 void CreatureStats::setGoldPool(std::int32_t pool) {
     mGoldPool = pool;
 }
+
 std::int32_t CreatureStats::getGoldPool() const {
     return mGoldPool;
 }

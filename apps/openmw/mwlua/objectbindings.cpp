@@ -35,22 +35,27 @@ template <>
 struct is_automagical<MWLua::LObject> : std::false_type
 {
 };
+
 template <>
 struct is_automagical<MWLua::GObject> : std::false_type
 {
 };
+
 template <>
 struct is_automagical<MWLua::LObjectList> : std::false_type
 {
 };
+
 template <>
 struct is_automagical<MWLua::GObjectList> : std::false_type
 {
 };
+
 template <>
 struct is_automagical<MWLua::Inventory<MWLua::LObject>> : std::false_type
 {
 };
+
 template <>
 struct is_automagical<MWLua::Inventory<MWLua::GObject>> : std::false_type
 {

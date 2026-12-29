@@ -16,6 +16,7 @@ struct CreatureCustomDataResetter
             mPtr.getRefData().setCustomData({});
         }
     }
+
     CreatureCustomDataResetter(const CreatureCustomDataResetter&) = delete;
     CreatureCustomDataResetter& operator=(const CreatureCustomDataResetter&) = delete;
 };

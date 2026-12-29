@@ -36,6 +36,7 @@
 namespace ESM4
 {
 #pragma pack(push, 1)
+
 // LVLC, LVLI
 struct LVLO
 {
@@ -51,5 +52,6 @@ struct InventoryItem // NPC_, CREA, CONT
     ESM::FormId32 item;
     std::uint32_t count;
 };
+
 #pragma pack(pop)
 } // namespace ESM4

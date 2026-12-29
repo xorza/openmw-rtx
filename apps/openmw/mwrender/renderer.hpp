@@ -133,6 +133,7 @@ class [[nodiscard]] WorldAttachment
 {
 public:
     WorldAttachment() = default;
+
     ~WorldAttachment() { reset(); }
 
     WorldAttachment(WorldAttachment&& other) noexcept;
@@ -204,6 +205,7 @@ public:
     /// water listens; a renderer with no effect to hang on them hears nothing. What rings the water is no
     /// event of a renderer's: the game decides it and the frame carries it (`SceneFrame::mRings`).
     virtual void addCell(const MWWorld::CellStore* cell) {}
+
     virtual void removeCell(const MWWorld::CellStore* cell) {}
 
     /// Brings `drawable`'s own vertices to the pose this frame shows before a ray cast on the CPU
@@ -257,6 +259,7 @@ public:
     /// as `describeView`. Kept here, so a screen that covers the world (`showWorld`) parks the
     /// rasterizer's camera without the game's answer moving.
     void setViewMask(std::uint32_t mask);
+
     std::uint32_t getViewMask() const { return mViewMask; }
 
     /// Whether the world is being shown at all; the interface is drawn either way. A loading
@@ -264,6 +267,7 @@ public:
     /// intent, because the rasterizer answers it with its cull masks and the ray tracer by not
     /// walking the scene.
     void showWorld(bool shown);
+
     bool isWorldShown() const { return mWorldShown; }
 
     /// A render mode this renderer owns, turned off and back on, and which it now is.
@@ -271,6 +275,7 @@ public:
     /// loading screen that ends while `tws` is off must not bring the world back, and a world
     /// `tws` hides is still updated. The game keeps the modes that are its own nodes and the water.
     bool toggleRenderMode(RenderMode mode);
+
     bool isWorldToggled() const { return mWorldToggled; }
 
     /// What the eye sees while the world is shown: the view mask, less `sToggleWorldMask`
@@ -402,6 +407,7 @@ public:
     /// stops recomputing the scene's bound behind the screen; a renderer that compiles nothing
     /// on the frame has nothing to change.
     virtual void beginLoading() {}
+
     virtual void endLoading() {}
 
     /// Holds the game on the loading screen until whatever this renderer draws the world with is
@@ -442,6 +448,7 @@ public:
     /// Between these two nothing is reading the scene graph, so it can be mutated. A renderer
     /// that draws on the calling thread has nothing to hold still.
     virtual void suspendDraw() {}
+
     virtual void resumeDraw() {}
 
     /// The operation an OSG loader compiles through, or null. Kept on the seam for one upstream

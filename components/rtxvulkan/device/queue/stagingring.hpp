@@ -126,6 +126,7 @@ public:
 
     // Read by the tests and by nothing else.
     std::size_t getBlockCount() const { return mBlocks.size() - mLetGo.size(); }
+
     VkDeviceSize getSize(VkBuffer block) const;
 
 private:

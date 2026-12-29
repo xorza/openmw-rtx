@@ -33,10 +33,13 @@ public:
     };
 
     const ESM::NPC& getResult() const;
+
     const ESM::RefId& getRaceId() const { return mCurrentRaceId; }
+
     Gender getGender() const { return mGenderIndex == 0 ? GM_Male : GM_Female; }
 
     void setRaceId(const ESM::RefId& raceId);
+
     void setGender(Gender gender) { mGenderIndex = gender == GM_Male ? 0 : 1; }
 
     void setNextButtonShow(bool shown);

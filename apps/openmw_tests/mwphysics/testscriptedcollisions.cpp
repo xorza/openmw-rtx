@@ -23,6 +23,7 @@ namespace
 struct NoFrameStats : Misc::FrameStats
 {
     bool collectStats(const std::string&) const override { return false; }
+
     void setAttribute(std::uint32_t, const std::string&, double) override {}
 };
 

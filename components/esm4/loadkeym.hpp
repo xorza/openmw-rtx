@@ -44,11 +44,13 @@ class Writer;
 struct Key
 {
 #pragma pack(push, 1)
+
     struct Data
     {
         std::uint32_t value; // gold
         float weight;
     };
+
 #pragma pack(pop)
 
     ESM::FormId mId; // from the header

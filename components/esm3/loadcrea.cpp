@@ -80,6 +80,7 @@ template <Misc::SameAsWithoutCvref<Creature::NPDTstruct> T>
 static void decompose(T&& v, const auto& f) {
     f(v.mType, v.mLevel, v.mHealth, v.mMana, v.mFatigue, v.mSoul, v.mCombat, v.mMagic, v.mStealth, v.mAttack, v.mGold);
 }
+
 // NOLINTEND(misc-use-anonymous-namespace)
 
 void Creature::load(ESMReader& esm, bool& isDeleted) {

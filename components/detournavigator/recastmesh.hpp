@@ -20,9 +20,13 @@ public:
     Mesh(std::vector<std::int32_t>&& indices, std::vector<float>&& vertices, std::vector<AreaType>&& areaTypes);
 
     const std::vector<std::int32_t>& getIndices() const noexcept { return mIndices; }
+
     const std::vector<float>& getVertices() const noexcept { return mVertices; }
+
     const std::vector<AreaType>& getAreaTypes() const noexcept { return mAreaTypes; }
+
     std::size_t getVerticesCount() const noexcept { return mVertices.size() / 3; }
+
     std::size_t getTrianglesCount() const noexcept { return mAreaTypes.size(); }
 
 private:

@@ -88,12 +88,15 @@ public:
     void objectAddedToScene(const MWWorld::Ptr& ptr) override;
     void objectRemovedFromScene(const MWWorld::Ptr& ptr) override;
     void inputEvent(const InputEvent& event) override;
+
     void itemConsumed(const MWWorld::Ptr& consumable, const MWWorld::Ptr& actor) override {
         mEngineEvents.addToQueue(EngineEvents::OnConsume{ getId(actor), getId(consumable) });
     }
+
     void objectActivated(const MWWorld::Ptr& object, const MWWorld::Ptr& actor) override {
         mEngineEvents.addToQueue(EngineEvents::OnActivate{ getId(actor), getId(object) });
     }
+
     void useItem(const MWWorld::Ptr& object, const MWWorld::Ptr& actor, bool force) override;
     void objectDropped(
         const MWWorld::Ptr& object,
@@ -146,9 +149,11 @@ public:
         bool successful,
         MWMechanics::DamageSourceType sourceType
     ) override;
+
     void exteriorCreated(MWWorld::CellStore& cell) override {
         mEngineEvents.addToQueue(EngineEvents::OnNewExterior{ cell });
     }
+
     void objectTeleported(const MWWorld::Ptr& ptr) override;
     void questUpdated(const ESM::RefId& questId, std::int32_t stage) override;
     void uiModeChanged(const MWWorld::Ptr& arg) override;
@@ -183,9 +188,11 @@ public:
 
     // Used only in Lua bindings
     void addCustomLocalScript(const MWWorld::Ptr&, std::int32_t scriptId, std::string_view initData);
+
     void addUIMessage(std::string_view message, MWGui::ShowInDialogueMode mode = MWGui::ShowInDialogueMode_IfPossible) {
         mUIMessages.emplace_back(message, mode);
     }
+
     void addInGameConsoleMessage(const std::string& msg, const Misc::Color& color) {
         mInGameConsoleMessages.push_back({ msg, color });
     }
@@ -202,6 +209,7 @@ public:
     // Loading from a save
     void readRecord(ESM::ESMReader& reader, std::uint32_t type) override;
     void loadLocalScripts(const MWWorld::Ptr& ptr, const ESM::LuaScripts& data) override;
+
     void setContentFileMapping(const std::map<std::int32_t, std::int32_t>& mapping) override {
         mContentFileMapping = mapping;
     }
@@ -209,6 +217,7 @@ public:
     // At the end of the next `synchronizedUpdate` drops script cache and reloads all scripts.
     // Calls `onSave` and `onLoad` for every script.
     void reloadAllScripts() override { mReloadAllScriptsRequested = true; }
+
     void seedRandom(std::uint32_t seed) override { mLua.seedRandom(seed); }
 
     void handleConsoleCommand(
@@ -240,6 +249,7 @@ public:
     std::string formatResourceUsageStats() const override;
 
     LuaUtil::InputAction::Registry& inputActions() { return mInputActions; }
+
     LuaUtil::InputTrigger::Registry& inputTriggers() { return mInputTriggers; }
 
     void sendLocalEvent(
@@ -300,6 +310,7 @@ private:
         LuaUtil::Callback mCallback;
         sol::main_object mArg;
     };
+
     std::vector<CallbackWithData> mQueuedCallbacks;
 
     // Queued actions that should be done in main thread. Processed by applyQueuedChanges().
@@ -314,6 +325,7 @@ private:
         std::function<void()> mFn;
         std::string mName;
     };
+
     std::vector<DelayedAction> mActionQueue;
     std::optional<DelayedAction> mTeleportPlayerAction;
     std::vector<std::pair<std::string, MWGui::ShowInDialogueMode>> mUIMessages;

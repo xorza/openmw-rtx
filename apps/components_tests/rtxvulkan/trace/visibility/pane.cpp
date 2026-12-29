@@ -301,11 +301,13 @@ TEST_F(RtxVisibilityTest, aPaneTheEyeWalksTowardKeepsItsHistory) {
 /// only the lamps are in it, and a closed map and an open one draw them to the bit.
 TEST_F(RtxVisibilityTest, aSpecularMapsBlueLeavesAPanesLampsAndAlbedoAlone) {
     SceneIdentities identities;
+
     struct Read
     {
         std::vector<float> mPane;
         std::vector<float> mAlbedo;
     };
+
     const auto under = [&](std::uint8_t blue) {
         constexpr std::array<std::uint8_t, 4> baseTexel{ 128, 128, 128, 255 };
         const std::array<std::uint8_t, 4> mapTexel{ 0, 128, blue, 255 };

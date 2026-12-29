@@ -85,8 +85,10 @@ struct Link
 struct Topic : Link
 {
     MyGUI::delegates::MultiDelegate<const std::string&> eventTopicActivated;
+
     explicit Topic(std::string id)
         : mTopicId(std::move(id)) {}
+
     std::string mTopicId;
     void activated() override;
 };
@@ -94,8 +96,10 @@ struct Topic : Link
 struct Choice : Link
 {
     MyGUI::delegates::MultiDelegate<std::int32_t> eventChoiceActivated;
+
     explicit Choice(std::int32_t id)
         : mChoiceId(id) {}
+
     std::int32_t mChoiceId;
     void activated() override;
 };
@@ -160,6 +164,7 @@ public:
     void addMessageBox(std::string_view text);
 
     void onFrame(float dt) override;
+
     void clear() override { resetReference(); }
 
     void updateTopics();

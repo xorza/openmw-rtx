@@ -30,12 +30,16 @@ struct FakeView
     std::int32_t mHanded = 0;
 
     bool isOfWorld() const { return mWorld; }
+
     bool holdsRoom() const { return mHolds; }
+
     void handOver(std::vector<const FakeView*>& order) {
         ++mHanded;
         order.push_back(this);
     }
+
     bool waitsForGround(const std::int32_t& /*ground*/) const { return mWaits; }
+
     void abandon() { mAbandoned = true; }
 
     void draw(const std::int32_t& /*ground*/, std::vector<const FakeView*>& order) {

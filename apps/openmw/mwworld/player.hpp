@@ -69,6 +69,7 @@ public:
     /// world position is still required for divine / almsivi magic effects
     /// and the player arrow on the global map.
     void setLastKnownExteriorPosition(const osg::Vec3f& position) { mLastKnownExteriorPosition = position; }
+
     osg::Vec3f getLastKnownExteriorPosition() const { return mLastKnownExteriorPosition; }
 
     void set(const ESM::NPC* player);

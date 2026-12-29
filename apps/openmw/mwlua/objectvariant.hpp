@@ -24,7 +24,9 @@ public:
     }
 
     bool isSelfObject() const { return std::holds_alternative<SelfObject*>(mVariant); }
+
     bool isLObject() const { return std::holds_alternative<LObject>(mVariant); }
+
     bool isGObject() const { return std::holds_alternative<GObject>(mVariant); }
 
     SelfObject* asSelfObject() const {

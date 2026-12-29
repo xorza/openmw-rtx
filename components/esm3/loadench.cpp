@@ -13,6 +13,7 @@ template <Misc::SameAsWithoutCvref<Enchantment::ENDTstruct> T>
 static void decompose(T&& v, const auto& f) {
     f(v.mType, v.mCost, v.mCharge, v.mFlags);
 }
+
 // NOLINTEND(misc-use-anonymous-namespace)
 
 void Enchantment::load(ESMReader& esm, bool& isDeleted) {

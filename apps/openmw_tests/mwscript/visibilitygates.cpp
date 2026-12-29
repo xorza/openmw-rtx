@@ -265,6 +265,7 @@ TEST_F(VisibilityGatesTest, aRunAnswersWhatTheReferencesFramesInAnActiveCellWoul
         std::int32_t mStronghold;
         GateState mState;
     };
+
     for (const Row& row : { Row{ 0, GateState::Closed }, Row{ 1, GateState::Open }, Row{ 2, GateState::Closed } }) {
         mReads.mGlobals["stronghold"] = row.mStronghold;
         EXPECT_EQ(run(sStageScript, inputs), row.mState) << "Stronghold " << row.mStronghold;
@@ -607,6 +608,7 @@ TEST_F(VisibilityGatesTest, aScriptThatReadsTheHourRunsAgainWhereItsAnswerCanCha
         float mFrom;
         GateState mAtNineteenSeven;
     };
+
     for (const Row& row : { Row{ "begin evening\nif ( GameHour > 19.5 )\nenable\nelse\ndisable\nendif\nend evening\n",
                                 19.0f, GateState::Open },
              Row{ "begin evening\nif ( GameHour > ( 19 + 0.6 ) )\nenable\nelse\ndisable\nendif\nend evening\n", 19.1f,
@@ -629,6 +631,7 @@ TEST_F(VisibilityGatesTest, aLocalSomethingOutsideWritesLeavesTheGateUndecided) 
         std::string_view mLever;
         GateState mState;
     };
+
     for (const Row& row : {
              Row{ "begin lever\nset gate_door.open to 1\nend lever\n", GateState::Undecided },
              Row{ "begin lever\nset \"Gate_Door\" . OPEN to 1 ; opened\nend lever\n", GateState::Undecided },

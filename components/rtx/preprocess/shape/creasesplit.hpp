@@ -173,6 +173,7 @@ private:
 
         auto operator<=>(const Keyed& other) const = default;
     };
+
     std::vector<Keyed> mKeyed;
 
     /// The fan's corners that carry a normal, sorted by it.

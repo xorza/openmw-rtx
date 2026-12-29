@@ -70,6 +70,7 @@ public:
 
     /// Iterator may be invalidated by any function calls other than begin() or end().
     AiPackages::const_iterator begin() const { return mPackages.begin(); }
+
     AiPackages::const_iterator end() const { return mPackages.end(); }
 
     /// Removes all packages controlled by the predicate.

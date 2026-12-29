@@ -320,6 +320,7 @@ TEST(CrashSessionEndTest, theLastLineSaysTheEndAtItsLevel) {
         Debug::Level mLevel;
         std::string_view mText;
     };
+
     const std::array cases{
         Case{ { .mReachedEnd = 0, .mExit = std::nullopt, .mReports = 0, .mReported = false }, Debug::Info,
             "The game reached its end with exit code 0, and the session left 0 reports" },

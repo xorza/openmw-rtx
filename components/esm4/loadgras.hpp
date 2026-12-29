@@ -44,6 +44,7 @@ class Writer;
 struct Grass
 {
 #pragma pack(push, 1)
+
     // unused fields are probably packing
     struct Data
     {
@@ -77,6 +78,7 @@ struct Grass
         std::uint8_t unused3;
         std::uint16_t unused4;
     };
+
 #pragma pack(pop)
 
     ESM::FormId mId; // from the header

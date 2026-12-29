@@ -8,6 +8,7 @@ namespace LuaUi
 {
 class LuaContainer;
 struct Element;
+
 class LuaAdapter : public MyGUI::Widget
 {
     MYGUI_RTTI_DERIVED(LuaAdapter)

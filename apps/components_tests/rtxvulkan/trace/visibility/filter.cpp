@@ -836,6 +836,7 @@ protected:
 
     /// The scene `stage` handed over, and its textures, for a shot of it.
     const SceneDesc& getScene() const { return mScene; }
+
     std::span<const TextureData> getTextures() const { return mTextures; }
 
 private:

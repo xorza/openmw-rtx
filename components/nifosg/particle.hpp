@@ -61,6 +61,7 @@ class InverseWorldMatrix : public SceneUtil::NodeCallback<InverseWorldMatrix, os
 {
 public:
     InverseWorldMatrix() {}
+
     InverseWorldMatrix(const InverseWorldMatrix& copy, const osg::CopyOp& copyop)
         : osg::Object(copy, copyop)
         , SceneUtil::NodeCallback<InverseWorldMatrix, osg::MatrixTransform*>(copy, copyop) {}
@@ -290,9 +291,13 @@ public:
     void emitParticles(double dt) override;
 
     void setShooter(osgParticle::Shooter* shooter) { mShooter = shooter; }
+
     void setPlacer(osgParticle::Placer* placer) { mPlacer = placer; }
+
     void setCounter(osgParticle::Counter* counter) { mCounter = counter; }
+
     void setGeometryEmitterTarget(std::optional<std::int32_t> recordIndex) { mGeometryEmitterTarget = recordIndex; }
+
     void setFlags(std::int32_t flags) { mFlags = flags; }
 
     std::uint64_t getHeldBytes(Resource::SeenBlocks& seen) const override;

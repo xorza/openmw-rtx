@@ -41,6 +41,7 @@ public:
     }
 
     CreatureLevListCustomData& asCreatureLevListCustomData() override { return *this; }
+
     const CreatureLevListCustomData& asCreatureLevListCustomData() const override { return *this; }
 };
 

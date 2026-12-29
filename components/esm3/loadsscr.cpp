@@ -39,6 +39,7 @@ void StartScript::load(ESMReader& esm, bool& isDeleted) {
         esm.fail("Missing DATA");
     }
 }
+
 void StartScript::save(ESMWriter& esm, bool isDeleted) const {
     esm.writeHNCRefId("NAME", mId);
     if (isDeleted) {

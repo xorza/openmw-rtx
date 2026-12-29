@@ -44,6 +44,7 @@ class ToCamera : public SceneUtil::NodeCallback<ToCamera, osg::Node*, osgUtil::C
 public:
     explicit ToCamera(osg::ref_ptr<osg::ClipPlane> clipPlane)
         : mClipPlane(std::move(clipPlane)) {}
+
     void operator()(osg::Node* node, osgUtil::CullVisitor* cv) {
         osg::Vec3f normal = cv->getEyePoint();
         mClipPlane->setClipPlane(normal.x(), normal.y(), normal.z(), 0);

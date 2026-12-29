@@ -17,6 +17,7 @@ public:
 
     /// It would be nice to measure these, but for now they're hardcoded.
     static std::int32_t getIdealHeight() { return 750; }
+
     static std::int32_t getIdealWidth() { return 600; }
 
     explicit StatsWindow(DragAndDrop* drag);
@@ -43,12 +44,14 @@ public:
         }
         this->mReputation = reputation;
     }
+
     void setBounty(std::int32_t bounty) {
         if (bounty != mBounty) {
             mChanged = true;
         }
         this->mBounty = bounty;
     }
+
     void updateSkillArea();
 
     void onOpen() override { onWindowResize(mMainWidget->castType<MyGUI::Window>()); }

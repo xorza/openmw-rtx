@@ -55,7 +55,9 @@ struct SelfObject : public LObject
         }
         return nullptr;
     }
+
     void cacheStat(LuaManager&, CachedStat, sol::main_object);
+
     bool isSelfObject() const override { return true; }
 
     MWBase::LuaManager::ActorControls mControls;
@@ -73,19 +75,27 @@ public:
     LocalScripts(LuaUtil::LuaState* lua, const LObject& obj, LuaUtil::ScriptTracker* tracker = nullptr);
 
     MWBase::LuaManager::ActorControls* getActorControls() { return &mData.mControls; }
+
     const MWWorld::Ptr& getPtrOrEmpty() const { return mData.ptrOrEmpty(); }
 
     void setActive(bool active, bool callHandlers = true);
+
     bool isActive() const override { return mData.mIsActive; }
+
     void onConsume(const LObject& consumable) { callEngineHandlers(mOnConsumeHandlers, consumable); }
+
     void onActivated(const LObject& actor) { callEngineHandlers(mOnActivatedHandlers, actor); }
+
     void onTeleported() { callEngineHandlers(mOnTeleportedHandlers); }
+
     void onAnimationTextKey(std::string_view groupname, std::string_view key) {
         callEngineHandlers(mOnAnimationTextKeyHandlers, groupname, key);
     }
+
     void onPlayAnimation(std::string_view groupname, const sol::table& options) {
         callEngineHandlers(mOnPlayAnimationHandlers, groupname, options);
     }
+
     void onAnimationEnded(
         std::string_view groupname,
         std::string_view startKey,
@@ -95,12 +105,15 @@ public:
     ) {
         callEngineHandlers(mOnAnimationEndedHandlers, groupname, startKey, stopKey, time, completion);
     }
+
     void onSkillUse(std::string_view skillId, std::int32_t useType, float scale) {
         callEngineHandlers(mOnSkillUse, skillId, useType, scale);
     }
+
     void onSkillLevelUp(std::string_view skillId, std::string_view source) {
         callEngineHandlers(mOnSkillLevelUp, skillId, source);
     }
+
     void onJailTimeServed(std::int32_t days) { callEngineHandlers(mOnJailTimeServed, days); }
 
     void applyStatsCache();

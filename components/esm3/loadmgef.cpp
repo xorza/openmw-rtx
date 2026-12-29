@@ -252,6 +252,7 @@ void MagicEffect::load(ESMReader& esm, bool& isDeleted) {
         }
     }
 }
+
 void MagicEffect::save(ESMWriter& esm, bool /*isDeleted*/) const {
     esm.writeHNT("INDX", refIdToIndex(mId));
 

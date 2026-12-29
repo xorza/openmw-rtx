@@ -42,6 +42,7 @@ public:
     MWWorld::DoorState mDoorState = MWWorld::DoorState::Idle;
 
     DoorCustomData& asDoorCustomData() override { return *this; }
+
     const DoorCustomData& asDoorCustomData() const override { return *this; }
 };
 

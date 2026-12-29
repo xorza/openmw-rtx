@@ -156,6 +156,7 @@ public:
     /// writes over after the trace where it measures: what the denoiser holds a firefly's sample against,
     /// and what the trace shows its glows at. A picture's, one, for a picture inside the interface.
     const Buffer& getFrameExposure() const { return mExposure.getExposure(); }
+
     const Buffer& getPictureExposure() const { return mExposure.getPictureExposure(); }
 
     /// Says the measured exposure and the glare's eased share are worthless, each until the next

@@ -22,10 +22,15 @@ class Tile final : public OffscreenView
 {
 public:
     void setView(const osg::Matrixd&) override {}
+
     void redraw() override {}
+
     void keepCopy() override { ++mCopiesAsked; }
+
     const osg::Image* getCopy() override { return mLanded ? mPicture.get() : nullptr; }
+
     bool isAbandoned() const override { return mAbandoned; }
+
     MyGUI::ITexture& getTexture() const override { throw std::logic_error("no texture in this test"); }
 
     osg::ref_ptr<osg::Image> mPicture = new osg::Image;

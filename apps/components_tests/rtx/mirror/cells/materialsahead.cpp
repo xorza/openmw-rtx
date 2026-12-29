@@ -325,9 +325,11 @@ TEST_F(RtxMaterialsAheadTest, aReadInFlightHoldsNoWalkUpAndIsDroppedWhereTheWorl
             EXPECT_TRUE(mLetGo.try_acquire_for(sHandOverPatience)) << "the read was never let go";
             osg::Group::accept(visitor);
         }
+
         std::binary_semaphore mEntered{ 0 };
         std::binary_semaphore mLetGo{ 0 };
     };
+
     const auto heldModel = [] {
         osg::ref_ptr<HeldModel> model = new HeldModel;
         paint(*model->getOrCreateStateSet(), "textures/held.dds");

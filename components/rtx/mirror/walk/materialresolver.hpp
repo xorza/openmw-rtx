@@ -157,6 +157,7 @@ private:
             TextureWrap mWrap;
             TextureHold mSlot;
         };
+
         std::vector<OtherPair> mOtherPairs{};
     };
 

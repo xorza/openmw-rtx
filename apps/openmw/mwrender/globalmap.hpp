@@ -47,6 +47,7 @@ public:
     void render();
 
     std::int32_t getWidth() const { return mWidth; }
+
     std::int32_t getHeight() const { return mHeight; }
 
     void worldPosToImageSpace(float x, float z, float& imageX, float& imageY);

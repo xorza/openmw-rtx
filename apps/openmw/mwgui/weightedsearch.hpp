@@ -18,6 +18,7 @@ inline std::vector<std::string> generatePatternArray(const std::string& inputStr
     std::istringstream stringStream(inputStringLowerCase);
     return { std::istream_iterator<std::string>(stringStream), std::istream_iterator<std::string>() };
 }
+
 inline std::size_t weightedSearch(const std::string& corpus, const std::vector<std::string>& patternArray) {
     if (patternArray.empty()) {
         return 1;

@@ -37,6 +37,7 @@ class DialogueManager
 public:
     DialogueManager(const DialogueManager&) = delete;
     DialogueManager& operator=(const DialogueManager&) = delete;
+
     class ResponseCallback
     {
     public:

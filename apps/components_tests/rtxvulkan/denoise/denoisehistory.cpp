@@ -48,6 +48,7 @@ TEST_F(RtxDenoiseHistoryTest, aFrameAnswersForTheImagesItsFiltersWrote) {
         /// In the enum's order.
         std::vector<DenoiserImage> mUnwritten;
     };
+
     const std::array cases{
         Case{ "every filter", every, {} },
         Case{

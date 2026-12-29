@@ -88,6 +88,7 @@ public:
     ~FrameDescriber() = default;
 
     WaterState& getWater() { return mWater; }
+
     const WaterState& getWater() const { return mWater; }
 
     /// `RenderingManager::setSunColour`'s third argument: the one number the light does not hold.

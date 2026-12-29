@@ -430,6 +430,7 @@ TEST_F(RtxCellStreamerTest, aRingStoppedUnderAThrowDropsNothing) {
             CellStreamer& mRing;
             std::size_t& mHeld;
         };
+
         const Detaches detached(ring, heldAtStop);
         throw std::runtime_error("a frame threw");
     } catch (const std::runtime_error& thrown) {
@@ -766,6 +767,7 @@ TEST_F(RtxCellStreamerTest, theWalkAndTheReaderStandEachModelOfAFixedSetAlike) {
         bool mClockwise = false;
         osg::Vec3f mAt;
     };
+
     const auto stoodBy = [this](const Stander stander) {
         std::vector<Standing> stood;
         mScene.placements().forEachPlaced([&](PlacementIndex, const PlacementRow& row) {

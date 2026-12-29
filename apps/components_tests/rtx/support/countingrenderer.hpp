@@ -85,12 +85,16 @@ public:
     std::uint32_t textureCountOf(Rtx::SceneSlot slot) const { return countAt(slot); }
 
     void setUpscale(Upscale upscale) override { mProfile.mUpscale = upscale; }
+
     Rtx::FrameExtents getExtents() const override { return mExtents; }
+
     Rtx::FrameTraced renderFrame(const Rtx::FrameRequest&) override {
         ++mFrames;
         return {};
     }
+
     void skipFrame() override { ++mSkipped; }
+
     std::uint64_t getFrameCount() const override { return mFrames + mSkipped; }
 
     /// Slots go up, what a texture is sent is kept for a test to read, and nothing is drawn. A
@@ -102,17 +106,22 @@ public:
         }
         return Rtx::GuiSlot(mGuiTextures++);
     }
+
     std::span<std::uint8_t> lendGuiTexture(Rtx::GuiSlot, const Rtx::GuiRegion& region) override {
         mLent.push_back(region);
         mLending.assign(std::size_t{ region.mWidth } * region.mHeight * 4, 0);
         return mLending;
     }
+
     void sendGuiTexture(Rtx::GuiSlot) override { ++mGuiSent; }
+
     void dropGuiTexture(Rtx::GuiSlot) override {}
+
     void drawGui(std::span<const Rtx::GuiVertex> vertices, std::span<const Rtx::GuiBatch> batches) override {
         mGuiVertices.assign(vertices.begin(), vertices.end());
         mGuiBatches.assign(batches.begin(), batches.end());
     }
+
     bool traceGuiTexture(
         Rtx::GuiSlot,
         Rtx::SceneSlot scene,
@@ -122,10 +131,12 @@ public:
         mTraced = TracedPicture{ .mScene = scene, .mView = view, .mOptions = options };
         return true;
     }
+
     void reservePicture(std::uint32_t width, std::uint32_t height) override {
         mPictureWidth = std::max(mPictureWidth, width);
         mPictureHeight = std::max(mPictureHeight, height);
     }
+
     Rtx::SceneSlot addViewScene() override {
         // The base's slot, which a hand-over of it reaches.
         const Rtx::SceneSlot slot = NullRenderer::addViewScene();
@@ -150,6 +161,7 @@ public:
     // Hides the base's member on purpose: it is called through the derived type.
     // NOLINTNEXTLINE(bugprone-derived-method-shadowing-base-method)
     Built& heldAt(Rtx::SceneSlot slot) { return slot.isWorld() ? mBuilt : mViewBuilt[slot.getViewIndex()]; }
+
     // Hides the base's member on purpose: it is called through the derived type.
     // NOLINTNEXTLINE(bugprone-derived-method-shadowing-base-method)
     const Built& heldAt(Rtx::SceneSlot slot) const { return slot.isWorld() ? mBuilt : mViewBuilt[slot.getViewIndex()]; }
@@ -203,8 +215,11 @@ public:
         mViewDropped.push_back(slot.getViewIndex());
         NullRenderer::dropViewScene(slot);
     }
+
     bool takeGuiCopy(Rtx::GuiSlot, std::span<std::uint8_t>) override { return false; }
+
     void readPixels(std::vector<std::uint8_t>& pixels) override { pixels = mFrame; }
+
     void readDeepPixels(std::vector<std::uint16_t>&) override {}
 
     /// The first texel of each stood texture's second level, beside `mDescribedSlots`, or nought for one of one
@@ -272,6 +287,7 @@ public:
         Rtx::Viewpoint mView;
         Rtx::GuiTraceOptions mOptions;
     };
+
     std::optional<TracedPicture> mTraced;
 
     /// The room `reservePicture` was asked for, the largest of every side asked.

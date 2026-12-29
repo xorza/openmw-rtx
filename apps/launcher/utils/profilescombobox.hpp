@@ -24,6 +24,7 @@ public:
 public:
     explicit ProfilesComboBox(QWidget* parent = nullptr);
     void setEditEnabled(bool editable);
+
     void setCurrentProfile(std::int32_t index) {
         ComboBox::setCurrentIndex(index);
         mOldProfile = currentText();

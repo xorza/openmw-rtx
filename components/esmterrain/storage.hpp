@@ -201,6 +201,7 @@ private:
     inline const LandObject* getLand(ESM::ExteriorCellLocation cellLocation, LandCache& cache);
 
     virtual bool useAlteration() const { return false; }
+
     virtual void adjustColor(
         std::int32_t col,
         std::int32_t row,

@@ -62,6 +62,7 @@ struct Sound
     };
 
 #pragma pack(push, 1)
+
     struct SoundData
     {
         std::uint8_t mMinAttenuation; // min attenuation distance
@@ -86,6 +87,7 @@ struct Sound
         std::int32_t mX;
         std::int32_t mY;
     };
+
 #pragma pack(pop)
 
     ESM::FormId mId; // from the header

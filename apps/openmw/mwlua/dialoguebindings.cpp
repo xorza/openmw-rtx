@@ -332,18 +332,22 @@ template <ESM::Dialogue::Type filter>
 struct is_automagical<FilteredDialogueStore<filter>> : std::false_type
 {
 };
+
 template <>
 struct is_automagical<ESM::Dialogue> : std::false_type
 {
 };
+
 template <>
 struct is_automagical<DialogueInfos> : std::false_type
 {
 };
+
 template <>
 struct is_automagical<ESM::DialInfo> : std::false_type
 {
 };
+
 template <>
 struct is_automagical<ESM::DialogueCondition> : std::false_type
 {

@@ -23,6 +23,7 @@ namespace MWGui
 
 class BackgroundImage;
 class VideoWidget;
+
 class MenuVideo
 {
     MyGUI::ImageBox* mVideoBackground;

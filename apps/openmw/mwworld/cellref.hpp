@@ -56,9 +56,12 @@ public:
         struct Visitor
         {
             ESM::RefId operator()(const ESM::CellRef& ref) { return ref.mRefID; }
+
             ESM::RefId operator()(const ESM4::Reference& ref) { return ref.mBaseObj; }
+
             ESM::RefId operator()(const ESM4::ActorCharacter& ref) { return ref.mBaseObj; }
         };
+
         return std::visit(Visitor(), mCellRef.mVariant);
     }
 
@@ -68,9 +71,12 @@ public:
         struct Visitor
         {
             bool operator()(const ESM::CellRef& ref) { return ref.mTeleport; }
+
             bool operator()(const ESM4::Reference& ref) { return !ref.mDoor.destDoor.isZeroOrUnset(); }
+
             bool operator()(const ESM4::ActorCharacter&) { throw std::logic_error("Not applicable"); }
         };
+
         return std::visit(Visitor(), mCellRef.mVariant);
     }
 
@@ -84,6 +90,7 @@ public:
     float getScale() const {
         return std::visit([&](auto&& ref) { return ref.mScale; }, mCellRef.mVariant);
     }
+
     void setScale(float scale);
 
     // The *original* position and rotation as it was given in the Construction Set.
@@ -91,6 +98,7 @@ public:
     const ESM::Position& getPosition() const {
         return std::visit([](auto&& ref) -> const ESM::Position& { return ref.mPos; }, mCellRef.mVariant);
     }
+
     void setPosition(const ESM::Position& position);
 
     // Remaining enchantment charge. This could be -1 if the charge was not touched yet (i.e. full).
@@ -108,29 +116,41 @@ public:
         struct Visitor
         {
             std::int32_t operator()(const ESM::CellRef& ref) { return ref.mChargeInt; }
+
             std::int32_t operator()(const ESM4::Reference& /*ref*/) { return 0; }
+
             std::int32_t operator()(const ESM4::ActorCharacter&) { throw std::logic_error("Not applicable"); }
         };
+
         return std::visit(Visitor(), mCellRef.mVariant);
     }
+
     float getChargeFloat() const {
         struct Visitor
         {
             float operator()(const ESM::CellRef& ref) { return ref.mChargeFloat; }
+
             float operator()(const ESM4::Reference& /*ref*/) { return 0; }
+
             float operator()(const ESM4::ActorCharacter&) { throw std::logic_error("Not applicable"); }
         };
+
         return std::visit(Visitor(), mCellRef.mVariant);
     } // Implemented as union with int charge
+
     float getChargeIntRemainder() const {
         struct Visitor
         {
             float operator()(const ESM::CellRef& ref) { return ref.mChargeIntRemainder; }
+
             float operator()(const ESM4::Reference& /*ref*/) { return 0; }
+
             float operator()(const ESM4::ActorCharacter&) { throw std::logic_error("Not applicable"); }
         };
+
         return std::visit(Visitor(), mCellRef.mVariant);
     }
+
     void setCharge(std::int32_t charge);
     void setChargeFloat(float charge);
     void applyChargeRemainderToBeSubtracted(float chargeRemainder); // Stores remainders and applies if <= -1
@@ -142,6 +162,7 @@ public:
     ESM::RefId getOwner() const {
         return std::visit([](auto&& ref) -> ESM::RefId { return ref.mOwner; }, mCellRef.mVariant);
     }
+
     void setOwner(const ESM::RefId& owner);
 
     // Name of a global variable. If the global variable is set to '1', using the object is temporarily allowed
@@ -155,11 +176,15 @@ public:
         struct Visitor
         {
             ESM::RefId operator()(const ESM::CellRef& ref) { return ref.mSoul; }
+
             ESM::RefId operator()(const ESM4::Reference& /*ref*/) { return ESM::RefId(); }
+
             ESM::RefId operator()(const ESM4::ActorCharacter&) { throw std::logic_error("Not applicable"); }
         };
+
         return std::visit(Visitor(), mCellRef.mVariant);
     }
+
     void setSoul(const ESM::RefId& soul);
 
     // The faction that owns this object (and will get angry if
@@ -168,22 +193,30 @@ public:
         struct Visitor
         {
             ESM::RefId operator()(const ESM::CellRef& ref) { return ref.mFaction; }
+
             ESM::RefId operator()(const ESM4::Reference& /*ref*/) { return ESM::RefId(); }
+
             ESM::RefId operator()(const ESM4::ActorCharacter& /*ref*/) { return ESM::RefId(); }
         };
+
         return std::visit(Visitor(), mCellRef.mVariant);
     }
+
     void setFaction(const ESM::RefId& faction);
 
     // PC faction rank required to use the item. Sometimes is -1, which means "any rank".
     void setFactionRank(std::int32_t factionRank);
+
     std::int32_t getFactionRank() const {
         struct Visitor
         {
             std::int32_t operator()(const ESM::CellRef& ref) { return ref.mFactionRank; }
+
             std::int32_t operator()(const ESM4::Reference& ref) { return ref.mFactionRank; }
+
             std::int32_t operator()(const ESM4::ActorCharacter&) { throw std::logic_error("Not applicable"); }
         };
+
         return std::visit(Visitor(), mCellRef.mVariant);
     }
 
@@ -194,43 +227,60 @@ public:
         struct Visitor
         {
             std::int32_t operator()(const ESM::CellRef& ref) { return ref.mLockLevel; }
+
             std::int32_t operator()(const ESM4::Reference& ref) { return ref.mLockLevel; }
+
             std::int32_t operator()(const ESM4::ActorCharacter&) { throw std::logic_error("Not applicable"); }
         };
+
         return std::visit(Visitor(), mCellRef.mVariant);
     }
+
     void lock(std::int32_t lockLevel);
     void unlock();
     bool isLocked() const;
+
     // Key and trap ID names, if any
     ESM::RefId getKey() const {
         struct Visitor
         {
             ESM::RefId operator()(const ESM::CellRef& ref) { return ref.mKey; }
+
             ESM::RefId operator()(const ESM4::Reference& ref) { return ref.mKey; }
+
             ESM::RefId operator()(const ESM4::ActorCharacter&) { throw std::logic_error("Not applicable"); }
         };
+
         return std::visit(Visitor(), mCellRef.mVariant);
     }
+
     void setKey(const ESM::RefId& key);
+
     ESM::RefId getTrap() const {
         struct Visitor
         {
             ESM::RefId operator()(const ESM::CellRef& ref) { return ref.mTrap; }
+
             ESM::RefId operator()(const ESM4::Reference& /*ref*/) { return ESM::RefId(); }
+
             ESM::RefId operator()(const ESM4::ActorCharacter&) { throw std::logic_error("Not applicable"); }
         };
+
         return std::visit(Visitor(), mCellRef.mVariant);
     }
+
     void setTrap(const ESM::RefId& trap);
 
     std::int32_t getCount(bool absolute = true) const {
         struct Visitor
         {
             std::int32_t operator()(const ESM::CellRef& ref) { return ref.mCount; }
+
             std::int32_t operator()(const ESM4::Reference& ref) { return ref.mCount; }
+
             std::int32_t operator()(const ESM4::ActorCharacter& ref) { return ref.mCount; }
         };
+
         std::int32_t count = std::visit(Visitor(), mCellRef.mVariant);
         if (absolute) {
             return std::abs(count);
@@ -242,9 +292,12 @@ public:
         struct Visitor
         {
             std::int32_t operator()(const ESM::CellRef& ref) { return ref.mCount; }
+
             std::int32_t operator()(const ESM4::Reference& ref) { return ref.mCount; }
+
             std::int32_t operator()(const ESM4::ActorCharacter& ref) { return ref.mCount; }
         };
+
         return static_cast<std::uint32_t>(std::abs(std::visit(Visitor(), mCellRef.mVariant)));
     }
 

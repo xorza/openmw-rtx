@@ -23,9 +23,13 @@ public:
     ~InputWrapper() = default;
 
     void setMouseEventCallback(MouseListener* listen) { mMouseListener = listen; }
+
     void setSensorEventCallback(SensorListener* listen) { mSensorListener = listen; }
+
     void setKeyboardEventCallback(KeyListener* listen) { mKeyboardListener = listen; }
+
     void setWindowEventCallback(WindowListener* listen) { mWindowListener = listen; }
+
     void setControllerEventCallback(ControllerListener* listen) { mConListener = listen; }
 
     void capture(bool windowEventsOnly);
@@ -34,7 +38,9 @@ public:
 
     void setMouseVisible(bool visible);
     void setMouseRelative(bool relative);
+
     bool getMouseRelative() { return mMouseRelative; }
+
     void setGrabPointer(bool grab);
 
     /// Moves the pointer to a point in the window's pixels, the space the motion events report.

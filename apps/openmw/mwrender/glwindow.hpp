@@ -25,6 +25,7 @@ public:
     GlWindow& operator=(const GlWindow&) = delete;
 
     SDL_Window* get() const { return mWindow.get(); }
+
     SDLUtil::GraphicsWindowSDL& getGraphics() const { return *mGraphics; }
 
 private:

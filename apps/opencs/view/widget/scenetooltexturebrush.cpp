@@ -356,6 +356,7 @@ void CSVWidget::SceneToolTextureBrush::dragEnterEvent(QDragEnterEvent* event) {
     emit passEvent(event);
     event->accept();
 }
+
 void CSVWidget::SceneToolTextureBrush::dropEvent(QDropEvent* event) {
     emit passEvent(event);
     event->accept();

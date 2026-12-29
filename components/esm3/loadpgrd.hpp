@@ -39,6 +39,7 @@ struct Pathgrid
         Point& operator=(const float[3]);
         explicit Point(const float[3]);
         Point();
+
         Point(std::int32_t x, std::int32_t y, std::int32_t z)
             : mX(x)
             , mY(y)

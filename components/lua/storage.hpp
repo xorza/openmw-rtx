@@ -29,12 +29,15 @@ public:
     void save(lua_State* state, const std::filesystem::path& path) const;
 
     sol::object getSection(lua_State* state, std::string_view sectionName, bool readOnly, bool forMenuScripts = false);
+
     sol::object getMutableSection(lua_State* state, std::string_view sectionName, bool forMenuScripts = false) {
         return getSection(state, sectionName, false, forMenuScripts);
     }
+
     sol::object getReadOnlySection(lua_State* state, std::string_view sectionName) {
         return getSection(state, sectionName, true);
     }
+
     sol::table getAllSections(lua_State* state, bool readOnly = false);
 
     void setSingleValue(std::string_view section, std::string_view key, const sol::object& value) {
@@ -52,7 +55,9 @@ public:
         virtual void valueChanged(std::string_view section, std::string_view key, const sol::object& value) const = 0;
         virtual void sectionReplaced(std::string_view section, const sol::optional<sol::table>& values) const = 0;
     };
+
     void setListener(const Listener* listener) { mListener = listener; }
+
     void setActive(bool active) { mActive = active; }
 
 private:
@@ -60,8 +65,10 @@ private:
     {
     public:
         Value() {}
+
         explicit Value(const sol::object& value)
             : mSerializedValue(serialize(value)) {}
+
         sol::object getCopy(lua_State* state) const;
         sol::object getReadOnly(lua_State* state) const;
 
@@ -82,6 +89,7 @@ private:
         explicit Section(LuaStorage* storage, std::string name)
             : mStorage(storage)
             , mSectionName(std::move(name)) {}
+
         const Value& get(std::string_view key) const;
         void set(std::string_view key, const sol::object& value);
         void setAll(const sol::optional<sol::table>& values);
@@ -100,6 +108,7 @@ private:
 
         void checkIfActive() const { mStorage->checkIfActive(); }
     };
+
     struct SectionView
     {
         std::shared_ptr<Section> mSection;
@@ -113,11 +122,13 @@ private:
     const Listener* mListener = nullptr;
     std::set<const Section*> mRunningCallbacks;
     bool mActive = false;
+
     void checkIfActive() const {
         if (!mActive) {
             throw std::logic_error("Trying to access inactive storage");
         }
     }
+
     static void registerLifeTime(LuaUtil::LuaView& view, sol::table& res);
 };
 

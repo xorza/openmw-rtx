@@ -21,6 +21,7 @@ public:
         , _position(pat._position)
         , _attitude(pat._attitude)
         , _scale(pat._scale) {}
+
     PositionAttitudeTransform& operator=(const PositionAttitudeTransform&) = delete;
 
     META_Node(SceneUtil, PositionAttitudeTransform)
@@ -29,18 +30,21 @@ public:
         _position = pos;
         dirtyBound();
     }
+
     inline const osg::Vec3d& getPosition() const { return _position; }
 
     inline void setAttitude(const osg::Quat& quat) {
         _attitude = quat;
         dirtyBound();
     }
+
     inline const osg::Quat& getAttitude() const { return _attitude; }
 
     inline void setScale(const osg::Vec3f& scale) {
         _scale = scale;
         dirtyBound();
     }
+
     inline const osg::Vec3f& getScale() const { return _scale; }
 
     bool computeLocalToWorldMatrix(osg::Matrix& matrix, osg::NodeVisitor* nv) const override;

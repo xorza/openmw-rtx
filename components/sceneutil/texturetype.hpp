@@ -16,6 +16,7 @@ public:
 
     TextureType(const TextureType& copy, const osg::CopyOp& copyop = osg::CopyOp::SHALLOW_COPY)
         : StateAttribute(copy, copyop) {}
+
     ~TextureType() override = default;
     TextureType& operator=(const TextureType&) = delete;
 

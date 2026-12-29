@@ -35,8 +35,11 @@ public:
     void resetScrollBars();
 
     void setActiveControllerWindow(bool active);
+
     std::int32_t getControllerFocus() { return mControllerFocus; }
+
     std::int32_t getItemCount() { return mItemCount; }
+
     void onControllerButton(const std::uint8_t button);
 
 private:

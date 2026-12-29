@@ -191,6 +191,7 @@ TEST(RtxTextureHandsTest, aRequestIsAdmittedWithTheRoomItsTexelsTake) {
         osg::ref_ptr<const osg::Image> mFile;
         std::uint32_t mTicket;
     };
+
     std::vector<Waiting> asked{ { odd, 3 }, { small, 4 }, { small, 5 } };
     std::vector<FeedTicket> taken;
     for (std::uint32_t frame = 0; frame < 8 && taken.size() < 4; ++frame) {

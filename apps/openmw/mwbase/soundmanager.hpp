@@ -69,12 +69,15 @@ enum class PlayMode
 inline std::int32_t operator~(Type a) {
     return ~static_cast<std::int32_t>(a);
 }
+
 inline std::int32_t operator&(Type a, Type b) {
     return static_cast<std::int32_t>(a) & static_cast<std::int32_t>(b);
 }
+
 inline std::int32_t operator&(std::int32_t a, Type b) {
     return a & static_cast<std::int32_t>(b);
 }
+
 inline std::int32_t operator|(Type a, Type b) {
     return static_cast<std::int32_t>(a) | static_cast<std::int32_t>(b);
 }
@@ -101,7 +104,9 @@ protected:
 public:
     SoundManager(const SoundManager&) = delete;
     SoundManager& operator=(const SoundManager&) = delete;
+
     SoundManager() {}
+
     virtual ~SoundManager() {}
 
     virtual void processChangedSettings(const std::set<std::pair<std::string, std::string>>& settings) = 0;
@@ -267,6 +272,7 @@ public:
     virtual void updatePtr(const MWWorld::ConstPtr& old, const MWWorld::ConstPtr& updated) = 0;
 
     void setSimulationTimeScale(float scale) { mSimulationTimeScale = scale; }
+
     float getSimulationTimeScale() const { return mSimulationTimeScale; }
 
     virtual void resetAcousticSpace() = 0;

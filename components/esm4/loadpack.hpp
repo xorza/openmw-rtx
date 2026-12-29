@@ -44,6 +44,7 @@ class Writer;
 struct AIPackage
 {
 #pragma pack(push, 1)
+
     struct PKDT // data
     {
         std::uint32_t flags;
@@ -88,6 +89,7 @@ struct AIPackage
         ESM::FormId32 param2;
         std::uint32_t unknown4; // probably padding
     };
+
 #pragma pack(pop)
 
     ESM::FormId mId; // from the header

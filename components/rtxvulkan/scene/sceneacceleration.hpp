@@ -144,6 +144,7 @@ public:
     /// `SlotBlocks` keeps is every deforming mesh as the previous frame traced it —
     /// `GpuTables::mPreviousPoseBlocks` says why.
     VkDeviceAddress getPoseBlocks(const FrameSlot slot) const { return mPoses.at(slot).getTableAddress(); }
+
     VkDeviceAddress getPreviousPoseBlocks(const FrameSlot slot) const {
         static_assert(sFrameSlots == 2, "the copy a frame does not trace is the previous frame's only with two");
         return mPoses.at(slot.next()).getTableAddress();
@@ -162,8 +163,11 @@ public:
     VkDeviceSize getWorkBytes() const;
 
     VkDeviceSize getCompactableBytes() const { return mBottomLevel.getCompactableBytes(); }
+
     VkDeviceSize getCompactableNowBytes() const { return mBottomLevel.getCompactableNowBytes(); }
+
     const StructureTightness& getTightness() const { return mBottomLevel.getTightness(); }
+
     VkDeviceSize getMovedOutBytes() const { return mBottomLevel.getMovedOutBytes(); }
 
     /// How many structures the rota has built whole again since the scene was made, for the

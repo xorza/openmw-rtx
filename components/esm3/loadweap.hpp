@@ -70,6 +70,7 @@ struct Weapon
 struct WeaponType
 {
     constexpr static RecNameInts sRecordId = REC_WTYP;
+
     static std::string_view getRecordType() { return "WeaponType"; }
 
     using TypeId = StringRefId;

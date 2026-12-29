@@ -37,6 +37,7 @@ namespace
 struct FramesEnd
 {
     ~FramesEnd() { Crash::setHangLimit(std::chrono::seconds(0)); }
+
     FramesEnd() = default;
     FramesEnd(const FramesEnd&) = delete;
     FramesEnd& operator=(const FramesEnd&) = delete;

@@ -270,6 +270,7 @@ private:
 
 public:
     void addOMWScripts(std::filesystem::path filePath) { mLuaContent.push_back(std::move(filePath)); }
+
     ESM::LuaScriptsCfg getLuaScriptsCfg() const;
 
     /// \todo replace with SharedIterator<StoreBase>
@@ -289,6 +290,7 @@ public:
 
     void clearDynamic();
     void rebuildIdsIndex();
+
     ESM::RefId generateId() { return ESM::RefId::generated(mDynamicCount++); }
 
     void movePlayerRecord();
@@ -381,6 +383,7 @@ public:
     /// @return The shared spell list to use for this actor and whether or not it has already been initialized.
     std::pair<std::shared_ptr<MWMechanics::SpellList>, bool> getSpellList(ESM::RefId id, bool autoCalc) const;
 };
+
 template <>
 const ESM::Cell* ESMStore::insert<ESM::Cell>(const ESM::Cell& x);
 

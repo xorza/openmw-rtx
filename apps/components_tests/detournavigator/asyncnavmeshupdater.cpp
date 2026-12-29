@@ -911,6 +911,7 @@ TEST_F(DetourNavigatorJobQueueTest, pop_should_return_absent_tiles_within_the_di
         std::vector<TilePosition> mPresent;
         std::array<TilePosition, 4> mOrder;
     };
+
     const std::array<Case, 5> cases{ {
         { "no distance", 0, {}, { { { 1, 0 }, { 2, 2 }, { 3, 2 }, { 4, 0 } } } },
         { "the mesh lacks all within 5", 5, {}, { { { 1, 0 }, { 2, 2 }, { 4, 0 }, { 3, 2 } } } },

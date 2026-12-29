@@ -60,6 +60,7 @@ public:
     std::vector<const ESM4::Clothing*> mEquippedClothing;
 
     ESM4NpcCustomData& asESM4NpcCustomData() override { return *this; }
+
     const ESM4NpcCustomData& asESM4NpcCustomData() const override { return *this; }
 };
 

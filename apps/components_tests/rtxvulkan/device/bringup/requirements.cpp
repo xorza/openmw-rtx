@@ -294,12 +294,14 @@ TEST(RtxRequirementsTest, thePresentFencesAreTakenInTheSpellingBothSidesHave) {
         bool mKhr = false;
         bool mExt = false;
     };
+
     struct Row
     {
         Offer mLoader;
         Offer mDriver;
         std::optional<DeviceOption> mTaken;
     };
+
     constexpr Offer khr{ .mKhr = true, .mExt = false };
     constexpr Offer ext{ .mKhr = false, .mExt = true };
     constexpr Offer both{ .mKhr = true, .mExt = true };

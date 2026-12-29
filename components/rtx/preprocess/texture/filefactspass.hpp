@@ -98,6 +98,7 @@ private:
     /// Made by a `ContentPreprocessor` and by nothing else — `ShapeFold` says why — over the scratch it holds for
     /// reading a file's texels.
     friend class ContentPreprocessor;
+
     explicit FileFactsPass(TexelScratch& scratch)
         : mFinest(scratch) {}
 

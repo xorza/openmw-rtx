@@ -43,6 +43,7 @@ namespace
 float lerp(float x, float y, float factor) {
     return x * (1 - factor) + y * factor;
 }
+
 // linear interpolate between x and y based on factor.
 osg::Vec4f lerp(const osg::Vec4f& x, const osg::Vec4f& y, float factor) {
     return x * (1 - factor) + y * factor;

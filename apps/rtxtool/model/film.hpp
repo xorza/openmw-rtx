@@ -29,9 +29,13 @@ struct FilmKey
     Place mPlace;
 
     const CellAddress& getCell() const { return mPlace.mStand.mCell; }
+
     const Misc::WorldPosition& getEye() const { return *mPlace.mStand.mEye; }
+
     const Misc::WorldPosition& getLook() const { return *mPlace.mStand.mLook; }
+
     float getHour() const { return *mPlace.mSky.mHour; }
+
     Rtx::Weather getWeather() const { return *mPlace.mSky.mWeather; }
 
     /// How long the flight to this key takes, in place of the length its changes derive.

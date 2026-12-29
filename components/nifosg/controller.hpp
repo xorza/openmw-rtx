@@ -87,6 +87,7 @@ public:
     META_Object(NifOsg, KeyframeController)
 
     osg::Vec3f getTranslation(float time) const override;
+
     osg::Callback* getAsCallback() override { return this; }
 
     KfTransform getCurrentTransformation(osg::NodeVisitor* nv) override;
@@ -239,6 +240,7 @@ public:
     META_Object(NifOsg, FlipController)
 
     std::vector<osg::ref_ptr<osg::Texture2D>>& getTextures() { return mTextures; }
+
     std::int32_t getTexSlot() const { return mTexSlot; }
 
     void apply(osg::StateSet* stateset, osg::NodeVisitor* nv) override;

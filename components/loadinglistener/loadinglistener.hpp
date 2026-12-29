@@ -43,20 +43,26 @@ public:
     /// @note It is best to use the ScopedLoad object instead of using loadingOn()/loadingOff() directly,
     ///  so that the loading is exception safe.
     virtual void loadingOn() {}
+
     virtual void loadingOff() {}
 
     /// Only the outermost loading sequence can set the stages; they last until its loadingOff().
     virtual void setStages(const std::vector<Stage>& stages) {}
+
     virtual void startStage() {}
+
     /// Lasts until the next label or stage.
     virtual void setItems(std::size_t count, ItemBar bar) {}
+
     /// An item is one of the things loaded one after another, such as content files.
     virtual void startItem(std::string_view name, std::size_t range = 0) {}
 
     /// Set the total range of progress (e.g. the number of objects to load).
     virtual void setProgressRange(std::size_t range) {}
+
     /// Set current progress. Valid range is [0, progressRange)
     virtual void setProgress(std::size_t value) {}
+
     /// Increase current progress, default by 1.
     virtual void increaseProgress(std::size_t increase = 1) {}
 

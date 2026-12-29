@@ -207,6 +207,7 @@ struct BenchPlace
     std::array<FrameTimes, Rtx::sTimingCount> mRows;
 
     const FrameTimes& at(const Rtx::Timing timing) const { return mRows[indexOf(timing)]; }
+
     FrameTimes& at(const Rtx::Timing timing) { return mRows[indexOf(timing)]; }
 
     /// What the device itself says each stretch of the frame cost, most expensive first. Empty

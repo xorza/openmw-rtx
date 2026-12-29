@@ -204,6 +204,7 @@ void ContainerItemModel::update() {
         }
     }
 }
+
 bool ContainerItemModel::onDropItem(const MWWorld::Ptr& item, std::int32_t count) {
     if (mItemSources.empty()) {
         return false;

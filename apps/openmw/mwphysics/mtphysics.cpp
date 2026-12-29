@@ -169,6 +169,7 @@ struct WithLockedPtr
 struct InitPosition
 {
     const btCollisionWorld* mCollisionWorld;
+
     void operator()(MWPhysics::ActorSimulation& sim) const {
         auto locked = sim.lock();
         if (!locked.has_value()) {
@@ -191,21 +192,25 @@ struct InitPosition
         frameData.mStuckFrames = actor->getStuckFrames();
         frameData.mLastStuckPosition = actor->getLastStuckPosition();
     }
+
     void operator()(MWPhysics::ProjectileSimulation& /*sim*/) const {}
 };
 
 struct PreStep
 {
     btCollisionWorld* mCollisionWorld;
+
     void operator()(const LockedActorSimulation& sim) const {
         MWPhysics::MovementSolver::unstuck(sim.second, mCollisionWorld);
     }
+
     void operator()(const LockedProjectileSimulation& /*sim*/) const {}
 };
 
 struct UpdatePosition
 {
     btCollisionWorld* mCollisionWorld;
+
     void operator()(const LockedActorSimulation& sim) const {
         auto& [actor, frameDataRef] = sim;
         auto& frameData = frameDataRef.get();
@@ -215,6 +220,7 @@ struct UpdatePosition
             mCollisionWorld->updateSingleAabb(actor->getCollisionObject());
         }
     }
+
     void operator()(const LockedProjectileSimulation& sim) const {
         auto& [proj, frameDataRef] = sim;
         auto& frameData = frameDataRef.get();
@@ -229,9 +235,11 @@ struct Move
     const float mPhysicsDt;
     const btCollisionWorld* mCollisionWorld;
     const MWPhysics::WorldFrameData& mWorldFrameData;
+
     void operator()(const LockedActorSimulation& sim) const {
         MWPhysics::MovementSolver::move(sim.second, mPhysicsDt, mCollisionWorld, mWorldFrameData);
     }
+
     void operator()(const LockedProjectileSimulation& sim) const {
         if (sim.first->isActive()) {
             MWPhysics::MovementSolver::move(sim.second, mPhysicsDt, mCollisionWorld);
@@ -245,6 +253,7 @@ struct Sync
     const float mTimeAccum;
     const float mPhysicsDt;
     const MWPhysics::PhysicsTaskScheduler* scheduler;
+
     void operator()(MWPhysics::ActorSimulation& sim) const {
         auto locked = sim.lock();
         if (!locked.has_value()) {
@@ -287,6 +296,7 @@ struct Sync
             actor->setInertialForce(frameData.mInertia);
         }
     }
+
     void operator()(MWPhysics::ProjectileSimulation& sim) const {
         auto locked = sim.lock();
         if (!locked.has_value()) {

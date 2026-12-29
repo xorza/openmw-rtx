@@ -96,6 +96,7 @@ struct TriangleMeshShape : public btBvhTriangleMeshShape
         delete getTriangleInfoMap();
         delete m_meshInterface;
     }
+
     TriangleMeshShape(const TriangleMeshShape&) = delete;
     TriangleMeshShape& operator=(const TriangleMeshShape&) = delete;
 };
@@ -107,6 +108,7 @@ struct ScaledTriangleMeshShape : public btScaledBvhTriangleMeshShape
         : btScaledBvhTriangleMeshShape(childShape, localScaling) {}
 
     ~ScaledTriangleMeshShape() override { delete getChildShape(); }
+
     ScaledTriangleMeshShape(const ScaledTriangleMeshShape&) = delete;
     ScaledTriangleMeshShape& operator=(const ScaledTriangleMeshShape&) = delete;
 };

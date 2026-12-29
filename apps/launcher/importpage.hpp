@@ -11,6 +11,7 @@ namespace Files
 {
 struct ConfigurationManager;
 }
+
 namespace Config
 {
 class GameSettings;

@@ -19,6 +19,7 @@ LightCommon::LightCommon(const ESM::Light& light)
     , mRadius(static_cast<float>(light.mData.mRadius))
 
 {}
+
 LightCommon::LightCommon(const ESM4::Light& light)
     : mFlicker(light.mData.flags & ESM4::Light::Flicker)
     , mFlickerSlow(light.mData.flags & ESM4::Light::FlickerSlow)

@@ -101,6 +101,7 @@ protected:
         std::int32_t precision,
         Notation notation
     ) override;
+
     void visitedCharacter(char c) override {}
 
 public:
@@ -108,6 +109,7 @@ public:
         mArguments.clear();
         ::Misc::MessageFormatParser::process(message);
     }
+
     std::string getArguments() const { return mArguments; }
 };
 } // namespace Compiler

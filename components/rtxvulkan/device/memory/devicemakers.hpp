@@ -18,8 +18,11 @@ public:
         , mMemory(&memory) {}
 
     Graveyard& getGraveyard() const { return *mGraveyard; }
+
     MemoryAllocator& getMemory() const { return *mMemory; }
+
     const LogicalDevice& getDevice() const { return mGraveyard->getDevice(); }
+
     const Timeline& getTimeline() const { return mGraveyard->getTimeline(); }
 
 private:

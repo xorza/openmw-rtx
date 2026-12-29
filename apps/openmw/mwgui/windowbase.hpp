@@ -56,10 +56,13 @@ public:
 
     /// Notify that window has been made visible
     virtual void onOpen() {}
+
     /// Notify that window has been hidden
     virtual void onClose() {}
+
     /// Gracefully exits the window
     virtual bool exit() { return true; }
+
     /// Sets the visibility of the window
     void setVisible(bool visible) override;
     /// Returns the visibility state of the window
@@ -84,15 +87,21 @@ public:
     virtual void onInventoryUpdate(const MWWorld::Ptr& ptr) {}
 
     virtual std::string_view getWindowIdForLua() const { return {}; }
+
     void setDisabledByLua(bool disabled) { mDisabledByLua = disabled; }
 
     static void clampWindowCoordinates(MyGUI::Window* window);
 
     virtual ControllerButtons* getControllerButtons() { return &mControllerButtons; }
+
     MyGUI::Widget* getControllerScrollWidget() { return mControllerScrollWidget; }
+
     bool isGamepadCursorAllowed() { return !mDisableGamepadCursor; }
+
     virtual bool onControllerButtonEvent(const SDL_GamepadButtonEvent& arg) { return true; }
+
     virtual bool onControllerThumbstickEvent(const SDL_GamepadAxisEvent& arg) { return false; }
+
     virtual void setActiveControllerWindow(bool active) { mActiveControllerWindow = active; }
 
 protected:
@@ -118,6 +127,7 @@ public:
     explicit WindowModal(const std::string& parLayout);
     void onOpen() override;
     void onClose() override;
+
     bool exit() override { return true; }
 };
 

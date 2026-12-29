@@ -46,6 +46,7 @@ public:
         }
 
         T& operator*() const { return *mHeld; }
+
         T* operator->() const { return mHeld.get(); }
 
     private:

@@ -14,6 +14,7 @@ namespace boost::program_options
 class options_description;
 class variables_map;
 } // namespace boost::program_options
+
 // NOLINTEND(readability-identifier-naming)
 
 /**
@@ -51,12 +52,14 @@ struct ConfigurationManager
     const std::filesystem::path& getUserConfigPath() const;
     const std::filesystem::path& getUserDataPath() const;
     std::vector<std::filesystem::path> getInstallPaths() const;
+
     const std::vector<std::filesystem::path>& getActiveConfigPaths() const { return mActiveConfigPaths; }
 
     const std::filesystem::path& getCachePath() const;
     const std::filesystem::path& getUserLocalDataPath() const;
 
     const std::filesystem::path& getLogPath() const { return getUserConfigPath(); }
+
     const std::filesystem::path& getScreenshotPath() const;
 
     static void addCommonOptions(boost::program_options::options_description& description);

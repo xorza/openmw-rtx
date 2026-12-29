@@ -84,6 +84,7 @@ struct HeadPart
         ESM::FormId mTextureSet; // new texture set
         std::int32_t mIndex{}; // index in the model
     };
+
     std::vector<TextureSwap> mTextureSwaps;
 
     std::array<std::string, 3> mTriFile;

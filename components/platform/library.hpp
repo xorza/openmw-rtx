@@ -33,6 +33,7 @@ struct Closing
 {
     using Handle = Library::Handle;
     static constexpr Handle sNone = Handle::Invalid;
+
     static void close(Handle handle) noexcept { Library::close(handle); }
 };
 

@@ -39,6 +39,7 @@ struct TemporalFlags
     std::array<bool, sTemporals> mFlags{};
 
     bool operator[](const Temporal filter) const { return mFlags[static_cast<std::size_t>(filter)]; }
+
     bool& operator[](const Temporal filter) { return mFlags[static_cast<std::size_t>(filter)]; }
 };
 

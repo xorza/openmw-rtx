@@ -58,6 +58,7 @@ public:
 
     /// The corner cell zero starts at, and how many cells the grid is across.
     const osg::Vec3f& getOrigin() const { return mOrigin; }
+
     const osg::Vec3ui& getSize() const { return mSize; }
 
     /// One over the cell's side, which is what turns a position into a cell without a divide.
@@ -86,6 +87,7 @@ public:
     /// Whether the last `rebuild` made the grid again, so that every cell and the list may have
     /// changed; where it did not, the cells whose runs it wrote, each once.
     bool wasMadeAgain() const { return mMadeAgain; }
+
     std::span<const LightCellIndex> getRewritten() const { return mRewritten.getSlots(); }
 
     /// How many lights the grid bins, those that take light away among them.

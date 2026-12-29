@@ -95,21 +95,25 @@ struct RecordToState<ESM::NPC>
 {
     using StateType = ESM::NpcState;
 };
+
 template <>
 struct RecordToState<ESM::Creature>
 {
     using StateType = ESM::CreatureState;
 };
+
 template <>
 struct RecordToState<ESM::Door>
 {
     using StateType = ESM::DoorState;
 };
+
 template <>
 struct RecordToState<ESM::Container>
 {
     using StateType = ESM::ContainerState;
 };
+
 template <>
 struct RecordToState<ESM::CreatureLevList>
 {
@@ -439,6 +443,7 @@ void CellRefList<X>::load(const ESM4::Reference& ref, const MWWorld::ESMStore& e
         loadImpl<X>(ref, esmStore, mList, cellStore);
     }
 }
+
 template <typename X>
 void CellRefList<X>::load(const ESM4::ActorCharacter& ref, const MWWorld::ESMStore& esmStore, CellStore& cellStore) {
     if constexpr (isESM4ActorRec(X::sRecordId)) {
@@ -452,6 +457,7 @@ template <typename X>
 static bool operator==(const LiveCellRef<X>& ref, std::int32_t pRefnum) {
     return (ref.mRef.mRefnum == pRefnum);
 }
+
 // NOLINTEND(misc-use-anonymous-namespace)
 
 Ptr CellStore::getCurrentPtr(LiveCellRefBase* ref) {
@@ -641,8 +647,10 @@ struct SearchVisitor
 {
     PtrType mFound;
     const ESM::RefId& mIdToFind;
+
     explicit SearchVisitor(const ESM::RefId& id)
         : mIdToFind(id) {}
+
     bool operator()(const PtrType& ptr) {
         if (ptr.getCellRef().getRefId() == mIdToFind) {
             mFound = ptr;

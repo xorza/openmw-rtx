@@ -25,9 +25,11 @@ public:
 
     /// Where a probe for `hash` begins, and the slot after `at` it goes on to.
     std::size_t first(const std::size_t hash) const { return hash & mMask; }
+
     std::size_t next(const std::size_t at) const { return (at + 1) & mMask; }
 
     std::uint32_t& operator[](const std::size_t at) { return mSlots[at]; }
+
     std::uint32_t operator[](const std::size_t at) const { return mSlots[at]; }
 
 private:

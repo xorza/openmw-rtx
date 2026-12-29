@@ -44,14 +44,17 @@ template <>
 struct is_automagical<ESM::CreatureLevList> : std::false_type
 {
 };
+
 template <>
 struct is_automagical<ESM::LevelledListBase::LevelItem> : std::false_type
 {
 };
+
 template <>
 struct is_automagical<MutableLevelItemList> : std::false_type
 {
 };
+
 template <>
 struct is_automagical<MutableLevelItem> : std::false_type
 {

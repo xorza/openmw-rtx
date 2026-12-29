@@ -69,6 +69,7 @@ struct NiTexturingProperty : NiProperty
         void post(Reader& nif);
 
         bool wrapT() const { return mClamp & 1; }
+
         bool wrapS() const { return mClamp & 2; }
     };
 
@@ -148,10 +149,15 @@ struct BSShaderProperty : NiShadeProperty
     // These flags are shared between BSShader and BSLightingShader
     // Shader-specific flag methods must be handled on per-record basis
     bool specular() const { return mShaderFlags1 & BSSFlag1_Specular; }
+
     bool decal() const { return mShaderFlags1 & BSSFlag1_Decal; }
+
     bool depthTest() const { return mShaderFlags1 & BSSFlag1_DepthTest; }
+
     bool depthWrite() const { return mShaderFlags2 & BSSFlag2_DepthWrite; }
+
     bool refraction() const { return mShaderFlags1 & BSSFlag1_Refraction; }
+
     bool fireRefraction() const { return mShaderFlags1 & BSSFlag1_FireRefraction; }
 };
 
@@ -162,6 +168,7 @@ struct BSShaderLightingProperty : BSShaderProperty
     void read(NIFStream* nif) override;
 
     bool wrapT() const { return mClamp & 1; }
+
     bool wrapS() const { return mClamp & 2; }
 };
 
@@ -340,9 +347,11 @@ struct BSLightingShaderProperty : BSShaderProperty
     void post(Reader& nif) override;
 
     bool wrapT() const { return mClamp & 1; }
+
     bool wrapS() const { return mClamp & 2; }
 
     bool doubleSided() const { return mShaderFlags2 & BSLSFlag2_DoubleSided; }
+
     bool treeAnim() const { return mShaderFlags2 & BSLSFlag2_TreeAnim; }
 };
 
@@ -371,11 +380,15 @@ struct BSEffectShaderProperty : BSShaderProperty
     void read(NIFStream* nif) override;
 
     bool wrapT() const { return mClamp & 1; }
+
     bool wrapS() const { return mClamp & 2; }
 
     bool useFalloff() const { return mShaderFlags1 & BSLSFlag1_Falloff; }
+
     bool softEffect() const { return mShaderFlags1 & BSLSFlag1_SoftEffect; }
+
     bool doubleSided() const { return mShaderFlags2 & BSLSFlag2_DoubleSided; }
+
     bool treeAnim() const { return mShaderFlags2 & BSLSFlag2_TreeAnim; }
 };
 
@@ -427,7 +440,9 @@ struct NiAlphaProperty : NiProperty
     void read(NIFStream* nif) override;
 
     bool useAlphaBlending() const { return mFlags & Flag_Blending; }
+
     bool useAlphaTesting() const { return mFlags & Flag_Testing; }
+
     bool noSorter() const { return mFlags & Flag_NoSorter; }
 
     /*
@@ -459,7 +474,9 @@ struct NiAlphaProperty : NiProperty
     */
 
     std::int32_t sourceBlendMode() const { return (mFlags >> 1) & 0xF; }
+
     std::int32_t destinationBlendMode() const { return (mFlags >> 5) & 0xF; }
+
     std::int32_t alphaTestMode() const { return (mFlags >> 10) & 0x7; }
 };
 
@@ -486,7 +503,9 @@ struct NiFogProperty : NiProperty
     void read(NIFStream* nif) override;
 
     bool enabled() const { return mFlags & Flags::Enabled; }
+
     bool radial() const { return mFlags & Flags::Radial; }
+
     bool vertexAlpha() const { return mFlags & Flags::VertexAlpha; }
 };
 
@@ -593,6 +612,7 @@ struct NiZBufferProperty : NiProperty
     void read(NIFStream* nif) override;
 
     bool depthTest() const { return mFlags & 1; }
+
     bool depthWrite() const { return mFlags & 2; }
 };
 

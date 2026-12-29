@@ -198,7 +198,9 @@ public:
     operator ESM::RegionWeatherState() const;
 
     void setChances(const std::map<ESM::RefId, std::uint8_t>& chances, const WeatherStore& store);
+
     const std::map<ESM::RefId, std::uint8_t>& getChances() const { return mChances; }
+
     std::uint8_t getChance(ESM::RefId weather) const;
 
     void setWeather(ESM::RefId weatherID);
@@ -305,6 +307,7 @@ public:
     void reset();
 
     std::size_t getSize() const { return mShared.size(); }
+
     const Weather* at(std::size_t index) const { return mShared.at(index); }
 
     const Weather* search(ESM::RefId id) const;
@@ -315,6 +318,7 @@ public:
     void eraseStatic(ESM::RefId id);
 
     auto begin() const { return mShared.begin(); }
+
     auto end() const { return mShared.end(); }
 };
 

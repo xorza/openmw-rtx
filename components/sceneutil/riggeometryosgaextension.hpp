@@ -53,9 +53,11 @@ public:
 
     void accept(osg::NodeVisitor& nv) override;
     void accept(osg::PrimitiveFunctor&) const override;
+
     bool supports(const osg::PrimitiveFunctor&) const override { return true; }
 
     void setBackToOrigin(osg::MatrixTransform* backToOrigin) { mBackToOrigin = backToOrigin; }
+
     void setBodyPart(bool isBodyPart) { mIsBodyPart = isBodyPart; }
 
 private:

@@ -46,6 +46,7 @@ template <Misc::SameAsWithoutCvref<Book::BKDTstruct> T>
 static void decompose(T&& v, const auto& f) {
     f(v.mWeight, v.mValue, v.mIsScroll, v.mEnchant);
 }
+
 // NOLINTEND(misc-use-anonymous-namespace)
 
 void Book::load(ESMReader& esm, bool& isDeleted) {
@@ -108,6 +109,7 @@ void Book::load(ESMReader& esm, bool& isDeleted) {
         esm.fail("Missing BKDT subrecord");
     }
 }
+
 void Book::save(ESMWriter& esm, bool isDeleted) const {
     esm.writeHNCRefId("NAME", mId);
 

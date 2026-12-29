@@ -18,6 +18,7 @@ std::optional<std::filesystem::path> driverStore() {
         const wchar_t* mKey;
         const wchar_t* mValue;
     };
+
     constexpr std::array<Key, 3> sKeys{ {
         { L"SYSTEM\\CurrentControlSet\\Services\\nvlddmkm\\Parameters\\NGXCore", L"NGXPath" },
         { L"SYSTEM\\CurrentControlSet\\Services\\nvlddmkm\\NGXCore", L"NGXPath" },

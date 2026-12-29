@@ -326,6 +326,7 @@ void ChainBuild::buildNormals(const TextureData& first) {
         osg::Vec4f* mMeans = nullptr;
         std::byte* mTexels = nullptr;
     };
+
     const auto rowOf = [&](std::size_t at, std::uint32_t y) {
         return LaidRow{ .mMeans = ringRow(at, y), .mTexels = mTexels.data() + mLevels[at].texelOffset(0, y, sTexel) };
     };
@@ -406,6 +407,7 @@ void ChainBuild::buildNormals(const TextureData& first) {
         osg::Vec3f mUnit;
         std::array<std::byte, 3> mDirection{};
     };
+
     const auto turn = [](const FourNormals& decoded) {
         const FourNormals units = unitNormals(decoded);
         const std::array<std::array<std::byte, 3>, 4> directions = layDirections(units);

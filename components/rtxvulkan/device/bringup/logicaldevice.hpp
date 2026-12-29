@@ -124,8 +124,11 @@ public:
     LogicalDevice& operator=(const LogicalDevice&) = delete;
 
     VkDevice getHandle() const { return mHandle.get(); }
+
     VkQueue getQueue() const { return mQueue; }
+
     std::uint32_t getQueueFamily() const { return mPhysicalDevice.getQueueFamily(); }
+
     const PhysicalDevice& getPhysicalDevice() const { return mPhysicalDevice; }
 
     /// The instance the device was made on, which NGX's Vulkan entry points ask for. Not owned:

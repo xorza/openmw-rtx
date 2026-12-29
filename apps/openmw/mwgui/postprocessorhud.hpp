@@ -17,6 +17,7 @@ class ScrollView;
 class EditBox;
 class TabItem;
 } // namespace MyGUI
+
 namespace Gui
 {
 class AutoSizedButton;

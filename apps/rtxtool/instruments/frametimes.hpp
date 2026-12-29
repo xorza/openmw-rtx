@@ -50,6 +50,7 @@ struct FrameSamples
     std::array<std::vector<double>, Rtx::sTimingCount> mRows;
 
     std::vector<double>& at(const Rtx::Timing timing) { return mRows[Rtx::indexOf(timing)]; }
+
     const std::vector<double>& at(const Rtx::Timing timing) const { return mRows[Rtx::indexOf(timing)]; }
 
     void reserve(std::uint32_t frames) {
@@ -76,6 +77,7 @@ struct FrameSamples
     }
 
     bool empty() const { return at(Rtx::Timing::Frame).empty(); }
+
     std::uint32_t size() const { return static_cast<std::uint32_t>(at(Rtx::Timing::Frame).size()); }
 };
 

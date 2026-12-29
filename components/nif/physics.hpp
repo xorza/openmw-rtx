@@ -303,6 +303,7 @@ struct bhkRagdollConstraintCInfo
         osg::Vec4f mTwist;
         osg::Vec4f mMotor;
     };
+
     Data mDataA;
     Data mDataB;
     float mConeMaxAngle{};
@@ -465,6 +466,7 @@ struct NiCollisionObject : public Record
     NiAVObjectPtr mTarget;
 
     void read(NIFStream* nif) override { mTarget.read(nif); }
+
     void post(Reader& nif) override { mTarget.post(nif); }
 };
 
@@ -475,6 +477,7 @@ struct bhkCollisionObject : public NiCollisionObject
     bhkWorldObjectPtr mBody;
 
     void read(NIFStream* nif) override;
+
     void post(Reader& nif) override {
         NiCollisionObject::post(nif);
         mBody.post(nif);

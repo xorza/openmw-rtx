@@ -23,6 +23,7 @@ public:
         , mShape(shape) {}
 
     const std::shared_ptr<const Resource::BulletShapeInstance>& getInstance() const { return mInstance; }
+
     const btCollisionShape& getShape() const { return mShape; }
 
 private:

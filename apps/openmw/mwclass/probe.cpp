@@ -43,6 +43,7 @@ VFS::Path::NormalizedView Probe::getModel(const MWWorld::ConstPtr& ptr) const {
 std::string_view Probe::getName(const MWWorld::ConstPtr& ptr) const {
     return getNameOrId<ESM::Probe>(ptr);
 }
+
 std::unique_ptr<MWWorld::Action> Probe::activate(const MWWorld::Ptr& ptr, const MWWorld::Ptr& actor) const {
     return defaultItemActivate(ptr, actor);
 }

@@ -33,6 +33,7 @@ struct NightDayModes
     constexpr bool has(NightDayMode mode) const { return (mBits & only(mode).mBits) != 0; }
 
     constexpr bool isEvery() const { return mBits == sEvery; }
+
     constexpr bool isNone() const { return mBits == 0; }
 
     constexpr NightDayModes operator|(NightDayModes other) const {

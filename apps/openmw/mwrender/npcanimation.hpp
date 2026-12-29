@@ -62,6 +62,7 @@ private:
         Type_Werewolf,
         Type_Vampire
     };
+
     NpcType mNpcType;
 
     std::int32_t mPartslots[ESM::PRT_Count]{}; // Each part slot is taken by clothing, armor, or is empty
@@ -160,10 +161,13 @@ public:
     void setPitchFactor(float factor) override { mPitchFactor = factor; }
 
     bool getWeaponsShown() const override { return mShowWeapons; }
+
     void showWeapons(bool showWeapon) override;
 
     bool updateCarriedLeftVisible(ESM::RefId weaptype) const override;
+
     bool getCarriedLeftShown() const override { return mShowCarriedLeft; }
+
     void showCarriedLeft(bool show) override;
 
     void attachArrow() override;

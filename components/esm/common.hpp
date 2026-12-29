@@ -6,6 +6,7 @@
 namespace ESM
 {
 #pragma pack(push, 1)
+
 union ESMVersion
 {
     float f;
@@ -17,6 +18,7 @@ union TypeId
     std::uint32_t value;
     char name[4]; // record type in ascii
 };
+
 #pragma pack(pop)
 
 enum ESMVersions

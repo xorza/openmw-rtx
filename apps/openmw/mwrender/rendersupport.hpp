@@ -55,6 +55,7 @@ public:
     std::string_view declinedMode(RenderMode mode) const;
 
     std::span<const SettingSupport> getSettings() const { return mSettings; }
+
     std::span<const ModeSupport> getModes() const { return mModes; }
 
 private:

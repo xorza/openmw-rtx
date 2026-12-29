@@ -82,6 +82,7 @@ TEST(RtxSwapchainTest, eachVerticalSyncAsksForItsModeAndFallsBackToFifo) {
         { { VK_PRESENT_MODE_MAILBOX_KHR, VK_PRESENT_MODE_FIFO_RELAXED_KHR, VK_PRESENT_MODE_FIFO_KHR }, VerticalSync::On,
             VK_PRESENT_MODE_FIFO_KHR },
     };
+
     for (const auto& row : table) {
         EXPECT_EQ(presentModeFor(row.mOffered, row.mAsked), row.mChosen)
             << static_cast<std::int32_t>(row.mAsked) << " of " << row.mOffered.size();

@@ -86,6 +86,7 @@ struct RecordType
     // Hands back the record it was given, which its callers hold.
     // NOLINTNEXTLINE(bugprone-return-const-ref-from-parameter)
     static const Record& asRecord(const T& rec) { return rec; }
+
     static Record& asRecord(T& rec) { return rec; }
 };
 
@@ -96,6 +97,7 @@ struct RecordType<MutableRecord<T>>
     constexpr static bool isMutable = true;
 
     static const Record& asRecord(const MutableRecord<T>& rec) { return rec.find(); }
+
     static Record& asRecord(MutableRecord<T>& rec) { return rec.find(); }
 };
 

@@ -231,6 +231,7 @@ public:
     ) const override {
         return true;
     }
+
     bool isOperationPermissibleForObjectImplementation(
         const SceneUtil::Optimizer* optimizer,
         const osg::Node* node,
@@ -380,6 +381,7 @@ public:
             }
         }
     }
+
     osg::Drawable* operator()(const osg::Drawable* drawable) const override {
         if (!(drawable->getNodeMask() & mCopyMask)) {
             return nullptr;
@@ -409,6 +411,7 @@ public:
             return const_cast<osg::Drawable*>(drawable);
         }
     }
+
     osg::Callback* operator()(const osg::Callback* callback) const override { return nullptr; }
 };
 
@@ -422,6 +425,7 @@ public:
     }
 
     typedef std::unordered_map<osg::StateSet*, std::uint32_t> StateSetCounter;
+
     struct Result
     {
         StateSetCounter mStateSetCounter;
@@ -456,6 +460,7 @@ public:
 
         traverse(node);
     }
+
     void apply(osg::Geometry& geom) override {
         if (osg::Array* array = geom.getVertexArray()) {
             mResult.mNumVerts += array->getNumElements();
@@ -464,17 +469,20 @@ public:
         ++mResult.mStateSetCounter[mCurrentStateSet];
         ++mGlobalStateSetCounter[mCurrentStateSet];
     }
+
     Result retrieveResult() {
         Result result = mResult;
         mResult = Result();
         mCurrentStateSet = nullptr;
         return result;
     }
+
     void addInstance(const Result& result) {
         for (auto pair : result.mStateSetCounter) {
             mGlobalStateSetCounter[pair.first] += pair.second;
         }
     }
+
     float getMergeBenefit(const Result& result) {
         if (result.mStateSetCounter.empty()) {
             return 1;
@@ -498,6 +506,7 @@ class DebugVisitor : public osg::NodeVisitor
 public:
     DebugVisitor()
         : osg::NodeVisitor(TRAVERSE_ALL_CHILDREN) {}
+
     void apply(osg::Drawable& node) override {
         osg::ref_ptr<SceneUtil::Material> m(new SceneUtil::Material);
         osg::Vec4f color(Misc::Rng::rollProbability(), Misc::Rng::rollProbability(), Misc::Rng::rollProbability(), 0.f);
@@ -520,7 +529,9 @@ public:
     explicit AddRefnumMarkerVisitor(ESM::RefNum refnum)
         : osg::NodeVisitor(TRAVERSE_ALL_CHILDREN)
         , mRefnum(refnum) {}
+
     ESM::RefNum mRefnum;
+
     void apply(osg::Geometry& node) override {
         RefnumMarker marker;
         marker.mRefnum = mRefnum;
@@ -611,6 +622,7 @@ struct RefMap
     std::map<ESM::RefNum, PagedCellRef> mRefs;
 
     void assign(const ESM::RefNum& refNum, const PagedCellRef& ref) { mRefs.insert_or_assign(refNum, ref); }
+
     void erase(const ESM::RefNum& refNum) { mRefs.erase(refNum); }
 };
 
@@ -811,12 +823,14 @@ osg::ref_ptr<osg::Node> ObjectPaging::createChunk(
     const osg::Vec2i ceilMaxBound(
         static_cast<std::int32_t>(std::ceil(maxBound.x())), static_cast<std::int32_t>(std::ceil(maxBound.y()))
     );
+
     struct InstanceList
     {
         std::vector<const PagedCellRef*> mInstances;
         AnalyzeVisitor::Result mAnalyzeResult;
         bool mNeedCompile = false;
     };
+
     typedef std::map<osg::ref_ptr<const osg::Node>, InstanceList> NodeMap;
     NodeMap nodes;
     std::vector<ESM::RefNum> refnums;
@@ -1261,6 +1275,7 @@ struct GetRefnumsFunctor
 {
     explicit GetRefnumsFunctor(std::vector<ESM::RefNum>& output)
         : mOutput(output) {}
+
     void operator()(MWRender::ChunkId chunkId, osg::Object* obj) {
         if (!std::get<2>(chunkId)) {
             return;
@@ -1278,6 +1293,7 @@ struct GetRefnumsFunctor
             mOutput.insert(mOutput.end(), refnums->begin(), refnums->end());
         }
     }
+
     osg::Vec4i mActiveGrid;
     std::vector<ESM::RefNum>& mOutput;
 };

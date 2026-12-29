@@ -24,6 +24,7 @@ namespace LuaUtil
 std::string getLuaVersion();
 
 class ScriptsContainer;
+
 struct ScriptId
 {
     ScriptsContainer* mContainer = nullptr;
@@ -39,6 +40,7 @@ struct LuaStateSettings
 };
 
 class LuaState;
+
 class LuaView
 {
     sol::state_view mSol;
@@ -53,6 +55,7 @@ public:
 
     template <class Function>
     friend std::int32_t invokeProtectedCall(lua_State*, Function&&);
+
     // Returns underlying sol::state.
     sol::state_view& sol() { return mSol; }
 
@@ -171,12 +174,15 @@ public:
     // Load internal Lua library. All libraries are loaded in one sandbox and shouldn't be exposed to scripts
     // directly.
     void addInternalLibSearchPath(const std::filesystem::path& path) { mLibSearchPaths.push_back(path); }
+
     sol::function loadInternalLib(std::string_view libName);
     sol::function loadFromVFS(const VFS::Path::Normalized& path);
     sol::environment newInternalLibEnvironment();
 
     std::uint64_t getTotalMemoryUsage() const { return mSol.memory_used(); }
+
     std::uint64_t getSmallAllocMemoryUsage() const { return mSmallAllocMemoryUsage; }
+
     std::uint64_t getMemoryUsageByScriptIndex(std::uint32_t id) const {
         return id < mMemoryUsage.size() ? static_cast<std::uint64_t>(mMemoryUsage[id]) : 0;
     }
@@ -189,6 +195,7 @@ public:
 
     // Note: Lua profiler can not be re-enabled after disabling.
     static void disableProfiler() { sProfilerEnabled = false; }
+
     static bool isProfilerEnabled() { return sProfilerEnabled; }
 
     static sol::protected_function_result throwIfError(sol::protected_function_result&&);
@@ -355,9 +362,11 @@ T getValueOrDefault(const sol::object& obj, const T& defaultValue) {
 // Needed to forbid any changes in common resources that can be accessed from different sandboxes.
 // `strictIndex = true` replaces default `__index` with a strict version that throws an error if key is not found.
 sol::table makeReadOnly(const sol::table&, bool strictIndex = false);
+
 inline sol::table makeStrictReadOnly(const sol::table& tbl) {
     return makeReadOnly(tbl, true);
 }
+
 sol::table getMutableFromReadOnly(const sol::userdata&);
 
 template <class T>

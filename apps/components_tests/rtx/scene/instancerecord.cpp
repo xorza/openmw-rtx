@@ -361,6 +361,7 @@ TEST(RtxInstanceRecordTest, aRowIsLaidAboutTheCornerNearestItsOwnPlace) {
         InstanceRecord mMade;
         InstanceRecord mMoved;
     };
+
     const auto rowsAt = [&](const osg::Vec3d& shift) {
         SceneIdentities identities;
         SceneDesc scene(identities);

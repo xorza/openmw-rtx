@@ -288,6 +288,7 @@ static bool operator==(const btCollisionShape& lhs, const btCollisionShape& rhs)
     }
     return false;
 }
+
 // NOLINTEND(misc-use-anonymous-namespace)
 
 namespace

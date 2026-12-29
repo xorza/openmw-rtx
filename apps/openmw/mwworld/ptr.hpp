@@ -146,6 +146,7 @@ public:
     // NOLINTNEXTLINE(google-explicit-constructor)
     ConstPtr(const Ptr& ptr)
         : PtrBase(ptr.mRef, ptr.mCell, ptr.mContainerStore) {}
+
     // NOLINTNEXTLINE(google-explicit-constructor)
     ConstPtr(const LiveCellRefBase* liveCellRef = nullptr, const CellStoreType* cell = nullptr)
         : PtrBase(liveCellRef, cell, nullptr) {}
@@ -160,10 +161,13 @@ public:
     using Id = ESM::FormId;
 
     SafePtr() = default;
+
     explicit SafePtr(Id id)
         : mId(id) {}
+
     explicit SafePtr(const Ptr& ptr);
     virtual ~SafePtr() = default;
+
     Id id() const { return mId; }
 
     std::string toString() const;

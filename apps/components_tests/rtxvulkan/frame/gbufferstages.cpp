@@ -21,12 +21,14 @@ TEST(RtxGBufferStagesTest, aLandingKeepsBothCoordinatesAndItsDrawInOneWord) {
     constexpr std::uint32_t last = sLargestFrameSide - 1;
     const std::array pixels{ Shaders::uvec2(0, 0), Shaders::uvec2(last, 0), Shaders::uvec2(0, last),
         Shaders::uvec2(291, 1110), Shaders::uvec2(last, last) };
+
     struct Draw
     {
         std::uint32_t mKind;
         std::uint32_t mBits;
         bool mStoredWeight;
     };
+
     for (const Draw draw :
         { Draw{ Shaders::LANDING_DIFFUSE, 0, false }, Draw{ Shaders::LANDING_SHEET, 0x40000000u, false },
             Draw{ Shaders::LANDING_WEIGHTED_DIFFUSE, 0x80000000u, true },

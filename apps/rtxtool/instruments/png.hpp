@@ -49,7 +49,9 @@ public:
     PngImage(std::uint32_t width, std::uint32_t height, std::vector<std::uint16_t> samples);
 
     std::uint32_t getWidth() const { return mWidth; }
+
     std::uint32_t getHeight() const { return mHeight; }
+
     std::span<const std::uint16_t> getSamples() const { return mSamples; }
 
     /// The samples to write over, never more or fewer of them.

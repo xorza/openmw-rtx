@@ -136,6 +136,7 @@ struct Npc
     };
 
 #pragma pack(push, 1)
+
     struct SkillValues
     {
         std::uint8_t mArmorer;

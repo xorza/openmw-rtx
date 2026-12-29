@@ -36,6 +36,7 @@
 namespace ESM4
 {
 #pragma pack(push, 1)
+
 union EFI_Label
 {
     std::uint32_t value;
@@ -52,5 +53,6 @@ struct ScriptEffect
     std::uint8_t unknown2;
     std::uint8_t unknown3;
 };
+
 #pragma pack(pop)
 } // namespace ESM4

@@ -48,12 +48,14 @@ namespace
 struct BoolScopeGuard
 {
     bool& mValue;
+
     explicit BoolScopeGuard(bool& value)
         : mValue(value) {
         mValue = true;
     }
 
     ~BoolScopeGuard() { mValue = false; }
+
     BoolScopeGuard(const BoolScopeGuard&) = delete;
     BoolScopeGuard& operator=(const BoolScopeGuard&) = delete;
 };

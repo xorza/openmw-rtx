@@ -47,6 +47,7 @@ void SoundGenerator::load(ESMReader& esm, bool& isDeleted) {
         esm.fail("Missing DATA subrecord");
     }
 }
+
 void SoundGenerator::save(ESMWriter& esm, bool isDeleted) const {
     esm.writeHNCRefId("NAME", mId);
 

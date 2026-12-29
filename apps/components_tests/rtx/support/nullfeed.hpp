@@ -47,6 +47,7 @@ public:
 
     /// Every request of this texture takes room, which the feed has while `hasRoom` says so.
     void takesRoom(TextureIndex texture) { mRoomy.push_back(texture); }
+
     void setRoom(bool hasRoom) { mHasRoom = hasRoom; }
 
     std::span<const FeedRequest> getAsked() const { return mAllAsked; }

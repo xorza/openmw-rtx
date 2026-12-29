@@ -22,11 +22,14 @@ VkDeviceSize grownBy(const GrowableBuffer::Growth& growth, const VkDeviceSize he
         VkDeviceSize mNeeded;
 
         VkDeviceSize operator()(GrowableBuffer::Doubling) const { return std::max(mNeeded, 2 * mHeld); }
+
         VkDeviceSize operator()(GrowableBuffer::Exact) const { return mNeeded; }
+
         VkDeviceSize operator()(const GrowableBuffer::Within within) const {
             return grownWithin(mHeld, mNeeded, within.mRoom);
         }
     };
+
     return std::visit(Rule{ .mHeld = held, .mNeeded = needed }, growth);
 }
 } // namespace

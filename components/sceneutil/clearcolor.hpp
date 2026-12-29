@@ -12,6 +12,7 @@ class ClearColor : public osg::StateAttribute
 public:
     ClearColor()
         : mMask(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT) {}
+
     ClearColor(const osg::Vec4f& color, GLbitfield mask)
         : mColor(color)
         , mMask(mask) {}

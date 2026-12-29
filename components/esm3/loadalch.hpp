@@ -37,6 +37,7 @@ struct Potion
         std::int32_t mValue;
         std::int32_t mFlags;
     };
+
     ALDTstruct mData{};
 
     std::uint32_t mRecordFlags{};

@@ -56,6 +56,7 @@ class Manager;
 namespace ESM4
 {
 #pragma pack(push, 1)
+
 // NOTE: the label field of a group is not reliable (http://www.uesp.net/wiki/Tes4Mod:Mod_File_Format)
 union GroupLabel
 {
@@ -100,6 +101,7 @@ struct SubRecordHeader
     std::uint32_t typeId;
     std::uint16_t dataSize;
 };
+
 #pragma pack(pop)
 
 //                                                   bytes read from group, updated by
@@ -222,8 +224,11 @@ public:
     const std::vector<ESM::MasterData>& getGameFiles() const { return mHeader.mMaster; }
 
     inline std::int32_t getRecordCount() const { return mHeader.mData.records; }
+
     inline std::string getAuthor() const { return mHeader.mAuthor; }
+
     inline std::int32_t getFormat() const { return 0; } // prob. not relevant for ESM4
+
     inline std::string getDesc() const { return mHeader.mDesc; }
 
     inline std::filesystem::path getFileName() const { return mCtx.filename; } // not used
@@ -232,6 +237,7 @@ public:
 
     // Methods added for updating loading progress bars
     inline std::size_t getFileSize() const { return mFileSize; }
+
     inline std::size_t getFileOffset() const {
         return static_cast<std::size_t>(mSavedStream ? mSavedStream->tellg() : mStream->tellg());
     }
@@ -265,10 +271,13 @@ public:
     void setRecHeaderSize(const std::size_t size);
 
     inline std::uint32_t esmVersion() const { return mHeader.mData.version.ui; }
+
     inline float esmVersionF() const { return mHeader.mData.version.f; }
+
     inline std::uint32_t numRecords() const { return static_cast<std::uint32_t>(mHeader.mData.records); }
 
     inline bool hasFormVersion() const { return mCtx.recHeaderSize == sizeof(RecordHeader); }
+
     inline std::uint32_t formVersion() const { return mCtx.recordHeader.record.version; }
 
     // The form version in the file's header record, if any
@@ -276,6 +285,7 @@ public:
 
     // Override the auto-detected game format
     inline void setGameFormat(ESM::GameFormat newFormat) { mGameFormat = newFormat; }
+
     inline ESM::GameFormat gameFormat() const { return mGameFormat; }
 
     void buildLStringIndex();
@@ -291,6 +301,7 @@ public:
     // The object setting up this reader needs to supply the file's load order index
     // so that the formId's in this file can be adjusted with the file (i.e. mod) index.
     void setModIndex(std::uint32_t index) { mCtx.modIndex = index; }
+
     void updateModIndices(const std::map<std::string, std::int32_t>& fileToModIndex);
 
     // Maybe should throw an exception if called when not valid?
@@ -377,6 +388,7 @@ public:
 
     // Note: uses the string size from the subrecord header rather than checking null termination
     bool getZString(std::string& str) { return getStringImpl(str, mCtx.subRecordHeader.dataSize, *mStream, true); }
+
     bool getString(std::string& str) { return getStringImpl(str, mCtx.subRecordHeader.dataSize, *mStream); }
 
     bool getZString(ESM::Path& path) {

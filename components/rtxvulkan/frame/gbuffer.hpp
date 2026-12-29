@@ -165,6 +165,7 @@ public:
     /// fields is a column wider at an odd width (`Shaders::storedWidth`), and kept whole by every
     /// `ChannelKeeping`, since one it keeps to a texel is a texel wide.
     std::uint32_t getWidth() const { return get(Channel::Backdrop).getWidth(); }
+
     std::uint32_t getHeight() const { return get(Channel::Backdrop).getHeight(); }
 
     /// Starts a frame's channels, each written whole before it is read: lays them out where no frame has,
@@ -202,6 +203,7 @@ public:
 
     /// The lists this frame reads, and the ones it writes.
     const Buffer& getLampLists() const { return mLampLists[mLampListsNow ^ 1u]; }
+
     const Buffer& getLampListsOut() const { return mLampLists[mLampListsNow]; }
 
     /// Orders a stage's writes against the next stage, which reads what it wrote and adds to

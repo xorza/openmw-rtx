@@ -31,6 +31,7 @@ public:
     EmbeddedImage(const EmbeddedImage& copy, const osg::CopyOp& copyop = osg::CopyOp::SHALLOW_COPY)
         : osg::Object(copy, copyop)
         , mKey(copy.mKey) {}
+
     ~EmbeddedImage() override = default;
     EmbeddedImage& operator=(const EmbeddedImage&) = delete;
 

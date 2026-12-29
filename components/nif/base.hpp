@@ -17,6 +17,7 @@ struct Extra : public Record
     std::uint32_t mRecordSize{ 0u };
 
     void read(NIFStream* nif) override;
+
     void post(Reader& nif) override { mNext.post(nif); }
 };
 
@@ -53,7 +54,9 @@ struct NiTimeController : public Record
     void post(Reader& nif) override;
 
     bool isActive() const { return mFlags & Flag_Active; }
+
     bool isManagerControlled() const { return mManagerControlled; }
+
     ExtrapolationMode extrapolationMode() const { return static_cast<ExtrapolationMode>(mFlags & Mask); }
 };
 

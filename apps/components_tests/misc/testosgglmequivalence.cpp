@@ -40,8 +40,11 @@ struct Random
     float scalar(float min = -100, float max = 100) {
         return std::uniform_real_distribution<float>(min, max)(mGenerator);
     }
+
     osg::Vec2f vec2() { return { scalar(), scalar() }; }
+
     osg::Vec3f vec3() { return { scalar(), scalar(), scalar() }; }
+
     osg::Vec3f unit3() {
         osg::Vec3f v;
         do {
@@ -50,6 +53,7 @@ struct Random
         v.normalize();
         return v;
     }
+
     osg::Quat quat() { return osg::Quat(scalar(-10, 10), unit3()); }
 };
 

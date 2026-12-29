@@ -44,6 +44,7 @@ class Reader;
 class Writer;
 
 #pragma pack(push, 1)
+
 struct QuestData
 {
     std::uint8_t flags; // Quest_Flags
@@ -51,6 +52,7 @@ struct QuestData
     std::uint16_t padding; // FO3
     float questDelay; // FO3
 };
+
 #pragma pack(pop)
 
 struct Quest

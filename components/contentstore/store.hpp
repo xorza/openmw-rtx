@@ -134,6 +134,7 @@ public:
 
     /// Where segment `segment` starts and ends in the payload; the payload's length is the last's end.
     std::uint64_t startOf(std::uint32_t segment) const { return segment == 0 ? 0 : mEnds[segment - 1]; }
+
     std::uint64_t endOf(std::uint32_t segment) const { return mEnds[segment]; }
 
 private:

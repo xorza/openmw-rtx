@@ -22,6 +22,7 @@ public:
     void setInventoryAllowed(bool allowed);
 
     void onClose() override;
+
     void onResChange(std::int32_t, std::int32_t) override { center(); }
 
     std::string_view getWindowIdForLua() const override { return "Scroll"; }

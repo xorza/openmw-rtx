@@ -25,6 +25,7 @@ public:
     void init(ESM::LuaScriptsCfg, bool);
 
     std::size_t size() const { return mScripts.size(); }
+
     const ESM::LuaScriptCfg& operator[](std::size_t id) const { return mScripts[id]; }
 
     std::optional<std::int32_t> findId(VFS::Path::NormalizedView path) const;
@@ -35,9 +36,13 @@ public:
     }
 
     ScriptIdsWithInitializationData getMenuConf() const { return getConfByFlag(ESM::LuaScriptCfg::sMenu); }
+
     ScriptIdsWithInitializationData getGlobalConf() const { return getConfByFlag(ESM::LuaScriptCfg::sGlobal); }
+
     ScriptIdsWithInitializationData getPlayerConf() const { return getConfByFlag(ESM::LuaScriptCfg::sPlayer); }
+
     ScriptIdsWithInitializationData getLoadConf() const { return getConfByFlag(ESM::LuaScriptCfg::sLoad); }
+
     ScriptIdsWithInitializationData getLocalConf(
         std::uint32_t type,
         const ESM::RefId& recordId,
@@ -59,6 +64,7 @@ private:
         bool mAttach;
         std::string_view mInitializationData;
     };
+
     std::map<std::uint32_t, std::vector<std::int32_t>> mScriptsPerType;
     std::map<ESM::RefId, std::vector<DetailedConf>, std::less<>> mScriptsPerRecordId;
     std::map<ESM::RefNum, std::vector<DetailedConf>> mScriptsPerRefNum;

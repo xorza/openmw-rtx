@@ -260,6 +260,7 @@ constexpr bool everyPassInBindingOrder() {
     }
     return true;
 }
+
 static_assert(everyPassInBindingOrder(), "a pass's bindings out of binding order");
 
 constexpr bool everyPassHasAModule() {
@@ -270,6 +271,7 @@ constexpr bool everyPassHasAModule() {
     }
     return true;
 }
+
 static_assert(everyPassHasAModule(), "a pass `Pass` names and `sPassSpecs` leaves out");
 
 PipelineLayout makeLayout(const Device& device, const PassSpec& pass) {

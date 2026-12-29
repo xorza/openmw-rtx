@@ -215,6 +215,7 @@ TEST_F(SettingsVectorDefaultsTest, defaultActorPathfindHalfExtentsShouldBeSaniti
     const float above0 = std::nextafter(0.0f, std::numeric_limits<float>::max());
     EXPECT_EQ(components(values.mGame.mDefaultActorPathfindHalfExtents.get()), (std::array{ above0, 10.0f, above0 }));
 }
+
 // The stereo view fov settings clamp to [-pi, pi] in float.
 TEST_F(SettingsVectorDefaultsTest, stereoViewFovShouldClampToPi) {
     Manager::mUserSettings[std::make_pair("Stereo View", "left eye fov left")] = "-4";

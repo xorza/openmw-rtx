@@ -113,8 +113,10 @@ private:
     struct DetailHash
     {
         using is_transparent = void;
+
         std::size_t operator()(std::string_view detail) const noexcept { return std::hash<std::string_view>{}(detail); }
     };
+
     using DetailIndex = std::unordered_map<std::string, std::uint32_t, DetailHash, std::equal_to<>>;
 
     Expectations mExpected;
@@ -194,6 +196,7 @@ struct FindingCounts
 
     bool operator==(const FindingCounts& other) const = default;
 };
+
 FindingCounts countFindings(const FindingTable& table);
 
 /// The counts as a line of the run's record (`recordHeaderLine`), `{"findings": …}`: what a tour's driver reads,

@@ -36,6 +36,7 @@ class BookTextParser
 {
 public:
     typedef std::map<std::string, std::string> Attributes;
+
     enum Events
     {
         Event_None = -2,
@@ -90,14 +91,21 @@ public:
         , mIgnoreLeadingEmptyLines(false) {}
 
     std::int32_t getStartTop() const { return mStartTop; }
+
     std::int32_t getCurrentTop() const { return mCurrentTop; }
+
     std::int32_t getPageWidth() const { return mPageWidth; }
+
     std::int32_t getPageHeight() const { return mPageHeight; }
+
     bool getIgnoreLeadingEmptyLines() const { return mIgnoreLeadingEmptyLines; }
+
     Pages getPages() const { return mPages; }
 
     void setStartTop(std::int32_t top) { mStartTop = top; }
+
     void setCurrentTop(std::int32_t top) { mCurrentTop = top; }
+
     void setIgnoreLeadingEmptyLines(bool ignore) { mIgnoreLeadingEmptyLines = ignore; }
 
     Paginator& operator<<(const Page& page) {

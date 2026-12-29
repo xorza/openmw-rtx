@@ -10,6 +10,7 @@ namespace boost
 {
 class any;
 }
+
 // NOLINTEND(readability-identifier-naming)
 
 namespace Fallback

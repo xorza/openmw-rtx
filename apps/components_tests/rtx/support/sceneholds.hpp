@@ -46,14 +46,18 @@ public:
 
     /// One hold more on each, answering the row, as a walk's identity takes one.
     MeshIndex mesh(MeshIndex mesh) { return take(mMeshes, mScene.holdMesh(mesh, HoldTier::Shown)); }
+
     MaterialIndex material(MaterialIndex material) {
         return take(mMaterials, mScene.holdMaterial(material, HoldTier::Shown));
     }
+
     TextureIndex texture(TextureIndex texture) { return take(mTextures, mScene.holdTexture(texture, HoldTier::Shown)); }
 
     /// Gives back the hold this took on a row, as its holder letting go would.
     void dropMesh(MeshIndex mesh) { give(mMeshes, mesh); }
+
     void dropMaterial(MaterialIndex material) { give(mMaterials, material); }
+
     void dropTexture(TextureIndex texture) { give(mTextures, texture); }
 
 private:

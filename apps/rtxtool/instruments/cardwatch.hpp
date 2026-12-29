@@ -105,9 +105,13 @@ struct UnreadCard
     std::string_view mWhy;
 
     GpuClock readClock() const { return GpuClock{}; }
+
     std::string_view describeUnsampled() const { return mWhy; }
+
     bool hasSamples() const { return false; }
+
     void readSamples(std::vector<CardSample>& into) const { into.clear(); }
+
     void nameProcess(std::uint32_t /*pid*/, std::string& into) const { into.clear(); }
 };
 

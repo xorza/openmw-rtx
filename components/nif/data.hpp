@@ -294,6 +294,7 @@ struct NiSkinPartition : public Record
 
         void read(NIFStream* nif);
     };
+
     std::vector<Partition> mPartitions;
 
     std::uint32_t mDataSize{};

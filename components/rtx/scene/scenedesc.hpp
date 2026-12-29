@@ -197,6 +197,7 @@ public:
         mMaterials.ask(mTextures, material, step);
         return MaterialAsk(material, step);
     }
+
     void unask(MaterialAsk&& ask) {
         if (!ask.empty()) {
             mMaterials.unask(mTextures, std::exchange(ask.mMaterial, sNoRow), ask.mStep);
@@ -263,29 +264,41 @@ public:
     /// out is valid until the next `add` into its table and until `clearPlacement`: take it
     /// after the add and never in the same expression as one.
     MeshTable& meshes() { return mMeshes; }
+
     MaterialTable& materials() { return mMaterials; }
+
     TextureTable& textures() { return mTextures; }
+
     PlacementTable& placements() { return mPlacements; }
+
     DeformerTable& deformers() { return mDeformers; }
 
     const MeshTable& meshes() const { return mMeshes; }
+
     const MaterialTable& materials() const { return mMaterials; }
+
     const TextureTable& textures() const { return mTextures; }
+
     const PlacementTable& placements() const { return mPlacements; }
+
     const DeformerTable& deformers() const { return mDeformers; }
 
     std::span<const Light> lights() const { return mLights; }
+
     std::span<const Sprite> sprites() const { return mSprites; }
+
     std::span<const SpriteEmitter> emitters() const { return mEmitters; }
 
     /// What of the content handed to this scene could not be used as it stands.
     Refusals& refusals() { return mRefusals; }
+
     const Refusals& refusals() const { return mRefusals; }
 
     /// What disturbed the water this frame, for the ripple field to press. A frame's list like
     /// the sprites', cleared with the placement: a wake is a fact about a frame and not about
     /// a cell.
     std::span<const RippleImpulse> ripples() const { return mRipples; }
+
     void addRipple(const RippleImpulse& impulse) {
         mTurn.expect(Turn::Open, Turn::Walked);
         mRipples.push_back(impulse);
@@ -401,6 +414,7 @@ private:
             }
             return *this;
         }
+
         ~Identity() = default;
 
         SceneIdentities* mSource;

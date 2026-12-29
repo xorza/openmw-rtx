@@ -149,9 +149,13 @@ public:
         : mDevice(device) {}
 
     ArenaIndex arenaOf(const SlotKind kind) const override { return mDevice.arenaOf(kind); }
+
     std::optional<ContentPrice> priceImage(const ImageShape& shape) const override { return mDevice.priceImage(shape); }
+
     ContentPrice priceStructure(const StructureShape& shape) const override { return mDevice.priceStructure(shape); }
+
     ContentBudget openFrame(DeviceEvents& events) override { return mDevice.openFrame(events); }
+
     DeviceEpoch handOver(
         const SceneSlot slot,
         const SceneDesc& scene,
@@ -160,11 +164,15 @@ public:
         mAtHandOver = mResidency->getLedger().count();
         return mDevice.handOver(slot, scene, ops);
     }
+
     DeviceEpoch retireEpoch() const override { return mRetireAt.value_or(mDevice.retireEpoch()); }
+
     void awaitBlocks() override { mDevice.awaitBlocks(); }
+
     void acquireBlock(const BlockIndex block, const ArenaIndex arena, const std::uint64_t bytes) override {
         mDevice.acquireBlock(block, arena, bytes);
     }
+
     void releaseBlock(const BlockIndex block) override { mDevice.releaseBlock(block); }
 
     const Residency* mResidency = nullptr;
@@ -567,6 +575,7 @@ TEST(RtxResidencyTest, aWantThatFellLowersNothingWhileThereIsRoom) {
         std::uint64_t mAgain = 0;
         std::uint64_t mCopied = 0;
     };
+
     const auto workOver = [&](const std::uint32_t frames) {
         Work work;
         for (std::uint32_t frame = 0; frame < frames; ++frame) {
@@ -740,6 +749,7 @@ TEST(RtxResidencyTest, anUploadComesAgainForALevelItsTenantHad) {
         std::uint64_t mBytes = 0;
         std::uint64_t mAgain = 0;
     };
+
     const auto uploadsOver = [&](const std::uint32_t frames) {
         Uploads uploads;
         for (std::uint32_t frame = 0; frame < frames; ++frame) {
@@ -1750,12 +1760,14 @@ TEST(RtxResidencyTest, aCapThatFallsOnAFullArenaLowersThroughAChunkInTransit) {
 /// the lowering's want stands. Nothing wanted, nothing is asked.
 TEST(RtxArenaBlocksTest, theTransitChunkIsHeldToTheCapForWhatTakesMemoryAlone) {
     using Use = ArenaBlocks::RoomUse;
+
     struct Case
     {
         std::vector<Use> mWanted;
         std::uint64_t mCapBytes;
         std::uint32_t mAsked;
     };
+
     const std::array<Case, 6> cases{ {
         { .mWanted = { Use::Takes }, .mCapBytes = sChunk, .mAsked = 0 },
         { .mWanted = { Use::Takes }, .mCapBytes = 2 * sChunk, .mAsked = 1 },

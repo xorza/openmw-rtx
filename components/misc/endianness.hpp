@@ -55,6 +55,7 @@ T toLittleEndian(T v) {
     swapEndiannessInplaceIf<IS_BIG_ENDIAN>(v);
     return v;
 }
+
 template <typename T>
 T fromLittleEndian(T v) {
     swapEndiannessInplaceIf<IS_BIG_ENDIAN>(v);
@@ -66,6 +67,7 @@ T toBigEndian(T v) {
     swapEndiannessInplaceIf<IS_LITTLE_ENDIAN>(v);
     return v;
 }
+
 template <typename T>
 T fromBigEndian(T v) {
     swapEndiannessInplaceIf<IS_LITTLE_ENDIAN>(v);

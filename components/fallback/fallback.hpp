@@ -20,7 +20,9 @@ public:
     static void init(const std::map<std::string, std::string>& fallback);
 
     static const std::map<std::string, std::int32_t, std::less<>>& getIntFallbackMap() { return mIntFallbackMap; }
+
     static const std::map<std::string, float, std::less<>>& getFloatFallbackMap() { return mFloatFallbackMap; }
+
     static const std::map<std::string, std::string, std::less<>>& getNonNumericFallbackMap() {
         return mNonNumericFallbackMap;
     }

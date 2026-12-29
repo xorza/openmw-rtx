@@ -33,7 +33,9 @@ public:
         , mFilter(filter) {}
 
     void apply(osg::MatrixTransform& node) override { traverse(node); }
+
     void apply(osg::Node& node) override { traverse(node); }
+
     void apply(osg::Group& node) override { traverse(node); }
 
     void apply(osg::Drawable& drawable) override {

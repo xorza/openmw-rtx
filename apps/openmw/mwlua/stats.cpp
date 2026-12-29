@@ -684,42 +684,52 @@ template <>
 struct is_automagical<MWLua::SkillIncreasesForAttributeStats> : std::false_type
 {
 };
+
 template <>
 struct is_automagical<MWLua::SkillIncreasesForSpecializationStats> : std::false_type
 {
 };
+
 template <>
 struct is_automagical<MWLua::LevelStat> : std::false_type
 {
 };
+
 template <>
 struct is_automagical<MWLua::DynamicStat> : std::false_type
 {
 };
+
 template <>
 struct is_automagical<MWLua::AttributeStat> : std::false_type
 {
 };
+
 template <>
 struct is_automagical<MWLua::SkillStat> : std::false_type
 {
 };
+
 template <>
 struct is_automagical<ESM::Attribute> : std::false_type
 {
 };
+
 template <>
 struct is_automagical<ESM::Skill> : std::false_type
 {
 };
+
 template <>
 struct is_automagical<ESM::MagicSchool> : std::false_type
 {
 };
+
 template <>
 struct is_automagical<MWLua::AIStat> : std::false_type
 {
 };
+
 template <>
 struct is_automagical<MutableMagicSchool> : std::false_type
 {

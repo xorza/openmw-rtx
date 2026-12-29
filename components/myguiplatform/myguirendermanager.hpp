@@ -78,6 +78,7 @@ public:
     osg::Camera& getCamera() { return *mGuiRoot; }
 
     static RenderManager& getInstance() { return *getInstancePtr(); }
+
     static RenderManager* getInstancePtr() {
         return static_cast<RenderManager*>(MyGUI::RenderManager::getInstancePtr());
     }

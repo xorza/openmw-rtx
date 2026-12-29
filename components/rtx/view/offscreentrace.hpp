@@ -130,7 +130,9 @@ public:
     /// How the picture is projected, as it was asked for, and where it is taken from, as
     /// `setView` last said: what says which piece of the world a tile is a picture of.
     const SceneUtil::Framing& getFraming() const { return mRequest.mFraming; }
+
     const osg::Matrixd& getView() const { return mView; }
+
     std::uint32_t getHeight() const { return mRequest.mHeight; }
 
     /// The mirror of the subject, or null for a picture of the world — which has no scene of its

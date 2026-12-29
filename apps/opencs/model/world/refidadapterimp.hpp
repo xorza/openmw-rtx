@@ -47,6 +47,7 @@ struct MagicEffect;
 namespace CSMWorld
 {
 class RefIdColumn;
+
 struct BaseColumns
 {
     const RefIdColumn* mId;
@@ -488,6 +489,7 @@ public:
     explicit IngredEffectRefIdAdapter(const IdCollection<ESM::MagicEffect>& magicEffects)
         : mType(UniversalId::Type_Ingredient)
         , mMagicEffects(magicEffects) {}
+
     IngredEffectRefIdAdapter(const IngredEffectRefIdAdapter&) = delete;
     IngredEffectRefIdAdapter& operator=(const IngredEffectRefIdAdapter&) = delete;
     ~IngredEffectRefIdAdapter() override = default;
@@ -1499,6 +1501,7 @@ class EffectsRefIdAdapter : public EffectsListAdapter<ESXRecordT>, public Nested
 public:
     EffectsRefIdAdapter(const EffectsRefIdAdapter&) = delete;
     EffectsRefIdAdapter& operator=(const EffectsRefIdAdapter&) = delete;
+
     EffectsRefIdAdapter(UniversalId::Type type, const IdCollection<ESM::MagicEffect>& magicEffects)
         : EffectsListAdapter<ESXRecordT>(magicEffects)
         , mType(type) {}
@@ -1592,6 +1595,7 @@ class NestedInventoryRefIdAdapter : public NestedRefIdAdapterBase
 public:
     NestedInventoryRefIdAdapter(const NestedInventoryRefIdAdapter&) = delete;
     NestedInventoryRefIdAdapter& operator=(const NestedInventoryRefIdAdapter&) = delete;
+
     explicit NestedInventoryRefIdAdapter(UniversalId::Type type)
         : mType(type) {}
 
@@ -1746,6 +1750,7 @@ class NestedSpellRefIdAdapter : public NestedRefIdAdapterBase
 public:
     NestedSpellRefIdAdapter(const NestedSpellRefIdAdapter&) = delete;
     NestedSpellRefIdAdapter& operator=(const NestedSpellRefIdAdapter&) = delete;
+
     explicit NestedSpellRefIdAdapter(UniversalId::Type type)
         : mType(type) {}
 
@@ -1890,6 +1895,7 @@ class NestedTravelRefIdAdapter : public NestedRefIdAdapterBase
 public:
     NestedTravelRefIdAdapter(const NestedTravelRefIdAdapter&) = delete;
     NestedTravelRefIdAdapter& operator=(const NestedTravelRefIdAdapter&) = delete;
+
     explicit NestedTravelRefIdAdapter(UniversalId::Type type)
         : mType(type) {}
 
@@ -2075,6 +2081,7 @@ class ActorAiRefIdAdapter : public NestedRefIdAdapterBase
 public:
     ActorAiRefIdAdapter(const ActorAiRefIdAdapter&) = delete;
     ActorAiRefIdAdapter& operator=(const ActorAiRefIdAdapter&) = delete;
+
     explicit ActorAiRefIdAdapter(UniversalId::Type type)
         : mType(type) {}
 
@@ -2467,6 +2474,7 @@ class BodyPartRefIdAdapter : public NestedRefIdAdapterBase
 public:
     BodyPartRefIdAdapter(const BodyPartRefIdAdapter&) = delete;
     BodyPartRefIdAdapter& operator=(const BodyPartRefIdAdapter&) = delete;
+
     explicit BodyPartRefIdAdapter(UniversalId::Type type)
         : mType(type) {}
 
@@ -2695,6 +2703,7 @@ class NestedListLevListRefIdAdapter : public NestedRefIdAdapterBase
 public:
     NestedListLevListRefIdAdapter(const NestedListLevListRefIdAdapter&) = delete;
     NestedListLevListRefIdAdapter& operator=(const NestedListLevListRefIdAdapter&) = delete;
+
     explicit NestedListLevListRefIdAdapter(UniversalId::Type type)
         : mType(type) {}
 
@@ -2852,6 +2861,7 @@ class NestedLevListRefIdAdapter : public NestedRefIdAdapterBase
 public:
     NestedLevListRefIdAdapter(const NestedLevListRefIdAdapter&) = delete;
     NestedLevListRefIdAdapter& operator=(const NestedLevListRefIdAdapter&) = delete;
+
     explicit NestedLevListRefIdAdapter(UniversalId::Type type)
         : mType(type) {}
 

@@ -42,13 +42,19 @@ public:
 
     /// Attach camera to object
     void attachTo(const MWWorld::Ptr& ptr);
+
     MWWorld::Ptr getTrackingPtr() const { return mTrackingPtr; }
 
     void setFocalPointTransitionSpeed(float v) { mFocalPointTransitionSpeedCoef = v; }
+
     float getFocalPointTransitionSpeed() const { return mFocalPointTransitionSpeedCoef; }
+
     void setFocalPointTargetOffset(const osg::Vec2d& v);
+
     osg::Vec2d getFocalPointTargetOffset() const { return mFocalPointTargetOffset; }
+
     void instantTransition();
+
     void showCrosshair(bool v) { mShowCrosshair = v; }
 
     /// Update the view matrix of \a cam
@@ -60,18 +66,26 @@ public:
     void rotateCameraToTrackingPtr();
 
     float getPitch() const { return mPitch; }
+
     float getYaw() const { return mYaw; }
+
     float getRoll() const { return mRoll; }
 
     void setPitch(float angle, bool force = false);
     void setYaw(float angle, bool force = false);
+
     void setRoll(float angle) { mRoll = angle; }
 
     float getExtraPitch() const { return mExtraPitch; }
+
     float getExtraYaw() const { return mExtraYaw; }
+
     float getExtraRoll() const { return mExtraRoll; }
+
     void setExtraPitch(float angle) { mExtraPitch = angle; }
+
     void setExtraYaw(float angle) { mExtraYaw = angle; }
+
     void setExtraRoll(float angle) { mExtraRoll = angle; }
 
     osg::Quat getOrient() const;
@@ -81,6 +95,7 @@ public:
     bool toggleVanityMode(bool enable);
 
     void applyDeferredPreviewRotationToPlayer(float dt);
+
     void disableDeferredPreviewRotation() { mDeferredRotationDisabled = true; }
 
     /// \brief Lowers the camera for sneak.
@@ -91,28 +106,39 @@ public:
     void update(float duration, bool paused = false);
 
     float getCameraDistance() const { return mCameraDistance; }
+
     void setPreferredCameraDistance(float v) { mPreferredCameraDistance = v; }
 
     void setAnimation(NpcAnimation* anim);
 
     osg::Vec3d getTrackedPosition() const { return mTrackedPosition; }
+
     const osg::Vec3d& getPosition() const { return mPosition; }
+
     void setStaticPosition(const osg::Vec3d& pos);
 
     bool isVanityOrPreviewModeEnabled() const { return mMode == Mode::Vanity || mMode == Mode::Preview; }
+
     Mode getMode() const { return mMode; }
+
     std::optional<Mode> getQueuedMode() const { return mQueuedMode; }
+
     void setMode(Mode mode, bool force = true);
 
     void allowCharacterDeferredRotation(bool v) { mDeferredRotationAllowed = v; }
+
     void calculateDeferredRotation();
+
     void setFirstPersonOffset(const osg::Vec3f& v) { mFirstPersonOffset = v; }
+
     osg::Vec3f getFirstPersonOffset() const { return mFirstPersonOffset; }
 
     std::int32_t getCollisionType() const { return mCollisionType; }
+
     void setCollisionType(std::int32_t collisionType) { mCollisionType = collisionType; }
 
     const osg::Matrixf& getViewMatrix() const { return mViewMatrix; }
+
     const osg::Matrixf& getProjectionMatrix() const { return mProjectionMatrix; }
 
 private:

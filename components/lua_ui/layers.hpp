@@ -20,6 +20,7 @@ public:
         , mCachedIndex(index) {}
 
     const std::string& name() const noexcept { return mName; }
+
     glm::vec2 size() {
         MyGUI::ILayer* p = refresh();
         MyGUI::IntSize size = p->getSize();
@@ -53,6 +54,7 @@ private:
         }
         return p;
     }
+
     std::string mName;
     std::size_t mCachedIndex;
 };

@@ -181,6 +181,7 @@ constexpr bool everyDigestedIsNamedOnce() {
     }
     return std::ranges::all_of(named, [](const std::uint32_t count) { return count == 1; });
 }
+
 static_assert(everyDigestedIsNamedOnce(), "a denoiser image the digest takes that no row, or two, name");
 
 constexpr bool inOrder() {

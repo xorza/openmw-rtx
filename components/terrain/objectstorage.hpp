@@ -81,6 +81,7 @@ private:
         bool mErased;
         PagedCellRef mRef;
     };
+
     std::vector<Said> mSaid;
 };
 

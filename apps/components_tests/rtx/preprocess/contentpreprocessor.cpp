@@ -109,6 +109,7 @@ TEST(RtxContentPreprocessorTest, aChainsScratchIsPredictedOffItsHeaderAndGrowsTo
         std::size_t mBand;
         std::size_t mRing;
     };
+
     const std::vector<Case> cases{
         { makeLoose(32, 16), TextureEncoding::Colour, 2732, 1536, 0 },
         { makeLoose(32, 16), TextureEncoding::Normal, 2732, 0, 8064 },
@@ -614,6 +615,7 @@ TEST(RtxContentPreprocessorTest, aStoredShapeThatDoesNotFitItsInputIsRunAgain) {
         std::vector<osg::Vec3f> mNormals;
         std::vector<std::uint32_t> mSources;
     };
+
     const std::vector<Misfit> misfits{
         { "a corner past the vertices", { 0, 1, 8 }, {}, {} },
         { "a triangle cut short", { 0, 1, 2, 0 }, {}, {} },
@@ -932,6 +934,7 @@ TEST(RtxContentPreprocessorTest, aStoredChainThatDoesNotFitItsFileIsRunAgain) {
         /// Where the entry says its segments end, or none for the payload whole.
         std::vector<std::uint64_t> mSegmentEnds{};
     };
+
     const std::vector<Misfit> misfits{
         { "a form's byte alone", ChainForm::Bc7, 0 },
         { "a chain a byte short", ChainForm::Bc7, 111 },

@@ -51,6 +51,7 @@ struct WaterState
     bool mToggled = true;
 
     bool isShown() const { return mEnabled && mToggled; }
+
     bool isUnderwater(const double height) const { return height < double{ mHeight } && isShown(); }
 };
 

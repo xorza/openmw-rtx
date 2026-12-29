@@ -76,6 +76,7 @@ bool CSMWorld::TableMimeData::isReferencable(CSMWorld::ColumnBase::Display type)
         || type == CSMWorld::ColumnBase::Display_Weapon
     );
 }
+
 bool CSMWorld::TableMimeData::isReferencable(CSMWorld::UniversalId::Type type) {
     return (
         type == CSMWorld::UniversalId::Type_Activator || type == CSMWorld::UniversalId::Type_Potion

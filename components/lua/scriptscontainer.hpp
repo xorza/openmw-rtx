@@ -106,6 +106,7 @@ public:
     // `conf` specifies the list of scripts that should be autostarted in this container; the script
     // names themselves are stored in ScriptsConfiguration.
     void setAutoStartConf(ScriptIdsWithInitializationData conf) { mAutoStartScripts = std::move(conf); }
+
     const ScriptIdsWithInitializationData& getAutoStartConf() const { return mAutoStartScripts; }
 
     // Adds package that will be available (via `require`) for all scripts in the container.
@@ -191,7 +192,9 @@ public:
         float mAvgInstructionCount = 0; // averaged number of Lua instructions per frame
         std::int64_t mMemoryUsage = 0; // bytes
     };
+
     void collectStats(std::vector<ScriptStats>& stats) const;
+
     static std::int64_t getInstanceCount() { return sInstanceCount; }
 
     virtual bool isActive() const { return false; }
@@ -276,6 +279,7 @@ private:
         Script(const Script&) = delete;
         Script& operator=(const Script&) = delete;
     };
+
     struct Timer
     {
         double mTime{};
@@ -287,6 +291,7 @@ private:
 
         bool operator<(const Timer& t) const { return mTime > t.mTime; }
     };
+
     using EventHandlerList = std::vector<Handler>;
 
     friend class LuaState;
@@ -325,6 +330,7 @@ private:
     const UserdataSerializer* mSavedDataDeserializer = nullptr;
 
     std::map<std::string, sol::main_object> mAPI;
+
     struct LoadedData
     {
         std::map<std::int32_t, Script> mScripts;
@@ -336,6 +342,7 @@ private:
         std::vector<Timer> mGameTimersQueue;
         std::vector<Timer> mRealTimeTimersQueue;
     };
+
     using UnloadedData = ESM::LuaScripts;
 
     // Unloads the container to free resources held by the shared Lua state. This method serializes the container's

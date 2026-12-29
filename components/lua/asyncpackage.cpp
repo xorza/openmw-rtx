@@ -46,6 +46,7 @@ sol::table Callback::makeMetatable(lua_State* state) {
     callbackMeta["isCallback"] = true;
     return callbackMeta;
 }
+
 sol::table Callback::make(
     const AsyncPackageId& asyncId,
     const sol::main_protected_function& fn,

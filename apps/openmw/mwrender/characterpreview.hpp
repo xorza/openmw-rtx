@@ -59,6 +59,7 @@ public:
 private:
 protected:
     virtual bool renderHeadOnly() { return false; }
+
     void setBlendMode();
     virtual void onSetup();
 
@@ -112,6 +113,7 @@ class RaceSelectionPreview : public CharacterPreview
 
 protected:
     bool renderHeadOnly() override { return true; }
+
     void onSetup() override;
 
 public:

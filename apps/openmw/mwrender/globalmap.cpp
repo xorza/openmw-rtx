@@ -279,6 +279,7 @@ struct Box
         , mTop(top)
         , mRight(right)
         , mBottom(bottom) {}
+
     bool operator==(const Box& other) const {
         return mLeft == other.mLeft && mTop == other.mTop && mRight == other.mRight && mBottom == other.mBottom;
     }

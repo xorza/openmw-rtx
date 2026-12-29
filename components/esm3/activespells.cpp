@@ -40,6 +40,7 @@ bool isSummon(ESM::RefId effectId) {
     };
     return std::find(summonEffects.begin(), summonEffects.end(), effectId) != summonEffects.end();
 }
+
 bool affectsAttribute(ESM::RefId effectId) {
     static const std::array affectsAttributeEffects{
         MagicEffect::DrainAttribute,
@@ -51,6 +52,7 @@ bool affectsAttribute(ESM::RefId effectId) {
     return std::find(affectsAttributeEffects.begin(), affectsAttributeEffects.end(), effectId)
         != affectsAttributeEffects.end();
 }
+
 bool affectsSkill(ESM::RefId effectId) {
     static const std::array affectsSkillEffects{
         MagicEffect::DrainSkill,

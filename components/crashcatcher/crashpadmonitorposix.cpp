@@ -99,7 +99,9 @@ public:
     }
 
     void AddAttachment(const base::FilePath& attachment) override { mHandler.AddAttachment(attachment); }
+
     void RemoveAttachment(const base::FilePath& attachment) override { mHandler.RemoveAttachment(attachment); }
+
     void RequestRetry() override { mHandler.RequestRetry(); }
 
 private:

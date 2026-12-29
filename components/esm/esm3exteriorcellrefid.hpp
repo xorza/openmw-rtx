@@ -25,6 +25,7 @@ public:
     std::string toDebugString() const;
 
     std::int32_t getX() const { return mX; }
+
     std::int32_t getY() const { return mY; }
 
     friend inline constexpr auto tie(const ESM3ExteriorCellRefId& value) noexcept {

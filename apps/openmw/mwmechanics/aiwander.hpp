@@ -15,6 +15,7 @@
 namespace ESM
 {
 struct Cell;
+
 namespace AiSequence
 {
 struct AiWander;
@@ -30,6 +31,7 @@ namespace MWWorld
 {
 class Cell;
 }
+
 namespace MWMechanics
 {
 /// \brief This class holds the variables AiWander needs which are deleted if the package becomes inactive.
@@ -45,6 +47,7 @@ struct AiWanderStorage : AiTemporaryBase
         Wander_MoveNow,
         Wander_Walking
     };
+
     WanderState mState;
 
     bool mIsWanderingManually;

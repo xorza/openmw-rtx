@@ -215,6 +215,7 @@ public:
     std::optional<std::uint8_t> getWant(const TextureIndex slot) const { return rowAt(slot).mAsks.finest(); }
 
     std::span<const TextureIndex> getArrived() const { return mChanges.getArrived(); }
+
     std::span<const TextureIndex> getFreed() const { return mChanges.getFreed(); }
 
     /// How many slots this has ever taken, which is the share of the scene's structure revision
@@ -244,6 +245,7 @@ public:
     /// last `clearArrivals`: drawn neutral, and reported by `handScene` on the hand-over
     /// that met the limit.
     std::uint32_t getRefused() const { return mRefused; }
+
     std::uint32_t getRefusedArrivals() const { return mRefusedArrivals; }
 
     /// The formats of the images the standing slots keep, one count a slot.

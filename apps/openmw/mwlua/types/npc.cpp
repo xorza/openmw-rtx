@@ -46,6 +46,7 @@ std::size_t getValidRanksCount(const ESM::Faction* faction) {
 
     return faction->mRanks.size();
 }
+
 ESM::NPC tableToNPC(const sol::table& rec) {
     ESM::NPC npc;
 

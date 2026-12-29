@@ -30,6 +30,7 @@ TEST(SDLUtilMappingsTest, aKeyTypesTextWhereItPutsACharacterInAField) {
         SDL_Keymod mMod;
         bool mTypes;
     };
+
     constexpr std::array cases{
         Case{ "keypad 8, NumLock on", SDLK_KP_8, SDL_KMOD_NUM, true },
         Case{ "keypad 8, NumLock off", SDLK_KP_8, SDL_KMOD_NONE, false },
@@ -70,6 +71,7 @@ TEST(SDLUtilMappingsTest, aKeysSymbolIsItsCharacterInUtf8) {
         SDL_Keycode mKey;
         std::string_view mSymbol;
     };
+
     constexpr std::array cases{
         Case{ "a", SDLK_A, "a" },
         Case{ "Return", SDLK_RETURN, "\r" },
@@ -111,6 +113,7 @@ TEST(SDLUtilMappingsTest, aFaceButtonIsNamedByItsPadsLabel) {
         Uint16 mProduct;
         FaceButtons mNames;
     };
+
     const FaceButtons standard{ "A Button", "B Button", "X Button", "Y Button" };
     const std::array pads{
         Pad{ "Xbox 360", 0x045e, 0x028e, standard },

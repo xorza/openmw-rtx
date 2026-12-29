@@ -45,12 +45,14 @@ class VertexBuffer final : public MyGUI::IVertexBuffer
 {
 public:
     void setVertexCount(std::size_t count) override { mCount = count; }
+
     std::size_t getVertexCount() const override { return mCount; }
 
     MyGUI::Vertex* lock() override {
         mVertices.resize(mCount);
         return mVertices.data();
     }
+
     void unlock() override {}
 
     std::span<const MyGUI::Vertex> get(std::size_t count) const {

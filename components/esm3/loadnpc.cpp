@@ -106,6 +106,7 @@ template <Misc::SameAsWithoutCvref<NPC::NPDTstruct52> T>
 static void decompose(T&& v, const auto& f) {
     f(v.mLevel, v.mHealth, v.mMana, v.mFatigue, v.mDisposition, v.mReputation, v.mRank, v.mGold);
 }
+
 // NOLINTEND(misc-use-anonymous-namespace)
 
 void NPC::load(ESMReader& esm, bool& isDeleted) {
@@ -230,6 +231,7 @@ void NPC::load(ESMReader& esm, bool& isDeleted) {
         esm.fail("Missing FLAG subrecord");
     }
 }
+
 void NPC::save(ESMWriter& esm, bool isDeleted) const {
     esm.writeHNCRefId("NAME", mId);
 

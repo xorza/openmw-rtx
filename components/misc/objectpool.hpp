@@ -17,6 +17,7 @@ public:
     // NOLINTNEXTLINE(google-explicit-constructor)
     ObjectPtrDeleter(std::nullptr_t)
         : mPool(nullptr) {}
+
     // A pool converts to the deleter that hands objects back to it.
 
     // NOLINTNEXTLINE(google-explicit-constructor)

@@ -45,9 +45,12 @@ public:
     void update(float dt);
 
     void setCursorMode(MWBase::CursorMode mode) { mCursorMode = mode; }
+
     MWBase::CursorMode getCursorMode() const { return mCursorMode; }
+
     /// In the interface's units, as MyGUI lays out.
     void setCursorPosition(const osg::Vec2f& position);
+
     osg::Vec2f getCursorPosition() const { return cursorInInterface(); }
 
     void mouseMoved(const SDLUtil::MouseMotionEvent& arg) override;
@@ -64,9 +67,11 @@ public:
     void warpMouseToWidget(MyGUI::Widget* widget);
 
     void setMouseLookEnabled(bool enabled) { mMouseLookEnabled = enabled; }
+
     void setGuiCursorEnabled(bool enabled) { mGuiCursorEnabled = enabled; }
 
     float getMouseMoveX() const { return mMouseMoveX; }
+
     float getMouseMoveY() const { return mMouseMoveY; }
 
 private:

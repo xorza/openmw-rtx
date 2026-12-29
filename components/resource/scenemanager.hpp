@@ -116,6 +116,7 @@ public:
     /// shaders are enabled: by the shader visitor, or by `Shader::MapVisitor` where shaders are
     /// off, which builds the tangents a normal map is read through as well.
     void setAutoMaps(const Shader::AutoMapRules& rules) { mAutoMaps = rules; }
+
     const Shader::AutoMapRules& getAutoMaps() const { return mAutoMaps; }
 
     void setSupportsClusteredLighting(bool supported);
@@ -228,6 +229,7 @@ public:
     void reportStats(std::uint32_t frameNumber, osg::Stats* stats) const override;
 
     void setSupportsNormalsRT(bool supports) { mSupportsNormalsRT = supports; }
+
     bool getSupportsNormalsRT() const { return mSupportsNormalsRT; }
 
     void setUpNormalsRTForStateSet(osg::StateSet* stateset, bool enabled);

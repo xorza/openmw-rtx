@@ -25,6 +25,7 @@ public:
 
     META_Object(SceneUtil, ShadowsBin)
     explicit ShadowsBin(const CastingPrograms& castingPrograms);
+
     ShadowsBin(const ShadowsBin& rhs, const osg::CopyOp& copyop)
         : osgUtil::RenderBin(rhs, copyop)
         , mNoTestStateSet(rhs.mNoTestStateSet)
@@ -53,6 +54,7 @@ public:
         bool mImportantState;
         bool needTexture() const;
         bool needShadows() const;
+
         // A state is interesting if there's anything about it that might affect whether we can optimise child state
         bool interesting() const {
             return !needShadows() || needTexture() || mAlphaBlendOverride || mAlphaFuncOverride || mMaterialOverride

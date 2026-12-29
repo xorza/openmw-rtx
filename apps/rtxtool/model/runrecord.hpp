@@ -111,6 +111,7 @@ public:
     /// The run's own record of what it drew: a hash is one line of the report at the end and one number per
     /// measured frame until then, so it settles here rather than beside the frames.
     FrameHashes& getHashes() { return mHashes; }
+
     void readReference(const std::filesystem::path& path) { mReference = FrameHashes::read(path); }
 
     const std::string& getReport() const { return mReport; }

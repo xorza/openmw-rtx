@@ -52,6 +52,7 @@ class ResolutionListener
 public:
     explicit ResolutionListener(ContainerStore& store)
         : mStore(store) {}
+
     ~ResolutionListener();
     ResolutionListener(const ResolutionListener&) = delete;
     ResolutionListener& operator=(const ResolutionListener&) = delete;
@@ -66,6 +67,7 @@ public:
     // NOLINTNEXTLINE(google-explicit-constructor)
     ResolutionHandle(std::shared_ptr<ResolutionListener> listener)
         : mListener(std::move(listener)) {}
+
     ResolutionHandle() = default;
 };
 
@@ -73,7 +75,9 @@ class ContainerStoreListener
 {
 public:
     virtual void itemAdded(const ConstPtr& item, std::int32_t count) {}
+
     virtual void itemRemoved(const ConstPtr& item, std::int32_t count) {}
+
     virtual ~ContainerStoreListener() = default;
 };
 
@@ -258,6 +262,7 @@ public:
             || t == ESM::Light::sRecordId || t == ESM::Lockpick::sRecordId || t == ESM::Miscellaneous::sRecordId
             || t == ESM::Probe::sRecordId || t == ESM::Repair::sRecordId || t == ESM::Weapon::sRecordId;
     }
+
     template <typename T>
     static constexpr bool isStorableType() {
         return isStorableType(T::sRecordId);
@@ -357,6 +362,7 @@ public:
 
     // Container or actor that holds this store.
     const Ptr& getPtr() const { return mPtr.ptrOrEmpty(); }
+
     void setPtr(const Ptr& ptr) { mPtr = SafePtr(ptr); }
 
     ConstContainerStoreIterator cbegin(std::int32_t mask = Type_All) const;

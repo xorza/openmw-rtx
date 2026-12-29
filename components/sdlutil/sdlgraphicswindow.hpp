@@ -30,7 +30,9 @@ public:
     bool isSameKindAs(const Object* object) const override {
         return dynamic_cast<const GraphicsWindowSDL*>(object) != nullptr;
     }
+
     const char* libraryName() const override { return "osgViewer"; }
+
     const char* className() const override { return "GraphicsWindowSDL"; }
 
     bool valid() const override { return mValid; }

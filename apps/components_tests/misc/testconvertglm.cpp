@@ -103,6 +103,7 @@ TEST(MiscConvertGlm, DefaultsMatchOsg) {
     EXPECT_EQ(glm::quat(), toGlm(osg::Quat()));
     EXPECT_EQ(glm::mat4(), toGlm(osg::Matrixf()));
 }
+
 TEST(MiscConvertGlm, Vec3dRoundTripIsExact) {
     const osg::Vec3d o(1.0 / 3.0, -2.0e10, 0.1);
     const glm::dvec3 g = toGlm(o);

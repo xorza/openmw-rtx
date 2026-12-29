@@ -72,6 +72,7 @@ public:
     ///< Return item max health or throw an exception, if class does not have item health
 
     bool hasItemHealth(const MWWorld::ConstPtr& ptr) const override { return true; }
+
     ///< \return Item health data available? (default implementation: false)
 };
 } // namespace MWClass

@@ -15,6 +15,7 @@ namespace MWSound
 {
 
 class MovieAudioDecoder;
+
 namespace
 {
 class MWSoundDecoderBridge final : public SoundDecoder

@@ -38,6 +38,7 @@ TEST(RtxMemoryTypesTest, eachRequestIsPlacedInTheTypesItsPromiseNames) {
         { "Ada", Testing::adaMemory(), 1u << 1, 1u << 2, 1u << 3, 0 },
         { "RDNA 2", Testing::rdna2Memory(), (1u << 0) | (1u << 1), 1u << 2, (1u << 5) | (1u << 6), 1u << 8 },
     };
+
     for (const auto& card : cards) {
         EXPECT_EQ(memoryTypesFor(card.mMemory, sVideo), card.mVideo) << card.mCard;
         EXPECT_EQ(memoryTypesFor(card.mMemory, sStaging), card.mStaging) << card.mCard;
@@ -85,6 +86,7 @@ TEST(RtxMemoryTypesTest, contentIsEveryTypeThatIsVideoMemoryAloneOnItsHeap) {
         { "Ada", Testing::adaMemory(), 1u << 1 },
         { "RDNA 2", Testing::rdna2Memory(), (1u << 0) | (1u << 1) },
     };
+
     for (const auto& card : cards) {
         const ContentTypes content = contentTypesOf(card.mMemory);
         EXPECT_EQ(content.mTypes, card.mTypes) << card.mCard;

@@ -47,6 +47,7 @@ struct Clothing
         std::uint16_t mValue;
         std::uint16_t mEnchant;
     };
+
     CTDTstruct mData{};
 
     PartReferenceList mParts;

@@ -28,6 +28,7 @@ public:
     void processInputEvent(const MWBase::LuaManager::InputEvent& event) { mInputProcessor.processInputEvent(event); }
 
     void onFrame(float dt) { callEngineHandlers(mOnFrameHandlers, dt); }
+
     void onQuestUpdate(std::string_view questId, std::int32_t stage) {
         callEngineHandlers(mQuestUpdate, questId, stage);
     }

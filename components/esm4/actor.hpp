@@ -36,6 +36,7 @@
 namespace ESM4
 {
 #pragma pack(push, 1)
+
 struct AIData // NPC_, CREA
 {
     std::uint8_t aggression;
@@ -131,6 +132,7 @@ struct ActorFaction
     std::uint8_t unknown2;
     std::uint8_t unknown3;
 };
+
 #pragma pack(pop)
 
 struct BodyTemplate // TES5

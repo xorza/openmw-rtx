@@ -13,6 +13,7 @@ template <Misc::SameAsWithoutCvref<Repair::Data> T>
 static void decompose(T&& v, const auto& f) {
     f(v.mWeight, v.mValue, v.mUses, v.mQuality);
 }
+
 // NOLINTEND(misc-use-anonymous-namespace)
 
 void Repair::load(ESMReader& esm, bool& isDeleted) {

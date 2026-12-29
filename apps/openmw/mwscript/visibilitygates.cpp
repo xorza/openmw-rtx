@@ -117,8 +117,11 @@ public:
         , mFound(found) {}
 
     bool parseInt(std::int32_t, const Compiler::TokenLoc&, Compiler::Scanner&) override { return other(); }
+
     bool parseFloat(float, const Compiler::TokenLoc&, Compiler::Scanner&) override { return other(); }
+
     bool parseComment(const std::string&, const Compiler::TokenLoc&, Compiler::Scanner&) override { return true; }
+
     void parseEOF(Compiler::Scanner&) override {}
 
     bool parseKeyword(std::int32_t keyword, const Compiler::TokenLoc&, Compiler::Scanner&) override {
@@ -175,8 +178,11 @@ class NoContext final : public Compiler::Context
 {
 public:
     bool canDeclareLocals() const override { return false; }
+
     char getGlobalType(const std::string&) const override { return ' '; }
+
     std::pair<char, bool> getMemberType(const std::string&, const ESM::RefId&) const override { return { ' ', false }; }
+
     bool isId(const ESM::RefId&) const override { return false; }
 };
 
@@ -185,6 +191,7 @@ public:
 class Unheard final : public Compiler::ErrorHandler
 {
     void report(const std::string&, const Compiler::TokenLoc&, Type) override {}
+
     void report(const std::string&, Type) override {}
 };
 

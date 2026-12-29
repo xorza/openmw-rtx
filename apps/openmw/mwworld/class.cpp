@@ -481,6 +481,7 @@ std::int32_t Class::getBaseFightRating(const ConstPtr& ptr) const {
 ESM::RefId Class::getPrimaryFaction(const MWWorld::ConstPtr& ptr) const {
     return ESM::RefId();
 }
+
 std::int32_t Class::getPrimaryFactionRank(const MWWorld::ConstPtr& ptr) const {
     return -1;
 }

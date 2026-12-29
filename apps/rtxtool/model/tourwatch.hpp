@@ -220,6 +220,7 @@ private:
         std::uint32_t mCount = 0;
         std::uint32_t mNearCount = 0;
     };
+
     std::optional<Held> mHeld;
 
     /// The leg's slow frames, the worst of them and where it stood.

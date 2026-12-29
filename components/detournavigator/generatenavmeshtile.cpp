@@ -32,6 +32,7 @@ struct Provide
             mConsumer->provide(mWorldspace);
         }
     }
+
     Provide(const Provide&) = delete;
     Provide& operator=(const Provide&) = delete;
 };

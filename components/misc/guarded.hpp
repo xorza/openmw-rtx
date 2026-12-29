@@ -56,6 +56,7 @@ public:
     ScopeGuarded(ScopeGuarded&& other) noexcept
         : mMutex()
         , mValue(std::move(other.lock().get())) {}
+
     ~ScopeGuarded() = default;
     ScopeGuarded& operator=(const ScopeGuarded&) = delete;
     ScopeGuarded& operator=(ScopeGuarded&&) = delete;

@@ -9,6 +9,7 @@ namespace ESM
 {
 class RefId;
 }
+
 namespace MWWorld
 {
 class Ptr;

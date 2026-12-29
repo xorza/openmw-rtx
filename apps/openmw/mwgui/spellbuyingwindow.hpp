@@ -7,6 +7,7 @@
 
 #include "referenceinterface.hpp"
 #include "windowbase.hpp"
+
 namespace ESM
 {
 struct Spell;
@@ -29,6 +30,7 @@ public:
     void setPtr(const MWWorld::Ptr& actor, std::int32_t startOffset);
 
     void onFrame(float dt) override { checkReferenceAvailable(); }
+
     void clear() override { resetReference(); }
 
     void onResChange(std::int32_t, std::int32_t) override { center(); }

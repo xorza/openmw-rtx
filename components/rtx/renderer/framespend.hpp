@@ -96,6 +96,7 @@ struct FrameSpend
     std::array<double, sTimingCount> mMs{};
 
     double& at(const Timing timing) { return mMs[indexOf(timing)]; }
+
     double at(const Timing timing) const { return mMs[indexOf(timing)]; }
 
     /// The frame as it stood on the screen: what stood `Hidden` taken out of `Frame` and out of the stretches,

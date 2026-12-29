@@ -17,6 +17,7 @@ struct LexerException : std::runtime_error
 {
     explicit LexerException(const std::string& message)
         : std::runtime_error(message) {}
+
     explicit LexerException(const char* message)
         : std::runtime_error(message) {}
 };

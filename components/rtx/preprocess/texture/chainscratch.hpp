@@ -42,6 +42,7 @@ struct ChainScratch
     std::array<std::size_t, static_cast<std::size_t>(ChainBuffer::Count)> mBytes{};
 
     std::size_t& operator[](ChainBuffer buffer) { return mBytes[static_cast<std::size_t>(buffer)]; }
+
     std::size_t operator[](ChainBuffer buffer) const { return mBytes[static_cast<std::size_t>(buffer)]; }
 
     std::size_t total() const {

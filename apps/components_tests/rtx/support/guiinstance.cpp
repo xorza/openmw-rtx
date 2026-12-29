@@ -42,6 +42,7 @@ public:
     }
 
     std::filesystem::file_time_type getLastModified() const override { return mFile.getLastModified(); }
+
     std::string getStem() const override { return mFile.getStem(); }
 
 private:
@@ -73,6 +74,7 @@ public:
     bool contains(VFS::Path::NormalizedView file) const override {
         return mOverrides.contains(file) || mArchive.contains(file);
     }
+
     std::string getDescription() const override { return mArchive.getDescription(); }
 
 private:

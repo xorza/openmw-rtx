@@ -40,6 +40,7 @@ static bool operator==(const FlatHeightfield& lhs, const FlatHeightfield& rhs) {
     const auto tie = [](const FlatHeightfield& v) { return std::tie(v.mCellPosition, v.mCellSize, v.mHeight); };
     return tie(lhs) == tie(rhs);
 }
+
 // NOLINTEND(misc-use-anonymous-namespace)
 } // namespace DetourNavigator
 

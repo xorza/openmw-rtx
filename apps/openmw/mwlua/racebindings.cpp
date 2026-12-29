@@ -117,26 +117,32 @@ template <>
 struct is_automagical<ESM::Race> : std::false_type
 {
 };
+
 template <>
 struct is_automagical<RaceAttributes> : std::false_type
 {
 };
+
 template <>
 struct is_automagical<MutableRaceAttributes> : std::false_type
 {
 };
+
 template <>
 struct is_automagical<IndexedMutableRaceAttributes> : std::false_type
 {
 };
+
 template <>
 struct is_automagical<RaceSpells> : std::false_type
 {
 };
+
 template <>
 struct is_automagical<RaceSkills> : std::false_type
 {
 };
+
 template <>
 struct is_automagical<RaceHeightWeight> : std::false_type
 {

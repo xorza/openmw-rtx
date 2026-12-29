@@ -367,6 +367,7 @@ static std::ostream& operator<<(std::ostream& stream, const CellSample& v) {
                   << ", .mSrcCol = " << v.mSrcCol << ", .mDstRow = " << v.mDstRow << ", .mDstCol = " << v.mDstCol
                   << "}";
 }
+
 // NOLINTEND(misc-use-anonymous-namespace)
 
 namespace

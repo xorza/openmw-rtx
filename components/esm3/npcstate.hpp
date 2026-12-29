@@ -22,6 +22,7 @@ struct NpcState final : public ObjectState
     void save(ESMWriter& esm, bool inInventory = false) const override;
 
     NpcState& asNpcState() override { return *this; }
+
     const NpcState& asNpcState() const override { return *this; }
 };
 } // namespace ESM

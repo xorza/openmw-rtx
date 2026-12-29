@@ -44,6 +44,7 @@ class Listener;
 namespace MWWorld
 {
 class Cell;
+
 struct RecordId
 {
     ESM::RefId mId;
@@ -69,15 +70,19 @@ public:
     virtual void listIdentifier(std::vector<Id>& list) const {}
 
     virtual std::size_t getSize() const = 0;
+
     virtual std::size_t getDynamicSize() const { return 0; }
+
     virtual RecordId load(ESM::ESMReader& esm) = 0;
 
     virtual bool eraseStatic(const Id& id) { return false; }
+
     virtual void clearDynamic() {}
 
     virtual void write(ESM::ESMWriter& writer, Loading::Listener& progress) const {}
 
     virtual RecordId read(ESM::ESMReader& reader, bool overrideOnly = false) { return RecordId(); }
+
     ///< Read into dynamic storage
 };
 
@@ -97,6 +102,7 @@ public:
 
     iterator begin() const;
     iterator end() const;
+
     iterator findIter(std::int32_t index) const { return mStatic.find(index); }
 
     void load(ESM::ESMReader& esm);
@@ -223,6 +229,7 @@ public:
 
     iterator begin() const;
     iterator end() const;
+
     const T* at(std::size_t index) const { return mShared.at(index); }
 
     std::size_t getSize() const override;
@@ -265,6 +272,7 @@ public:
 
     /// Every land texture's path, by its record.
     auto begin() const { return mStatic.begin(); }
+
     auto end() const { return mStatic.end(); }
 
     std::size_t getSize() const override;
@@ -314,6 +322,7 @@ public:
     void updateLandPositions(const Store<ESM4::Cell>& cells);
 
     const ESM4::Land* search(ESM::ExteriorCellLocation cellLocation) const;
+
     const std::unordered_map<ESM::ExteriorCellLocation, const ESM4::Land*>& getLands() const { return mLands; }
 };
 
@@ -327,13 +336,16 @@ class Store<ESM::Land> : public DynamicStore
         bool operator()(const ESM::Land& x, const ESM::Land& y) const {
             return std::tie(x.mX, x.mY) < std::tie(y.mX, y.mY);
         }
+
         bool operator()(const ESM::Land& x, const std::pair<std::int32_t, std::int32_t>& y) const {
             return std::tie(x.mX, x.mY) < std::tie(y.first, y.second);
         }
+
         bool operator()(const std::pair<std::int32_t, std::int32_t>& x, const ESM::Land& y) const {
             return std::tie(x.first, x.second) < std::tie(y.mX, y.mY);
         }
     };
+
     using Statics = std::set<ESM::Land, SpatialComparator>;
     Statics mStatic;
 

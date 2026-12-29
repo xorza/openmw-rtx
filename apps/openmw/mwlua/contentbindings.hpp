@@ -16,6 +16,7 @@ struct MutableRecord
     ESM::RefId mId;
 
     const T& find() const { return *mStore.find(mId); }
+
     T& find() { return *const_cast<T*>(mStore.find(mId)); }
 };
 

@@ -60,6 +60,7 @@ enum SoundDescriptorLoopType : std::uint8_t
 };
 
 #pragma pack(push, 1)
+
 struct LoopInfo
 {
     std::uint8_t mUnknown = 0;
@@ -76,6 +77,7 @@ struct SoundInfo
     std::uint8_t mDBVariance;
     std::uint16_t mStaticAttenuation; // divide by 100 to get value in dB
 };
+
 #pragma pack(pop)
 
 struct SoundReference

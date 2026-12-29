@@ -19,12 +19,15 @@ class HeightCullCallback : public SceneUtil::NodeCallback<HeightCullCallback>
 {
 public:
     void setLowZ(float z) { mLowZ = z; }
+
     float getLowZ() const { return mLowZ; }
 
     void setHighZ(float highZ) { mHighZ = highZ; }
+
     float getHighZ() const { return mHighZ; }
 
     void setCullMask(std::uint32_t mask) { mMask = mask; }
+
     std::uint32_t getCullMask() const { return mMask; }
 
     void operator()(osg::Node* node, osg::NodeVisitor* nv) {

@@ -144,9 +144,11 @@ public:
     void setStandingOnPtr(const MWWorld::Ptr& ptr);
 
     std::uint32_t getStuckFrames() const { return mStuckFrames; }
+
     void setStuckFrames(std::uint32_t frames) { mStuckFrames = frames; }
 
     const osg::Vec3d& getLastStuckPosition() const { return mLastStuckPosition; }
+
     void setLastStuckPosition(osg::Vec3d position) { mLastStuckPosition = position; }
 
     bool canMoveToWaterSurface(float waterlevel, const btCollisionWorld* world) const;

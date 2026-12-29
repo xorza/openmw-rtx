@@ -354,6 +354,7 @@ void RenderingManager::addCell(const MWWorld::CellStore* store) {
         mTerrain->loadCell(store->getCell()->getGridX(), store->getCell()->getGridY());
     }
 }
+
 void RenderingManager::removeCell(const MWWorld::CellStore* store) {
     mPathgrid->removeCell(store);
     mActorsPaths->removeCell(store);
@@ -750,6 +751,7 @@ public:
     }
 
     void setIgnoreList(std::span<const MWWorld::Ptr> ignoreList) { mIgnoreList = ignoreList; }
+
     void setContainsPagedRefs(bool contains) { mContainsPagedRefs = contains; }
 
 private:
@@ -1233,6 +1235,7 @@ void RenderingManager::resetFieldOfView() {
         updateProjectionMatrix();
     }
 }
+
 void RenderingManager::exportSceneGraph(
     const MWWorld::Ptr& ptr,
     const std::filesystem::path& filename,
@@ -1301,6 +1304,7 @@ void RenderingManager::updateRecastMesh() {
 void RenderingManager::setActiveGrid(const osg::Vec4i& grid) {
     mTerrain->setActiveGrid(grid);
 }
+
 bool RenderingManager::pagingEnableObject(std::int32_t type, const MWWorld::ConstPtr& ptr, bool enabled) {
     if (!ptr.isInCell() || !ptr.getCell()->isExterior()) {
         return false;
@@ -1309,9 +1313,11 @@ bool RenderingManager::pagingEnableObject(std::int32_t type, const MWWorld::Cons
     // exterior worldspaces.
     return getGround(ptr.getCell()->getCell()->getWorldSpace()).enableReference(type, ptr, enabled);
 }
+
 void RenderingManager::pagingBlacklistObject(std::int32_t type, const MWWorld::ConstPtr& ptr) {
     pagingMovedObject(type, ptr, ptr);
 }
+
 void RenderingManager::pagingMovedObject(
     std::int32_t type,
     const MWWorld::ConstPtr& from,
@@ -1326,6 +1332,7 @@ void RenderingManager::pagingMovedObject(
     // The worldspace the distance found the reference in, as for `pagingEnableObject`.
     getGround(from.getCell()->getCell()->getWorldSpace()).blacklistReference(type, from, to);
 }
+
 void RenderingManager::setVisibilityGate(std::uint32_t gate, Terrain::GateState state) {
     mGround->setGate(gate, state);
 }
@@ -1333,6 +1340,7 @@ void RenderingManager::setVisibilityGate(std::uint32_t gate, Terrain::GateState 
 bool RenderingManager::pagingUnlockCache() {
     return mGround->unlockCache();
 }
+
 void RenderingManager::getPagedRefnums(const osg::Vec4i& activeGrid, std::vector<ESM::RefNum>& out) {
     mGround->collectPagedRefnums(activeGrid, out);
 }

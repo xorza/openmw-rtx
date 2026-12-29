@@ -57,7 +57,9 @@ public:
     ) override;
     void replace(osg::ref_ptr<osg::Image> image) override;
     void clear() override;
+
     const osg::Image& getImage() const override { return *mImage; }
+
     MyGUI::ITexture& getTexture() override { return *mGuiTexture; }
 
     /*internal:*/

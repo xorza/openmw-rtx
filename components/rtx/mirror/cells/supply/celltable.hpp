@@ -117,10 +117,12 @@ struct CellTarget
 
     /// Whether a band wants `cell` read, and whether one keeps it: what the table and the placer let go of by.
     bool wants(const osg::Vec2i& cell) const { return within(cell, mBand); }
+
     bool keeps(const osg::Vec2i& cell) const { return within(cell, mKept); }
 
     /// The same of its groundcover, about the eye alone.
     bool wantsGrass(const osg::Vec2i& cell) const { return nearEye(cell, mGrassBand); }
+
     bool keepsGrass(const osg::Vec2i& cell) const { return nearEye(cell, mGrassKept); }
 
     /// Whether `cell` is within `radius` of the eye, and of the eye or a predicted centre.

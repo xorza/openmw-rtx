@@ -18,6 +18,7 @@ class StateManager
 public:
     StateManager(const StateManager&) = delete;
     StateManager& operator=(const StateManager&) = delete;
+
     enum State
     {
         State_NoGame,

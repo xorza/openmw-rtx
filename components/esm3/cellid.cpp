@@ -13,6 +13,7 @@ template <Misc::SameAsWithoutCvref<CellId::CellIndex> T>
 static void decompose(T&& v, const auto& f) {
     f(v.mX, v.mY);
 }
+
 // NOLINTEND(misc-use-anonymous-namespace)
 
 void CellId::load(ESMReader& esm) {
@@ -49,6 +50,7 @@ struct VisitCellRefId
         out.mIndex = { 0, 0 };
         return out;
     }
+
     CellId operator()(const ESM::ESM3ExteriorCellRefId& id) {
         CellId out;
         out.mPaged = true;

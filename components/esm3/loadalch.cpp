@@ -13,6 +13,7 @@ template <Misc::SameAsWithoutCvref<Potion::ALDTstruct> T>
 static void decompose(T&& v, const auto& f) {
     f(v.mWeight, v.mValue, v.mFlags);
 }
+
 // NOLINTEND(misc-use-anonymous-namespace)
 
 void Potion::load(ESMReader& esm, bool& isDeleted) {
@@ -66,6 +67,7 @@ void Potion::load(ESMReader& esm, bool& isDeleted) {
         esm.fail("Missing ALDT subrecord");
     }
 }
+
 void Potion::save(ESMWriter& esm, bool isDeleted) const {
     esm.writeHNCRefId("NAME", mId);
 

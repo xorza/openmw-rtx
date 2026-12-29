@@ -21,10 +21,13 @@ public:
         : mAsked(Frames{ 0 }) {}
 
     static BenchSpan frames(const std::uint32_t count) { return BenchSpan(Frames{ count }); }
+
     static BenchSpan seconds(const float seconds) { return BenchSpan(Seconds{ seconds }); }
+
     static BenchSpan untilClosed() { return BenchSpan(UntilClosed{}); }
 
     bool empty() const;
+
     bool isUntilClosed() const { return std::holds_alternative<UntilClosed>(mAsked); }
 
     /// How many frames this comes to at `step` seconds a frame, the run's own
@@ -69,6 +72,7 @@ struct BenchSpec
     BenchSpan mWarm;
 
     std::uint32_t getMeasured(float step) const { return mRun.getFrames(step); }
+
     std::uint32_t getWarmup(float step) const { return mWarm.getFrames(step); }
 };
 } // namespace RtxTool

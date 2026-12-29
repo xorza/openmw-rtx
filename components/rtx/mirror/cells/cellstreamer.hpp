@@ -89,6 +89,7 @@ public:
     /// reader's order, which a newer ask breaks off at a cell the wall decides: two runs adopted two cells in two
     /// orders, and stood the same ground in other slots. One cell and one cell's groundcover a frame either way.
     void setSettled(bool settled);
+
     bool isSettled() const { return mSettled; }
 
     /// How many cells of its band the ring still has to stand after the last walk, and how many

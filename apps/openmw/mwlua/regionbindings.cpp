@@ -16,6 +16,7 @@ template <>
 struct is_automagical<ESM::Region> : std::false_type
 {
 };
+
 template <>
 struct is_automagical<ESM::Region::SoundRef> : std::false_type
 {

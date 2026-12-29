@@ -124,6 +124,7 @@ static bool operator==(const Token& left, const Token& right) {
             return true;
     }
 }
+
 // NOLINTEND(misc-use-anonymous-namespace)
 } // namespace CSMFilter
 

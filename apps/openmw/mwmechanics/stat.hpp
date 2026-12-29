@@ -23,6 +23,7 @@ public:
     const T& getBase() const { return mBase; }
 
     T getModified(bool capped = true) const;
+
     T getModifier() const { return mModifier; }
 
     void setBase(const T& value) { mBase = value; }
@@ -60,8 +61,11 @@ public:
     DynamicStat(const Stat<T>& stat, T current);
 
     const T& getBase() const { return mStatic.getBase(); }
+
     T getModified(bool capped = true) const { return mStatic.getModified(capped); }
+
     const T& getCurrent() const { return mCurrent; }
+
     T getRatio(bool nanIsZero = true) const;
 
     /// Set base and adjust current accordingly.
@@ -70,6 +74,7 @@ public:
     void setCurrent(const T& value, bool allowDecreaseBelowZero = false, bool allowIncreaseAboveModified = false);
 
     T getModifier() const { return mStatic.getModifier(); }
+
     void setModifier(T value) { mStatic.setModifier(value); }
 
     void writeState(ESM::StatState<T>& state) const;
@@ -138,6 +143,7 @@ inline bool operator==(const AttributeValue& left, const AttributeValue& right) 
     return left.getBase() == right.getBase() && left.getModifier() == right.getModifier()
         && left.getDamage() == right.getDamage();
 }
+
 inline bool operator!=(const AttributeValue& left, const AttributeValue& right) {
     return !(left == right);
 }
@@ -146,6 +152,7 @@ inline bool operator==(const SkillValue& left, const SkillValue& right) {
     return left.getBase() == right.getBase() && left.getModifier() == right.getModifier()
         && left.getDamage() == right.getDamage() && left.getProgress() == right.getProgress();
 }
+
 inline bool operator!=(const SkillValue& left, const SkillValue& right) {
     return !(left == right);
 }

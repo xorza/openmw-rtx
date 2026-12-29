@@ -30,6 +30,7 @@ struct SkyState
         VFS::Path::Normalized mCloudTexture;
         VFS::Path::Normalized mNextCloudTexture;
     };
+
     Names mNames;
 
     /// Stands each of `mWeather`'s names on its copy in `mNames`, copied only where the name

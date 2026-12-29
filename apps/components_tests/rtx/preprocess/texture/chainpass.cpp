@@ -145,6 +145,7 @@ TEST(RtxChainPassTest, aHeaderTellsTheFormItsRunWillMake) {
         TextureEncoding mEncoding;
         ChainForm mForm;
     };
+
     const auto bc1 = [](const std::uint32_t side, const std::uint32_t levels) {
         return Testing::makeBlockChain(
             "textures/tx_block.dds", side, 4, levels, GL_COMPRESSED_RGB_S3TC_DXT1_EXT, std::array<std::uint8_t, 8>{}

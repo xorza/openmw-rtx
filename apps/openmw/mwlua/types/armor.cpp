@@ -17,6 +17,7 @@ struct is_automagical<ESM::Armor> : std::false_type
 {
 };
 } // namespace sol
+
 namespace
 {
 // Populates an armor struct from a Lua table.

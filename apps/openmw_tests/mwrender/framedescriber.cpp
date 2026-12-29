@@ -53,6 +53,7 @@ TEST(FrameDescriberTest, aCellsPlaceIsItsKindWithARoomsFactsOffItsRecord) {
     const ESM::Cell::AMBIstruct mood{
         .mAmbient = 0x102030, .mSunlight = 0x405060, .mFog = 0x708090, .mFogDensity = 0.75f
     };
+
     struct Case
     {
         std::string_view mName;
@@ -60,6 +61,7 @@ TEST(FrameDescriberTest, aCellsPlaceIsItsKindWithARoomsFactsOffItsRecord) {
         Location mLocation;
         bool mRoom;
     };
+
     constexpr std::array cases{
         Case{ "exterior", 0, Location::Exterior, false },
         Case{ "quasi-exterior", ESM::Cell::Interior | ESM::Cell::QuasiEx, Location::QuasiExterior, false },

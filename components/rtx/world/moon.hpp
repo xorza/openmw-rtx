@@ -117,6 +117,7 @@ struct MoonFaces
         MoonFace{ .mMean = sShippedSecundaFace } };
 
     const MoonFace& of(Moon moon) const { return mFaces[indexOf(moon)]; }
+
     MoonFace& of(Moon moon) { return mFaces[indexOf(moon)]; }
 };
 

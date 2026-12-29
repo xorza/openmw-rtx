@@ -26,6 +26,7 @@ private:
         MyGUI::TextBox* mValue;
         MyGUI::TextBox* mMultiplier;
     };
+
     MyGUI::Button* mOkButton{};
     MyGUI::ImageBox* mClassImage{};
     MyGUI::TextBox* mLevelText{};

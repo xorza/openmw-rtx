@@ -65,6 +65,7 @@ template <Misc::SameAsWithoutCvref<Class::CLDTstruct> T>
 static void decompose(T&& v, const auto& f) {
     f(v.mSpecialization, v.mIsPlayable, v.mServices);
 }
+
 // NOLINTEND(misc-use-anonymous-namespace)
 
 ESM::RefId& Class::CLDTstruct::getSkill(std::size_t index, bool major) {
@@ -137,6 +138,7 @@ void Class::load(ESMReader& esm, bool& isDeleted) {
         esm.fail("Missing CLDT subrecord");
     }
 }
+
 void Class::save(ESMWriter& esm, bool isDeleted) const {
     esm.writeHNCRefId("NAME", mId);
 

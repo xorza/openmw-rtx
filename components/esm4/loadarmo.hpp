@@ -186,6 +186,7 @@ struct Armor
     };
 
 #pragma pack(push, 1)
+
     struct Data
     {
         std::uint16_t mArmor; // only in TES4?
@@ -193,6 +194,7 @@ struct Armor
         std::uint32_t mHealth; // not in TES5?
         float mWeight;
     };
+
 #pragma pack(pop)
 
     struct AddonRef

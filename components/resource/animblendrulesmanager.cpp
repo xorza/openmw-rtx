@@ -46,6 +46,7 @@ std::shared_ptr<const AnimBlendRules> AnimBlendRulesManager::getRules(
         std::shared_ptr<const AnimBlendRules> mOverrides;
         AnimBlendRules mRules;
     };
+
     auto merged = std::make_shared<MergedRules>(MergedRules{ tmpl, blendRuleOverrides, *tmpl });
     merged->mRules.addOverrideRules(*blendRuleOverrides);
     return std::shared_ptr<const AnimBlendRules>(merged, &merged->mRules);

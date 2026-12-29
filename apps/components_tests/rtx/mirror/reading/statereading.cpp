@@ -189,6 +189,7 @@ TEST(RtxStateReadingTest, theColoursAreTheMaterialsAndTheOpacityFollowsTheAlphaU
         float mOpacity;
         VertexColour mReplaces;
     };
+
     constexpr std::array<ModeRead, 6> modes{ {
         { SceneUtil::VertexColorModes::AmbientAndDiffuse, 1.0f, VertexColour::Tint },
         { SceneUtil::VertexColorModes::Diffuse, 1.0f, VertexColour::Diffuse },
@@ -318,6 +319,7 @@ TEST(RtxStateReadingTest, alphaTestingAndBlendingReadAsTheLoaderWroteThem) {
             AlphaMode::Cutout },
         { osg::AlphaFunc::GEQUAL, 0.0f, AlphaTest{}, AlphaMode::Opaque },
     };
+
     for (const auto& row : functions) {
         osg::ref_ptr<osg::StateSet> stated = new osg::StateSet;
         stated->setAttributeAndModes(new osg::AlphaFunc(row.mFunction, row.mReference));

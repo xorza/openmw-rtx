@@ -36,6 +36,7 @@ public:
 
     /// An overlay made and going, from its constructor and its destructor.
     void adoptOverlay(TracedOverlay& overlay) { mOverlays.push_back(&overlay); }
+
     void forgetOverlay(TracedOverlay& overlay) { std::erase(mOverlays, &overlay); }
 
     /// Every picture alive, in the order made.
@@ -46,6 +47,7 @@ public:
 
     /// Which views are asked for and in what order they are drawn.
     ViewSchedule<TracedView>& getSchedule() { return mSchedule; }
+
     const ViewSchedule<TracedView>& getSchedule() const { return mSchedule; }
 
 private:

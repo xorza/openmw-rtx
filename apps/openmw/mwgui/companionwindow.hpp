@@ -33,6 +33,7 @@ public:
 
     void setPtr(const MWWorld::Ptr& actor) override;
     void onFrame(float dt) override;
+
     void clear() override { resetReference(); }
 
     void onInventoryUpdate(const MWWorld::Ptr& ptr) override;
@@ -43,6 +44,7 @@ public:
     void setActiveControllerWindow(bool active) override;
 
     MWGui::ItemView* getItemView() { return mItemView; }
+
     CompanionItemModel* getModel() { return mModel; }
 
 private:

@@ -24,6 +24,7 @@ enum PlayModeEx
 inline std::int32_t operator&(std::int32_t a, PlayMode b) {
     return a & static_cast<std::int32_t>(b);
 }
+
 inline std::int32_t operator&(PlayMode a, PlayMode b) {
     return static_cast<std::int32_t>(a) & static_cast<std::int32_t>(b);
 }
@@ -55,7 +56,9 @@ protected:
 
 public:
     void setPosition(const glm::vec3& pos) { mParams.mPos = pos; }
+
     void setLastPosition(const glm::vec3& lastpos) { mParams.mLastPos = lastpos; }
+
     void setVelocity(const glm::vec3& vel) { mParams.mVel = vel; }
 
     /// Moves a tracked sound to pos and derives its velocity from the distance covered in dt seconds.
@@ -64,8 +67,11 @@ public:
         mParams.mPos = pos;
         mParams.mVel = (mParams.mPos - mParams.mLastPos) / dt;
     }
+
     void setVolume(float volume) { mParams.mVolume = volume; }
+
     void setBaseVolume(float volume) { mParams.mBaseVolume = volume; }
+
     void setFadeout(float duration) { setFade(duration, 0.0, Play_StopAtFadeEnd); }
 
     /// Fade to the given linear gain within the specified amount of time.
@@ -155,18 +161,29 @@ public:
     }
 
     const glm::vec3& getPosition() const { return mParams.mPos; }
+
     const glm::vec3& getLastPosition() const { return mParams.mLastPos; }
+
     const glm::vec3& getVelocity() const { return mParams.mVel; }
+
     float getRealVolume() const { return mParams.mVolume * mParams.mBaseVolume * mParams.mFadeVolume; }
+
     float getPitch() const { return mParams.mPitch; }
+
     float getMinDistance() const { return mParams.mMinDistance; }
+
     float getMaxDistance() const { return mParams.mMaxDistance; }
 
     MWSound::Type getPlayType() const { return static_cast<MWSound::Type>(mParams.mFlags & MWSound::Type::Mask); }
+
     bool getUseEnv() const { return !(mParams.mFlags & MWSound::PlayMode::NoEnv); }
+
     bool getIsLooping() const { return mParams.mFlags & MWSound::PlayMode::Loop; }
+
     bool getDistanceCull() const { return mParams.mFlags & MWSound::PlayMode::RemoveAtDistance; }
+
     bool getIs3D() const { return mParams.mFlags & Play_3D; }
+
     bool getInFade() const { return mParams.mFlags & Play_InFade; }
 
     void init(const SoundParams& params) {

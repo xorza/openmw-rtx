@@ -102,12 +102,14 @@ public:
 
     /// The device's staging, which a batch writes its uploads into.
     StagingRing& getStaging() { return mStaging; }
+
     const StagingRing& getStaging() const { return mStaging; }
 
     /// **What crossed between the host and the device since the pool was made**, added to at the one call each
     /// way passes: where a batch stages (`Batch::reserve`), and where an image's read is recorded
     /// (`recordImageRead`).
     DeviceTraffic& getTraffic() { return mTraffic; }
+
     const DeviceTraffic& getTraffic() const { return mTraffic; }
 
 private:
@@ -167,7 +169,9 @@ private:
 
     /// A hold nothing else has, as an index, taken until `giveHold`.
     std::size_t takeHold();
+
     BatchHold& holdAt(std::size_t hold) { return mHolds[hold]; }
+
     void giveHold(std::size_t hold);
 
     /// Submits every deferred batch and then `commands`, as one submit signalling the next value of
@@ -248,6 +252,7 @@ public:
     ~LentCommands();
 
     VkCommandBuffer operator[](std::size_t at) const { return mBuffers[at]; }
+
     std::size_t size() const { return mBuffers.size(); }
 
     /// One more, kept with the rest: a ring grown to its busiest frame so far.

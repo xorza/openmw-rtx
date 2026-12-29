@@ -38,6 +38,7 @@ public:
 
     /// `FrameTimer::addFrame` and `FrameTimer::writeTitle`.
     bool addToTitle(double frameMs) { return mTimer.addFrame(frameMs); }
+
     Misc::CStringView writeTitle(std::string_view note) { return mTimer.writeTitle(note); }
 
     /// Ends the stretch, as a cut or a change of worldspace does, and starts the next.

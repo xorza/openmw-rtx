@@ -589,6 +589,7 @@ void NpcAnimation::updateParts() {
         { MWWorld::InventoryStore::Slot_Shirt, 0 }, { MWWorld::InventoryStore::Slot_Pants, 0 },
         { MWWorld::InventoryStore::Slot_CarriedLeft, 0 }, { MWWorld::InventoryStore::Slot_CarriedRight, 0 }
     };
+
     static const std::size_t slotlistsize = sizeof(slotlist) / sizeof(slotlist[0]);
 
     bool wasArrowAttached = isArrowAttached();
@@ -1135,6 +1136,7 @@ void NpcAnimation::updatePtr(const MWWorld::Ptr& updated) {
 
 // Remember body parts so we only have to search through the store once for each race/gender/viewmode combination
 typedef std::map<std::pair<ESM::RefId, std::int32_t>, std::vector<const ESM::BodyPart*>> RaceMapping;
+
 namespace
 {
 RaceMapping sRaceMapping;

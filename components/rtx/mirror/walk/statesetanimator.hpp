@@ -165,14 +165,17 @@ private:
         }
 
         std::size_t operator()(const Placed& placed) const { return hash(placed.mNode.get(), placed.mPath); }
+
         std::size_t operator()(const Placement& at) const { return hash(at.mNode, at.mPath); }
 
         bool operator()(const Placed& left, const Placed& right) const {
             return left.mNode == right.mNode && left.mPath == right.mPath;
         }
+
         bool operator()(const Placed& left, const Placement& right) const {
             return left.mNode.get() == right.mNode && left.mPath == right.mPath;
         }
+
         bool operator()(const Placement& left, const Placed& right) const { return operator()(right, left); }
     };
 

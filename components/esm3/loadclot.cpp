@@ -13,6 +13,7 @@ template <Misc::SameAsWithoutCvref<Clothing::CTDTstruct> T>
 static void decompose(T&& v, const auto& f) {
     f(v.mType, v.mWeight, v.mValue, v.mEnchant);
 }
+
 // NOLINTEND(misc-use-anonymous-namespace)
 
 void Clothing::load(ESMReader& esm, bool& isDeleted) {

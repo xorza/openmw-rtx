@@ -21,6 +21,7 @@ public:
     void onOpen() override;
 
     void onFrame(float dt) override { checkReferenceAvailable(); }
+
     void clear() override { resetReference(); }
 
     void setSoulGem(const MWWorld::Ptr& gem);

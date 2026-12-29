@@ -43,7 +43,9 @@ public:
     constexpr std::uint32_t at() const { return mAt; }
 
     friend constexpr bool operator==(RowIndex, RowIndex) = default;
+
     friend constexpr bool operator==(const RowIndex index, NoRow /*none*/) { return index.isNone(); }
+
     friend constexpr auto operator<=>(RowIndex, RowIndex) = default;
 
 private:

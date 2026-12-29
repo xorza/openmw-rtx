@@ -46,6 +46,7 @@ class Writer;
 struct Potion
 {
 #pragma pack(push, 1)
+
     struct Data
     {
         float weight;
@@ -59,6 +60,7 @@ struct Potion
         float chanceAddition;
         ESM::FormId32 sound;
     };
+
 #pragma pack(pop)
 
     ESM::FormId mId; // from the header

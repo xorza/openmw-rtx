@@ -54,6 +54,7 @@ struct CellRefTrackerPredicate
 
     explicit CellRefTrackerPredicate(const RefNum& refNum)
         : mRefNum(refNum) {}
+
     bool operator()(const std::pair<CellRef, bool>& refdelPair) { return refdelPair.first == mRefNum; }
 };
 
@@ -112,6 +113,7 @@ struct Cell
         , mHasWaterHeightSub(false)
         , mMapColor(0)
         , mRefNumCounter(0) {}
+
     ESM::RefId mId;
     // Interior cells are indexed by this (it's the 'id'), for exterior
     // cells it is optional.

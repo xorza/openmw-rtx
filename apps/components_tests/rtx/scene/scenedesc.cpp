@@ -798,6 +798,7 @@ protected:
 
     /// The first skin brings the rig; every one after stands on it.
     DeformedMesh addFirstSkin() { return Testing::addOneBoneBody(mScene, quad()); }
+
     MeshIndex addSkin() { return addQuad(mRig); }
 
     SceneIdentities mIdentities;

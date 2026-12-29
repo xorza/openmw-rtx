@@ -206,6 +206,7 @@ void BookWindow::nextPage() {
         updatePages();
     }
 }
+
 void BookWindow::prevPage() {
     if (mCurrentPage > 0) {
         MWBase::Environment::get().getWindowManager()->playSound(ESM::RefId::stringRefId("book page"));

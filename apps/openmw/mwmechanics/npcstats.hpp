@@ -81,6 +81,7 @@ public:
     void setFactionRank(const ESM::RefId& faction, std::int32_t newRank);
 
     const std::set<ESM::RefId>& getExpelled() const { return mExpelled; }
+
     bool getExpelled(const ESM::RefId& factionID) const;
     void expell(const ESM::RefId& factionID, bool printMessage);
     void clearExpelled(const ESM::RefId& factionID);

@@ -25,6 +25,7 @@ template <Misc::SameAsWithoutCvref<ANIS> T>
 static void decompose(T&& v, const auto& f) {
     f(v.mGroupIndex, v.mUnknown, v.mTime);
 }
+
 // NOLINTEND(misc-use-anonymous-namespace)
 
 void CellRef::load(ESM::ESMReader& esm) {

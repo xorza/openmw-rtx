@@ -414,6 +414,7 @@ public:
     const LevelClasses& getClasses(SceneSlot slot, TextureIndex texture) const;
     const StructureResident& getStructure(SceneSlot slot, MeshIndex mesh) const;
     const StructurePlanRow& getStructurePlan(SceneSlot slot, MeshIndex mesh) const;
+
     const SlotLedger& getLedger() const { return mLedger; }
 
 private:
@@ -594,17 +595,20 @@ private:
         bool mBake = false;
         std::size_t mAt = 0;
     };
+
     std::vector<FeedMade> mIssued;
 
     /// The completions done with since the feed was last at hand: a tenant's that left, a plan's that moved.
     std::vector<FeedMade> mDoneWith;
     std::vector<TextureData> mBakes;
+
     struct ReadsAt
     {
         std::size_t mBake = 0;
         std::size_t mAt = 0;
         std::size_t mCount = 0;
     };
+
     std::vector<ReadsAt> mBakeReadsAt;
     std::vector<TextureIndex> mBakeReads;
     std::vector<TexelsAt> mTexelsAt;

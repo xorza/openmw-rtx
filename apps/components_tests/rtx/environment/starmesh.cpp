@@ -98,6 +98,7 @@ struct Given
             mScene.drop(std::move(hold));
         }
     }
+
     Given(const Given&) = delete;
     Given& operator=(const Given&) = delete;
 };
@@ -166,6 +167,7 @@ TEST(RtxNightSkyTest, aSheetLiesWhereTheMeshsCoordinatesLayIt) {
         osg::Vec3f mTowards;
         osg::Vec2f mUv;
     };
+
     const auto towards = [](const float azimuth, const float elevation) {
         return osg::Vec3f(
             std::cos(elevation) * std::cos(azimuth), std::cos(elevation) * std::sin(azimuth), std::sin(elevation)

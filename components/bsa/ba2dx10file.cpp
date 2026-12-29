@@ -168,6 +168,7 @@ std::optional<BA2DX10File::FileRecord> BA2DX10File::getFileRecord(std::string_vi
 
 #pragma pack(push)
 #pragma pack(1)
+
 namespace
 {
 struct DDSHeader
@@ -180,6 +181,7 @@ struct DDSHeader
     std::uint32_t mDepth = 0;
     std::uint32_t mMipMapCount = 0;
     std::uint32_t mReserved1[11] = {};
+
     struct
     {
         std::uint32_t mSize = 0;
@@ -191,6 +193,7 @@ struct DDSHeader
         std::uint32_t mBBitMask = 0;
         std::uint32_t mABitMask = 0;
     } mPixelFormat;
+
     std::uint32_t mCaps = 0;
     std::uint32_t mCaps2 = 0;
     std::uint32_t mCaps3 = 0;

@@ -129,6 +129,7 @@ TEST_F(CrashPackageTest, eachEntryIsStampedInMsDosLocalTime) {
         std::tm mLocal;
         std::uint32_t mDosTime;
     };
+
     const std::vector<Case> cases{
         { localOf(2026, 9, 27, 14, 30, 13), 23867u << 16 | 29638u },
         { localOf(1979, 12, 31, 23, 59, 59), 33u << 16 },
@@ -164,6 +165,7 @@ TEST_F(CrashPackageTest, everyFailureSaysWhyAndLeavesNothing) {
         std::filesystem::path mZip;
         std::string mSays;
     };
+
     const std::vector<Case> cases{
         { "a source that is gone", { { "openmw.log", log }, { "gone.dmp", gone } }, mFolder / "a.zip",
             Files::pathToUnicodeString(gone) + " could not be read" },

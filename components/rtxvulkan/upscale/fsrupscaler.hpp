@@ -59,6 +59,7 @@ public:
     /// Nothing, as FSR holds nothing outside the frame's targets: DLSS makes its feature here, ahead of the
     /// frame's reserve, and measures one for a mode the run moves to.
     static void prepare(Upscale, VkExtent2D, VkExtent2D) {}
+
     static void measure(Upscale, VkExtent2D, VkExtent2D) {}
 
     /// What FSR holds outside the allocator: nothing.

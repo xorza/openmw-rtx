@@ -220,8 +220,11 @@ public:
     }
 
     void releaseMesh(const osg::Drawable&) override {}
+
     void releaseMaterial(const osg::StateSet*) override {}
+
     SceneDesc& getScene() override { return mScene; }
+
     ExtractionStats& getStats() override { return mStats; }
 
 private:
@@ -259,6 +262,7 @@ TEST(RtxCellPlacerTest, aCellSaysBetweenWhichTwoRadiiItsSizeRulesAnswerStands) {
         float mShownAt;
         float mHiddenAt;
     };
+
     constexpr std::array sCases{
         Case{ .mShown = 0, .mShownAt = sInfinity, .mHiddenAt = 25.0f },
         Case{ .mShown = 1, .mShownAt = 25.0f, .mHiddenAt = 25.0f },

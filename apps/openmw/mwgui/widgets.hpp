@@ -77,6 +77,7 @@ public:
     void setSkillValue(const SkillValue& value);
 
     ESM::RefId getSkillId() const { return mSkillId; }
+
     const SkillValue& getSkillValue() const { return mValue; }
 
     // Events
@@ -104,6 +105,7 @@ private:
     MyGUI::TextBox* mSkillNameWidget;
     MyGUI::TextBox* mSkillValueWidget;
 };
+
 typedef MWSkill* MWSkillPtr;
 
 class MWAttribute final : public MyGUI::Widget
@@ -118,6 +120,7 @@ public:
     void setAttributeValue(const AttributeValue& value);
 
     ESM::RefId getAttributeId() const { return mId; }
+
     const AttributeValue& getAttributeValue() const { return mValue; }
 
     // Events
@@ -145,12 +148,14 @@ private:
     MyGUI::TextBox* mAttributeNameWidget;
     MyGUI::TextBox* mAttributeValueWidget;
 };
+
 typedef MWAttribute* MWAttributePtr;
 
 /**
  * @todo remove this class and use MWEffectList instead
  */
 class MWSpellEffect;
+
 class MWSpell final : public MyGUI::Widget
 {
     MYGUI_RTTI_DERIVED(MWSpell)
@@ -189,6 +194,7 @@ private:
     ESM::RefId mId;
     MyGUI::TextBox* mSpellNameWidget;
 };
+
 typedef MWSpell* MWSpellPtr;
 
 class MWEffectList final : public MyGUI::Widget
@@ -233,6 +239,7 @@ private:
 
     SpellEffectList mEffectList;
 };
+
 typedef MWEffectList* MWEffectListPtr;
 
 class MWSpellEffect final : public MyGUI::Widget
@@ -264,6 +271,7 @@ private:
     MyGUI::TextBox* mTextWidget;
     std::int32_t mRequestedWidth;
 };
+
 typedef MWSpellEffect* MWSpellEffectPtr;
 
 class MWDynamicStat final : public MyGUI::Widget
@@ -276,6 +284,7 @@ public:
     void setTitle(std::string_view text);
 
     std::int32_t getValue() const { return mValue; }
+
     std::int32_t getMax() const { return mMax; }
 
 protected:
@@ -289,6 +298,7 @@ private:
     MyGUI::ProgressBar* mBarWidget;
     MyGUI::TextBox* mBarTextWidget;
 };
+
 typedef MWDynamicStat* MWDynamicStatPtr;
 } // namespace Widgets
 } // namespace MWGui

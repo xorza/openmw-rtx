@@ -339,9 +339,12 @@ bool CellRef::isLocked() const {
     struct Visitor
     {
         bool operator()(const ESM::CellRef& ref) { return ref.mIsLocked; }
+
         bool operator()(const ESM4::Reference& ref) { return ref.mIsLocked; }
+
         bool operator()(const ESM4::ActorCharacter&) { throw std::logic_error("Not applicable"); }
     };
+
     return std::visit(Visitor(), mCellRef.mVariant);
 }
 

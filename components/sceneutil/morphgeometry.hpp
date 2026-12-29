@@ -38,10 +38,15 @@ public:
         explicit MorphTarget(osg::Vec3Array* offsets, float w = 1.0)
             : mOffsets(offsets)
             , mWeight(w) {}
+
         void setWeight(float weight) { mWeight = weight; }
+
         float getWeight() const { return mWeight; }
+
         osg::Vec3Array* getOffsets() { return mOffsets.get(); }
+
         const osg::Vec3Array* getOffsets() const { return mOffsets.get(); }
+
         void setOffsets(osg::Vec3Array* offsets) { mOffsets = offsets; }
     };
 
@@ -67,7 +72,9 @@ public:
     osg::ref_ptr<osg::Geometry> getSourceGeometry() const;
 
     void accept(osg::NodeVisitor& nv) override;
+
     bool supports(const osg::PrimitiveFunctor&) const override { return true; }
+
     void accept(osg::PrimitiveFunctor&) const override;
 
     osg::BoundingBox computeBoundingBox() const override;

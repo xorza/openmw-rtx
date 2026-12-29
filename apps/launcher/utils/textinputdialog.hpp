@@ -19,6 +19,7 @@ public:
     ~TextInputDialog() override = default;
 
     inline LineEdit* lineEdit() { return mLineEdit; }
+
     void setOkButtonEnabled(bool enabled);
 
     std::int32_t exec() override;

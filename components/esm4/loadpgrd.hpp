@@ -44,6 +44,7 @@ class Writer;
 struct Pathgrid
 {
 #pragma pack(push, 1)
+
     struct PGRP
     {
         float x;
@@ -67,6 +68,7 @@ struct Pathgrid
         float y; // foreign
         float z; // foreign
     };
+
 #pragma pack(pop)
 
     struct PGRL

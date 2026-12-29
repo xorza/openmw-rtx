@@ -90,6 +90,7 @@ private:
     const std::string& getDestinationId() const override;
 
     void onRedo() override {}
+
     void onUndo() override {}
 
     std::string mOriginId;

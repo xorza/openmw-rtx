@@ -44,10 +44,12 @@ class Writer;
 struct Hair
 {
 #pragma pack(push, 1)
+
     struct Data
     {
         std::uint8_t flags; // 0x01 = not playable, 0x02 = not male, 0x04 = not female, ?? = fixed
     };
+
 #pragma pack(pop)
 
     ESM::FormId mId; // from the header

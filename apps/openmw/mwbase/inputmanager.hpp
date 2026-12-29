@@ -44,6 +44,7 @@ class InputManager
 public:
     InputManager(const InputManager&) = delete;
     InputManager& operator=(const InputManager&) = delete;
+
     InputManager() {}
 
     /// Clear all savegame-specific data

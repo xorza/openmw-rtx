@@ -98,6 +98,7 @@ TEST(RtxFormatsTest, aReadBackFormatIsItsTexelSizeAndItsDecode) {
         std::uint32_t mBytes;
         TexelDecode mDecode;
     };
+
     constexpr std::array<Row, 17> sTable{ {
         { VK_FORMAT_R8_UNORM, 1, TexelDecode::Unorm8 },
         { VK_FORMAT_R8_UINT, 1, TexelDecode::Bytes },

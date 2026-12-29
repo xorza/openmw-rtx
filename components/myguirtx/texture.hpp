@@ -51,10 +51,13 @@ public:
     /// as wrong — see the class comment.
     void* lock(MyGUI::TextureUsage access) override;
     void unlock() override;
+
     bool isLocked() const override { return mLocked; }
 
     MyGUI::PixelFormat getFormat() const override { return mFormat; }
+
     MyGUI::TextureUsage getUsage() const override { return mUsage; }
+
     std::size_t getNumElemBytes() const override { return mNumElemBytes; }
 
 private:

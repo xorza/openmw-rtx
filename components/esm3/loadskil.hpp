@@ -40,6 +40,7 @@ struct Skill
 {
 
     constexpr static RecNameInts sRecordId = REC_SKIL;
+
     /// Return a string descriptor for this record type. Currently used for debugging / error logs only.
     static std::string_view getRecordType() { return "Skill"; }
 
@@ -85,6 +86,7 @@ struct Skill
                                           // of each field depends on what skill this
                                           // is. See UseType above
     }; // Total size: 24 bytes
+
     SKDTstruct mData;
 
     std::string mDescription;

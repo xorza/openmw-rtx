@@ -89,10 +89,12 @@ public:
     VkSampler getSampler() const { return mSampler.get(); }
 
     const Image& getSurface() const { return mSurface; }
+
     const Image& getCurvature() const { return mCurvature; }
 
     /// Where the field's window begins in the world, and how wide it is, in units.
     osg::Vec2d getOrigin() const { return originOf(mWindow); }
+
     static float getExtent() { return Shaders::RIPPLE_TEXEL * static_cast<float>(Shaders::RIPPLE_GRID); }
 
 private:
@@ -126,6 +128,7 @@ private:
     /// when it was given and the game's order, for choosing the nearest.
     PerSlot<Buffer> mImpulses;
     std::vector<Shaders::GpuRippleImpulse> mImpulseScratch;
+
     struct Candidate
     {
         float mDistance{};
@@ -133,6 +136,7 @@ private:
         RippleImpulse mImpulse;
         float mPress{};
     };
+
     std::vector<Candidate> mCandidates;
 
     /// The order the next impulse given is kept in, from nought after each step.

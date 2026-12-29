@@ -99,6 +99,7 @@ protected:
 
     /// Lays `row` to rest, and takes it back out.
     void restRow(const I row) { mResting.rest(row, placeOf()); }
+
     void wakeRow(const I row) { mResting.wake(row, placeOf()); }
 
 private:

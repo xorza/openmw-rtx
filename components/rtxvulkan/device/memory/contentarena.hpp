@@ -56,6 +56,7 @@ public:
     /// Whether nothing asked or given back is on the supply's thread, and the wait until it is: what a run that
     /// compares frames waits on (`ResidencyDevice::awaitBlocks`).
     bool isIdle() const { return mSupply.isIdle(); }
+
     void awaitIdle() const { mSupply.awaitIdle(); }
 
 private:

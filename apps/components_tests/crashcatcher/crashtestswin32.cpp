@@ -18,6 +18,7 @@ namespace
 struct Base
 {
     Base() { call(); }
+
     virtual ~Base() = default;
 
     // Out of line, so the call the constructor makes is a virtual one the compiler cannot

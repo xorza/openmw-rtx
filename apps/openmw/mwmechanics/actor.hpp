@@ -16,6 +16,7 @@ namespace MWRender
 {
 class Animation;
 }
+
 namespace MWWorld
 {
 class Ptr;
@@ -37,18 +38,23 @@ public:
     void updatePtr(const MWWorld::Ptr& newPtr) { mCharacterController.updatePtr(newPtr); }
 
     CharacterController& getCharacterController() { return mCharacterController; }
+
     const CharacterController& getCharacterController() const { return mCharacterController; }
 
     std::int32_t getGreetingTimer() const { return mGreetingTimer; }
+
     void setGreetingTimer(std::int32_t timer) { mGreetingTimer = timer; }
 
     float getAngleToPlayer() const { return mTargetAngleRadians; }
+
     void setAngleToPlayer(float angle) { mTargetAngleRadians = angle; }
 
     GreetingState getGreetingState() const { return mGreetingState; }
+
     void setGreetingState(GreetingState state) { mGreetingState = state; }
 
     bool isTurningToPlayer() const { return mIsTurningToPlayer; }
+
     void setTurningToPlayer(bool turning) { mIsTurningToPlayer = turning; }
 
     Misc::TimerStatus updateEngageCombatTimer(float duration) {
@@ -56,12 +62,14 @@ public:
     }
 
     void setPositionAdjusted(bool adjusted) { mPositionAdjusted = adjusted; }
+
     bool getPositionAdjusted() const { return mPositionAdjusted; }
 
     void invalidate() {
         mInvalid = true;
         mCharacterController.detachAnimation();
     }
+
     bool isInvalid() const { return mInvalid; }
 
 private:

@@ -40,6 +40,7 @@ public:
     Graveyard& operator=(const Graveyard&) = delete;
 
     const LogicalDevice& getDevice() const { return mDevice; }
+
     const Timeline& getTimeline() const { return mTimeline; }
 
     /// Ends `handle` with `end` once every submit made so far and the next has run.

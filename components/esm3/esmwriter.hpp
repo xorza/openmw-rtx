@@ -41,16 +41,19 @@ public:
     void setEncoder(ToUTF8::Utf8Encoder* encoder);
     void setAuthor(std::string_view author);
     void setDescription(std::string_view desc);
+
     void setHeader(const Header& value) { mHeader = value; }
 
     // Set the record count for writing it in the file header
     void setRecordCount(std::int32_t count);
+
     // Counts how many records we have actually written.
     // It is a good idea to compare this with the value you wrote into the header (setRecordCount)
     // It should be the record count you set + 1 (1 additional record for the TES3 header)
     std::int32_t getRecordCount() const { return mRecordCount; }
 
     FormatVersion getFormatVersion() const { return mHeader.mFormatVersion; }
+
     void setFormatVersion(FormatVersion value);
 
     void clearMaster();
@@ -65,16 +68,19 @@ public:
 
     void writeHNString(NAME name, std::string_view data);
     void writeHNString(NAME name, std::string_view data, std::size_t size);
+
     void writeHNCString(NAME name, std::string_view data) {
         startSubRecord(name);
         writeHCString(data);
         endRecord(name);
     }
+
     void writeHNOString(NAME name, std::string_view data) {
         if (!data.empty()) {
             writeHNString(name, data);
         }
     }
+
     void writeHNOCString(NAME name, std::string_view data) {
         if (!data.empty()) {
             writeHNCString(name, data);

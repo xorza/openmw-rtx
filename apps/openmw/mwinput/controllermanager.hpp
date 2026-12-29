@@ -39,11 +39,13 @@ public:
     void touchpadReleased(std::int32_t deviceId, const SDLUtil::TouchEvent& arg) override;
 
     void setJoystickLastUsed(bool enabled) { mJoystickLastUsed = enabled; }
+
     bool joystickLastUsed() const { return mJoystickLastUsed; }
 
     void setGuiCursorEnabled(bool enabled) { mGuiCursorEnabled = enabled; }
 
     void setGamepadGuiCursorEnabled(bool enabled) { mGamepadGuiCursorEnabled = enabled; }
+
     bool gamepadGuiCursorEnabled() const { return mGamepadGuiCursorEnabled; }
 
     float getAxisValue(SDL_GamepadAxis axis) const; // returns value in range [-1, 1]

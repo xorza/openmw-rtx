@@ -81,6 +81,7 @@ public:
 
     /// How long to keep objects in cache after no longer being referenced.
     void setExpiryDelay(double expiryDelay) final { mExpiryDelay.store(expiryDelay, std::memory_order_relaxed); }
+
     double getExpiryDelay() const { return mExpiryDelay.load(std::memory_order_relaxed); }
 
     const VFS::Manager* getVFS() const { return mVFS; }

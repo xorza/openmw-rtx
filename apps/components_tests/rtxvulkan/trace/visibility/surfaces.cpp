@@ -143,6 +143,7 @@ TEST_F(RtxSceneTableTest, aSceneWithNothingInItStillAddressesATableForEverything
         std::uint64_t mAddress;
         std::uint32_t mAlign;
     };
+
     const std::array<Named, 14> named{ {
         { "the normal blocks", addressed.mNormalBlocks, Shaders::TABLE_ALIGN_BLOCKS },
         { "the tangent blocks", addressed.mTangentBlocks, Shaders::TABLE_ALIGN_BLOCKS },
@@ -1426,6 +1427,7 @@ TEST_F(RtxVisibilityTest, theDetailAndTheDecalMapsAreLaidIntoTheAlbedoOnTheSetsT
         osg::Vec2f(0.25f, 0.25f), osg::Vec2f(0.25f, 0.25f) };
 
     const osg::Vec4f identity(1.0f, 1.0f, 0.0f, 0.0f);
+
     struct Laid
     {
         TextureIndex mDetail = sNoRow;
@@ -1437,6 +1439,7 @@ TEST_F(RtxVisibilityTest, theDetailAndTheDecalMapsAreLaidIntoTheAlbedoOnTheSetsT
         osg::Vec4f mDiffuseTransform{ 1.0f, 1.0f, 0.0f, 0.0f };
         osg::Vec4f mDecalTransform{ 1.0f, 1.0f, 0.0f, 0.0f };
     };
+
     const auto albedoUnder = [&](const Laid& laid) {
         SceneDesc scene(identities);
         const MeshIndex mesh = Testing::addMesh(
@@ -1656,6 +1659,7 @@ TEST_F(RtxVisibilityTest, aBumpMapMovesAndDimsTheSheetAndAGlossMapScalesIt) {
         osg::Vec2f mBumpLuma{ -0.5f, 1.0f };
         TextureIndex mGloss = sNoRow;
     };
+
     const auto radianceUnder = [&](const Sheeted& sheeted) {
         SceneDesc scene(identities);
         const MeshIndex mesh = Testing::addMesh(
@@ -2950,6 +2954,7 @@ TEST_F(RtxVisibilityTest, groundInsideTheActiveGridShowsTheEyeItsStackAndABounce
         GroundFlattening mFlattening;
         bool mComposite;
     };
+
     for (const Case& one : { Case{ GroundFlattening::None, false }, Case{ GroundFlattening::Undetailed, true },
              Case{ GroundFlattening::Every, true }, Case{ GroundFlattening::None, true } }) {
         const GroundFlattening flattening = one.mFlattening;

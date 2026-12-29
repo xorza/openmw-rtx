@@ -78,6 +78,7 @@ public:
         /// frames.
         constexpr bool losesPast() const { return mRenderExtent || mOutputExtent || mTrace; }
     };
+
     Moves movesTo(const Shape& shape, const std::vector<ArenaImage>& declared, const Upscaler& upscaler) const;
 
     /// Whether letting go of what `moves` makes again lets go of anything that stands, which the
@@ -95,6 +96,7 @@ public:
     void resize(const Moves& moves, const Shape& shape, std::vector<ArenaImage>&& declared, Upscaler& upscaler);
 
     TraceChain& getChain() { return mChain; }
+
     const TraceChain& getChain() const { return mChain; }
 
 private:

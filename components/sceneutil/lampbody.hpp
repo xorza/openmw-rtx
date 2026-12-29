@@ -37,6 +37,7 @@ public:
         : osg::Object(copy, copyop)
         , mLight(copy.mLight)
         , mGlowRadius(copy.mGlowRadius) {}
+
     ~LampBody() override = default;
     LampBody& operator=(const LampBody&) = delete;
 

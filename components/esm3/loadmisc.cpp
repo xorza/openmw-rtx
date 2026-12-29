@@ -13,6 +13,7 @@ template <Misc::SameAsWithoutCvref<Miscellaneous::MCDTstruct> T>
 static void decompose(T&& v, const auto& f) {
     f(v.mWeight, v.mValue, v.mFlags);
 }
+
 // NOLINTEND(misc-use-anonymous-namespace)
 
 void Miscellaneous::load(ESMReader& esm, bool& isDeleted) {

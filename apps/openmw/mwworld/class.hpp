@@ -178,6 +178,7 @@ public:
     /// successful or not. \a sourceType classifies the damage source.
 
     virtual std::string_view getWerewolfRefusalSoundId() const { return {}; }
+
     ///< Return the refusal sound to be played when a werewolf activates an object of the class
 
     std::unique_ptr<Action> getWerewolfRefusalAction(const Ptr& actor) const;
@@ -349,6 +350,7 @@ public:
     virtual bool isSoulGem(const MWWorld::ConstPtr& ptr) const { return false; }
 
     virtual bool allowTelekinesis(const MWWorld::ConstPtr& ptr) const { return true; }
+
     ///< Return whether this class of object can be activated with telekinesis
 
     virtual Ptr copyToCell(const ConstPtr& ptr, CellStore& cell, std::int32_t count) const;

@@ -112,6 +112,7 @@ TEST(MiscPresentationTest, aPointMapsBetweenTheDrawableAndTheFrame) {
 TEST(MiscPresentationTest, theInterfaceKeepsOneSizeOnTheDisplay) {
     const osg::Vec2i window(7680, 2160);
     constexpr float display = 1.5f;
+
     const struct
     {
         osg::Vec2i mAsked;
@@ -128,6 +129,7 @@ TEST(MiscPresentationTest, theInterfaceKeepsOneSizeOnTheDisplay) {
         { { 3840, 1080 }, window, 2.f, 1.5f },
         { { 3840, 1080 }, { 3840, 1080 }, 1.f, 1.5f },
     };
+
     for (const auto& c : cases) {
         const Presentation presentation = present(c.mAsked, c.mWindow);
         const float scale = presentation.interfaceScale(c.mSetting, display);

@@ -92,10 +92,12 @@ public:
     /// member list. The husk is a default-made image, as a buffer's is: its size and format go
     /// with the move. The assignment buries what this held in the order the destruction does (`takeOver`).
     Image(Image&& other) noexcept = default;
+
     Image& operator=(Image&& other) noexcept {
         takeOver(*this, std::move(other));
         return *this;
     }
+
     ~Image() = default;
 
     VkImage getHandle() const { return mHandle.get(); }
@@ -128,7 +130,9 @@ public:
     }
 
     std::uint32_t getWidth() const { return mDescription->mWidth; }
+
     std::uint32_t getHeight() const { return mDescription->mHeight; }
+
     VkFormat getFormat() const { return mDescription->mFormat; }
 
     /// What this image was created able to do, kept so a mismatch can be asserted: an image
@@ -175,8 +179,11 @@ public:
     /// How wide, how tall and how deep `level` is, which is the full size halved that many
     /// times and never below one texel.
     std::uint32_t getWidthAt(std::uint32_t level) const { return std::max(mDescription->mWidth >> level, 1u); }
+
     std::uint32_t getHeightAt(std::uint32_t level) const { return std::max(mDescription->mHeight >> level, 1u); }
+
     std::uint32_t getDepthAt(std::uint32_t level) const { return std::max(mDescription->mDepth >> level, 1u); }
+
     // Read by the tests and by nothing else.
     std::uint32_t getMipLevels() const { return mDescription->mMipLevels; }
 
@@ -188,6 +195,7 @@ private:
     struct Unbound
     {
     };
+
     Image(Unbound, Graveyard& graveyard, const ImageDescription& description, std::string_view name);
 
     /// Binds the image at `offset` into `memory` and makes the views, which is the rest of what

@@ -177,6 +177,7 @@ TEST(RtxSharedTextureTest, aPictureIsSentAsItsColoursReadInEveryFormat) {
         std::uint16_t mWord;
         std::array<std::uint8_t, 4> mSent;
     };
+
     for (const Packed& one : {
              Packed{ GL_RGB, GL_UNSIGNED_SHORT_5_6_5, GL_RGB, 0xF800, { 255, 0, 0, 255 } },
              Packed{ GL_BGRA, GL_UNSIGNED_SHORT_1_5_5_5_REV, GL_RGBA, 0x7C00, { 255, 0, 0, 0 } },

@@ -69,8 +69,10 @@ bool compareType(std::uint32_t type1, std::uint32_t type2) {
 struct Compare
 {
     bool mSortByType;
+
     Compare()
         : mSortByType(true) {}
+
     bool operator()(const MWGui::ItemStack& left, const MWGui::ItemStack& right) {
         if (mSortByType && left.mType != right.mType) {
             return left.mType < right.mType;

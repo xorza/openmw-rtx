@@ -557,6 +557,7 @@ TEST_F(MWScriptTest, mwscript_test_function) {
                 EXPECT_EQ(topic, "OpenMW Unit Test");
             }
         };
+
         installOpcode<AddTopic>(Compiler::Dialogue::opcodeAddTopic, failed);
         TestInterpreterContext context;
         run(*script, context);
@@ -592,6 +593,7 @@ TEST_F(MWScriptTest, mwscript_test_math) {
                 EXPECT_EQ(e, context.getLocalShort(4));
             }
         } algorithm{};
+
         TestInterpreterContext context;
         for (std::int32_t i = 1; i < 1000; ++i) {
             context.setLocalShort(0, i);
@@ -776,6 +778,7 @@ TEST_F(MWScriptTest, mwscript_test_3846) {
     registerExtensions();
     if (const auto script = compile(sIssue3846)) {
         std::vector<std::string> topics = { "-spells...", "-magicka..." };
+
         class AddTopic : public Interpreter::Opcode0
         {
             std::vector<std::string>& mTopics;
@@ -791,6 +794,7 @@ TEST_F(MWScriptTest, mwscript_test_3846) {
                 mTopics.erase(mTopics.begin());
             }
         };
+
         class PositionCell : public Interpreter::Opcode0
         {
         public:
@@ -815,6 +819,7 @@ TEST_F(MWScriptTest, mwscript_test_3846) {
                 EXPECT_EQ(cellID, "-12");
             }
         };
+
         installOpcode<AddTopic>(Compiler::Dialogue::opcodeAddTopic, topics);
         installOpcode<PositionCell>(Compiler::Transformation::opcodePositionCellExplicit);
         TestInterpreterContext context;
@@ -909,6 +914,7 @@ TEST_F(MWScriptTest, mwscript_test_6363) {
 
             void execute(Interpreter::Runtime& runtime) override { mRan = true; }
         };
+
         bool ran = false;
         installOpcode<PositionCell>(Compiler::Transformation::opcodePositionCell, ran);
         TestInterpreterContext context;

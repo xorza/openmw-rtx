@@ -205,6 +205,7 @@ TEST_F(RtxBufferTest, aGrowableBufferKeepsWhatFitsAndGrowsByItsOwnRule) {
         VkDeviceSize mDoubled;
         VkDeviceSize mWithin;
     };
+
     constexpr std::array<Step, 7> steps{ {
         { 0, 1, 1, 1 },
         { 16, 16, 16, 16 },
@@ -214,11 +215,13 @@ TEST_F(RtxBufferTest, aGrowableBufferKeepsWhatFitsAndGrowsByItsOwnRule) {
         { 33, 33, 64, 48 },
         { 200, 200, 200, 200 },
     } };
+
     struct Rule
     {
         GrowableBuffer::Growth mGrowth;
         VkDeviceSize Step::* mSize = nullptr;
     };
+
     for (const Rule& rule :
         { Rule{ GrowableBuffer::Exact{}, &Step::mExact }, Rule{ GrowableBuffer::Doubling{}, &Step::mDoubled },
             Rule{ GrowableBuffer::Within{ .mRoom = 48 }, &Step::mWithin } }) {

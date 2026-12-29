@@ -48,6 +48,7 @@ public:
     bool setVarByInt(const ESM::RefId& script, std::string_view var, std::int32_t val) {
         return setVar(script, var, val);
     }
+
     bool setVar(const ESM::RefId& script, std::string_view var, double val);
 
     /// \note Locals will be automatically configured first, if necessary
@@ -61,9 +62,11 @@ public:
     ///
     /// \note Locals will be automatically configured first, if necessary
     double getVarAsDouble(const ESM::RefId& script, std::string_view var);
+
     std::int32_t getIntVar(const ESM::RefId& script, std::string_view var) {
         return static_cast<std::int32_t>(getVarAsDouble(script, var));
     }
+
     float getFloatVar(const ESM::RefId& script, std::string_view var) {
         return static_cast<float>(getVarAsDouble(script, var));
     }

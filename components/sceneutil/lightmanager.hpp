@@ -32,19 +32,31 @@ class Light
 {
 public:
     const osg::Vec4f& getSpecular() const { return mSpecular; }
+
     const osg::Vec4f& getDiffuse() const { return mDiffuse; }
+
     const osg::Vec4f& getAmbient() const { return mAmbient; }
+
     const osg::Vec4f& getPosition() const { return mPosition; }
+
     float getLinearAttenuation() const { return mLinearAttenuation; }
+
     float getConstantAttenuation() const { return mConstantAttenuation; }
+
     float getQuadraticAttenuation() const { return mQuadraticAttenuation; }
 
     void setSpecular(const osg::Vec4f& specular) { mSpecular = specular; }
+
     void setDiffuse(const osg::Vec4f& diffuse) { mDiffuse = diffuse; }
+
     void setAmbient(const osg::Vec4f& ambient) { mAmbient = ambient; }
+
     void setPosition(const osg::Vec4f& position) { mPosition = position; }
+
     void setLinearAttenuation(float att) { mLinearAttenuation = att; }
+
     void setConstantAttenuation(float att) { mConstantAttenuation = att; }
+
     void setQuadraticAttenuation(float att) { mQuadraticAttenuation = att; }
 
 private:
@@ -395,6 +407,7 @@ public:
     LightListCallback()
         : mLightManager(nullptr)
         , mLastFrameNumber(0) {}
+
     LightListCallback(const LightListCallback& copy, const osg::CopyOp& copyop)
         : osg::Object(copy, copyop)
         , SceneUtil::NodeCallback<LightListCallback, osg::Node*, osgUtil::CullVisitor*>(copy, copyop)

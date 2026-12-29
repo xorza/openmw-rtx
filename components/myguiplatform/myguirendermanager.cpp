@@ -190,6 +190,7 @@ public:
         mDummyTexture->setInternalFormat(GL_RGB);
         mDummyTexture->setTextureSize(1, 1);
     }
+
     Drawable(const Drawable& copy, const osg::CopyOp& copyop = osg::CopyOp::SHALLOW_COPY)
         : osg::Drawable(copy, copyop)
         , mParent(copy.mParent)
@@ -197,6 +198,7 @@ public:
         , mWriteTo(0)
         , mReadFrom(0)
         , mDummyTexture(copy.mDummyTexture) {}
+
     ~Drawable() override = default;
     Drawable& operator=(const Drawable&) = delete;
 

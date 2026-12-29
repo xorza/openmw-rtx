@@ -18,6 +18,7 @@ struct AddScriptsVisitor
 {
     explicit AddScriptsVisitor(MWWorld::LocalScripts& scripts)
         : mScripts(scripts) {}
+
     MWWorld::LocalScripts& mScripts;
 
     bool operator()(const MWWorld::Ptr& ptr) {
@@ -39,6 +40,7 @@ struct AddContainerItemScriptsVisitor
 {
     explicit AddContainerItemScriptsVisitor(MWWorld::LocalScripts& scripts)
         : mScripts(scripts) {}
+
     MWWorld::LocalScripts& mScripts;
 
     bool operator()(const MWWorld::Ptr& containerPtr) {

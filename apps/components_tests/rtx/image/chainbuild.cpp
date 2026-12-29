@@ -635,6 +635,7 @@ std::vector<std::uint8_t> paintBlocksOfEveryKindUnderAlpha() {
 TEST(RtxChainBuildTest, aChainsBc7BlocksAreTheOnesTheEncoderMadeAPixelAtATime) {
     const std::vector<std::uint8_t> opaque = paintBlocksOfEveryKind();
     const std::vector<std::uint8_t> underAlpha = paintBlocksOfEveryKindUnderAlpha();
+
     struct Made
     {
         GLenum mFormat;
@@ -642,6 +643,7 @@ TEST(RtxChainBuildTest, aChainsBc7BlocksAreTheOnesTheEncoderMadeAPixelAtATime) {
         TextureEncoding mEncoding;
         Misc::DigestWords mDigest;
     };
+
     const std::array<Made, 6> every{ {
         { GL_COMPRESSED_RGBA_S3TC_DXT1_EXT, &opaque, TextureEncoding::Data,
             { 0x1afebb9019f7aba5, 0xf6f8d43e4d0624e4 } },

@@ -13,6 +13,7 @@ class HangLimit
 {
 public:
     void set(std::uint32_t seconds) { mSeconds = seconds; }
+
     void pause() { ++mPauses; }
 
     /// False where no pause stands to resume.

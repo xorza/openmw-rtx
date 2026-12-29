@@ -13,6 +13,7 @@ template <Misc::SameAsWithoutCvref<Probe::Data> T>
 static void decompose(T&& v, const auto& f) {
     f(v.mWeight, v.mValue, v.mQuality, v.mUses);
 }
+
 // NOLINTEND(misc-use-anonymous-namespace)
 
 void Probe::load(ESMReader& esm, bool& isDeleted) {

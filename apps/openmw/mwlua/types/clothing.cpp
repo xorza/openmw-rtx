@@ -17,6 +17,7 @@ struct is_automagical<ESM::Clothing> : std::false_type
 {
 };
 } // namespace sol
+
 namespace
 {
 // Populates a clothing struct from a Lua table.
@@ -68,6 +69,7 @@ ESM::Clothing tableToClothing(const sol::table& rec) {
     return clothing;
 }
 } // namespace
+
 namespace MWLua
 {
 void addClothingBindings(sol::table clothing, const Context& context) {

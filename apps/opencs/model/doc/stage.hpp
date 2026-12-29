@@ -5,6 +5,7 @@
 namespace CSMDoc
 {
 class Messages;
+
 class Stage
 {
 public:

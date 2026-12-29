@@ -17,6 +17,7 @@ TEST(RtxUpscalerTest, aMenuOffersDlssWhereEveryFactForItHolds) {
         DlssAvailability mAvailability;
         bool mOffered;
     };
+
     constexpr std::array rows{
         Row{ DlssAvailability::NotNvidia, false },
         Row{ DlssAvailability::NotInstalled, false },

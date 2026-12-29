@@ -30,6 +30,7 @@ public:
     StableIdentity(const StableIdentity& copy, const osg::CopyOp& copyop = osg::CopyOp::SHALLOW_COPY)
         : osg::Object(copy, copyop)
         , mId(copy.mId) {}
+
     ~StableIdentity() override = default;
     StableIdentity& operator=(const StableIdentity&) = delete;
 

@@ -166,7 +166,9 @@ public:
     [[nodiscard]] bool refreshFormats();
 
     VkExtent2D getExtent() const { return mExtent; }
+
     VkImage getImage(std::uint32_t index) const { return mImages[index]; }
+
     std::uint32_t getImageCount() const { return static_cast<std::uint32_t>(mImages.size()); }
 
 private:

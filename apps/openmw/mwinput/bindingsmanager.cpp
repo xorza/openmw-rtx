@@ -612,6 +612,7 @@ const std::initializer_list<std::int32_t>& BindingsManager::getActionKeySorting(
 
     return actions;
 }
+
 const std::initializer_list<std::int32_t>& BindingsManager::getActionControllerSorting() {
     static const std::initializer_list<std::int32_t> actions{ A_MoveForward, A_MoveBackward, A_MoveLeft, A_MoveRight,
         A_TogglePOV, A_ZoomIn, A_ZoomOut, A_Sneak, A_Activate, A_Use, A_ToggleWeapon, A_ToggleSpell, A_AutoMove, A_Jump,

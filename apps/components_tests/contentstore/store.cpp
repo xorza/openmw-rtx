@@ -116,6 +116,7 @@ std::vector<char> bytesOf(const EntryFile& entry) {
         std::uint64_t mEnd;
         Misc::DigestWords mDigest;
     };
+
     static_assert(sizeof(Record) == sRecordBytes);
     std::vector<Record> table;
     std::uint64_t start = 0;
@@ -141,6 +142,7 @@ std::vector<char> bytesOf(const EntryFile& entry) {
         std::uint32_t mSegments;
         std::uint32_t mReserved;
     };
+
     static_assert(sizeof(Trailer) == sTrailerBytes);
     const Trailer trailer{ .mMagic = 0x43585452u,
         .mFormat = entry.mFormat,
@@ -245,6 +247,7 @@ TEST(ContentStoreTest, aFileThatDoesNotMatchIsAMissAndIsDeleted) {
         const char* mName;
         std::function<void(std::vector<char>&)> mSpoil;
     };
+
     const std::vector<Fault> faults{
         { "shorter than its trailer", [](std::vector<char>& bytes) { bytes.resize(30); } },
         { "its magic", [](std::vector<char>& bytes) { bytes[sTrailerAt + 0] ^= 1; } },
@@ -991,6 +994,7 @@ TEST(ContentStoreTest, theLayoutBeforeIsTakenOverByTheFirstStoreMadeHere) {
         const char* mName = "";
         std::optional<std::vector<char>> mMarker;
     };
+
     const std::array markers{
         Marked{ "tables of other versions", markerOf(3, { 2, 6, 1, 1, 5, 1 }) },
         Marked{ "eight bytes that state no version", std::vector<char>(8, 'x') },

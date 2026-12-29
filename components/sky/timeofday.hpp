@@ -76,13 +76,19 @@ public:
     T getValue(const float gameHour, const TimeOfDaySettings& timeSettings, const std::string& prefix) const;
 
     const T& getSunriseValue() const { return mSunriseValue; }
+
     const T& getDayValue() const { return mDayValue; }
+
     const T& getSunsetValue() const { return mSunsetValue; }
+
     const T& getNightValue() const { return mNightValue; }
 
     void setSunriseValue(const T& sunriseValue) { mSunriseValue = sunriseValue; }
+
     void setDayValue(const T& dayValue) { mDayValue = dayValue; }
+
     void setSunsetValue(const T& sunsetValue) { mSunsetValue = sunsetValue; }
+
     void setNightValue(const T& nightValue) { mNightValue = nightValue; }
 
     void blank() {

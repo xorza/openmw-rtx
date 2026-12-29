@@ -193,6 +193,7 @@ RtxRenderer::RtxRenderer(const RendererSpec& spec, const RtxSetup* const run, co
         std::string_view mName;
         bool mOn;
     };
+
     const std::array switches{
         Switch{ "Stereo", "stereo enabled", Settings::stereo().mStereoEnabled },
         Switch{ "Post Processing", "enabled", Settings::postProcessing().mEnabled },

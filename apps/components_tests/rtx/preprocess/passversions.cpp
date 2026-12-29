@@ -155,6 +155,7 @@ TEST(RtxPassVersionsTest, everyStoredPassComputesWhatItsVersionRecords) {
         std::uint32_t mVersion;
         std::uint64_t mDigest;
     };
+
     const std::array computed{
         Recorded{ "shape", ShapePass::sVersion, digestOf(shape) },
         Recorded{ "file facts", FileFactsPass::sVersion, digestOf(facts) },
@@ -192,12 +193,14 @@ struct OneVersion
     struct Input
     {
     };
+
     using Output = std::uint32_t;
 
     static constexpr ContentPassId sPass = ContentPassId::Shape;
     static constexpr std::uint32_t sVersion = 5;
 
     void digest(const Input& /*input*/, ContentStore::Digest& /*digest*/) {}
+
     void run(const Input& /*input*/, Output& /*output*/) {}
 };
 
@@ -207,14 +210,17 @@ struct AVersionAClass
     {
         std::size_t mClass = 0;
     };
+
     using Output = std::uint32_t;
 
     static constexpr ContentPassId sPass = ContentPassId::Chain;
     static constexpr std::array<std::uint32_t, 2> sVersions{ 3, 7 };
     static constexpr std::uint32_t sVersion = 7;
+
     static constexpr std::uint32_t versionOf(const Input& input) { return sVersions[input.mClass]; }
 
     void digest(const Input& /*input*/, ContentStore::Digest& /*digest*/) {}
+
     void run(const Input& /*input*/, Output& /*output*/) {}
 };
 

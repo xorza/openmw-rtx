@@ -44,6 +44,7 @@ class Writer;
 struct Flora
 {
 #pragma pack(push, 1)
+
     struct Production
     {
         std::uint8_t spring;
@@ -57,6 +58,7 @@ struct Flora
             , autumn(0)
             , winter(0) {}
     };
+
 #pragma pack(pop)
 
     ESM::FormId mId; // from the header

@@ -106,6 +106,7 @@ public:
     /// because a frame need not place; per scene, so a doll redrawn on consecutive frames
     /// places exactly as the world does.
     FrameSlot getSlot() const { return mSlot; }
+
     void placed(FrameSlot into) { mSlot = into; }
 
     /// Whether a picture of `slot`'s copy is recorded and carried by nothing yet — it rides
@@ -115,6 +116,7 @@ public:
     /// placement into such a copy carries the picture first. Not a memory hazard, which the
     /// tables' own stamps answer.
     bool pictureRides(FrameSlot slot, std::uint64_t next) const { return mPictureRides[slot.get()] == next; }
+
     void notePictureRide(FrameSlot slot, std::uint64_t value) { mPictureRides[slot.get()] = value; }
 
     /// What this scene holds, as `SceneHolder::describeHeld` answers it.
@@ -133,7 +135,9 @@ public:
     /// What the copy the last placement wrote counts as, as the scene counted it then: the
     /// trace of that copy reads this, and the scene may have moved on since.
     const InstanceCounts& getCounts() const { return mCounts; }
+
     const SceneAcceleration& getAcceleration() const { return mAcceleration; }
+
     const SceneBuffers& getBuffers() const { return mBuffers; }
 
     /// The set the trace binds: the copy the last placement wrote, brought up to date by it.
@@ -142,6 +146,7 @@ public:
     /// How long the texture array is: the scene table's length, holes included, and not the
     /// tally `SceneStats::mTextureCount` is.
     std::uint32_t getTextureCount() const { return mTextures.getCount(); }
+
     VkDeviceAddress getTextureTexels() const { return mTextures.getTexelsAddress(mSlot); }
 
     /// Writes into `stars` how large its sheet stands in this scene's array, which the scene

@@ -48,6 +48,7 @@ struct Land
 
     // Plugin index, used to reference the correct material palette.
     std::int32_t getPlugin() const { return mContext.index; }
+
     void setPlugin(std::int32_t index) { mContext.index = index; }
 
     // File context. This allows the ESM reader to be 'reset' to this

@@ -140,6 +140,7 @@ class CharacterController : public MWRender::Animation::TextKeyListener
         std::string mStopKey;
         float mSpeed{};
     };
+
     typedef std::deque<AnimationQueueEntry> AnimationQueue;
     AnimationQueue mAnimQueue;
     bool mLuaAnimations{ false };
@@ -319,9 +320,11 @@ public:
         Result_DeathAnimJustFinished,
         Result_DeathAnimFinished
     };
+
     KillResult kill();
 
     void resurrect();
+
     bool isDead() const { return mDeathState != CharState_None; }
 
     void forceStateUpdate();

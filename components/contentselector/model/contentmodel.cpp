@@ -81,6 +81,7 @@ ContentSelectorModel::EsmFile* ContentSelectorModel::ContentModel::item(std::int
 
     return nullptr;
 }
+
 const ContentSelectorModel::EsmFile* ContentSelectorModel::ContentModel::item(const QString& name) const {
     bool path = name.contains('/');
     for (const EsmFile* file : mFiles) {

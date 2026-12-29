@@ -103,6 +103,7 @@ public:
 
     /// Iteration methods for lua
     std::size_t count() const { return mSpells.size(); }
+
     const ESM::Spell* at(std::size_t index) const { return mSpells.at(index); }
 
     void readState(const ESM::SpellState& state, CreatureStats* creatureStats);

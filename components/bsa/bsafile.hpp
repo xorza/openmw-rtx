@@ -54,11 +54,13 @@ class BSAFile
 public:
 #pragma pack(push)
 #pragma pack(1)
+
     struct Hash
     {
         std::uint32_t mLow;
         std::uint32_t mHigh;
     };
+
 #pragma pack(pop)
 
     /// Represents one file entry in the archive
@@ -76,6 +78,7 @@ public:
 
         std::string_view name() const { return std::string_view(mNamesBuffer->data() + mNameOffset, mNameSize); }
     };
+
     typedef std::vector<FileStruct> FileList;
 
 protected:
@@ -113,6 +116,7 @@ public:
      */
 
     virtual ~BSAFile() { close(); }
+
     BSAFile() = default;
     BSAFile(const BSAFile&) = delete;
     BSAFile& operator=(const BSAFile&) = delete;

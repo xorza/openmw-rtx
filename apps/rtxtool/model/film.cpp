@@ -656,6 +656,7 @@ FilmPlan planFilm(std::vector<FilmKey> keys, const FilmPacing& pacing) {
     // Each closed span's flights at the one speed that fills it, shared out between its takes
     // in whole frames; the rest at `mSpeed`, each take's rounded to the whole frame.
     const Cruise cruise = pacing.getCruise();
+
     struct RunAt
     {
         TakeDraft* mDraft = nullptr;
@@ -669,6 +670,7 @@ FilmPlan planFilm(std::vector<FilmKey> keys, const FilmPacing& pacing) {
             return frames;
         }
     };
+
     std::vector<RunAt> runs;
     for (std::size_t index = 0; index < spans.size(); ++index) {
         const FilmSpan& span = spans[index];

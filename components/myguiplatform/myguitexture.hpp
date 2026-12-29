@@ -62,13 +62,17 @@ public:
 
     void* lock(MyGUI::TextureUsage access) override;
     void unlock() override;
+
     bool isLocked() const override { return mLockedImage.valid(); }
 
     std::int32_t getWidth() const override { return mWidth; }
+
     std::int32_t getHeight() const override { return mHeight; }
 
     MyGUI::PixelFormat getFormat() const override { return mFormat; }
+
     MyGUI::TextureUsage getUsage() const override { return mUsage; }
+
     std::size_t getNumElemBytes() const override { return mNumElemBytes; }
 
     MyGUI::IRenderTarget* getRenderTarget() override;

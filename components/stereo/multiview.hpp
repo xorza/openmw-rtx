@@ -68,7 +68,9 @@ public:
     void detachFrom(osg::Camera* camera);
 
     std::int32_t width() const { return mWidth; }
+
     std::int32_t height() const { return mHeight; }
+
     std::int32_t samples() const { return mSamples; }
 
 private:
@@ -135,6 +137,7 @@ public:
     void dirty() { mDirtyLayers = true; }
 
     const osg::FrameBufferObject* resolveFbo() const { return mResolveFbo; }
+
     const osg::FrameBufferObject* msaaFbo() const { return mMsaaFbo; }
 
     void setResolveFbo(osg::FrameBufferObject* resolveFbo);

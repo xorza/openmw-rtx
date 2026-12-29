@@ -150,10 +150,12 @@ void Player::yaw(float yaw) {
     MWWorld::Ptr ptr = getPlayer();
     ptr.getClass().getMovementSettings(ptr).mRotation[2] += yaw;
 }
+
 void Player::pitch(float pitch) {
     MWWorld::Ptr ptr = getPlayer();
     ptr.getClass().getMovementSettings(ptr).mRotation[0] += pitch;
 }
+
 void Player::roll(float roll) {
     MWWorld::Ptr ptr = getPlayer();
     ptr.getClass().getMovementSettings(ptr).mRotation[1] += roll;

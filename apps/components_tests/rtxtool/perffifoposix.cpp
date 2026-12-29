@@ -52,6 +52,7 @@ public:
         }
         std::filesystem::remove(mPath);
     }
+
     Reader(const Reader&) = delete;
     Reader& operator=(const Reader&) = delete;
 

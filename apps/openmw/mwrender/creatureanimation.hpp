@@ -23,6 +23,7 @@ public:
         Resource::ResourceSystem* resourceSystem,
         bool animated
     );
+
     ~CreatureAnimation() override {}
 };
 
@@ -38,14 +39,17 @@ public:
         Resource::ResourceSystem* resourceSystem,
         bool animated
     );
+
     ~CreatureWeaponAnimation() override {}
 
     void equipmentChanged() override { updateParts(); }
 
     bool getWeaponsShown() const override { return mShowWeapons; }
+
     void showWeapons(bool showWeapon) override;
 
     bool getCarriedLeftShown() const override { return mShowCarriedLeft; }
+
     void showCarriedLeft(bool show) override;
 
     void updateParts();
@@ -59,7 +63,9 @@ public:
     osg::Group* getArrowBone() override;
     osg::Node* getWeaponNode() override;
     Resource::ResourceSystem* getResourceSystem() override;
+
     void showWeapon(bool show) override { showWeapons(show); }
+
     void setWeaponGroup(const std::string& group, bool relativeDuration) override {
         mWeaponAnimationTime->setGroup(group, relativeDuration);
     }

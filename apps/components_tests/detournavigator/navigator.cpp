@@ -139,6 +139,7 @@ public:
         : mInstance(makeBulletShapeInstance(std::move(shape))) {}
 
     T& shape() const { return static_cast<T&>(*mInstance->mCollisionShape); }
+
     const std::shared_ptr<const Resource::BulletShapeInstance>& instance() const { return mInstance; }
 
 private:

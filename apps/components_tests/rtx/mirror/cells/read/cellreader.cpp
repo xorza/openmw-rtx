@@ -43,6 +43,7 @@ class ShortMorph final : public ContentSource
 {
 public:
     osg::ref_ptr<const osg::Node> getTemplate(VFS::Path::NormalizedView) override { return mFace; }
+
     Result<osg::ref_ptr<const osg::Image>, std::string> getImage(VFS::Path::NormalizedView) override {
         return Err{ "no image reads from the file" };
     }

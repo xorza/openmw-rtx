@@ -125,12 +125,14 @@ private:
         PreloadEntry(double timestamp, std::shared_ptr<SceneUtil::WorkItem> workItem)
             : mTimeStamp(timestamp)
             , mWorkItem(std::move(workItem)) {}
+
         PreloadEntry()
             : mTimeStamp(0.0) {}
 
         double mTimeStamp;
         std::shared_ptr<SceneUtil::WorkItem> mWorkItem;
     };
+
     typedef std::map<const MWWorld::CellStore*, PreloadEntry> PreloadMap;
 
     // Cells that are currently being preloaded, or have already finished preloading

@@ -15,6 +15,7 @@ struct Recorded
 {
     using Handle = std::int32_t;
     static constexpr Handle sNone = -1;
+
     static void close(Handle handle) noexcept { sClosed.push_back(handle); }
 };
 

@@ -137,6 +137,7 @@ OpFunctionEnd
 /// was read, a decoration on an instruction taken off, and one more instruction.
 TEST(RtxSpirvDigestTest, aProgramThatDoesSomethingElseIsAnotherDigest) {
     const auto digest = digestProgram(sKernel);
+
     const struct
     {
         std::string_view mFrom;

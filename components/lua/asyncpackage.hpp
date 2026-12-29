@@ -12,6 +12,7 @@ struct AsyncPackageId
     std::int32_t mScriptId{};
     sol::table mHiddenData;
 };
+
 sol::function getAsyncPackageInitializer(
     lua_State* state,
     const std::function<double()>& simulationTimeFn,

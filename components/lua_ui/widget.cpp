@@ -96,6 +96,7 @@ void WidgetExtension::registerEvents(MyGUI::Widget* w) {
     w->eventKeySetFocus += MyGUI::newDelegate(this, &WidgetExtension::focusGain);
     w->eventKeyLostFocus += MyGUI::newDelegate(this, &WidgetExtension::focusLoss);
 }
+
 void WidgetExtension::clearEvents(MyGUI::Widget* w) {
     w->eventKeyButtonPressed.clear();
     w->eventKeyButtonReleased.clear();

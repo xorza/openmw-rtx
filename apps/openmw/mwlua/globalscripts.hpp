@@ -24,11 +24,17 @@ public:
     }
 
     void newGameStarted() { callEngineHandlers(mNewGameHandlers); }
+
     void objectActive(const GObject& obj) { callEngineHandlers(mObjectActiveHandlers, obj); }
+
     void actorActive(const GObject& obj) { callEngineHandlers(mActorActiveHandlers, obj); }
+
     void itemActive(const GObject& obj) { callEngineHandlers(mItemActiveHandlers, obj); }
+
     void playerAdded(const GObject& obj) { callEngineHandlers(mPlayerAddedHandlers, obj); }
+
     void onActivate(const GObject& obj, const GObject& actor) { callEngineHandlers(mOnActivateHandlers, obj, actor); }
+
     void onPlaced(
         const GObject& obj,
         const GObject& actor,
@@ -37,6 +43,7 @@ public:
     ) {
         callEngineHandlers(mOnPlacedHandlers, obj, actor, position, rotation);
     }
+
     void onDropped(
         const GObject& obj,
         const GObject& actor,
@@ -45,10 +52,13 @@ public:
     ) {
         callEngineHandlers(mOnDroppedHandlers, obj, actor, position, rotation);
     }
+
     void onUseItem(const GObject& obj, const GObject& actor, bool force) {
         callEngineHandlers(mOnUseItemHandlers, obj, actor, force);
     }
+
     void onNewExterior(const GCell& cell) { callEngineHandlers(mOnNewExteriorHandlers, cell); }
+
     void onProjectileHit(const sol::table& projectile, const sol::table& hitResult) {
         callEngineHandlers(mOnProjectileHit, projectile, hitResult);
     }

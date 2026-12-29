@@ -71,6 +71,7 @@ struct RtxBottomLevelStoreTest : Testing::DeviceTest
 {
     SceneIdentities mIdentities;
     SceneDesc mScene{ mIdentities };
+
     /// What a build reads through, made at the first `stage`, once the device stands.
     struct Staged
     {
@@ -83,6 +84,7 @@ struct RtxBottomLevelStoreTest : Testing::DeviceTest
         BlockRun mPositions;
         BlockRun mIndices;
     };
+
     std::optional<Staged> mStaged;
     std::optional<Testing::ArenaDevice> mArena;
     std::optional<SlotLedger> mLedger;

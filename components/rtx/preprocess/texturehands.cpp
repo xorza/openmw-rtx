@@ -54,6 +54,7 @@ public:
 
     TexelsTurn(const TexelsTurn&) = delete;
     TexelsTurn& operator=(const TexelsTurn&) = delete;
+
     ~TexelsTurn() { Resource::releaseTexels(mFile); }
 
 private:

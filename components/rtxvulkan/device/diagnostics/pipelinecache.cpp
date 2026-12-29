@@ -59,6 +59,7 @@ struct FileHeader
     std::uint64_t mBlobBytes;
     Misc::DigestWords mBlobDigest;
 };
+
 static_assert(sizeof(FileHeader) == 64, "the file's header carries no padding");
 
 constexpr std::array<char, 8> sMagic{ 'O', 'M', 'W', 'R', 'T', 'X', 'P', 'C' };

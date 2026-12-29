@@ -11,6 +11,7 @@ template <typename T>
 Stat<T>::Stat()
     : mBase(0)
     , mModifier(0) {}
+
 template <typename T>
 Stat<T>::Stat(T base, T modified)
     : mBase(base)
@@ -29,6 +30,7 @@ void Stat<T>::writeState(ESM::StatState<T>& state) const {
     state.mBase = mBase;
     state.mMod = mModifier;
 }
+
 template <typename T>
 void Stat<T>::readState(const ESM::StatState<T>& state) {
     mBase = state.mBase;
@@ -39,14 +41,17 @@ template <typename T>
 DynamicStat<T>::DynamicStat()
     : mStatic(0, 0)
     , mCurrent(0) {}
+
 template <typename T>
 DynamicStat<T>::DynamicStat(T base)
     : mStatic(base, 0)
     , mCurrent(base) {}
+
 template <typename T>
 DynamicStat<T>::DynamicStat(T base, T modified, T current)
     : mStatic(base, modified)
     , mCurrent(current) {}
+
 template <typename T>
 DynamicStat<T>::DynamicStat(const Stat<T>& stat, T current)
     : mStatic(stat)
@@ -89,6 +94,7 @@ void DynamicStat<T>::writeState(ESM::StatState<T>& state) const {
     mStatic.writeState(state);
     state.mCurrent = mCurrent;
 }
+
 template <typename T>
 void DynamicStat<T>::readState(const ESM::StatState<T>& state) {
     mStatic.readState(state);
@@ -103,9 +109,11 @@ AttributeValue::AttributeValue()
 float AttributeValue::getModified() const {
     return std::max(0.f, mBase - mDamage + mModifier);
 }
+
 float AttributeValue::getBase() const {
     return mBase;
 }
+
 float AttributeValue::getModifier() const {
     return mModifier;
 }
@@ -130,6 +138,7 @@ void AttributeValue::setModifier(float mod) {
 void AttributeValue::damage(float damage) {
     mDamage += damage;
 }
+
 void AttributeValue::restore(float amount) {
     if (mDamage <= 0) {
         return;
@@ -160,6 +169,7 @@ SkillValue::SkillValue()
 float SkillValue::getProgress() const {
     return mProgress;
 }
+
 void SkillValue::setProgress(float progress) {
     mProgress = progress;
 }

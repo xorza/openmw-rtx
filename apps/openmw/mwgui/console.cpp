@@ -547,6 +547,7 @@ void Console::findWithStringSearch(
         mCurrentOccurrenceLength = 0;
     }
 }
+
 void Console::markOccurrence(const std::size_t textPosition, const std::size_t length) {
     if (textPosition == 0 && length == 0) {
         mHistory->setTextSelection(0, 0);

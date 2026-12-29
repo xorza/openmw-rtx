@@ -6,6 +6,7 @@
 #include <osg/State>
 #include <osg/StateSet>
 #include <osg/Uniform>
+
 namespace SceneUtil
 {
 Material::Material(const MaterialConfig& config)

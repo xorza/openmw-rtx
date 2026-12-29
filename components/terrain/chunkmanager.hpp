@@ -89,12 +89,15 @@ public:
     ) override;
 
     void setCompositeMapSize(std::uint32_t size) { mCompositeMapSize = size; }
+
     void setCompositeMapLevel(float level) { mCompositeMapLevel = level; }
+
     void setMaxCompositeGeometrySize(float maxCompGeometrySize) { mMaxCompGeometrySize = maxCompGeometrySize; }
 
     void updateTextureFiltering();
 
     void setNodeMask(std::uint32_t mask) { mNodeMask = mask; }
+
     std::uint32_t getNodeMask() override { return mNodeMask; }
 
     void reportStats(std::uint32_t frameNumber, osg::Stats* stats) const override;

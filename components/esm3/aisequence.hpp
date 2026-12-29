@@ -159,6 +159,7 @@ struct AiSequence
     std::int32_t mLastAiPackage = -1;
 
     AiSequence() {}
+
     AiSequence(const AiSequence&) = delete;
     AiSequence& operator=(const AiSequence&) = delete;
     ~AiSequence() = default;

@@ -194,18 +194,21 @@ TEST_F(RtxVisibilityKernelsTest, noKernelSpillsPastItsCeiling) {
             });
         }
     };
+
     struct Ceiling
     {
         std::uint64_t mScratch;
         std::uint64_t mRegisters;
         std::uint64_t mShared;
     };
+
     struct Row
     {
         std::string_view mName;
         TupleSet mTuples;
         Ceiling mCeiling;
     };
+
     struct DriverCeilings
     {
         VkDriverId mDriver;

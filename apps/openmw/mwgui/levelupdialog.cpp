@@ -32,6 +32,7 @@ namespace
 constexpr std::uint32_t sMaxCoins = 3;
 constexpr std::int32_t sColumnOffsets[] = { 32, 218 };
 } // namespace
+
 namespace MWGui
 {
 LevelupDialog::LevelupDialog()

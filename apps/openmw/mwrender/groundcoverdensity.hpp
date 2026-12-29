@@ -25,6 +25,7 @@ public:
 
         return true;
     }
+
     void reset() { mCurrentGroundcover = 0.f; }
 
 private:

@@ -267,6 +267,7 @@ public:
     MWWorld::InventoryStore mInventoryStore;
 
     NpcCustomData& asNpcCustomData() override { return *this; }
+
     const NpcCustomData& asNpcCustomData() const override { return *this; }
 };
 

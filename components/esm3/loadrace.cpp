@@ -43,6 +43,7 @@ template <Misc::SameAsWithoutCvref<Race::RADTstruct> T>
 static void decompose(T&& v, const auto& f) {
     f(v.mMaleHeight, v.mFemaleHeight, v.mMaleWeight, v.mFemaleWeight, v.mFlags);
 }
+
 // NOLINTEND(misc-use-anonymous-namespace)
 
 void Race::RADTstruct::load(ESMReader& esm) {
@@ -168,6 +169,7 @@ void Race::load(ESMReader& esm, bool& isDeleted) {
         esm.fail("Missing RADT subrecord");
     }
 }
+
 void Race::save(ESMWriter& esm, bool isDeleted) const {
     esm.writeHNCRefId("NAME", mId);
 

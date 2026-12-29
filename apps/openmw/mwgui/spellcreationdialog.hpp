@@ -165,6 +165,7 @@ public:
     SpellCreationDialog();
 
     void onOpen() override;
+
     void clear() override { resetReference(); }
 
     void onFrame(float dt) override { checkReferenceAvailable(); }

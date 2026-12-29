@@ -240,6 +240,7 @@ TEST(RtxCompareTest, eachPictureIsHeldToItsOwnRule) {
         PictureVerdict mTwo;
         PictureVerdict mMissing;
     };
+
     constexpr Case sCases[] = {
         { PictureRule::Denoised, PictureVerdict::Same, PictureVerdict::WithinDenoiserNoise, PictureVerdict::Moved,
             PictureVerdict::NoReference },
@@ -311,6 +312,7 @@ TEST(RtxCompareTest, aRunIsJudgedPictureByPictureAndFailsOnWhatItCannotCompare) 
         ExitStatus mStatus;
         const char* mWhat;
     };
+
     const Case cases[] = {
         { { { "same.png", PictureRule::Denoised } }, ExitStatus::Passed, "the same picture" },
         { { { "one-level.png", PictureRule::Denoised } }, ExitStatus::Passed, "one level under the denoiser's rule" },

@@ -86,6 +86,7 @@ struct NiTextKeyExtraData : public Extra
 
         void read(NIFStream* nif);
     };
+
     std::vector<TextKey> mList;
 
     void read(NIFStream* nif) override;

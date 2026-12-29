@@ -29,11 +29,13 @@ struct GetArray
 {
     using type = void;
 };
+
 template <class T, std::size_t N>
 struct GetArray<std::array<T, N>>
 {
     using type = T;
 };
+
 template <class T, std::size_t N>
 struct GetArray<T[N]>
 {
@@ -61,16 +63,27 @@ public:
      *************************************************************************/
 
     std::int32_t getVer() const { return static_cast<std::int32_t>(mHeader.mData.version.ui); }
+
     std::int32_t getRecordCount() const { return mHeader.mData.records; }
+
     float esmVersionF() const { return (mHeader.mData.version.f); }
+
     const std::string& getAuthor() const { return mHeader.mData.author; }
+
     const std::string& getDesc() const { return mHeader.mData.desc; }
+
     const std::vector<Header::MasterData>& getGameFiles() const { return mHeader.mMaster; }
+
     const Header& getHeader() const { return mHeader; }
+
     FormatVersion getFormatVersion() const { return mHeader.mFormatVersion; }
+
     const NAME& retSubName() const { return mCtx.subName; }
+
     std::uint32_t getSubSize() const { return mCtx.leftSub; }
+
     const std::filesystem::path& getName() const { return mCtx.filename; }
+
     bool isOpen() const { return mEsm != nullptr; }
 
     /*************************************************************************
@@ -112,6 +125,7 @@ public:
     //  to the individual load() methods. This hack allows to pass this reference
     //  indirectly to the load() method.
     void setIndex(const std::int32_t index) { mCtx.index = index; }
+
     std::int32_t getIndex() const { return mCtx.index; }
 
     // Assign parent esX files by tracking their indices in the global list of
@@ -119,6 +133,7 @@ public:
     // as required for handling moved, deleted and edited CellRefs.
     /// @note Does not validate.
     void resolveParentFileIndices(ReadersCache& readers);
+
     const std::vector<std::int32_t>& getParentFileIndices() const { return mCtx.parentFileIndices; }
 
     // Used only when loading saves to adjust FormIds if load order was changes.
@@ -294,9 +309,11 @@ public:
        leftRec to orient yourself inside the record itself.
     */
     void getRecHeader() { getRecHeader(mRecordFlags); }
+
     void getRecHeader(std::uint32_t& flags);
 
     bool hasMoreRecs() const { return mCtx.leftFile > 0; }
+
     bool hasMoreSubs() const { return mCtx.leftRec > 0; }
 
     /*************************************************************************
@@ -322,6 +339,7 @@ public:
     void getExact(void* x, std::size_t size) { mEsm->read(static_cast<char*>(x), static_cast<std::streamsize>(size)); }
 
     void getName(NAME& name) { getT(name.mData); }
+
     void getUint(std::uint32_t& u) { getT(u); }
 
     std::string getMaybeFixedStringSize(std::size_t size);

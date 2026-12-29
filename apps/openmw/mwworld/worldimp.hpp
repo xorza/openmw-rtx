@@ -244,7 +244,9 @@ private:
 public:
     World(const World&) = delete;
     World& operator=(const World&) = delete;
+
     WorldModel& getWorldModel() { return mWorldModel; }
+
     Scene& getWorldScene() { return *mWorldScene; }
 
     // FIXME

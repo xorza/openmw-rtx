@@ -159,8 +159,11 @@ public:
     }
 
     float getHeightAt(const osg::Vec3f&, ESM::RefId) override { return ESM::Land::DEFAULT_HEIGHT; }
+
     float getCellWorldSize(ESM::RefId) override { return sCellSize; }
+
     std::int32_t getCellVertices(ESM::RefId) override { return sVerts; }
+
     std::int32_t getTextureTileCount(const float chunkSize, ESM::RefId) override {
         return static_cast<std::int32_t>(sTiles * chunkSize);
     }

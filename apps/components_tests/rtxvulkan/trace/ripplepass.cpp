@@ -426,6 +426,7 @@ TEST_F(RtxRipplePassTest, aPlacementsFootfallIsPressedOnceHoweverOftenItIsTraced
     EXPECT_TRUE(std::ranges::any_of(once, [](float value) { return value != 0.0f; })) << "nothing was pressed";
     EXPECT_EQ(once, twice) << "a second trace of one placement pressed its footfall again";
 }
+
 /// **A field that has decayed is nought, the pass stops stepping it, and a press after is a press on still
 /// water.** A footfall and a thousand sixtieths, enough for every texel to fall under `RIPPLE_STILL`, which
 /// the field does after 842. The report of the last step is read on the next frame, which finds the field

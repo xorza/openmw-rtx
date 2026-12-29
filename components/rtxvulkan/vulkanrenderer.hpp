@@ -79,7 +79,9 @@ public:
     VulkanRenderer& operator=(const VulkanRenderer&) = delete;
 
     std::string describeDevice() const override;
+
     std::string describeCard() const override { return mDevice.getLogical().getPhysicalDevice().describeCard(); }
+
     CardAddress getCardAddress() const override;
     bool isValidating() const override;
 
@@ -114,9 +116,13 @@ public:
     void setBounceRays(std::uint32_t rays) override;
     void skipFrame() override;
     FrameExtents getExtents() const override;
+
     const RenderProfile& getProfile() const override { return mProfile; }
+
     std::span<const UpscalerChoice> getUpscalers() const override { return mUpscalers; }
+
     UpscalerInput getUpscalerInput() const override { return mUpscaler.getInput(); }
+
     JobProgress awaitKernels(KernelSet set, std::chrono::milliseconds patience) override;
     FrameTraced renderFrame(const FrameRequest& request) override;
     void holdAir(const AirClock& air) override;

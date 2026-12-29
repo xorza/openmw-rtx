@@ -125,6 +125,7 @@ private:
         double mAt = 0.0;
         std::uint64_t mSpare = 0;
     };
+
     std::optional<Reservation> reserve(std::uint64_t needs) const;
 
     Dispatch startChain(std::size_t thread, std::size_t at, double now, bool alone);

@@ -77,6 +77,7 @@ struct BaseTimeOfDayInterpolator
     Getter mGetter;
 
     const Interpolator& find() const { return mWeather.find().*mGetter; }
+
     Interpolator& find() { return mWeather.find().*mGetter; }
 };
 
@@ -85,6 +86,7 @@ struct ThunderSoundIds
     MWLua::MutableRecord<MWWorld::Weather> mWeather;
 
     const std::array<ESM::RefId, 4>& find() const { return mWeather.find().mThunderSoundID; }
+
     std::array<ESM::RefId, 4>& find() { return mWeather.find().mThunderSoundID; }
 };
 
@@ -179,18 +181,22 @@ template <>
 struct is_automagical<Sky::TimeOfDayInterpolator<float>> : std::false_type
 {
 };
+
 template <>
 struct is_automagical<Sky::TimeOfDayInterpolator<osg::Vec4f>> : std::false_type
 {
 };
+
 template <>
 struct is_automagical<MWWorld::WeatherStore> : std::false_type
 {
 };
+
 template <class T>
 struct is_automagical<BaseTimeOfDayInterpolator<T>> : std::false_type
 {
 };
+
 template <>
 struct is_automagical<ThunderSoundIds> : std::false_type
 {
@@ -208,6 +214,7 @@ struct RecordType<BaseTimeOfDayInterpolator<T>>
     constexpr static bool isMutable = true;
 
     static const Record& asRecord(const BaseTimeOfDayInterpolator<T>& rec) { return rec.find(); }
+
     static Record& asRecord(BaseTimeOfDayInterpolator<T>& rec) { return rec.find(); }
 };
 } // namespace Types

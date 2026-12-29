@@ -112,6 +112,7 @@ public:
     void setLocals(const ESM::Script& script);
 
     MWLua::LocalScripts* getLuaScripts() const { return mLuaScripts.get(); }
+
     void setLuaScripts(std::shared_ptr<MWLua::LocalScripts>&&);
 
     /// This flag is only used for content stack loading and will not be stored in the savegame.
@@ -142,6 +143,7 @@ public:
 
     /// A position computed at run time, which the record's is narrowed from.
     void setWorldPosition(const Misc::WorldPosition& position);
+
     const Misc::WorldPosition& getWorldPosition() const { return mWorldPosition; }
 
     /// A rotation alone, which leaves the world position as it is.

@@ -77,6 +77,7 @@ private:
             : mName(name)
             , mVPadding(verticalPadding) {}
     };
+
     std::vector<ListItemData> mItems;
 
     std::int32_t mItemHeight; // height of all items

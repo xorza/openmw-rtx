@@ -68,6 +68,7 @@ struct MipPyramid
     }
 
     std::uint32_t getWidth() const { return mLevels.empty() ? 0 : mLevels.front().mWidth; }
+
     std::uint32_t getHeight() const { return mLevels.empty() ? 0 : mLevels.front().mHeight; }
 
     /// Where texel `(x, y)` of `level` begins, in a payload of `stride` bytes a texel.

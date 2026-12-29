@@ -427,6 +427,7 @@ osg::Texture2D* MultiviewFramebuffer::layerColorBuffer(std::int32_t i) {
 osg::Texture2D* MultiviewFramebuffer::layerDepthBuffer(std::int32_t i) {
     return mDepthTexture[static_cast<std::size_t>(i)];
 }
+
 void MultiviewFramebuffer::attachTo(osg::Camera* camera) {
     camera->setRenderTargetImplementation(osg::Camera::FRAME_BUFFER_OBJECT);
 
@@ -542,6 +543,7 @@ void MultiviewFramebufferResolve::resolveImplementation(osg::State& state) {
         ext->glBlitFramebuffer(0, 0, mWidth, mHeight, 0, 0, mWidth, mHeight, GL_DEPTH_BUFFER_BIT, GL_NEAREST);
     }
 }
+
 void MultiviewFramebufferResolve::setupLayers() {
     mDirtyLayers = false;
     std::vector<osg::FrameBufferObject::BufferComponent> components;

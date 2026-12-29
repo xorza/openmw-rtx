@@ -10,7 +10,9 @@ class WindowPinnableBase : public WindowBase
 {
 public:
     explicit WindowPinnableBase(const std::string& parLayout);
+
     bool pinned() { return mPinned; }
+
     void setPinned(bool pinned);
     void setPinButtonVisible(bool visible);
 

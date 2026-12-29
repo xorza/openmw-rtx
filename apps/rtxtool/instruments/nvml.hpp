@@ -40,6 +40,7 @@ public:
     /// Whether the driver's process samples can be read, and if not why: the library's own
     /// absence where it is not open, the device's want of samples where it is.
     bool hasSamples() const { return mProcessUtilization != nullptr; }
+
     std::string_view describeUnsampled() const { return isOpen() ? mUnsampled : mAbsence; }
 
     /// One reading of the card's clocks, its temperature and what holds its clock back, or
@@ -85,8 +86,10 @@ private:
     {
         using Handle = Return (*)();
         static constexpr Handle sNone = nullptr;
+
         static void close(Handle shutdown) noexcept { shutdown(); }
     };
+
     using Session = Platform::UniqueHold<Shutting>;
 
     /// Fills `mScratch` with the samples newer than `mCursor`, answering the driver's own

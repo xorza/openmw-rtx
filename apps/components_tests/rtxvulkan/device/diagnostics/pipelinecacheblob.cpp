@@ -43,6 +43,7 @@ TEST(RtxPipelineCacheBlobTest, aGrowingCacheIsAskedAgainAndItsLastShortAnswerKep
             return whole ? VK_SUCCESS : VK_INCOMPLETE;
         }
     };
+
     const auto readOf = [](Driver& driver) {
         return [&driver](std::size_t& bytes, void* const into) { return driver.read(bytes, into); };
     };

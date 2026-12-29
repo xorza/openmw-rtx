@@ -69,7 +69,9 @@ public:
     /// what stands in them, which is the room freed meshes left and nothing moves to close. How far a device's
     /// streams reach.
     const RunAllocator& getVertexRuns() const { return mVertexRuns; }
+
     const RunAllocator& getIndexRuns() const { return mIndexRuns; }
+
     const RunAllocator& getExtraRuns() const { return mExtraRuns; }
 
     /// `mesh`'s geometry in the device's form, which arrived since the last `clearArrivals`: what a hand-over
@@ -78,11 +80,13 @@ public:
 
     /// The shared index runs that arrived since the last `clearArrivals`, which a hand-over writes once each.
     std::size_t getArrivedSharedCount() const { return mArrivals.getSharedCount(); }
+
     SharedIndices getArrivedShared(std::size_t at) const { return mArrivals.getShared(at); }
 
     /// Makes a digest of each mesh as it arrives, which nothing reads but the harness: asked of a table that holds
     /// nothing yet, so every mesh has one.
     void keepDigests();
+
     bool keepsDigests() const { return mKeepsDigests; }
 
     /// What `mesh`, standing or resting, digested to as it arrived (`keepDigests`).
@@ -90,9 +94,11 @@ public:
 
     /// Which meshes changed shape since the last `clearDeformed`, each named once.
     std::span<const MeshIndex> getDeformed() const { return mDeformed.getSlots(); }
+
     void clearDeformed() { mDeformed.clear(); }
 
     std::span<const MeshIndex> getArrived() const { return mChanges.getArrived(); }
+
     std::span<const MeshIndex> getFreed() const { return mChanges.getFreed(); }
 
     /// How many times a mesh has appeared, whether at the end of the table or into a slot
@@ -171,6 +177,7 @@ private:
         Run mRun;
         std::uint32_t mHolders = 0;
     };
+
     SteadyMap<MeshKey, HeldIndices, MeshKeyHash> mSharedIndices;
 
     /// The shared runs a scene made with its room holds before the map grows: a ground's grid and its quad are

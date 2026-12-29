@@ -130,6 +130,7 @@ TEST(RtxTraceStagesTest, aFramesStepsOpenAZoneOnceARunOfThem) {
         FrameZone mZone;
         std::vector<StageStep> mSteps;
     };
+
     const auto runsOf = [](const StageFrame& frame) {
         std::vector<Run> runs;
         const StageSteps recorded = stepsOf(frame);

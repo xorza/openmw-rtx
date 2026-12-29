@@ -25,6 +25,7 @@ static constexpr std::uint8_t tolowermap[256] = { 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 
 inline constexpr char toLower(char c) {
     return static_cast<char>(tolowermap[static_cast<std::uint8_t>(c)]);
 }
+
 inline constexpr char8_t toLower(char8_t c) {
     return tolowermap[static_cast<std::uint8_t>(c)];
 }
@@ -35,6 +36,7 @@ inline void lowerCaseInPlace(std::string& str) {
         ch = toLower(ch);
     }
 }
+
 inline void lowerCaseInPlace(std::u8string& str) {
     for (auto& ch : str) {
         ch = toLower(ch);
@@ -47,6 +49,7 @@ inline std::string lowerCase(std::string_view in) {
     lowerCaseInPlace(out);
     return out;
 }
+
 inline std::u8string lowerCase(std::u8string_view in) {
     std::u8string out(in);
     lowerCaseInPlace(out);

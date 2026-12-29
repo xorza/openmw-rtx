@@ -21,6 +21,7 @@ public:
             }
         }
     }
+
     GLExtensionsObserver() = default;
     GLExtensionsObserver(const GLExtensionsObserver&) = delete;
     GLExtensionsObserver& operator=(const GLExtensionsObserver&) = delete;

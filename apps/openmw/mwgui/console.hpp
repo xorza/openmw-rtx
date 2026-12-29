@@ -23,6 +23,7 @@ class Console : public WindowBase, private Compiler::ErrorHandler, public Refere
 public:
     /// Set the implicit object for script execution
     void setSelectedObject(const MWWorld::Ptr& object);
+
     MWWorld::Ptr getSelectedObject() const { return mPtr; }
 
     MyGUI::EditBox* mCommandLine{};
@@ -64,11 +65,13 @@ public:
     void updateSelectedObjectPtr(const MWWorld::Ptr& currentPtr, const MWWorld::Ptr& newPtr);
 
     void onFrame(float dt) override { checkReferenceAvailable(); }
+
     void clear() override;
 
     void resetReference() override;
 
     const std::string& getConsoleMode() const { return mConsoleMode; }
+
     void setConsoleMode(std::string_view mode);
 
 protected:

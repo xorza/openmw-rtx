@@ -193,9 +193,11 @@ public:
     bool getDynamic() const { return mDynamic; }
 
     void setLocked(bool locked) { mLocked = locked; }
+
     bool getLocked() const { return mLocked; }
 
     void setInternal(bool internal) { mInternal = internal; }
+
     bool getInternal() const { return mInternal; }
 
 private:

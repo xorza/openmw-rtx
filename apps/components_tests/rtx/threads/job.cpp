@@ -26,6 +26,7 @@ TEST(RtxJobTest, progressIsHeldShortOfTheCountUntilFinished) {
         bool mFinished;
         std::uint32_t mRead;
     };
+
     constexpr std::array rows{
         Row{ 5, 4, false, 3 },
         Row{ 2, 4, false, 2 },

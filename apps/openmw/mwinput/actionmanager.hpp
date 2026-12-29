@@ -33,6 +33,7 @@ public:
     void quickKey(std::int32_t index);
 
     void resetIdleTime();
+
     float getIdleTime() const { return mTimeIdle; }
 
     bool isSneaking() const;

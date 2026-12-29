@@ -16,6 +16,7 @@ class Geometry;
 class Geometry;
 class RenderInfo;
 } // namespace osg
+
 namespace Shader
 {
 class ShaderManager;
@@ -54,12 +55,15 @@ struct DrawCall
     static DrawCall cube(osg::Vec3f pos, osg::Vec3 dims = osg::Vec3(50., 50., 50.), osg::Vec3 color = colorWhite) {
         return { pos, dims, color, DrawShape::Cube };
     }
+
     static DrawCall wireCube(osg::Vec3f pos, osg::Vec3 dims = osg::Vec3(50., 50., 50.), osg::Vec3 color = colorWhite) {
         return { pos, dims, color, DrawShape::WireCube };
     }
+
     static DrawCall cylinder(osg::Vec3f pos, osg::Vec3 dims = osg::Vec3(50., 50., 50.), osg::Vec3 color = colorWhite) {
         return { pos, dims, color, DrawShape::Cylinder };
     }
+
     static DrawCall sphere(osg::Vec3f pos, osg::Vec3 dims = osg::Vec3(50., 50., 50.), osg::Vec3 color = colorWhite) {
         return { pos, dims, color, DrawShape::Sphere };
     }

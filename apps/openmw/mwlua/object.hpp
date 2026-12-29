@@ -15,6 +15,7 @@ namespace MWLua
 // ObjectId is a unique identifier of a game object.
 // It can change only if the order of content files was change.
 using ObjectId = ESM::RefNum;
+
 inline ObjectId getId(const MWWorld::Ptr& ptr) {
     return ptr.getCellRef().getRefNum();
 }
@@ -26,6 +27,7 @@ class Object : public MWWorld::SafePtr
 {
 public:
     using SafePtr::SafePtr;
+
     const MWWorld::Ptr& ptr() const {
         const MWWorld::Ptr& res = ptrOrEmpty();
         if (res.isEmpty()) {
@@ -35,7 +37,9 @@ public:
     }
 
     virtual bool isLObject() const { return false; }
+
     virtual bool isGObject() const { return false; }
+
     virtual bool isSelfObject() const { return false; }
 };
 
@@ -44,6 +48,7 @@ struct LCell
 {
     MWWorld::CellStore* mStore;
 };
+
 class LObject : public Object
 {
     using Object::Object;
@@ -56,6 +61,7 @@ struct GCell
 {
     MWWorld::CellStore* mStore;
 };
+
 class GObject : public Object
 {
     using Object::Object;
@@ -64,11 +70,13 @@ class GObject : public Object
 };
 
 using ObjectIdList = std::shared_ptr<std::vector<ObjectId>>;
+
 template <typename Obj>
 struct ObjectList
 {
     ObjectIdList mIds;
 };
+
 using GObjectList = ObjectList<GObject>;
 using LObjectList = ObjectList<LObject>;
 
@@ -106,6 +114,7 @@ struct unqualified_pusher<MWLua::LObject>
         return MWLua::pushCachedObject(state, value);
     }
 };
+
 template <>
 struct unqualified_pusher<MWLua::GObject>
 {
@@ -113,6 +122,7 @@ struct unqualified_pusher<MWLua::GObject>
         return MWLua::pushCachedObject(state, value);
     }
 };
+
 template <>
 struct unqualified_pusher<MWLua::LCell>
 {
@@ -120,6 +130,7 @@ struct unqualified_pusher<MWLua::LCell>
         return MWLua::pushCachedObject(state, value);
     }
 };
+
 template <>
 struct unqualified_pusher<MWLua::GCell>
 {

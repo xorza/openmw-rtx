@@ -40,18 +40,31 @@ public:
     explicit Cell(const ESM::Cell& cell);
 
     std::int32_t getGridX() const { return mGridPos.x(); }
+
     std::int32_t getGridY() const { return mGridPos.y(); }
+
     bool isExterior() const { return mIsExterior; }
+
     bool isQuasiExterior() const { return mIsQuasiExterior; }
+
     bool hasWater() const { return mHasWater; }
+
     bool noSleep() const { return mNoSleep; }
+
     ESM::RefId getRegion(ESM::RegionDataType type = ESM::RegionDataType::None) const;
+
     std::string_view getNameId() const { return mNameID; }
+
     std::string_view getDisplayName() const { return mDisplayname; }
+
     std::string_view getDescription() const { return mDescription; }
+
     const MoodData& getMood() const { return mMood; }
+
     float getWaterHeight() const { return mWaterHeight; }
+
     const ESM::RefId& getId() const { return mId; }
+
     ESM::RefId getWorldSpace() const { return mIsExterior ? mParent : mId; }
 
     ESM::ExteriorCellLocation getExteriorCellLocation() const {

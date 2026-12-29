@@ -473,6 +473,7 @@ void MWDynamicStat::setValue(std::int32_t cur, std::int32_t max) {
         mBarTextWidget->setCaption(out.str());
     }
 }
+
 void MWDynamicStat::setTitle(std::string_view text) {
     if (mTextWidget) {
         mTextWidget->setCaption(MyGUI::UString(text));

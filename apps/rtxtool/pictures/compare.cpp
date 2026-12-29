@@ -160,6 +160,7 @@ std::optional<TileNoise> worstTile(
         std::uint64_t mBar = 0;
         std::uint64_t mPixels = 0;
     };
+
     std::vector<Sums> tiles(std::size_t{ columns } * rows);
     for (std::uint32_t y = 0; y < frame.getHeight(); ++y) {
         for (std::uint32_t x = 0; x < frame.getWidth(); ++x) {

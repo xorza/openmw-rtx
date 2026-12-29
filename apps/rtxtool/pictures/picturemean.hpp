@@ -21,6 +21,7 @@ public:
     std::uint32_t getCount() const { return mCount; }
 
     std::uint32_t getWidth() const { return mWidth; }
+
     std::uint32_t getHeight() const { return mHeight; }
 
     /// The mean so far into `samples`, on the sixteen-bit scale (`sSamplesPerLevel` to a

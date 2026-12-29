@@ -10,12 +10,14 @@
 namespace ESM
 {
 using FormId32 = std::uint32_t;
+
 struct FormId
 {
     std::uint32_t mIndex = 0;
     std::int32_t mContentFile = -1;
 
     constexpr bool hasContentFile() const { return mContentFile >= 0; }
+
     constexpr bool isSet() const { return mIndex != 0 || mContentFile != -1; }
 
     // Zero is used in ESM4 as a null reference
@@ -23,6 +25,7 @@ struct FormId
 
     std::string toString(std::string_view prefix = "") const;
     FormId32 toUint32() const;
+
     static constexpr FormId fromUint32(FormId32 v) { return { v & 0xffffff, static_cast<std::int32_t>(v >> 24) }; }
 };
 

@@ -158,8 +158,10 @@ struct NiParticleSystemController : public NiTimeController
     void post(Reader& nif) override;
 
     bool noAutoAdjust() const { return mEmitFlags & EmitFlag_NoAutoAdjust; }
+
     bool emitAtVertex() const { return mFlags & BSPArrayController_AtVertex; }
 };
+
 using NiBSPArrayController = NiParticleSystemController;
 
 struct NiLightColorController : public NiPoint3InterpController

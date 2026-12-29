@@ -68,6 +68,7 @@ public:
         Class_Create = 2,
         Class_Back = 3
     };
+
     ClassChoiceDialog();
 };
 
@@ -114,6 +115,7 @@ public:
     PickClassDialog();
 
     const ESM::RefId& getClassId() const { return mCurrentClassId; }
+
     void setClassId(const ESM::RefId& classId);
 
     void setNextButtonShow(bool shown);
@@ -271,6 +273,7 @@ public:
     ~DescriptionDialog() override;
 
     std::string getTextInput() const { return mTextEdit->getCaption(); }
+
     void setTextInput(const std::string& text) { mTextEdit->setCaption(text); }
 
     /** Event : Dialog finished, OK button clicked.\n

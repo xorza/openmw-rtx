@@ -51,26 +51,32 @@ template <>
 struct is_automagical<ESM::Enchantment> : std::false_type
 {
 };
+
 template <>
 struct is_automagical<ESM::IndexedENAMstruct> : std::false_type
 {
 };
+
 template <>
 struct is_automagical<ESM::MagicEffect> : std::false_type
 {
 };
+
 template <>
 struct is_automagical<ESM::Potion> : std::false_type
 {
 };
+
 template <>
 struct is_automagical<ESM::Spell> : std::false_type
 {
 };
+
 template <>
 struct is_automagical<MutableEffectsList> : std::false_type
 {
 };
+
 template <>
 struct is_automagical<MutableENAMstruct> : std::false_type
 {

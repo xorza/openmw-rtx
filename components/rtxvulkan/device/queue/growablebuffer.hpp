@@ -40,13 +40,16 @@ public:
     struct Doubling
     {
     };
+
     struct Exact
     {
     };
+
     struct Within
     {
         VkDeviceSize mRoom = 0;
     };
+
     using Growth = std::variant<Doubling, Exact, Within>;
 
     /// @param name kept, and named again on every buffer a growth makes, so it lives as long as
@@ -75,6 +78,7 @@ public:
     void letGo(Batch& batch);
 
     const Buffer& get() const { return mBuffer; }
+
     Buffer& get() { return mBuffer; }
 
 private:

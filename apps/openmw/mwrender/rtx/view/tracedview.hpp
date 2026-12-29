@@ -62,6 +62,7 @@ public:
     ~TracedView() override;
 
     void setView(const osg::Matrixd& view) override { mTrace.setView(view); }
+
     void setExtent(std::int32_t width, std::int32_t height) override;
     void sceneChanged() override;
     void redraw() override;
@@ -82,6 +83,7 @@ public:
     /// being drawn owes the arena (`Rtx::Residency::holdsRoom`). The subject is posed and mirrored as a draw
     /// poses it, and what was last traced stays what the interface shows.
     bool holdsRoom() const { return mTrace.holdsRoom(); }
+
     void handOver(const osg::FrameStamp& posing, Rtx::Released& releasing);
 
     /// Whether this is a picture of the world taken straight down over `over`: an orthographic world view
@@ -98,8 +100,11 @@ public:
 
     void keepCopy() override;
     const osg::Image* getCopy() override;
+
     bool isAbandoned() const override { return mAbandoned; }
+
     bool pick(float x, float y, osg::NodePath& hit) override { return mTrace.pick(x, y, hit); }
+
     MyGUI::ITexture& getTexture() const override;
 
 private:

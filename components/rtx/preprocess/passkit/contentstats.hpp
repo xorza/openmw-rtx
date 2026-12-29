@@ -41,6 +41,7 @@ struct ContentStats
     PassStats mFileKeys{};
 
     PassStats& at(ContentPassId pass) { return mPasses[static_cast<std::size_t>(pass)]; }
+
     const PassStats& at(ContentPassId pass) const { return mPasses[static_cast<std::size_t>(pass)]; }
 
     /// The whole of it, keys and runs: what the thread that asked spent.

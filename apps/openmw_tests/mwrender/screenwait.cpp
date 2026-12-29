@@ -26,9 +26,13 @@ struct Screen final : Loading::Listener
     std::uint32_t mSets = 0;
 
     void setLabel(const std::string_view label, bool /*important*/) override { mLabel = label; }
+
     void setNote(const std::string_view note) override { mNotes.emplace_back(note); }
+
     void setProgressRange(const std::size_t range) override { mRanges.push_back(range); }
+
     void setProgress(std::size_t /*value*/) override { ++mSets; }
+
     void increaseProgress(const std::size_t increase) override { mIncreases.push_back(increase); }
 };
 

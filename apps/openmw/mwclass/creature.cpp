@@ -73,6 +73,7 @@ public:
     CreatureCustomData& operator=(CreatureCustomData&&) = delete;
 
     CreatureCustomData& asCreatureCustomData() override { return *this; }
+
     const CreatureCustomData& asCreatureCustomData() const override { return *this; }
 };
 

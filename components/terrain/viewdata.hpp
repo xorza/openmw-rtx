@@ -47,20 +47,24 @@ public:
     void copyFrom(const ViewData& other);
 
     std::uint32_t getNumEntries() const { return mNumEntries; }
+
     ViewDataEntry& getEntry(std::uint32_t i) { return mEntries[i]; }
 
     double getLastUsageTimeStamp() const { return mLastUsageTimeStamp; }
+
     void setLastUsageTimeStamp(double timeStamp) { mLastUsageTimeStamp = timeStamp; }
 
     /// Indicates at least one mNode of mEntries has changed.
     /// @note Such changes may necessitate a revalidation of cached mRenderingNodes elsewhere depending
     /// on the parameters that affect the creation of mRenderingNode.
     bool hasChanged() const { return mChanged; }
+
     void resetChanged() { mChanged = false; }
 
     bool hasViewPoint() const { return mHasViewPoint; }
 
     void setViewPoint(const osg::Vec3f& viewPoint);
+
     const osg::Vec3f& getViewPoint() const { return mViewPoint; }
 
     void setActiveGrid(const osg::Vec4i& grid) {
@@ -73,6 +77,7 @@ public:
     }
 
     std::uint32_t getWorldUpdateRevision() const { return mWorldUpdateRevision; }
+
     void setWorldUpdateRevision(std::int32_t updateRevision) {
         mWorldUpdateRevision = static_cast<std::uint32_t>(updateRevision);
     }

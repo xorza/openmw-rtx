@@ -57,6 +57,7 @@ struct FramePast
 
         bool operator==(const Causes& other) const = default;
     };
+
     Causes mCauses = {};
 
     /// What a loss the host told costs.

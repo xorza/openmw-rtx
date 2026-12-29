@@ -40,6 +40,7 @@ private:
     }
 
     constexpr static std::string_view sObjListTypeName = "objlist";
+
     void appendObjectIdList(LuaUtil::BinaryData& out, const ObjectIdList& objList) const {
         static_assert(sizeof(ESM::RefNum) == 8);
         if constexpr (Misc::IS_LITTLE_ENDIAN) {

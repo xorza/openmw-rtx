@@ -1501,9 +1501,12 @@ TEST_F(RtxVisibilityTest, aPointUnderABanksTopIsLitThroughTheClearAirItsSlantCro
     struct Restored
     {
         RendererProbe& mProbe;
+
         explicit Restored(RendererProbe& probe)
             : mProbe(probe) {}
+
         ~Restored() { mProbe.setFogField(sFogNoise); }
+
         Restored(const Restored&) = delete;
         Restored& operator=(const Restored&) = delete;
     } restored{ mProbe };

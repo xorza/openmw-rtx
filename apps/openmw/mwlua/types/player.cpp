@@ -27,17 +27,21 @@ struct Quests
 {
     bool mMutable = false;
 };
+
 struct Quest
 {
     ESM::RefId mQuestId;
     bool mMutable = false;
 };
+
 struct Topics
 {
 };
+
 struct JournalEntries
 {
 };
+
 struct TopicEntries
 {
     ESM::RefId mTopicId;
@@ -52,34 +56,42 @@ template <>
 struct is_automagical<MWLua::Quests> : std::false_type
 {
 };
+
 template <>
 struct is_automagical<MWLua::Quest> : std::false_type
 {
 };
+
 template <>
 struct is_automagical<MWBase::Journal> : std::false_type
 {
 };
+
 template <>
 struct is_automagical<MWLua::Topics> : std::false_type
 {
 };
+
 template <>
 struct is_automagical<MWLua::JournalEntries> : std::false_type
 {
 };
+
 template <>
 struct is_automagical<MWDialogue::StampedJournalEntry> : std::false_type
 {
 };
+
 template <>
 struct is_automagical<MWDialogue::Topic> : std::false_type
 {
 };
+
 template <>
 struct is_automagical<MWLua::TopicEntries> : std::false_type
 {
 };
+
 template <>
 struct is_automagical<MWDialogue::Entry> : std::false_type
 {

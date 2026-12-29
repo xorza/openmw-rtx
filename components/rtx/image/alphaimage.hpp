@@ -40,10 +40,12 @@ public:
     const MipPyramid& getShape() const { return mShape; }
 
     std::uint32_t getLevelCount() const { return mShape.getLevelCount(); }
+
     const MipLevel& getLevel(std::uint32_t level) const { return mShape.getLevel(level); }
 
     /// The largest level's extent, which is what a bake made from this is sized to.
     std::uint32_t getWidth() const { return mShape.getWidth(); }
+
     std::uint32_t getHeight() const { return mShape.getHeight(); }
 
     bool isEmpty() const { return mShape.isEmpty(); }

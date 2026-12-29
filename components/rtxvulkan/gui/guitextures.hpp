@@ -137,6 +137,7 @@ private:
         AlphaForm mForm = AlphaForm::Straight;
         Copy mCopy;
     };
+
     std::vector<Entry> mEntries;
 
     /// The slots nothing holds. `SlotPool` and not a list of its own, because which free

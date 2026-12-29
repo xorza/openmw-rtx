@@ -38,6 +38,7 @@ struct SpellState
         std::map<std::int32_t, float> mEffectRands; // <effect index, normalised random magnitude>
         std::set<std::int32_t> mPurgedEffects; // indices of purged effects
     };
+
     std::vector<ESM::RefId> mSpells;
     std::vector<ESM::RefId> mRemovedBaseSpells; // base record spells the actor no longer has
 

@@ -50,6 +50,7 @@ template <class Record>
 ESM::FormId getLoopingSound(const Record&) {
     return {};
 }
+
 ESM::FormId getLoopingSound(const ESM4::Activator& record);
 ESM::FormId getLoopingSound(const ESM4::Light& record);
 ESM::FormId getLoopingSound(const ESM4::MovableStatic& record);
@@ -109,6 +110,7 @@ bool isFlaggedMarker(const Record& record) {
 inline bool isMarkerModel(std::string_view model) {
     return Misc::StringUtils::ciStartsWith(model, "marker");
 }
+
 inline bool isLodModel(std::string_view model) {
     return Misc::StringUtils::ciEndsWith(model, "lod.nif");
 }
@@ -177,6 +179,7 @@ public:
 class ESM4SoundMarker final : public MWWorld::RegisteredClass<ESM4SoundMarker>
 {
     friend MWWorld::RegisteredClass<ESM4SoundMarker>;
+
     ESM4SoundMarker()
         : MWWorld::RegisteredClass<ESM4SoundMarker>(ESM4::Sound::sRecordId) {}
 
@@ -198,6 +201,7 @@ public:
 class ESM4Static final : public MWWorld::RegisteredClass<ESM4Static, ESM4Base<ESM4::Static>>
 {
     friend MWWorld::RegisteredClass<ESM4Static, ESM4Base<ESM4::Static>>;
+
     ESM4Static()
         : MWWorld::RegisteredClass<ESM4Static, ESM4Base<ESM4::Static>>(ESM4::Static::sRecordId) {}
 };
@@ -205,6 +209,7 @@ class ESM4Static final : public MWWorld::RegisteredClass<ESM4Static, ESM4Base<ES
 class ESM4Tree final : public MWWorld::RegisteredClass<ESM4Tree, ESM4Base<ESM4::Tree>>
 {
     friend MWWorld::RegisteredClass<ESM4Tree, ESM4Base<ESM4::Tree>>;
+
     ESM4Tree()
         : MWWorld::RegisteredClass<ESM4Tree, ESM4Base<ESM4::Tree>>(ESM4::Tree::sRecordId) {}
 

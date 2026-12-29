@@ -774,6 +774,7 @@ TEST_F(RtxVisibilityTest, nightEyesLiftIsLightTheCompositeAddsByTheAmbientAlbedo
         float mChannel;
         float mComposed;
     };
+
     const auto read = [&](const SceneDesc& scene, const Shaders::VisibilityConstants& camera, const Shot& shot) {
         const Frame frame = shoot(scene, {}, camera, size, shot);
         std::vector<float> lifted;

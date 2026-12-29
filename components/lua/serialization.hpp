@@ -40,6 +40,7 @@ class BasicSerializer final : public UserdataSerializer
 {
 public:
     BasicSerializer() = default;
+
     explicit BasicSerializer(std::function<std::int32_t(std::int32_t)> adjustContentFileIndexFn)
         : mAdjustContentFilesIndexFn(std::move(adjustContentFileIndexFn)) {}
 

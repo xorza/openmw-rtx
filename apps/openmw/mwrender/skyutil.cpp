@@ -586,12 +586,14 @@ protected:
             Stereo::setMultiviewMatrices(stateset, projectionMatrices);
         }
     }
+
     void applyLeft(osg::StateSet* stateset, osgUtil::CullVisitor* /*cv*/) override {
         auto& sm = Stereo::Manager::instance();
         auto* projectionMatrixUniform = stateset->getUniform("projectionMatrix");
         auto projectionMatrix = sm.computeEyeProjection(0, SceneUtil::AutoDepth::isReversed());
         projectionMatrixUniform->set(projectionMatrix);
     }
+
     void applyRight(osg::StateSet* stateset, osgUtil::CullVisitor* /*cv*/) override {
         auto& sm = Stereo::Manager::instance();
         auto* projectionMatrixUniform = stateset->getUniform("projectionMatrix");
@@ -662,6 +664,7 @@ void UnderwaterSwitchCallback::operator()(osg::Node* node, osg::NodeVisitor* nv)
 void UnderwaterSwitchCallback::setEnabled(bool enabled) {
     mEnabled = enabled;
 }
+
 void UnderwaterSwitchCallback::setWaterLevel(float waterLevel) {
     mWaterLevel = waterLevel;
 }

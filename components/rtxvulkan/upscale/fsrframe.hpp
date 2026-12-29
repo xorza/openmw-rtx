@@ -59,6 +59,7 @@ public:
         std::uint32_t mGroupsX = 0;
         std::uint32_t mGroupsY = 0;
     };
+
     static Pyramid pyramidFor(VkExtent2D render);
 
     /// The half grid the shading change is found on, which a side of one rounds up to one texel

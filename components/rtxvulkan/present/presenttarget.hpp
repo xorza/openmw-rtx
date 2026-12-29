@@ -84,10 +84,12 @@ public:
     /// The picture without the interface: what the curve writes, a read back reads and the
     /// interface is drawn over.
     Image& getPicture() { return mPicture; }
+
     const Image& getPicture() const { return mPicture; }
 
     /// The picture with the interface over it: what a present blits from.
     Image& getShown() { return mShown; }
+
     const Image& getShown() const { return mShown; }
 
     /// A new picture is about to be traced into `getPicture`: what is shown no longer holds it,

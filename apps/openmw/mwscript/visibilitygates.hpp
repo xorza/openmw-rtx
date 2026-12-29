@@ -80,6 +80,7 @@ public:
     void mark(std::span<Terrain::PagedCellRef> cell) const;
 
     std::size_t getGateCount() const { return mGates.size(); }
+
     std::size_t getScriptCount() const { return mScripts.size(); }
 
     /// The scripts `gates` run, for a report: each script once, where it first appears, with what each

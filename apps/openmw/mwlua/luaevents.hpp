@@ -37,6 +37,7 @@ public:
         std::string mEventName;
         std::string mEventData;
     };
+
     struct Local
     {
         ESM::RefNum mDest;
@@ -45,7 +46,9 @@ public:
     };
 
     void addGlobalEvent(Global event) { mNewGlobalEventBatch.push_back(std::move(event)); }
+
     void addMenuEvent(Global event) { mMenuEvents.push_back(std::move(event)); }
+
     void addLocalEvent(Local event) { mNewLocalEventBatch.push_back(std::move(event)); }
 
     void clear();

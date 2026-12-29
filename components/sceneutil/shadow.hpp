@@ -24,6 +24,7 @@ struct ShadowsCategory;
 namespace SceneUtil
 {
 class MWShadowTechnique;
+
 class ShadowManager
 {
 public:

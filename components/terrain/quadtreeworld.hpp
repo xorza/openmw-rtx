@@ -57,6 +57,7 @@ public:
     void setViewDistance(float distance) override;
 
     void cacheCell(View* view, std::int32_t x, std::int32_t y) override {}
+
     /// @note Not thread safe.
     void loadCell(std::int32_t x, std::int32_t y) override;
     /// @note Not thread safe.
@@ -79,10 +80,12 @@ public:
     public:
         virtual ~ChunkManager() = default;
         ChunkManager() = default;
+
         explicit ChunkManager(ESM::RefId worldspace)
             : ChunkManager() {
             mWorldspace = worldspace;
         }
+
         virtual osg::ref_ptr<osg::Node> getChunk(
             float size,
             const osg::Vec2f& center,
@@ -92,13 +95,16 @@ public:
             const osg::Vec3f& viewPoint,
             bool compile
         ) = 0;
+
         virtual std::uint32_t getNodeMask() { return 0; }
 
         void setViewDistance(float viewDistance) { mViewDistance = viewDistance; }
+
         float getViewDistance() const { return mViewDistance; }
 
         // Automatically set by addChunkManager based on getViewDistance()
         std::uint32_t getMaxLodLevel() const { return mMaxLodLevel; }
+
         void setMaxLodLevel(std::uint32_t level) { mMaxLodLevel = level; }
 
     protected:
@@ -108,6 +114,7 @@ public:
         float mViewDistance = 0.f;
         std::uint32_t mMaxLodLevel = ~0u;
     };
+
     void addChunkManager(ChunkManager*);
 
 private:

@@ -50,6 +50,7 @@ template <class Base>
 struct CustomLevelledListBase : LevelledListBase
 {
     void load(ESMReader& esm, bool& isDeleted) { LevelledListBase::load(esm, Base::sRecName, isDeleted); }
+
     void save(ESMWriter& esm, bool isDeleted = false) const { LevelledListBase::save(esm, Base::sRecName, isDeleted); }
 };
 
@@ -58,6 +59,7 @@ struct CreatureLevList : CustomLevelledListBase<CreatureLevList>
     /// Record name used to read references.
     static constexpr NAME sRecName{ "CNAM" };
     static constexpr RecNameInts sRecordId = RecNameInts::REC_LEVC;
+
     /// Return a string descriptor for this record type. Currently used for debugging / error logs only.
     static std::string_view getRecordType() { return "CreatureLevList"; }
 
@@ -75,6 +77,7 @@ struct ItemLevList : CustomLevelledListBase<ItemLevList>
     /// Record name used to read references.
     static constexpr NAME sRecName{ "INAM" };
     static constexpr RecNameInts sRecordId = RecNameInts::REC_LEVI;
+
     /// Return a string descriptor for this record type. Currently used for debugging / error logs only.
     static std::string_view getRecordType() { return "ItemLevList"; }
 

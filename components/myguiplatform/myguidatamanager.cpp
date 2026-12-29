@@ -40,6 +40,7 @@ public:
         : mBytes(bytes) {}
 
     bool eof() override { return mAt >= mBytes.size(); }
+
     std::size_t size() override { return mBytes.size(); }
 
     void readline(std::string& line, MyGUI::Char delimiter) override {

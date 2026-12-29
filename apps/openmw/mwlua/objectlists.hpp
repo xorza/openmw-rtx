@@ -15,10 +15,15 @@ public:
     void clear(); // Should be called every time before starting or loading a new game.
 
     ObjectIdList getActivatorsInScene() const { return mActivatorsInScene.mList; }
+
     ObjectIdList getActorsInScene() const { return mActorsInScene.mList; }
+
     ObjectIdList getContainersInScene() const { return mContainersInScene.mList; }
+
     ObjectIdList getDoorsInScene() const { return mDoorsInScene.mList; }
+
     ObjectIdList getItemsInScene() const { return mItemsInScene.mList; }
+
     ObjectIdList getPlayers() const { return mPlayers; }
 
     void objectAddedToScene(const MWWorld::Ptr& ptr);

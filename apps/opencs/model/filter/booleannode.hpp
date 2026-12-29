@@ -28,10 +28,12 @@ public:
     ) const override {
         return mTrue;
     }
+
     ///< \return Can the specified table row pass through to filter?
     /// \param columns column ID to column index mapping
 
     std::string toString(bool numericColumns) const override { return mTrue ? "true" : "false"; }
+
     ///< Return a string that represents this node.
     ///
     /// \param numericColumns Use numeric IDs instead of string to represent columns.

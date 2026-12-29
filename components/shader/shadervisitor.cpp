@@ -44,6 +44,7 @@ class AddedState : public osg::Object
 {
 public:
     AddedState() = default;
+
     AddedState(const AddedState& rhs, const osg::CopyOp& copyOp)
         : osg::Object(rhs, copyOp)
         , mUniforms(rhs.mUniforms)
@@ -51,10 +52,13 @@ public:
         , mAttributes(rhs.mAttributes) {}
 
     void addUniform(const std::string& name) { mUniforms.emplace(name); }
+
     void setMode(osg::StateAttribute::GLMode mode) { mModes.emplace(mode); }
+
     void setAttribute(osg::StateAttribute::TypeMemberPair typeMemberPair) { mAttributes.emplace(typeMemberPair); }
 
     void setAttribute(const osg::StateAttribute* attribute) { mAttributes.emplace(attribute->getTypeMemberPair()); }
+
     template <typename T>
     void setAttribute(const osg::ref_ptr<T>& attribute) {
         setAttribute(attribute.get());
@@ -65,6 +69,7 @@ public:
         InterrogateModesHelper helper(this);
         attribute->getModeUsage(helper);
     }
+
     template <typename T>
     void setAttributeAndModes(const osg::ref_ptr<T>& attribute) {
         setAttributeAndModes(attribute.get());
@@ -77,21 +82,26 @@ public:
     void setTextureAttribute(std::uint32_t unit, const osg::StateAttribute* attribute) {
         mTextureAttributes[unit].emplace(attribute->getTypeMemberPair());
     }
+
     template <typename T>
     void setTextureAttribute(std::uint32_t unit, osg::ref_ptr<T> attribute) {
         setTextureAttribute(unit, attribute.get());
     }
 
     bool hasUniform(const std::string& name) { return mUniforms.contains(name); }
+
     bool hasMode(osg::StateAttribute::GLMode mode) { return mModes.contains(mode); }
+
     bool hasAttribute(const osg::StateAttribute::TypeMemberPair& typeMemberPair) {
         return mAttributes.contains(typeMemberPair);
     }
+
     bool hasAttribute(osg::StateAttribute::Type type, std::uint32_t member) {
         return hasAttribute(osg::StateAttribute::TypeMemberPair(type, member));
     }
 
     const std::set<osg::StateAttribute::TypeMemberPair>& getAttributes() { return mAttributes; }
+
     const std::unordered_map<std::uint32_t, std::set<osg::StateAttribute::TypeMemberPair>>& getTextureAttributes() {
         return mTextureAttributes;
     }
@@ -106,7 +116,9 @@ private:
     public:
         explicit InterrogateModesHelper(AddedState* tracker)
             : mTracker(tracker) {}
+
         void usesMode(osg::StateAttribute::GLMode mode) override { mTracker->setMode(mode); }
+
         void usesTextureMode(osg::StateAttribute::GLMode mode) override {}
 
     private:

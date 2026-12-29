@@ -16,6 +16,7 @@
 #include <components/resource/resourcesystem.hpp>
 
 #include "servicesoffered.hpp"
+
 namespace MWLua
 {
 

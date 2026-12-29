@@ -129,6 +129,7 @@ struct ActiveEffect
     MWMechanics::EffectKey key;
     MWMechanics::EffectParam param;
 };
+
 struct ActiveSpell
 {
     ObjectVariant mActor;
@@ -150,6 +151,7 @@ template <typename T>
 struct is_automagical<MWLua::ActorStore<T>> : std::false_type
 {
 };
+
 template <>
 struct is_automagical<MWLua::ActiveSpell> : std::false_type
 {
@@ -174,6 +176,7 @@ ESM::RefId toSpellId(const sol::object& spellOrId) {
         return ESM::RefId::deserializeText(LuaUtil::cast<std::string_view>(spellOrId));
     }
 }
+
 ESM::RefId toRecordId(const sol::object& recordOrId) {
     if (recordOrId.is<ESM::Spell>()) {
         return idOf<ESM::Spell>(recordOrId);

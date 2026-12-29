@@ -61,7 +61,9 @@ struct LevelledNpc
     std::vector<LVLO> mLvlObject;
 
     inline bool calcAllLvlLessThanPlayer() const { return (mLvlActorFlags & 0x01) != 0; }
+
     inline bool calcEachItemInCount() const { return (mLvlActorFlags & 0x02) != 0; }
+
     inline std::int8_t chanceNone() const { return mChanceNone; }
 
     void load(ESM4::Reader& reader);

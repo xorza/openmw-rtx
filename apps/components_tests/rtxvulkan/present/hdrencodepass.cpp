@@ -57,6 +57,7 @@ TEST_F(RtxHdrEncodePassTest, eachValueIsWrittenAtItsOwnLight) {
         std::array<float, 3> mShown;
         std::array<float, 3> mNits;
     };
+
     const float red = sDisplay.mWhiteNits;
     const float half = Shaders::decodeSrgb(0.5f) * sDisplay.mWhiteNits;
     const float over = Shaders::decodeSrgb(1.5f) * sDisplay.mWhiteNits;

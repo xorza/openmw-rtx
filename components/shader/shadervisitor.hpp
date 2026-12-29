@@ -101,6 +101,7 @@ private:
         // the Node that requested these requirements
         osg::Node* mNode;
     };
+
     std::vector<ShaderRequirements> mRequirements;
 
     std::string mDefaultShaderPrefix;

@@ -159,8 +159,11 @@ public:
     }
 
     std::span<const std::uint32_t> getRuns() const { return mRuns.getAll(); }
+
     std::span<const Shaders::GpuInfluence> getInfluences() const { return mInfluences.getAll(); }
+
     std::span<const osg::Vec3f> getMorphOffsets() const { return mOffsets.getAll(); }
+
     std::span<const PoseWord> getPoses() const { return mPoses.getAll(); }
 
     /// Which deformer slots have been written since the last `clearArrivals`, each named once.

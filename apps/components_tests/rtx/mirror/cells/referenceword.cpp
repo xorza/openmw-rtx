@@ -34,6 +34,7 @@ TEST(RtxReferenceWordTest, aGateThatDecidedAnswersOverAScriptAndNothingOverADele
         bool mDisabled;
         bool mStands;
     };
+
     constexpr std::array<Case, 8> cases{ {
         { Terrain::GateState::Open, false, true },
         { Terrain::GateState::Open, true, true },

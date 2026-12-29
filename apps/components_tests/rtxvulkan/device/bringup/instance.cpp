@@ -59,6 +59,7 @@ TEST(RtxInstanceTest, aLevelAsksItsOneCheckAndTheShaderChecksGoOnlyWhereACallerL
         std::optional<VkValidationFeatureEnableEXT> mEnabled;
         std::string_view mSetting;
     };
+
     const std::array rows{
         Row{ ValidationLevel::Off, std::nullopt, "" },
         Row{ ValidationLevel::On, std::nullopt, "" },

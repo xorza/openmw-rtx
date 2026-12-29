@@ -36,6 +36,7 @@ public:
         : mInner(std::move(inner)) {}
 
     std::streamoff prefixEnd() const { return mPrefixEnd; }
+
     std::streamoff suffixStart() const { return mSuffixStart; }
 
 protected:

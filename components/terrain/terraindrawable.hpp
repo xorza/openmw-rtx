@@ -32,11 +32,15 @@ class TerrainDrawable : public osg::Geometry
 {
 public:
     osg::Object* cloneType() const override { return new TerrainDrawable(); }
+
     osg::Object* clone(const osg::CopyOp& copyop) const override { return new TerrainDrawable(*this, copyop); }
+
     bool isSameKindAs(const osg::Object* obj) const override {
         return dynamic_cast<const TerrainDrawable*>(obj) != nullptr;
     }
+
     const char* className() const override { return "TerrainDrawable"; }
+
     const char* libraryName() const override { return "Terrain"; }
 
     TerrainDrawable();
@@ -48,6 +52,7 @@ public:
 
     typedef std::vector<osg::ref_ptr<osg::StateSet>> PassVector;
     void setPasses(const PassVector& passes);
+
     const PassVector& getPasses() const { return mPasses; }
 
     void setLightListCallback(SceneUtil::LightListCallback* lightListCallback);
@@ -57,10 +62,13 @@ public:
     void compileGLObjects(osg::RenderInfo& renderInfo) const override;
 
     void setupWaterBoundingBox(float waterheight, float margin);
+
     const osg::BoundingBox& getWaterBoundingBox() const { return mWaterBoundingBox; }
 
     void setCompositeMap(const std::shared_ptr<CompositeMap>& map) { mCompositeMap = map; }
+
     const std::shared_ptr<CompositeMap>& getCompositeMap() const { return mCompositeMap; }
+
     void setCompositeMapRenderer(CompositeMapRenderer* renderer) { mCompositeMapRenderer = renderer; }
 
 private:

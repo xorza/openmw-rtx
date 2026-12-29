@@ -23,6 +23,7 @@ struct Context
         Local,
         Load,
     };
+
     Type mType{};
     LuaManager* mLuaManager = nullptr;
     LuaUtil::LuaState* mLua = nullptr;

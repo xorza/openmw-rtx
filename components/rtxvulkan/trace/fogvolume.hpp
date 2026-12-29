@@ -70,6 +70,7 @@ public:
 
     /// How many columns across and down the grid is — not pixels.
     std::uint32_t getColumns() const { return mColumns; }
+
     std::uint32_t getRows() const { return mRows; }
 
     /// The columns and rows a trace of `pixels` fills and integrates: those its pixels cover, the one past them

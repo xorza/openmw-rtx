@@ -87,6 +87,7 @@ protected:
 public:
     SoundOutput& operator=(const SoundOutput& rhs) = delete;
     SoundOutput(const SoundOutput& rhs) = delete;
+
     virtual ~SoundOutput() {}
 
     bool isInitialized() const { return mInitialized; }

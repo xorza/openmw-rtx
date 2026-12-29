@@ -52,11 +52,13 @@ public:
         Button mButton;
         std::string_view mName;
         InputType mInputType;
+
         union
         {
             SDL_GamepadButton mButton;
             SDL_GamepadAxis mAxis;
         } mId;
+
         std::string MWGui::ControllerButtons::* mField;
     };
 

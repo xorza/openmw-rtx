@@ -438,6 +438,7 @@ void MWMechanics::NpcStats::writeState(ESM::NpcStats& state) const {
 
     state.mTimeToStartDrowning = mTimeToStartDrowning;
 }
+
 void MWMechanics::NpcStats::readState(const ESM::CreatureStats& state) {
     CreatureStats::readState(state);
 }

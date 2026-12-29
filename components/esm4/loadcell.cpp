@@ -38,6 +38,7 @@
 // #include "writer.hpp"
 
 #include <components/esm/refid.hpp>
+
 // TODO: Try loading only EDID and XCLC (along with mFormId, mFlags and mParent)
 //
 // But, for external cells we may be scanning the whole record since we don't know if there is

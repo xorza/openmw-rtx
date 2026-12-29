@@ -20,6 +20,7 @@ class ESMWriter;
 struct Attribute
 {
     constexpr static RecNameInts sRecordId = REC_ATTR;
+
     /// Return a string descriptor for this record type. Currently used for debugging / error logs only.
     static std::string_view getRecordType() { return "Attribute"; }
 

@@ -82,6 +82,7 @@ TEST(RtxSlotLedgerTest, aClassIsItsKindAndStrideAndItsSlabHoldsEightSlotsAtTheLe
         std::uint32_t mPieces;
         std::uint32_t mSlots;
     };
+
     constexpr std::array<Case, 8> cases{ {
         { .mBytes = 1, .mStrideBytes = 256, .mPieces = 1, .mSlots = 16384 },
         { .mBytes = 512 * sKiB, .mStrideBytes = 512 * sKiB, .mPieces = 1, .mSlots = 8 },
@@ -553,6 +554,7 @@ TEST(RtxSlotLedgerTest, aPieceWantedDrainsAChunkWhereNoSlabDrainsAndTheFewerByte
         std::uint32_t mInSecond;
         bool mChunkDrains;
     };
+
     constexpr std::array<Case, 3> cases{ {
         { .mSlabsOpen = false, .mInSecond = 2, .mChunkDrains = true },
         { .mSlabsOpen = true, .mInSecond = 2, .mChunkDrains = false },

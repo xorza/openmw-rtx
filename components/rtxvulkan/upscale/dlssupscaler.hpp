@@ -124,9 +124,11 @@ public:
     void release();
 
     bool isBuilt() const { return mTargets != nullptr; }
+
     bool isAt(VkExtent2D render, VkExtent2D output) const;
 
     void reset() { mFresh = true; }
+
     bool isFresh() const { return mFresh; }
 
     /// Records the guide pass and the NGX evaluation, and hands the output image to the display.

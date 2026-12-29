@@ -38,6 +38,7 @@ public:
         , mBindings(bindings) {}
 
     VkDescriptorSetLayout get() const { return mHandle.get(); }
+
     const BindingTable& getBindings() const { return mBindings; }
 
 private:

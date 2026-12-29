@@ -178,6 +178,7 @@ void Shortcut::signalActivated() {
 void Shortcut::signalSecondary(bool state) {
     emit secondary(state);
 }
+
 void Shortcut::signalSecondary() {
     emit secondary();
 }

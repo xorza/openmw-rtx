@@ -44,6 +44,7 @@ class Writer;
 struct Road
 {
 #pragma pack(push, 1)
+
     // FIXME: duplicated from PGRD
     struct PGRP
     {
@@ -68,6 +69,7 @@ struct Road
         float y;
         float z;
     };
+
 #pragma pack(pop)
     ESM::FormId mParent; // world FormId, from the loading sequence
 

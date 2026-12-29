@@ -19,10 +19,15 @@ public:
 
     /// Set value for the given ID.
     virtual void setAttribute(ESM::RefId id, const MWMechanics::AttributeValue& value) {}
+
     virtual void setValue(std::string_view id, const MWMechanics::DynamicStat<float>& value) {}
+
     virtual void setValue(std::string_view, const std::string& value) {}
+
     virtual void setValue(std::string_view, std::int32_t value) {}
+
     virtual void setValue(ESM::RefId id, const MWMechanics::SkillValue& value) {}
+
     virtual void configureSkills(std::span<const ESM::RefId> major, std::span<const ESM::RefId> minor) {}
 };
 
@@ -64,6 +69,7 @@ public:
     void removeListener(StatsListener* listener);
 
     void watchActor(const MWWorld::Ptr& ptr);
+
     MWWorld::Ptr getWatchedActor() const { return mWatched; }
 
     void forceUpdate() { mWatchedStatsEmpty = true; }

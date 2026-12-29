@@ -492,6 +492,7 @@ private:
             std::size_t mBegin;
             std::size_t mEnd;
         };
+
         std::vector<Run> runs;
         std::vector<std::size_t> phis;
         std::unordered_map<std::string_view, std::size_t> phiAt;
@@ -577,6 +578,7 @@ private:
 
             auto operator<=>(const FirstRead&) const = default;
         };
+
         std::vector<FirstRead> firstReads(phis.size());
         for (std::size_t at = range.mBegin; at < range.mEnd; ++at) {
             if (mLines[at].mOp == "OpPhi") {

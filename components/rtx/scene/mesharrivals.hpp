@@ -98,6 +98,7 @@ public:
     void forgetShared(Run run);
 
     std::size_t getSharedCount() const { return mShared.size(); }
+
     SharedIndices getShared(std::size_t at) const;
 
     /// Empties the buffers once the device has what they hold, keeping their capacity up to the bound: past it
@@ -133,6 +134,7 @@ private:
         Run mRun;
         std::uint32_t mIndexStart = 0;
     };
+
     std::vector<SharedRecord> mShared;
 
     std::vector<osg::Vec3f> mPositions;

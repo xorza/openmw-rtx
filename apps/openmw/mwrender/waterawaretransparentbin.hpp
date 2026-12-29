@@ -19,6 +19,7 @@ public:
     WaterAwareTransparentBin(const WaterAwareTransparentBin& rhs, const osg::CopyOp& copyop);
 
     osg::Object* cloneType() const override { return new WaterAwareTransparentBin(mOpaqueColorResolve, mWater); }
+
     osg::Object* clone(const osg::CopyOp& copyop) const override { return new WaterAwareTransparentBin(*this, copyop); }
 
     void sortImplementation() override;

@@ -23,40 +23,48 @@ public:
     {
         ESM::RefNum mObject;
     };
+
     struct OnInactive
     {
         ESM::RefNum mObject;
     };
+
     struct OnTeleported
     {
         ESM::RefNum mObject;
     };
+
     struct OnActivate
     {
         ESM::RefNum mActor;
         ESM::RefNum mObject;
     };
+
     struct OnUseItem
     {
         ESM::RefNum mActor;
         ESM::RefNum mObject;
         bool mForce;
     };
+
     struct OnConsume
     {
         ESM::RefNum mActor;
         ESM::RefNum mConsumable;
     };
+
     struct OnNewExterior
     {
         MWWorld::CellStore& mCell;
     };
+
     struct OnAnimationTextKey
     {
         ESM::RefNum mActor;
         std::string mGroupname;
         std::string mKey;
     };
+
     struct OnAnimationEnded
     {
         ESM::RefNum mActor;
@@ -66,6 +74,7 @@ public:
         float mTime;
         float mCompletion;
     };
+
     struct OnSkillUse
     {
         ESM::RefNum mActor;
@@ -73,17 +82,20 @@ public:
         std::int32_t useType;
         float scale;
     };
+
     struct OnSkillLevelUp
     {
         ESM::RefNum mActor;
         std::string mSkill;
         std::string mSource;
     };
+
     struct OnJailTimeServed
     {
         ESM::RefNum mActor;
         std::int32_t mDays;
     };
+
     struct OnDropped
     {
         ESM::RefNum mObject;
@@ -91,6 +103,7 @@ public:
         glm::vec3 mPosition;
         LuaUtil::TransformQ mRotation;
     };
+
     struct OnPlaced
     {
         ESM::RefNum mObject;
@@ -98,6 +111,7 @@ public:
         glm::vec3 mPosition;
         LuaUtil::TransformQ mRotation;
     };
+
     using Event = std::variant<
         OnActive,
         OnInactive,
@@ -115,7 +129,9 @@ public:
         OnPlaced>;
 
     void clear() { mQueue.clear(); }
+
     void addToQueue(Event e) { mQueue.push_back(std::move(e)); }
+
     void callEngineHandlers();
 
 private:

@@ -52,15 +52,19 @@ class ScopedHandle
 public:
     ScopedHandle() noexcept = default;
     ScopedHandle(ScopedHandle& other) = delete;
+
     // A handle converts to the scoped handle that closes it.
     // NOLINTNEXTLINE(google-explicit-constructor)
     ScopedHandle(Handle handle) noexcept
         : mHandle(handle) {}
+
     ScopedHandle(ScopedHandle&& other) noexcept
         : mHandle(other.mHandle) {
         other.mHandle = Handle::Invalid;
     }
+
     ScopedHandle& operator=(const ScopedHandle& other) = delete;
+
     ScopedHandle& operator=(ScopedHandle&& other) noexcept {
         if (mHandle != Handle::Invalid) {
             close(mHandle);
@@ -69,6 +73,7 @@ public:
         other.mHandle = Handle::Invalid;
         return *this;
     }
+
     ~ScopedHandle() {
         if (mHandle != Handle::Invalid) {
             close(mHandle);

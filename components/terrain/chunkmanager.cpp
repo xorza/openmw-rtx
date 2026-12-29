@@ -26,6 +26,7 @@ struct UpdateTextureFilteringFunctor
 {
     explicit UpdateTextureFilteringFunctor(Resource::SceneManager* sceneMgr)
         : mSceneManager(sceneMgr) {}
+
     Resource::SceneManager* mSceneManager;
 
     void operator()(ChunkKey, osg::Object* obj) {

@@ -18,6 +18,7 @@ public:
     void _setAlign(const MyGUI::IntSize& oldSize) override;
 
     void updateSize(MyGUI::IntSize tileSize) { mSetTileSize = tileSize; }
+
     void updatePadding(const Padding& padding) { mPadding = padding; }
 
 protected:

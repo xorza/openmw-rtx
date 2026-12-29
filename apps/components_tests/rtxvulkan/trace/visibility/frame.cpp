@@ -159,8 +159,10 @@ TEST_F(RtxVisibilityTest, aFrameDrawnThroughTheWholeTupleIsTheFrameItsOwnTupleDr
             : mProbe(probe) {
             mProbe.setTuplesMade(false);
         }
+
         Unmade(const Unmade&) = delete;
         Unmade& operator=(const Unmade&) = delete;
+
         ~Unmade() { mProbe.setTuplesMade(true); }
 
         Testing::RendererProbe& mProbe;
@@ -938,11 +940,13 @@ TEST_F(RtxVisibilityTest, aRowLaidAboutAnotherCornerThanTheFramesIsTracedAndRepr
         camera.mSkyRamp = Testing::sHemisphereRamp;
         return camera;
     };
+
     struct Seen
     {
         osg::Vec3f mMotion;
         float mDistance = 0.0f;
     };
+
     const auto seen = [&] {
         std::vector<float> motion;
         mProbe.readChannel(Channel::Motion, motion);

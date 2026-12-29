@@ -24,6 +24,7 @@ struct ItemStack
         Type_Equipped,
         Type_Normal
     };
+
     Type mType;
 
     enum Flags
@@ -31,6 +32,7 @@ struct ItemStack
         Flag_Enchanted = (1 << 0),
         Flag_Bound = (1 << 1)
     };
+
     std::int32_t mFlags;
 
     ItemModel* mCreator;
@@ -75,7 +77,9 @@ public:
 
     /// Is the player allowed to use items from this item model? (default true)
     virtual bool allowedToUseItems() const;
+
     virtual void onClose() {}
+
     virtual bool onDropItem(const MWWorld::Ptr& item, std::int32_t count);
     virtual bool onTakeItem(const MWWorld::Ptr& item, std::int32_t count);
 

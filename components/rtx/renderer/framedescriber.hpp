@@ -96,6 +96,7 @@ private:
         Shaders::VisibilityConstants mBlock{};
         SceneOrigin mAbout;
     };
+
     std::optional<Traced> mPrevious;
 };
 } // namespace Rtx

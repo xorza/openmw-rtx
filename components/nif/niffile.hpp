@@ -30,6 +30,7 @@ struct NIFFile
         VER_OB = 0x14000005, // 20.0.0.5. Main Oblivion NIF version.
         VER_BGS = 0x14020007 // 20.2.0.7. Main Fallout 3/4/76/New Vegas and Skyrim/SkyrimSE NIF version.
     };
+
     enum BethVersion
     {
         BETHVER_FO3 = 34, // Fallout 3
@@ -155,6 +156,7 @@ public:
 
     static void setWriteNifDebugLog(bool value);
 };
+
 using NIFFilePtr = std::shared_ptr<const Nif::NIFFile>;
 
 } // namespace Nif

@@ -18,6 +18,7 @@ namespace MWGui
 class InteractiveMessageBox;
 class MessageBoxManager;
 class MessageBox;
+
 class MessageBoxManager
 {
 public:
@@ -77,7 +78,9 @@ class MessageBox : public Layout
 {
 public:
     MessageBox(MessageBoxManager& parMessageBoxManager, std::string_view message);
+
     const std::string& getMessage() { return mMessage; }
+
     std::int32_t getHeight();
     void update(std::int32_t height);
     void setVisible(bool value) override;

@@ -158,6 +158,7 @@ VFS::Path::Normalized resolveSoundPath(std::string_view sound, const VFS::Manage
 static std::int32_t operator|(PlayMode a, Type b) {
     return static_cast<std::int32_t>(a) | static_cast<std::int32_t>(b);
 }
+
 // NOLINTEND(misc-use-anonymous-namespace)
 
 SoundManager::SoundManager(const VFS::Manager* vfs, bool useSound)

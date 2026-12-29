@@ -58,6 +58,7 @@ public:
 
     // Scripted collisions expire once per render frame, including frames with no physics step.
     void advanceCollisionFrame() { mCollisionFrame.fetch_add(1, std::memory_order_relaxed); }
+
     std::uint32_t getCollisionFrame() const { return mCollisionFrame.load(std::memory_order_relaxed); }
 
     // Thread safe wrappers

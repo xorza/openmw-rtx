@@ -274,6 +274,7 @@ public:
         runtime.push(value);
     }
 };
+
 template <class R>
 class OpModAiSetting : public Interpreter::Opcode0
 {
@@ -298,6 +299,7 @@ public:
         ptr.getClass().setBaseAISetting(ptr.getCellRef().getRefId(), mIndex, modified);
     }
 };
+
 template <class R>
 class OpSetAiSetting : public Interpreter::Opcode0
 {

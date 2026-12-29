@@ -66,6 +66,7 @@ private:
         std::uint32_t mFrame = 0;
         std::uint32_t mFlags = 0;
     };
+
     static_assert(sizeof(ScriptedCollisionState) == sizeof(std::uint64_t));
     static_assert(std::has_unique_object_representations_v<ScriptedCollisionState>);
 

@@ -141,6 +141,7 @@ public:
     /// The distant cells: the one route to them, for the ground, the frame, a picture asking whether its
     /// ground stands yet, and the harness's checks.
     Rtx::CellStreamer& getRing() { return mRing; }
+
     const Rtx::CellStreamer& getRing() const { return mRing; }
 
     /// The menu moved the reach, or the view distance it falls back to. Told rather than read
@@ -155,6 +156,7 @@ public:
     void setViewMask(std::uint32_t view);
 
     const Rtx::SceneDesc& getScene() const { return mScene; }
+
     Rtx::SceneDesc& getScene() { return mScene; }
 
     /// What the content holds on the host beside the scene — `Rtx::ContentMemory`.

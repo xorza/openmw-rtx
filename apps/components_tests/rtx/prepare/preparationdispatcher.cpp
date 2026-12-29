@@ -107,6 +107,7 @@ TEST(RtxPreparationDispatcherTest, aSmallerChainBackfillsOnlyBeforeTheHeadsTime)
     EXPECT_EQ(last.mJob, longer);
     EXPECT_EQ(dispatcher.getHeld(), 80u) << "within what thread 0 kept";
 }
+
 /// **A chain past the whole budget runs alone, once nothing runs and every other thread let go**:
 /// a budget of 100 and a chain of 150. While a walk runs it waits; the walk's thread, ended keeping
 /// 40, lets go first, then takes it alone, and the smaller chain queued with it waits for its end, and
@@ -161,6 +162,7 @@ TEST(RtxPreparationDispatcherTest, imagesCountFromTheirWalkToTheirChainsEnd) {
     EXPECT_EQ(dispatcher.getHeld(), 80u);
     EXPECT_EQ(dispatcher.getHeldMost(), 80u);
 }
+
 /// **A chain that holds its image by a header counts its texels from its start, and one that holds them whole
 /// from its walk**: under a budget of 100, two chains of 10 each of an image of 60. Held whole, as a ground
 /// layer's file is, both count as queued, 120, and neither fits beside the other: the first runs alone and

@@ -15,6 +15,7 @@ class Viewport;
 namespace MWRender
 {
 class PostProcessor;
+
 class PingPongCull : public SceneUtil::NodeCallback<PingPongCull, osg::Node*, osgUtil::CullVisitor*>
 {
 public:

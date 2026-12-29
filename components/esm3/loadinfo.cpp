@@ -14,6 +14,7 @@ static void decompose(T&& v, const auto& f) {
     char padding = 0;
     f(v.mType, v.mDisposition, v.mRank, v.mGender, v.mPCrank, padding);
 }
+
 // NOLINTEND(misc-use-anonymous-namespace)
 
 void DialInfo::load(ESMReader& esm, bool& isDeleted) {

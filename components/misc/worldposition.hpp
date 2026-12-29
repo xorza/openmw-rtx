@@ -35,7 +35,9 @@ public:
         , mZ(fromOrigin.z()) {}
 
     constexpr double x() const { return mX; }
+
     constexpr double y() const { return mY; }
+
     constexpr double z() const { return mZ; }
 
     /// The offset from the world's origin to here, whole.

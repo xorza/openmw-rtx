@@ -34,6 +34,7 @@ class OpenALOutput : public SoundOutput
         bool EXT_EFX : 1;
         bool SOFT_HRTF : 1;
     } ALC = { false, false };
+
     struct
     {
         bool SOFT_source_spatialize : 1;

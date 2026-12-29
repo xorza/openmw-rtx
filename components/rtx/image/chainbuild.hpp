@@ -87,6 +87,7 @@ public:
     static void encodeOwnBc7(const TextureData& file, Misc::ByteBuffer& into);
 
     std::uint32_t getLevelCount() const { return static_cast<std::uint32_t>(mLevels.size()); }
+
     const MipLevel& getLevel(std::uint32_t level) const { return mLevels[level]; }
 
     /// Level `level`'s texels, RGBA, four bytes each, row after row.

@@ -22,6 +22,7 @@ class Runtime
 
 public:
     std::int32_t getPC() const { return mPC; }
+
     ///< return program counter.
 
     std::int32_t getIntegerLiteral(std::int32_t index) const;
@@ -37,6 +38,7 @@ public:
     void clear();
 
     void setPC(std::int32_t value) { mPC = value; }
+
     ///< set program counter.
 
     void push(const Data& data);

@@ -60,6 +60,7 @@ template <Misc::SameAsWithoutCvref<Cell::AMBIstruct> T>
 static void decompose(T&& v, const auto& f) {
     f(v.mAmbient, v.mSunlight, v.mFog, v.mFogDensity);
 }
+
 // NOLINTEND(misc-use-anonymous-namespace)
 
 // Some overloaded compare operators.

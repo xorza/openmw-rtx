@@ -53,6 +53,7 @@ public:
     }
 
     bool hasToolTip(const MWWorld::ConstPtr& ptr) const override { return true; }
+
     MWGui::ToolTipInfo getToolTipInfo(const MWWorld::ConstPtr& ptr, std::int32_t count) const override {
         return ESM4Impl::getToolTipInfo(getName(ptr), count);
     }

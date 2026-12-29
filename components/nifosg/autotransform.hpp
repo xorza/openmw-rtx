@@ -23,6 +23,7 @@ public:
     META_Node(NifOsg, AutoTransform)
 
     void setMode(Mode mode) { mMode = mode; }
+
     Mode getMode() const { return mMode; }
 
     bool computeLocalToWorldMatrix(osg::Matrix& matrix, osg::NodeVisitor* nv) const override;

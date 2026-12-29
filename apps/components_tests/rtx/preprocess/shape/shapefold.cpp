@@ -280,6 +280,7 @@ TEST(RtxSlabCoverTest, aTriangleIsCoveredWhereASurfaceStandsWithinReachOverAllOf
         QuadShape mShape;
         std::vector<std::uint32_t> mCovers;
     };
+
     const auto overTheTriangle = [](const std::vector<std::array<osg::Vec3f, 4>>& quads) {
         Covered covered;
         covered.mShape.mPositions

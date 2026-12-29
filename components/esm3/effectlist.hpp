@@ -30,7 +30,9 @@ struct ENAMstruct
 struct IndexedENAMstruct
 {
     bool operator!=(const IndexedENAMstruct& rhs) const;
+
     bool operator==(const IndexedENAMstruct& rhs) const { return !(this->operator!=(rhs)); }
+
     ENAMstruct mData;
     std::uint32_t mIndex{};
 };

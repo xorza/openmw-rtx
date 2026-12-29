@@ -133,8 +133,10 @@ TEST(RtxKeptStampsTest, eachPathIsStampedOnce) {
             ++mAsked;
             return FileStamp{ .mStamp = path.value().size() + 40 };
         }
+
         std::size_t mAsked = 0;
     };
+
     Counted source;
     KeptStamps kept(source);
     EXPECT_EQ(kept.stampOf(VFS::Path::NormalizedView("textures/a.dds"))->mStamp, 54u);
@@ -158,8 +160,10 @@ TEST(RtxKeptStampsTest, twoThreadsHaveOneStampOfAPath) {
             }
             return FileStamp{ .mStamp = asked + 1 };
         }
+
         std::atomic<std::uint64_t> mAsked{ 0 };
     };
+
     Moving source;
     KeptStamps kept(source);
     constexpr std::size_t paths = 200;
@@ -260,6 +264,7 @@ TEST(RtxPreparationManifestTest, aModelStandsUntilNoRunNamedItForAMonth) {
 struct FixedStamps final : FileStamps
 {
     std::optional<FileStamp> stampOf(VFS::Path::NormalizedView) override { return FileStamp{ .mStamp = mStamp }; }
+
     std::uint64_t mStamp = 5;
 };
 
@@ -314,8 +319,10 @@ TEST(RtxPreparationManifestTest, aModelStandsFromEveryInstallItWasWalkedFrom) {
     struct Install final : FileStamps
     {
         std::optional<FileStamp> stampOf(VFS::Path::NormalizedView) override { return FileStamp{ .mStamp = mStamp }; }
+
         std::uint64_t mStamp = 0;
     };
+
     Install stamps;
     ContentStore::Store store(TestingOpenMW::currentTestDirPath() / "store", sContentStorePolicy);
     const std::vector<std::string> files{ "meshes/m.nif", "textures/t.dds" };

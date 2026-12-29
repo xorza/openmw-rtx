@@ -51,17 +51,27 @@ public:
     }
 
     void resize(const std::size_t count) { mItems.resize(count); }
+
     void resize(const std::size_t count, const T& fill) { mItems.resize(count, fill); }
+
     void reserve(const std::size_t count) { mItems.reserve(count); }
+
     void clear() { mItems.clear(); }
+
     void push_back(T value) { mItems.push_back(std::move(value)); }
+
     void assign(const std::size_t count, const T& value) { mItems.assign(count, value); }
 
     std::size_t size() const { return mItems.size(); }
+
     bool empty() const { return mItems.empty(); }
+
     auto begin() { return mItems.begin(); }
+
     auto end() { return mItems.end(); }
+
     auto begin() const { return mItems.begin(); }
+
     auto end() const { return mItems.end(); }
 
     /// What is kept, by row, for a reader.
@@ -69,6 +79,7 @@ public:
 
     /// What is kept as it lies, value after value.
     std::span<const T> items() const { return mItems; }
+
     std::span<T> items() { return mItems; }
 
 private:

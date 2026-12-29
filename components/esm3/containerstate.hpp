@@ -24,6 +24,7 @@ struct ContainerState final : public ObjectState
     }
 
     ContainerState& asContainerState() override { return *this; }
+
     const ContainerState& asContainerState() const override { return *this; }
 };
 } // namespace ESM

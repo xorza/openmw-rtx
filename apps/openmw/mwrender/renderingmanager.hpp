@@ -297,6 +297,7 @@ public:
     void processChangedSettings(const Settings::CategorySettingVector& changed);
 
     float getNearClipDistance() const { return mNearClip; }
+
     float getViewDistance() const { return mViewDistance; }
 
     void setViewDistance(float distance, bool delay = false);
@@ -356,6 +357,7 @@ public:
         mProjectionOffset = offset;
         mUpdateProjectionMatrix = true;
     }
+
     osg::Vec2f getProjectionOffset() const { return mProjectionOffset; }
 
 private:

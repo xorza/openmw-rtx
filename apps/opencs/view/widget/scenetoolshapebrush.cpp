@@ -223,6 +223,7 @@ void CSVWidget::SceneToolShapeBrush::dragEnterEvent(QDragEnterEvent* event) {
     emit passEvent(event);
     event->accept();
 }
+
 void CSVWidget::SceneToolShapeBrush::dropEvent(QDropEvent* event) {
     emit passEvent(event);
     event->accept();

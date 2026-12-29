@@ -20,6 +20,7 @@ public:
     };
 
     const ESM::RefId& getBirthId() const { return mCurrentBirthId; }
+
     void setBirthId(const ESM::RefId& birthId);
 
     void setNextButtonShow(bool shown);

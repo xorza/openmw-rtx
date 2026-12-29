@@ -322,6 +322,7 @@ enum FunctionIndices
 };
 
 #pragma pack(push, 1)
+
 struct TargetResponseData
 {
     std::uint32_t emoType; // EmotionType
@@ -354,6 +355,7 @@ struct ScriptHeader
     std::uint16_t type; // 0 object, 1 quest, 0x100 effect
     std::uint16_t flag; // 0x01 enabled
 };
+
 #pragma pack(pop)
 
 struct ScriptLocalVariableData

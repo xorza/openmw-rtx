@@ -10,18 +10,22 @@ namespace osgViewer
 {
 class Viewer;
 }
+
 namespace osg
 {
 class Group;
 }
+
 namespace Resource
 {
 class ImageManager;
 }
+
 namespace MyGUI
 {
 class LogManager;
 }
+
 namespace VFS
 {
 class Manager;

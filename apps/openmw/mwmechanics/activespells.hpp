@@ -30,6 +30,7 @@ class ActiveSpells
 {
 public:
     using ActiveEffect = ESM::ActiveEffect;
+
     class ActiveSpellParams
     {
         ESM::RefId mActiveSpellId;
@@ -68,11 +69,13 @@ public:
         );
 
         ESM::RefId getActiveSpellId() const { return mActiveSpellId; }
+
         void setActiveSpellId(ESM::RefId id) { mActiveSpellId = id; }
 
         const ESM::RefId& getSourceSpellId() const { return mSourceSpellId; }
 
         const std::vector<ActiveEffect>& getEffects() const { return mEffects; }
+
         std::vector<ActiveEffect>& getEffects() { return mEffects; }
 
         ESM::RefNum getCaster() const { return mCaster; }
@@ -82,6 +85,7 @@ public:
         const std::string& getDisplayName() const { return mDisplayName; }
 
         ESM::RefNum getItem() const { return mItem; }
+
         ESM::RefId getEnchantment() const;
 
         const ESM::Spell* getSpell() const;

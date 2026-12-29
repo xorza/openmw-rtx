@@ -608,6 +608,7 @@ TEST_F(RtxVisibilityTest, spritesThatArriveInOneFrameAreBinnedInIt) {
         std::size_t mUnbinned = 0;
         std::uint32_t mEntries = 0;
     };
+
     const std::size_t tiles = Shaders::spriteTilesIn(size, size);
     ASSERT_EQ(tiles, 1024u);
     std::vector<std::uint32_t> list;

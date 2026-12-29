@@ -200,10 +200,13 @@ public:
 
     /// How many statics, how many grounds and how many plants' parts stand in the top level.
     std::uint32_t getPlaced() const { return mPlaced; }
+
     std::uint32_t getGroundPlaced() const { return mGroundPlaced; }
+
     std::uint32_t getGrassPlaced() const { return mGrassPlaced; }
 
     std::size_t getHeldCount() const { return mCells.size(); }
+
     std::size_t getGrassHeldCount() const { return mGrass.size(); }
 
     /// Whether the top level holds exactly what the held cells say it should, by the rings and the size rule as

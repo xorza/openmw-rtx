@@ -19,6 +19,7 @@ enum ACDTFlags
     Attacked = 0x100,
     Unknown = 0x200
 };
+
 enum ACSCFlags
 {
     Dead = 0x2
@@ -44,6 +45,7 @@ struct ACDT
                              // this one is for respawning?
     std::uint8_t mUnknown5[3];
 };
+
 struct ACSC
 {
     std::uint8_t mUnknown1[17];
@@ -52,6 +54,7 @@ struct ACSC
     std::uint8_t mCorpseClearCountdown; // hours?
     std::uint8_t mUnknown3[71];
 };
+
 struct ANIS
 {
     std::uint8_t mGroupIndex;

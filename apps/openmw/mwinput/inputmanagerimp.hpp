@@ -93,6 +93,7 @@ public:
     void warpMouseToWidget(MyGUI::Widget* widget) override;
 
     std::int32_t getNumActions() override { return A_Last; }
+
     const std::initializer_list<std::int32_t>& getActionKeySorting() override;
     const std::initializer_list<std::int32_t>& getActionControllerSorting() override;
     void enableDetectingBindingMode(std::int32_t action, bool keyboard) override;

@@ -38,15 +38,18 @@ struct DialInfo
     struct DATAstruct
     {
         std::int32_t mType = 0; // See Dialogue::Type
+
         union
         {
             std::int32_t mDisposition = 0; // Used for dialogue responses
             std::int32_t mJournalIndex; // Used for journal entries
         };
+
         std::int8_t mRank = -1; // Rank of NPC
         std::int8_t mGender = Gender::NA; // See Gender enum
         std::int8_t mPCrank = -1; // Player rank
     }; // 12 bytes
+
     DATAstruct mData;
 
     // Journal quest indices (introduced with the quest system in Tribunal)

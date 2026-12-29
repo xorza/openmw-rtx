@@ -17,6 +17,7 @@ class InitBoneCacheVisitor : public osg::NodeVisitor
 {
 public:
     typedef std::vector<osg::MatrixTransform*> TransformPath;
+
     explicit InitBoneCacheVisitor(std::unordered_map<std::string, TransformPath>& cache)
         : osg::NodeVisitor(TRAVERSE_ALL_CHILDREN)
         , mCache(cache) {}

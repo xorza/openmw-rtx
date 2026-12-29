@@ -1390,6 +1390,7 @@ struct ListFastTravelDestinationsVisitor
         }
         return true;
     }
+
     float mPreloadDist;
     osg::Vec3f mPlayerPos;
     std::vector<ESM::Transport::Dest> mList;

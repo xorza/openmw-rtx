@@ -138,9 +138,11 @@ TEST(ResourceResourceSystem, a_template_loaders_ask_at_once_is_derived_once) {
             mDerived.fetch_add(1);
             mLast.store(&model);
         }
+
         std::atomic<std::uint32_t> mDerived = 0;
         std::atomic<const osg::Node*> mLast = nullptr;
     };
+
     Counted deriver;
     scenes.setModelDeriver(&deriver);
 

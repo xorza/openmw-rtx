@@ -45,6 +45,7 @@ class Writer;
 struct BodyPartData
 {
 #pragma pack(push, 1)
+
     struct BPND
     {
         float damageMult;
@@ -97,6 +98,7 @@ struct BodyPartData
         std::uint16_t Unknown;
         float limbReplacementScale;
     };
+
 #pragma pack(pop)
 
     struct BodyPart

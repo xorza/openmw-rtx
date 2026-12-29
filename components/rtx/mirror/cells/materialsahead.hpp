@@ -111,6 +111,7 @@ public:
 
         friend bool operator==(const Counts&, const Counts&) = default;
     };
+
     Counts count() const;
 
 private:

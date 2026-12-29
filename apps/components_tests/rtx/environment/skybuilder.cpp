@@ -377,6 +377,7 @@ TEST(RtxSkyBuilderTest, aDeckOutOfNoneFadesInAsTheArrivingSheetDoes) {
         std::uint32_t mNext;
         float mMean;
     };
+
     constexpr std::uint32_t none = Shaders::NO_TEXTURE;
     const std::array<Case, 4> cases{ {
         { sClear, sRain, 1.0f, 3, 5, 0.75f * 0.4f + 0.25f * 0.2f },

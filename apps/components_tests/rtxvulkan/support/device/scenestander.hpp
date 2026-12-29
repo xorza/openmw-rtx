@@ -122,6 +122,7 @@ private:
         SceneSlot mScene;
         TextureData mTexels;
     };
+
     std::vector<Queued> mQueued;
     std::vector<TextureData> mArrived;
     std::vector<TextureData> mTexels;

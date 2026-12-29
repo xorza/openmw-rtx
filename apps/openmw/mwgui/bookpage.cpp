@@ -970,6 +970,7 @@ protected:
         // this isn't really a sub-widget, its just a "drawitem" which
         // should have its own interface
         void createDrawItem(MyGUI::ITexture* /*texture*/, MyGUI::ILayerNode* /*node*/) override {}
+
         void destroyDrawItem() override {}
     };
 

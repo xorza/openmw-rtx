@@ -68,6 +68,7 @@ struct Land
     static constexpr std::uint32_t sQuadTexturePerSide = 6;
 
 #pragma pack(push, 1)
+
     struct VHGT
     {
         float heightOffset;
@@ -99,6 +100,7 @@ struct Land
         std::uint8_t unknown2;
         float opacity;
     };
+
 #pragma pack(pop)
 
     struct TxtLayer

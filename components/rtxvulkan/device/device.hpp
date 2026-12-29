@@ -59,6 +59,7 @@ public:
 
     /// What a resource is made with. A handle bound to no memory takes the graveyard alone.
     DeviceMakers getMakers() const { return DeviceMakers(mGraveyard, mMemory); }
+
     Graveyard& getGraveyard() const { return mGraveyard; }
 
     /// Where every buffer's and every image's memory comes from: one suballocator for the

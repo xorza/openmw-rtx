@@ -24,13 +24,21 @@ public:
     ~LandData();
 
     std::span<const float> getHeights() const { return mHeights; }
+
     std::span<const std::int8_t> getNormals() const { return mNormals; }
+
     std::span<const std::uint8_t> getColors() const { return mColors; }
+
     float getSize() const { return mSize; }
+
     float getMinHeight() const { return mMinHeight; }
+
     float getMaxHeight() const { return mMaxHeight; }
+
     std::int32_t getLandSize() const { return mLandSize; }
+
     std::int32_t getLoadFlags() const { return mLoadFlags; }
+
     std::int32_t getPlugin() const { return mPlugin; }
 
     bool isEsm4() const { return mIsEsm4; }

@@ -70,6 +70,7 @@ public:
 
     /// Which block an element is in, and how far into it, in bytes.
     std::uint32_t blockOf(std::uint32_t element) const { return element / mBlockSize; }
+
     VkDeviceSize offsetOf(std::uint32_t element) const { return VkDeviceSize{ element % mBlockSize } * mStride; }
 
     /// Where an element sits on the device, for a builder that reads it directly. A contract:

@@ -35,6 +35,7 @@ public:
     ~UniqueHold() { reset(); }
 
     Handle get() const noexcept { return mHandle; }
+
     bool isOpen() const noexcept { return mHandle != Traits::sNone; }
 
     /// Closes the handle, where one is held, and holds nothing.

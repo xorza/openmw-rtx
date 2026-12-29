@@ -11,6 +11,7 @@ namespace LuaUi
 namespace
 {
 std::vector<sol::table> allPages;
+
 ScriptSettingsPage parse(const sol::table& options) {
     auto name = options.get_or("name", std::string());
     auto searchHints = options.get_or("searchHints", std::string());

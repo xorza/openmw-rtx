@@ -39,8 +39,11 @@ public:
     void setEnchanter(const MWWorld::Ptr& enchanter);
     void setSelfEnchanting(bool selfEnchanting);
     void setOldItem(const MWWorld::Ptr& oldItem);
+
     MWWorld::Ptr getOldItem() { return mOldItemPtr; }
+
     MWWorld::Ptr getGem() { return mSoulGemPtr; }
+
     void setNewItemName(const std::string& s);
     void setEffect(const ESM::EffectList& effectList);
     void setSoulGem(const MWWorld::Ptr& soulGem);
@@ -50,7 +53,9 @@ public:
     float getEnchantPoints(bool precise = true) const;
     std::int32_t getEffectiveCastCost() const; // Effective cost taking player Enchant skill into account, used for
                                                // preview purposes in the UI
+
     std::int32_t getEnchantPrice() const { return getEnchantPrice(getEnchantItemsCount()); }
+
     std::int32_t getMaxEnchantValue() const;
     std::int32_t getGemCharge() const;
     std::int32_t getEnchantChance() const;

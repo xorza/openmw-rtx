@@ -22,6 +22,7 @@ public:
 
     RemovedAlphaFunc(const RemovedAlphaFunc& raf, const osg::CopyOp& copyop = osg::CopyOp::SHALLOW_COPY)
         : osg::AlphaFunc(raf, copyop) {}
+
     RemovedAlphaFunc& operator=(const RemovedAlphaFunc&) = delete;
 
     META_StateAttribute(Shader, RemovedAlphaFunc, ALPHAFUNC)

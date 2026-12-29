@@ -31,6 +31,7 @@ public:
             Log(Debug::Error) << "Error in the destructor: " << e.what();
         }
     }
+
     Layout(const Layout&) = delete;
     Layout& operator=(const Layout&) = delete;
 

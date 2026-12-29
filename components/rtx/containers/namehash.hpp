@@ -10,6 +10,7 @@ namespace Rtx
 struct NameHash
 {
     using is_transparent = void;
+
     std::size_t operator()(const std::string_view name) const { return std::hash<std::string_view>{}(name); }
 };
 } // namespace Rtx

@@ -4,6 +4,7 @@
 
 ContentSelectorModel::ModelItem::ModelItem(ModelItem* parent)
     : mParentItem(parent) {}
+
 /*
 ContentSelectorModel::ModelItem::ModelItem(const ModelItem *parent)
    // : mParentItem(parent)
@@ -26,6 +27,7 @@ bool ContentSelectorModel::ModelItem::hasFormat(const QString& mimetype) const {
 
     return QMimeData::hasFormat(mimetype);
 }
+
 std::int32_t ContentSelectorModel::ModelItem::row() const {
     if (mParentItem) {
         return 1;

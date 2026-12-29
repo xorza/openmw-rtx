@@ -184,6 +184,7 @@ struct Schedule
     Motion mMotion{};
 
     constexpr const Route* getRoute() const { return std::get_if<Route>(&mMotion); }
+
     constexpr const CameraTrack* getTrack() const { return std::get_if<CameraTrack>(&mMotion); }
 
     /// How many differently-seeded frames to average into one picture, or nought for none. A
@@ -255,6 +256,7 @@ struct Actions
         };
         Depth mDepth = Depth::Shown;
     };
+
     std::optional<Capture> mCapture;
 
     /// A mean the last measured frame is added to, which the stop that adds the `mOf`th writes
@@ -265,6 +267,7 @@ struct Actions
         std::filesystem::path mFile;
         std::uint32_t mOf = 0;
     };
+
     std::optional<Mean> mMean;
 
     /// Where every measured frame's figures are written, a frame a line, or empty for none:
@@ -290,6 +293,7 @@ struct Actions
         std::string mWho;
         std::filesystem::path mFile;
     };
+
     std::optional<Doll> mDoll;
 
     /// A word to look for among the textures the scene around this place is wearing — what a
@@ -304,6 +308,7 @@ struct Actions
         std::filesystem::path mDirectory;
         std::uint32_t mFirst = 0;
     };
+
     std::optional<Film> mFilm;
 
     /// Whether every measured frame is read back and hashed, which serialises every frame

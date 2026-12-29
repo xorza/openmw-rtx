@@ -19,9 +19,11 @@ constexpr std::size_t sMinorSkillCount = std::tuple_size_v<decltype(ESM::Class::
 ESM::RefId& getAttribute(ESM::Class& c, std::size_t index) {
     return c.mData.mAttribute.at(index);
 }
+
 ESM::RefId& getMinorSkill(ESM::Class& c, std::size_t index) {
     return c.mData.mMinorSkills.at(index);
 }
+
 ESM::RefId& getMajorSkill(ESM::Class& c, std::size_t index) {
     return c.mData.mMajorSkills.at(index);
 }
@@ -48,6 +50,7 @@ template <>
 struct is_automagical<ESM::Class> : std::false_type
 {
 };
+
 template <>
 struct is_automagical<ClassStatArray> : std::false_type
 {

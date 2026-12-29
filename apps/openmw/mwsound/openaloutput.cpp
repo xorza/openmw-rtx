@@ -194,12 +194,14 @@ ALenum getALFormat(ChannelConfig chans, SampleType type) {
         ChannelConfig chans;
         SampleType type;
     };
+
     struct FormatEntryExt
     {
         const char name[32];
         ChannelConfig chans;
         SampleType type;
     };
+
     static const std::array<FormatEntry, 4> fmtlist{ {
         { AL_FORMAT_MONO16, ChannelConfig_Mono, SampleType_Int16 },
         { AL_FORMAT_MONO8, ChannelConfig_Mono, SampleType_UInt8 },
@@ -333,6 +335,7 @@ struct OpenALOutput::StreamThread
     StreamThread()
         : mQuitNow(false)
         , mThread([this] { run(); }) {}
+
     ~StreamThread() {
         mQuitNow = true;
         mMutex.lock();

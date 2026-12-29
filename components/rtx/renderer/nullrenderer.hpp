@@ -47,22 +47,32 @@ public:
     explicit NullRenderer(const RendererOptions& options);
 
     ArenaIndex arenaOf(SlotKind kind) const override { return mDevice.arenaOf(kind); }
+
     std::optional<ContentPrice> priceImage(const ImageShape& shape) const override { return mDevice.priceImage(shape); }
+
     ContentPrice priceStructure(const StructureShape& shape) const override { return mDevice.priceStructure(shape); }
+
     ContentBudget openFrame(DeviceEvents& events) override { return mDevice.openFrame(events); }
+
     DeviceEpoch handOver(SceneSlot slot, const SceneDesc& scene, std::span<const ResidencyOp> ops) override;
+
     DeviceEpoch retireEpoch() const override { return mDevice.retireEpoch(); }
+
     void acquireBlock(BlockIndex block, ArenaIndex arena, std::uint64_t bytes) override {
         mDevice.acquireBlock(block, arena, bytes);
     }
+
     void releaseBlock(BlockIndex block) override { mDevice.releaseBlock(block); }
+
     void awaitBlocks() override { mDevice.awaitBlocks(); }
+
     void standScene(SceneSlot slot, const SceneDesc& scene) override;
     SceneHeld describeHeld(SceneSlot slot) const override;
     SceneSlot addViewScene() override;
     void dropViewScene(SceneSlot slot) override;
 
     void reservePicture(std::uint32_t, std::uint32_t) override {}
+
     bool traceGuiTexture(
         GuiSlot texture,
         SceneSlot scene,
@@ -70,50 +80,85 @@ public:
         const GuiTraceOptions& options
     ) override;
     bool takeGuiCopy(GuiSlot texture, std::span<std::uint8_t> into) override;
+
     void finishGuiTraces() override {}
 
     FrameExtents getExtents() const override { return mExtents; }
+
     GuiSlot addGuiTexture(std::uint32_t width, std::uint32_t height) override;
     std::span<std::uint8_t> lendGuiTexture(GuiSlot texture, const GuiRegion& region) override;
     void sendGuiTexture(GuiSlot texture) override;
     void dropGuiTexture(GuiSlot texture) override;
+
     void drawGui(std::span<const GuiVertex>, std::span<const GuiBatch>) override {}
 
     void resize(std::uint32_t width, std::uint32_t height) override;
+
     void showIn(std::uint32_t, std::uint32_t) override {}
+
     void setUpscale(Upscale upscale) override;
+
     void setVerticalSync(VerticalSync) override {}
+
     void setAnisotropy(std::uint32_t anisotropy) override { mProfile.mAnisotropy = anisotropy; }
+
     void setGamma(float gamma) override;
+
     void setHdr(bool hdr) override { mProfile.mHdr = hdr; }
+
     bool offersHdr() const override { return false; }
+
     void setIndirectLighting(bool traced) override;
     void setBounceRays(std::uint32_t rays) override;
+
     JobProgress awaitKernels(KernelSet, std::chrono::milliseconds) override { return {}; }
+
     FrameTraced renderFrame(const FrameRequest& request) override;
+
     void holdAir(const AirClock& air) override { mDescriber.holdAir(air); }
+
     void skipFrame() override;
+
     std::uint64_t getFrameCount() const override { return mFrames; }
+
     std::optional<FrameResult> finishFrame() override;
     std::optional<FrameResult> collectFrame() override;
+
     void presentFrame() override {}
+
     void awaitPresented() override {}
+
     std::string describeDevice() const override;
+
     std::string describeCard() const override { return "no card"; }
+
     CardAddress getCardAddress() const override { return {}; }
+
     const RenderProfile& getProfile() const override { return mProfile; }
+
     std::span<const UpscalerChoice> getUpscalers() const override { return offeredUpscalers(false); }
+
     UpscalerInput getUpscalerInput() const override { return UpscalerInput::Filtered; }
+
     bool isValidating() const override { return false; }
+
     MemoryReport getMemoryReport() const override { return {}; }
+
     DeviceTraffic getTraffic() const override { return {}; }
+
     MemoryPrices priceMemory() const override;
+
     std::vector<CopyRate> measureCopies() override { return {}; }
+
     std::optional<std::uint64_t> getSystemHeld() const override { return std::nullopt; }
+
     void setSystemBound(std::optional<std::uint64_t>) override {}
+
     SceneStats getSceneStats() const override { return mStats; }
+
     void readPixels(std::vector<std::uint8_t>& pixels) override;
     void readDeepPixels(std::vector<std::uint16_t>& samples) override;
+
     std::optional<NotFiniteFrame> takeNotFiniteFrame() override { return std::nullopt; }
 
 private:

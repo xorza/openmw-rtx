@@ -58,6 +58,7 @@ class MechanicsManager
 public:
     MechanicsManager(const MechanicsManager&) = delete;
     MechanicsManager& operator=(const MechanicsManager&) = delete;
+
     MechanicsManager() {}
 
     virtual ~MechanicsManager() {}
@@ -131,6 +132,7 @@ public:
         OT_Pickpocket // Entering pickpocket mode, leaving it, and being detected. Any items stolen are a separate
                       // crime (Theft)
     };
+
     /**
      * @note victim may be empty
      * @param arg Depends on \a type, e.g. for Theft, the value of the item that was stolen.
@@ -184,6 +186,7 @@ public:
         PT_Bribe100,
         PT_Bribe1000
     };
+
     virtual void getPersuasionDispositionChange(
         const MWWorld::Ptr& npc,
         PersuasionType type,

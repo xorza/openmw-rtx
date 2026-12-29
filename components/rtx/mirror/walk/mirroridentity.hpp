@@ -28,12 +28,15 @@ struct ByAddress
     using is_transparent = void;
 
     std::size_t operator()(const osg::ref_ptr<T>& value) const { return std::hash<const T*>{}(value.get()); }
+
     std::size_t operator()(const T* value) const { return std::hash<const T*>{}(value); }
 
     bool operator()(const osg::ref_ptr<T>& left, const osg::ref_ptr<T>& right) const {
         return left.get() == right.get();
     }
+
     bool operator()(const osg::ref_ptr<T>& left, const T* right) const { return left.get() == right; }
+
     bool operator()(const T* left, const osg::ref_ptr<T>& right) const { return left == right.get(); }
 };
 

@@ -95,6 +95,7 @@ struct Creature
     };
 
 #pragma pack(push, 1)
+
     struct Data
     {
         std::uint8_t unknown;
@@ -107,6 +108,7 @@ struct Creature
         std::uint16_t damage;
         AttributeValues attribs;
     };
+
 #pragma pack(pop)
 
     ESM::FormId mId; // from the header
