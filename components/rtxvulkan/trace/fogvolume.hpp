@@ -117,10 +117,10 @@ namespace Rtx
         };
 
         /// Records the air's three passes into this volume, with the barriers between them: where each column's
-        /// ray stops, a launch; what fills the froxels short of it, a launch; and the columns integrated, a
-        /// dispatch. **Nothing where nothing reads the air** (`Shaders::AIR_SCATTERS`, `AIR_LIGHTS`): a picture
-        /// inside the interface and a cell of no fog with no instance seen through trace none, and the volume rests
-        /// as it is (`rest`). Set 0 stands pushed against the launches' layout and the stages' (`TraceInputs::push`).
+        /// ray stops, what fills the froxels short of it, and the columns integrated. **Nothing where nothing reads
+        /// the air** (`Shaders::AIR_SCATTERS`, `AIR_LIGHTS`): a picture inside the interface and a cell of no fog with
+        /// no instance seen through trace none, and the volume rests as it is (`rest`). Set 0 stands pushed against the
+        /// stages' layout (`TraceInputs::push`).
         void record(VkCommandBuffer commands, const Passes& passes) const;
 
     private:

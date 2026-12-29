@@ -37,16 +37,9 @@ namespace Rtx
     class Device;
     struct TraceSubject;
 
-    /// A launch of the trace beside its stages: a ray generation stage, since a ray query answers repeatably
-    /// only inside a launch (`fogscatter.rgen`).
+    /// A launch of the trace beside its stages: a ray generation stage.
     enum class Launch : std::uint8_t
     {
-        /// Where each column of froxels ends.
-        FogDepth,
-
-        /// What fills the froxels, a kernel the sea.
-        FogScatter,
-
         /// What zeroes every falling sprite under a roof.
         SpriteShelter,
 
@@ -123,11 +116,17 @@ namespace Rtx
         const ComputePipeline<Shaders::StageConstants>& stage(Stage stage, TraceTuple frame, StageClass kind) const;
 
         /// The dispatch that integrates the froxels' columns, which no tuple changes: every question was answered
-        /// by the launch that filled them. Made against the stages' layout, so it reads the set they are pushed.
+        /// by the dispatch that filled them. Made against the stages' layout, so it reads the set they are pushed.
         const ComputePipeline<Shaders::StageConstants>& fogIntegrate() const;
 
-        /// `launch`'s kernel in a frame of `tuple`, which `tupleFor` answered.
-        const TracePipeline<NoConstants>& launch(Launch launch, TraceTuple tuple) const;
+        /// The dispatch that finds where each column of froxels ends, which no tuple changes.
+        const ComputePipeline<Shaders::StageConstants>& fogDepth() const;
+
+        /// The dispatch that fills the froxels in a frame of `tuple`, which `tupleFor` answered: a kernel the sea.
+        const ComputePipeline<Shaders::StageConstants>& fogScatter(TraceTuple tuple) const;
+
+        /// `launch`'s kernel, which no tuple changes.
+        const TracePipeline<NoConstants>& launch(Launch launch) const;
 
         /// The launch that composites the puffs over the shown frame, which no tuple changes.
         const TracePipeline<Shaders::PuffConstants>& spriteComposite() const;
@@ -141,7 +140,7 @@ namespace Rtx
         using StagePipeline = std::unique_ptr<ComputePipeline<Shaders::StageConstants>>;
         using LaunchPipeline = std::unique_ptr<TracePipeline<NoConstants>>;
 
-        /// A kernel a hand makes: a stage's of a tuple, the froxels' launch of a sea, or one no tuple changes.
+        /// A kernel a hand makes: a stage's of a tuple, the froxels' of a sea, or one no tuple changes.
         struct Slot;
 
         /// The kernels a frame draws with and, behind them, every other tuple's: the job's two phases.
@@ -173,10 +172,10 @@ namespace Rtx
         /// A stage's kernels, at the tuples that stand for others (`mCanonical`); the other places stay empty.
         std::array<std::array<StagePipeline, TraceTuple::sCount>, sStages.size()> mStages;
 
-        /// The froxels' launch without a sea and with one, the only constant its module reads.
-        std::array<LaunchPipeline, 2> mScatter;
+        /// The froxels' kernel without a sea and with one, the only constant its module reads.
+        std::array<StagePipeline, 2> mScatter;
 
-        LaunchPipeline mDepth;
+        StagePipeline mDepth;
         LaunchPipeline mSpriteShelter;
         LaunchPipeline mSpriteEmitters;
         std::unique_ptr<TracePipeline<Shaders::PuffConstants>> mSpriteComposite;

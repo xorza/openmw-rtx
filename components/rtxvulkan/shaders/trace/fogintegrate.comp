@@ -98,7 +98,7 @@ void main()
     if (outsideOf(uvec2(column), uvec2(grid)))
         return;
 
-    // Where this column's view of the air ends, and its neighbours' — `fogdepth.rgen` says why it matters.
+    // Where this column's view of the air ends, and its neighbours' — `fogdepth.comp` says why it matters.
     //
     // The one array here that stays one: GLSL copies an array parameter by value, and the other thirteen across
     // this pass and the two denoiser passes were removed with no change in the clock, so nine named scalars
@@ -128,7 +128,7 @@ void main()
 
         // The line must not bend toward a slice that starts past the surface, which holds no air of this column's:
         // the far half of the slice the surface stands in is flat, the way the sampler is flat past the last texel.
-        // Only that half: slices past the surface are integrated as they stand (`fogscatter.rgen` draws them every
+        // Only that half: slices past the surface are integrated as they stand (`fogscatter.comp` draws them every
         // frame), because a pixel at the surface's edge that sees past it reads them.
         const FogSlice after = froxelNear(slice + 1u) < surface ? next : here;
 

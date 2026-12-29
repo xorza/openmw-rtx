@@ -130,26 +130,26 @@ namespace Rtx
         TEST_F(RtxShaderCodeTest, aFileIsReadOnceAndEveryStageNamingItSharesTheRead)
         {
             const Device& device = *mHarness.mDevice;
-            constexpr std::array<std::string_view, 3> modules{ "fogscatter.rgen.spv", "visibility.comp.spv",
-                "fogscatter.rgen.spv" };
+            constexpr std::array<std::string_view, 3> modules{ "spriteemitters.rgen.spv", "visibility.comp.spv",
+                "spriteemitters.rgen.spv" };
             const ShaderCode code(device, modules);
-            const ModuleTables scatterTables = tablesOf(device, "fogscatter.rgen.spv");
+            const ModuleTables emittersTables = tablesOf(device, "spriteemitters.rgen.spv");
             const ModuleTables visibilityTables = tablesOf(device, "visibility.comp.spv");
 
-            const void* scatter = code.stage("fogscatter.rgen.spv", VK_SHADER_STAGE_RAYGEN_BIT_KHR,
-                named(scatterTables), scatterTables.mPush, scatterTables.mWords);
+            const void* emitters = code.stage("spriteemitters.rgen.spv", VK_SHADER_STAGE_RAYGEN_BIT_KHR,
+                named(emittersTables), emittersTables.mPush, emittersTables.mWords);
             const void* visibility = code.stage("visibility.comp.spv", VK_SHADER_STAGE_COMPUTE_BIT,
                 named(visibilityTables), visibilityTables.mPush, visibilityTables.mWords);
-            EXPECT_EQ(code.stage("fogscatter.rgen.spv", VK_SHADER_STAGE_RAYGEN_BIT_KHR, named(scatterTables),
-                          scatterTables.mPush, scatterTables.mWords),
-                scatter);
-            EXPECT_NE(visibility, scatter);
+            EXPECT_EQ(code.stage("spriteemitters.rgen.spv", VK_SHADER_STAGE_RAYGEN_BIT_KHR, named(emittersTables),
+                          emittersTables.mPush, emittersTables.mWords),
+                emitters);
+            EXPECT_NE(visibility, emitters);
 
             // **The set's words, not a copy**, but where the driver is handed a ray-query module without its
             // reconvergence (`DriverProfile::mReconvergesRayQueries`): `visibility.comp` loses the one mode, three
-            // words, and `fogscatter.rgen`, which declares none, stands as the set holds it.
+            // words, and `spriteemitters.rgen`, which declares none, stands as the set holds it.
             const bool rewritten = !device.getLogical().getPhysicalDevice().getDriver().mReconvergesRayQueries;
-            for (const auto& [stage, file, copied] : { std::tuple{ scatter, "fogscatter.rgen.spv", false },
+            for (const auto& [stage, file, copied] : { std::tuple{ emitters, "spriteemitters.rgen.spv", false },
                      std::tuple{ visibility, "visibility.comp.spv", rewritten } })
             {
                 const VkShaderModuleCreateInfo& read = codeOf(device, stage);
@@ -162,8 +162,8 @@ namespace Rtx
 
             if (device.getLogical().namesObjects())
             {
-                EXPECT_STREQ(
-                    static_cast<const VkDebugUtilsObjectNameInfoEXT*>(scatter)->pObjectName, "fogscatter.rgen.spv");
+                EXPECT_STREQ(static_cast<const VkDebugUtilsObjectNameInfoEXT*>(emitters)->pObjectName,
+                    "spriteemitters.rgen.spv");
             }
         }
 

@@ -138,11 +138,10 @@ namespace Rtx
 
         constexpr VkImageUsageFlags sColumnUsage = VK_IMAGE_USAGE_STORAGE_BIT | VK_IMAGE_USAGE_TRANSFER_DST_BIT;
 
-        /// The point pair's one image where the past is dropped: the scatter launch writes it, and
+        /// The point pair's one image where the past is dropped: the scatter writes it, and
         /// samples it through the history's binding too, which a trace with no past never reads but
         /// which the binding states.
-        constexpr ImageUse sTraceWriteAndSample{ VK_IMAGE_LAYOUT_GENERAL,
-            VK_PIPELINE_STAGE_2_RAY_TRACING_SHADER_BIT_KHR,
+        constexpr ImageUse sWriteAndSample{ VK_IMAGE_LAYOUT_GENERAL, VK_PIPELINE_STAGE_2_COMPUTE_SHADER_BIT,
             VK_ACCESS_2_SHADER_STORAGE_WRITE_BIT | VK_ACCESS_2_SHADER_SAMPLED_READ_BIT };
 
         constexpr std::array<FogImageKind, static_cast<std::size_t>(FogImage::ColumnMoons) + 1> sFogImages{ {
@@ -196,7 +195,7 @@ namespace Rtx
                 bindings[binding] = VkDescriptorSetLayoutBinding{ binding,
                     sampledAt(binding) ? VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER : VK_DESCRIPTOR_TYPE_STORAGE_IMAGE,
                     1,
-                    // The volume writes these as a dispatch, and the trace's launches sample them.
+                    // The volume writes these as a dispatch, and the trace samples them.
                     VK_SHADER_STAGE_COMPUTE_BIT | VK_SHADER_STAGE_RAYGEN_BIT_KHR, nullptr };
 
             return bindings;
@@ -318,17 +317,16 @@ namespace Rtx
 
         {
             // Discarded, because every texel of it is written before any is read; the other half of the pair is
-            // this frame's history and survives. The last frame's readers, and the launch that wrote the history,
+            // this frame's history and survives. The last frame's readers, and the dispatch that wrote the history,
             // are behind the head barrier `CommandPool::begin` recorded, which is why the history takes no barrier
             // of its own: it rests in `GENERAL`, and the head barrier made the write visible to every read after it.
             Barriers barriers(commands);
-            const ImageUse point = mPast == TracePast::Kept ? Use::sTraceWrite : sTraceWriteAndSample;
+            const ImageUse point = mPast == TracePast::Kept ? Use::sComputeWrite : sWriteAndSample;
             for (const Image* image :
                 { &pointOf(mScatter, written), &pointOf(mSunward, written), &pointOf(mEyeSeeing, written) })
                 image->addTransition(barriers, Use::sUndefined, point);
-            for (const Image* image : { &mLamps, &mColumnDepth, &mColumnMoons })
-                image->addTransition(barriers, Use::sUndefined, Use::sTraceWrite);
-            for (const Image* image : { &mAir, &mAirSunward, &mSlice, &mSliceSunward, &mSeeing })
+            for (const Image* image :
+                { &mLamps, &mColumnDepth, &mColumnMoons, &mAir, &mAirSunward, &mSlice, &mSliceSunward, &mSeeing })
                 image->addTransition(barriers, Use::sUndefined, Use::sComputeWrite);
             barriers.flush();
         }
@@ -339,22 +337,24 @@ namespace Rtx
 
             // Where each column's ray stops, before anything is drawn along it. One ray a column, and the froxels
             // of the column keep their draws short of the answer.
-            const TracePipeline<NoConstants>& depth = passes.mKernels.launch(Launch::FogDepth, passes.mTuple);
-            bind(commands, depth);
-            depth.traceRays(commands, traced.width, traced.height);
+            bind(commands, passes.mKernels.fogDepth());
+            const Groups columns = Groups::covering(
+                traced.width, traced.height, Shaders::TRACE_WORKGROUP_WIDTH, Shaders::TRACE_WORKGROUP_HEIGHT);
+            vkCmdDispatch(commands, columns.mX, columns.mY, columns.mZ);
 
             {
-                // The depth is loaded by the scatter launch, by the integrate dispatch and by the trace,
-                // so the one hand-over names both stages; the moons by the scatter launch alone.
+                // The depth is loaded by the scatter and the integrate dispatches and by the sprites' composite, a
+                // launch, so the one hand-over names both stages; the moons by the scatter alone.
                 Barriers barriers(commands);
-                mColumnDepth.addTransition(barriers, Use::sTraceWrite, Use::sShaderStorageRead);
-                mColumnMoons.addTransition(barriers, Use::sTraceWrite, Use::sTraceRead);
+                mColumnDepth.addTransition(barriers, Use::sComputeWrite, Use::sShaderStorageRead);
+                mColumnMoons.addTransition(barriers, Use::sComputeWrite, Use::sComputeRead);
                 barriers.flush();
             }
 
-            const TracePipeline<NoConstants>& scatter = passes.mKernels.launch(Launch::FogScatter, passes.mTuple);
-            bind(commands, scatter);
-            scatter.traceRays(commands, traced.width, traced.height, Shaders::FOG_VOLUME_SLICES);
+            bind(commands, passes.mKernels.fogScatter(passes.mTuple));
+            const Groups blocks = Groups::covering(traced.width, traced.height, Shaders::FOG_BLOCK_COLUMNS);
+            vkCmdDispatch(
+                commands, blocks.mX, blocks.mY, groupsFor(Shaders::FOG_VOLUME_SLICES, Shaders::FOG_BLOCK_SLICES));
         }
 
         {
@@ -364,7 +364,7 @@ namespace Rtx
             Barriers barriers(commands);
             for (const Image* image :
                 { &pointOf(mScatter, written), &pointOf(mSunward, written), &pointOf(mEyeSeeing, written), &mLamps })
-                image->addTransition(barriers, Use::sTraceWrite, Use::sShaderSample);
+                image->addTransition(barriers, Use::sComputeWrite, Use::sShaderSample);
             barriers.flush();
         }
 

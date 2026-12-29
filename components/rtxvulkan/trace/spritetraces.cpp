@@ -23,7 +23,7 @@ namespace Rtx
         const GpuZone timed(sprites.mTimer, commands, FrameZone::Shelter);
 
         // One invocation a sprite, over the bin's own copy of the list.
-        const TracePipeline<NoConstants>& shelter = sprites.mKernels.launch(Launch::SpriteShelter, sprites.mTuple);
+        const TracePipeline<NoConstants>& shelter = sprites.mKernels.launch(Launch::SpriteShelter);
         bind(commands, shelter);
         shelter.traceRays(commands, sprites.mCount, 1);
 
@@ -38,7 +38,7 @@ namespace Rtx
 
         const GpuZone timed(emitters.mTimer, commands, FrameZone::Emitters);
 
-        const TracePipeline<NoConstants>& launch = emitters.mKernels.launch(Launch::SpriteEmitters, emitters.mTuple);
+        const TracePipeline<NoConstants>& launch = emitters.mKernels.launch(Launch::SpriteEmitters);
         bind(commands, launch);
         launch.traceRays(commands, emitters.mCount, 1);
 

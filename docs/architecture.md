@@ -834,7 +834,9 @@ light, `media` the shafts, `panes` the layers, `bounce` and `landing` the bounce
 the composite. Every ray is a ray query.
 
 - **Every stage is a compute dispatch on every device**: AMD's Windows driver drew a ray generation stage wrong
-  (`research/2026-10-19-amd-windows-driver-faults.md`). The fog's and the sprites' traces stay launches.
+  (`research/2026-10-19-amd-windows-driver-faults.md`). The fog's two ray passes are dispatches as well: a third shorter
+  than as launches on RADV, which stacks a launch's ray queries in scratch memory, and up to 0.14 ms longer on AMD's
+  Windows driver (`research/2026-12-29-gpu-pipeline.md`). The sprites' traces stay launches, no faster as dispatches.
 - **A stage a kernel, in one fixed order**, the channels between them, as Quake II RTX traces its stages: one kernel
   carrying every walk's record spilled (`research/2026-10-21-amd-integrated-stage-times.md`). Refused: a wavefront with
   queues; every point's light stored.

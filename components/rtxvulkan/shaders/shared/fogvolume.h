@@ -48,7 +48,7 @@ namespace Rtx::Shaders
 {
 #endif
 
-    /// Whether `fogscatter.rgen` rounds each history value at random into its half before it stores
+    /// Whether `fogscatter.comp` rounds each history value at random into its half before it stores
     /// it, which `FogVolume` holds `FOG_HISTORY_FORMAT` to: the one statement both sides read.
     const bool FOG_HISTORY_ROUNDED_AT_RANDOM = true;
 
@@ -96,12 +96,12 @@ namespace Rtx::Shaders
     const uint BIND_FOG_COLUMN_DEPTH = 21;
 
     /// What each moon puts into the air along each column's ray, before its slant through the fog:
-    /// one layer a moon, in `MoonDisc` order. `fogdepth.rgen` writes it once a column and the
+    /// one layer a moon, in `MoonDisc` order. `fogdepth.comp` writes it once a column and the
     /// scatter pass reads it once a froxel, which is the phase function evaluated once where it was
     /// evaluated sixty-four times.
     ///
     /// **The sun is not one of them.** Its irradiance and its phase are functions of the direction alone, and
-    /// `fogscatter.rgen` says why the trace puts both back at the pixel's own angle rather than the column's.
+    /// `fogscatter.comp` says why the trace puts both back at the pixel's own angle rather than the column's.
     const uint BIND_FOG_COLUMN_MOONS = 22;
 
     /// Where the sampled bindings end and the storage ones begin, and how many the set declares.
@@ -115,6 +115,17 @@ namespace Rtx::Shaders
     /// reads and multiply-adds with no ray and no walk in it.
 
     const uint FOG_COLUMN_WORKGROUP = 8u;
+
+    /// The froxels one workgroup of the scatter pass covers: two slices of a square of columns, one subgroup of 32
+    /// lanes. Nearer a cube than one slice's 8 by 4, whose rays stand further apart
+    /// (`docs/research/2026-12-29-gpu-pipeline.md`).
+    const uint FOG_BLOCK_COLUMNS = 4u;
+    const uint FOG_BLOCK_SLICES = 2u;
+    const uint FOG_BLOCK_LANES = FOG_BLOCK_COLUMNS * FOG_BLOCK_COLUMNS * FOG_BLOCK_SLICES;
+
+#ifdef RTX_HOST
+    static_assert(FOG_BLOCK_LANES == 32u, "a fog block that is not one subgroup of 32 lanes");
+#endif
 
 #ifdef RTX_HOST
 }

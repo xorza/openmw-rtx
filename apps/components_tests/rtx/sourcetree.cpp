@@ -506,8 +506,9 @@ namespace Rtx
         TEST_F(RtxSourceTreeTest, noComputeShaderTracesARay)
         {
             const std::filesystem::path shaders = sBackend / "shaders";
-            const std::set<std::string, std::less<>> stages{ "visibility.comp", "paint.comp", "direct.comp",
-                "media.comp", "panes.comp", "bounce.comp", "landing.comp", "unbounced.comp" };
+            const std::set<std::string, std::less<>> stages{ "fogdepth.comp", "fogscatter.comp", "visibility.comp",
+                "paint.comp", "direct.comp", "media.comp", "panes.comp", "bounce.comp", "landing.comp",
+                "unbounced.comp" };
 
             std::vector<std::string> found;
             std::set<std::string, std::less<>> traced;

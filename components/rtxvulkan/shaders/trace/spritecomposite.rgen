@@ -56,7 +56,7 @@ void gatherLit(ivec2 tap, uvec2 tracedExtent, float near, inout vec3 lit, inout 
 
 /// How far ahead of the eye, along its forward axis, the eye's view ends through the centre of `traced`:
 /// the eye's own rule — the world's mask, what the eye sees through walked past and the eye's culling, as
-/// `fogdepth.rgen` finds where a column's view ends.
+/// `fogdepth.comp` finds where a column's view ends.
 float surfaceDepthAt(uvec2 traced, uvec2 extent, uvec2 tracedExtent)
 {
     const Camera camera = picture.mShown.mWorld;

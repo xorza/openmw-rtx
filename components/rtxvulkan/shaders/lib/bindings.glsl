@@ -627,13 +627,13 @@ layout(set = SET_VOLUME, binding = BIND_FOG_SLICE_SUNWARD_TARGET, FOG_SUNWARD_FO
     uniform writeonly image3D fogSliceSunwardTarget;
 layout(set = SET_VOLUME, binding = BIND_FOG_SEEING_TARGET, FOG_VOLUME_FORMAT) uniform writeonly image3D fogSeeingTarget;
 
-/// How far each column's ray runs before it meets a surface, which `fogdepth.rgen` writes and the
+/// How far each column's ray runs before it meets a surface, which `fogdepth.comp` writes and the
 /// scatter pass reads. **One storage binding for both**, because neither samples it: a column reads
 /// its own texel and nothing between texels.
 layout(set = SET_VOLUME, binding = BIND_FOG_COLUMN_DEPTH, FOG_DEPTH_FORMAT) uniform image2D fogColumnDepth;
 
 /// What each moon puts into the air along each column's ray, one layer a moon, which
-/// `fogdepth.rgen` writes and the scatter pass reads. `FogVolume::mColumnMoons` says why it is the
+/// `fogdepth.comp` writes and the scatter pass reads. `FogVolume::mColumnMoons` says why it is the
 /// column's and not the froxel's.
 layout(set = SET_VOLUME, binding = BIND_FOG_COLUMN_MOONS, FOG_MOONS_FORMAT) uniform image3D fogColumnMoons;
 

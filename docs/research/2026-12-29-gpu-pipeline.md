@@ -36,3 +36,25 @@ NVIDIA's updates in 0.03 ms against 0.20 (`2026-11-14-top-level-update-against-b
 of the frame moves by one step of 255, out of a few of direct light, the same ones on every run, where base agrees with
 itself. A ray that meets two surfaces at one distance keeps the one its tree hands it first, which would do this; that
 these pixels hold such a pair was not shown. The change moves no other driver's tree.
+
+## The fog's two ray passes as dispatches
+
+Both were ray generation launches whose only rays are ray queries. A launch's query stack is 76 entries in scratch
+memory on RADV, 10240 bytes a wave, and a compute stage's 16 entries in shared memory, 2048 bytes a workgroup. The
+passes' answers are the same bit for bit.
+
+| `air` | ship | dawn | guild |
+|---|---|---|---|
+| handheld, launch → 8×4×1 | 8.48 → 5.81 ms, −31% | 13.16 → 8.79, −33% | |
+| handheld, 8×4×1 → 4×4×2 | −3.2% | −3.9% | |
+| desk, launch → 4×4×2 | 0.276 → 0.243, −12% | 0.360 → 0.314, −13% | 0.173 → 0.148, −14% |
+| AMD iGPU, launch → 4×4×2 | 4.29 → 4.44, +4% | 5.09 → 5.12, +0.5% | 0.95 → 1.09, +14% |
+
+- **A block of the scatter pass is 4×4 columns by two slices.** Against 8×4×1 and 4×2×4 it is the fastest on the desk
+  and the AMD iGPU, and level with 4×2×4 on the handheld.
+- **The AMD iGPU's frame does not move past its noise**, 0.3% in the guild and less outdoors, for 3.3 to 4.6% of the
+  handheld's.
+- **It repeats under load**: five pairs of `./omw repeat` beside another process on the desk's card agreed frame for
+  frame, which a compute dispatch's queries once did not (`RtxSourceTreeTest.noComputeShaderTracesARay`).
+- **The sprites' composite as a dispatch gains nothing**: `puffs` +1.2 and +2.8% on the handheld, its frame unmoved. It
+  stays a launch.

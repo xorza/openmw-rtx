@@ -936,7 +936,7 @@ namespace Rtx::Testing
         /// The volume lights the air up to a surface, wherever inside a slice the surface stands.
         ///
         /// A froxel grid gets the last slice wrong two ways: sampled on both sides of the surface unless the
-        /// sampling knows where it is (`fogdepth.rgen`), and what a pixel reads between two slices' edges must
+        /// sampling knows where it is (`fogdepth.comp`), and what a pixel reads between two slices' edges must
         /// be a shape the integrate pass agreed to (`FogSlice`). Either error depends on where inside its slice
         /// the surface stands, so the wall is put at four depths across three slices and held against the
         /// closed form: half and nine tenths of the way through the slice from 732 to 886 units, a tenth of the
@@ -1164,11 +1164,11 @@ namespace Rtx::Testing
 
             constexpr std::uint32_t columns = size / Shaders::FOG_VOLUME_SCALE;
             constexpr std::uint32_t froxels = columns * columns * Shaders::FOG_VOLUME_SLICES;
-            EXPECT_EQ(frame.mNotFinite.of("fogscatter.rgen"), froxels)
+            EXPECT_EQ(frame.mNotFinite.of("fogscatter.comp"), froxels)
                 << "8 by 8 columns by 64 slices, every one in air short of a wall behind the eye";
             EXPECT_EQ(frame.mNotFinite.kernels().size(), 1u) << "no other module stores one";
             EXPECT_EQ(frame.mNotFinite.kernels()[0].mFirst, (NotFiniteAt{ .mX = 0, .mY = 0 }))
-                << "every froxel's launch stored one, so the first is the launch's first column";
+                << "every froxel stored one, so the first is the first column's";
             EXPECT_EQ(frame.mNotFinite.total(), froxels);
 
             // Kept, since the census counted one by the digest's step, and with no window: the froxels are no
@@ -1198,7 +1198,7 @@ namespace Rtx::Testing
                 ++reports;
             }
             EXPECT_EQ(reports, held) << "the reports the ring held, and those of the frames still in flight";
-            EXPECT_EQ(collected.of("fogscatter.rgen"), uncollected * froxels);
+            EXPECT_EQ(collected.of("fogscatter.comp"), uncollected * froxels);
             EXPECT_EQ(collected.total(), uncollected * froxels);
             EXPECT_EQ(mProbe.takeCountedStores().total(), uncollected * froxels)
                 << "each frame once, and not again for the stores a report carried";
@@ -1208,7 +1208,7 @@ namespace Rtx::Testing
             for (std::uint32_t at = 0; at < held + 1; ++at)
                 mProbe.traceFrame(camera, FrameOptions{});
             const NotFinite unread = mProbe.takeCountedStores();
-            EXPECT_EQ(unread.of("fogscatter.rgen"), (held + 1) * froxels);
+            EXPECT_EQ(unread.of("fogscatter.comp"), (held + 1) * froxels);
             EXPECT_EQ(unread.total(), (held + 1) * froxels);
             EXPECT_FALSE(mRenderer.finishFrame().has_value()) << "every frame was waited out and dropped";
             EXPECT_EQ(mProbe.takeCountedStores().total(), 0u) << "taken once";
@@ -1218,7 +1218,7 @@ namespace Rtx::Testing
             mProbe.traceFrame(camera, FrameOptions{});
             camera.mFogColour = osg::Vec3f(1.0f, 1.0f, 1.0f);
             const Frame newWorld = shoot(makeWall(identities), {}, camera, size);
-            EXPECT_EQ(newWorld.mNotFinite.of("fogscatter.rgen"), 2 * froxels)
+            EXPECT_EQ(newWorld.mNotFinite.of("fogscatter.comp"), 2 * froxels)
                 << "the two frames of the world before, and none of the clear frame's own";
             EXPECT_EQ(newWorld.mNotFinite.total(), 2 * froxels);
             EXPECT_EQ(mProbe.takeCountedStores().total(), 2 * froxels);

@@ -6,8 +6,6 @@
 
 #include <components/rtx/shaders/camera.h>
 
-#include "tracetuple.hpp"
-
 namespace Rtx
 {
     class GpuTimer;
@@ -21,9 +19,6 @@ namespace Rtx
     struct SpriteLaunch
     {
         const TraceKernels& mKernels;
-
-        /// The tuple the frame runs (`TraceKernels::tupleFor`).
-        TraceTuple mTuple;
 
         /// How many rows the bin took: nothing is launched over none.
         std::uint32_t mCount = 0;

@@ -19,10 +19,10 @@ namespace Rtx
         TEST(RtxNotFiniteTest, aModuleIsOneEntryInTheOrderItFirstCame)
         {
             // Spelled apart from the frames' names, as the census's own strings are from a report's.
-            const std::string scatter = "fogscatter.rgen";
+            const std::string scatter = "fogscatter.comp";
 
             NotFinite first;
-            first.add("fogscatter.rgen", 3);
+            first.add("fogscatter.comp", 3);
             first.add("atrous.comp", 0);
             first.add("fogintegrate.comp", 5);
 

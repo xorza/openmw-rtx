@@ -98,8 +98,8 @@ namespace Rtx
                 { "media.comp.spv", 4 },
                 { "panes.comp.spv", 2 },
                 { "visibility.comp.spv", 2 },
-                { "fogdepth.rgen.spv", 2 },
-                { "fogscatter.rgen.spv", 4 },
+                { "fogdepth.comp.spv", 2 },
+                { "fogscatter.comp.spv", 4 },
                 { "spritecomposite.rgen.spv", 3 },
             } };
 

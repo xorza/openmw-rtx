@@ -282,7 +282,8 @@ namespace Rtx
             // unrolled, which the compiler keeps in shared memory and not a lane's local memory. `lamp lists`
             // holds its tile's tables, three words a lamp a tile's rays can reach and the list,
             // `3 × 128 × 4 + 8 × 4` and the count.
-            constexpr std::array<Row, 14> sNvidia{ {
+            // `fog scatter` as a dispatch, which reports what a launch does not.
+            constexpr std::array<Row, 15> sNvidia{ {
                 { "visibility", {}, { 0, 96, 2688 } },
                 { "water", {}, { 0, 128, 640 } },
                 { "direct", {}, { 0, 128, 3456 } },
@@ -294,6 +295,7 @@ namespace Rtx
                 { "bounce", { .mMaps = false }, { 0, 80, 0 } },
                 { "bounce", { .mMaps = true }, { 0, 96, 896 } },
                 { "bounce", { .mMaps = true, .mRelief = false }, { 0, 112, 0 } },
+                { "fog scatter", {}, { 64, 128, 1152 } },
                 { "fog integrate", {}, { 0, 128, 1792 } },
                 { "lamp lists", {}, { 0, 128, 1584 } },
                 { "paint", {}, { 0, 80, 384 } },
@@ -339,9 +341,7 @@ namespace Rtx
                 DriverCeilings{ VK_DRIVER_ID_MESA_RADV, { 0, 128, 2048 }, sRadv },
                 DriverCeilings{ VK_DRIVER_ID_NVIDIA_PROPRIETARY, { 0, 128, 0 }, sNvidia },
             };
-            constexpr std::array<std::pair<std::string_view, std::uint64_t>, 4> sStacks{ {
-                { "fog scatter", 320 },
-                { "fog depth", 320 },
+            constexpr std::array<std::pair<std::string_view, std::uint64_t>, 2> sStacks{ {
                 { "sprite composite", 704 },
                 { "sprite shelter", 320 },
             } };

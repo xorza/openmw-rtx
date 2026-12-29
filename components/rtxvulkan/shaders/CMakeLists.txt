@@ -132,9 +132,9 @@ set(RTX_SHADERS
     upscale/fsrreactivity.comp
     trace/bounce.comp
     trace/direct.comp
-    trace/fogdepth.rgen
+    trace/fogdepth.comp
     trace/fogintegrate.comp
-    trace/fogscatter.rgen
+    trace/fogscatter.comp
     trace/lamplists.comp
     trace/landing.comp
     trace/media.comp
@@ -303,6 +303,7 @@ set(RTX_SHADER_LIB
     lib/dither.glsl
     lib/finite.glsl
     lib/fog.glsl
+    lib/fogblock.glsl
     lib/fogfield.glsl
     lib/frame.glsl
     lib/froxel.glsl

@@ -254,8 +254,7 @@ namespace Rtx
         mPasses.mInputs.write(commands, inputs, what.mSampled);
 
         // **Set 0 pushed twice a trace**: for the launches here, ahead of the sprites' two, and for the stages
-        // behind the bin, whose kernels bind sets of their own at the stages' bind point. The air's two launches
-        // read what stands pushed for the sprites'.
+        // behind the bin, whose kernels bind sets of their own at the stages' bind point.
         mPasses.mInputs.push(commands, TraceBind::Launches, inputs);
         if (drawsSprites)
         {
@@ -263,15 +262,10 @@ namespace Rtx
             // stop.
             if (what.mSampled.mShelterHeight > 0.0f)
                 recordSpriteShelter(commands,
-                    SpriteLaunch{ .mKernels = mPasses.mKernels,
-                        .mTuple = tuple,
-                        .mCount = sprites.mSpriteCount,
-                        .mTimer = what.mTimer });
+                    SpriteLaunch{
+                        .mKernels = mPasses.mKernels, .mCount = sprites.mSpriteCount, .mTimer = what.mTimer });
             recordSpriteEmitters(commands,
-                SpriteLaunch{ .mKernels = mPasses.mKernels,
-                    .mTuple = tuple,
-                    .mCount = sprites.mEmitterCount,
-                    .mTimer = what.mTimer });
+                SpriteLaunch{ .mKernels = mPasses.mKernels, .mCount = sprites.mEmitterCount, .mTimer = what.mTimer });
         }
         bin.record(commands,
             Binning{

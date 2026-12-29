@@ -78,7 +78,7 @@ float froxelMiddle(uint slice)
     return fogDepth((float(slice) + 0.5) / float(FOG_VOLUME_SLICES)) * FOG_REACH;
 }
 
-/// What the scatter pass measures at one froxel, as `fogscatter.rgen` packs it into two images and
+/// What the scatter pass measures at one froxel, as `fogscatter.comp` packs it into two images and
 /// `fogintegrate.comp` and `puffLight` read it back.
 ///
 /// One record and one packing, because spelling the channels at each site let a field added or moved on

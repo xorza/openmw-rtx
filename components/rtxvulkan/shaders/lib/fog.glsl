@@ -105,7 +105,7 @@ struct FogSources
 
     /// The one the draw landed on, so a ray can be aimed at it and its slant through the fog taken.
     /// A `SkySource` and not an index into `frame.mMoons`, so the thing itself is carried instead of two
-    /// places deriving it from a number (`moonsInAir`, `fogscatter.rgen`).
+    /// places deriving it from a number (`moonsInAir`, `fogscatter.comp`).
     SkySource mDrawnSky;
 };
 
@@ -144,7 +144,7 @@ vec3 moonsInAir(vec3 position, FogSources sources, float lunar)
 }
 
 /// The column's half of `FogSources`. A directional source holds its angle to a straight ray, so this is
-/// one evaluation for the whole column (every froxel samples the column's ray): `fogdepth.rgen` works it
+/// one evaluation for the whole column (every froxel samples the column's ray): `fogdepth.comp` works it
 /// out once and stores it a layer a moon.
 ///
 /// The sun is not one of them: its irradiance and phase are functions of the direction alone, so the trace
@@ -184,8 +184,8 @@ Ray fogColumnRayAt(uvec2 column, vec2 inside)
 
 /// The ray one column of the fog volume samples its air along this frame.
 ///
-/// Stated once, because two passes have to agree about it exactly: `fogdepth.rgen` traces it to find where
-/// the column's view of the air ends and `fogscatter.rgen` draws every froxel's sample along it, so a
+/// Stated once, because two passes have to agree about it exactly: `fogdepth.comp` traces it to find where
+/// the column's view of the air ends and `fogscatter.comp` draws every froxel's sample along it, so a
 /// froxel's "short of the surface" is measured along the ray the surface was found on. Through a point
 /// drawn inside the block, and a different one every frame, so that over frames the column's froxels
 /// cover the block rather than one line through it.
@@ -210,7 +210,7 @@ FogSlice fogSliceAt(vec2 across, float depth)
 /// What the weather's own air takes out of what is behind it, and what it puts in on the way.
 ///
 /// Read out of `Rtx::FogVolume` rather than marched: the field, the sources and the arithmetic are
-/// `fogscatter.rgen`'s, but a column of the frustum answers for `FOG_VOLUME_SCALE` squared pixels instead of
+/// `fogscatter.comp`'s, but a column of the frustum answers for `FOG_VOLUME_SCALE` squared pixels instead of
 /// each paying for its own twenty-four steps and eight sun probes.
 ///
 /// The accumulation up to the last edge passed, then the slice the surface stands in, stepped the way
@@ -620,7 +620,7 @@ vec4 fogAlong(uvec2 pixel, WorldRay ray, float distance)
 {
     // Air only, and an eye under the surface has none in front of it: the water stands in front, and the air
     // a ray reaches past the plane is behind it (`mediumOverColumn` charges it as a leg's air, from where the
-    // ray rose through the plane), because `MASK_WATER` stops `fogdepth.rgen`'s column at the surface. Here
+    // ray rose through the plane), because `MASK_WATER` stops `fogdepth.comp`'s column at the surface. Here
     // rather than in each element because only one of the three could tell: the volume accumulates along its
     // column, and the slices past where that column met the surface hold whatever they held when the eye was
     // above it (`fogintegrate.comp` says why it keeps them).

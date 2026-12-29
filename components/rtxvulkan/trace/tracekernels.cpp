@@ -22,7 +22,7 @@ namespace Rtx
 {
     namespace
     {
-        /// What a hand makes: a stage's kernel of a tuple, the froxels' launch of a sea, or one no tuple changes.
+        /// What a hand makes: a stage's kernel of a tuple, the froxels' of a sea, or one no tuple changes.
         enum class KernelKind : std::uint8_t
         {
             Stage,
@@ -34,8 +34,8 @@ namespace Rtx
             Integrate,
         };
 
-        /// The module the froxels' launch runs.
-        constexpr std::string_view sScatterModule = "fogscatter.rgen.spv";
+        /// The module that fills the froxels.
+        constexpr std::string_view sScatterModule = "fogscatter.comp.spv";
 
         /// A kernel no tuple changes: the module it runs and the name it is listed under.
         struct SingleRow
@@ -48,17 +48,17 @@ namespace Rtx
         /// The kernels no tuple changes, the air's depth and integrate and the sprites' three launches, in the order
         /// `list` names them.
         constexpr std::array<SingleRow, 5> sSingles{
-            SingleRow{ KernelKind::Depth, "fogdepth.rgen.spv", "fog depth" },
+            SingleRow{ KernelKind::Depth, "fogdepth.comp.spv", "fog depth" },
             SingleRow{ KernelKind::Composite, "spritecomposite.rgen.spv", "sprite composite" },
             SingleRow{ KernelKind::Shelter, "spriteshelter.rgen.spv", "sprite shelter" },
             SingleRow{ KernelKind::Emitters, "spriteemitters.rgen.spv", "sprite emitters" },
             SingleRow{ KernelKind::Integrate, "fogintegrate.comp.spv", "fog integrate" },
         };
 
-        /// How many kernels a frame draws with: a stage's each, the froxels' launch, and the ones no tuple changes.
+        /// How many kernels a frame draws with: a stage's each, the froxels', and the ones no tuple changes.
         constexpr auto sDrawing = static_cast<std::uint32_t>(sStages.size() + 1 + sSingles.size());
 
-        /// Every module a kernel runs, each once: the stages' rows', and the launches' beside them.
+        /// Every module a kernel runs, each once: the stages' rows', and the others beside them.
         std::vector<std::string_view> everyModule()
         {
             std::vector<std::string_view> modules{ sScatterModule };
@@ -124,8 +124,7 @@ namespace Rtx
         /// A stage's row of `sStages`, for a stage's kernel.
         std::uint8_t mStage = 0;
 
-        /// The tuple the kernel is made of, by its index: a stage's canonical one, and the froxels' launch's by its
-        /// sea.
+        /// The tuple the kernel is made of, by its index: a stage's canonical one, and the froxels' by its sea.
         std::uint8_t mTuple = 0;
 
         friend bool operator==(const Slot&, const Slot&) = default;
@@ -168,9 +167,9 @@ namespace Rtx
                     mCode->specConstantsOf(sStages[stage].mModule), static_cast<Stage>(stage), TraceTuple::at(tuple))
                         .index());
         assert(!reads(mCode->specConstantsOf(sScatterModule), Shaders::SPEC_HAS_MAPS)
-            && "the froxels' launch reads the maps, and is made a sea alone");
+            && "the froxels' kernel reads the maps, and is made a sea alone");
         assert(!reads(mCode->specConstantsOf(sScatterModule), Shaders::SPEC_HAS_RELIEF)
-            && "the froxels' launch reads the relief, and is made a sea alone");
+            && "the froxels' kernel reads the relief, and is made a sea alone");
 
         const auto whole = static_cast<std::uint8_t>(TraceTuple{}.index());
         std::vector<Slot> slots;
@@ -305,6 +304,16 @@ namespace Rtx
                     .mLayout = mLayouts.mLaunches, .mRaygen = module, .mName = name, .mSpecialization = words });
         };
 
+        const auto dispatch = [&](const std::string_view module, const std::string_view name,
+                                  const std::span<const std::uint32_t> words, const SubgroupSize lanes) {
+            return std::make_unique<ComputePipeline<Shaders::StageConstants>>(mDevice, *mCode,
+                ComputePipelineSpec{ .mLayout = mLayouts.mStages,
+                    .mModule = module,
+                    .mName = name,
+                    .mSpecialization = words,
+                    .mLanes = lanes });
+        };
+
         // The row of a kernel no tuple changes, which says what it runs and what it is listed as.
         const auto single = [&]() -> const SingleRow& {
             const auto row = std::ranges::find(sSingles, slot.mKind, &SingleRow::mKind);
@@ -344,12 +353,12 @@ namespace Rtx
                 std::array<std::uint32_t, Shaders::SPEC_COUNT> words = wordsOf(tuple);
                 words[Shaders::SPEC_COUNTING] = mOptions.mCounting ? 1u : 0u;
                 words[Shaders::SPEC_UPSCALE_MASKS] = mOptions.mMasks == UpscaleMasks::Written ? 1u : 0u;
-                mScatter[tuple.mSea ? 1 : 0]
-                    = launch(sScatterModule, tuple.mSea ? "fog scatter sea" : "fog scatter", words);
+                mScatter[tuple.mSea ? 1 : 0] = dispatch(
+                    sScatterModule, tuple.mSea ? "fog scatter sea" : "fog scatter", words, SubgroupSize::ThirtyTwo);
                 return;
             }
             case KernelKind::Depth:
-                mDepth = launch(single().mModule, single().mName, sWholeTuple);
+                mDepth = dispatch(single().mModule, single().mName, sWholeTuple, SubgroupSize::ThirtyTwo);
                 return;
             case KernelKind::Shelter:
                 mSpriteShelter = launch(single().mModule, single().mName, sWholeTuple);
@@ -365,11 +374,7 @@ namespace Rtx
                         .mSpecialization = sWholeTuple });
                 return;
             case KernelKind::Integrate:
-                mIntegrate = std::make_unique<ComputePipeline<Shaders::StageConstants>>(mDevice, *mCode,
-                    ComputePipelineSpec{ .mLayout = mLayouts.mStages,
-                        .mModule = single().mModule,
-                        .mName = single().mName,
-                        .mSpecialization = sWholeTuple });
+                mIntegrate = dispatch(single().mModule, single().mName, sWholeTuple, SubgroupSize::Driver);
                 return;
         }
     }
@@ -432,15 +437,23 @@ namespace Rtx
         return *mIntegrate;
     }
 
-    const TracePipeline<NoConstants>& TraceKernels::launch(const Launch launch, const TraceTuple tuple) const
+    const ComputePipeline<Shaders::StageConstants>& TraceKernels::fogDepth() const
     {
-        assert(isMade(tuple) && "a launch read of a tuple no wait saw made");
+        assert(isMade(TraceTuple{}) && "a kernel read before the drawing set stood");
+        return *mDepth;
+    }
+
+    const ComputePipeline<Shaders::StageConstants>& TraceKernels::fogScatter(const TraceTuple tuple) const
+    {
+        assert(isMade(tuple) && "a kernel read of a tuple no wait saw made");
+        return *mScatter[tuple.mSea ? 1 : 0];
+    }
+
+    const TracePipeline<NoConstants>& TraceKernels::launch(const Launch launch) const
+    {
+        assert(isMade(TraceTuple{}) && "a kernel read before the drawing set stood");
         switch (launch)
         {
-            case Launch::FogDepth:
-                return *mDepth;
-            case Launch::FogScatter:
-                return *mScatter[tuple.mSea ? 1 : 0];
             case Launch::SpriteShelter:
                 return *mSpriteShelter;
             case Launch::SpriteEmitters:
@@ -472,7 +485,7 @@ namespace Rtx
             }
         }
         for (const bool sea : { false, true })
-            if (const LaunchPipeline& scatter = mScatter[sea ? 1 : 0]; scatter != nullptr)
+            if (const StagePipeline& scatter = mScatter[sea ? 1 : 0]; scatter != nullptr)
                 out.push_back(NamedKernel{ "fog scatter", scatter.get(), TraceTuple{ .mSea = sea }.index() });
         const auto singleOf = [&](const KernelKind kind) -> const Pipeline* {
             switch (kind)

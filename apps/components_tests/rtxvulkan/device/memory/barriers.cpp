@@ -43,21 +43,22 @@ namespace Rtx
             getPool().submitAndWait([&](VkCommandBuffer commands) {
                 Barriers moved(commands);
                 first.addTransition(moved, Use::sUndefined, Use::sComputeWrite);
-                second.addTransition(moved, Use::sUndefined, Use::sTraceWrite);
+                second.addTransition(moved, Use::sUndefined, Use::sTraceReadWrite);
                 EXPECT_EQ(moved.getImageCount(), 2u);
                 EXPECT_EQ(moved.getMemory(), nullptr);
                 moved.flush();
 
                 Barriers merged(commands);
                 first.addTransition(merged, Use::sComputeWrite, Use::sComputeRead);
-                second.addTransition(merged, Use::sTraceWrite, Use::sShaderSample);
+                second.addTransition(merged, Use::sTraceReadWrite, Use::sShaderSample);
                 EXPECT_EQ(merged.getImageCount(), 0u);
 
                 const VkMemoryBarrier2* const memory = merged.getMemory();
                 ASSERT_NE(memory, nullptr);
                 EXPECT_EQ(memory->srcStageMask,
                     VK_PIPELINE_STAGE_2_COMPUTE_SHADER_BIT | VK_PIPELINE_STAGE_2_RAY_TRACING_SHADER_BIT_KHR);
-                EXPECT_EQ(memory->srcAccessMask, VK_ACCESS_2_SHADER_STORAGE_WRITE_BIT);
+                EXPECT_EQ(
+                    memory->srcAccessMask, VK_ACCESS_2_SHADER_STORAGE_WRITE_BIT | VK_ACCESS_2_SHADER_STORAGE_READ_BIT);
                 EXPECT_EQ(memory->dstStageMask,
                     VK_PIPELINE_STAGE_2_COMPUTE_SHADER_BIT | VK_PIPELINE_STAGE_2_RAY_TRACING_SHADER_BIT_KHR);
                 EXPECT_EQ(
@@ -100,7 +101,7 @@ namespace Rtx
             getPool().submitAndWait([&](VkCommandBuffer commands) {
                 Barriers begun(commands);
                 for (const Image& channel : channels)
-                    channel.addTransition(begun, Use::sUndefined, Use::sTraceWrite);
+                    channel.addTransition(begun, Use::sUndefined, Use::sTraceReadWrite);
                 begun.flush();
                 EXPECT_EQ(begun.getEmitted(), 1u) << "the channels took more than one command";
             });
